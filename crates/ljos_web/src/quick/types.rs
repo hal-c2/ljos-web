@@ -296,7 +296,10 @@ impl TypeOracle for WebOracle {
         let runtime = match name {
             "size" => matches!(ty.0.class, "QtQuick.font" | "QFont"),
             "expandable" | "expanded" | "modal" => {
-                matches!(ty.0.class, "QtQuick.AccessibleAttached" | "QQuickAccessibleAttached")
+                matches!(
+                    ty.0.class,
+                    "QtQuick.AccessibleAttached" | "QQuickAccessibleAttached"
+                )
             }
             _ => false,
         };
