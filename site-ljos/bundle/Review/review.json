@@ -1,6 +1,6 @@
 {
   "intro": {
-    "text": "One team issue inbox was written in fourteen UI frameworks, and the bias is the point. Each section speaks as that framework's biggest fan, showing why people reach for it. Every framework has value. The limits sit beside the praise so a reader can pick what fits them, and the charts show the numbers."
+    "text": "One team issue inbox was written across 27 entries, and the bias is the point. Each section speaks as that framework's biggest fan, showing why people reach for it. Every framework has value, so the limits sit beside the praise. Native apps ran across four renderer sets, and web entries ran across three browsers. Some passes were measured on a loaded machine and are marked so in the tables. Ljós loses rows across both native and web passes, and this page says which ones plainly so a reader can pick what fits them."
   },
   "app": {
     "name": "team inbox",
@@ -34,13 +34,18 @@
         "cool": [
           "The inbox needs no third-party dependencies because models, controls, PO translations with plurals, and AccessKit accessibility are built into the toolkit.",
           "The store declares its state with types taken from the TypeScript module, and because a binding is re-evaluated when what it reads changes, sorting runs only when the records or the sort change and a key typed into the search only filters.",
-          "Every running app can be inspected and driven over MCP, ljos observe shows the same in a window, and dev mode reloads code on save."
+          "Every running app can be inspected and driven over MCP, ljos observe shows the same in a window, and dev mode reloads code on save.",
+          "In every native pass it idles at 0.00 % CPU with 0 wakeups/s, its GPU first frame is 139 ms (beside Slint's 132 ms and egui's 120 ms), and in the loaded-machine llvmpipe passes its whole-session CPU is 7,619 ms (32 threads) and 6,285 ms (4 threads)."
         ],
         "limits": [
           "It is pre-1.0 at version 0.0.0 with no published release, a repo started on 2026-10-10, and no third-party libraries to speak of.",
           "Writing the inbox turned up six findings about Ljós that needed workarounds in app code, including translated arrays stuck in their first language, a TabBar binding loop, a missed type check, and Promises unable to carry cooperative loading.",
           "A keyed ListView copies every field of each row's record, forcing slim key objects, and the inbox rows animate opacity and position without the requested height change.",
-          "RTL layout, iOS support, production bundles, and a wgpu renderer remain unfinished milestone M4 work, and AT-SPI output was not verified for the inbox."
+          "RTL layout, iOS support, production bundles, and a wgpu renderer remain unfinished milestone M4 work, and AT-SPI output was not verified for the inbox.",
+          "It shows its list later than most native entries in every pass: 610 ms to list shown and still on the GPU (mapping the window at 139 ms and filling the list afterwards), against Qt Quick's 320 ms, Slint's 146 ms, and egui's 104 ms.",
+          "Search key lag at p95 is 68 to 85 ms across every native pass (74.6 ms on the GPU), against Qt Quick's 24 to 62 ms (25.6 ms on the GPU).",
+          "On the GPU it draws 12 frames in the final 10 s of idle at 0 % idle CPU, against Qt Quick's 2 and Slint's 0, and this is not yet explained.",
+          "PSS after the session is 218 MiB on the GPU, against Slint's 116 MiB and Iced's 93 MiB, and in each toolkit's own software renderer its PSS is 162 MiB and whole-session CPU is 5,054 ms (against Qt Quick's 2,234 ms and Slint's 1,463 ms)."
         ],
         "shows": [
           {
@@ -93,7 +98,10 @@
           "It is pre-1.0 at version 0.0.0 with no tagged release, the pages read give no browser support matrix, and no third-party component libraries are named.",
           "ListView enter, exit, and displaced transitions compile without warning yet do nothing on the web, so inserted and removed rows appear and vanish at once.",
           "File paths built at run time are missed silently by the site builder, requiring 24 literal url properties for avatars and a script to write the site manifest.",
-          "The selected-row marker and sort popup options were not verified in the accessibility snapshot, and RTL support is unstated."
+          "The selected-row marker and sort popup options were not verified in the accessibility snapshot, and RTL support is unstated.",
+          "On Chromium GPU, first contentful paint is 336 ms against Solid's 112 ms, search lag is 68.3 ms against Solid's 13.2 ms, and whole-browser idle CPU is 3.36 % against Solid's 0.87 %.",
+          "In Firefox it has 187 PageDown frames over 50 ms, while Solid, Declare, Yew, Sycamore, Dioxus, and Leptos have 0.",
+          "It exposes 17 rows to the accessibility tree, against 59 to 76 for the other DOM entries (61 for Solid)."
         ],
         "shows": [
           {
@@ -735,11 +743,19 @@
         "href": "https://github.com/hal-c2/ui-framework-review/blob/ba462be1ef6bd245bd1f31bf9e1ed247f2d29e50/dioxus/"
       },
       "prose": {
-        "fan": "The Dioxus web inbox built for Dioxus's desktop renderer: the same components and CSS, with the VirtualDom in a native Rust process and the DOM in the system WebView (wry over WebKitGTK). Data is read from disk at start-up and avatars come through an asset handler; DOM access goes through eval instead of web-sys. The window is undecorated, because GTK 3 draws its own title bar on Wayland. Title sort is a lowercase compare, not locale-aware, since the WebView's collator is only reachable asynchronously. A one-round smoke measured 2.9 % idle CPU, from WebKit's processes.",
-        "cool": [],
-        "limits": [],
-        "shows": [],
-        "placeholder": true
+        "fan": "You reach for Dioxus desktop when you want to run your Dioxus web components and CSS as a native desktop app without rewriting the UI. The VirtualDom runs in a native Rust process with direct filesystem access, while wry renders the DOM in the system WebView. You keep familiar HTML, CSS, and Rust logic in one cargo build.",
+        "cool": [
+          "It reuses the Dioxus web build's components and stylesheet (1,164 lines total against 1,138 on the web), reading issues directly from disk and serving avatars through use_asset_handler.",
+          "Inlining the stylesheet with include_str! lets a plain cargo build produce a 5,674,416 B stripped binary with no dx bundle step.",
+          "On the GPU it shows the list and settles in 349 ms, holds 16.3 ms PageDown p95 frames with 0 frames over 50 ms, and uses 123 MiB PSS after the session."
+        ],
+        "limits": [
+          "It idles at 1.93 % (1.71 to 2.11 %) CPU and 88 wakeups/s on the GPU, the highest of the native entries, and climbs to 3.7 to 5.2 % idle CPU in the loaded-machine llvmpipe passes (3.35 % in the own-renderer pass, where it stays on llvmpipe).",
+          "Title sorting lacks locale-aware collation and compares lowercased titles instead, because the WebView's Intl.Collator is only reachable asynchronously through eval.",
+          "DOM operations such as focus, scrollTop, showModal(), and matchMedia had to move from web-sys to document::eval, and the window had to be undecorated because GTK 3's client-side title bar shifted clicks on Wayland.",
+          "It relies on system WebKitGTK and GTK libraries that are not counted in the binary size, and uses 5,395 ms of CPU for the whole GPU session."
+        ],
+        "shows": []
       },
       "results": "dioxus-desktop",
       "screenshot": {
@@ -772,11 +788,18 @@
         "href": "https://github.com/hal-c2/ui-framework-review/blob/ba462be1ef6bd245bd1f31bf9e1ed247f2d29e50/dioxus/"
       },
       "prose": {
-        "fan": "The Dioxus desktop inbox on Dioxus's native renderer: the same VirtualDom and stylesheet, styled and laid out by Blitz and drawn by vello, with no WebView and no JS engine. It renders, then crashes in most bench runs: removing a node does not drop its CSS animations, and the next restyle indexes the removed node, an upstream Blitz bug. The CSS transitions were kept, since dropping motion would hide the bug and break parity. Anything that went through eval (dialog, theme, focus) does nothing.",
-        "cool": [],
-        "limits": [],
-        "shows": [],
-        "placeholder": true
+        "fan": "You reach for Dioxus native when you want to write HTML, CSS, and Rust components once and render them on the GPU without shipping a WebView or JavaScript engine. Blitz handles CSS styling and layout with Stylo and Taffy while vello draws the scene on wgpu inside a winit window. It aims for web-style authoring on a single pure-Rust native stack.",
+        "cool": [
+          "It runs the same Rust VirtualDom and 147-line CSS stylesheet as the Dioxus web and desktop entries (881 lines of Rust, less than the WebView glue) with no WebView and no JavaScript engine.",
+          "Everything, including Stylo, Taffy, vello, wgpu, and system-font lookup, compiles into one self-contained MIT or Apache-2.0 Rust binary."
+        ],
+        "limits": [
+          "It was not measured because it was unstable: blitz-dom 0.2.4 panics in stylo.rs (invalid key) during most bench runs when a removed node leaves CSS animations behind and the next restyle indexes it.",
+          "document::eval is a no-op here, leaving the settings dialog, keyboard focus moves, list scroll restore, and system theme and reduced-motion preferences unimplemented.",
+          "Title sorting lacks locale-aware collation and compares lowercased titles instead, and Blitz has no asset-handler hook so avatars had to use file:// URLs.",
+          "Bundling the full native CSS and GPU rendering stack produces a 31,663,152 B stripped binary (11,993,813 B gzip)."
+        ],
+        "shows": []
       },
       "results": "dioxus-native",
       "strategy": "Rust VirtualDom, Blitz CSS layout, vello GPU drawing",
@@ -805,11 +828,19 @@
         "href": "https://github.com/hal-c2/ui-framework-review/blob/ba462be1ef6bd245bd1f31bf9e1ed247f2d29e50/ljos/"
       },
       "prose": {
-        "fan": "The ljos-web app with its sources byte for byte, built with the wasm kernel: Ljós's own reactive core (ljos_reactive) runs the bindings, and Solid only renders. Where WebAssembly does not run, the page falls back to Solid's signals. 19 of 20 steps answered, as in the ljos-web entry, with heavier steps (new issue 163 ms against 64).",
-        "cool": [],
-        "limits": [],
-        "shows": [],
-        "placeholder": true
+        "fan": "You reach for ljos-web with the wasm kernel when you want Ljós's own Rust reactive graph running the bindings in the browser while keeping Solid's DOM rendering. The app sources stay byte-for-byte identical to the default ljos-web build, switched at build time with one flag. Where WebAssembly cannot run, the loader falls back to Solid's signals automatically.",
+        "cool": [
+          "Switching to the wasm reactive kernel requires no app code changes and adds 36 KiB gzip to startup transfer (864 KiB against 828 KiB for ljos-web), with automatic fallback to Solid's signals.",
+          "On Chromium GPU it reaches 312 ms first contentful paint and 0.00 % whole-browser idle CPU (0.00 to 0.12 %), with 0 page errors.",
+          "Keeping Solid's DOM rendering preserves native browser text input, selection, scrolling, and the same 17-row virtualised accessibility tree as ljos-web."
+        ],
+        "limits": [
+          "Crossing into the wasm kernel slows heavy mutations on Chromium GPU: search lag is 128.6 ms (against 68.3 ms for ljos-web and 13.2 ms for Solid), with save at 107.3 ms, close issue at 111.9 ms, and new issue at 105.0 ms.",
+          "Scrolling drops frames: Chromium GPU sees 12 (8 to 28) PageDown frames over 50 ms (50.0 ms p95), and Firefox sees 200 PageDown frames over 50 ms (116.7 ms p95), against 0 for Solid, Declare, Yew, Sycamore, Dioxus and Leptos (ljos-web has 187 and ljos-web-compile 173).",
+          "Whole-browser PSS after the session is 563 MiB on Chromium GPU and 703 MiB in Firefox (against 338 MiB and 629 MiB for ljos-web), and Firefox idle CPU is 4.34 %.",
+          "Like ljos-web, it exposes 17 rows to the accessibility tree against 59 to 76 for the other DOM entries, and shares ljos-web's pre-1.0 status and no-op ListView transitions."
+        ],
+        "shows": []
       },
       "results": "ljos-web-wasm",
       "screenshot": {
@@ -841,11 +872,19 @@
         "href": "https://github.com/hal-c2/ui-framework-review/blob/ba462be1ef6bd245bd1f31bf9e1ed247f2d29e50/ljos/"
       },
       "prose": {
-        "fan": "The ljos-web app's QML is not compiled at build time: the page fetches the 15 .qml files and the TypeScript, compiles them with the wasm compiler in 155 to 164 ms, links the result against the page's runtime and mounts it. That is the path an editor's preview, or a program that changes its own QML, takes. The runtime's module list is kept whole as the docs ship it, which is why the start takes 156 requests. Every session step answered.",
-        "cool": [],
-        "limits": [],
-        "shows": [],
-        "placeholder": true
+        "fan": "You reach for browser-side compilation in ljos-web when you want a live preview, playground, or app that edits and reloads its own QML in the page without a server build step. The page fetches the 15 QML files and TypeScript, compiles them with the wasm compiler, links them as blob-URL modules against the runtime, and mounts them onto Solid's default kernel. Once mounted, the app runs the same Solid DOM components as an ahead-of-time build.",
+        "cool": [
+          "It compiles and links the 15 QML files and TypeScript in the browser in 155 to 164 ms, needing a 41-line host script to fetch sources and mount the app.",
+          "Once compiled, Chromium GPU interaction stays close to ahead-of-time ljos-web: 60.5 ms search lag, 0 PageDown frames over 50 ms, and 0 page errors.",
+          "It keeps Solid's DOM rendering and the same 17-row virtualised accessibility tree, while runtime toolkit modules like Ljos.Controls and Ljos.Design stay compiled ahead of time."
+        ],
+        "limits": [
+          "Shipping the 4,325,156 B compiler wasm (1,233,054 B gzip) and the full default runtime module list pushes startup transfer to 2,234 KiB gzip across 156 requests (against 828 KiB for ljos-web and 658 KiB for Solid), with first contentful paint at 552 ms.",
+          "Whole-browser PSS after the session reaches 667 MiB on Chromium GPU (and 685 MiB in Firefox), the highest among the web entries on Chromium GPU.",
+          "In Firefox it drops 173 PageDown frames over 50 ms (83.3 ms p95) with 130.0 ms search lag and 3.22 % idle CPU, while Chromium GPU search lag is 60.5 ms against Solid's 13.2 ms.",
+          "It exposes 17 accessibility rows (against 59 to 76 for the other DOM entries), requires script-src blob: under a Content Security Policy, and shares ljos-web's pre-1.0 status and no-op ListView transitions."
+        ],
+        "shows": []
       },
       "results": "ljos-web-compile",
       "screenshot": {
@@ -877,11 +916,19 @@
         "href": "https://github.com/hal-c2/ui-framework-review/blob/ba462be1ef6bd245bd1f31bf9e1ed247f2d29e50/declare/"
       },
       "prose": {
-        "fan": "The Declare inbox with its source unchanged; only the renderer differs from the DOM entry. Its pictures match the DOM build's pixel for pixel, including the app's own quirks (off-centre identicons, an overhanging Japanese Close button). 19 of 20 session steps answered; after the settings Close click the session saw no frame change, not traced.",
-        "cool": [],
-        "limits": [],
-        "shows": [],
-        "placeholder": true
+        "fan": "You reach for Declare's canvas renderer when you want to move an existing Declare app off the DOM with a single compiler flag. The inbox builds from the exact same 587 lines of Declare and TypeScript as the DOM entry and renders matching pixels onto a canvas, while overlaying native inputs for text entry. Unlike WebAssembly canvas toolkits, it keeps startup transfer close to a plain JavaScript bundle.",
+        "cool": [
+          "Switching renderers takes one flag (--render=canvas) with zero source changes, compiling in 2 s and producing pixels that match the DOM build.",
+          "Startup transfer is 840 KiB gzip, the smallest of the canvas entries and 25 KiB above Declare's DOM build, with 244 ms first contentful paint on Chromium GPU.",
+          "Scrolling holds 16.7 ms PageDown p95 and 16.8 ms wheel p95 on Chromium GPU with 0 frames over 50 ms, and 0 page errors."
+        ],
+        "limits": [
+          "There is no accessibility on canvas: it exposes 0 rows to the browser accessibility tree, against 23 in Declare's DOM build.",
+          "The close-settings click showed no frame change during the session (cause not traced), leaving 19 of 20 session steps measured.",
+          "On Chromium GPU, whole-browser idle CPU is 2.98 % (3.35 % in SwiftShader), PSS after the session is 457 MiB, and search lag is 38.4 ms (against Solid's 13.2 ms).",
+          "It ran in Chromium only (not Firefox), and shares Declare's pre-1.0 status at 0.7.1 and app-level layout quirks."
+        ],
+        "shows": []
       },
       "results": "declare-canvas",
       "screenshot": {
@@ -915,11 +962,19 @@
         "href": "https://github.com/hal-c2/ui-framework-review/blob/ba462be1ef6bd245bd1f31bf9e1ed247f2d29e50/qt/"
       },
       "prose": {
-        "fan": "The native Qt Quick inbox compiled against Qt's WebAssembly kit; one wasm holds QtCore, Gui, Qml, Quick, Controls (Basic), the compiled QML, both translations and the app. The page fetches the fixture, avatars and shared Noto subsets and writes them into Emscripten's in-memory file system, so the C++ data code is the native build's byte for byte. A Japanese fallback is registered because Qt on wasm cannot reach the browser's fonts. In one smoke run every session step answered; not yet in the measured results.",
-        "cool": [],
-        "limits": [],
-        "shows": [],
-        "placeholder": true
+        "fan": "You reach for Qt for WebAssembly when you want to take an existing C++ and QML Qt Quick desktop app straight to the browser without rewriting its logic or interface. Emscripten compiles QtCore, Gui, Qml, Quick, Controls, the compiled QML, and both translations into one WebGL canvas app. By loading the fixture, avatars, and font subsets into Emscripten's in-memory filesystem, the native C++ data layer runs byte-for-byte unchanged.",
+        "cool": [
+          "Porting the native Qt Quick inbox took 17 lines of wasm-only C++ for font registration and 48 lines of HTML, keeping the native QML, translations, and C++ data path intact.",
+          "Once loaded on Chromium GPU, it posts 20.4 ms search lag (the lowest among canvas entries), 16.8 ms PageDown p95 with 0 frames over 50 ms, 0.74 % idle CPU, and 0 page errors.",
+          "Single-threaded WebAssembly avoids needing cross-origin isolation headers in deployment and renders full Japanese text and dates through bundled Noto subsets."
+        ],
+        "limits": [
+          "The 25 MB wasm (9.3 MB gzip; 10,496 KiB gzip total startup transfer) drives first contentful paint to 1,132 ms on Chromium GPU (1,252 ms in SwiftShader), the heaviest and slowest start among all web entries.",
+          "No list rows appear in the browser's accessibility tree (0 a11y rows), and canvas entries ran in Chromium only.",
+          "Reduced motion follows the app's checkbox only with no browser media query, and system theme relies on Qt's style hints.",
+          "WebAssembly links Qt statically, so LGPLv3 requires offering relinkable object files (otherwise GPLv3 or a commercial licence applies), and the kit pins a specific Emscripten version (4.0.7 for Qt 6.11)."
+        ],
+        "shows": []
       },
       "results": "qt-wasm",
       "screenshot": {
@@ -952,11 +1007,19 @@
         "href": "https://github.com/hal-c2/ui-framework-review/blob/ba462be1ef6bd245bd1f31bf9e1ed247f2d29e50/slint/"
       },
       "prose": {
-        "fan": "The native Slint UI files unchanged, with Rust that fetches the issues and the 24 avatars over HTTP and decodes the PNGs itself, since there is no file system. An imported font is not a glyph fallback in Slint 1.19, so the Noto Sans CJK subset is the default family and draws Latin too, with a Bold face for the heavy weights. The fonts are compiled into the wasm. All 20 session steps answered.",
-        "cool": [],
-        "limits": [],
-        "shows": [],
-        "placeholder": true
+        "fan": "You reach for Slint on the web when you want to publish an existing Slint markup and Rust app to browsers without rewriting the UI. The compiled .slint files and bundled PO translations move over intact, while femtovg draws the interface into a WebGL2 canvas. Only the file-loading glue changes to fetch JSON and avatars over HTTP.",
+        "cool": [
+          "The native ui/ markup and PO translations carry over unchanged (1,222 lines of Slint and 621 lines of Rust), with all 20 session steps answering.",
+          "On Chromium GPU it holds 0.25 % whole-browser idle CPU, 313 MiB PSS after the session, and 16.7 ms PageDown p95 frames with 0 frames over 50 ms.",
+          "Compiling the Noto Sans CJK JP Regular and Bold subsets into the wasm renders both Latin and Japanese weights with no separate font fetches."
+        ],
+        "limits": [
+          "No accessibility reaches the browser (0 a11y rows exposed, against 46 named AT-SPI nodes natively), and IME composition, Tab order, and focus return on the web were not checked.",
+          "A winit control-flow exception is logged as a console error (15 page errors recorded, though the error is harmless), and the theme cross-fade is dropped as in native Slint because globals cannot animate.",
+          "Startup transfer is 3,912 KiB gzip (8,430,119 B raw wasm with embedded fonts), giving a 616 ms first contentful paint on Chromium GPU (696 ms in SwiftShader), and search lag is 37.5 ms (60.6 ms in SwiftShader).",
+          "Because Slint 1.19 does not treat an imported font as a glyph fallback, the CJK font had to replace the default family for Latin too, and canvas entries ran in Chromium only."
+        ],
+        "shows": []
       },
       "results": "slint-wasm",
       "screenshot": {
@@ -989,11 +1052,19 @@
         "href": "https://github.com/hal-c2/ui-framework-review/blob/ba462be1ef6bd245bd1f31bf9e1ed247f2d29e50/egui/"
       },
       "prose": {
-        "fan": "The native egui app's source, fetched over HTTP instead of read from disk: issues, avatars and a Japanese font subset arrive with ehttp. Everything is drawn into one WebGL2 canvas through glow, chosen over wgpu for a smaller wasm that needs no WebGPU. egui ships no CJK glyphs and a canvas cannot reach the browser's fonts, so a shared Noto Sans JP subset is loaded as a fallback. All 20 session steps answered in Chromium's software path.",
-        "cool": [],
-        "limits": [],
-        "shows": [],
-        "placeholder": true
+        "fan": "You reach for egui on the web when you want to take an immediate-mode Rust app straight to a WebGL2 canvas with minimal changes. eframe's WebRunner runs the same plain-Rust UI loop in WebAssembly, swapping disk reads for ehttp fetches. Picking the glow backend keeps the bundle smaller than wgpu-based Rust toolkits and works without WebGPU.",
+        "cool": [
+          "It reuses the native egui source (1,389 lines of Rust), changing only data and font loading to HTTP fetches via ehttp and image URIs for avatars.",
+          "On Chromium GPU it reaches first contentful paint in 244 ms (tied with declare-canvas as the fastest canvas entry) with 25.0 ms search lag, 16.7 ms PageDown p95, 0 frames over 50 ms, and 0 page errors.",
+          "Using glow over WebGL2 keeps startup transfer to 2,560 KiB gzip (lighter than the wgpu, Slint, Flutter, and Qt wasm entries) and holds PSS at 316 MiB."
+        ],
+        "limits": [
+          "There is no accessibility tree on the web (0 a11y rows exposed): egui's web_screen_reader only speaks through text-to-speech, and AccessKit has no web adapter in eframe 0.37.",
+          "Whole-browser idle CPU is 3.23 % on both Chromium GPU and SwiftShader, higher than Iced, Slint, and Qt on wasm.",
+          "There is no reduced-motion media query and title sorting uses plain lowercase collation instead of locale-aware collation, as in native egui.",
+          "Because egui ships no CJK glyphs and a canvas cannot read browser fonts, a 248,176 B Noto Sans JP subset had to be fetched manually, wasm-opt needed manual feature flags for Rust 1.98, and canvas entries ran in Chromium only."
+        ],
+        "shows": []
       },
       "results": "egui-web",
       "screenshot": {
@@ -1026,11 +1097,19 @@
         "href": "https://github.com/hal-c2/ui-framework-review/blob/ba462be1ef6bd245bd1f31bf9e1ed247f2d29e50/iced/"
       },
       "prose": {
-        "fan": "The native Iced app with std time swapped for web time and its data, avatars and fonts fetched at boot. Nothing is drawn until fonts and issues have arrived, because a pick list keeps the text it shaped first. Fonts are shared Noto subsets: Iced's web default, Fira Sans, has no semibold and none of the app's symbols. wgpu runs on its WebGL2 backend. All 20 session steps answered.",
-        "cool": [],
-        "limits": [],
-        "shows": [],
-        "placeholder": true
+        "fan": "You reach for Iced on the web when you want to ship an Elm-style Rust GUI straight to a WebGL2 canvas without changing your update loop or views. The same Message enum, Task flow, and canvas bar chart compile to WebAssembly on wgpu's WebGL2 backend. Only time lookups and boot-time asset fetches change from the desktop build.",
+        "cool": [
+          "It keeps the native Iced codebase intact (1,532 lines of Rust), swapping std::time for iced::time::Instant and loading data, avatars, and fonts through boot tasks.",
+          "On Chromium GPU it posts 0.25 % whole-browser idle CPU, 289 MiB PSS after the session (the lowest among all web entries), 26.5 ms search lag, 312 ms first contentful paint, and 0 page errors.",
+          "GPU scrolling holds 16.8 ms PageDown p95 with 0 frames over 50 ms, and all 20 session steps answered."
+        ],
+        "limits": [
+          "There is no accessibility at all (0 a11y rows exposed), no Tab focus order, and no focus return after closing the dialog.",
+          "Like native Iced, the dialog fades and rises instead of scaling, title sorting uses plain lowercase collation, and long titles are truncated by estimate.",
+          "Startup transfer is 3,787 KiB gzip (8,338,411 B raw wasm plus 544,056 B of Noto subsets because Iced's web default Fira Sans lacks semibold and needed symbols), and the app must hold off drawing until fonts arrive so pick_list shapes correctly.",
+          "Under Chromium SwiftShader software rendering, search lag climbs to 62.4 ms and PageDown drops 4 (2 to 6) frames over 50 ms (33.4 ms p95), and canvas entries ran in Chromium only."
+        ],
+        "shows": []
       },
       "results": "iced-web",
       "screenshot": {
@@ -1063,11 +1142,20 @@
         "href": "https://github.com/hal-c2/ui-framework-review/blob/ba462be1ef6bd245bd1f31bf9e1ed247f2d29e50/flutter/"
       },
       "prose": {
-        "fan": "The native Flutter app with dart:io and isolates replaced: the fixture is fetched and decoded on the page's thread, and avatars are network images. CanvasKit is served locally rather than from Google's CDN, the Noto fonts are bundled because a canvas sees no system fonts, and the engine's font fallback points at a local path so a missing glyph never reaches a CDN. 19 of 20 session steps answered.",
-        "cool": [],
-        "limits": [],
-        "shows": [],
-        "placeholder": true
+        "fan": "You reach for Flutter web with CanvasKit when you want your Dart widget tree, animations, and intl localization to draw pixel-for-pixel in any browser with WebGL. Skia compiled to WebAssembly renders every control locally without depending on browser layout quirks or cross-origin isolation headers. Moving the native inbox to the web meant replacing dart:io and isolates with fetch and network images while keeping the rest of the Dart app intact.",
+        "cool": [
+          "It reuses the native Flutter widget tree, Material 3 controls, and ARB/intl Japanese localization (1,521 lines of Dart), running with 0 page errors.",
+          "Building with --no-web-resources-cdn and a local fontFallbackBaseUrl bundles CanvasKit and Noto font subsets so the app renders offline with no Google CDN requests.",
+          "Unlike skwasm, it runs on ordinary static hosting without COOP or COEP headers, and its search lag on Chromium GPU is 57.7 ms."
+        ],
+        "limits": [
+          "Semantics stay off until the user enables them via a hidden button, leaving 0 rows in the browser accessibility tree.",
+          "The close-issue click misses because the detail content stays vertically centred from the native code, and the Japanese 閉じる button wraps onto two lines in its 80 px box.",
+          "Filtering the 7,017 issues on dart2js produces a 1.3 to 1.7 s frame while typing in search, and Chromium GPU PageDown runs at 33.3 ms p95 with 1 (1 to 2) frame over 50 ms (4 frames over 50 ms in SwiftShader).",
+          "Startup transfer is 4,275 KiB gzip (49 MB on disk for all renderer variants), driving first contentful paint to 856 ms on Chromium GPU (872 ms in SwiftShader), with 470 MiB PSS and 2.37 % idle CPU.",
+          "Web has no Dart isolates, so the fixture JSON decodes on the main thread, and canvas entries ran in Chromium only."
+        ],
+        "shows": []
       },
       "results": "flutter-web-canvaskit",
       "screenshot": {
@@ -1101,11 +1189,20 @@
         "href": "https://github.com/hal-c2/ui-framework-review/blob/ba462be1ef6bd245bd1f31bf9e1ed247f2d29e50/flutter/"
       },
       "prose": {
-        "fan": "The same source as the CanvasKit build, compiled with --wasm. Measured on a server sending COOP and COEP, where the page is cross-origin isolated and Chromium loads skwasm and main.dart.wasm. The build keeps main.dart.js and CanvasKit as the fallback for browsers without WasmGC. 19 of 20 session steps answered; the first key typed into search shows nothing for 1.5 to 2.2 s, where CanvasKit takes 56 ms.",
-        "cool": [],
-        "limits": [],
-        "shows": [],
-        "placeholder": true
+        "fan": "You reach for Flutter web with skwasm when you want Dart compiled straight to WebAssembly GC and Skia running on a multi-threaded renderer. Built from the exact same source as the CanvasKit entry with --wasm, it trims transfer size, speeds up startup, and smooths scrolling while keeping CanvasKit and JS in the output as a fallback. It shows where Flutter's WebAssembly pipeline improves on dart2js.",
+        "cool": [
+          "Compiled from the same source tree with --wasm, it cuts Chromium GPU first contentful paint to 628 ms (from CanvasKit's 856 ms), startup transfer to 3,845 KiB gzip (from 4,275 KiB), and PSS to 393 MiB (from 470 MiB).",
+          "Scrolling holds 16.7 ms PageDown p95 with 0 frames over 50 ms on both Chromium GPU and SwiftShader, with 0 page errors.",
+          "The build keeps main.dart.js and CanvasKit beside skwasm.wasm and main.dart.wasm as a fallback for browsers without WasmGC."
+        ],
+        "limits": [
+          "Its first search key press answers in 1.5 to 2.2 s (1,705.5 ms median search lag on Chromium GPU and 1,655.9 ms in SwiftShader, against 57.7 ms for CanvasKit), with the cause not traced.",
+          "Using skwasm requires serving the page with COOP and COEP headers for cross-origin isolation.",
+          "Like CanvasKit, semantics stay off until enabled (0 a11y rows), the close-issue click misses the vertically centred detail content, and the Japanese 閉じる button wraps onto two lines.",
+          "Whole-browser idle CPU is 1.74 % on Chromium GPU (1.61 % in SwiftShader, with the caret blinking in the open new-issue dialog), and SwiftShader PSS reaches 530 MiB.",
+          "As with the other canvas entries, it ran in Chromium only."
+        ],
+        "shows": []
       },
       "results": "flutter-web-skwasm",
       "screenshot": {
@@ -1129,11 +1226,30 @@
         "root": "compare:cxx-qt"
       },
       "prose": {
-        "fan": "Qt Quick's inbox with its logic in Rust: QML UI + Rust logic via CXX-Qt.",
-        "cool": [],
-        "limits": [],
-        "shows": [],
-        "placeholder": true
+        "fan": "You reach for CXX-Qt when you want Qt Quick's QML interface paired with Rust application logic through bidirectional, type-safe bindings maintained by KDAB. A #[cxx_qt::bridge] module lets Rust subclass QAbstractListModel directly, declare Q_PROPERTYs with NOTIFY signals, and invoke inherited Qt model methods without writing CMake. It targets teams that want full access to Qt's C++ model semantics alongside Rust.",
+        "cool": [
+          "The Qt Quick inbox's 15 QML files moved over with 28 diff lines, producing screenshots that differ from the C++ Qt Quick entry by 0 pixels.",
+          "Overriding QAbstractListModel's data, roleNames, and rowCount in Rust and calling inherited beginInsertRows, beginRemoveRows, and beginMoveRows drove the QML ListView transitions unchanged.",
+          "cxx-qt-build handles code generation, moc, qmlcachegen ahead-of-time QML compilation, and rcc straight from build.rs with no CMake, under an MIT or Apache-2.0 crate licence (on top of Qt's own licences).",
+          "On the GPU, measured on a loaded machine, against anchors from its own run, it recorded 0.00 % idle CPU, 533 (290 to 573) ms first frame, 560 (309 to 1,633) ms to list shown, 138 (103 to 185) MiB PSS, 3,635 (3,150 to 4,138) ms session CPU, and 17.8 ms search p95 key lag; its ranges overlap heavily with Qt Quick and Qt Bridge, showing no measurable speed difference from moving logic to Rust."
+        ],
+        "limits": [
+          "Anything outside cxx-qt-lib's bindings still needs C++: the inbox required 71 lines of C++ glue for QTranslator, QLocale::setDefault, retranslate, QQuickStyle::setStyle, the image provider, and loadFromModule.",
+          "Title sorting lacks locale-aware collation and falls back to lowercase comparison because cxx-qt-lib does not bind QCollator.",
+          "Writing the bridge takes verbose attribute lists (including cxx_name per camelCase name), Pin<&mut Self> and rust_mut() on writes, unsafe blocks on inherited model calls, and generates 3,405 lines of C++ in OUT_DIR.",
+          "It is pre-1.0 at 0.10.0 with an API that changes frequently, produces a 2,372,832 B stripped binary excluding system Qt 6.12.0 libraries, and its generated qrc layout broke implicit same-module QML lookups silently unless stderr logging was forced.",
+          "In Qt Quick's software renderer, measured on a loaded machine, against anchors from its own run, list shown was 363 ms and PSS 78 MiB (overlapping Qt Quick's 397 ms and 65 MiB, and Qt Bridge's 403 ms and 73 MiB); AT-SPI accessibility was not walked in this lane, and it inherits Qt Quick's missing system reduced-motion query and theme cross-fade."
+        ],
+        "shows": [
+          {
+            "n": 4,
+            "caption": "Free pick: the bridge definition",
+            "file": "src/inbox.rs",
+            "lines": "37-61",
+            "lang": "rust",
+            "code": "extern \"RustQt\" {\n    #[qobject]\n    #[qml_element]\n    #[qml_singleton]\n    #[base = QAbstractListModel]\n    #[qproperty(i32, view, READ, NOTIFY = view_changed)]\n    #[qproperty(QString, tag, READ, NOTIFY = view_changed)]\n    #[qproperty(QString, search, READ, WRITE = set_search, NOTIFY)]\n    #[qproperty(i32, sort_key, cxx_name = \"sortKey\", READ, WRITE = set_sort_key, NOTIFY)]\n    #[qproperty(i32, count, READ, NOTIFY)]\n    #[qproperty(i32, current_id, cxx_name = \"currentId\", READ, NOTIFY)]\n    #[qproperty(i32, open_id, cxx_name = \"openId\", READ, NOTIFY)]\n    #[qproperty(i32, tab, READ, WRITE, NOTIFY)]\n    #[qproperty(i32, revision, READ, NOTIFY)]\n    #[qproperty(QStringList, people, READ, CONSTANT)]\n    #[qproperty(QStringList, tags, READ, CONSTANT)]\n    #[qproperty(i32, theme_mode, cxx_name = \"themeMode\", READ, WRITE = set_theme_mode, NOTIFY = theme_mode_changed)]\n    #[qproperty(bool, system_dark, cxx_name = \"systemDark\", READ, WRITE = set_system_dark, NOTIFY = theme_mode_changed)]\n    #[qproperty(bool, dark, READ, NOTIFY = theme_mode_changed)]\n    #[qproperty(QString, language, READ, WRITE = set_language, NOTIFY)]\n    #[qproperty(bool, reduce_motion, cxx_name = \"reduceMotion\", READ, WRITE, NOTIFY)]\n    #[qproperty(bool, animate_rows, cxx_name = \"animateRows\", READ, NOTIFY)]\n    #[qproperty(QString, me, READ, CONSTANT)]\n    type Inbox = super::InboxRust;\n}"
+          }
+        ]
       },
       "name": "CXX-Qt",
       "language": "QML + Rust",
@@ -1160,11 +1276,30 @@
         "root": "compare:qt-bridge"
       },
       "prose": {
-        "fan": "Qt Quick's inbox with its logic in Rust: QML UI + Rust logic via Qt Bridge.",
-        "cool": [],
-        "limits": [],
-        "shows": [],
-        "placeholder": true
+        "fan": "You reach for Qt Bridge for Rust when you want a Qt Quick QML frontend backed by idiomatic Rust with zero C++ of your own. Built by The Qt Company on top of CXX-Qt, it uses proc macros so a plain Rust struct becomes a QML singleton and list model with ordinary &mut self methods. You derive model roles from a Rust struct, pass JSON objects straight to QML, and leave CMake behind.",
+        "cool": [
+          "The inbox needs 0 lines of C++ and no CMake: #[qobject], qproperty!, #[derive(QModelItem)], and ConvertToCamelCase expand inside rustc with no generated bridge files on disk, while #[qslot] methods return serde_json::Value directly as JS objects.",
+          "QListModelBase's insert, remove, and set methods emit model signals that drive the unchanged QML ListView transitions, and the Qt Quick QML moved over with 40 diff lines.",
+          "Cargo produces a 2,036,128 B stripped binary (excluding system Qt 6.12.0 libraries) with QML, qmldir, and translations embedded in one rcc resource.",
+          "On the GPU, measured on a loaded machine, against anchors from its own run, it recorded 0.00 % idle CPU, 442 (262 to 789) ms first frame, 481 (275 to 916) ms to list shown, 139 (112 to 177) MiB PSS, 3,839 (3,256 to 4,204) ms session CPU, and 25.0 ms search p95 key lag; its ranges overlap heavily with Qt Quick and CXX-Qt, showing no measurable speed difference from moving logic to Rust."
+        ],
+        "limits": [
+          "It is a Technology Preview at 0.4.1 (Qt Commercial or LGPL-3.0-only, requiring Qt 6.10 or newer with private headers) whose APIs, platforms, and requirements may change.",
+          "The API covers only backend objects and models with no translator, default locale, style API, image provider, or QML module build, so avatars had to be resampled in Rust as data: URLs (95 to 184 pixels off Qt's QPainter avatars), style set through an environment variable, and QML left uncompiled until load.",
+          "QListModelBase has no row move (so a moved row removes and inserts instead), the model keeps its own copy of all visible rows, and title sorting lacks locale-aware collation (using a lowercase compare).",
+          "In Qt Quick's software renderer, measured on a loaded machine, against anchors from its own run, list shown was 403 ms and PSS 73 MiB (overlapping Qt Quick's 397 ms and 65 MiB, and CXX-Qt's 363 ms and 78 MiB).",
+          "AT-SPI accessibility was not walked in this lane, and it inherits Qt Quick's missing system reduced-motion query and theme cross-fade."
+        ],
+        "shows": [
+          {
+            "n": 4,
+            "caption": "Free pick: the bridge definition",
+            "file": "src/inbox.rs",
+            "lines": "146-166",
+            "lang": "rust",
+            "code": "#[qobject(Base = QListModel, Singleton, ConvertToCamelCase)]\nimpl Inbox {\n    qproperty!(\"view\", Member = view, Notify = view_changed);\n    qproperty!(\"tag\", Member = tag, Notify = view_changed);\n    qproperty!(\"search\", Read = get_search, Write = set_search, Notify = search_changed);\n    qproperty!(\"sortKey\", Read = get_sort_key, Write = set_sort_key, Notify = sort_key_changed);\n    qproperty!(\"count\", Member = count, Notify = count_changed);\n    qproperty!(\"currentId\", Member = current_id, Notify = current_id_changed);\n    qproperty!(\"openId\", Member = open_id, Notify = open_id_changed);\n    qproperty!(\"tab\", Member = tab, Notify = tab_changed);\n    qproperty!(\"revision\", Member = revision, Notify = revision_changed);\n    qproperty!(\"people\", Member = people, Constant);\n    qproperty!(\"tags\", Member = tag_names, Constant);\n    qproperty!(\"themeMode\", Read = get_theme_mode, Write = set_theme_mode, Notify = theme_mode_changed);\n    qproperty!(\"systemDark\", Read = get_system_dark, Write = set_system_dark, Notify = theme_mode_changed);\n    qproperty!(\"dark\", Member = dark, Notify = theme_mode_changed);\n    qproperty!(\"language\", Read = get_language, Write = set_language, Notify = language_changed);\n    qproperty!(\"reduceMotion\", Member = reduce_motion, Notify = reduce_motion_changed);\n    qproperty!(\"animateRows\", Member = animate_rows, Notify = animate_rows_changed);\n    qproperty!(\"me\", Member = me, Constant);"
+          }
+        ]
       },
       "name": "Qt Bridge",
       "language": "QML + Rust",
