@@ -14,8 +14,9 @@ web = ["ljos/web"]
 picture = ["ljos/render", "ljos/dev-qml", "dep:anyhow"]
 
 [dependencies]
-ljos = { git = "ssh://git@github.com/hal-c2/ljos-ui.git", rev = "3bdb194e8bf39774fc5ee0f60ad9a42bd2618be0", default-features = false }
+ljos = { git = "ssh://git@github.com/hal-c2/ljos-ui.git", rev = "69f429ba478fba641df70661320256063777db1c", default-features = false }
 anyhow = { version = "1", optional = true }
+serde_json = "1"
 
 [[bin]]
 name = "picture"
