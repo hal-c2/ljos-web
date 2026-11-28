@@ -13,15 +13,17 @@ Column {
     id: sets
 
     required property Review.Review review
-    // The set shown, by its id.
+    // The set checked, by its id: the page's, which a choice asks it to
+    // change (chose), so the page can put it back.
     property string chosen: Review.firstSet(sets.review)
+    signal chose(string id)
 
     spacing: Theme.xs
     Accessible.role: Accessible.Grouping
     Accessible.name: t`Renderer`
 
     function choose(id: string): void {
-        sets.chosen = id;
+        sets.chose(id);
     }
 
     Text {

@@ -35,6 +35,8 @@ Column {
     // Not `later`: that name is the page's call for after this frame.
     property Review.Later more: Review.notYet()
     property bool asked: false
+    // The later data did not load: the choice went back to the first set.
+    property bool failed: false
     readonly property string shown: page.set === Review.firstSet(page.review) ? page.set : Review.shownSet(page.review, page.set, page.more)
 
     onSetChanged: {
@@ -56,11 +58,15 @@ Column {
         if (page.asked)
             return;
         page.asked = true;
+        page.failed = false;
         Later.reviewLater().then((module: Later.Module) => {
             page.more = Review.laterOf(module.default);
         }, (error: unknown) => {
             // Asked again the next time: a network that failed once may not.
             page.asked = false;
+            // The renderer checked goes back to the numbers shown.
+            page.failed = true;
+            page.set = Review.firstSet(page.review);
             console.warn(`the review's other sets did not load: ${error}`);
         });
     }
@@ -273,7 +279,19 @@ Column {
             width: parent.width
             review: page.review
             chosen: page.set
-            onChosenChanged: page.set = chosen
+            onChose: (id) => page.set = id
+        }
+        Text {
+            objectName: "reviewPending"
+            visible: text !== ""
+            width: Math.min(parent.width, Theme.measure)
+            text: page.failed ? t`The other renderer sets' numbers did not load. Choose one again to try again.` : Review.pendingSet(page.review, page.set, page.shown)
+            color: Theme.textMuted
+            font.family: Theme.sans
+            font.size: Theme.captionSize
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Theme.captionLine
+            wrap: Text.Wrap
         }
         StageButton {
             // Pressed while the table stands in for the charts.
@@ -289,6 +307,23 @@ Column {
             picked: page.picked
             set: page.shown
             more: page.more
+        }
+        // How the shown set ran the table's rows, as each chart says it
+        // under its bars, the loaded-machine warning with it.
+        Repeater {
+            model: page.tabled ? Review.tableConditions(page.review, page.shown, page.picked, page.more) : []
+            Text {
+                required property string modelData
+                objectName: "reviewTableConditions"
+                width: Math.min(parent.width, Theme.measure)
+                text: modelData
+                color: Theme.textMuted
+                font.family: Theme.sans
+                font.size: Theme.captionSize
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Theme.captionLine
+                wrap: Text.WrapAnywhere
+            }
         }
         // Said with the table, whose rows it names: only once it has one.
         Text {

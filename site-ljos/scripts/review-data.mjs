@@ -113,10 +113,16 @@ for (const entry of listed) {
   if (entry.dir != null && one.source.root.startsWith("compare:")) one.source = { root: `review:${entry.dir}` };
   entryOf.set(entry.id, one);
   one.name = entry.name;
+  // The published inventory's version, which says what revision a Run
+  // link builds where that is not the one measured.
+  if (entry.version != null) one.version = entry.version;
   one.results = entry.results;
   const shot = (scheme) => `screenshots/${entry.id}/${scheme}.png`;
-  if (existsSync(join(roots.review, shot("light"))) && existsSync(join(roots.review, shot("dark")))) {
-    one.screenshot = { light: `${PAGES}/${shot("light")}`, dark: `${PAGES}/${shot("dark")}` };
+  // An entry captured in one scheme alone shows that capture in both.
+  const shots = ["light", "dark"].filter((scheme) => existsSync(join(roots.review, shot(scheme))));
+  if (shots.length > 0) {
+    const of = (scheme) => `${PAGES}/${shot(shots.includes(scheme) ? scheme : shots[0])}`;
+    one.screenshot = { light: of("light"), dark: of("dark") };
   } else delete one.screenshot;
   if (entry.kind === "web" && existsSync(join(roots.review, "builds", entry.id))) one.run = `${PAGES}/run/${entry.id}/`;
   else delete one.run;
@@ -124,7 +130,8 @@ for (const entry of listed) {
   if (note?.strategy != null) one.strategy = note.strategy;
   const missing = note?.missing == null ? [] : [note.missing].flat();
   if (missing.length > 0) one.missing = missing;
-  else delete one.missing;
+  // Without a results entry the gaps already written stay.
+  else if (note != null) delete one.missing;
 }
 for (const entry of listed) {
   const pair = (entry.counterparts ?? []).map((id) => entryOf.get(id)?.id).filter((id) => id != null);
@@ -424,7 +431,12 @@ if (results != null) {
   };
   review.sets = SETS.map(({ id, label, browser }) => {
     const pass = results.native?.[id];
-    const runtimes = Object.values(pass?.runtimes ?? {});
+    const supplement = supplementOf(pass);
+    // A supplementary run's entries joined the pass's runtimes, but ran
+    // in rounds of their own: the main run's count and load leave them out.
+    const runtimes = Object.entries(pass?.runtimes ?? {})
+      .filter(([name]) => !(supplement?.one.added ?? []).includes(name))
+      .map(([, runtime]) => runtime);
     const machine = pass?.meta?.machine;
     const native =
       pass == null || runtimes.length === 0
@@ -442,7 +454,6 @@ if (results != null) {
             rerun: pass.rerun?.why ?? null,
             firstLoad: pass.rerun == null ? null : rangeOf(pass.earlier_runs?.[0]?.load),
           });
-    const supplement = supplementOf(pass);
     if (native != null && supplement != null) {
       const { one, added, anchors } = supplement;
       const ran = [...Object.values(one.anchors ?? {}), ...(one.added ?? []).map((name) => pass.runtimes?.[name]).filter((runtime) => runtime != null)];
@@ -466,6 +477,7 @@ if (results != null) {
     // A timed metric's numbers are each set's own: a set an app did not
     // run in has no number for it, never another set's.
     delete metric.values;
+    delete metric.apart;
     metric.sets = {};
     metric.firefox = {};
     for (const { id, browser } of SETS) {

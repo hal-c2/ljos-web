@@ -64,7 +64,12 @@ async function spreadsOff(page, metric, set) {
       const bar = await item.locator('[data-object-name="reviewBar"]').boundingBox();
       const spread = await item.locator('[data-object-name="reviewSpread"]').boundingBox();
       const value = values[id];
-      if (bar === null || spread === null || bar.width < 16 || value.median <= 0) continue;
+      // A bar or whisker not drawn is off: polling waits for it.
+      if (bar === null || spread === null) {
+        off.push(`${id}: ${bar === null ? "no bar" : "no whisker"} drawn`);
+        continue;
+      }
+      if (bar.width < 16 || value.median <= 0) continue;
       const scale = bar.width / value.median;
       const from = spread.x - bar.x;
       const to = from + spread.width;
@@ -721,6 +726,86 @@ test("a framework on both platforms is in both groups, and each names the other"
   }
 });
 
+// The renderer checked is the one whose numbers are shown, or the page
+// says which stand in: while the later data comes the first set's stand
+// in, and if it does not come the choice goes back to the first set.
+test("a renderer whose numbers are not in yet says the first set's stand in, and goes back if they fail", async ({ browser }) => {
+  const other = SETS.find((set) => set.id !== FIRST);
+  test.skip(other === undefined, "one renderer set only");
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  try {
+    const page = await context.newPage();
+    let release = () => {};
+    const held = new Promise((resolve) => (release = resolve));
+    let fail = true;
+    await page.route("**/assets/review-later-*.js", async (request) => {
+      await held;
+      if (fail) await request.abort();
+      else await request.continue();
+    });
+    await page.goto(route);
+    await page.waitForSelector(hydrated);
+    const radio = (set) => renderers(page).getByRole("radio", { name: labelOf(set), exact: true });
+    await showSet(page, other.id);
+    await expect(radio(other.id)).toHaveAttribute("aria-checked", "true");
+    const pending = page.locator('[data-object-name="reviewPending"]');
+    await expect(pending).toHaveText(`The numbers of ${labelOf(other.id)} are loading; until they come, these are ${labelOf(FIRST)}'s.`);
+    release();
+    await expect(radio(FIRST)).toHaveAttribute("aria-checked", "true");
+    await expect(pending).toHaveText("The other renderer sets' numbers did not load. Choose one again to try again.");
+    fail = false;
+    await showSet(page, other.id);
+    await expect(radio(other.id)).toHaveAttribute("aria-checked", "true");
+    await expect(pending).toBeHidden();
+  } finally {
+    await context.close();
+  }
+});
+
+// The table says how the shown set ran its rows, as the charts do under
+// their bars: a loaded machine's warning stands with it too.
+test("the table says how the shown set ran, its load with it", async ({ browser }) => {
+  const Review = await import("../bundle/Site/logic/review.ts");
+  const native = review.frameworks.find((one) => one.kind === "native");
+  const web = review.frameworks.find((one) => one.kind === "web");
+  const loaded = { ...review, sets: [{ id: "x", label: "Software", native: { renderer: "llvmpipe", env: "E=1", runs: "4", load: "5.5–63.9", loaded: true } }] };
+  const said = Review.tableConditions(loaded, "x", [native.id, web.id]);
+  expect(said).toHaveLength(2);
+  expect(said[0]).toContain("Measured on a loaded machine (load average 5.5–63.9).");
+  expect(said[1]).toBe("Software: the web apps have not run in this set yet.");
+  expect(Review.tableConditions(loaded, "x", [native.id])).toHaveLength(1);
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  try {
+    const page = await context.newPage();
+    await page.goto(route);
+    await page.waitForSelector(hydrated);
+    const lines = page.locator('[data-object-name="reviewTableConditions"]');
+    await expect(lines).toHaveCount(0);
+    await page.getByRole("button", { name: "Show the numbers as a table", exact: true }).click();
+    const expected = Review.tableConditions(review, FIRST, review.picked);
+    await expect(lines).toHaveCount(expected.length);
+    for (const [at, text] of expected.entries()) await expect(lines.nth(at)).toContainText(within(text));
+  } finally {
+    await context.close();
+  }
+});
+
+// A framework a set measured only in its separate run, as an anchor, has
+// no bar there until an entry of that run is picked: the chart names it.
+test("an anchor measured only in the separate run is said not measured", async () => {
+  const Review = await import("../bundle/Site/logic/review.ts");
+  const [anchor, entry] = review.frameworks.filter((one) => one.kind === "native");
+  const value = { median: 10, min: 9, max: 11, runs: 4 };
+  const metric = {
+    id: "m", label: "M", unit: "ms", values: {}, separate: { [anchor.id]: value, [entry.id]: value },
+    groups: [{ kind: "native", how: "", command: "" }, { kind: "native", how: "", command: "", apart: true, anchors: [anchor.id] }],
+  };
+  expect(Review.unmeasured(review, metric, [anchor.id])).toEqual([anchor.name]);
+  // Beside an entry of that run it has its bar there.
+  expect(Review.unmeasured(review, metric, [anchor.id, entry.id])).toEqual([]);
+  expect(Review.unmeasured(review, { ...metric, values: { [anchor.id]: value } }, [anchor.id, entry.id])).toEqual([]);
+});
+
 // How busy the machine was (Site/logic/review.ts), over sets that say
 // each case: a quiet one, a loaded one, and one rerun after a loaded
 // first run, whose rerun may itself be loaded.
@@ -791,6 +876,7 @@ test("an entry measured in a separate run stands beside that run's anchors", asy
     const timed = review.metrics.find((metric) => metric.apart?.[set.id]?.values[one.id] != null);
     const value = timed.apart[set.id].values[anchors[0]];
     await expect(table.getByRole("row", { name: new RegExp(`^${named(anchors[0])}, separate run\\b`, "u") })).toContainText(`${value.median}`);
+    await expect(page.locator('[data-object-name="reviewTableConditions"]').filter({ hasText: within(`${set.label}, a separate run:`) })).toHaveCount(1);
   } finally {
     await context.close();
   }
@@ -822,7 +908,10 @@ for (const colorScheme of ["light", "dark"]) {
       }
       for (const one of shown) {
         const section = page.getByRole("region", { name: `${one.name}, by a fan`, exact: true });
-        const shot = section.getByRole("img", { name: `${one.name}: the inbox app, ${colorScheme}`, exact: true });
+        // One captured in a scheme alone stands in for the other, named
+        // for the scheme it shows.
+        const captured = one.screenshot[colorScheme].endsWith("/dark.png") ? "dark" : "light";
+        const shot = section.getByRole("img", { name: `${one.name}: the inbox app, ${captured}`, exact: true });
         await expect(shot, one.id).toBeAttached();
         await expect(shot, one.id).toHaveAttribute("src", one.screenshot[colorScheme]);
         await expect(shot, one.id).toHaveAttribute("loading", "lazy");
@@ -863,7 +952,7 @@ test("a picked web framework Firefox measured gets a row of its own", async () =
   expect(counted.values).toEqual(countedOne.values ?? {});
   expect(Review.lineCell(countedOne, row, FIRST)).toBe(Review.cell((countedOne.values ?? {})[web.id]));
   expect(Review.lineName(withFirefox, row, FIRST)).toMatch(new RegExp(`^${named(web.id)}, Firefox 41 \\(39–45, 5 runs\\)`, "u"));
-  expect(Review.firefoxConditions(withFirefox)).toBe("Firefox 140.0 ran the web apps beside the sets, on WebRender. 5 runs of each app. Its numbers are rows of the table.");
+  expect(Review.firefoxConditions(withFirefox)).toBe("Firefox 140.0 ran the web apps beside the sets, on WebRender. 5 sessions of each app; the table says how many runs each number is of. Its numbers are rows of the table.");
   expect(Review.firefoxConditions(withoutFirefox)).toBe("");
 
   // Firefox's numbers left for the later load: no row until they are in.

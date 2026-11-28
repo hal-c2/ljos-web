@@ -383,10 +383,15 @@ export function groupName(metric: Metric, group: Group): string {
   return group.kind === "all" ? `${metric.label}, ${metric.unit}` : `${metric.label}, ${group.kind} apps, ${metric.unit}`;
 }
 
-// The picked frameworks a metric has no number of, by name.
+// The picked frameworks a metric draws no bar of, by name: a separate
+// run's anchor is drawn there only beside an entry of that run, so its
+// number there alone is no bar.
 export function unmeasured(review: Review, metric: Measured, picked: readonly string[]): string[] {
+  const anchors = metric.groups.find((group: Group) => group.apart === true)?.anchors ?? NO_IDS;
+  const separate = metric.separate ?? NO_VALUES;
+  const drawn = picked.some((id) => separate[id] !== undefined && !anchors.includes(id));
   const names: string[] = [];
-  for (const id of picked) if (metric.values[id] === undefined && metric.separate?.[id] === undefined) names.push(nameOf(review, id));
+  for (const id of picked) if (metric.values[id] === undefined && !(drawn && separate[id] !== undefined)) names.push(nameOf(review, id));
   return names;
 }
 
@@ -615,7 +620,7 @@ export function conditions(review: Review, set: string, kind: string, apart: boo
     if (web === undefined) return `${one.label}: the web apps have not run in this set yet.`;
     const seen = web.seen === undefined ? "" : `, WebGL renderer ${web.seen}`;
     const version = web.version === undefined ? "" : ` ${web.version}`;
-    const runs = web.runs === undefined ? "" : ` ${web.runs} runs of each app.`;
+    const runs = web.runs === undefined ? "" : ` ${sessions(web.runs)}`;
     return `${one.label}: ${web.browser}${version}, ${web.renderer ?? "its default renderer"}${seen}.${runs}`;
   }
   const native = one.native;
@@ -645,11 +650,34 @@ function apartConditions(one: RendererSet): string {
 }
 
 // Firefox's run, said under the table.
+// How the shown set ran what the table's rows are of, said with the
+// table as each chart says it under its bars: a line for each kind of
+// app picked, and the separate run's where the table has its rows.
+export function tableConditions(review: Review, set: string, picked: readonly string[], later: Later = NOT_YET): string[] {
+  const said: string[] = [];
+  for (const kind of ["native", "web"]) if (picked.some((id) => kindOf(review, id) === kind)) said.push(conditions(review, set, kind));
+  if (linesOf(review, picked, later, set).some((line: Line) => line.apart)) said.push(conditions(review, set, "native", true));
+  return said;
+}
+
+// What the renderer choice says while the set checked is not the one
+// shown: its numbers on their way, the first set's standing in.
+export function pendingSet(review: Review, set: string, shown: string): string {
+  if (set === shown) return "";
+  return `The numbers of ${setOf(review, set).label} are loading; until they come, these are ${setOf(review, shown).label}'s.`;
+}
+
+// A browser's sessions of each app: a number taken once a session (a
+// first paint) may be from fewer, and says its own count.
+function sessions(runs: string): string {
+  return `${runs} sessions of each app; the table says how many runs each number is of.`;
+}
+
 export function firefoxConditions(review: Review): string {
   const web = review.firefox;
   if (web === undefined) return "";
   const version = web.version === undefined ? "" : ` ${web.version}`;
-  const runs = web.runs === undefined ? "" : ` ${web.runs} runs of each app.`;
+  const runs = web.runs === undefined ? "" : ` ${sessions(web.runs)}`;
   return `Firefox${version} ran the web apps beside the sets, on ${web.renderer ?? "its default renderer"}.${runs} Its numbers are rows of the table.`;
 }
 
@@ -664,8 +692,11 @@ function attribute(text: string): string {
 export function shotOf(one: Framework, dark: boolean, width: number): string {
   const shots = one.screenshot;
   if (shots === undefined || width <= 0) return "";
-  const src = attribute(dark ? shots.dark : shots.light);
-  const alt = attribute(`${one.name}: the inbox app, ${dark ? "dark" : "light"}`);
+  const url = dark ? shots.dark : shots.light;
+  // The scheme the picture was captured in: one captured in a scheme
+  // alone stands in for the other.
+  const alt = attribute(`${one.name}: the inbox app, ${url.endsWith("/dark.png") ? "dark" : "light"}`);
+  const src = attribute(url);
   return `<img loading="lazy" decoding="async" src="${src}" width="${width}" height="${Math.round((width * 800) / 1280)}" alt="${alt}">`;
 }
 
