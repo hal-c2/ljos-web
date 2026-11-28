@@ -1907,6 +1907,13 @@ function defineChange(object: object, name: string): void {
   });
 }
 
+// The change signal of `name` on an object, made as `${name}Changed` is: for
+// a face whose name for a property is no longer the type's own's (`face.js`).
+export function changeSignal(self: QObject, name: string): ChangeSignal {
+  const changed = `${name}Changed`;
+  return (self.$signals[changed] ??= changes(self, name)) as ChangeSignal;
+}
+
 function changes(self: QObject, name: string): ChangeSignal {
   const handler = handlerName(`${name}Changed`);
   const emit = signal(handling(self, handler), self) as ChangeSignal;
@@ -2400,11 +2407,36 @@ const keptApart = new WeakMap<QObject, Record<string, Slot>>();
 export function native(self: QObject, name: string): unknown {
   // What is not made by a type (a plain `{ x, y, scale }` given where an
   // item is taken) has only the one by that name.
+  if (!self.$type?.shadowed?.[name]?.apart) return (self as unknown as Record<string, unknown>)[name];
+  return nativeSlot(self, name).get();
+}
+
+// The slot of what the object's type keeps under `name`: the one the file's
+// property by that name is kept apart from, when it declares one.
+export function nativeSlot(self: QObject, name: string): Slot {
   const own = self.$type?.shadowed?.[name];
-  if (!own?.apart) return (self as unknown as Record<string, unknown>)[name];
+  if (!own?.apart) return slot(self, name) as Slot;
   let kept = keptApart.get(self);
   if (!kept) keptApart.set(self, (kept = {}));
-  return (kept[name] ??= own.apart(self)).get();
+  let made = kept[name];
+  if (!made) {
+    made = kept[name] = own.apart(self);
+    const as = givenAs.get(self)?.[name];
+    if (as) made.take(self.$props, as);
+  }
+  return made;
+}
+
+// A face gives the type's own `name` by a name of its own (Ljos.Ui's `fill`
+// is Rectangle's `color`). A file that declares `name` has it for itself
+// (a Badge's `color`, daisyUI's word for a semantic colour): what the file
+// gave by the face's name is then the one kept apart's, taken the first
+// time anything asks for it, as any slot takes what it was given.
+const givenAs = new WeakMap<QObject, Record<string, string>>();
+export function giveNative(self: QObject, name: string, as: string): void {
+  let given = givenAs.get(self);
+  if (!given) givenAs.set(self, (given = {}));
+  given[name] = as;
 }
 
 // Whether a file declares `name` over its type's own: what is drawn of the

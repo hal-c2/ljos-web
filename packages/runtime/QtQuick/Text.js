@@ -6,7 +6,7 @@
 // is given the lines. Markup is the browser's to set: it is measured in an
 // element off the page.
 import { onCleanup } from "solid-js";
-import { $string, defineType, derived, effect, flush, kinds, slot, typed, work } from "../object.ts";
+import { $string, defineType, derived, effect, flush, kinds, native, slot, typed, work } from "../object.ts";
 import { color, css } from "./color.ts";
 import { given, lazy, sized } from "./compute.ts";
 import {
@@ -260,7 +260,7 @@ function laid(self, state, bounded) {
   const { text, kind } = state.source();
   const base = state.font();
   const wide = sized(self, "width");
-  const mode = wide ? self.wrapMode : 0;
+  const mode = wide ? native(self, "wrapMode") : 0;
   const elide = wide ? self.elide : ELIDE_NONE;
   const most = Math.max(self.maximumLineCount, 1);
   const factor = self.lineHeight;
@@ -549,7 +549,7 @@ export const Text = defineType("Text", Item, {
       // The string, and what it is: plain (0), styled (1) or rich (2).
       source: lazy(self, () => {
         const text = String(self.text ?? "");
-        const format = self.textFormat;
+        const format = native(self, "textFormat");
         const kind = format === 1 ? 2 : format === 4 || (format === 2 && mightBeRichText(text)) ? 1 : 0;
         return { kind, text: kind ? text : capitalized(text, self.font.capitalization) };
       }),

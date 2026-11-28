@@ -1,5 +1,5 @@
 // Rectangle: a colour, rounded corners, a border, a gradient.
-import { contents, defineType, effect, group, QtObject, slot } from "../object.ts";
+import { contents, defineType, effect, group, native, QtObject, slot } from "../object.ts";
 import { allowedStyle } from "../guard.js";
 import { colorValue, css } from "./color.ts";
 import { Item } from "./Item.js";
@@ -44,8 +44,9 @@ export const Rectangle = defineType("Rectangle", Item, {
   resolve: { color: colorValue, border$color: colorValue },
   setup(self) {
     const style = self.$node.style;
+    // Its own colour, whatever a file declares by the name (`native`).
     effect(
-      () => self.gradient?.$css() ?? css(self.color),
+      () => self.gradient?.$css() ?? css(native(self, "color")),
       (background) => {
         const allowed = allowedStyle(background);
         style.background = allowed; // guarded

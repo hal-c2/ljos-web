@@ -7,7 +7,7 @@
 // comes later. Anything else is the URL it was given, for which there is
 // nothing to load: QML is not interpreted here.
 import { createEffect, onCleanup, runWithOwner } from "solid-js";
-import { awaitedLoad, defineType, derived, effect, instantiate, last, slot, whenComplete, whenMade } from "../object.ts";
+import { awaitedLoad, defineType, derived, effect, instantiate, last, native, slot, whenComplete, whenMade } from "../object.ts";
 import { Item } from "./Item.js";
 import { settle } from "./settle.ts";
 import { signal, untrack } from "#kernel";
@@ -186,7 +186,7 @@ export const Loader = defineType("Loader", Item, {
     whenMade(() =>
       untrack(() => {
         state.active = self.active;
-        state.component = self.sourceComponent;
+        state.component = native(self, "sourceComponent");
         state.source = self.source;
         load(self, state);
       }),
@@ -197,7 +197,7 @@ export const Loader = defineType("Loader", Item, {
     effect(
       () => {
         const active = self.active;
-        const component = self.sourceComponent;
+        const component = native(self, "sourceComponent");
         const source = self.source;
         const turn = asked();
         if (active === state.active && component === state.component && source === state.source && turn === state.asked) {
