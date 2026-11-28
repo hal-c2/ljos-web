@@ -1095,7 +1095,7 @@ impl<'a, 's> Lower<'a, 's> {
                             matches!(
                                 front.lookup(&kind, property),
                                 Lookup::Found(Member::Property(_))
-                            )
+                            ) || front.oracle.adds_member(ty, property)
                         });
                         if changed || !matches!(front.lookup_signal(&kind, signal), Lookup::Missing)
                         {
