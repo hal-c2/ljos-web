@@ -11,10 +11,10 @@ crate-type = ["cdylib", "rlib"]
 
 # The mapping is tested natively, so that needs no renderer; the page draws.
 [dependencies]
-ljos_3d = { git = "ssh://git@github.com/hal-c2/ljos-ui.git", rev = "3bdb194e8bf39774fc5ee0f60ad9a42bd2618be0", default-features = false, features = ["gltf", "snippets"] }
+ljos_3d = { git = "ssh://git@github.com/hal-c2/ljos-ui.git", rev = "2792385c7386de9541d64f864d388ac0fe7f71e2", default-features = false, features = ["gltf", "snippets"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-ljos_3d = { git = "ssh://git@github.com/hal-c2/ljos-ui.git", rev = "3bdb194e8bf39774fc5ee0f60ad9a42bd2618be0", default-features = false, features = ["gpu", "gltf", "snippets"] }
+ljos_3d = { git = "ssh://git@github.com/hal-c2/ljos-ui.git", rev = "2792385c7386de9541d64f864d388ac0fe7f71e2", default-features = false, features = ["gpu", "gltf", "snippets"] }
 js-sys = "=0.3.106"
 wasm-bindgen = "=0.2.129"
 wasm-bindgen-futures = "=0.4.79"

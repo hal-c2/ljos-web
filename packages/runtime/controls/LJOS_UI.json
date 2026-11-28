@@ -12,7 +12,7 @@
       "Ljos/Observer/"
     ]
   },
-  "rev": "3bdb194e8bf39774fc5ee0f60ad9a42bd2618be0",
+  "rev": "2792385c7386de9541d64f864d388ac0fe7f71e2",
   "files": {
     "Ljos/Controls/ApplicationWindow.qml": "c72228105b53a2228e1900cf559658a57ab4f1edcec4684a5e994ff707927ebd",
     "Ljos/Controls/Basic/Card.qml": "2ad78097dfcbc78b956e24293afcd48bc0b6488659d0a8916c5c7cbf96534cfc",
