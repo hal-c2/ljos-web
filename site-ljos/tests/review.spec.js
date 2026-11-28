@@ -762,6 +762,28 @@ test("a renderer whose numbers are not in yet says the first set's stand in, and
   }
 });
 
+// A later load the table asked for, on the first set, that fails says
+// nothing of renderers: none was chosen.
+test("a failed later load the table asked for leaves the renderer switch quiet", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  try {
+    const page = await context.newPage();
+    let asked = 0;
+    await page.route("**/assets/review-later-*.js", (request) => {
+      asked += 1;
+      return request.abort();
+    });
+    await page.goto(route);
+    await page.waitForSelector(hydrated);
+    await page.getByRole("button", { name: "Show the numbers as a table", exact: true }).click();
+    await expect.poll(() => asked).toBeGreaterThan(0);
+    await expect(page.locator('[data-object-name="reviewPending"]')).toBeHidden();
+    await expect(renderers(page).getByRole("radio", { name: labelOf(FIRST), exact: true })).toHaveAttribute("aria-checked", "true");
+  } finally {
+    await context.close();
+  }
+});
+
 // The table says how the shown set ran its rows, as the charts do under
 // their bars: a loaded machine's warning stands with it too.
 test("the table says how the shown set ran, its load with it", async ({ browser }) => {
