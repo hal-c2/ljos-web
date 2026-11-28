@@ -285,15 +285,22 @@ impl TypeOracle for WebOracle {
 
     fn adds_member(&self, ty: Qt, name: &str) -> bool {
         // Ljós's own table names members its runtime adds to Qt's types;
-        // the web runtime has no such member by that fact alone. The one
-        // it has is a font's `size`, its pixel size by Ljós's name
+        // the web runtime has no such member by that fact alone. Those it
+        // has are a font's `size`, its pixel size by Ljós's name
         // (`QtQuick/font.js`), which a file of either API may say — on
         // the font value type the dialect defines it for, in either
         // table's name for it, and on no other type a `pixelSize` alone
-        // would let in (a `FontInfo` has one and no `size`).
-        name == "size"
-            && matches!(ty.0.class, "QtQuick.font" | "QFont")
-            && QtTypeOracle.adds_member(qt(ty), name)
+        // would let in (a `FontInfo` has one and no `size`) — and the
+        // `Accessible` object's `expandable`, `expanded` and `modal`
+        // (`QtQuick/Accessible.ts`, as `aria-expanded` and `aria-modal`).
+        let runtime = match name {
+            "size" => matches!(ty.0.class, "QtQuick.font" | "QFont"),
+            "expandable" | "expanded" | "modal" => {
+                matches!(ty.0.class, "QtQuick.AccessibleAttached" | "QQuickAccessibleAttached")
+            }
+            _ => false,
+        };
+        runtime && QtTypeOracle.adds_member(qt(ty), name)
     }
 
     fn unknown_type_note(&self, name: &str) -> Option<&'static str> {

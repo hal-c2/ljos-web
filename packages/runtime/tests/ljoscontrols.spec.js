@@ -316,3 +316,23 @@ test("a Ljós button or tab given its own content that does not say what it draw
   // above (ljosstates); for content that does not, the display decides.
   expect(await answer(page, "ownPaddings")).toEqual([4, 4, 4, 0]);
 });
+
+test("a Ljós file's item says whether it opens and is open, or is modal, and its popup is on its window's overlay", async ({ page }) => {
+  await open(page, "ljoscontrolsoverlay");
+  const said = () =>
+    page.evaluate(() =>
+      ["opener", "closed", "sheet"].map((name) => {
+        const node = window.objects[name].$node;
+        return [node.getAttribute("aria-expanded"), node.getAttribute("aria-modal")];
+      }),
+    );
+  expect(await said()).toEqual([["false", null], [null, null], [null, "true"]]);
+  // The popup's parent is the overlay, which is above the window's content.
+  expect(await page.evaluate(() => window.scene.onOverlay)).toBe(true);
+  await page.evaluate(() => {
+    window.objects.popup.open();
+    window.flush();
+  });
+  // `opened` is true once the popup's fade in has ended.
+  await expect.poll(said).toEqual([["true", null], [null, null], [null, "true"]]);
+});

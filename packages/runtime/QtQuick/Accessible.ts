@@ -142,6 +142,10 @@ const states: readonly (readonly [name: string, attribute: string, has: (own: Ow
   ["selected", "aria-selected", (own) => own("selectable") || own("selected")],
   ["readOnly", "aria-readonly", (own) => own("readOnly")],
   ["multiLine", "aria-multiline", (own) => own("multiLine")],
+  // Ljós's own, which Qt's Accessible has not: what opens says whether it
+  // is open, and what is modal says so.
+  ["expanded", "aria-expanded", (own) => own("expandable") || own("expanded")],
+  ["modal", "aria-modal", (own) => own("modal")],
 ];
 
 // Where Qt's words and ARIA's part. ARIA allows `aria-checked` on few
@@ -315,6 +319,9 @@ const AccessibleAttached = defineType("AccessibleAttached", QtObject, {
     readOnly: false,
     selected: false,
     selectable: false,
+    expandable: false,
+    expanded: false,
+    modal: false,
     pressed: false,
     checkStateMixed: false,
     defaultButton: false,

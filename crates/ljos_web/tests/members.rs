@@ -83,6 +83,16 @@ fn the_members_of_ljos_own_api_compile() {
 }
 
 #[test]
+fn the_members_ljos_adds_to_accessible_and_its_controls_overlay_compile() {
+    // `Accessible.expandable`, `expanded` and `modal` are Ljós's own
+    // members of the Accessible object, which Qt's has not; `Overlay` is
+    // one of the templates `Ljos.Controls` has.
+    let made = compiled(&["members/Accessible.qml"]);
+    assert_contains(&made, "expandable: true");
+    assert_contains(&made, "Overlay");
+}
+
+#[test]
 fn a_size_on_a_type_that_is_no_font_is_refused() {
     // `font.size` is taken as the member Ljós adds to the font value
     // type; a `FontInfo` has a `pixelSize` and no `size` to take.
