@@ -46,7 +46,7 @@ Column {
             page.askLater();
     }
     // A framework picked that the page did not open with has its words
-    // in the later data too.
+    // and its excerpts in the later data too.
     onPickedChanged: {
         if (Review.wordsLater(page.review, page.picked, page.more))
             page.askLater();
@@ -358,6 +358,7 @@ Column {
             width: parent.width
             review: page.review
             picked: page.picked
+            more: page.more
             wide: page.wide
             scroller: page.scroller
         }

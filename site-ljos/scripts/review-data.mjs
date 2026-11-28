@@ -404,6 +404,20 @@ if (results != null) {
       runs: span(reports.map((report) => report.runs)),
     });
   };
+  const rangeOf = (load) => (load?.min == null || load?.max == null ? null : `${load.min.toFixed(1)}–${load.max.toFixed(1)}`);
+  // A review id of a runtime the aggregate names.
+  const reviewIdOf = (name) => review.frameworks.find((one) => (one.results ?? one.id) === name)?.id ?? null;
+  // An entry a supplementary run added to a pass (aggregate2.py's
+  // "supplements") ran on its own day, with entries of the main run
+  // repeated beside it as anchors: its numbers compare with those
+  // anchors, not with the main run's (the run's own "compare_within").
+  const supplementOf = (pass) => {
+    const one = pass?.supplements?.[0];
+    if (one == null) return null;
+    const added = (one.added ?? []).map(reviewIdOf).filter((id) => id != null);
+    const anchors = Object.keys(one.anchors ?? {}).filter((name) => !(one.added ?? []).includes(name)).map(reviewIdOf).filter((id) => id != null);
+    return added.length === 0 ? null : { one, added, anchors };
+  };
   review.sets = SETS.map(({ id, label, browser }) => {
     const pass = results.native?.[id];
     const runtimes = Object.values(pass?.runtimes ?? {});
@@ -417,8 +431,26 @@ if (results != null) {
             machine: machine == null ? null : `${machine.cpu}, ${machine.cpus} CPUs, ${Math.round(machine.memory_bytes / 2 ** 30)} GiB, Linux ${machine.kernel}`,
             date: pass.meta.date ?? null,
             runs: span(runtimes.map((runtime) => runtime.session?.runs)),
-            load: span(runtimes.flatMap((runtime) => runtime.session?.load_average?.values ?? [])),
+            // The aggregate's own range and verdict (over 15 is loaded),
+            // and for a pass run again, why and how busy its first run was.
+            load: rangeOf(pass.load) ?? span(runtimes.flatMap((runtime) => runtime.session?.load_average?.values ?? [])),
+            loaded: pass.load?.loaded === true ? true : null,
+            rerun: pass.rerun?.why ?? null,
+            firstLoad: pass.rerun == null ? null : rangeOf(pass.earlier_runs?.[0]?.load),
           });
+    const supplement = supplementOf(pass);
+    if (native != null && supplement != null) {
+      const { one, added, anchors } = supplement;
+      const ran = [...Object.values(one.anchors ?? {}), ...(one.added ?? []).map((name) => pass.runtimes?.[name]).filter((runtime) => runtime != null)];
+      native.apart = known({
+        added,
+        anchors,
+        date: one.meta?.date ?? null,
+        runs: span(ran.map((runtime) => runtime.session?.runs)),
+        load: rangeOf(one.load) ?? span(ran.flatMap((runtime) => runtime.session?.load_average?.values ?? [])),
+        loaded: one.load?.loaded === true ? true : null,
+      });
+    }
     return known({ id, label, native, web: webIn(browser) });
   });
   const firefox = webIn("firefox");
@@ -434,12 +466,27 @@ if (results != null) {
     metric.firefox = {};
     for (const { id, browser } of SETS) {
       const values = (metric.sets[id] = {});
+      const supplement = supplementOf(results.native?.[id]);
       for (const one of review.frameworks) {
+        // An entry of a supplementary run is drawn beside that run's
+        // anchors alone, never among the main run's numbers.
+        if (supplement?.added.includes(one.id)) continue;
         const name = one.results ?? one.id;
         const at = one.kind === "native" ? results.native?.[id]?.runtimes?.[name] : results.web?.[name]?.[browser];
         const value = valueOf(at, where, one.kind);
         if (value != null) values[one.id] = value;
       }
+      if (supplement == null) continue;
+      // The anchors as that run measured them; the added entries joined
+      // the pass's runtimes, from the same run.
+      const apart = {};
+      for (const reviewId of [...supplement.anchors, ...supplement.added]) {
+        const name = review.frameworks.find((one) => one.id === reviewId)?.results ?? reviewId;
+        const at = supplement.added.includes(reviewId) ? results.native?.[id]?.runtimes?.[name] : supplement.one.anchors?.[name];
+        const value = valueOf(at, where, "native");
+        if (value != null) apart[reviewId] = value;
+      }
+      if (Object.keys(apart).length > 0) (metric.apart ??= {})[id] = { anchors: supplement.anchors.filter((reviewId) => apart[reviewId] != null), values: apart };
     }
     for (const one of review.frameworks) {
       const value = one.kind === "web" ? valueOf(results.web?.[one.results ?? one.id]?.firefox, where, "web") : null;

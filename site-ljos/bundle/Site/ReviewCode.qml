@@ -14,6 +14,8 @@ Column {
 
     required property Review.Review review
     required property list<string> picked
+    // The excerpts of frameworks the page did not open with, once in.
+    property Review.Later more: Review.notYet()
     property bool wide: true
     property Flickable scroller
     // The feature shown, by its id.
@@ -112,7 +114,7 @@ Column {
         spacing: Theme.l
 
         Repeater {
-            model: Review.shownOf(code.review, code.chosen, code.picked)
+            model: Review.shownOf(code.review, code.chosen, code.picked, code.more)
             Column {
                 id: one
                 required property Review.Shown modelData

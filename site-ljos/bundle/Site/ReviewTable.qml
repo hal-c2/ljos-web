@@ -70,7 +70,7 @@ Flickable {
             }
         }
         Repeater {
-            model: Review.linesOf(view.review, view.picked, view.more)
+            model: Review.linesOf(view.review, view.picked, view.more, view.set)
             Rectangle {
                 id: line
                 required property Review.Line modelData
