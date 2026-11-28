@@ -89,7 +89,7 @@ test("gestures take buttons by Ljós's name; a PointerArea clicks", async ({ pag
   expect(await log(page)).toContain("pointer clicked");
 });
 
-test("a file's own color, horizontalAlignment, wrapMode, textFormat, sourceComponent or acceptedButtons leaves the dialect's names the type's", async ({ page }) => {
+test("a file's own color, horizontalAlignment, wrapMode, textFormat, sourceComponent or accepted* leaves the dialect's names the type's", async ({ page }) => {
   await open(page, "ljosuideclared");
   // Both are drawn in their fill; the declared `color` is the file's.
   expect(await background(page, "plain")).toBe("rgb(255, 99, 71)");
@@ -136,6 +136,17 @@ test("a file's own color, horizontalAlignment, wrapMode, textFormat, sourceCompo
   expect(await page.evaluate(() => window.scene.taps)).toBe(0);
   await page.mouse.click(20, 220, { button: "right" });
   expect(await page.evaluate(() => window.scene.taps)).toBe(1);
+  // What a gesture takes is its own devices, pointer types and modifiers,
+  // not the file's `acceptedDevices: 0`, `acceptedPointerTypes: 0` or
+  // `acceptedModifiers` of Shift alone.
+  await page.mouse.click(20, 275);
+  await page.mouse.click(80, 275);
+  await page.mouse.click(140, 275);
+  await page.mouse.move(200, 275);
+  await page.mouse.wheel(0, 120);
+  await expect
+    .poll(() => page.evaluate(() => [window.scene.devices, window.scene.pointers, window.scene.modifiers, window.scene.wheels]))
+    .toEqual([1, 1, 1, 1]);
 });
 
 test("a dialect file compiled by qmlc draws what its compat twin draws", async ({ page }) => {
