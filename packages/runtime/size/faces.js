@@ -10,8 +10,11 @@ import { gzipSync } from "node:zlib";
 // that what would add to every application (replay in a type that doesn't
 // paint, the text engine linked twice) is seen when it comes.
 const FACE_RUNTIME = 2_500;
-const CRATE_WASM = { "wasm-counter": 25_000, "wasm-gauge": 85_000 };
-const CRATE_JS = { "wasm-counter": 5_000, "wasm-gauge": 9_000 };
+// DECISION: wasm-gauge also holds Example.Plots (object lists, a model heard
+// from Rust, a serde_json value: about 30 kB of wasm), so its budget is that
+// with the same room. The counter, which uses none of them, keeps its own.
+const CRATE_WASM = { "wasm-counter": 25_000, "wasm-gauge": 120_000 };
+const CRATE_JS = { "wasm-counter": 5_000, "wasm-gauge": 11_000 };
 const FACE_MARKS = ["ljos-face", "ljosPaintDraw", "__ljos_id"];
 
 const zipped = (bytes) => gzipSync(bytes, { level: 9 }).length;
