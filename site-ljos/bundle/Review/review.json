@@ -18,7 +18,7 @@
       "name": "Ljós",
       "kind": "native",
       "language": "Ljós's QML dialect and TypeScript, on Rust",
-      "version": "ljos-ui 33a6bf8",
+      "version": "ljos-ui 33a6bf858",
       "licence": "MIT",
       "links": {
         "site": "https://ljos.dev/",
@@ -75,7 +75,7 @@
       "name": "Ljós on the web",
       "kind": "web",
       "language": "Ljós's QML dialect and TypeScript, compiled to Solid",
-      "version": "ljos-web e7fa0c3",
+      "version": "ljos-web 9955b1b (2026-11-28) runs here, the commit of the other two ljos-web strategies; the results were measured at e7fa0c30 (2026-11-27); Solid 2.0.0; Vite 8",
       "licence": "MIT",
       "links": {
         "site": "https://ljos.dev/",
@@ -235,7 +235,7 @@
       "name": "egui",
       "kind": "native",
       "language": "Rust",
-      "version": "egui 0.37.0",
+      "version": "egui/eframe 0.37.0",
       "licence": "MIT or Apache-2.0",
       "links": {
         "site": "https://www.egui.rs/",
@@ -286,7 +286,7 @@
       "name": "GPUI",
       "kind": "native",
       "language": "Rust",
-      "version": "gpui-kit 0.11.0",
+      "version": "gpui-kit 0.11.0 (gpui-pre 0.3.14), gpui-component 0.11.0",
       "licence": "Apache-2.0",
       "links": {
         "site": "https://www.gpui.rs/",
@@ -383,7 +383,7 @@
       "name": "Flutter",
       "kind": "native",
       "language": "Dart",
-      "version": "Flutter 3.50.1",
+      "version": "Flutter 3.50.1 / Dart 3.14.0",
       "licence": "BSD-3-Clause",
       "links": {
         "site": "https://flutter.dev/",
@@ -435,7 +435,7 @@
       "name": "Declare",
       "kind": "web",
       "language": "Declare and TypeScript",
-      "version": "Declare 0.7.1",
+      "version": "Declare 0.7.1 (commit 6b3607c9)",
       "licence": "MIT",
       "links": {
         "site": "https://davidtemkin.github.io/declarelang/",
@@ -487,7 +487,7 @@
       "name": "Solid",
       "kind": "web",
       "language": "TypeScript and JSX",
-      "version": "Solid 2.0.4",
+      "version": "solid-js 2.0.4, Vite 8.4.0",
       "licence": "MIT",
       "links": {
         "site": "https://www.solidjs.com/",
@@ -534,7 +534,7 @@
       "name": "Leptos",
       "kind": "web",
       "language": "Rust to WebAssembly",
-      "version": "Leptos 0.8.23",
+      "version": "Leptos 0.8.23, Trunk 0.22.2",
       "licence": "MIT",
       "links": {
         "site": "https://leptos.dev/",
@@ -683,7 +683,7 @@
       "name": "Yew",
       "kind": "web",
       "language": "Rust to WebAssembly",
-      "version": "Yew 0.23.0",
+      "version": "Yew 0.23",
       "licence": "MIT or Apache-2.0",
       "links": {
         "site": "https://yew.rs/",
@@ -809,7 +809,11 @@
       "pair": [
         "dioxus-desktop",
         "dioxus"
-      ]
+      ],
+      "screenshot": {
+        "light": "https://hal-c2.github.io/ui-framework-review/screenshots/dioxus-native/light.png",
+        "dark": "https://hal-c2.github.io/ui-framework-review/screenshots/dioxus-native/light.png"
+      }
     },
     {
       "id": "ljos-web-wasm",
@@ -1257,7 +1261,7 @@
       },
       "name": "Qt Quick + CXX-Qt",
       "language": "QML + Rust",
-      "version": "CXX-Qt 0.10.0 on Qt 6.12.0",
+      "version": "CXX-Qt 0.10.0, CXX 1.0.205, Qt 6.12.0",
       "licence": "MIT OR Apache-2.0",
       "links": {
         "site": "https://kdab.github.io/cxx-qt/book/",
@@ -1315,7 +1319,7 @@
       },
       "name": "Qt Quick + Qt Bridge",
       "language": "QML + Rust",
-      "version": "qtbridge 0.4.1",
+      "version": "qtbridge 0.4.1 (Technology Preview), Qt 6.12.0",
       "licence": "LicenseRef-Qt-Commercial OR LGPL-3.0-only",
       "links": {
         "site": "https://doc.qt.io/qtbridges/",
@@ -6033,7 +6037,7 @@
         "env": "__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json VK_LOADER_DRIVERS_DISABLE=*nvidia* LP_NUM_THREADS=32",
         "machine": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S, 32 CPUs, 94 GiB, Linux 7.2.15-1-omarchy",
         "date": "2026-11-28",
-        "runs": "4–8",
+        "runs": "8",
         "load": "3.6–7.9",
         "apart": {
           "added": [
@@ -6088,7 +6092,7 @@
         "env": "__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json VK_LOADER_DRIVERS_DISABLE=*nvidia* LJOS_PAINTER=gl LP_NUM_THREADS=4",
         "machine": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S, 32 CPUs, 94 GiB, Linux 7.2.15-1-omarchy",
         "date": "2026-11-28",
-        "runs": "4–8",
+        "runs": "8",
         "load": "5.5–63.9",
         "loaded": true,
         "apart": {
@@ -6122,7 +6126,7 @@
         "env": "__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json VK_LOADER_DRIVERS_DISABLE=*nvidia* LP_NUM_THREADS=32 SLINT_BACKEND=winit-software ICED_BACKEND=tiny-skia QT_QUICK_BACKEND=software",
         "machine": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S, 32 CPUs, 94 GiB, Linux 7.2.15-1-omarchy",
         "date": "2026-11-28",
-        "runs": "4–8",
+        "runs": "8",
         "load": "4.5–13.3",
         "apart": {
           "added": [
