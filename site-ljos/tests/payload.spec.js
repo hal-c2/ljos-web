@@ -3,9 +3,9 @@
 // (ljos-web's size/pages.js), and what one visit to a page asked for.
 // Code a page never uses stays out of its first load. When it gets
 // back in, the failure lists the files and the pages they reached.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { expect, test } from "@playwright/test";
 import { pageReport } from "../../packages/runtime/size/pages.js";
 import { demos, route } from "../scripts/pro.mjs";
@@ -148,13 +148,29 @@ test("no page but the review's first load holds the review", () => {
   expect(written, "a framework the review shows, as written").toContain("Sycamore");
 });
 
+// The review's data as the build wrote it into dist: what the review's
+// page carries (Site/ReviewData.qml, compiled into it) and the module
+// Site/later.js imports when the page asks. Read from dist, as the site's
+// tests in CI get the dist another job built, without the files the
+// build generated in the bundle beside it.
+async function reviewLoads() {
+  const assets = readdirSync(join(dist, "assets")).filter((file) => file.endsWith(".js"));
+  const module = assets.find((file) => file.startsWith("review-later-"));
+  const later = (await import(pathToFileURL(join(dist, "assets", module)).href)).default;
+  const opening = 'JSON.parse(`{"intro":';
+  const page = assets.map((file) => readFileSync(join(dist, "assets", file), "utf8")).find((text) => text.includes(opening));
+  const start = page.indexOf(opening) + "JSON.parse(`".length;
+  const end = page.slice(start).search(/(?<!\\)`\)/u) + start;
+  // The string as the template literal writes it, its escapes undone.
+  const first = JSON.parse(new Function(`return \`${page.slice(start, end)}\`;`)());
+  return { first, later };
+}
+
 // The review opens with a few frameworks: the code of the others comes
 // with the later data (Site/later.js), when a reader picks one.
-test("the review's first load holds the excerpts of the frameworks it opens with alone", () => {
+test("the review's first load holds the excerpts of the frameworks it opens with alone", async () => {
   const all = JSON.parse(readFileSync(join(dist, "..", "bundle/Review/review.json"), "utf8"));
-  const later = JSON.parse(readFileSync(join(dist, "..", "bundle/Site/review-later.json"), "utf8"));
-  const first = readFileSync(join(dist, "..", "bundle/Site/ReviewData.qml"), "utf8");
-  const data = JSON.parse(JSON.parse(first.match(/JSON\.parse\((".*")\)/u)[1]));
+  const { first: data, later } = await reviewLoads();
   const picked = new Set(all.picked);
   for (const feature of all.features) {
     const kept = Object.keys(data.features.find((one) => one.id === feature.id).excerpts);
@@ -170,11 +186,9 @@ test("the review's first load holds the excerpts of the frameworks it opens with
 
 // The sets after the first, their separate runs among them, come with
 // the later data: a reader needs them only once they choose that set.
-test("the review's first load holds the first set's separate run alone", () => {
+test("the review's first load holds the first set's separate run alone", async () => {
   const all = JSON.parse(readFileSync(join(dist, "..", "bundle/Review/review.json"), "utf8"));
-  const later = JSON.parse(readFileSync(join(dist, "..", "bundle/Site/review-later.json"), "utf8"));
-  const first = readFileSync(join(dist, "..", "bundle/Site/ReviewData.qml"), "utf8");
-  const data = JSON.parse(JSON.parse(first.match(/JSON\.parse\((".*")\)/u)[1]));
+  const { first: data, later } = await reviewLoads();
   const firstSet = all.sets[0].id;
   for (const metric of all.metrics.filter((one) => one.apart !== undefined)) {
     const kept = data.metrics.find((one) => one.id === metric.id).apart ?? {};
