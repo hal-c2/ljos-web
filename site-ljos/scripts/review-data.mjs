@@ -107,6 +107,10 @@ for (const entry of listed) {
     if (loc > 0) counted.loc[one.id] = loc;
     if (bytes > 0 && one.kind === "native") counted.binary[one.id] = Math.round(bytes / 1e4) / 100;
   }
+  // An entry first read from the compare lead's tree before the
+  // repository published it is read from the repository from now on, so
+  // its excerpts link to their files.
+  if (entry.dir != null && one.source.root.startsWith("compare:")) one.source = { root: `review:${entry.dir}` };
   entryOf.set(entry.id, one);
   one.name = entry.name;
   one.results = entry.results;
