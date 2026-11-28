@@ -89,7 +89,7 @@ test("gestures take buttons by Ljós's name; a PointerArea clicks", async ({ pag
   expect(await log(page)).toContain("pointer clicked");
 });
 
-test("a file's own color, horizontalAlignment or sourceComponent leaves fill, align and component the type's", async ({ page }) => {
+test("a file's own color, horizontalAlignment, wrapMode, textFormat, sourceComponent or acceptedButtons leaves the dialect's names the type's", async ({ page }) => {
   await open(page, "ljosuideclared");
   // Both are drawn in their fill; the declared `color` is the file's.
   expect(await background(page, "plain")).toBe("rgb(255, 99, 71)");
@@ -120,6 +120,22 @@ test("a file's own color, horizontalAlignment or sourceComponent leaves fill, al
   // A Loader shows its `component`, beside the file's own.
   expect(await read(page, "loader", "sourceComponent")).toBe("mine");
   expect(await page.evaluate(() => window.objects.loader.item?.width)).toBe(60);
+  // A Text wraps by its `wrap` and is drawn in its `format`, beside the
+  // file's own `wrapMode` and `textFormat`.
+  expect(await read(page, "wrapped", "wrapMode")).toBe(0);
+  expect(await read(page, "wrapped", "wrap")).toBe(4);
+  const line = (await rect(page, "unwrapped")).height;
+  expect((await rect(page, "wrapped")).height).toBeGreaterThan(2 * line);
+  expect(await read(page, "rich", "textFormat")).toBe("plain");
+  expect(await read(page, "rich", "format")).toBe(1);
+  expect(await page.evaluate(() => window.objects.rich.$markup.querySelector("b")?.textContent)).toBe("bold");
+  // A Tap takes the buttons it was given, not the file's `acceptedButtons`.
+  expect(await read(page, "tap", "acceptedButtons")).toBe(1);
+  expect(await read(page, "tap", "buttons")).toBe(2);
+  await page.mouse.click(20, 220);
+  expect(await page.evaluate(() => window.scene.taps)).toBe(0);
+  await page.mouse.click(20, 220, { button: "right" });
+  expect(await page.evaluate(() => window.scene.taps)).toBe(1);
 });
 
 test("a dialect file compiled by qmlc draws what its compat twin draws", async ({ page }) => {
