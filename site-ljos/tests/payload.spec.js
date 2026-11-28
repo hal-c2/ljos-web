@@ -148,6 +148,26 @@ test("no page but the review's first load holds the review", () => {
   expect(written, "a framework the review shows, as written").toContain("Sycamore");
 });
 
+// The review opens with a few frameworks: the code of the others comes
+// with the later data (Site/later.js), when a reader picks one.
+test("the review's first load holds the excerpts of the frameworks it opens with alone", () => {
+  const all = JSON.parse(readFileSync(join(dist, "..", "bundle/Review/review.json"), "utf8"));
+  const later = JSON.parse(readFileSync(join(dist, "..", "bundle/Site/review-later.json"), "utf8"));
+  const first = readFileSync(join(dist, "..", "bundle/Site/ReviewData.qml"), "utf8");
+  const data = JSON.parse(JSON.parse(first.match(/JSON\.parse\((".*")\)/u)[1]));
+  const picked = new Set(all.picked);
+  for (const feature of all.features) {
+    const kept = Object.keys(data.features.find((one) => one.id === feature.id).excerpts);
+    for (const [id, excerpt] of Object.entries(feature.excerpts)) {
+      if (picked.has(id) || excerpt.placeholder === true) expect(kept, `${feature.id} ${id}`).toContain(id);
+      else {
+        expect(kept, `${feature.id} ${id}`).not.toContain(id);
+        expect(later.excerpts[feature.id]?.[id]?.file, `${feature.id} ${id}`).toBe(excerpt.file);
+      }
+    }
+  }
+});
+
 // The header's one icon is a picture (Site/GitHubMark.qml): QtQuick.Shapes
 // is for a demo that draws with it, and comes with that demo.
 test("no page's first load holds QtQuick.Shapes", () => {

@@ -387,7 +387,7 @@ const review = (() => {
 // (tests/payload.spec.js); Site/later.js imports the rest.
 const reviewLater = (() => {
   const first = review.sets?.[0]?.id;
-  const later = { sets: {}, firefox: {}, prose: {} };
+  const later = { sets: {}, firefox: {}, prose: {}, excerpts: {} };
   // A framework's words are read in its section, and a section is made
   // only once its framework is picked: the ones the page opens with keep
   // theirs, the rest stand as empty words marked to come later (and as
@@ -399,6 +399,16 @@ const reviewLater = (() => {
     const placeholder = one.prose.placeholder === true || one.prose.shows.some((excerpt) => excerpt.placeholder === true);
     return { ...one, prose: { fan: "", cool: [], shows: [], limits: [], later: true, ...(placeholder ? { placeholder } : {}) } };
   });
+  // So are its excerpts of each feature: the code panel shows the
+  // picked frameworks' alone.
+  for (const feature of review.features) {
+    for (const [id, excerpt] of Object.entries(feature.excerpts)) {
+      // A stand-in stays, so the page's placeholder notice sees it.
+      if (picked.has(id) || excerpt.placeholder === true) continue;
+      (later.excerpts[feature.id] ??= {})[id] = excerpt;
+      delete feature.excerpts[id];
+    }
+  }
   for (const metric of review.metrics) {
     if (metric.sets !== undefined) {
       const kept = {};

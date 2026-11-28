@@ -1627,55 +1627,308 @@
         }
       ],
       "sets": {
-        "gpu": {},
-        "sw-default": {
+        "gpu": {
           "ljos": {
-            "median": 332,
-            "min": 107,
-            "max": 510,
+            "median": 139,
+            "min": 84.18,
+            "max": 304,
             "runs": 8
           },
+          "ljos-web": {
+            "median": 336,
+            "min": 320,
+            "max": 360,
+            "runs": 5
+          },
           "qt": {
-            "median": 604,
-            "min": 297,
-            "max": 1049,
+            "median": 320,
+            "min": 248,
+            "max": 364,
             "runs": 8
           },
           "slint": {
-            "median": 367,
-            "min": 165,
-            "max": 552,
+            "median": 132,
+            "min": 107,
+            "max": 280,
             "runs": 8
           },
           "egui": {
-            "median": 182,
-            "min": 134,
-            "max": 432,
+            "median": 120,
+            "min": 87.29,
+            "max": 146,
             "runs": 8
           },
           "gpui": {
-            "median": 670,
-            "min": 210,
-            "max": 1887,
+            "median": 416,
+            "min": 189,
+            "max": 1090,
             "runs": 8
           },
           "iced": {
-            "median": 940,
-            "min": 186,
-            "max": 1411,
+            "median": 739,
+            "min": 127,
+            "max": 965,
             "runs": 8
           },
           "flutter": {
-            "median": 480,
-            "min": 315,
-            "max": 787,
+            "median": 345,
+            "min": 278,
+            "max": 421,
             "runs": 8
           },
+          "declare": {
+            "median": 232,
+            "min": 220,
+            "max": 260,
+            "runs": 5
+          },
+          "solid": {
+            "median": 112,
+            "min": 100,
+            "max": 124,
+            "runs": 5
+          },
+          "leptos": {
+            "median": 100,
+            "min": 92,
+            "max": 108,
+            "runs": 5
+          },
+          "dioxus": {
+            "median": 124,
+            "min": 116,
+            "max": 132,
+            "runs": 5
+          },
+          "sycamore": {
+            "median": 96,
+            "min": 92,
+            "max": 124,
+            "runs": 5
+          },
+          "yew": {
+            "median": 96,
+            "min": 96,
+            "max": 108,
+            "runs": 5
+          },
           "dioxus-desktop": {
-            "median": 386,
-            "min": 117,
-            "max": 1180,
+            "median": 155,
+            "min": 110,
+            "max": 266,
             "runs": 8
+          },
+          "ljos-web-wasm": {
+            "median": 312,
+            "min": 308,
+            "max": 364,
+            "runs": 5
+          },
+          "ljos-web-compile": {
+            "median": 552,
+            "min": 492,
+            "max": 600,
+            "runs": 5
+          },
+          "declare-canvas": {
+            "median": 244,
+            "min": 228,
+            "max": 264,
+            "runs": 5
+          },
+          "qt-wasm": {
+            "median": 1132,
+            "min": 1116,
+            "max": 1196,
+            "runs": 5
+          },
+          "slint-wasm": {
+            "median": 616,
+            "min": 580,
+            "max": 660,
+            "runs": 5
+          },
+          "egui-web": {
+            "median": 244,
+            "min": 220,
+            "max": 260,
+            "runs": 5
+          },
+          "iced-web": {
+            "median": 312,
+            "min": 272,
+            "max": 316,
+            "runs": 5
+          },
+          "flutter-web-canvaskit": {
+            "median": 856,
+            "min": 724,
+            "max": 864,
+            "runs": 5
+          },
+          "flutter-web-skwasm": {
+            "median": 628,
+            "min": 592,
+            "max": 855,
+            "runs": 5
+          }
+        },
+        "sw-default": {
+          "ljos": {
+            "median": 564,
+            "min": 187,
+            "max": 1097,
+            "runs": 4
+          },
+          "ljos-web": {
+            "median": 272,
+            "min": 260,
+            "max": 292,
+            "runs": 5
+          },
+          "qt": {
+            "median": 837,
+            "min": 379,
+            "max": 1375,
+            "runs": 4
+          },
+          "slint": {
+            "median": 808,
+            "min": 269,
+            "max": 1526,
+            "runs": 4
+          },
+          "egui": {
+            "median": 477,
+            "min": 136,
+            "max": 1334,
+            "runs": 4
+          },
+          "gpui": {
+            "median": 2464,
+            "min": 1371,
+            "max": 6071,
+            "runs": 4
+          },
+          "iced": {
+            "median": 1540,
+            "min": 1240,
+            "max": 2779,
+            "runs": 4
+          },
+          "flutter": {
+            "median": 1097,
+            "min": 881,
+            "max": 1323,
+            "runs": 4
+          },
+          "declare": {
+            "median": 208,
+            "min": 172,
+            "max": 336,
+            "runs": 5
+          },
+          "solid": {
+            "median": 76,
+            "min": 64,
+            "max": 124,
+            "runs": 5
+          },
+          "leptos": {
+            "median": 72,
+            "min": 68,
+            "max": 88,
+            "runs": 5
+          },
+          "dioxus": {
+            "median": 76,
+            "min": 68,
+            "max": 96,
+            "runs": 5
+          },
+          "sycamore": {
+            "median": 76,
+            "min": 56,
+            "max": 104,
+            "runs": 5
+          },
+          "yew": {
+            "median": 80,
+            "min": 64,
+            "max": 156,
+            "runs": 5
+          },
+          "dioxus-desktop": {
+            "median": 714,
+            "min": 290,
+            "max": 828,
+            "runs": 4
+          },
+          "ljos-web-wasm": {
+            "median": 280,
+            "min": 240,
+            "max": 332,
+            "runs": 5
+          },
+          "ljos-web-compile": {
+            "median": 444,
+            "min": 388,
+            "max": 668,
+            "runs": 5
+          },
+          "declare-canvas": {
+            "median": 208,
+            "min": 196,
+            "max": 288,
+            "runs": 5
+          },
+          "qt-wasm": {
+            "median": 1252,
+            "min": 1236,
+            "max": 1360,
+            "runs": 3
+          },
+          "slint-wasm": {
+            "median": 696,
+            "min": 684,
+            "max": 708,
+            "runs": 2
+          },
+          "egui-web": {
+            "median": 280,
+            "min": 232,
+            "max": 364,
+            "runs": 5
+          },
+          "iced-web": {
+            "median": 284,
+            "min": 276,
+            "max": 396,
+            "runs": 5
+          },
+          "flutter-web-canvaskit": {
+            "median": 872,
+            "min": 812,
+            "max": 1120,
+            "runs": 5
+          },
+          "flutter-web-skwasm": {
+            "median": 706,
+            "min": 689,
+            "max": 751,
+            "runs": 5
+          },
+          "cxx-qt": {
+            "median": 1034,
+            "min": 319,
+            "max": 1210,
+            "runs": 4
+          },
+          "qt-bridge": {
+            "median": 909,
+            "min": 387,
+            "max": 1891,
+            "runs": 4
           }
         },
         "sw-4": {
@@ -1684,6 +1937,12 @@
             "min": 146,
             "max": 570,
             "runs": 8
+          },
+          "ljos-web": {
+            "median": 272,
+            "min": 260,
+            "max": 292,
+            "runs": 5
           },
           "qt": {
             "median": 437,
@@ -1721,65 +1980,404 @@
             "max": 986,
             "runs": 8
           },
+          "declare": {
+            "median": 208,
+            "min": 172,
+            "max": 336,
+            "runs": 5
+          },
+          "solid": {
+            "median": 76,
+            "min": 64,
+            "max": 124,
+            "runs": 5
+          },
+          "leptos": {
+            "median": 72,
+            "min": 68,
+            "max": 88,
+            "runs": 5
+          },
+          "dioxus": {
+            "median": 76,
+            "min": 68,
+            "max": 96,
+            "runs": 5
+          },
+          "sycamore": {
+            "median": 76,
+            "min": 56,
+            "max": 104,
+            "runs": 5
+          },
+          "yew": {
+            "median": 80,
+            "min": 64,
+            "max": 156,
+            "runs": 5
+          },
           "dioxus-desktop": {
             "median": 370,
             "min": 243,
             "max": 729,
             "runs": 8
+          },
+          "ljos-web-wasm": {
+            "median": 280,
+            "min": 240,
+            "max": 332,
+            "runs": 5
+          },
+          "ljos-web-compile": {
+            "median": 444,
+            "min": 388,
+            "max": 668,
+            "runs": 5
+          },
+          "declare-canvas": {
+            "median": 208,
+            "min": 196,
+            "max": 288,
+            "runs": 5
+          },
+          "qt-wasm": {
+            "median": 1252,
+            "min": 1236,
+            "max": 1360,
+            "runs": 3
+          },
+          "slint-wasm": {
+            "median": 696,
+            "min": 684,
+            "max": 708,
+            "runs": 2
+          },
+          "egui-web": {
+            "median": 280,
+            "min": 232,
+            "max": 364,
+            "runs": 5
+          },
+          "iced-web": {
+            "median": 284,
+            "min": 276,
+            "max": 396,
+            "runs": 5
+          },
+          "flutter-web-canvaskit": {
+            "median": 872,
+            "min": 812,
+            "max": 1120,
+            "runs": 5
+          },
+          "flutter-web-skwasm": {
+            "median": 706,
+            "min": 689,
+            "max": 751,
+            "runs": 5
           }
         },
         "sw-own": {
           "ljos": {
-            "median": 195,
+            "median": 219,
             "min": 75.73,
             "max": 339,
-            "runs": 7
+            "runs": 8
+          },
+          "ljos-web": {
+            "median": 272,
+            "min": 260,
+            "max": 292,
+            "runs": 5
           },
           "qt": {
-            "median": 227,
+            "median": 263,
             "min": 206,
             "max": 470,
-            "runs": 7
+            "runs": 8
           },
           "slint": {
-            "median": 160,
-            "min": 82.52,
+            "median": 126,
+            "min": 75.38,
             "max": 252,
-            "runs": 7
+            "runs": 8
           },
           "egui": {
-            "median": 174,
+            "median": 189,
             "min": 134,
             "max": 292,
-            "runs": 7
+            "runs": 8
           },
           "gpui": {
-            "median": 271,
+            "median": 270,
             "min": 225,
             "max": 750,
-            "runs": 7
+            "runs": 8
           },
           "iced": {
-            "median": 659,
+            "median": 673,
             "min": 70.9,
             "max": 798,
-            "runs": 7
+            "runs": 8
           },
           "flutter": {
-            "median": 381,
-            "min": 350,
+            "median": 377,
+            "min": 349,
             "max": 764,
-            "runs": 7
+            "runs": 8
+          },
+          "declare": {
+            "median": 208,
+            "min": 172,
+            "max": 336,
+            "runs": 5
+          },
+          "solid": {
+            "median": 76,
+            "min": 64,
+            "max": 124,
+            "runs": 5
+          },
+          "leptos": {
+            "median": 72,
+            "min": 68,
+            "max": 88,
+            "runs": 5
+          },
+          "dioxus": {
+            "median": 76,
+            "min": 68,
+            "max": 96,
+            "runs": 5
+          },
+          "sycamore": {
+            "median": 76,
+            "min": 56,
+            "max": 104,
+            "runs": 5
+          },
+          "yew": {
+            "median": 80,
+            "min": 64,
+            "max": 156,
+            "runs": 5
           },
           "dioxus-desktop": {
             "median": 258,
             "min": 111,
             "max": 412,
             "runs": 8
+          },
+          "ljos-web-wasm": {
+            "median": 280,
+            "min": 240,
+            "max": 332,
+            "runs": 5
+          },
+          "ljos-web-compile": {
+            "median": 444,
+            "min": 388,
+            "max": 668,
+            "runs": 5
+          },
+          "declare-canvas": {
+            "median": 208,
+            "min": 196,
+            "max": 288,
+            "runs": 5
+          },
+          "qt-wasm": {
+            "median": 1252,
+            "min": 1236,
+            "max": 1360,
+            "runs": 3
+          },
+          "slint-wasm": {
+            "median": 696,
+            "min": 684,
+            "max": 708,
+            "runs": 2
+          },
+          "egui-web": {
+            "median": 280,
+            "min": 232,
+            "max": 364,
+            "runs": 5
+          },
+          "iced-web": {
+            "median": 284,
+            "min": 276,
+            "max": 396,
+            "runs": 5
+          },
+          "flutter-web-canvaskit": {
+            "median": 872,
+            "min": 812,
+            "max": 1120,
+            "runs": 5
+          },
+          "flutter-web-skwasm": {
+            "median": 706,
+            "min": 689,
+            "max": 751,
+            "runs": 5
           }
         }
       },
-      "firefox": {}
+      "firefox": {
+        "ljos-web": {
+          "median": 420,
+          "min": 399,
+          "max": 750,
+          "runs": 5
+        },
+        "declare": {
+          "median": 338,
+          "min": 305,
+          "max": 370,
+          "runs": 5
+        },
+        "solid": {
+          "median": 193,
+          "min": 155,
+          "max": 252,
+          "runs": 5
+        },
+        "leptos": {
+          "median": 188,
+          "min": 160,
+          "max": 217,
+          "runs": 5
+        },
+        "dioxus": {
+          "median": 183,
+          "min": 156,
+          "max": 225,
+          "runs": 5
+        },
+        "sycamore": {
+          "median": 179,
+          "min": 147,
+          "max": 338,
+          "runs": 5
+        },
+        "yew": {
+          "median": 206,
+          "min": 144,
+          "max": 231,
+          "runs": 5
+        },
+        "ljos-web-wasm": {
+          "median": 466,
+          "min": 433,
+          "max": 789,
+          "runs": 5
+        },
+        "ljos-web-compile": {
+          "median": 576,
+          "min": 477,
+          "max": 1185,
+          "runs": 5
+        }
+      },
+      "apart": {
+        "gpu": {
+          "anchors": [
+            "ljos",
+            "qt"
+          ],
+          "values": {
+            "ljos": {
+              "median": 422,
+              "min": 247,
+              "max": 450,
+              "runs": 4
+            },
+            "qt": {
+              "median": 763,
+              "min": 367,
+              "max": 813,
+              "runs": 4
+            },
+            "cxx-qt": {
+              "median": 533,
+              "min": 290,
+              "max": 573,
+              "runs": 4
+            },
+            "qt-bridge": {
+              "median": 442,
+              "min": 262,
+              "max": 789,
+              "runs": 4
+            }
+          }
+        },
+        "sw-4": {
+          "anchors": [
+            "ljos",
+            "qt"
+          ],
+          "values": {
+            "ljos": {
+              "median": 598,
+              "min": 197,
+              "max": 836,
+              "runs": 4
+            },
+            "qt": {
+              "median": 875,
+              "min": 379,
+              "max": 1252,
+              "runs": 4
+            },
+            "cxx-qt": {
+              "median": 744,
+              "min": 404,
+              "max": 786,
+              "runs": 4
+            },
+            "qt-bridge": {
+              "median": 706,
+              "min": 605,
+              "max": 873,
+              "runs": 4
+            }
+          }
+        },
+        "sw-own": {
+          "anchors": [
+            "ljos",
+            "qt"
+          ],
+          "values": {
+            "ljos": {
+              "median": 365,
+              "min": 245,
+              "max": 656,
+              "runs": 4
+            },
+            "qt": {
+              "median": 485,
+              "min": 256,
+              "max": 639,
+              "runs": 4
+            },
+            "cxx-qt": {
+              "median": 425,
+              "min": 180,
+              "max": 886,
+              "runs": 4
+            },
+            "qt-bridge": {
+              "median": 406,
+              "min": 229,
+              "max": 1078,
+              "runs": 4
+            }
+          }
+        }
+      }
     },
     {
       "id": "memory",
@@ -1799,55 +2397,308 @@
         }
       ],
       "sets": {
-        "gpu": {},
-        "sw-default": {
+        "gpu": {
           "ljos": {
-            "median": 135,
-            "min": 118,
-            "max": 137,
+            "median": 109,
+            "min": 108,
+            "max": 110,
             "runs": 8
           },
+          "ljos-web": {
+            "median": 338,
+            "min": 270,
+            "max": 430,
+            "runs": 5
+          },
           "qt": {
-            "median": 151,
-            "min": 104,
-            "max": 152,
+            "median": 98.05,
+            "min": 97.53,
+            "max": 98.65,
             "runs": 8
           },
           "slint": {
-            "median": 101,
-            "min": 71.82,
-            "max": 104,
+            "median": 45.58,
+            "min": 44.49,
+            "max": 48.09,
             "runs": 8
           },
           "egui": {
-            "median": 86.12,
-            "min": 67.59,
-            "max": 86.18,
+            "median": 53.83,
+            "min": 52.05,
+            "max": 53.99,
             "runs": 8
           },
           "gpui": {
-            "median": 90.56,
-            "min": 35.14,
-            "max": 94.38,
+            "median": 41.05,
+            "min": 40.85,
+            "max": 44.49,
             "runs": 8
           },
           "iced": {
-            "median": 92.07,
-            "min": 35.68,
-            "max": 107,
+            "median": 29.51,
+            "min": 22.06,
+            "max": 29.55,
             "runs": 8
           },
           "flutter": {
-            "median": 310,
-            "min": 99.34,
-            "max": 352,
+            "median": 197,
+            "min": 191,
+            "max": 201,
             "runs": 8
           },
+          "declare": {
+            "median": 446,
+            "min": 444,
+            "max": 448,
+            "runs": 5
+          },
+          "solid": {
+            "median": 311,
+            "min": 161,
+            "max": 316,
+            "runs": 5
+          },
+          "leptos": {
+            "median": 321,
+            "min": 197,
+            "max": 323,
+            "runs": 5
+          },
+          "dioxus": {
+            "median": 325,
+            "min": 313,
+            "max": 328,
+            "runs": 5
+          },
+          "sycamore": {
+            "median": 322,
+            "min": 314,
+            "max": 329,
+            "runs": 5
+          },
+          "yew": {
+            "median": 318,
+            "min": 207,
+            "max": 320,
+            "runs": 5
+          },
           "dioxus-desktop": {
-            "median": 54.81,
-            "min": 26.83,
-            "max": 68.7,
+            "median": 56.14,
+            "min": 44.8,
+            "max": 56.24,
             "runs": 8
+          },
+          "ljos-web-wasm": {
+            "median": 563,
+            "min": 413,
+            "max": 573,
+            "runs": 5
+          },
+          "ljos-web-compile": {
+            "median": 667,
+            "min": 345,
+            "max": 673,
+            "runs": 5
+          },
+          "declare-canvas": {
+            "median": 457,
+            "min": 338,
+            "max": 462,
+            "runs": 5
+          },
+          "qt-wasm": {
+            "median": 394,
+            "min": 325,
+            "max": 431,
+            "runs": 5
+          },
+          "slint-wasm": {
+            "median": 313,
+            "min": 216,
+            "max": 352,
+            "runs": 5
+          },
+          "egui-web": {
+            "median": 316,
+            "min": 187,
+            "max": 333,
+            "runs": 5
+          },
+          "iced-web": {
+            "median": 289,
+            "min": 227,
+            "max": 345,
+            "runs": 5
+          },
+          "flutter-web-canvaskit": {
+            "median": 470,
+            "min": 371,
+            "max": 677,
+            "runs": 5
+          },
+          "flutter-web-skwasm": {
+            "median": 393,
+            "min": 333,
+            "max": 489,
+            "runs": 5
+          }
+        },
+        "sw-default": {
+          "ljos": {
+            "median": 135,
+            "min": 131,
+            "max": 140,
+            "runs": 4
+          },
+          "ljos-web": {
+            "median": 368,
+            "min": 296,
+            "max": 375,
+            "runs": 5
+          },
+          "qt": {
+            "median": 146,
+            "min": 143,
+            "max": 153,
+            "runs": 4
+          },
+          "slint": {
+            "median": 99.98,
+            "min": 98.18,
+            "max": 101,
+            "runs": 4
+          },
+          "egui": {
+            "median": 85.17,
+            "min": 81.52,
+            "max": 86.25,
+            "runs": 4
+          },
+          "gpui": {
+            "median": 87.44,
+            "min": 81.82,
+            "max": 92.82,
+            "runs": 4
+          },
+          "iced": {
+            "median": 103,
+            "min": 95.79,
+            "max": 104,
+            "runs": 4
+          },
+          "flutter": {
+            "median": 224,
+            "min": 220,
+            "max": 229,
+            "runs": 4
+          },
+          "declare": {
+            "median": 396,
+            "min": 261,
+            "max": 407,
+            "runs": 5
+          },
+          "solid": {
+            "median": 251,
+            "min": 139,
+            "max": 258,
+            "runs": 5
+          },
+          "leptos": {
+            "median": 262,
+            "min": 153,
+            "max": 272,
+            "runs": 5
+          },
+          "dioxus": {
+            "median": 269,
+            "min": 159,
+            "max": 271,
+            "runs": 5
+          },
+          "sycamore": {
+            "median": 264,
+            "min": 212,
+            "max": 269,
+            "runs": 5
+          },
+          "yew": {
+            "median": 234,
+            "min": 127,
+            "max": 269,
+            "runs": 5
+          },
+          "dioxus-desktop": {
+            "median": 53.92,
+            "min": 49.12,
+            "max": 58.7,
+            "runs": 4
+          },
+          "ljos-web-wasm": {
+            "median": 420,
+            "min": 381,
+            "max": 487,
+            "runs": 5
+          },
+          "ljos-web-compile": {
+            "median": 616,
+            "min": 253,
+            "max": 622,
+            "runs": 5
+          },
+          "declare-canvas": {
+            "median": 300,
+            "min": 258,
+            "max": 430,
+            "runs": 5
+          },
+          "qt-wasm": {
+            "median": 412,
+            "min": 354,
+            "max": 544,
+            "runs": 5
+          },
+          "slint-wasm": {
+            "median": 342,
+            "min": 288,
+            "max": 405,
+            "runs": 5
+          },
+          "egui-web": {
+            "median": 336,
+            "min": 265,
+            "max": 437,
+            "runs": 5
+          },
+          "iced-web": {
+            "median": 287,
+            "min": 205,
+            "max": 420,
+            "runs": 5
+          },
+          "flutter-web-canvaskit": {
+            "median": 506,
+            "min": 437,
+            "max": 595,
+            "runs": 5
+          },
+          "flutter-web-skwasm": {
+            "median": 530,
+            "min": 394,
+            "max": 560,
+            "runs": 5
+          },
+          "cxx-qt": {
+            "median": 156,
+            "min": 154,
+            "max": 160,
+            "runs": 4
+          },
+          "qt-bridge": {
+            "median": 160,
+            "min": 154,
+            "max": 161,
+            "runs": 4
           }
         },
         "sw-4": {
@@ -1856,6 +2707,12 @@
             "min": 119,
             "max": 137,
             "runs": 8
+          },
+          "ljos-web": {
+            "median": 368,
+            "min": 296,
+            "max": 375,
+            "runs": 5
           },
           "qt": {
             "median": 150,
@@ -1893,65 +2750,404 @@
             "max": 379,
             "runs": 8
           },
+          "declare": {
+            "median": 396,
+            "min": 261,
+            "max": 407,
+            "runs": 5
+          },
+          "solid": {
+            "median": 251,
+            "min": 139,
+            "max": 258,
+            "runs": 5
+          },
+          "leptos": {
+            "median": 262,
+            "min": 153,
+            "max": 272,
+            "runs": 5
+          },
+          "dioxus": {
+            "median": 269,
+            "min": 159,
+            "max": 271,
+            "runs": 5
+          },
+          "sycamore": {
+            "median": 264,
+            "min": 212,
+            "max": 269,
+            "runs": 5
+          },
+          "yew": {
+            "median": 234,
+            "min": 127,
+            "max": 269,
+            "runs": 5
+          },
           "dioxus-desktop": {
             "median": 62.69,
             "min": 44.74,
             "max": 70.69,
             "runs": 8
+          },
+          "ljos-web-wasm": {
+            "median": 420,
+            "min": 381,
+            "max": 487,
+            "runs": 5
+          },
+          "ljos-web-compile": {
+            "median": 616,
+            "min": 253,
+            "max": 622,
+            "runs": 5
+          },
+          "declare-canvas": {
+            "median": 300,
+            "min": 258,
+            "max": 430,
+            "runs": 5
+          },
+          "qt-wasm": {
+            "median": 412,
+            "min": 354,
+            "max": 544,
+            "runs": 5
+          },
+          "slint-wasm": {
+            "median": 342,
+            "min": 288,
+            "max": 405,
+            "runs": 5
+          },
+          "egui-web": {
+            "median": 336,
+            "min": 265,
+            "max": 437,
+            "runs": 5
+          },
+          "iced-web": {
+            "median": 287,
+            "min": 205,
+            "max": 420,
+            "runs": 5
+          },
+          "flutter-web-canvaskit": {
+            "median": 506,
+            "min": 437,
+            "max": 595,
+            "runs": 5
+          },
+          "flutter-web-skwasm": {
+            "median": 530,
+            "min": 394,
+            "max": 560,
+            "runs": 5
           }
         },
         "sw-own": {
           "ljos": {
-            "median": 98.12,
+            "median": 97.96,
             "min": 78.27,
             "max": 101,
-            "runs": 7
+            "runs": 8
+          },
+          "ljos-web": {
+            "median": 368,
+            "min": 296,
+            "max": 375,
+            "runs": 5
           },
           "qt": {
-            "median": 64.63,
+            "median": 64.59,
             "min": 57.72,
             "max": 65.58,
-            "runs": 7
+            "runs": 8
           },
           "slint": {
-            "median": 19.48,
+            "median": 19.69,
             "min": 19.2,
             "max": 20.4,
-            "runs": 7
+            "runs": 8
           },
           "egui": {
             "median": 86.26,
             "min": 84.26,
             "max": 86.42,
-            "runs": 7
+            "runs": 8
           },
           "gpui": {
-            "median": 94.28,
+            "median": 94.25,
             "min": 70.34,
             "max": 98.65,
-            "runs": 7
+            "runs": 8
           },
           "iced": {
             "median": 19.45,
             "min": 17.31,
-            "max": 19.47,
-            "runs": 7
+            "max": 19.48,
+            "runs": 8
           },
           "flutter": {
             "median": 358,
             "min": 232,
             "max": 377,
-            "runs": 7
+            "runs": 8
+          },
+          "declare": {
+            "median": 396,
+            "min": 261,
+            "max": 407,
+            "runs": 5
+          },
+          "solid": {
+            "median": 251,
+            "min": 139,
+            "max": 258,
+            "runs": 5
+          },
+          "leptos": {
+            "median": 262,
+            "min": 153,
+            "max": 272,
+            "runs": 5
+          },
+          "dioxus": {
+            "median": 269,
+            "min": 159,
+            "max": 271,
+            "runs": 5
+          },
+          "sycamore": {
+            "median": 264,
+            "min": 212,
+            "max": 269,
+            "runs": 5
+          },
+          "yew": {
+            "median": 234,
+            "min": 127,
+            "max": 269,
+            "runs": 5
           },
           "dioxus-desktop": {
             "median": 68.51,
             "min": 60.56,
             "max": 72.16,
             "runs": 8
+          },
+          "ljos-web-wasm": {
+            "median": 420,
+            "min": 381,
+            "max": 487,
+            "runs": 5
+          },
+          "ljos-web-compile": {
+            "median": 616,
+            "min": 253,
+            "max": 622,
+            "runs": 5
+          },
+          "declare-canvas": {
+            "median": 300,
+            "min": 258,
+            "max": 430,
+            "runs": 5
+          },
+          "qt-wasm": {
+            "median": 412,
+            "min": 354,
+            "max": 544,
+            "runs": 5
+          },
+          "slint-wasm": {
+            "median": 342,
+            "min": 288,
+            "max": 405,
+            "runs": 5
+          },
+          "egui-web": {
+            "median": 336,
+            "min": 265,
+            "max": 437,
+            "runs": 5
+          },
+          "iced-web": {
+            "median": 287,
+            "min": 205,
+            "max": 420,
+            "runs": 5
+          },
+          "flutter-web-canvaskit": {
+            "median": 506,
+            "min": 437,
+            "max": 595,
+            "runs": 5
+          },
+          "flutter-web-skwasm": {
+            "median": 530,
+            "min": 394,
+            "max": 560,
+            "runs": 5
           }
         }
       },
-      "firefox": {}
+      "firefox": {
+        "ljos-web": {
+          "median": 629,
+          "min": 621,
+          "max": 653,
+          "runs": 5
+        },
+        "declare": {
+          "median": 479,
+          "min": 410,
+          "max": 648,
+          "runs": 5
+        },
+        "solid": {
+          "median": 526,
+          "min": 339,
+          "max": 532,
+          "runs": 5
+        },
+        "leptos": {
+          "median": 353,
+          "min": 332,
+          "max": 548,
+          "runs": 5
+        },
+        "dioxus": {
+          "median": 546,
+          "min": 529,
+          "max": 551,
+          "runs": 5
+        },
+        "sycamore": {
+          "median": 548,
+          "min": 400,
+          "max": 564,
+          "runs": 5
+        },
+        "yew": {
+          "median": 525,
+          "min": 315,
+          "max": 541,
+          "runs": 5
+        },
+        "ljos-web-wasm": {
+          "median": 703,
+          "min": 601,
+          "max": 728,
+          "runs": 5
+        },
+        "ljos-web-compile": {
+          "median": 685,
+          "min": 442,
+          "max": 694,
+          "runs": 5
+        }
+      },
+      "apart": {
+        "gpu": {
+          "anchors": [
+            "ljos",
+            "qt"
+          ],
+          "values": {
+            "ljos": {
+              "median": 111,
+              "min": 111,
+              "max": 111,
+              "runs": 4
+            },
+            "qt": {
+              "median": 97.43,
+              "min": 97.34,
+              "max": 97.95,
+              "runs": 4
+            },
+            "cxx-qt": {
+              "median": 96.49,
+              "min": 95.56,
+              "max": 96.91,
+              "runs": 4
+            },
+            "qt-bridge": {
+              "median": 91.25,
+              "min": 90.21,
+              "max": 91.92,
+              "runs": 4
+            }
+          }
+        },
+        "sw-4": {
+          "anchors": [
+            "ljos",
+            "qt"
+          ],
+          "values": {
+            "ljos": {
+              "median": 134,
+              "min": 130,
+              "max": 135,
+              "runs": 4
+            },
+            "qt": {
+              "median": 146,
+              "min": 141,
+              "max": 148,
+              "runs": 4
+            },
+            "cxx-qt": {
+              "median": 152,
+              "min": 148,
+              "max": 153,
+              "runs": 4
+            },
+            "qt-bridge": {
+              "median": 157,
+              "min": 152,
+              "max": 158,
+              "runs": 4
+            }
+          }
+        },
+        "sw-own": {
+          "anchors": [
+            "ljos",
+            "qt"
+          ],
+          "values": {
+            "ljos": {
+              "median": 96.87,
+              "min": 93.91,
+              "max": 101,
+              "runs": 4
+            },
+            "qt": {
+              "median": 58.36,
+              "min": 56.43,
+              "max": 60.24,
+              "runs": 4
+            },
+            "cxx-qt": {
+              "median": 58.52,
+              "min": 55.28,
+              "max": 59.02,
+              "runs": 4
+            },
+            "qt-bridge": {
+              "median": 54.39,
+              "min": 52.82,
+              "max": 54.93,
+              "runs": 4
+            }
+          }
+        }
+      }
     },
     {
       "id": "idle-cpu",
@@ -1972,13 +3168,18 @@
         }
       ],
       "sets": {
-        "gpu": {},
-        "sw-default": {
+        "gpu": {
           "ljos": {
             "median": 0,
             "min": 0,
-            "max": 37.55,
+            "max": 0,
             "runs": 8
+          },
+          "ljos-web": {
+            "median": 3.36,
+            "min": 3.23,
+            "max": 4.11,
+            "runs": 5
           },
           "qt": {
             "median": 0,
@@ -1989,38 +3190,286 @@
           "slint": {
             "median": 0,
             "min": 0,
-            "max": 0.16,
+            "max": 0.01,
             "runs": 8
           },
           "egui": {
             "median": 0,
             "min": 0,
-            "max": 71.6,
+            "max": 0.01,
             "runs": 8
           },
           "gpui": {
-            "median": 0.28,
-            "min": 0.2,
-            "max": 1.04,
+            "median": 0.19,
+            "min": 0.16,
+            "max": 0.23,
             "runs": 8
           },
           "iced": {
             "median": 0.01,
             "min": 0.01,
-            "max": 0.32,
+            "max": 0.01,
             "runs": 8
           },
           "flutter": {
             "median": 0.01,
             "min": 0,
-            "max": 81.5,
+            "max": 0.01,
             "runs": 8
           },
+          "declare": {
+            "median": 4.59,
+            "min": 4.23,
+            "max": 4.72,
+            "runs": 5
+          },
+          "solid": {
+            "median": 0.87,
+            "min": 0.62,
+            "max": 1.23,
+            "runs": 5
+          },
+          "leptos": {
+            "median": 0.37,
+            "min": 0.25,
+            "max": 0.62,
+            "runs": 5
+          },
+          "dioxus": {
+            "median": 0.37,
+            "min": 0.37,
+            "max": 0.5,
+            "runs": 5
+          },
+          "sycamore": {
+            "median": 0.25,
+            "min": 0.25,
+            "max": 0.5,
+            "runs": 5
+          },
+          "yew": {
+            "median": 0.37,
+            "min": 0.37,
+            "max": 0.62,
+            "runs": 5
+          },
           "dioxus-desktop": {
-            "median": 3.63,
-            "min": 0.3,
-            "max": 5.42,
+            "median": 1.93,
+            "min": 1.71,
+            "max": 2.11,
             "runs": 8
+          },
+          "ljos-web-wasm": {
+            "median": 0,
+            "min": 0,
+            "max": 0.12,
+            "runs": 5
+          },
+          "ljos-web-compile": {
+            "median": 0.75,
+            "min": 0,
+            "max": 2.98,
+            "runs": 5
+          },
+          "declare-canvas": {
+            "median": 2.98,
+            "min": 2.73,
+            "max": 3.1,
+            "runs": 5
+          },
+          "qt-wasm": {
+            "median": 0.75,
+            "min": 0.62,
+            "max": 0.75,
+            "runs": 5
+          },
+          "slint-wasm": {
+            "median": 0.25,
+            "min": 0.12,
+            "max": 0.5,
+            "runs": 5
+          },
+          "egui-web": {
+            "median": 3.23,
+            "min": 2.61,
+            "max": 3.35,
+            "runs": 5
+          },
+          "iced-web": {
+            "median": 0.25,
+            "min": 0.12,
+            "max": 0.37,
+            "runs": 5
+          },
+          "flutter-web-canvaskit": {
+            "median": 2.37,
+            "min": 0,
+            "max": 3.55,
+            "runs": 5
+          },
+          "flutter-web-skwasm": {
+            "median": 1.74,
+            "min": 1.62,
+            "max": 1.98,
+            "runs": 5
+          }
+        },
+        "sw-default": {
+          "ljos": {
+            "median": 0,
+            "min": 0,
+            "max": 0,
+            "runs": 4
+          },
+          "ljos-web": {
+            "median": 3.36,
+            "min": 3.24,
+            "max": 3.97,
+            "runs": 5
+          },
+          "qt": {
+            "median": 0,
+            "min": 0,
+            "max": 0,
+            "runs": 4
+          },
+          "slint": {
+            "median": 0,
+            "min": 0,
+            "max": 0.01,
+            "runs": 4
+          },
+          "egui": {
+            "median": 0,
+            "min": 0,
+            "max": 0.01,
+            "runs": 4
+          },
+          "gpui": {
+            "median": 0.33,
+            "min": 0.33,
+            "max": 0.35,
+            "runs": 4
+          },
+          "iced": {
+            "median": 0.01,
+            "min": 0.01,
+            "max": 0.01,
+            "runs": 4
+          },
+          "flutter": {
+            "median": 0,
+            "min": 0,
+            "max": 0,
+            "runs": 4
+          },
+          "declare": {
+            "median": 4.59,
+            "min": 3.94,
+            "max": 5.19,
+            "runs": 5
+          },
+          "solid": {
+            "median": 0.87,
+            "min": 0.75,
+            "max": 1.49,
+            "runs": 5
+          },
+          "leptos": {
+            "median": 0.5,
+            "min": 0.37,
+            "max": 0.99,
+            "runs": 5
+          },
+          "dioxus": {
+            "median": 0.5,
+            "min": 0.37,
+            "max": 0.74,
+            "runs": 5
+          },
+          "sycamore": {
+            "median": 0.37,
+            "min": 0.37,
+            "max": 0.5,
+            "runs": 5
+          },
+          "yew": {
+            "median": 0.62,
+            "min": 0.37,
+            "max": 0.99,
+            "runs": 5
+          },
+          "dioxus-desktop": {
+            "median": 5.15,
+            "min": 4.98,
+            "max": 5.41,
+            "runs": 4
+          },
+          "ljos-web-wasm": {
+            "median": 0.25,
+            "min": 0,
+            "max": 2.61,
+            "runs": 5
+          },
+          "ljos-web-compile": {
+            "median": 0.13,
+            "min": 0,
+            "max": 3.82,
+            "runs": 5
+          },
+          "declare-canvas": {
+            "median": 3.35,
+            "min": 2.98,
+            "max": 4.07,
+            "runs": 5
+          },
+          "qt-wasm": {
+            "median": 0.62,
+            "min": 0.12,
+            "max": 0.75,
+            "runs": 5
+          },
+          "slint-wasm": {
+            "median": 0.25,
+            "min": 0,
+            "max": 0.37,
+            "runs": 5
+          },
+          "egui-web": {
+            "median": 3.23,
+            "min": 2.24,
+            "max": 4.19,
+            "runs": 5
+          },
+          "iced-web": {
+            "median": 0.25,
+            "min": 0.12,
+            "max": 0.5,
+            "runs": 5
+          },
+          "flutter-web-canvaskit": {
+            "median": 2.86,
+            "min": 2.11,
+            "max": 3.35,
+            "runs": 5
+          },
+          "flutter-web-skwasm": {
+            "median": 1.61,
+            "min": 1.49,
+            "max": 1.62,
+            "runs": 5
+          },
+          "cxx-qt": {
+            "median": 0,
+            "min": 0,
+            "max": 0,
+            "runs": 4
+          },
+          "qt-bridge": {
+            "median": 0,
+            "min": 0,
+            "max": 0,
+            "runs": 4
           }
         },
         "sw-4": {
@@ -2029,6 +3478,12 @@
             "min": 0,
             "max": 0,
             "runs": 8
+          },
+          "ljos-web": {
+            "median": 3.36,
+            "min": 3.24,
+            "max": 3.97,
+            "runs": 5
           },
           "qt": {
             "median": 0,
@@ -2066,11 +3521,101 @@
             "max": 0.01,
             "runs": 8
           },
+          "declare": {
+            "median": 4.59,
+            "min": 3.94,
+            "max": 5.19,
+            "runs": 5
+          },
+          "solid": {
+            "median": 0.87,
+            "min": 0.75,
+            "max": 1.49,
+            "runs": 5
+          },
+          "leptos": {
+            "median": 0.5,
+            "min": 0.37,
+            "max": 0.99,
+            "runs": 5
+          },
+          "dioxus": {
+            "median": 0.5,
+            "min": 0.37,
+            "max": 0.74,
+            "runs": 5
+          },
+          "sycamore": {
+            "median": 0.37,
+            "min": 0.37,
+            "max": 0.5,
+            "runs": 5
+          },
+          "yew": {
+            "median": 0.62,
+            "min": 0.37,
+            "max": 0.99,
+            "runs": 5
+          },
           "dioxus-desktop": {
             "median": 3.71,
             "min": 3.28,
             "max": 5.4,
             "runs": 8
+          },
+          "ljos-web-wasm": {
+            "median": 0.25,
+            "min": 0,
+            "max": 2.61,
+            "runs": 5
+          },
+          "ljos-web-compile": {
+            "median": 0.13,
+            "min": 0,
+            "max": 3.82,
+            "runs": 5
+          },
+          "declare-canvas": {
+            "median": 3.35,
+            "min": 2.98,
+            "max": 4.07,
+            "runs": 5
+          },
+          "qt-wasm": {
+            "median": 0.62,
+            "min": 0.12,
+            "max": 0.75,
+            "runs": 5
+          },
+          "slint-wasm": {
+            "median": 0.25,
+            "min": 0,
+            "max": 0.37,
+            "runs": 5
+          },
+          "egui-web": {
+            "median": 3.23,
+            "min": 2.24,
+            "max": 4.19,
+            "runs": 5
+          },
+          "iced-web": {
+            "median": 0.25,
+            "min": 0.12,
+            "max": 0.5,
+            "runs": 5
+          },
+          "flutter-web-canvaskit": {
+            "median": 2.86,
+            "min": 2.11,
+            "max": 3.35,
+            "runs": 5
+          },
+          "flutter-web-skwasm": {
+            "median": 1.61,
+            "min": 1.49,
+            "max": 1.62,
+            "runs": 5
           }
         },
         "sw-own": {
@@ -2078,53 +3623,302 @@
             "median": 0,
             "min": 0,
             "max": 0.17,
-            "runs": 7
+            "runs": 8
+          },
+          "ljos-web": {
+            "median": 3.36,
+            "min": 3.24,
+            "max": 3.97,
+            "runs": 5
           },
           "qt": {
             "median": 0,
             "min": 0,
             "max": 0.05,
-            "runs": 7
+            "runs": 8
           },
           "slint": {
             "median": 0,
             "min": 0,
             "max": 0,
-            "runs": 7
+            "runs": 8
           },
           "egui": {
             "median": 0,
             "min": 0,
             "max": 0.79,
-            "runs": 7
+            "runs": 8
           },
           "gpui": {
-            "median": 0.19,
+            "median": 0.2,
             "min": 0.18,
             "max": 0.27,
-            "runs": 7
+            "runs": 8
           },
           "iced": {
             "median": 0.01,
             "min": 0.01,
             "max": 0.01,
-            "runs": 7
+            "runs": 8
           },
           "flutter": {
             "median": 0.01,
             "min": 0,
             "max": 0.01,
-            "runs": 7
+            "runs": 8
+          },
+          "declare": {
+            "median": 4.59,
+            "min": 3.94,
+            "max": 5.19,
+            "runs": 5
+          },
+          "solid": {
+            "median": 0.87,
+            "min": 0.75,
+            "max": 1.49,
+            "runs": 5
+          },
+          "leptos": {
+            "median": 0.5,
+            "min": 0.37,
+            "max": 0.99,
+            "runs": 5
+          },
+          "dioxus": {
+            "median": 0.5,
+            "min": 0.37,
+            "max": 0.74,
+            "runs": 5
+          },
+          "sycamore": {
+            "median": 0.37,
+            "min": 0.37,
+            "max": 0.5,
+            "runs": 5
+          },
+          "yew": {
+            "median": 0.62,
+            "min": 0.37,
+            "max": 0.99,
+            "runs": 5
           },
           "dioxus-desktop": {
             "median": 3.35,
             "min": 2.98,
             "max": 3.7,
             "runs": 8
+          },
+          "ljos-web-wasm": {
+            "median": 0.25,
+            "min": 0,
+            "max": 2.61,
+            "runs": 5
+          },
+          "ljos-web-compile": {
+            "median": 0.13,
+            "min": 0,
+            "max": 3.82,
+            "runs": 5
+          },
+          "declare-canvas": {
+            "median": 3.35,
+            "min": 2.98,
+            "max": 4.07,
+            "runs": 5
+          },
+          "qt-wasm": {
+            "median": 0.62,
+            "min": 0.12,
+            "max": 0.75,
+            "runs": 5
+          },
+          "slint-wasm": {
+            "median": 0.25,
+            "min": 0,
+            "max": 0.37,
+            "runs": 5
+          },
+          "egui-web": {
+            "median": 3.23,
+            "min": 2.24,
+            "max": 4.19,
+            "runs": 5
+          },
+          "iced-web": {
+            "median": 0.25,
+            "min": 0.12,
+            "max": 0.5,
+            "runs": 5
+          },
+          "flutter-web-canvaskit": {
+            "median": 2.86,
+            "min": 2.11,
+            "max": 3.35,
+            "runs": 5
+          },
+          "flutter-web-skwasm": {
+            "median": 1.61,
+            "min": 1.49,
+            "max": 1.62,
+            "runs": 5
           }
         }
       },
-      "firefox": {}
+      "firefox": {
+        "ljos-web": {
+          "median": 3.1,
+          "min": 2.98,
+          "max": 3.72,
+          "runs": 5
+        },
+        "declare": {
+          "median": 0.5,
+          "min": 0.25,
+          "max": 0.99,
+          "runs": 5
+        },
+        "solid": {
+          "median": 0.62,
+          "min": 0.5,
+          "max": 0.99,
+          "runs": 5
+        },
+        "leptos": {
+          "median": 0.62,
+          "min": 0.37,
+          "max": 0.87,
+          "runs": 5
+        },
+        "dioxus": {
+          "median": 0.25,
+          "min": 0.25,
+          "max": 0.37,
+          "runs": 5
+        },
+        "sycamore": {
+          "median": 0.37,
+          "min": 0.25,
+          "max": 0.75,
+          "runs": 5
+        },
+        "yew": {
+          "median": 0.37,
+          "min": 0.37,
+          "max": 1.12,
+          "runs": 5
+        },
+        "ljos-web-wasm": {
+          "median": 4.34,
+          "min": 0.62,
+          "max": 5.21,
+          "runs": 5
+        },
+        "ljos-web-compile": {
+          "median": 3.22,
+          "min": 2.99,
+          "max": 4.69,
+          "runs": 5
+        }
+      },
+      "apart": {
+        "gpu": {
+          "anchors": [
+            "ljos",
+            "qt"
+          ],
+          "values": {
+            "ljos": {
+              "median": 0,
+              "min": 0,
+              "max": 0.01,
+              "runs": 4
+            },
+            "qt": {
+              "median": 0,
+              "min": 0,
+              "max": 0.02,
+              "runs": 4
+            },
+            "cxx-qt": {
+              "median": 0,
+              "min": 0,
+              "max": 0,
+              "runs": 4
+            },
+            "qt-bridge": {
+              "median": 0,
+              "min": 0,
+              "max": 0,
+              "runs": 4
+            }
+          }
+        },
+        "sw-4": {
+          "anchors": [
+            "ljos",
+            "qt"
+          ],
+          "values": {
+            "ljos": {
+              "median": 0,
+              "min": 0,
+              "max": 0,
+              "runs": 4
+            },
+            "qt": {
+              "median": 0,
+              "min": 0,
+              "max": 0,
+              "runs": 4
+            },
+            "cxx-qt": {
+              "median": 0,
+              "min": 0,
+              "max": 0,
+              "runs": 4
+            },
+            "qt-bridge": {
+              "median": 0,
+              "min": 0,
+              "max": 0,
+              "runs": 4
+            }
+          }
+        },
+        "sw-own": {
+          "anchors": [
+            "ljos",
+            "qt"
+          ],
+          "values": {
+            "ljos": {
+              "median": 0,
+              "min": 0,
+              "max": 0,
+              "runs": 4
+            },
+            "qt": {
+              "median": 0,
+              "min": 0,
+              "max": 0,
+              "runs": 4
+            },
+            "cxx-qt": {
+              "median": 0,
+              "min": 0,
+              "max": 0,
+              "runs": 4
+            },
+            "qt-bridge": {
+              "median": 0,
+              "min": 0,
+              "max": 0,
+              "runs": 4
+            }
+          }
+        }
+      }
     },
     {
       "id": "scroll",
@@ -2144,55 +3938,302 @@
         }
       ],
       "sets": {
-        "gpu": {},
-        "sw-default": {
+        "gpu": {
           "ljos": {
-            "median": 32.63,
-            "min": 32.49,
-            "max": 81.17,
+            "median": 16.34,
+            "min": 16.28,
+            "max": 32.41,
             "runs": 8
           },
+          "ljos-web": {
+            "median": 16.8,
+            "min": 16.8,
+            "max": 16.8,
+            "runs": 5
+          },
           "qt": {
-            "median": 49.27,
-            "min": 48.97,
-            "max": 49.51,
+            "median": 48.79,
+            "min": 48.47,
+            "max": 48.87,
             "runs": 8
           },
           "slint": {
-            "median": 33.72,
-            "min": 16.53,
-            "max": 49.63,
+            "median": 32.61,
+            "min": 32.3,
+            "max": 33.01,
             "runs": 8
           },
           "egui": {
-            "median": 16.57,
-            "min": 16.42,
-            "max": 81.99,
+            "median": 16.35,
+            "min": 16.19,
+            "max": 16.39,
             "runs": 8
           },
           "gpui": {
-            "median": 24.73,
-            "min": 16.42,
-            "max": 45.89,
+            "median": 16.39,
+            "min": 16.3,
+            "max": 16.47,
             "runs": 8
           },
           "iced": {
-            "median": 34.19,
-            "min": 32.37,
-            "max": 43.83,
+            "median": 33.35,
+            "min": 32.94,
+            "max": 33.83,
             "runs": 8
           },
           "flutter": {
-            "median": 51.63,
-            "min": 34.41,
-            "max": 171,
-            "runs": 7
+            "median": 48.54,
+            "min": 33.27,
+            "max": 48.69,
+            "runs": 8
+          },
+          "declare": {
+            "median": 16.8,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "solid": {
+            "median": 16.7,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "leptos": {
+            "median": 16.7,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "dioxus": {
+            "median": 16.7,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "sycamore": {
+            "median": 16.8,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "yew": {
+            "median": 16.7,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
           },
           "dioxus-desktop": {
-            "median": 16.81,
-            "min": 16.53,
-            "max": 16.94,
+            "median": 16.31,
+            "min": 16.27,
+            "max": 16.33,
             "runs": 8
+          },
+          "ljos-web-wasm": {
+            "median": 50,
+            "min": 49.9,
+            "max": 50,
+            "runs": 5
+          },
+          "ljos-web-compile": {
+            "median": 16.8,
+            "min": 16.7,
+            "max": 33.3,
+            "runs": 5
+          },
+          "declare-canvas": {
+            "median": 16.7,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "qt-wasm": {
+            "median": 16.8,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "slint-wasm": {
+            "median": 16.7,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "egui-web": {
+            "median": 16.7,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "iced-web": {
+            "median": 16.8,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "flutter-web-canvaskit": {
+            "median": 33.3,
+            "min": 33.3,
+            "max": 33.4,
+            "runs": 5
+          },
+          "flutter-web-skwasm": {
+            "median": 16.67,
+            "min": 16.67,
+            "max": 16.67,
+            "runs": 5
+          }
+        },
+        "sw-default": {
+          "ljos": {
+            "median": 32.66,
+            "min": 32.62,
+            "max": 86.73,
+            "runs": 4
+          },
+          "ljos-web": {
+            "median": 16.8,
+            "min": 16.8,
+            "max": 33.3,
+            "runs": 5
+          },
+          "qt": {
+            "median": 49.27,
+            "min": 49.17,
+            "max": 49.43,
+            "runs": 4
+          },
+          "slint": {
+            "median": 49.31,
+            "min": 49.06,
+            "max": 49.77,
+            "runs": 4
+          },
+          "egui": {
+            "median": 32.59,
+            "min": 16.53,
+            "max": 32.74,
+            "runs": 4
+          },
+          "gpui": {
+            "median": 28.27,
+            "min": 16.88,
+            "max": 41.67,
+            "runs": 4
+          },
+          "iced": {
+            "median": 35.22,
+            "min": 34.45,
+            "max": 59.84,
+            "runs": 4
+          },
+          "declare": {
+            "median": 16.8,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "solid": {
+            "median": 16.8,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "leptos": {
+            "median": 16.8,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "dioxus": {
+            "median": 16.7,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "sycamore": {
+            "median": 16.7,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "yew": {
+            "median": 16.8,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "dioxus-desktop": {
+            "median": 16.89,
+            "min": 16.86,
+            "max": 16.94,
+            "runs": 4
+          },
+          "ljos-web-wasm": {
+            "median": 33.4,
+            "min": 33.4,
+            "max": 50,
+            "runs": 5
+          },
+          "ljos-web-compile": {
+            "median": 16.8,
+            "min": 16.7,
+            "max": 33.4,
+            "runs": 5
+          },
+          "declare-canvas": {
+            "median": 16.8,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "qt-wasm": {
+            "median": 16.8,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "slint-wasm": {
+            "median": 16.8,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "egui-web": {
+            "median": 16.7,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "iced-web": {
+            "median": 33.4,
+            "min": 33.4,
+            "max": 50,
+            "runs": 5
+          },
+          "flutter-web-canvaskit": {
+            "median": 33.4,
+            "min": 33.4,
+            "max": 50,
+            "runs": 5
+          },
+          "flutter-web-skwasm": {
+            "median": 16.67,
+            "min": 16.67,
+            "max": 16.67,
+            "runs": 5
+          },
+          "cxx-qt": {
+            "median": 49.44,
+            "min": 49.19,
+            "max": 49.61,
+            "runs": 4
+          },
+          "qt-bridge": {
+            "median": 49.5,
+            "min": 49.18,
+            "max": 49.7,
+            "runs": 4
           }
         },
         "sw-4": {
@@ -2201,6 +4242,12 @@
             "min": 32.41,
             "max": 40.19,
             "runs": 8
+          },
+          "ljos-web": {
+            "median": 16.8,
+            "min": 16.8,
+            "max": 33.3,
+            "runs": 5
           },
           "qt": {
             "median": 48.92,
@@ -2238,65 +4285,404 @@
             "max": 66.82,
             "runs": 8
           },
+          "declare": {
+            "median": 16.8,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "solid": {
+            "median": 16.8,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "leptos": {
+            "median": 16.8,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "dioxus": {
+            "median": 16.7,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "sycamore": {
+            "median": 16.7,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "yew": {
+            "median": 16.8,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
           "dioxus-desktop": {
             "median": 16.79,
             "min": 16.71,
             "max": 16.92,
             "runs": 8
+          },
+          "ljos-web-wasm": {
+            "median": 33.4,
+            "min": 33.4,
+            "max": 50,
+            "runs": 5
+          },
+          "ljos-web-compile": {
+            "median": 16.8,
+            "min": 16.7,
+            "max": 33.4,
+            "runs": 5
+          },
+          "declare-canvas": {
+            "median": 16.8,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "qt-wasm": {
+            "median": 16.8,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "slint-wasm": {
+            "median": 16.8,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "egui-web": {
+            "median": 16.7,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "iced-web": {
+            "median": 33.4,
+            "min": 33.4,
+            "max": 50,
+            "runs": 5
+          },
+          "flutter-web-canvaskit": {
+            "median": 33.4,
+            "min": 33.4,
+            "max": 50,
+            "runs": 5
+          },
+          "flutter-web-skwasm": {
+            "median": 16.67,
+            "min": 16.67,
+            "max": 16.67,
+            "runs": 5
           }
         },
         "sw-own": {
           "ljos": {
-            "median": 32.27,
+            "median": 24.38,
             "min": 16.37,
             "max": 49.04,
-            "runs": 7
+            "runs": 8
+          },
+          "ljos-web": {
+            "median": 16.8,
+            "min": 16.8,
+            "max": 33.3,
+            "runs": 5
           },
           "qt": {
-            "median": 32.3,
+            "median": 32.29,
             "min": 32.23,
             "max": 49.03,
-            "runs": 7
+            "runs": 8
           },
           "slint": {
             "median": 32.85,
             "min": 32.71,
             "max": 32.91,
-            "runs": 7
+            "runs": 8
           },
           "egui": {
-            "median": 16.5,
+            "median": 16.49,
             "min": 16.47,
             "max": 16.57,
-            "runs": 7
+            "runs": 8
           },
           "gpui": {
             "median": 16.76,
             "min": 16.73,
             "max": 16.95,
-            "runs": 7
+            "runs": 8
           },
           "iced": {
             "median": 112,
             "min": 107,
             "max": 124,
-            "runs": 7
+            "runs": 8
           },
           "flutter": {
-            "median": 50.05,
+            "median": 50.18,
             "min": 49.67,
-            "max": 50.81,
-            "runs": 6
+            "max": 51.04,
+            "runs": 7
+          },
+          "declare": {
+            "median": 16.8,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "solid": {
+            "median": 16.8,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "leptos": {
+            "median": 16.8,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "dioxus": {
+            "median": 16.7,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "sycamore": {
+            "median": 16.7,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "yew": {
+            "median": 16.8,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
           },
           "dioxus-desktop": {
             "median": 16.63,
             "min": 16.56,
             "max": 16.86,
             "runs": 8
+          },
+          "ljos-web-wasm": {
+            "median": 33.4,
+            "min": 33.4,
+            "max": 50,
+            "runs": 5
+          },
+          "ljos-web-compile": {
+            "median": 16.8,
+            "min": 16.7,
+            "max": 33.4,
+            "runs": 5
+          },
+          "declare-canvas": {
+            "median": 16.8,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "qt-wasm": {
+            "median": 16.8,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "slint-wasm": {
+            "median": 16.8,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "egui-web": {
+            "median": 16.7,
+            "min": 16.7,
+            "max": 16.8,
+            "runs": 5
+          },
+          "iced-web": {
+            "median": 33.4,
+            "min": 33.4,
+            "max": 50,
+            "runs": 5
+          },
+          "flutter-web-canvaskit": {
+            "median": 33.4,
+            "min": 33.4,
+            "max": 50,
+            "runs": 5
+          },
+          "flutter-web-skwasm": {
+            "median": 16.67,
+            "min": 16.67,
+            "max": 16.67,
+            "runs": 5
           }
         }
       },
-      "firefox": {}
+      "firefox": {
+        "ljos-web": {
+          "median": 83.4,
+          "min": 66.36,
+          "max": 100,
+          "runs": 5
+        },
+        "declare": {
+          "median": 33.16,
+          "min": 17.12,
+          "max": 34.18,
+          "runs": 5
+        },
+        "solid": {
+          "median": 17.12,
+          "min": 17.1,
+          "max": 17.18,
+          "runs": 5
+        },
+        "leptos": {
+          "median": 17.1,
+          "min": 17.1,
+          "max": 17.14,
+          "runs": 5
+        },
+        "dioxus": {
+          "median": 17.1,
+          "min": 17.1,
+          "max": 17.12,
+          "runs": 5
+        },
+        "sycamore": {
+          "median": 17.1,
+          "min": 17.1,
+          "max": 17.12,
+          "runs": 5
+        },
+        "yew": {
+          "median": 17.12,
+          "min": 17.1,
+          "max": 17.14,
+          "runs": 5
+        },
+        "ljos-web-wasm": {
+          "median": 117,
+          "min": 117,
+          "max": 200,
+          "runs": 5
+        },
+        "ljos-web-compile": {
+          "median": 83.3,
+          "min": 66.42,
+          "max": 134,
+          "runs": 5
+        }
+      },
+      "apart": {
+        "gpu": {
+          "anchors": [
+            "ljos",
+            "qt"
+          ],
+          "values": {
+            "ljos": {
+              "median": 32.5,
+              "min": 32.49,
+              "max": 33.05,
+              "runs": 4
+            },
+            "qt": {
+              "median": 49.03,
+              "min": 48.91,
+              "max": 49.06,
+              "runs": 4
+            },
+            "cxx-qt": {
+              "median": 48.91,
+              "min": 48.49,
+              "max": 49.02,
+              "runs": 4
+            },
+            "qt-bridge": {
+              "median": 48.91,
+              "min": 48.84,
+              "max": 48.97,
+              "runs": 4
+            }
+          }
+        },
+        "sw-4": {
+          "anchors": [
+            "ljos",
+            "qt"
+          ],
+          "values": {
+            "ljos": {
+              "median": 32.99,
+              "min": 32.62,
+              "max": 35.29,
+              "runs": 4
+            },
+            "qt": {
+              "median": 49.42,
+              "min": 49.36,
+              "max": 49.5,
+              "runs": 4
+            },
+            "cxx-qt": {
+              "median": 49.61,
+              "min": 49.35,
+              "max": 49.65,
+              "runs": 4
+            },
+            "qt-bridge": {
+              "median": 49.47,
+              "min": 49.33,
+              "max": 49.63,
+              "runs": 4
+            }
+          }
+        },
+        "sw-own": {
+          "anchors": [
+            "ljos",
+            "qt"
+          ],
+          "values": {
+            "ljos": {
+              "median": 32.47,
+              "min": 32.39,
+              "max": 32.6,
+              "runs": 4
+            },
+            "qt": {
+              "median": 32.32,
+              "min": 32.27,
+              "max": 32.36,
+              "runs": 4
+            },
+            "cxx-qt": {
+              "median": 32.34,
+              "min": 32.32,
+              "max": 32.35,
+              "runs": 4
+            },
+            "qt-bridge": {
+              "median": 32.38,
+              "min": 32.33,
+              "max": 32.77,
+              "runs": 4
+            }
+          }
+        }
+      }
     },
     {
       "id": "search",
@@ -2316,69 +4702,334 @@
         }
       ],
       "sets": {
-        "gpu": {},
-        "sw-default": {
+        "gpu": {
           "ljos": {
-            "median": 78.54,
-            "min": 10.56,
-            "max": 98.22,
+            "median": 74.61,
+            "min": 12.35,
+            "max": 77.33,
             "runs": 96,
             "of": "keys",
             "stat": "p95"
           },
+          "ljos-web": {
+            "median": 68.3,
+            "min": 60.1,
+            "max": 76.7,
+            "runs": 5
+          },
           "qt": {
-            "median": 32.51,
-            "min": 8.92,
-            "max": 59.67,
-            "runs": 89,
+            "median": 25.64,
+            "min": 5.44,
+            "max": 27.13,
+            "runs": 96,
             "of": "keys",
             "stat": "p95"
           },
           "slint": {
-            "median": 40.19,
-            "min": 13.45,
-            "max": 59.15,
+            "median": 24.39,
+            "min": 5.63,
+            "max": 25.96,
             "runs": 96,
             "of": "keys",
             "stat": "p95"
           },
           "egui": {
-            "median": 43.74,
-            "min": 13.29,
-            "max": 57,
+            "median": 19.96,
+            "min": 9.23,
+            "max": 21.55,
             "runs": 96,
             "of": "keys",
             "stat": "p95"
           },
           "gpui": {
-            "median": 43.55,
-            "min": 20.05,
-            "max": 67.57,
-            "runs": 89,
+            "median": 19.89,
+            "min": 13.18,
+            "max": 33.82,
+            "runs": 96,
             "of": "keys",
             "stat": "p95"
           },
           "iced": {
-            "median": 21.5,
-            "min": 6.98,
-            "max": 34.05,
+            "median": 3.7,
+            "min": 2.5,
+            "max": 4.27,
             "runs": 96,
             "of": "keys",
             "stat": "p95"
           },
           "flutter": {
-            "median": 34.92,
-            "min": 7.85,
-            "max": 36.64,
-            "runs": 13,
+            "median": 1262,
+            "min": 808,
+            "max": 1368,
+            "runs": 85,
             "of": "keys",
             "stat": "p95"
           },
+          "declare": {
+            "median": 34.6,
+            "min": 32.8,
+            "max": 44.3,
+            "runs": 5
+          },
+          "solid": {
+            "median": 13.2,
+            "min": 8.7,
+            "max": 19.7,
+            "runs": 5
+          },
+          "leptos": {
+            "median": 8.7,
+            "min": 5.9,
+            "max": 13.8,
+            "runs": 5
+          },
+          "dioxus": {
+            "median": 6.9,
+            "min": 4.2,
+            "max": 16.2,
+            "runs": 5
+          },
+          "sycamore": {
+            "median": 11.1,
+            "min": 9.3,
+            "max": 15.7,
+            "runs": 5
+          },
+          "yew": {
+            "median": 10.9,
+            "min": 7.6,
+            "max": 12.8,
+            "runs": 5
+          },
           "dioxus-desktop": {
-            "median": 117,
-            "min": 10,
-            "max": 517,
+            "median": 21.81,
+            "min": 6.8,
+            "max": 25.37,
             "runs": 96,
+            "of": "keys",
+            "stat": "p95"
+          },
+          "ljos-web-wasm": {
+            "median": 129,
+            "min": 115,
+            "max": 158,
+            "runs": 5
+          },
+          "ljos-web-compile": {
+            "median": 60.5,
+            "min": 49,
+            "max": 70.6,
+            "runs": 5
+          },
+          "declare-canvas": {
+            "median": 38.4,
+            "min": 29.72,
+            "max": 42.73,
+            "runs": 5
+          },
+          "qt-wasm": {
+            "median": 20.42,
+            "min": 18.46,
+            "max": 29.94,
+            "runs": 5
+          },
+          "slint-wasm": {
+            "median": 37.54,
+            "min": 33.38,
+            "max": 49.73,
+            "runs": 5
+          },
+          "egui-web": {
+            "median": 25.02,
+            "min": 18.06,
+            "max": 31.41,
+            "runs": 5
+          },
+          "iced-web": {
+            "median": 26.51,
+            "min": 24.11,
+            "max": 28.39,
+            "runs": 5
+          },
+          "flutter-web-canvaskit": {
+            "median": 57.71,
+            "min": 56.98,
+            "max": 76.05,
+            "runs": 5
+          },
+          "flutter-web-skwasm": {
+            "median": 1706,
+            "min": 1668,
+            "max": 1921,
+            "runs": 5
+          }
+        },
+        "sw-default": {
+          "ljos": {
+            "median": 84.75,
+            "min": 12.23,
+            "max": 107,
+            "runs": 48,
+            "of": "keys",
+            "stat": "p95"
+          },
+          "ljos-web": {
+            "median": 62.4,
+            "min": 60.1,
+            "max": 89.2,
+            "runs": 5
+          },
+          "qt": {
+            "median": 61.71,
+            "min": 9.45,
+            "max": 96.64,
+            "runs": 48,
+            "of": "keys",
+            "stat": "p95"
+          },
+          "slint": {
+            "median": 45.9,
+            "min": 14.23,
+            "max": 54.91,
+            "runs": 48,
+            "of": "keys",
+            "stat": "p95"
+          },
+          "egui": {
+            "median": 40.38,
+            "min": 17.61,
+            "max": 55.51,
+            "runs": 48,
+            "of": "keys",
+            "stat": "p95"
+          },
+          "gpui": {
+            "median": 47.68,
+            "min": 23,
+            "max": 76.85,
+            "runs": 48,
+            "of": "keys",
+            "stat": "p95"
+          },
+          "iced": {
+            "median": 33.99,
+            "min": 12.89,
+            "max": 84,
+            "runs": 48,
+            "of": "keys",
+            "stat": "p95"
+          },
+          "declare": {
+            "median": 47,
+            "min": 35.2,
+            "max": 54.1,
+            "runs": 5
+          },
+          "solid": {
+            "median": 10.3,
+            "min": 8.5,
+            "max": 24.9,
+            "runs": 5
+          },
+          "leptos": {
+            "median": 5.9,
+            "min": 5.6,
+            "max": 13.6,
+            "runs": 5
+          },
+          "dioxus": {
+            "median": 8.1,
+            "min": 5,
+            "max": 15.8,
+            "runs": 5
+          },
+          "sycamore": {
+            "median": 12.2,
+            "min": 9.3,
+            "max": 16.3,
+            "runs": 5
+          },
+          "yew": {
+            "median": 11.4,
+            "min": 8.1,
+            "max": 16.5,
+            "runs": 5
+          },
+          "dioxus-desktop": {
+            "median": 26.89,
+            "min": 15.06,
+            "max": 28.88,
+            "runs": 48,
+            "of": "keys",
+            "stat": "p95"
+          },
+          "ljos-web-wasm": {
+            "median": 117,
+            "min": 104,
+            "max": 142,
+            "runs": 5
+          },
+          "ljos-web-compile": {
+            "median": 60.3,
+            "min": 54.9,
+            "max": 95.2,
+            "runs": 5
+          },
+          "declare-canvas": {
+            "median": 47.79,
+            "min": 42.55,
+            "max": 52.57,
+            "runs": 5
+          },
+          "qt-wasm": {
+            "median": 34.79,
+            "min": 30.54,
+            "max": 38.38,
+            "runs": 5
+          },
+          "slint-wasm": {
+            "median": 60.62,
+            "min": 58.48,
+            "max": 63.65,
+            "runs": 5
+          },
+          "egui-web": {
+            "median": 39.88,
+            "min": 21.58,
+            "max": 44.86,
+            "runs": 5
+          },
+          "iced-web": {
+            "median": 62.44,
+            "min": 59.88,
+            "max": 63.84,
+            "runs": 5
+          },
+          "flutter-web-canvaskit": {
+            "median": 69.83,
+            "min": 59.9,
+            "max": 76.75,
+            "runs": 5
+          },
+          "flutter-web-skwasm": {
+            "median": 1656,
+            "min": 1608,
+            "max": 1725,
+            "runs": 5
+          },
+          "cxx-qt": {
+            "median": 28.03,
+            "min": 15.29,
+            "max": 70.68,
+            "runs": 48,
+            "of": "keys",
+            "stat": "p95"
+          },
+          "qt-bridge": {
+            "median": 1001,
+            "min": 19.07,
+            "max": 1161,
+            "runs": 48,
             "of": "keys",
             "stat": "p95"
           }
@@ -2391,6 +5042,12 @@
             "runs": 96,
             "of": "keys",
             "stat": "p95"
+          },
+          "ljos-web": {
+            "median": 62.4,
+            "min": 60.1,
+            "max": 89.2,
+            "runs": 5
           },
           "qt": {
             "median": 29.96,
@@ -2440,6 +5097,42 @@
             "of": "keys",
             "stat": "p95"
           },
+          "declare": {
+            "median": 47,
+            "min": 35.2,
+            "max": 54.1,
+            "runs": 5
+          },
+          "solid": {
+            "median": 10.3,
+            "min": 8.5,
+            "max": 24.9,
+            "runs": 5
+          },
+          "leptos": {
+            "median": 5.9,
+            "min": 5.6,
+            "max": 13.6,
+            "runs": 5
+          },
+          "dioxus": {
+            "median": 8.1,
+            "min": 5,
+            "max": 15.8,
+            "runs": 5
+          },
+          "sycamore": {
+            "median": 12.2,
+            "min": 9.3,
+            "max": 16.3,
+            "runs": 5
+          },
+          "yew": {
+            "median": 11.4,
+            "min": 8.1,
+            "max": 16.5,
+            "runs": 5
+          },
           "dioxus-desktop": {
             "median": 22.94,
             "min": 10.6,
@@ -2447,38 +5140,98 @@
             "runs": 96,
             "of": "keys",
             "stat": "p95"
+          },
+          "ljos-web-wasm": {
+            "median": 117,
+            "min": 104,
+            "max": 142,
+            "runs": 5
+          },
+          "ljos-web-compile": {
+            "median": 60.3,
+            "min": 54.9,
+            "max": 95.2,
+            "runs": 5
+          },
+          "declare-canvas": {
+            "median": 47.79,
+            "min": 42.55,
+            "max": 52.57,
+            "runs": 5
+          },
+          "qt-wasm": {
+            "median": 34.79,
+            "min": 30.54,
+            "max": 38.38,
+            "runs": 5
+          },
+          "slint-wasm": {
+            "median": 60.62,
+            "min": 58.48,
+            "max": 63.65,
+            "runs": 5
+          },
+          "egui-web": {
+            "median": 39.88,
+            "min": 21.58,
+            "max": 44.86,
+            "runs": 5
+          },
+          "iced-web": {
+            "median": 62.44,
+            "min": 59.88,
+            "max": 63.84,
+            "runs": 5
+          },
+          "flutter-web-canvaskit": {
+            "median": 69.83,
+            "min": 59.9,
+            "max": 76.75,
+            "runs": 5
+          },
+          "flutter-web-skwasm": {
+            "median": 1656,
+            "min": 1608,
+            "max": 1725,
+            "runs": 5
           }
         },
         "sw-own": {
           "ljos": {
-            "median": 71.28,
-            "min": 10.34,
+            "median": 67.84,
+            "min": 9.8,
             "max": 83.27,
-            "runs": 84,
+            "runs": 96,
             "of": "keys",
             "stat": "p95"
           },
+          "ljos-web": {
+            "median": 62.4,
+            "min": 60.1,
+            "max": 89.2,
+            "runs": 5
+          },
           "qt": {
             "median": 23.65,
-            "min": 6.65,
+            "min": 6.39,
             "max": 26.52,
-            "runs": 84,
+            "runs": 96,
             "of": "keys",
             "stat": "p95"
           },
           "slint": {
-            "median": 5.34,
-            "min": 3.96,
+            "median": 5.39,
+            "min": 3.95,
             "max": 5.9,
-            "runs": 84,
+            "runs": 96,
             "of": "keys",
             "stat": "p95"
           },
           "egui": {
-            "median": 21.3,
-            "min": 12.04,
+            "median": 21.28,
+            "min": 11.8,
             "max": 23.15,
-            "runs": 84,
+            "runs": 96,
             "of": "keys",
             "stat": "p95"
           },
@@ -2486,15 +5239,15 @@
             "median": 27.83,
             "min": 16.65,
             "max": 35.23,
-            "runs": 84,
+            "runs": 96,
             "of": "keys",
             "stat": "p95"
           },
           "iced": {
             "median": 79.09,
-            "min": 18.18,
+            "min": 17.42,
             "max": 83.98,
-            "runs": 84,
+            "runs": 96,
             "of": "keys",
             "stat": "p95"
           },
@@ -2502,9 +5255,45 @@
             "median": 1259,
             "min": 803,
             "max": 1284,
-            "runs": 39,
+            "runs": 40,
             "of": "keys",
             "stat": "p95"
+          },
+          "declare": {
+            "median": 47,
+            "min": 35.2,
+            "max": 54.1,
+            "runs": 5
+          },
+          "solid": {
+            "median": 10.3,
+            "min": 8.5,
+            "max": 24.9,
+            "runs": 5
+          },
+          "leptos": {
+            "median": 5.9,
+            "min": 5.6,
+            "max": 13.6,
+            "runs": 5
+          },
+          "dioxus": {
+            "median": 8.1,
+            "min": 5,
+            "max": 15.8,
+            "runs": 5
+          },
+          "sycamore": {
+            "median": 12.2,
+            "min": 9.3,
+            "max": 16.3,
+            "runs": 5
+          },
+          "yew": {
+            "median": 11.4,
+            "min": 8.1,
+            "max": 16.5,
+            "runs": 5
           },
           "dioxus-desktop": {
             "median": 19.71,
@@ -2513,10 +5302,241 @@
             "runs": 96,
             "of": "keys",
             "stat": "p95"
+          },
+          "ljos-web-wasm": {
+            "median": 117,
+            "min": 104,
+            "max": 142,
+            "runs": 5
+          },
+          "ljos-web-compile": {
+            "median": 60.3,
+            "min": 54.9,
+            "max": 95.2,
+            "runs": 5
+          },
+          "declare-canvas": {
+            "median": 47.79,
+            "min": 42.55,
+            "max": 52.57,
+            "runs": 5
+          },
+          "qt-wasm": {
+            "median": 34.79,
+            "min": 30.54,
+            "max": 38.38,
+            "runs": 5
+          },
+          "slint-wasm": {
+            "median": 60.62,
+            "min": 58.48,
+            "max": 63.65,
+            "runs": 5
+          },
+          "egui-web": {
+            "median": 39.88,
+            "min": 21.58,
+            "max": 44.86,
+            "runs": 5
+          },
+          "iced-web": {
+            "median": 62.44,
+            "min": 59.88,
+            "max": 63.84,
+            "runs": 5
+          },
+          "flutter-web-canvaskit": {
+            "median": 69.83,
+            "min": 59.9,
+            "max": 76.75,
+            "runs": 5
+          },
+          "flutter-web-skwasm": {
+            "median": 1656,
+            "min": 1608,
+            "max": 1725,
+            "runs": 5
           }
         }
       },
-      "firefox": {}
+      "firefox": {
+        "ljos-web": {
+          "median": 129,
+          "min": 109,
+          "max": 141,
+          "runs": 5
+        },
+        "declare": {
+          "median": 59,
+          "min": 54,
+          "max": 88,
+          "runs": 5
+        },
+        "solid": {
+          "median": 23,
+          "min": 17,
+          "max": 26,
+          "runs": 5
+        },
+        "leptos": {
+          "median": 10,
+          "min": 10,
+          "max": 23,
+          "runs": 5
+        },
+        "dioxus": {
+          "median": 10,
+          "min": 9,
+          "max": 12,
+          "runs": 5
+        },
+        "sycamore": {
+          "median": 14,
+          "min": 13,
+          "max": 20,
+          "runs": 5
+        },
+        "yew": {
+          "median": 10,
+          "min": 9,
+          "max": 15,
+          "runs": 5
+        },
+        "ljos-web-wasm": {
+          "median": 235,
+          "min": 188,
+          "max": 519,
+          "runs": 5
+        },
+        "ljos-web-compile": {
+          "median": 130,
+          "min": 103,
+          "max": 301,
+          "runs": 5
+        }
+      },
+      "apart": {
+        "gpu": {
+          "anchors": [
+            "ljos",
+            "qt"
+          ],
+          "values": {
+            "ljos": {
+              "median": 82.47,
+              "min": 11.6,
+              "max": 84.28,
+              "runs": 48,
+              "of": "keys",
+              "stat": "p95"
+            },
+            "qt": {
+              "median": 28.66,
+              "min": 6.67,
+              "max": 33.31,
+              "runs": 48,
+              "of": "keys",
+              "stat": "p95"
+            },
+            "cxx-qt": {
+              "median": 17.77,
+              "min": 9.51,
+              "max": 31.52,
+              "runs": 48,
+              "of": "keys",
+              "stat": "p95"
+            },
+            "qt-bridge": {
+              "median": 24.98,
+              "min": 10.89,
+              "max": 37.42,
+              "runs": 48,
+              "of": "keys",
+              "stat": "p95"
+            }
+          }
+        },
+        "sw-4": {
+          "anchors": [
+            "ljos",
+            "qt"
+          ],
+          "values": {
+            "ljos": {
+              "median": 91.57,
+              "min": 13.67,
+              "max": 107,
+              "runs": 48,
+              "of": "keys",
+              "stat": "p95"
+            },
+            "qt": {
+              "median": 40.34,
+              "min": 10.89,
+              "max": 43.25,
+              "runs": 48,
+              "of": "keys",
+              "stat": "p95"
+            },
+            "cxx-qt": {
+              "median": 79.07,
+              "min": 12.8,
+              "max": 85.38,
+              "runs": 48,
+              "of": "keys",
+              "stat": "p95"
+            },
+            "qt-bridge": {
+              "median": 47.76,
+              "min": 14.01,
+              "max": 126,
+              "runs": 48,
+              "of": "keys",
+              "stat": "p95"
+            }
+          }
+        },
+        "sw-own": {
+          "anchors": [
+            "ljos",
+            "qt"
+          ],
+          "values": {
+            "ljos": {
+              "median": 65.88,
+              "min": 10.44,
+              "max": 86.37,
+              "runs": 48,
+              "of": "keys",
+              "stat": "p95"
+            },
+            "qt": {
+              "median": 30.99,
+              "min": 6.6,
+              "max": 104,
+              "runs": 48,
+              "of": "keys",
+              "stat": "p95"
+            },
+            "cxx-qt": {
+              "median": 28.54,
+              "min": 9.19,
+              "max": 44.76,
+              "runs": 48,
+              "of": "keys",
+              "stat": "p95"
+            },
+            "qt-bridge": {
+              "median": 25.45,
+              "min": 10.46,
+              "max": 45.77,
+              "runs": 48,
+              "of": "keys",
+              "stat": "p95"
+            }
+          }
+        }
+      }
     },
     {
       "id": "binary",
@@ -2854,7 +5874,36 @@
   "sets": [
     {
       "id": "gpu",
-      "label": "GPU"
+      "label": "GPU",
+      "native": {
+        "renderer": "the machine's GPU (AMD Radeon 8060S, Mesa radeonsi), each app's default renderer on it",
+        "env": "__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json VK_LOADER_DRIVERS_DISABLE=*nvidia* LP_NUM_THREADS=32",
+        "machine": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S, 32 CPUs, 94 GiB, Linux 7.2.15-1-omarchy",
+        "date": "2026-11-28",
+        "runs": "4–8",
+        "load": "3.6–7.9",
+        "apart": {
+          "added": [
+            "cxx-qt",
+            "qt-bridge"
+          ],
+          "anchors": [
+            "ljos",
+            "qt"
+          ],
+          "date": "2026-11-28",
+          "runs": "4",
+          "load": "10.9–32.7",
+          "loaded": true
+        }
+      },
+      "web": {
+        "browser": "Chromium on the GPU",
+        "renderer": "Chromium headless shell on the GPU (ANGLE on EGL, radeonsi)",
+        "seen": "ANGLE (AMD, AMD Radeon 8060S Graphics (radeonsi strix_halo ACO), OpenGL ES 3.2)",
+        "version": "159.0.8154.6",
+        "runs": "5"
+      }
     },
     {
       "id": "sw-default",
@@ -2864,8 +5913,18 @@
         "env": "__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json VK_LOADER_DRIVERS_DISABLE=*nvidia* LJOS_PAINTER=gl LP_NUM_THREADS=32",
         "machine": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S, 32 CPUs, 94 GiB, Linux 7.2.15-1-omarchy",
         "date": "2026-11-28",
-        "runs": "8",
-        "load": "1.7–43.2"
+        "runs": "4",
+        "load": "30.3–157.6",
+        "loaded": true,
+        "rerun": "the first run shared the machine with other lanes' test runs",
+        "firstLoad": "1.7–43.2"
+      },
+      "web": {
+        "browser": "Chromium, software (SwiftShader)",
+        "renderer": "Chromium headless shell, its default software path (SwiftShader)",
+        "seen": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "version": "159.0.8154.6",
+        "runs": "5"
       }
     },
     {
@@ -2876,8 +5935,30 @@
         "env": "__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json VK_LOADER_DRIVERS_DISABLE=*nvidia* LJOS_PAINTER=gl LP_NUM_THREADS=4",
         "machine": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S, 32 CPUs, 94 GiB, Linux 7.2.15-1-omarchy",
         "date": "2026-11-28",
-        "runs": "8",
-        "load": "5.45–63.9"
+        "runs": "4–8",
+        "load": "5.5–63.9",
+        "loaded": true,
+        "apart": {
+          "added": [
+            "cxx-qt",
+            "qt-bridge"
+          ],
+          "anchors": [
+            "ljos",
+            "qt"
+          ],
+          "date": "2026-11-28",
+          "runs": "4",
+          "load": "21.6–81.1",
+          "loaded": true
+        }
+      },
+      "web": {
+        "browser": "Chromium, software (SwiftShader)",
+        "renderer": "Chromium headless shell, its default software path (SwiftShader)",
+        "seen": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "version": "159.0.8154.6",
+        "runs": "5"
       }
     },
     {
@@ -2888,9 +5969,37 @@
         "env": "__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json VK_LOADER_DRIVERS_DISABLE=*nvidia* LP_NUM_THREADS=32 SLINT_BACKEND=winit-software ICED_BACKEND=tiny-skia QT_QUICK_BACKEND=software",
         "machine": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S, 32 CPUs, 94 GiB, Linux 7.2.15-1-omarchy",
         "date": "2026-11-28",
-        "runs": "7–8",
-        "load": "4.81–13.33"
+        "runs": "4–8",
+        "load": "4.5–13.3",
+        "apart": {
+          "added": [
+            "cxx-qt",
+            "qt-bridge"
+          ],
+          "anchors": [
+            "ljos",
+            "qt"
+          ],
+          "date": "2026-11-28",
+          "runs": "4",
+          "load": "23.4–51.5",
+          "loaded": true
+        }
+      },
+      "web": {
+        "browser": "Chromium, software (SwiftShader)",
+        "renderer": "Chromium headless shell, its default software path (SwiftShader)",
+        "seen": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "version": "159.0.8154.6",
+        "runs": "5"
       }
     }
-  ]
+  ],
+  "firefox": {
+    "browser": "Firefox",
+    "renderer": "Firefox headless, its default (WebRender; WebGL renderer string masked)",
+    "seen": "Radeon R9 200 Series, or similar",
+    "version": "159.0",
+    "runs": "5"
+  }
 }

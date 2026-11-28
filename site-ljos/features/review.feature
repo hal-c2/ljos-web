@@ -129,6 +129,21 @@ Feature: A totally biased review of mostly Rust UI frameworks
     And a picked framework the set has no number of is said to be "Not measured in this set", with no number standing in
     And a size or a line count stays the same in every set
 
+  Scenario: A set measured on a busy machine says so
+    Given a renderer set whose load average went over 15 while it ran
+    When a reader chooses that set
+    Then under each chart it says plainly "measured on a loaded machine (load average X–Y)"
+    And a set that stayed under 15 gives its load average range without the warning
+    And a set that was rerun says it was rerun, why, and the load average of the first run
+
+  Scenario: An entry measured in a separate run stands beside that run's anchors
+    Given CXX-Qt was measured in a separate run, with Ljós and Qt Quick run again beside it
+    When a reader picks CXX-Qt in a set that has that run
+    Then each timed chart draws CXX-Qt in a group headed "Measured in a separate run with Ljós and Qt Quick repeated alongside", beside that run's Ljós and Qt Quick
+    And CXX-Qt is not drawn among the main run's native apps, nor called unmeasured there
+    And under that group it says how that run ran, "measured on a loaded machine (load average X–Y)" where it was loaded
+    And the table gives CXX-Qt, and that run's Ljós and Qt Quick, rows named "…, separate run"
+
   Scenario: A framework on both platforms is in both groups
     Given a framework with a native entry and a web entry, Dioxus's desktop and web builds
     When a reader opens /review/

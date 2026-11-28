@@ -78,9 +78,11 @@ async function spreadsOff(page, metric, set) {
 // A command as it is drawn: the text wraps to its width, and a wrapped
 // line ends in a line break that reads as a space (after "harness/", say),
 // so the match allows one between any two characters and nothing else.
-// A quote stands as any one character: Playwright passes the pattern to
-// the page quoted, and a quote escaped there is no pattern under "u".
-const spread = (text) => [...text].map((char) => (/['"]/u.test(char) ? "." : char.replace(/[.*+?^${}()|[\]\\/]/gu, "\\$&"))).join("\\s?");
+// A space the line broke at reads as the line break alone, so a space
+// stands as any one blank. A quote stands as any one character:
+// Playwright passes the pattern to the page quoted, and a quote escaped
+// there is no pattern under "u".
+const spread = (text) => [...text].map((char) => (/['"]/u.test(char) ? "." : char === " " ? "\\s" : char.replace(/[.*+?^${}()|[\]\\/]/gu, "\\$&"))).join("\\s?");
 const wrapped = (text) => new RegExp(`^${spread(text)}$`, "u");
 // A part of a wrapped text, anywhere in it.
 const within = (text) => new RegExp(spread(text), "u");
@@ -138,9 +140,10 @@ test("the data names every framework once, with its links, and picks two or more
       expect(ids, `${metric.id} has a value for ${id}`).toContain(id);
       if (value === null) continue;
       expect(metric.groups.some((group) => group.kind === "all" || group.kind === kindOf(id)), `${metric.id} has a group for ${id}`).toBe(true);
-      // A size or a line count is counted once; a timing is run three
-      // times at least.
-      expect(value.runs, `${metric.id} ${id}`).toBeGreaterThanOrEqual(value.placeholder ? 0 : metric.counted ? 1 : 3);
+      // A size or a line count is counted once; a timing is run once at
+      // least: a supplementary run may hold one, and its chart says how
+      // many.
+      expect(value.runs, `${metric.id} ${id}`).toBeGreaterThanOrEqual(value.placeholder ? 0 : 1);
       if (value.stat !== undefined) expect(["p95"], `${metric.id} ${id}`).toContain(value.stat);
       expect(value.min, `${metric.id} ${id}`).toBeLessThanOrEqual(value.median);
       expect(value.max, `${metric.id} ${id}`).toBeGreaterThanOrEqual(value.median);
@@ -320,8 +323,9 @@ test("native and web numbers are drawn on scales of their own", async ({ browser
       const ids = now.filter((id) => kindOf(id) === group.kind && values[id] != null);
       const list = groupOf(page, split, group);
       await expect.poll(async () => (await namesIn(list)).sort(), group.kind).toEqual(ids.map(named).sort());
-      await expect(chart.getByText(group.how, { exact: true }), group.kind).toBeVisible();
-      await expect(chart.getByText(wrapped(group.command)), group.kind).toBeAttached();
+      // A separate run's group, where one is drawn, says the same how.
+      await expect(chart.getByText(group.how, { exact: true }).filter({ visible: true }).first(), group.kind).toBeVisible();
+      await expect(chart.getByText(wrapped(group.command)).first(), group.kind).toBeAttached();
       const reach = Math.max(split.floor ?? 0, ...ids.map((id) => values[id].max));
       const longest = ids.reduce((most, id) => (values[id].median > values[most].median ? id : most));
       const bar = list.locator(`[role="listitem"][aria-label^="${named(longest)}:"] [data-object-name="reviewBar"]`);
@@ -624,6 +628,13 @@ test("the renderer switch starts on the GPU and changes the charts and how they 
         const shown = conditionsOf(metric).filter({ visible: true });
         await expect(shown.first(), `${set.id} ${metric.id}`).toContainText(`${set.label}:`);
         if (set.native != null) await expect(shown.first(), `${set.id} ${metric.id}`).toContainText(within(set.native.env.split(" ")[0]));
+        // How busy the machine was, and plainly when it was too busy.
+        if (set.native?.load != null) {
+          const range = `load average ${set.native.load}`;
+          await expect(shown.first(), `${set.id} ${metric.id}`).toContainText(within(set.native.loaded ? `Measured on a loaded machine (${range})` : range));
+          if (!set.native.loaded) await expect(shown.first(), `${set.id} ${metric.id}`).not.toContainText(within("loaded machine"));
+        }
+        if (set.native?.rerun != null) await expect(shown.first(), `${set.id} ${metric.id}`).toContainText(within(`the first run's load average was ${set.native.firstLoad}`));
         const missing = review.picked.filter((id) => valuesOf(metric, set.id)[id] == null).map(named);
         const said = page.getByRole("region", { name: metric.label, exact: true }).getByText(/^Not measured in this set: /u);
         if (missing.length > 0) await expect(said, `${set.id} ${metric.id}`).toHaveText(`Not measured in this set: ${missing.join(", ")}.`);
@@ -710,6 +721,81 @@ test("a framework on both platforms is in both groups, and each names the other"
   }
 });
 
+// How busy the machine was (Site/logic/review.ts), over sets that say
+// each case: a quiet one, a loaded one, and one rerun after a loaded
+// first run, whose rerun may itself be loaded.
+test("a set measured on a loaded machine says so, and a rerun names its first run's load", async () => {
+  const Review = await import("../bundle/Site/logic/review.ts");
+  const native = { renderer: "llvmpipe", env: "LIBGL_ALWAYS_SOFTWARE=1", runs: "4" };
+  const withSet = (one) => ({ ...review, sets: [{ id: "x", label: "Software", ...one }] });
+  const quiet = Review.conditions(withSet({ native: { ...native, load: "3.6–7.9" } }), "x", "native");
+  expect(quiet).toContain("load average 3.6–7.9");
+  expect(quiet).not.toContain("loaded");
+  const loaded = Review.conditions(withSet({ native: { ...native, load: "5.5–63.9", loaded: true } }), "x", "native");
+  expect(loaded).toContain("Measured on a loaded machine (load average 5.5–63.9).");
+  const rerun = Review.conditions(withSet({ native: { ...native, load: "2.1–9.0", rerun: "the first run shared the machine with other lanes' test runs", firstLoad: "1.7–43.2" } }), "x", "native");
+  expect(rerun).toContain("load average 2.1–9.0");
+  expect(rerun).not.toContain("Measured on a loaded machine");
+  expect(rerun).toContain("Rerun once: the first run shared the machine with other lanes' test runs; the first run's load average was 1.7–43.2.");
+  const both = Review.conditions(withSet({ native: { ...native, load: "4.0–22.0", loaded: true, rerun: "why", firstLoad: "1.7–43.2" } }), "x", "native");
+  expect(both).toContain("Measured on a loaded machine (load average 4.0–22.0).");
+  expect(both).toContain("the first run's load average was 1.7–43.2");
+  // The data says it as the aggregate does: a pass over 15 is loaded.
+  for (const set of review.sets) {
+    if (set.native?.load == null) continue;
+    const [, max] = set.native.load.split("–").map(Number);
+    expect(set.native.loaded === true, set.id).toBe(max > 15);
+  }
+});
+
+// An entry a separate run added (aggregate2.py's supplements) stands
+// beside that run's anchors, in a group of its own, never among the main
+// run's numbers; the table gives that run's rows their own names.
+test("an entry measured in a separate run stands beside that run's anchors", async ({ browser }) => {
+  const set = SETS.find((one) => (one.native?.apart?.added ?? []).length > 0);
+  test.skip(set === undefined, "no set has a separate run");
+  const { added, anchors, load, loaded } = set.native.apart;
+  const one = review.frameworks.find((framework) => framework.id === added[0]);
+  const heading = `Measured in a separate run with ${anchors.map(named).join(" and ")} repeated alongside`;
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  try {
+    const page = await context.newPage();
+    await page.goto(route);
+    await page.waitForSelector(hydrated);
+    if (set.id !== FIRST) await showSet(page, set.id);
+    await page.getByRole("group", { name: "Frameworks to compare", exact: true }).getByRole("button", { name: one.name, exact: true }).click();
+    for (const metric of review.metrics.filter((timed) => timed.apart?.[set.id]?.values[one.id] != null)) {
+      const chart = page.getByRole("region", { name: metric.label, exact: true });
+      const apart = page.getByRole("list", { name: `${metric.label}, native apps in a separate run, ${metric.unit}`, exact: true });
+      const values = metric.apart[set.id].values;
+      const ids = [...metric.apart[set.id].anchors, one.id];
+      await expect.poll(() => namesIn(apart), metric.id).toEqual(ids.map(named));
+      await expect.poll(async () => (await apart.getByRole("listitem").evaluateAll((items) => items.map((item) => item.getAttribute("aria-label")))), metric.id).toEqual(ids.map((id) => `${named(id)}: ${saidOf(values[id].median, metric.unit)}${values[id].stat === undefined ? "" : ` ${values[id].stat}`}`));
+      await expect(chart.getByText(heading, { exact: true }), metric.id).toBeVisible();
+      // Not among the main run's, nor said to be unmeasured there.
+      const native = metric.groups.find((group) => group.kind === "native");
+      expect(await namesIn(groupOf(page, metric, native)), metric.id).not.toContain(one.name);
+      await expect(chart.getByText(/^Not measured in this set: /u).filter({ hasText: one.name }), metric.id).toHaveCount(0);
+      // How the separate run ran, under its group: the last conditions.
+      const said = chart.locator('[data-object-name="reviewConditions"]').filter({ visible: true }).last();
+      await expect(said, metric.id).toContainText(within(`${set.label}, a separate run:`));
+      await expect(said, metric.id).toContainText(within(loaded ? `Measured on a loaded machine (load average ${load})` : `load average ${load}`));
+      await expect(said, metric.id).toContainText(within("not with the main run's numbers"));
+    }
+    // The table: its row and the anchors', each "…, separate run".
+    await page.getByRole("button", { name: "Show the numbers as a table", exact: true }).click();
+    const table = page.getByRole("table", { name: "The numbers of the picked frameworks", exact: true });
+    const picked = [...review.picked, one.id];
+    const rows = [...picked.map((id) => (id === one.id ? `${one.name}, separate run` : named(id))), ...anchors.map((id) => `${named(id)}, separate run`)];
+    await expect(table.getByRole("rowheader")).toHaveText([...rows, ...rowsOf(picked).slice(picked.length)]);
+    const timed = review.metrics.find((metric) => metric.apart?.[set.id]?.values[one.id] != null);
+    const value = timed.apart[set.id].values[anchors[0]];
+    await expect(table.getByRole("row", { name: new RegExp(`^${named(anchors[0])}, separate run\\b`, "u") })).toContainText(`${value.median}`);
+  } finally {
+    await context.close();
+  }
+});
+
 // Each entry's picture is the published repository's, in the page's
 // scheme, fetched only when a reader comes to it.
 for (const colorScheme of ["light", "dark"]) {
@@ -765,11 +851,12 @@ test("a picked web framework Firefox measured gets a row of its own", async () =
   const picked = [native.id, web.id];
 
   // None without a Firefox run, and none for a native framework.
-  expect(Review.linesOf(review, picked).map((line) => line.name)).toEqual(picked.map(named));
+  const withoutFirefox = { ...review, firefox: undefined, metrics: review.metrics.map((metric) => ({ ...metric, firefox: undefined })) };
+  expect(Review.linesOf(withoutFirefox, picked).map((line) => line.name)).toEqual(picked.map(named));
   const lines = Review.linesOf(withFirefox, picked);
   expect(lines.map((line) => line.name)).toEqual([...picked.map(named), `${named(web.id)}, Firefox`]);
   const row = lines[2];
-  expect(row).toEqual({ id: web.id, name: `${named(web.id)}, Firefox`, firefox: true });
+  expect(row).toEqual({ id: web.id, name: `${named(web.id)}, Firefox`, firefox: true, apart: false });
   expect(Review.lineCell(metrics.find((metric) => metric.id === timedOne.id), row, FIRST)).toBe("41 (39–45, 5 runs)");
   // A count is the same in any browser: Firefox's row shows the one number.
   const counted = Review.inFirefox(countedOne);
@@ -777,12 +864,12 @@ test("a picked web framework Firefox measured gets a row of its own", async () =
   expect(Review.lineCell(countedOne, row, FIRST)).toBe(Review.cell((countedOne.values ?? {})[web.id]));
   expect(Review.lineName(withFirefox, row, FIRST)).toMatch(new RegExp(`^${named(web.id)}, Firefox 41 \\(39–45, 5 runs\\)`, "u"));
   expect(Review.firefoxConditions(withFirefox)).toBe("Firefox 140.0 ran the web apps beside the sets, on WebRender. 5 runs of each app. Its numbers are rows of the table.");
-  expect(Review.firefoxConditions(review)).toBe("");
+  expect(Review.firefoxConditions(withoutFirefox)).toBe("");
 
   // Firefox's numbers left for the later load: no row until they are in.
   const firstLoad = { ...review, firefox, metrics: review.metrics.map((metric) => ({ ...metric, firefox: undefined })) };
   expect(Review.linesOf(firstLoad, picked).map((line) => line.name)).toEqual(picked.map(named));
-  const later = Review.laterOf({ sets: {}, firefox: { [timedOne.id]: { [web.id]: value } }, prose: {} });
+  const later = Review.laterOf({ sets: {}, firefox: { [timedOne.id]: { [web.id]: value } }, prose: {}, excerpts: {} });
   expect(Review.linesOf(firstLoad, picked, later).map((line) => line.name)).toEqual([...picked.map(named), `${named(web.id)}, Firefox`]);
   expect(Review.lineCell(firstLoad.metrics.find((metric) => metric.id === timedOne.id), row, FIRST, later)).toBe("41 (39–45, 5 runs)");
 });

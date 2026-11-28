@@ -58,7 +58,34 @@ export interface Native {
   readonly date?: string;
   // Ranges over the apps ("3", "3–7") and over every run ("1.7–20.5").
   readonly runs?: string;
+  // The load average's range while the set ran, and whether it went
+  // over 15: then the numbers were taken on a busy machine and say so.
   readonly load?: string;
+  readonly loaded?: boolean;
+  // Why the set was run again, and the first run's load average.
+  readonly rerun?: string;
+  readonly firstLoad?: string;
+  // Entries a separate run added to the set, beside anchors of the main
+  // run it repeated.
+  readonly apart?: Apart;
+}
+
+// A separate run of a set's native apps: the entries it added, the ones
+// of the main run it ran again beside them, and how it ran. Its numbers
+// compare with its anchors, not with the main run's.
+export interface Apart {
+  readonly added: readonly string[];
+  readonly anchors: readonly string[];
+  readonly date?: string;
+  readonly runs?: string;
+  readonly load?: string;
+  readonly loaded?: boolean;
+}
+
+// A metric's numbers of a separate run, in one set: the anchors first.
+export interface ApartValues {
+  readonly anchors: readonly string[];
+  readonly values: Values;
 }
 
 export interface Web {
@@ -105,6 +132,10 @@ export interface Group {
   readonly kind: string;
   readonly how: string;
   readonly command: string;
+  // The group of a separate run's entries and its anchors (inSet), with
+  // its anchors' ids.
+  readonly apart?: boolean;
+  readonly anchors?: readonly string[];
 }
 
 export interface Metric {
@@ -125,6 +156,9 @@ export interface Metric {
   readonly sets?: { readonly [set: string]: Values };
   // Firefox's, which ran beside the sets, not in them.
   readonly firefox?: Values;
+  // A separate run's, by renderer set: its entries are not among the
+  // set's own numbers.
+  readonly apart?: { readonly [set: string]: ApartValues };
 }
 
 export interface Values {
@@ -143,6 +177,9 @@ export interface Measured {
   readonly values: Values;
   readonly sets?: { readonly [set: string]: Values };
   readonly firefox?: Values;
+  readonly apart?: { readonly [set: string]: ApartValues };
+  // The shown set's separate run's numbers, its group's alone.
+  readonly separate?: Values;
 }
 
 // Lines of one framework's inbox, cut and coloured by the build. The
@@ -284,8 +321,17 @@ export function barsOf(review: Review, metric: Measured, picked: readonly string
   return bars;
 }
 
-// The bars of one group of a metric: the picked frameworks of its kind.
+// The bars of one group of a metric: the picked frameworks of its kind;
+// in a separate run's group, its picked entries after its anchors, none
+// where none of its entries is picked.
 export function barsIn(review: Review, metric: Measured, group: Group, picked: readonly string[]): Bar[] {
+  if (group.apart === true) {
+    const separate = metric.separate ?? NO_VALUES;
+    const anchors = group.anchors ?? NO_IDS;
+    const added = picked.filter((id) => separate[id] !== undefined && !anchors.includes(id));
+    if (added.length === 0) return [];
+    return barsOf(review, { ...metric, values: separate }, [...anchors, ...added]);
+  }
   return barsOf(
     review,
     metric,
@@ -293,18 +339,28 @@ export function barsIn(review: Review, metric: Measured, group: Group, picked: r
   );
 }
 
+// No numbers, and no ids: what a set without a separate run has of one.
+const NO_VALUES: Values = {};
+const NO_IDS: readonly string[] = [];
+
+// The numbers a group's bars are drawn from: a separate run's its own.
+export function valuesIn(metric: Measured, group: Group): Values {
+  return group.apart === true ? (metric.separate ?? NO_VALUES) : metric.values;
+}
+
 // How many of a metric's groups hold a picked framework: a chart split
 // by kind draws only those, and says its scales differ only where it
 // draws two.
 export function groupsHeld(review: Review, metric: Measured, picked: readonly string[]): number {
   let held = 0;
-  for (const group of metric.groups) if (barsIn(review, metric, group, picked).length > 0) held += 1;
+  for (const group of metric.groups) if (group.apart !== true && barsIn(review, metric, group, picked).length > 0) held += 1;
   return held;
 }
 
 // Whether a framework of a group's kind is picked: a timed chart draws
 // that group in every set, with how the set ran it, bars or none.
 export function holds(review: Review, group: Group, picked: readonly string[]): boolean {
+  if (group.apart === true) return false;
   return picked.some((id) => group.kind === "all" || kindOf(review, id) === group.kind);
 }
 
@@ -323,13 +379,14 @@ export function onlyKind(metric: Metric): string {
 // A group's list of bars, as a screen reader names it: the metric, the
 // kind where it has a group of its own, and the unit.
 export function groupName(metric: Metric, group: Group): string {
+  if (group.apart === true) return `${metric.label}, native apps in a separate run, ${metric.unit}`;
   return group.kind === "all" ? `${metric.label}, ${metric.unit}` : `${metric.label}, ${group.kind} apps, ${metric.unit}`;
 }
 
 // The picked frameworks a metric has no number of, by name.
 export function unmeasured(review: Review, metric: Measured, picked: readonly string[]): string[] {
   const names: string[] = [];
-  for (const id of picked) if (metric.values[id] === undefined) names.push(nameOf(review, id));
+  for (const id of picked) if (metric.values[id] === undefined && metric.separate?.[id] === undefined) names.push(nameOf(review, id));
   return names;
 }
 
@@ -399,9 +456,11 @@ export interface Later {
   readonly sets: Readonly<Record<string, Readonly<Record<string, Values>>>>;
   readonly firefox: Readonly<Record<string, Values>>;
   readonly prose: Readonly<Record<string, Prose>>;
+  // Each feature's excerpts of the frameworks the page does not open with.
+  readonly excerpts: Readonly<Record<string, Readonly<Record<string, Excerpt>>>>;
 }
 
-const NOT_YET: Later = { loaded: false, sets: {}, firefox: {}, prose: {} };
+const NOT_YET: Later = { loaded: false, sets: {}, firefox: {}, prose: {}, excerpts: {} };
 
 export function notYet(): Later {
   return NOT_YET;
@@ -421,12 +480,16 @@ function isProse(value: unknown): value is Readonly<Record<string, Prose>> {
   return typeof value === "object" && value !== null;
 }
 
+function isExcerpts(value: unknown): value is Readonly<Record<string, Readonly<Record<string, Excerpt>>>> {
+  return typeof value === "object" && value !== null;
+}
+
 export function laterOf(data: unknown): Later {
   if (typeof data !== "object" || data === null) throw new Error("review-later.json is not the review's later numbers");
-  if (!("sets" in data) || !("firefox" in data) || !("prose" in data)) throw new Error("review-later.json has no sets, firefox or prose");
-  const { sets, firefox, prose } = data;
-  if (!isSets(sets) || !isFirefox(firefox) || !isProse(prose)) throw new Error("review-later.json has no sets, firefox or prose");
-  return { loaded: true, sets, firefox, prose };
+  if (!("sets" in data) || !("firefox" in data) || !("prose" in data) || !("excerpts" in data)) throw new Error("review-later.json has no sets, firefox, prose or excerpts");
+  const { sets, firefox, prose, excerpts } = data;
+  if (!isSets(sets) || !isFirefox(firefox) || !isProse(prose) || !isExcerpts(excerpts)) throw new Error("review-later.json has no sets, firefox, prose or excerpts");
+  return { loaded: true, sets, firefox, prose, excerpts };
 }
 
 // An entry's pairs and what of the spec it does not do, none where it
@@ -458,10 +521,27 @@ export function shownSet(review: Review, set: string, later: Later): string {
 }
 
 // A metric as a renderer set measured it. A set that has no number of a
-// framework leaves it out: no other set's number stands in.
+// framework leaves it out: no other set's number stands in. A separate
+// run of the set is a group of its own, after the native apps', with
+// that group's how and command.
 export function inSet(metric: Metric, set: string, later: Later = NOT_YET): Measured {
   const values = metric.sets === undefined ? (metric.values ?? {}) : (metric.sets[set] ?? later.sets[metric.id]?.[set] ?? {});
-  return { ...metric, values };
+  const apart = metric.apart?.[set];
+  const native = metric.groups.find((group) => group.kind === "native" || group.kind === "all");
+  if (apart === undefined || native === undefined) return { ...metric, values };
+  const group: Group = { kind: "native", how: native.how, command: native.command, apart: true, anchors: apart.anchors };
+  return { ...metric, values, groups: [...metric.groups, group], separate: apart.values };
+}
+
+// A separate run's group, headed by the anchors it ran again.
+export function apartHeading(review: Review, set: string): string {
+  const anchors = (setOf(review, set).native?.apart?.anchors ?? NO_IDS).map((id: string) => nameOf(review, id));
+  return anchors.length === 0 ? "Measured in a separate run" : `Measured in a separate run with ${anchors.join(" and ")} repeated alongside`;
+}
+
+// Whether a framework was measured in the set's separate run.
+function apartIn(review: Review, set: string, id: string): boolean {
+  return setOf(review, set).native?.apart?.added.includes(id) === true;
 }
 
 // A metric as Firefox measured it, beside the sets: a count (a size,
@@ -487,16 +567,27 @@ export interface Line {
   readonly id: string;
   readonly name: string;
   readonly firefox: boolean;
+  // A row of the shown set's separate run: a picked entry it added, or
+  // an anchor it ran again beside one.
+  readonly apart: boolean;
 }
 
-export function linesOf(review: Review, picked: readonly string[], later: Later = NOT_YET): Line[] {
+// The table's rows: the picked frameworks in the shown set; a picked
+// entry of its separate run as that run's row, with the run's anchors
+// after them; then Firefox's.
+export function linesOf(review: Review, picked: readonly string[], later: Later = NOT_YET, set: string = firstSet(review)): Line[] {
   const lines: Line[] = [];
-  for (const id of picked) lines.push({ id, name: nameOf(review, id), firefox: false });
-  for (const id of firefoxPicked(review, picked, later)) lines.push({ id, name: `${nameOf(review, id)}, Firefox`, firefox: true });
+  const added = picked.filter((id) => apartIn(review, set, id));
+  for (const id of picked) lines.push(added.includes(id) ? { id, name: `${nameOf(review, id)}, separate run`, firefox: false, apart: true } : { id, name: nameOf(review, id), firefox: false, apart: false });
+  if (added.length > 0) {
+    for (const id of setOf(review, set).native?.apart?.anchors ?? NO_IDS) lines.push({ id, name: `${nameOf(review, id)}, separate run`, firefox: false, apart: true });
+  }
+  for (const id of firefoxPicked(review, picked, later)) lines.push({ id, name: `${nameOf(review, id)}, Firefox`, firefox: true, apart: false });
   return lines;
 }
 
 export function lineCell(metric: Metric, line: Line, set: string, later: Later = NOT_YET): string {
+  if (line.apart && metric.sets !== undefined) return cell(metric.apart?.[set]?.values[line.id]);
   return cell((line.firefox ? inFirefox(metric, later) : inSet(metric, set, later)).values[line.id]);
 }
 
@@ -510,8 +601,9 @@ export function lineName(review: Review, line: Line, set: string, later: Later =
 // How a renderer set ran one kind of app, said under each chart of it:
 // what drew, what every app shared, how many runs, how busy the machine
 // was, and on what.
-export function conditions(review: Review, set: string, kind: string): string {
+export function conditions(review: Review, set: string, kind: string, apart: boolean = false): string {
   const one = setOf(review, set);
+  if (apart) return apartConditions(one);
   if (kind === "web") {
     const web = one.web;
     if (web === undefined) return `${one.label}: the web apps have not run in this set yet.`;
@@ -523,10 +615,27 @@ export function conditions(review: Review, set: string, kind: string): string {
   const native = one.native;
   if (native === undefined) return `${one.label}: the native apps have not run in this set yet.`;
   const runs = native.runs === undefined ? "" : ` ${native.runs} runs of each app`;
-  const load = native.load === undefined ? "" : `, load average ${native.load}`;
+  const load = native.load === undefined || native.loaded === true ? "" : `, load average ${native.load}`;
   const machine = native.machine === undefined ? "" : `, on ${native.machine}`;
   const date = native.date === undefined ? "" : `, ${native.date}`;
-  return `${one.label}: ${native.renderer}. Every app ran with ${native.env}.${runs}${load}${machine}${date}.`;
+  const loaded = native.loaded === true && native.load !== undefined ? ` Measured on a loaded machine (load average ${native.load}).` : "";
+  const first = native.firstLoad === undefined ? "" : `; the first run's load average was ${native.firstLoad}`;
+  const rerun = native.rerun === undefined ? "" : ` Rerun once: ${native.rerun}${first}.`;
+  return `${one.label}: ${native.renderer}. Every app ran with ${native.env}.${runs}${load}${machine}${date}.${loaded}${rerun}`;
+}
+
+// How a set's separate run ran its native apps, said under its group:
+// the set's renderer and environment, its own runs, day and load, and
+// that its numbers compare within the group alone.
+function apartConditions(one: RendererSet): string {
+  const native = one.native;
+  const apart = native?.apart;
+  if (native === undefined || apart === undefined) return "";
+  const runs = apart.runs === undefined ? "" : ` ${apart.runs} runs of each app`;
+  const load = apart.load === undefined || apart.loaded === true ? "" : `, load average ${apart.load}`;
+  const date = apart.date === undefined ? "" : `, ${apart.date}`;
+  const loaded = apart.loaded === true && apart.load !== undefined ? ` Measured on a loaded machine (load average ${apart.load}).` : "";
+  return `${one.label}, a separate run: ${native.renderer}. Every app ran with ${native.env}.${runs}${load}${date}.${loaded} Compare these with each other, not with the main run's numbers above.`;
 }
 
 // Firefox's run, said under the table.
@@ -589,10 +698,10 @@ export function hrefOf(excerpt: Excerpt): string {
 
 // What a feature shows for the picked frameworks: each one's excerpt,
 // in the order they were picked.
-export function shownOf(review: Review, feature: Feature, picked: readonly string[]): Shown[] {
+export function shownOf(review: Review, feature: Feature, picked: readonly string[], later: Later = NOT_YET): Shown[] {
   const shown: Shown[] = [];
   for (const id of picked) {
-    const excerpt = feature.excerpts[id];
+    const excerpt = feature.excerpts[id] ?? later.excerpts[feature.id]?.[id];
     if (excerpt !== undefined) shown.push({ id, name: nameOf(review, id), where: `${excerpt.file}:${excerpt.lines}`, excerpt });
   }
   return shown;

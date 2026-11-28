@@ -85,6 +85,8 @@ Column {
             required property Review.Group modelData
             readonly property list<Review.Bar> bars: Review.barsIn(chart.review, chart.metric, group.modelData, chart.picked)
             readonly property list<string> shown: group.bars.map((bar) => bar.id)
+            readonly property bool apart: group.modelData.apart === true
+            readonly property Review.Values values: Review.valuesIn(chart.metric, group.modelData)
             readonly property real reach: Review.reach(group.bars, chart.metric.floor ?? 0)
 
             // A kind's group with none of its kind picked would be a
@@ -92,6 +94,7 @@ Column {
             // first one picked.
             // A timed chart keeps the group of a picked kind in a set that
             // has no number of it, to say how that set ran.
+            // A separate run's group comes in with an entry of it picked.
             visible: !chart.split || group.bars.length > 0 || chart.timed && Review.holds(chart.review, group.modelData, chart.picked)
             width: parent.width
             topPadding: chart.split ? Theme.xs : 0
@@ -100,7 +103,8 @@ Column {
             Text {
                 visible: chart.split
                 width: parent.width
-                text: group.modelData.kind === "web" ? t`Web apps` : t`Native apps`
+                text: group.apart ? Review.apartHeading(chart.review, chart.set) : group.modelData.kind === "web" ? t`Web apps` : t`Native apps`
+                wrap: Text.Wrap
                 color: Theme.text
                 font.family: Theme.sans
                 font.size: Theme.captionSize + 1
@@ -136,7 +140,7 @@ Column {
                         objectName: "reviewItem"
 
                         required property string modelData
-                        readonly property Review.Value value: chart.metric.values[item.modelData]
+                        readonly property Review.Value value: group.values[item.modelData]
                         readonly property string name: Review.nameOf(chart.review, item.modelData)
                         readonly property real track: Math.max(0, width - chart.names - chart.tip)
                         // How far it has grown and faded in: 1 for a bar there from
@@ -274,7 +278,7 @@ Column {
                 objectName: "reviewConditions"
                 visible: chart.timed
                 width: parent.width
-                text: chart.timed ? Review.conditions(chart.review, chart.set, group.modelData.kind) : ""
+                text: chart.timed ? Review.conditions(chart.review, chart.set, group.modelData.kind, group.apart) : ""
                 color: Theme.textMuted
                 font.family: Theme.sans
                 font.size: Theme.captionSize
