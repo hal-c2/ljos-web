@@ -6,7 +6,7 @@
 // move and a release is what Qt's does (`qquicktaphandler.cpp` and its
 // neighbours); who they are sent to is decided in pointer.js.
 import { onCleanup } from "solid-js";
-import { defineType, derived, effect, group, QtObject, settle, slot } from "../object.ts";
+import { defineType, derived, effect, group, native, QtObject, settle, slot } from "../object.ts";
 import { itemToScene, origin, sceneToItem } from "./geometry.ts";
 import { KeyboardModifierMask, LeftButton, NoButton } from "./keycodes.ts";
 import {
@@ -191,10 +191,11 @@ function wants(self, point) {
   // A gesture of Ljos.Ui that was detached (destroyed) takes nothing more.
   if (!self.enabled || self.$ended) return false;
   const type = point.type;
-  if (!(self.acceptedDevices & (DEVICES[type] ?? 0)) || !(self.acceptedPointerTypes & (POINTERS[type] ?? 0))) return false;
-  const modifiers = self.acceptedModifiers >>> 0;
+  // What it accepts is its own, whatever a file declares by the names (`native`).
+  if (!(native(self, "acceptedDevices") & (DEVICES[type] ?? 0)) || !(native(self, "acceptedPointerTypes") & (POINTERS[type] ?? 0))) return false;
+  const modifiers = native(self, "acceptedModifiers") >>> 0;
   if (modifiers !== KeyboardModifierMask && modifiers !== point.modifiers >>> 0) return false;
-  const buttons = self.acceptedButtons;
+  const buttons = native(self, "acceptedButtons");
   return type === "touch" || buttons === NoButton || ((point.buttons | point.button) & buttons) !== 0;
 }
 
@@ -399,7 +400,7 @@ export const TapHandler = defineType("TapHandler", PointerHandler, {
       if (mine.point !== point || !mine.pressed) return;
       if (!inside(this.$parent, point)) return cancelTap(this, point);
       // Another of its buttons is still down.
-      if (point.type !== "touch" && point.buttons & this.acceptedButtons) return;
+      if (point.type !== "touch" && point.buttons & native(this, "acceptedButtons")) return;
       releaseTap(this, point);
     },
     $grab(transition, point) {
@@ -870,7 +871,7 @@ export const WheelHandler = defineType("WheelHandler", PointerHandler, {
       const mine = this.$mine;
       const item = this.$parent;
       if (!this.enabled) return false;
-      const modifiers = this.acceptedModifiers >>> 0;
+      const modifiers = native(this, "acceptedModifiers") >>> 0;
       if (modifiers !== KeyboardModifierMask && modifiers !== turn.modifiers >>> 0) return false;
       const delta = this.orientation === 1 ? turn.angleX : turn.angleY;
       if (!delta) return false;

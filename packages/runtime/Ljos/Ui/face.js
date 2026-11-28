@@ -1,14 +1,22 @@
 // How Ljos.Ui makes its faces (index.js says what a face is): the
 // helpers its modules share.
-import { defineType, derived, slot } from "../../object.ts";
+import { changeSignal, declaredOver, defineType, derived, giveNative, native, nativeSlot } from "../../object.ts";
 import { destroying, hostOf, live } from "../Core/controller.js";
 
 // Puts what `props` says by a dialect name under the name the type has,
 // handler included, keeping the binding (the descriptor) as it is. Runs
 // in the face's `setup`, before anything has read a property of the
 // object, so the slot the value belongs to takes it under its own name.
-function renamed(props, renames) {
+// The type's name is no name of the dialect's: a file may declare a
+// property by it (a Badge's `color`), which is then the file's alone, and
+// what was given by the dialect's name stays where it was, for the type's
+// own slot, kept apart from the file's, to take (`nativeSlot`).
+function renamed(self, props, renames) {
   for (const [dialect, own] of Object.entries(renames)) {
+    if (declaredOver(self, own)) {
+      giveNative(self, own, dialect);
+      continue;
+    }
     for (const [from, to] of [
       [dialect, own],
       [`on${dialect[0].toUpperCase()}${dialect.slice(1)}Changed`, `on${own[0].toUpperCase()}${own.slice(1)}Changed`],
@@ -24,22 +32,25 @@ function renamed(props, renames) {
 // A face of `Base`, called `name`, with `renames` (Ljós's name: the
 // type's) as its only difference. On its objects each of Ljós's names is
 // the slot of the name it replaces, to read, to write, to hear of and to
-// animate (`slot(item, "fill")` is `slot(item, "color")`).
+// animate (`slot(item, "fill")` is `slot(item, "color")`). On an object
+// whose file declares a property by the type's name, Ljós's name is the
+// type's own slot still, and the file's is the file's (`native`).
 export function face(name, Base, renames = {}) {
   const Type = defineType(name, Base, {
     setup(self, props) {
-      renamed(props, renames);
+      renamed(self, props, renames);
     },
   });
   for (const [dialect, own] of Object.entries(renames)) {
     if (!(own in Base.slots)) continue;
-    Type.slots[dialect] = (self) => (self.$slots[dialect] = slot(self, own));
+    Type.slots[dialect] = (self) => (self.$slots[dialect] = nativeSlot(self, own));
     Object.defineProperty(Type.proto, dialect, {
       get() {
-        return this[own];
+        return declaredOver(this, own) ? native(this, own) : this[own];
       },
       set(value) {
-        this[own] = value;
+        if (declaredOver(this, own)) nativeSlot(this, own).set(value);
+        else this[own] = value;
       },
       enumerable: true,
       configurable: true,
@@ -48,7 +59,7 @@ export function face(name, Base, renames = {}) {
     if (!Object.hasOwn(Type.proto, changed)) {
       Object.defineProperty(Type.proto, changed, {
         get() {
-          return this[`${own}Changed`];
+          return declaredOver(this, own) ? changeSignal(this, dialect) : this[`${own}Changed`];
         },
         configurable: true,
       });

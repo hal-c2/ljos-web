@@ -3,7 +3,7 @@
 // Its left anchors become right ones, a positioner or layout runs the other
 // way, and text asked to the left is set to the right. `childrenInherit`
 // says the same of everything inside the item that does not say otherwise.
-import { defineType, QtObject, slot } from "../object.ts";
+import { defineType, native, nativeSlot, QtObject, slot } from "../object.ts";
 import { lazy } from "./compute.ts";
 import { signal } from "#kernel";
 import type { QObject } from "../object.ts";
@@ -67,8 +67,9 @@ export function mirrored(item: Mirrorable): boolean {
 
 // Left and right change sides in a mirrored item, when one was asked for.
 export function alignment(item: Mirrorable): number | undefined {
-  const asked = item.horizontalAlignment;
-  if (!mirrored(item) || !slot(item, "horizontalAlignment")!.explicit()) return asked;
+  // Its own alignment, whatever a file declares by the name (`native`).
+  const asked = native(item, "horizontalAlignment") as number | undefined;
+  if (!mirrored(item) || !nativeSlot(item, "horizontalAlignment").explicit()) return asked;
   return asked === 1 ? 2 : asked === 2 ? 1 : asked;
 }
 

@@ -89,6 +89,39 @@ test("gestures take buttons by Ljós's name; a PointerArea clicks", async ({ pag
   expect(await log(page)).toContain("pointer clicked");
 });
 
+test("a file's own color, horizontalAlignment or sourceComponent leaves fill, align and component the type's", async ({ page }) => {
+  await open(page, "ljosuideclared");
+  // Both are drawn in their fill; the declared `color` is the file's.
+  expect(await background(page, "plain")).toBe("rgb(255, 99, 71)");
+  expect(await background(page, "declared")).toBe("rgb(255, 99, 71)");
+  expect(await read(page, "declared", "color")).toBe("primary");
+  expect(await page.evaluate(() => window.objects.declared.fill.r)).toBeCloseTo(1);
+  // Each is written and told of by its own name, and neither is the other.
+  // The bound fill was told of its first value, as a binding's is.
+  expect(await page.evaluate(() => [window.scene.fills, window.scene.colors])).toEqual([1, 0]);
+  await page.evaluate(() => {
+    window.objects.declared.color = "secondary";
+    window.flush();
+  });
+  expect(await background(page, "declared")).toBe("rgb(70, 130, 180)");
+  expect(await read(page, "declared", "color")).toBe("secondary");
+  expect(await page.evaluate(() => [window.scene.fills, window.scene.colors])).toEqual([2, 1]);
+  await page.evaluate(() => {
+    window.objects.declared.fill = "seagreen";
+    window.flush();
+  });
+  expect(await background(page, "declared")).toBe("rgb(46, 139, 87)");
+  expect(await read(page, "declared", "color")).toBe("secondary");
+  expect(await page.evaluate(() => [window.scene.fills, window.scene.colors])).toEqual([3, 1]);
+  // A Text's `align` is still where it is drawn, beside the file's own.
+  expect(await read(page, "named", "horizontalAlignment")).toBe("start");
+  expect(await read(page, "named", "align")).toBe(2);
+  expect(await read(page, "named", "effectiveHorizontalAlignment")).toBe(2);
+  // A Loader shows its `component`, beside the file's own.
+  expect(await read(page, "loader", "sourceComponent")).toBe("mine");
+  expect(await page.evaluate(() => window.objects.loader.item?.width)).toBe(60);
+});
+
 test("a dialect file compiled by qmlc draws what its compat twin draws", async ({ page }) => {
   const drawn = async (scene) => {
     await open(page, scene);
