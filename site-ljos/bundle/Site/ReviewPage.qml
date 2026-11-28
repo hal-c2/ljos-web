@@ -290,9 +290,9 @@ Column {
             set: page.shown
             more: page.more
         }
-        // Said with the table, whose rows it names.
+        // Said with the table, whose rows it names: only once it has one.
         Text {
-            visible: page.tabled && page.review.firefox !== undefined
+            visible: page.tabled && Review.firefoxPicked(page.review, page.picked, page.more).length > 0
             width: Math.min(parent.width, Theme.measure)
             text: Review.firefoxConditions(page.review)
             color: Theme.textMuted

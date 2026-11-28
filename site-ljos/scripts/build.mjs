@@ -387,7 +387,7 @@ const review = (() => {
 // (tests/payload.spec.js); Site/later.js imports the rest.
 const reviewLater = (() => {
   const first = review.sets?.[0]?.id;
-  const later = { sets: {}, firefox: {}, prose: {}, excerpts: {} };
+  const later = { sets: {}, firefox: {}, apart: {}, prose: {}, excerpts: {} };
   // A framework's words are read in its section, and a section is made
   // only once its framework is picked: the ones the page opens with keep
   // theirs, the rest stand as empty words marked to come later (and as
@@ -417,6 +417,15 @@ const reviewLater = (() => {
         else (later.sets[metric.id] ??= {})[set] = values;
       }
       metric.sets = kept;
+    }
+    // A separate run's numbers go with their set's.
+    if (metric.apart !== undefined) {
+      const kept = {};
+      for (const [set, values] of Object.entries(metric.apart)) {
+        if (set === first) kept[set] = values;
+        else (later.apart[metric.id] ??= {})[set] = values;
+      }
+      metric.apart = kept;
     }
     if (metric.firefox !== undefined) {
       later.firefox[metric.id] = metric.firefox;

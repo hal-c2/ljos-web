@@ -168,6 +168,26 @@ test("the review's first load holds the excerpts of the frameworks it opens with
   }
 });
 
+// The sets after the first, their separate runs among them, come with
+// the later data: a reader needs them only once they choose that set.
+test("the review's first load holds the first set's separate run alone", () => {
+  const all = JSON.parse(readFileSync(join(dist, "..", "bundle/Review/review.json"), "utf8"));
+  const later = JSON.parse(readFileSync(join(dist, "..", "bundle/Site/review-later.json"), "utf8"));
+  const first = readFileSync(join(dist, "..", "bundle/Site/ReviewData.qml"), "utf8");
+  const data = JSON.parse(JSON.parse(first.match(/JSON\.parse\((".*")\)/u)[1]));
+  const firstSet = all.sets[0].id;
+  for (const metric of all.metrics.filter((one) => one.apart !== undefined)) {
+    const kept = data.metrics.find((one) => one.id === metric.id).apart ?? {};
+    for (const [set, apart] of Object.entries(metric.apart)) {
+      if (set === firstSet) expect(kept[set], `${metric.id} ${set}`).toEqual(apart);
+      else {
+        expect(kept, `${metric.id} ${set}`).not.toHaveProperty([set]);
+        expect(later.apart[metric.id]?.[set], `${metric.id} ${set}`).toEqual(apart);
+      }
+    }
+  }
+});
+
 // The header's one icon is a picture (Site/GitHubMark.qml): QtQuick.Shapes
 // is for a demo that draws with it, and comes with that demo.
 test("no page's first load holds QtQuick.Shapes", () => {

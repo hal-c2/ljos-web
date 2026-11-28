@@ -449,18 +449,20 @@ export function timed(metric: Metric): boolean {
 }
 
 // The numbers the page's first load leaves out (scripts/build.mjs): the
-// sets after the first and Firefox's, by metric, which the page imports
+// sets after the first, their separate runs and Firefox's, by metric, which the page imports
 // once a reader picks another set or opens the table (Site/later.js).
 export interface Later {
   readonly loaded: boolean;
   readonly sets: Readonly<Record<string, Readonly<Record<string, Values>>>>;
   readonly firefox: Readonly<Record<string, Values>>;
+  // The separate runs of the sets after the first, by metric and set.
+  readonly apart: Readonly<Record<string, Readonly<Record<string, ApartValues>>>>;
   readonly prose: Readonly<Record<string, Prose>>;
   // Each feature's excerpts of the frameworks the page does not open with.
   readonly excerpts: Readonly<Record<string, Readonly<Record<string, Excerpt>>>>;
 }
 
-const NOT_YET: Later = { loaded: false, sets: {}, firefox: {}, prose: {}, excerpts: {} };
+const NOT_YET: Later = { loaded: false, sets: {}, firefox: {}, apart: {}, prose: {}, excerpts: {} };
 
 export function notYet(): Later {
   return NOT_YET;
@@ -476,6 +478,10 @@ function isFirefox(value: unknown): value is Readonly<Record<string, Values>> {
   return typeof value === "object" && value !== null;
 }
 
+function isApart(value: unknown): value is Readonly<Record<string, Readonly<Record<string, ApartValues>>>> {
+  return typeof value === "object" && value !== null;
+}
+
 function isProse(value: unknown): value is Readonly<Record<string, Prose>> {
   return typeof value === "object" && value !== null;
 }
@@ -486,10 +492,10 @@ function isExcerpts(value: unknown): value is Readonly<Record<string, Readonly<R
 
 export function laterOf(data: unknown): Later {
   if (typeof data !== "object" || data === null) throw new Error("review-later.json is not the review's later numbers");
-  if (!("sets" in data) || !("firefox" in data) || !("prose" in data) || !("excerpts" in data)) throw new Error("review-later.json has no sets, firefox, prose or excerpts");
-  const { sets, firefox, prose, excerpts } = data;
-  if (!isSets(sets) || !isFirefox(firefox) || !isProse(prose) || !isExcerpts(excerpts)) throw new Error("review-later.json has no sets, firefox, prose or excerpts");
-  return { loaded: true, sets, firefox, prose, excerpts };
+  if (!("sets" in data) || !("firefox" in data) || !("apart" in data) || !("prose" in data) || !("excerpts" in data)) throw new Error("review-later.json has no sets, firefox, apart, prose or excerpts");
+  const { sets, firefox, apart, prose, excerpts } = data;
+  if (!isSets(sets) || !isFirefox(firefox) || !isApart(apart) || !isProse(prose) || !isExcerpts(excerpts)) throw new Error("review-later.json has no sets, firefox, apart, prose or excerpts");
+  return { loaded: true, sets, firefox, apart, prose, excerpts };
 }
 
 // An entry's pairs and what of the spec it does not do, none where it
@@ -526,7 +532,7 @@ export function shownSet(review: Review, set: string, later: Later): string {
 // that group's how and command.
 export function inSet(metric: Metric, set: string, later: Later = NOT_YET): Measured {
   const values = metric.sets === undefined ? (metric.values ?? {}) : (metric.sets[set] ?? later.sets[metric.id]?.[set] ?? {});
-  const apart = metric.apart?.[set];
+  const apart = metric.apart?.[set] ?? later.apart[metric.id]?.[set];
   const native = metric.groups.find((group) => group.kind === "native" || group.kind === "all");
   if (apart === undefined || native === undefined) return { ...metric, values };
   const group: Group = { kind: "native", how: native.how, command: native.command, apart: true, anchors: apart.anchors };
@@ -587,7 +593,7 @@ export function linesOf(review: Review, picked: readonly string[], later: Later 
 }
 
 export function lineCell(metric: Metric, line: Line, set: string, later: Later = NOT_YET): string {
-  if (line.apart && metric.sets !== undefined) return cell(metric.apart?.[set]?.values[line.id]);
+  if (line.apart && metric.sets !== undefined) return cell((metric.apart?.[set] ?? later.apart[metric.id]?.[set])?.values[line.id]);
   return cell((line.firefox ? inFirefox(metric, later) : inSet(metric, set, later)).values[line.id]);
 }
 
