@@ -96,12 +96,13 @@ function dumpProperty(property, types) {
     const of = types.find((one) => one.rust === property.of);
     return { name: property.name, type: of?.name ?? property.of, kind: "group", list: false, readonly: true, final: false, required: false, constant: true, group: true, notify: null };
   }
-  const kind = property.enum ? (property.flags ? "flags" : "enum") : property.object ? "object" : "value";
+  // A `#[qml(list)]` property holds objects of any type.
+  const kind = property.list || property.object ? "object" : property.enum ? (property.flags ? "flags" : "enum") : "value";
   return {
     name: property.name,
-    type: property.enum ?? property.object ?? DUMP_TYPE[property.kind],
+    type: property.list ? "QObject" : (property.enum ?? property.object ?? DUMP_TYPE[property.kind]),
     kind,
-    list: false,
+    list: property.list ?? false,
     readonly: property.readonly,
     final: false,
     required: property.required,

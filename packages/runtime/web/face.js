@@ -5,7 +5,7 @@
 // one telling when the outermost call into Rust returns. Nothing polls.
 import { onCleanup } from "solid-js";
 import { untrack } from "#kernel";
-import { defineType, group, kinds, onChange, QtObject, settle, slot, typed, whenCompleted } from "../object.ts";
+import { contents, defineType, group, kinds, onChange, QtObject, settle, slot, typed, whenCompleted } from "../object.ts";
 
 const initial = (kind, value) => {
   const of = kinds[kind];
@@ -166,7 +166,17 @@ function connect(self, meta, rust) {
 // it stands on, and `extra` the visual part, which only a type on `Item`
 // brings: a page with no visual type never loads QtQuick for this.
 export function defineFace(meta, Base, Rust, extra) {
+  // A default property that is the type's own list: what is declared inside
+  // goes to it, through its append hook, and to no visual parent, as on the
+  // desktop. Otherwise the base's adopt takes it.
+  const listed = meta.default && meta.props.find((property) => property.name === meta.default && property.list);
   return defineType(meta.name, Base, {
+    adopt: listed
+      ? (self, props) => {
+          for (const child of contents(props)) self.$rust.__ljos_list_append(listed.name, child);
+          settle();
+        }
+      : undefined,
     properties: specify(meta, Rust),
     signals: (meta.signals ?? []).map((signal) => signal.name),
     methods: { ...methodsOf(meta), ...extra?.methods },

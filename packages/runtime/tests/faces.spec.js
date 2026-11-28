@@ -80,6 +80,11 @@ test("the dump is what the compiler reads of any other type", () => {
   expect(gauge.methods[0]).toMatchObject({ returnType: "QString", parameters: [{ name: "at", type: "int" }] });
 });
 
+test("a list property is a list of objects to the compiler", () => {
+  const types = typesOf(lines(type("Plot", { props: [prop("marks", { kind: "var", list: true })] }), { impl: "Plot", signals: [], methods: [], complete: false }));
+  expect(dumpOf(types).modules[0].types[0].properties[0]).toMatchObject({ name: "marks", type: "QObject", kind: "object", list: true });
+});
+
 test("a method with nothing to return returns void", () => {
   const types = typesOf(lines(type("One"), { impl: "One", signals: [], methods: [{ name: "go", parameters: [], returns: null }], complete: false }));
   expect(dumpOf(types).modules[0].types[0].methods[0].returnType).toBe("void");
