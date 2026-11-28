@@ -869,9 +869,33 @@ test("a picked web framework Firefox measured gets a row of its own", async () =
   // Firefox's numbers left for the later load: no row until they are in.
   const firstLoad = { ...review, firefox, metrics: review.metrics.map((metric) => ({ ...metric, firefox: undefined })) };
   expect(Review.linesOf(firstLoad, picked).map((line) => line.name)).toEqual(picked.map(named));
-  const later = Review.laterOf({ sets: {}, firefox: { [timedOne.id]: { [web.id]: value } }, prose: {}, excerpts: {} });
+  const later = Review.laterOf({ sets: {}, firefox: { [timedOne.id]: { [web.id]: value } }, apart: {}, prose: {}, excerpts: {} });
   expect(Review.linesOf(firstLoad, picked, later).map((line) => line.name)).toEqual([...picked.map(named), `${named(web.id)}, Firefox`]);
   expect(Review.lineCell(firstLoad.metrics.find((metric) => metric.id === timedOne.id), row, FIRST, later)).toBe("41 (39–45, 5 runs)");
+});
+
+// The note on Firefox's rows stands with the table only once it has
+// one: none with only native frameworks picked.
+test("the Firefox note comes with a Firefox row, not before", async ({ browser }) => {
+  test.skip(review.firefox === undefined, "no Firefox run in the data");
+  const web = review.frameworks.find((one) => one.kind === "web" && review.metrics.some((metric) => metric.firefox?.[one.id] != null));
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  try {
+    const page = await context.newPage();
+    await page.goto(route);
+    await page.waitForSelector(hydrated);
+    for (const id of review.picked) expect(kindOf(id), id).toBe("native");
+    await page.getByRole("button", { name: "Show the numbers as a table", exact: true }).click();
+    const table = page.getByRole("table", { name: "The numbers of the picked frameworks", exact: true });
+    await expect(table).toBeVisible();
+    const note = page.getByText(/ ran the web apps beside the sets, /u);
+    await expect(note).toBeHidden();
+    await page.getByRole("group", { name: "Frameworks to compare", exact: true }).getByRole("button", { name: web.name, exact: true }).click();
+    await expect(table.getByRole("rowheader", { name: `${web.name}, Firefox`, exact: true })).toBeVisible();
+    await expect(note).toBeVisible();
+  } finally {
+    await context.close();
+  }
 });
 
 test("each web entry links to its build to run in the browser", async ({ browser }) => {
