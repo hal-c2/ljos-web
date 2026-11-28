@@ -64,9 +64,12 @@ Column {
         }, (error: unknown) => {
             // Asked again the next time: a network that failed once may not.
             page.asked = false;
-            // The renderer checked goes back to the numbers shown.
-            page.failed = true;
-            page.set = Review.firstSet(page.review);
+            // A renderer checked goes back to the numbers shown, and says
+            // why; a load the table or a pick asked for says nothing here.
+            if (page.set !== Review.firstSet(page.review)) {
+                page.failed = true;
+                page.set = Review.firstSet(page.review);
+            }
             console.warn(`the review's other sets did not load: ${error}`);
         });
     }

@@ -649,7 +649,6 @@ function apartConditions(one: RendererSet): string {
   return `${one.label}, a separate run: ${native.renderer}. Every app ran with ${native.env}.${runs}${load}${date}.${loaded} Compare these with each other, not with the main run's numbers above.`;
 }
 
-// Firefox's run, said under the table.
 // How the shown set ran what the table's rows are of, said with the
 // table as each chart says it under its bars: a line for each kind of
 // app picked, and the separate run's where the table has its rows.
@@ -673,6 +672,7 @@ function sessions(runs: string): string {
   return `${runs} sessions of each app; the table says how many runs each number is of.`;
 }
 
+// Firefox's run, said under the table.
 export function firefoxConditions(review: Review): string {
   const web = review.firefox;
   if (web === undefined) return "";
