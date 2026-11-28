@@ -1,9 +1,12 @@
 // Ljós's names over a file's own: a Rectangle whose file declares a
 // `color` of its own (daisyUI's word for a semantic colour, as a Badge
 // has it), Texts of `horizontalAlignment`, `wrapMode` and `textFormat`, a
-// Loader one of `sourceComponent`, a Tap one of `acceptedButtons`. The
-// dialect has none of those names: each is the file's, and `fill`, `align`,
-// `wrap`, `format`, `component` and `buttons` stay the type's.
+// Loader one of `sourceComponent`, Taps of `acceptedButtons`,
+// `acceptedDevices`, `acceptedPointerTypes` and `acceptedModifiers`, a Wheel
+// one of `acceptedModifiers`. The dialect has none of those names: each is
+// the file's, and `fill`, `align`, `wrap`, `format`, `component`, `buttons`,
+// `devices`, `pointerTypes` and `modifiers` stay the type's. 33554432 is
+// Shift alone, which a plain click or turn does not hold.
 import Ljos.Ui
 
 Item {
@@ -22,6 +25,10 @@ Item {
     property int fills: 0
     property int colors: 0
     property int taps: 0
+    property int devices: 0
+    property int pointers: 0
+    property int modifiers: 0
+    property int wheels: 0
 
     component Rect: Rectangle { width: 60; height: 30; fill: "seagreen" }
 
@@ -89,5 +96,40 @@ Item {
             buttons: MouseButton.Right
             onTapped: root.taps++
         }
+    }
+
+    Rectangle {
+        y: 255
+        width: 50
+        height: 40
+        fill: "plum"
+        Tap { property int acceptedDevices: 0; onTapped: root.devices++ }
+    }
+
+    Rectangle {
+        x: 60
+        y: 255
+        width: 50
+        height: 40
+        fill: "plum"
+        Tap { property int acceptedPointerTypes: 0; onTapped: root.pointers++ }
+    }
+
+    Rectangle {
+        x: 120
+        y: 255
+        width: 50
+        height: 40
+        fill: "plum"
+        Tap { property int acceptedModifiers: 33554432; onTapped: root.modifiers++ }
+    }
+
+    Rectangle {
+        x: 180
+        y: 255
+        width: 50
+        height: 40
+        fill: "plum"
+        Wheel { property int acceptedModifiers: 33554432; onWheel: root.wheels++ }
     }
 }
