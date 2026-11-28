@@ -3,6 +3,7 @@
 //! what a hook does: rounded rectangles, a path, text, an image, and pointer,
 //! wheel and key hooks.
 
+use std::cell::Cell;
 use std::rc::Rc;
 
 use ljos::item::{self, DisplayListBuilder, ItemPaint, Rgba, TextEngine, kurbo};
@@ -237,11 +238,222 @@ impl Default for Store {
     }
 }
 
+/// Marks over a model's rows: an object list with an append hook, a model
+/// heard from Rust, and a structured value, each read with the same Rust as
+/// on the desktop. What it read shows in its properties once `measure` is
+/// called, for QML and the tests.
+#[derive(Debug, Default, QmlObject)]
+#[qml(module = "Example.Plots", name = "Plot", extends = Item, default = "marks")]
+pub struct Plot {
+    #[qml(base)]
+    pub item: Item,
+    #[qml(notify, list, append = mark_added)]
+    pub marks: QmlList,
+    #[qml(notify, change = Self::model_changed)]
+    pub model: Value,
+    #[qml(notify)]
+    pub info: serde_json::Value,
+    #[qml(readonly, notify)]
+    pub appended: i32,
+    #[qml(readonly, notify)]
+    pub mark_count: i32,
+    #[qml(readonly, notify)]
+    pub mark_total: f64,
+    #[qml(readonly, notify)]
+    pub painted_total: f64,
+    #[qml(readonly, notify)]
+    pub rows: i32,
+    #[qml(readonly, notify)]
+    pub day_total: f64,
+    #[qml(readonly, notify)]
+    pub inserted: i32,
+    #[qml(readonly, notify)]
+    pub info_summary: String,
+    /// What the last paint added up.
+    #[qml(skip)]
+    painted: Cell<f64>,
+    #[qml(skip)]
+    heard: Option<Heard>,
+}
+
+/// A model and the listener on it, let go with it.
+struct Heard {
+    model: Rc<dyn ItemModel>,
+    id: u64,
+}
+
+impl std::fmt::Debug for Heard {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Heard").field("id", &self.id).finish()
+    }
+}
+
+impl Drop for Heard {
+    fn drop(&mut self) {
+        self.model.unsubscribe(self.id);
+    }
+}
+
+fn mark_added(cx: &Cx, mark: ObjectId) -> Result<(), EngineError> {
+    cx.engine.list_push(cx.this, Plot::MARKS.index, mark)?;
+    let appended = item::prop(cx.engine, cx.this, Plot::APPENDED);
+    cx.set(Plot::APPENDED, appended + 1)
+}
+
+impl Plot {
+    fn model_changed(cx: &Cx, _: PropIndex) {
+        let plot = cx.this;
+        let value = item::prop(cx.engine, plot, Plot::MODEL);
+        let model = cx.engine.model_from_value(&value, Some(plot));
+        let listener: ModelListener = Rc::new(move |engine, change| {
+            if let ModelChange::RowsInserted { count, .. } = change {
+                let now = item::prop(engine, plot, Plot::INSERTED);
+                let _ = engine.set(plot, Plot::INSERTED, now + *count as i32);
+            }
+        });
+        let id = model.subscribe(listener);
+        let heard = Heard { model, id };
+        let _ = cx.with_mut(|this: &mut Plot| this.heard = Some(heard));
+    }
+}
+
+#[qml_impl]
+impl Plot {
+    /// Reads the marks, the model and the structured value from Rust.
+    #[qml(invokable)]
+    fn measure(cx: &Cx) -> Result<(), EngineError> {
+        let engine = cx.engine;
+        let marks = cx.get(Plot::MARKS)?;
+        let total: f64 = marks.iter().map(|mark| item::prop(engine, mark, Mark::VALUE)).sum();
+        let count = engine.list_count(cx.this, Plot::MARKS.index);
+        cx.set(Plot::MARK_COUNT, count as i32)?;
+        cx.set(Plot::MARK_TOTAL, total)?;
+        let model = engine.model_from_value(&cx.get(Plot::MODEL)?, Some(cx.this));
+        let rows = model.row_count();
+        let days: f64 = (0..rows)
+            .filter_map(|row| model.data(engine, row, "day").as_number())
+            .sum();
+        cx.set(Plot::ROWS, rows as i32)?;
+        cx.set(Plot::DAY_TOTAL, days)?;
+        let info = cx.get(Plot::INFO)?;
+        let summary = format!(
+            "{}:{}:{}",
+            info["title"].as_str().unwrap_or(""),
+            info["points"].as_array().map_or(0, Vec::len),
+            info["wide"].as_bool().unwrap_or(false),
+        );
+        cx.set(Plot::INFO_SUMMARY, summary)?;
+        let painted = cx.with(|this: &Plot| this.painted.get())?;
+        cx.set(Plot::PAINTED_TOTAL, painted)
+    }
+
+    /// A value as a number, as `Value::to_number` reads it.
+    #[qml(invokable)]
+    fn number(_cx: &Cx, value: Value) -> f64 {
+        value.to_number()
+    }
+}
+
+/// One mark of a plot: a plain object, declared inside one.
+#[derive(Debug, Default, QmlObject)]
+#[qml(module = "Example.Plots", name = "Mark")]
+pub struct Mark {
+    #[qml(notify)]
+    pub value: f64,
+}
+
+#[derive(Debug)]
+struct Bars(Vec<f64>);
+
+impl ItemPaint for Bars {
+    fn paint(&self, size: kurbo::Size, _: &mut TextEngine, out: &mut DisplayListBuilder) {
+        let wide = size.width / self.0.len().max(1) as f64;
+        for (at, value) in self.0.iter().enumerate() {
+            let x = at as f64 * wide;
+            let bar = kurbo::Rect::new(x, size.height - value.min(size.height), x + wide - 1.0, size.height);
+            out.fill_rect(bar, Rgba::BLACK);
+        }
+    }
+}
+
+fn read_plot(engine: &Engine, plot: ObjectId) -> Rc<dyn ItemPaint> {
+    let marks = item::prop(engine, plot, Plot::MARKS);
+    let values: Vec<f64> = marks.iter().map(|mark| item::prop(engine, mark, Mark::VALUE)).collect();
+    let _ = engine.with(plot, |this: &Plot| this.painted.set(values.iter().sum()));
+    Rc::new(Bars(values))
+}
+
+/// A chart as Ljos.Charts has it: an item that keeps the item's default
+/// property, whose plain objects are in its `resources`.
+#[derive(Debug, Default, QmlObject)]
+#[qml(module = "Example.Plots", name = "Chart", extends = Item)]
+pub struct Chart {
+    #[qml(base)]
+    pub item: Item,
+    #[qml(readonly, notify)]
+    pub series_count: i32,
+    #[qml(readonly, notify)]
+    pub child_count: i32,
+    #[qml(readonly, notify)]
+    pub labels: String,
+}
+
+#[qml_impl]
+impl Chart {
+    #[qml(invokable)]
+    fn measure(cx: &Cx) -> Result<(), EngineError> {
+        let engine = cx.engine;
+        let resources = item::prop(engine, cx.this, Item::RESOURCES);
+        let series: Vec<ObjectId> = resources
+            .iter()
+            .filter(|&one| engine.with(one, |_: &Series| ()).is_ok())
+            .collect();
+        let labels: Vec<String> = series
+            .iter()
+            .map(|&one| item::prop(engine, one, Series::LABEL).unwrap_or_default())
+            .collect();
+        cx.set(Chart::SERIES_COUNT, series.len() as i32)?;
+        cx.set(Chart::CHILD_COUNT, engine.children(cx.this).len() as i32)?;
+        cx.set(Chart::LABELS, labels.join(","))
+    }
+}
+
+/// One series of a chart, with the kinds of property Ljos.Charts' elements
+/// have, each told to Rust when it changes, its first value too.
+#[derive(Debug, Default, QmlObject)]
+#[qml(module = "Example.Plots", name = "Series")]
+pub struct Series {
+    #[qml(notify, change = Self::changed)]
+    pub label: Option<String>,
+    #[qml(notify, change = Self::changed)]
+    pub top: Option<f64>,
+    #[qml(notify, change = Self::changed)]
+    pub shown: Option<bool>,
+    #[qml(notify, change = Self::changed)]
+    pub values: Vec<f64>,
+    #[qml(notify, change = Self::changed)]
+    pub names: Vec<String>,
+    #[qml(notify, change = Self::changed)]
+    pub axis: Option<ObjectId>,
+    /// How many times a property changed.
+    #[qml(readonly, notify)]
+    pub changes: i32,
+}
+
+impl Series {
+    fn changed(cx: &Cx, _: PropIndex) {
+        let changes = item::prop(cx.engine, cx.this, Series::CHANGES);
+        let _ = cx.set(Series::CHANGES, changes + 1);
+    }
+}
+
 pub fn register(engine: &Engine) {
     engine.register_module(ljos::module!("Example" 1.0 => [Gauge]));
     engine.register_module(ljos::module!("Example.Dials" 1.0 => [Dial]));
     engine.register_module(ljos::module!("Example.Facets" 1.0 => [Shelf]));
     engine.register_singleton::<Store>("Example.Facets", Version::new(1, 0));
+    engine.register_module(ljos::module!("Example.Plots" 1.0 => [Plot, Mark, Chart, Series]));
+    item::register_paint_item::<Plot>(engine, read_plot);
     item::register_paint_item::<Gauge>(engine, read);
     item::register_paint_item::<Dial>(engine, read_dial);
     item::register_pointer_item::<Dial>(
