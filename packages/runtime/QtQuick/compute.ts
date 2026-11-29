@@ -16,15 +16,8 @@ export function lazy<T>(self: QObject, compute: () => T, first?: T): Bound<T> {
   return looped(self.$owner, compute, first);
 }
 
-// Whether a property of a group was given, by itself or through the whole
-// group (`font: other.font`, `sourceSize: Qt.size(10, 10)`). A member
-// that stands alone (a font's `size`) is given only by itself: a whole
-// font value always has one, as its pixel size by the other name.
-export function given(self: QObject, name: string, member: string): boolean {
-  // Asked only of a group the type has.
-  const at = slot(self, `${name}$${member}`)!;
-  return at.explicit() || (!at.alone && (slot(self, name)!.get() as Record<string, unknown> | null | undefined)?.[member] !== undefined);
-}
+// Whether a property of a group was given: object.ts's, which its fonts ask.
+export { given } from "../object.ts";
 
 // Whether something decides the item's width (or height): what it was given,
 // a layout, its anchors. Qt's `widthValid`: text wraps and elides only then.

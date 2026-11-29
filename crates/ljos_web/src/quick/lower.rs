@@ -886,6 +886,13 @@ impl<'a, 's> Lower<'a, 's> {
                 self.uses.kernel.insert(kind);
                 b.id(kind)
             }
+            // `property font label`: a font group under its own name, the
+            // default font until something says otherwise, as Qt's is, whose
+            // members a binding sets one by one (`label.pixelSize: 14`).
+            None if declared == "font" && !type_name.is_list => {
+                self.uses.kernel.insert("$font");
+                b.call(b.id("$font"), [b.string(name)])
+            }
             None => self
                 .instance(&declared, type_name.is_list)
                 .unwrap_or_else(|| default_of(b, &declared, type_name.is_list)),

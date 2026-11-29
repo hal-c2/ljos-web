@@ -531,6 +531,59 @@ export const $bool = typed(bool, false);
 export const $string = typed(string, "");
 export const $color = typed(tint, color(""));
 
+// Whether a property of a group was given, by itself or through the whole
+// group (`font: other.font`, `sourceSize: Qt.size(10, 10)`). A member
+// that stands alone (a font's `size`) is given only by itself: a whole
+// font value always has one, as its pixel size by the other name.
+export function given(self: QObject, name: string, member: string): boolean {
+  // Asked only of a group the type has.
+  const at = slot(self, `${name}$${member}`)!;
+  return at.explicit() || (!at.alone && (slot(self, name)!.get() as Record<string, unknown> | null | undefined)?.[member] !== undefined);
+}
+
+// A font under a name: a Text's `font`, and a file's `property font label`,
+// which is the default font until something says otherwise, as Qt's is,
+// and whose members are set one by one (`label.pixelSize: 14`). Bold and
+// weight say the same thing, and so do the two sizes: each is computed
+// from the other when only the other was given. Qt's default font is 9
+// points, 12 pixels at 96 dpi, and it rounds a point size to whole pixels.
+type Fonted = Record<string, { weight: number; bold: boolean; size: number; pixelSize: number; pointSize: number }>;
+export const fontNamed = (name: string) => {
+  const of = (self: QObject) => (self as unknown as Fonted)[name]!;
+  return group({
+    family: "Sans Serif",
+    styleName: "",
+    bold: derived((self: QObject) => of(self).weight >= 600),
+    weight: derived((self: QObject) => (given(self, name, "bold") && of(self).bold ? 700 : 400)),
+    italic: false,
+    underline: false,
+    overline: false,
+    strikeout: false,
+    // Ljós's name for the pixel size, a second name for it on every font
+    // (ljos-ui's type table has `size` in `QtQuick.font`): a file of either
+    // API may say `font.size`, and what it says is the pixel size.
+    size: alone(typed(pixels, derived((self: QObject) => of(self).pixelSize))),
+    pixelSize: typed(
+      pixels,
+      derived((self: QObject) =>
+        given(self, name, "size") ? of(self).size : given(self, name, "pointSize") ? Math.round((of(self).pointSize * 96) / 72) : 12,
+      ),
+    ),
+    pointSize: typed(
+      points,
+      derived((self: QObject) => (given(self, name, "pixelSize") || given(self, name, "size") ? (of(self).pixelSize * 72) / 96 : 9)),
+    ),
+    capitalization: 0,
+    letterSpacing: 0,
+    wordSpacing: 0,
+    kerning: true,
+    features: undefined as unknown,
+    variableAxes: undefined as unknown,
+  });
+};
+// What the compiler declares `property font label` as.
+export const $font = fontNamed;
+
 // `property Rectangle thing`: an object of the type or of one made from it,
 // or null; `name` is what the refusal calls the type. Qt 6.11 calls it by
 // its class (`QQuickRectangle*`), which the compiler's table does not
