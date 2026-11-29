@@ -38,7 +38,6 @@ Column {
     // The page is running in a browser: a bar picked from here on eases
     // in. False as the page is built and while it is taken over.
     property bool live: false
-    property bool wide: true
 
     visible: Review.drawn(chart.review, chart.metric, chart.picked)
     spacing: Theme.xs
@@ -300,8 +299,9 @@ Column {
                 objectName: "reviewConditions"
                 visible: chart.timed
                 width: parent.width
-                // Between words; a path, a list or an environment's
-                // assignment only just after its "/", "=" or ",".
+                // Between words; inside a path just after a "/" that comes
+                // before a letter, where the runtime breaks. No break
+                // character is added, so a copy is the command as it runs.
                 text: chart.timed ? Review.conditions(chart.review, chart.set, group.modelData.kind, group.apart) : ""
                 color: Theme.textMuted
                 font.family: Theme.sans

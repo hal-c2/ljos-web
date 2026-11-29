@@ -381,7 +381,6 @@ Column {
                     set: page.shown
                     picked: page.picked
                     live: page.live
-                    wide: page.wide
                 }
             }
         }
