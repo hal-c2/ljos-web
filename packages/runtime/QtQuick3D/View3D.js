@@ -24,6 +24,7 @@ import { draw, restored } from "./render.js";
 import { paper as paperOf } from "../paper.js";
 import { readsAhead, SceneEnvironment } from "./scene.js";
 import { paced } from "./paced.js";
+import { sighted } from "./sighted.js";
 import { chosen, drawOn, gave, gaveNow, readable, renderer } from "./wgpu.js";
 import { signal, untrack } from "#kernel";
 import { createRoot, getOwner, onCleanup, runWithOwner } from "solid-js";
@@ -452,8 +453,12 @@ export const View3D = defineType("View3D", Item, {
       // (`drawOn`): `probe` is told of each sight taken ("sync") and each
       // picture drawn ("draw"); `view` is the View3D itself, to read what it
       // shows from; `held` counts the draws put off to the next frame, and
-      // `due` says a picture asked for is still to be drawn.
-      const state = (canvas.$view3d = { renderer: "js", backend: "webgl2", frames: 0, held: 0, builds: 0, error: null, probe: null, view: self, get due() { return over || due !== null; } });
+      // `due` says a picture asked for is still to be drawn: by a view that
+      // can be seen, or whose picture is read (`sighted`).
+      const seenBy = sighted(canvas, () => {
+        if (due !== null && !waiting) soon();
+      });
+      const state = (canvas.$view3d = { renderer: "js", backend: "webgl2", frames: 0, held: 0, builds: 0, error: null, probe: null, view: self, get due() { return over || (due !== null && (ways !== 0 || seenBy.seen() || state.frames === 0)); } });
       // Drawn once what asked for it has settled, in the same task; one that
       // gave its picture on in this task waits for the next frame, as the
       // wgpu renderer's does (`gaveNow`).
@@ -478,12 +483,16 @@ export const View3D = defineType("View3D", Item, {
         onCleanup(() => {
           if (!handed) ahead.end();
           unheard();
+          seenBy.end();
           if (waiting) cancelAnimationFrame(waiting);
           clearTimeout(resting);
         });
       const drawn = () => {
         // One asked for before wgpu was turned to has nothing to draw on.
         if (over) return;
+        // Nobody sees it: drawn as it is seen again, from what is due then.
+        // Its first picture is drawn either way, as wgpu's is.
+        if (!ways && state.frames > 0 && !seenBy.seen()) return;
         const from = performance.now();
         const wait = pace.wait(from);
         if (wait) return void (resting = setTimeout(drawn, wait));
