@@ -22,6 +22,7 @@ import { Color, color } from "./color.ts";
 import { heldShader } from "./baked.ts";
 import { drawn as shown } from "./drawn.ts";
 import { Item } from "./Item.js";
+import { paper as paperOf } from "../paper.js";
 import { signal } from "#kernel";
 
 const sheet = new CSSStyleSheet();
@@ -438,7 +439,7 @@ export const ShaderEffect = defineType("ShaderEffect", Item, {
       return made;
     };
     onCleanup(() => release(uses));
-    const paper = canvas.getContext("bitmaprenderer");
+    const paper = paperOf(canvas);
 
     // The two shaders once both are there, and the program of them.
     const built = () => {
@@ -516,8 +517,8 @@ export const ShaderEffect = defineType("ShaderEffect", Item, {
         gl.bindVertexArray(mesh.array);
         gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_INT, 0);
         if (asked) shader.kept = keep(shader.kept, w, h);
-        // The picture leaves the surface for the canvas: nothing is copied.
-        paper.transferFromImageBitmap(surface.transferToImageBitmap());
+        // The picture leaves the surface for the canvas (paper.js).
+        paper.show(surface.transferToImageBitmap());
         setDrawn((count) => count + 1);
       },
     );
