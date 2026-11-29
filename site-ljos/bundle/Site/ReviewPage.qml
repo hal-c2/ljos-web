@@ -62,9 +62,7 @@ Column {
             page.failed = true;
             console.warn(`the rest of the review did not load: ${error}`);
         };
-        // The desktop's later.native.js has no import() of JSON yet, so
-        // there the call itself fails, and the page says the rest did not
-        // load.
+        // A failure where there is no import() at all is said the same.
         try {
             Later.reviewLater().then((module: Later.Module) => {
                 page.more = Review.laterOf(module.default);
@@ -81,7 +79,10 @@ Column {
     topPadding: page.wide ? Theme.xl : Theme.m
 
     Component.onCompleted: {
-        if (Nav.inBrowser())
+        // A reader's browser or the desktop (later.native.js reads the
+        // rest as a file); never the build writing the page, whose first
+        // load leaves the rest out.
+        if (Nav.inBrowser() || Nav.onDesktop())
             later(() => {
                 page.live = true;
                 page.askLater();

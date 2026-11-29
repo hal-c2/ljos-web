@@ -1,9 +1,9 @@
 // `mise run site:native --check`: ljos.dev on Ljós on the desktop, off-screen.
 // It starts `ljos run --headless` with the inspector, waits for the front
 // page, follows the header's links to a docs page and to the showcase as a
-// reader would, switches shells, goes back, searches, and fails on anything
-// the app logged that is an error, other than the gaps named below, each
-// waiting on Ljós itself.
+// reader would, switches shells, goes back, searches, opens the review and
+// waits for its rest, and fails on anything the app logged that is an
+// error, other than the gaps named below, each waiting on Ljós itself.
 //
 //   node native-check.mjs <ljos> <bundle dir> <site dir> <scratch dir>
 // The bundle dir is the desktop's copy (mise-tasks/site/native).
@@ -199,6 +199,13 @@ try {
   const first = (await call("app_find", { locator: `${results} >> nth=0` })).split("\n")[0];
   if (!/"[^"]*item[^"]*"/i.test(first)) throw new Error(`the first search result for "Item" is ${first}`);
   console.log("site:native: the search finds pages");
+  // The review, from the header as a reader goes to it: its first load,
+  // then the rest it reads once it is up (Site/later.native.js reads
+  // review-later.json as a file), which its code section shows.
+  await call("app_click", { target: await find("text=Review >> nth=0") });
+  await until("the review", () => find("text=Totally biased review of mostly Rust UI frameworks"));
+  await until("the rest of the review", () => find(`[name="Each entry's code of the feature"]`));
+  console.log("site:native: the review is up, with its rest");
 } catch (error) {
   console.error(`site:native: ${error.message}`);
   failed = true;
