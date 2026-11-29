@@ -115,6 +115,7 @@ Feature: A totally biased review of mostly Rust UI frameworks
     And the picker, the charts, the table and the code fit the page
     And every bar names its framework whole, never cut short with "…"
     And how each renderer set ran breaks its lines between words, or just after a "/", "=" or ","
+    And what a reader copies of it is the command as it runs, with no break character added
     And axe finds nothing to ask, contrast included
 
     Examples:
@@ -146,6 +147,7 @@ Feature: A totally biased review of mostly Rust UI frameworks
     When a reader with no script opens /review/
     Then "Where to find each one" links each address once
     And entries that share an address, such as a framework's native and web builds, stand together under one item
+    And an address's name wider than its column wraps inside the column
 
   Scenario: Less motion fades the bars in, it does not snap them
     Given a reader who asks for less motion

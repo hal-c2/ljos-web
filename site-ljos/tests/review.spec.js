@@ -87,10 +87,7 @@ async function spreadsOff(page, metric, set) {
 // stands as any one blank. A quote stands as any one character:
 // Playwright passes the pattern to the page quoted, and a quote escaped
 // there is no pattern under "u".
-// A path, a list or an assignment may also carry a zero-width break
-// after its "/", "=" or "," (Review.breakable), so the gap is up to two:
-// that break and the line's.
-const spread = (text) => [...text].map((char) => (/['"]/u.test(char) ? "." : char === " " ? "\\s" : char.replace(/[.*+?^${}()|[\]\\/]/gu, "\\$&"))).join("[\\s\u200b]{0,2}");
+const spread = (text) => [...text].map((char) => (/['"]/u.test(char) ? "." : char === " " ? "\\s" : char.replace(/[.*+?^${}()|[\]\\/]/gu, "\\$&"))).join("\\s?");
 const wrapped = (text) => new RegExp(`^${spread(text)}$`, "u");
 // A part of a wrapped text, anywhere in it.
 const within = (text) => new RegExp(spread(text), "u");
