@@ -320,3 +320,12 @@ test("a width the author gives is had at once: in an item, as it moves, and the 
   });
   expect((await at("amAItem"))[1]).toBe(50);
 });
+
+// A file that declares a name its type has keeps it for itself, as faces
+// do (`giveNative`): a Column's own `padding` is the file's, and the
+// Column arranges by none. (ljos-ui still pads by the file's and lays the
+// Column out once more, 300 wide: its bug, not this rule.)
+test("a file's own padding on a Column is not the Column's", async ({ page }) => {
+  await open(page, "ljoslayoutpadding");
+  expect(await page.evaluate(() => window.scene.read())).toEqual([10, 0, 280, 280, 0]);
+});

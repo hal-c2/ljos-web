@@ -33,7 +33,7 @@
 // of their own. `Flow` is `QtQuick`'s positioner as it is, `Layout` the
 // layouts' attached type, and `Pages` a face of `StackLayout`: it shows
 // one child at a time, and arranges none.
-import { defineType, derived, slot } from "../../object.ts";
+import { defineType, derived, native, slot } from "../../object.ts";
 import { mirrored } from "../../QtQuick/LayoutMirroring.ts";
 import { hints as layoutSizes, Layout, StackLayout } from "../../QtQuick/Layouts/index.js";
 import { given, shown } from "../../QtQuick/placing.ts";
@@ -676,7 +676,9 @@ function arrangePlan(measured: Plan, width: number, height: number): Placed[] {
   });
 }
 
-const side = derived((self) => self.padding as number);
+// A file that declares a `padding` of its own (an input's space either
+// side of its text) has it for itself: the arrangement's stays its own.
+const side = derived((self) => native(self, "padding") as number);
 const PADDING = {
   padding: 0,
   leftPadding: side,

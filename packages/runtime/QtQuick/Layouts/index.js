@@ -228,9 +228,17 @@ function cell(item, info, column, row, columnSpan, rowSpan) {
 // and `$place(arranged)` to put them there.
 export const Layout = defineType("Layout", Item, {
   properties: { implicitWidth: 0, implicitHeight: 0 },
+  // A child that asks before the first measure, one as wide as its layout,
+  // gets the size the layout was given, as positioners give theirs.
   resolve: {
-    implicitWidth: (self) => hints(self).pref[0],
-    implicitHeight: (self) => hints(self).pref[1],
+    implicitWidth: (self, own) => {
+      const sizes = hints(self);
+      return self.$measured.made ? sizes.pref[0] : own();
+    },
+    implicitHeight: (self, own) => {
+      const sizes = hints(self);
+      return self.$measured.made ? sizes.pref[1] : own();
+    },
   },
   attached: LayoutAttached,
   setup(self) {
