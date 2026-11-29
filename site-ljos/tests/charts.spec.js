@@ -149,6 +149,19 @@ test("on a phone, a chart off axes keeps its legend to one line and its labels c
     const editor = tile.getByRole("textbox", { name: `Edit the ${name} chart's code` });
     for (const line of lines) await expect(editor, `${name} writes ${line}`).toContainText(line);
   }
+  // The legend at the bottom, or none: the chart leaves room where it is.
+  const moves = {
+    Pie: { Bottom: [`bottom: "8"`, `center: ["50%", "44%"]`], Off: [`center: ["50%", "50%"]`] },
+    Funnel: { Bottom: [`bottom: "8"`, `top: "16"`, `bottom: "40"`], Off: [`top: "16"`, `bottom: "16"`] },
+  };
+  for (const [name, by] of Object.entries(moves)) {
+    const editor = section(page, name).getByRole("textbox", { name: `Edit the ${name} chart's code` });
+    for (const [where, lines] of Object.entries(by)) {
+      await pick(page, name, "Legend", where).click();
+      for (const line of lines) await expect(editor, `${name}, legend ${where}, writes ${line}`).toContainText(line);
+    }
+    await expect(editor, `${name} with no legend writes none`).not.toContainText("Legend {");
+  }
 });
 
 test("code that does not compile says where, and the chart it replaced stays", async ({ page }) => {
