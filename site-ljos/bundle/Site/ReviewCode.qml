@@ -27,6 +27,10 @@ Column {
     property list<string> shown: Review.firstShown(code.review)
     readonly property list<Review.Entry> showable: Review.withPath(code.review, code.chosen)
     readonly property list<Review.Path> paths: Review.pathsOf(code.review, code.chosen, code.shown)
+    // Every path through the feature, shown or not: the paths' model, so
+    // turning an entry on or off makes or drops its path alone, never
+    // every shown one again.
+    readonly property list<Review.Path> every: Review.pathsThrough(code.review, code.chosen)
     readonly property list<string> without: Review.withoutOf(code.review, code.chosen)
     // Two panes a row only where each holds the longest line shown, with
     // its card's inset and border either side (CodeBlock.inset at that
@@ -224,76 +228,81 @@ Column {
         spacing: Theme.l
 
         Repeater {
-            model: code.paths
-            Column {
+            model: code.every
+            Loader {
                 id: one
-                objectName: "reviewPath"
                 required property Review.Path modelData
                 // Read here: inside the CodeBlock, `code` is its own text.
                 readonly property Flickable scroller: code.scroller
                 width: code.side
-                spacing: Theme.xs
+                active: code.shown.includes(one.modelData.id)
+                visible: one.active
+                component: Column {
+                    objectName: "reviewPath"
+                    width: one.width
+                    spacing: Theme.xs
 
-                Text {
-                    width: parent.width
-                    text: one.modelData.name
-                    format: Text.PlainText
-                    color: Theme.text
-                    font.family: Theme.sans
-                    font.size: Theme.bodySize
-                    font.weight: Font.DemiBold
-                    wrap: Text.Wrap
-                    readonly property int headingLevel: 3
-                    Accessible.role: Accessible.Heading
-                }
-                Repeater {
-                    model: one.modelData.steps
-                    Column {
-                        id: step
-                        objectName: "reviewStep"
-                        required property Review.Step modelData
-                        width: one.width
-                        spacing: Theme.xxs
+                    Text {
+                        width: parent.width
+                        text: one.modelData.name
+                        format: Text.PlainText
+                        color: Theme.text
+                        font.family: Theme.sans
+                        font.size: Theme.bodySize
+                        font.weight: Font.DemiBold
+                        wrap: Text.Wrap
+                        readonly property int headingLevel: 3
+                        Accessible.role: Accessible.Heading
+                    }
+                    Repeater {
+                        model: one.modelData.steps
+                        Column {
+                            id: step
+                            objectName: "reviewStep"
+                            required property Review.Step modelData
+                            width: one.width
+                            spacing: Theme.xxs
 
-                        Text {
-                            width: parent.width
-                            text: step.modelData.step
-                            format: Text.PlainText
-                            color: Theme.text
-                            font.family: Theme.sans
-                            font.size: Theme.captionSize + 1
-                            font.weight: Font.DemiBold
-                            lineHeightMode: Text.FixedHeight
-                            lineHeight: Theme.captionLine + 2
-                            wrap: Text.Wrap
-                            readonly property int headingLevel: 4
-                            Accessible.role: Accessible.Heading
-                        }
-                        // Its file and lines, linked to them at the commit.
-                        Text {
-                            objectName: "reviewWhere"
-                            width: parent.width
-                            format: Text.RichText
-                            text: Nav.anchor(step.modelData.href, Review.whereOf(step.modelData), true, Theme.link)
-                            color: Theme.link
-                            linkColor: Theme.link
-                            font.family: Theme.mono
-                            font.size: Theme.captionSize
-                            lineHeightMode: Text.FixedHeight
-                            lineHeight: Theme.captionLine
-                            wrap: Text.Wrap
-                            onLinkActivated: (to) => Nav.go(to)
-                        }
-                        Loader {
-                            width: parent.width
-                            active: step.modelData.rich !== undefined || step.modelData.code !== undefined
-                            component: CodeBlock {
-                                width: step.width
-                                wraps: true
-                                scroller: one.scroller
-                                lang: step.modelData.lang
-                                code: Review.codeOf(step.modelData)
-                                rich: step.modelData.rich ?? ""
+                            Text {
+                                width: parent.width
+                                text: step.modelData.step
+                                format: Text.PlainText
+                                color: Theme.text
+                                font.family: Theme.sans
+                                font.size: Theme.captionSize + 1
+                                font.weight: Font.DemiBold
+                                lineHeightMode: Text.FixedHeight
+                                lineHeight: Theme.captionLine + 2
+                                wrap: Text.Wrap
+                                readonly property int headingLevel: 4
+                                Accessible.role: Accessible.Heading
+                            }
+                            // Its file and lines, linked to them at the commit.
+                            Text {
+                                objectName: "reviewWhere"
+                                width: parent.width
+                                format: Text.RichText
+                                text: Nav.anchor(step.modelData.href, Review.whereOf(step.modelData), true, Theme.link)
+                                color: Theme.link
+                                linkColor: Theme.link
+                                font.family: Theme.mono
+                                font.size: Theme.captionSize
+                                lineHeightMode: Text.FixedHeight
+                                lineHeight: Theme.captionLine
+                                wrap: Text.Wrap
+                                onLinkActivated: (to) => Nav.go(to)
+                            }
+                            Loader {
+                                width: parent.width
+                                active: step.modelData.rich !== undefined || step.modelData.code !== undefined
+                                component: CodeBlock {
+                                    width: step.width
+                                    wraps: true
+                                    scroller: one.scroller
+                                    lang: step.modelData.lang
+                                    code: Review.codeOf(step.modelData)
+                                    rich: step.modelData.rich ?? ""
+                                }
                             }
                         }
                     }
