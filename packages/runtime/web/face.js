@@ -173,7 +173,13 @@ export function defineFace(meta, Base, Rust, extra) {
   return defineType(meta.name, Base, {
     adopt: listed
       ? (self, props) => {
-          for (const child of contents(props)) self.$rust.__ljos_list_append(listed.name, child);
+          // What the base's own lists were given (Item's `resources:` and
+          // `data:`) stays theirs, as on the desktop: only what is declared
+          // inside is the default list's. Given lists come first among the
+          // children and what is declared last (`withLists`).
+          const given = props.$list !== undefined;
+          if (given && Base.adopt) Base.adopt(self, Object.create(props, { children: { get: () => props.children.slice(0, -1) } }));
+          for (const child of contents(given ? Object.getPrototypeOf(props) : props)) self.$rust.__ljos_list_append(listed.name, child);
           settle();
         }
       : undefined,

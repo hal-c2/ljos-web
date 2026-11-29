@@ -8,6 +8,9 @@ Item {
     property alias chart: chart
     property alias a: a
     property alias first: first
+    property alias given: given
+    property alias held: held
+    property alias drawn: drawn
 
     Plot {
         id: plot
@@ -25,6 +28,18 @@ Item {
 
         function addDay() { days.append({ day: 9 }) }
         function keepFirst() { marks = [marks[0]] }
+    }
+
+    // Item's own lists keep what they are given: only Mark is a mark.
+    Plot {
+        id: given
+        y: 100
+        width: 10
+        height: 10
+        resources: [Timer { id: held }]
+        data: [Rectangle { id: drawn; width: 2; height: 2 }]
+
+        Mark { value: 7 }
     }
 
     Chart {

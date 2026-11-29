@@ -47,7 +47,8 @@ const OWN = "Ljos/Controls";
 // module: it is copied to the module the web gives it.
 const OBSERVE_FROM = "crates/ljos_cli/src/observe";
 const OBSERVER = "Ljos/Observer";
-const OBSERVED = ["Observer.qml"];
+// Observer.qml and the two types of its own it draws its lines with.
+const OBSERVED = ["Elided.qml", "Marked.qml", "Observer.qml"];
 // The types of a module of Ljós's that the web has as QML of its own, kept
 // beside the runtime's code of the module (`Ljos/Observer/`) and named in
 // the qmldir from there: natively `InspectorClient` is Rust of the `ljos`

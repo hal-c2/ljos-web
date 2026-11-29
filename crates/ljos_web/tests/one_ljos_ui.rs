@@ -8,6 +8,12 @@
 /// well as the lockfile, so a pin left behind is named where it is written.
 /// The examples are workspaces of their own (their lockfiles are not kept),
 /// so only their manifests are.
+///
+/// `site/ljos-ui.sha` is not among them, on purpose: it is the site's pin,
+/// of the docs pages it is built from and the `ljos` that `site:native`
+/// builds (site/README.md). It moves in a commit of the site's own, once
+/// the site's pages and checks pass on the newer docs, so it may stand
+/// behind these.
 const PINNED: [(&str, &str); 12] = [
     ("Cargo.lock", include_str!("../../../Cargo.lock")),
     ("crates/ljos_web/Cargo.toml", include_str!("../Cargo.toml")),
