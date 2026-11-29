@@ -65,6 +65,7 @@ ReviewCode 1.0 ReviewCode.qml
 ReviewSection 1.0 ReviewSection.qml
 ReviewRendering 1.0 ReviewRendering.qml
 ReviewRest 1.0 ReviewRest.qml
+ReviewRestLoader 1.0 ReviewRestLoader.qml
 ChartsPage 1.0 ChartsPage.qml
 ChartTile 1.0 ChartTile.qml
 ChartKnob 1.0 ChartKnob.qml

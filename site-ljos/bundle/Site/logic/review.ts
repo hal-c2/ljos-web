@@ -43,8 +43,22 @@ export interface Entry {
 }
 
 // What the page has of an entry once the rest has come (Site/later.js):
-// how it is built, its MIME library, how it draws HTML and its pictures.
-export interface Framework extends Entry {
+// its row's fields, then how it is built, its MIME library, how it draws
+// HTML and its pictures. Written out, not `extends Entry`: `ljos check`
+// reads an interface's own members alone.
+export interface Framework {
+  readonly id: string;
+  readonly name: string;
+  readonly framework: string;
+  readonly kind: string;
+  readonly dir: string;
+  readonly language: string;
+  readonly version: string;
+  readonly platform: string;
+  readonly status: string;
+  readonly compile: string;
+  readonly url: string;
+  readonly folder: string;
   readonly strategy: string;
   readonly summary: string;
   readonly missing: readonly string[];
@@ -94,7 +108,8 @@ export interface Pass {
   readonly machine: string;
   readonly date: string;
   readonly runs: string;
-  readonly load: Load | null;
+  // Left out where the pass recorded none.
+  readonly load?: Load;
   readonly web: WebRun;
 }
 
@@ -181,9 +196,15 @@ export interface Review {
 }
 
 // The review once the rest has come: each entry whole, each family's
-// words, and every feature's code.
-export interface Whole extends Review {
+// words, and every feature's code (written out, as Framework is).
+export interface Whole {
+  readonly repo: Repo;
   readonly frameworks: readonly Framework[];
+  readonly families: readonly Family[];
+  readonly passes: readonly Pass[];
+  readonly metrics: readonly Metric[];
+  readonly measures: readonly Measure[];
+  readonly renders: Renders;
   readonly features: readonly Feature[];
 }
 
@@ -304,9 +325,8 @@ export function partlyFailedIn(review: Review, group: Group, pass: string): stri
 
 // The entries of a group's kind a pass did not measure, by name.
 export function absentIn(review: Review, group: Group, pass: string): string[] {
-  const absent = group.absent?.[pass] ?? [];
   const names: string[] = [];
-  for (const id of absent) names.push(nameOf(review, id));
+  for (const id of group.absent?.[pass] ?? names) names.push(nameOf(review, id));
   return names;
 }
 
@@ -318,19 +338,24 @@ export function groupName(label: string, unit: string, kind: string): string {
 
 // A code measure as a chart's one group: one number per entry, counted
 // once, no pass.
-export function measureGroup(measure: Measure): Group {
+export function measureGroup(review: Review, measure: Measure): Group {
   const values: Record<string, Value> = {};
-  for (const [id, value] of Object.entries(measure.values)) values[id] = { median: value, min: value, max: value, runs: 1 };
+  for (const one of review.frameworks) {
+    const value = measure.values[one.id];
+    if (value !== undefined) values[one.id] = { median: value, min: value, max: value, runs: 1 };
+  }
   return { kind: "all", how: measure.about, command: "harness/code-measures.py", values: { "": values } };
 }
 
 // The entries a code measure's bar stands for besides the one it names.
 export function sharedOf(review: Review, measure: Measure): string {
   const said: string[] = [];
-  for (const [id, others] of Object.entries(measure.shared)) {
+  for (const one of review.frameworks) {
+    const others = measure.shared[one.id];
+    if (others === undefined) continue;
     const names: string[] = [];
     for (const other of others) names.push(nameOf(review, other));
-    said.push(`${nameOf(review, id)} stands for ${names.join(", ")} too`);
+    said.push(`${one.name} stands for ${names.join(", ")} too`);
   }
   return said.join("; ");
 }
@@ -364,8 +389,8 @@ function passOf(review: Review, id: string): Pass | undefined {
 }
 
 // The load a pass ran under, said plainly where the machine was busy.
-export function loadOf(load: Load | null): string {
-  if (load === null) return "";
+export function loadOf(load: Load | undefined): string {
+  if (load === undefined) return "";
   return load.loaded ? `measured on a loaded machine (load average ${load.min}–${load.max})` : `load average ${load.min}–${load.max}`;
 }
 
@@ -456,7 +481,9 @@ export interface Path {
 
 // The path through a feature of each entry shown, in the data's order.
 export function pathsOf(review: Review, feature: Feature, shown: readonly string[]): Path[] {
-  return pathsThrough(review, feature).filter((one) => shown.includes(one.id));
+  const out: Path[] = [];
+  for (const one of pathsThrough(review, feature)) if (shown.includes(one.id)) out.push(one);
+  return out;
 }
 
 // Every entry's path through a feature, in the data's order.
@@ -573,28 +600,23 @@ export interface Found {
 // address (shared by a framework's builds), then each folder of the
 // review's repository, under the entries built from it.
 export function foundIn(review: Review): Found[] {
-  const hrefs: string[] = [];
-  const labels: string[] = [];
-  const names: string[][] = [];
+  const found: { readonly href: string; readonly label: string; readonly names: string[] }[] = [];
   const add = (href: string, label: string, name: string): void => {
-    const at = hrefs.indexOf(href);
-    if (at < 0) {
-      hrefs.push(href);
-      labels.push(label);
-      names.push([name]);
-    } else if (!(names[at] ?? []).includes(name)) names[at]?.push(name);
+    const at = found.find((one) => one.href === href);
+    if (at === undefined) found.push({ href, label, names: [name] });
+    else if (!at.names.includes(name)) at.names.push(name);
   };
   for (const one of review.frameworks) if (one.url !== "") add(one.url, one.url.replace(/^https?:\/\//u, "").replace(/\/$/u, ""), one.name);
   for (const one of review.frameworks) add(one.folder, `ui-framework-review/${one.dir}`, one.name);
-  const found: Found[] = [];
-  for (const [at, href] of hrefs.entries()) found.push({ href, label: labels[at] ?? href, names: names[at] ?? [] });
-  return found;
+  const out: Found[] = [];
+  for (const one of found) out.push({ href: one.href, label: one.label, names: one.names });
+  return out;
 }
 
 // A code measure as a chart: its one group, under the measure's label
 // and unit.
-export function measureMetric(measure: Measure): Metric {
-  return { id: measure.id, label: measure.label, unit: measure.unit, groups: [measureGroup(measure)] };
+export function measureMetric(review: Review, measure: Measure): Metric {
+  return { id: measure.id, label: measure.label, unit: measure.unit, groups: [measureGroup(review, measure)] };
 }
 
 // The widest a chart's names column must be: every entry's name, so

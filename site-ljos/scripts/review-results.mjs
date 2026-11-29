@@ -127,8 +127,6 @@ export function valueOf(stat) {
   return { median: round(stat.median), min: round(stat.min ?? stat.median), max: round(stat.max ?? stat.median), runs: stat.n };
 }
 
-// A load as the page says it: the least and the most load average over
-// the pass's runs.
 // The machine as one line: its CPU, how many, its memory and kernel.
 function machineOf(machine) {
   if (machine == null) return "";
@@ -137,6 +135,9 @@ function machineOf(machine) {
   return [machine.cpu, machine.cpus != null ? `${machine.cpus} threads` : null, memory, machine.kernel ? `Linux ${machine.kernel}` : null].filter(Boolean).join(", ");
 }
 
+// A load as the page says it: the least and the most load average over
+// the pass's runs; none where the pass recorded none, left out of the
+// pass rather than null (the page's types have no null).
 const loadOf = (load) => (load?.min == null || load?.max == null ? null : { min: round(load.min), max: round(load.max), loaded: load.loaded === true });
 
 // The passes, the GPU first, each with how it ran: what drew, the
@@ -160,7 +161,7 @@ export function passesOf(results) {
       machine: machineOf(pass.meta?.machine),
       date: pass.meta?.date ?? "",
       runs: runs.length ? `${Math.min(...runs)}–${Math.max(...runs)}`.replace(/^(\d+)–\1$/u, "$1") : "",
-      load: loadOf(pass.load),
+      ...(loadOf(pass.load) === null ? {} : { load: loadOf(pass.load) }),
       web: {
         browser,
         renderer: results.web_renderers?.[browser] ?? browser,

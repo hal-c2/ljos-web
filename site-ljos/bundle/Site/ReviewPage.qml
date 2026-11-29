@@ -259,11 +259,10 @@ Column {
     // the words: the rest of the review, which the first load leaves out
     // (scripts/build.mjs), fetched once the page is in a browser and has
     // come to life.
-    Loader {
+    ReviewRestLoader {
         id: rest
         width: parent.width
         active: page.more.loaded
-        source: Later.reviewRest
         onLoaded: {
             item.width = bind(() => rest.width);
             item.more = bind(() => page.more);

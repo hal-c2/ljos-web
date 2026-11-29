@@ -74,7 +74,7 @@ Column {
                     objectName: "reviewMeasure"
                     width: measures.paired ? measures.half : measures.width
                     review: rest.review
-                    metric: Review.measureMetric(modelData)
+                    metric: Review.measureMetric(rest.review, modelData)
                     timed: false
                     note: Review.sharedOf(rest.review, modelData)
                     live: true
