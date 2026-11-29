@@ -895,7 +895,7 @@ const pages = [
     props: { route: "/charts/" },
     route: "/components/",
     title: titles["/components/"],
-    description: "Every component of Ljos.Components, live in light and dark: one theme for all of them, controls for what each one lets you change, and the code that makes what you see.",
+    description: "Every component of Ljos.Components, live in light and dark: one theme for all, controls for what each one lets you change, and the code that makes it.",
     props: { route: "/components/" },
   },
   ...Pro.pages(Pro.demos, after),
