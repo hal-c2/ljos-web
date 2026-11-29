@@ -29,6 +29,7 @@ export class Settling<S extends QObject, R, P = R> {
   declare readers: WeakSet<object> | null;
   declare track: (() => void) | null;
   declare bump: ((next: (version: number) => number) => unknown) | null;
+  declare rounds: number;
 
   constructor(self: S, compute: (self: S, last: R) => R, initial: R, part: (result: R) => P = whole as (result: R) => P) {
     this.self = self;
@@ -41,6 +42,7 @@ export class Settling<S extends QObject, R, P = R> {
     this.readers = null;
     this.track = null;
     this.bump = null;
+    this.rounds = 0;
   }
 
   // Whether what is reading now reads from inside the computation, as it
@@ -87,7 +89,34 @@ export class Settling<S extends QObject, R, P = R> {
     this.told = result;
     this.bump?.(next);
   }
+
+  // Whether what is worked out may be put in place once more, from the
+  // effect that puts it there. Children whose size follows the result
+  // change it each time it is put in place when the two never agree: a
+  // Column with padding, as wide as what it holds and the padding, around
+  // a child as wide as the Column, or one filling a layout as wide as it.
+  // Each round runs before anything else can, so the rounds of one run
+  // are counted: past a bound the last places stay and the loop is said,
+  // as natively, where such a Column is laid out once more and stops.
+  again(): boolean {
+    if (this.rounds === 0) {
+      queueMicrotask(() => {
+        this.rounds = 0;
+      });
+    }
+    this.rounds++;
+    if (this.rounds <= ROUNDS) return true;
+    if (this.rounds === ROUNDS + 1) {
+      const type = (this.self as { $type?: { typeName?: string } }).$type?.typeName ?? "an item";
+      console.warn(`ljos-web: ${type} is laid out again each time it is laid out; its children's sizes follow its own, and the last layout stays`);
+    }
+    return false;
+  }
 }
+
+// How many times in one run an object puts what it worked out in place:
+// a layout whose children follow its size needs two or three rounds.
+const ROUNDS = 16;
 
 // What a property was assigned, bound or given, under what was placed over
 // it: a Column moves an item from the `x` it has, a layout prefers the

@@ -168,3 +168,31 @@ test("a positioner in a positioner is as big as what it placed, and a child may 
   expect(await dump(page, "inner")).toBe("10 0 100 14 implicit 100 14 | [0 0 60 5] [0 5 100 9]");
   expect(await beside()).toEqual([255, 117, 82, 66]);
 });
+
+// A child as wide as what holds it, held with padding, makes what holds it
+// wider each time it is laid out: there is no width the two agree on. The
+// page still settles, and each keeps the last layout it made, as wide as
+// what it placed and its padding. How many rounds that takes is the
+// kernel's: the wasm graph ends a loop where it starts, and the Solid
+// kernel lays out a bounded number of times and says so (natively the
+// Column is laid out once more and stops at 300).
+test.describe("a layout its children never agree with", () => {
+  test.use({ told: [/is laid out again each time it is laid out/] });
+  test("settles and keeps its last layout", async ({ page }) => {
+    const told = [];
+    page.on("console", (message) => /is laid out again each time it is laid out/.test(message.text()) && told.push(message.text()));
+    await open(page, "positioners-loop");
+    const [padded, field, layout, held, inside] = await page.evaluate(() =>
+      ["padded", "field", "layout", "held", "inside"].map((name) => window.objects[name].width),
+    );
+    for (const width of [padded, field, layout, held, inside]) expect(Number.isFinite(width) && width < 10000).toBeTruthy();
+    expect(padded).toBe(field + 20);
+    expect(held).toBe(layout);
+    expect(held).toBe(inside + 8);
+    if (process.env.LJOS_KERNEL !== "wasm") {
+      // Once for each Column, the one the layout holds among them.
+      expect(told.filter((line) => line.startsWith("ljos-web: Column "))).toHaveLength(2);
+      expect(told.filter((line) => line.startsWith("ljos-web: ColumnLayout "))).toHaveLength(1);
+    }
+  });
+});

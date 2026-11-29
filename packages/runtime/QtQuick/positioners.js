@@ -100,6 +100,7 @@ export const Positioner = defineType("Positioner", Item, {
     effect(
       () => placement(self),
       ({ items, skipped, x, y }) => {
+        if (!self.$placement.again()) return;
         for (let index = 0; index < items.length; index++) {
           const item = items[index];
           slot(item, "x").place(x[index]);
