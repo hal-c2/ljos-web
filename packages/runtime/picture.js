@@ -18,7 +18,10 @@
 // Nothing is kept: each picture is read when it is asked for, and nothing
 // waits or watches between two.
 import { allowedUrl, own } from "./guard.js";
-import { flush } from "./object.ts";
+import { awaited, flush } from "./object.ts";
+import { DREW } from "./picture-events.js";
+import { onCleanup, runWithOwner } from "solid-js";
+import { signal } from "#kernel";
 import { described, loads, stem } from "./QtQuick/FontLoader.js";
 
 const XHTML = "http://www.w3.org/1999/xhtml";
@@ -71,6 +74,24 @@ export async function picture(root, options = {}) {
 }
 
 async function taken(root, options) {
+  // The styles a copy has without being told them: those of a document
+  // with no style sheet, which is what the SVG's copy is in. Measured in a
+  // frame of its own, as the page's own sheets would change them.
+  const blank = await frame();
+  try {
+    const { svg, pixels, scale, area } = await drawing(root, options, { blank: blank.contentDocument });
+    const png = await drawn(svg, pixels);
+    return { png, width: pixels[0], height: pixels[1], scale, bytes: png.length, area };
+  } finally {
+    blank.remove();
+  }
+}
+
+// The SVG a picture of the root is drawn from, and its size. `kept` is
+// what one picture can hand the next: the blank document, and what was
+// read for the last (the styles of a kind of element without style, each
+// resource as data, the faces of a set of families).
+async function drawing(root, options, kept) {
   const item = root.$contentItem ?? root;
   const node = item.$node;
   if (!node) throw new Refused("not_actionable", "the root is drawn nowhere");
@@ -82,24 +103,166 @@ async function taken(root, options) {
   let scale = options.scale ?? globalThis.devicePixelRatio ?? 1;
   if (options.max_size) scale = Math.min(scale, options.max_size / Math.max(aw, ah));
   const pixels = [Math.max(1, Math.round(aw * scale)), Math.max(1, Math.round(ah * scale))];
+  const copied = copy(node, { width, height, area: [ax, ay, aw, ah], name: options.name ?? describe, ...kept });
+  const [faces] = await Promise.all([facesOf(copied.families, kept), ...copied.resources.map((resource) => resource())]);
+  const markup = new XMLSerializer().serializeToString(copied.element);
+  const svg =
+    `<svg xmlns="${SVG}" width="${pixels[0]}" height="${pixels[1]}" viewBox="${ax} ${ay} ${aw} ${ah}" preserveAspectRatio="none">` +
+    (faces ? `<style>${escaped(faces)}</style>` : "") +
+    `<foreignObject x="0" y="0" width="${width}" height="${height}">${markup}</foreignObject></svg>`;
+  return { svg, pixels, scale, area: [ax, ay, aw, ah] };
+}
 
-  // The styles a copy has without being told them: those of a document
-  // with no style sheet, which is what the SVG's copy is in. Measured in a
-  // frame of its own, as the page's own sheets would change them.
-  const blank = await frame();
-  try {
-    const copied = copy(node, { width, height, area: [ax, ay, aw, ah], blank: blank.contentDocument, name: options.name ?? describe });
-    const [faces] = await Promise.all([fonts(copied.families), ...copied.resources.map((resource) => resource())]);
-    const markup = new XMLSerializer().serializeToString(copied.element);
-    const svg =
-      `<svg xmlns="${SVG}" width="${pixels[0]}" height="${pixels[1]}" viewBox="${ax} ${ay} ${aw} ${ah}" preserveAspectRatio="none">` +
-      (faces ? `<style>${escaped(faces)}</style>` : "") +
-      `<foreignObject x="0" y="0" width="${width}" height="${height}">${markup}</foreignObject></svg>`;
-    const png = await drawn(svg, pixels);
-    return { png, width: pixels[0], height: pixels[1], scale, bytes: png.length, area: [ax, ay, aw, ah] };
-  } finally {
-    blank.remove();
+// The faces of the families, read again only when the families or the
+// page's fonts are other than they were for the last picture.
+function facesOf(families, kept) {
+  if (!kept.faces) return fonts(families);
+  const key = `${[...families].sort().join("\n")}\n${loads.size} ${document.fonts?.size ?? 0} ${document.styleSheets.length}`;
+  if (kept.faces.key !== key) {
+    const read = fonts(families);
+    kept.faces = { key, read };
+    // A refusal is not kept: the next picture asks again.
+    read.catch(() => kept.faces.read === read && (kept.faces = {}));
   }
+  return kept.faces.read;
+}
+
+// `follow(item, options)`: a picture of the item that follows it, for what
+// draws with one (a Texture whose `sourceItem` is an item): a canvas, drawn
+// again from the item's elements as `picture` draws them, each time they
+// change while the last drawing was read. `read()` gives the canvas, or
+// null before the first drawing and where the browser will not let the page
+// read one back; it is a signal's read, so what reads it is worked out again
+// when there is a new drawing. Options are `picture`'s `scale` and
+// `max_size`.
+//
+// Nothing runs while nothing changes. A change of what is not read is told
+// once, as a new drawing would be, and drawn only when it is read again: a
+// view off the screen, or one that draws nothing, takes no pictures. A
+// picture is taken at a frame, one at a time, so a page that is not shown
+// takes none.
+export function follow(item, options = {}) {
+  const [version, setVersion] = signal(0);
+  const kept = { blank: null, defaults: new Map(), cache: new Map(), faces: {} };
+  let blank = null;
+  let canvas = null;
+  let watched = null;
+  let dirty = true;
+  let wanted = false;
+  let told = false;
+  let queued = false;
+  let busy = false;
+  let refused = false;
+  let stopped = false;
+  let warned = false;
+  const tell = () => {
+    setVersion((at) => at + 1);
+    flush();
+  };
+  const changed = () => {
+    if (stopped || refused) return;
+    dirty = true;
+    if (wanted) schedule();
+    else if (!told) {
+      told = true;
+      tell();
+    }
+  };
+  const observer = new MutationObserver(changed);
+  // The item's element now: a loader's may come late.
+  const watch = () => {
+    const node = (item.$contentItem ?? item).$node ?? null;
+    if (node === watched) return;
+    observer.disconnect();
+    watched?.removeEventListener("load", changed, true);
+    watched?.removeEventListener(DREW, changed);
+    watched = node;
+    if (!node) return;
+    observer.observe(node, { subtree: true, childList: true, attributes: true, characterData: true });
+    node.addEventListener("load", changed, true);
+    node.addEventListener(DREW, changed);
+  };
+  const warn = (message) => {
+    if (warned) return;
+    warned = true;
+    console.warn(`Texture: ${message}`);
+  };
+  const schedule = () => {
+    if (queued || busy || stopped) return;
+    queued = true;
+    // Counted as the page's work under way, which a test waits on.
+    awaited(new Promise((done) => requestAnimationFrame(() => take().finally(done))));
+  };
+  const take = async () => {
+    queued = false;
+    if (stopped || !dirty) return;
+    busy = true;
+    dirty = false;
+    try {
+      watch();
+      if (!kept.blank) {
+        blank = await frame();
+        kept.blank = blank.contentDocument;
+      }
+      const { svg, pixels } = await drawing(item, options, kept);
+      const image = new Image();
+      image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`; // guarded: a data URL
+      try {
+        await image.decode();
+      } catch {
+        throw new Refused("not_supported", "the browser could not draw the copy of the page");
+      }
+      if (stopped) return;
+      const target = canvas ?? document.createElement("canvas");
+      if (target.width !== pixels[0] || target.height !== pixels[1]) [target.width, target.height] = pixels;
+      const context = target.getContext("2d");
+      context.clearRect(0, 0, pixels[0], pixels[1]);
+      context.drawImage(image, 0, 0, pixels[0], pixels[1]);
+      if (!canvas) {
+        try {
+          context.getImageData(0, 0, 1, 1);
+        } catch {
+          // Safari will not let a page read back a picture with HTML in it.
+          refused = true;
+          observer.disconnect();
+          warn("this browser does not let a page read back a picture of its own elements, so an item is no texture here");
+          return;
+        }
+        canvas = target;
+      }
+      wanted = false;
+      told = false;
+      tell();
+    } catch (error) {
+      if (!(error instanceof Refused)) throw error;
+      // The last drawing stays; the next change tries again.
+      warn(error.message);
+    } finally {
+      busy = false;
+      if (dirty && wanted) schedule();
+    }
+  };
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    observer.disconnect();
+    watched?.removeEventListener("load", changed, true);
+    watched?.removeEventListener(DREW, changed);
+    blank?.remove();
+  };
+  // It follows the item for as long as the item is.
+  if (item.$owner) runWithOwner(item.$owner, () => onCleanup(stop));
+  return {
+    read() {
+      version();
+      if (stopped || refused) return null;
+      wanted = true;
+      told = false;
+      if (dirty) schedule();
+      return canvas;
+    },
+    stop,
+  };
 }
 
 // A frame with a document of no style but the browser's own, gone when
@@ -124,11 +287,9 @@ const describe = (element) => {
 // The root's elements, copied with their styles, read all at once: the
 // page may change once anything waits. What the copy still needs, as data,
 // is in `resources`, filled in before it is drawn.
-function copy(node, { width, height, area, blank, name }) {
-  const defaults = new Map();
+function copy(node, { width, height, area, blank, name, defaults = new Map(), cache = new Map() }) {
   const families = new Set();
   const resources = [];
-  const cache = new Map();
   const box = node.getBoundingClientRect();
   const ratio = node.offsetWidth > 0 ? box.width / node.offsetWidth : 1;
   // Where the area is on the page, to know what is shown in it.
@@ -329,7 +490,8 @@ function copy(node, { width, height, area, blank, name }) {
   // The picture's own box: the root's size, nothing past it.
   const outer = document.createElementNS(XHTML, "div");
   outer.setAttribute("style", `position:relative;width:${width}px;height:${height}px;overflow:hidden;margin:0`);
-  outer.append(element);
+  // A root that is not shown is a picture of nothing.
+  if (element) outer.append(element);
   return { element: outer, families, resources };
 }
 
