@@ -542,7 +542,7 @@ test("each pass says how it ran: what drew, the machine, the runs and the load",
       expect(said, `${pass.id} ${kind}`).toMatch(new RegExp(`^${pass.label}: `, "u"));
       expect(said, `${pass.id} ${kind}`).toContain(pass.machine);
       expect(said, `${pass.id} ${kind}`).toMatch(/runs an entry/u);
-      if (pass.load !== null && kind === "native") expect(said, `${pass.id} ${kind}`).toMatch(/load average/u);
+      if (pass.load !== undefined && kind === "native") expect(said, `${pass.id} ${kind}`).toMatch(/load average/u);
     }
   }
 });

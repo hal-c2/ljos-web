@@ -341,6 +341,7 @@ Column {
                 font.size: Theme.captionSize
                 lineHeightMode: Text.FixedHeight
                 lineHeight: Theme.captionLine
+                wrap: Text.Wrap
             }
             Text {
                 width: parent.width

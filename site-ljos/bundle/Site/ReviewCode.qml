@@ -156,6 +156,7 @@ Column {
             font.family: Theme.sans
             font.size: Theme.captionSize
             font.weight: Font.DemiBold
+            wrap: Text.Wrap
             Accessible.ignored: true
         }
         Flow {

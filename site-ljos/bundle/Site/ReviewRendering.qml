@@ -86,7 +86,7 @@ Column {
                         x: Theme.s
                         width: parent.width - 2 * Theme.s
                         anchors.verticalCenter: parent.verticalCenter
-                        horizontalAlignment: Text.AlignHCenter
+                        align: Text.AlignHCenter
                         text: t`no picture: ${Review.noShotOf(card.modelData, rendering.shot, rendering.theme)}`
                         format: Text.PlainText
                         color: Theme.textMuted
