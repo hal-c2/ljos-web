@@ -20,6 +20,10 @@ const CONTROLLED = new Set(["color", "choice", "number", "bool", "text"]);
 const cardOf = (page, one) => page.getByRole("region", { name: one.name, exact: true });
 const sampleOf = (page, one) => page.locator(`[data-object-name="componentSample-${one.id}"]`);
 const themes = (page) => page.getByRole("combobox", { name: "Theme", exact: true });
+const tileOf = (page, one) => page.locator(`[data-object-name="componentTile-${one.id}"]`);
+// How many things a tile draws besides its name: none until its sample
+// is made.
+const drawnIn = (tile) => tile.evaluate((el) => [...el.querySelectorAll("*")].filter((at) => at.getBoundingClientRect().width > 0 && !at.closest("[data-ljos-text]")).length).catch(() => 0);
 
 async function open(browser, { width = 1440, colorScheme = "light" } = {}) {
   const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme, reducedMotion: "reduce" });
@@ -83,9 +87,15 @@ for (const width of [390, 1440]) {
       try {
         await expect(page).toHaveTitle("Components — Ljós");
         await expect(page.getByRole("heading", { level: 1, name: "Components", exact: true })).toBeVisible();
-        // Every component, by name, in the list of them all.
-        const index = page.getByRole("list", { name: "Every component", exact: true });
-        for (const one of catalogue.components) await expect(index.getByRole("listitem").filter({ hasText: one.name }).first(), one.id).toBeAttached();
+        // Every component in the gallery, each one drawn: its tile holds
+        // the running sample, not its name alone. The first screen's are
+        // drawn without a scroll.
+        const gallery = page.getByRole("list", { name: "Every component", exact: true });
+        await expect(tileOf(page, live[0])).toBeInViewport();
+        for (const one of live) {
+          await expect(gallery.getByRole("button", { name: `${one.name}: go to its card`, exact: true }), one.id).toBeAttached();
+          await expect.poll(() => drawnIn(tileOf(page, one)), { message: `${one.id} drawn in its tile`, timeout: 30_000 }).toBeGreaterThan(1);
+        }
         // Far down the page, a card waits as its heading alone.
         const last = live.at(-1);
         await expect(cardOf(page, last).getByRole("heading", { level: 2, name: last.name, exact: true })).toBeAttached();

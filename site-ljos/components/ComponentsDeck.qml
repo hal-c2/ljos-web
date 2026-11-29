@@ -6,11 +6,13 @@ import Ljos.Components
 import "logic/components.ts" as Cards
 import Site
 
-// What the components page runs (Site/ComponentsPage.qml): the look's
-// panel and a live card for each component with an example, read from
-// ComponentsData. A module of its own, fetched once the page runs
-// (later.js), so the page's first load carries neither Ljos.Components
-// nor its catalogue, and the page as written is its words and names.
+// What the components page runs (Site/ComponentsPage.qml): every
+// component live in a gallery, under the one theme switch for them all;
+// the look's colours and measures; and a card for each component, with
+// its controls, its code and its knobs. Read from ComponentsData. A
+// module of its own, fetched once the page runs (later.js), so the
+// page's first load carries neither Ljos.Components nor its catalogue,
+// and the page as written is its words and names.
 Column {
     id: deck
 
@@ -18,10 +20,12 @@ Column {
     property Flickable scroller
 
     readonly property Cards.Data data: Cards.dataOf(ComponentsBuilt.data)
-    readonly property Cards.Card lookCard: Cards.lookCard(deck.data)
-    readonly property string singleton: deck.data.look !== null ? deck.data.look.singleton : "Look"
+    readonly property bool hasLook: Cards.hasLook(deck.data)
+    readonly property Cards.Card lookCard: Cards.lookCardOr(deck.data)
+    readonly property string singleton: Cards.singletonOf(deck.data)
+    readonly property list<Cards.Card> all: Cards.cards(deck.data)
     // The look's knobs the reader set, as [name, code]: the theme first.
-    property list<var> lookSets: []
+    property list<Cards.Setting> lookSets: []
 
     spacing: deck.wide ? Theme.xxxl : Theme.xxl
 
@@ -39,6 +43,7 @@ Column {
     }
     Component.onCompleted: {
         samples.seed(true);
+        tiling.start();
         making.start();
     }
     Component.onDestruction: {
@@ -48,23 +53,17 @@ Column {
         Look.theme = "";
     }
 
-    function setLook(knob: Cards.Knob, value: var): void {
+    function setLook(knob: Cards.Knob, value: unknown): void {
         Look[knob.name] = value;
         const code = Cards.codeOf(knob, value);
         // A theme picked gives every colour back to it.
         if (knob.name === "theme") {
-            for (const one of deck.lookSets.filter((set) => set[0] !== "theme"))
+            for (const one of Cards.withoutSetting(deck.lookSets, "theme"))
                 samples.resetLook(one[0]);
-            deck.lookSets = value === "" ? [] : [["theme", code]];
+            deck.lookSets = value === "" ? [] : Cards.withSetting([], "theme", code);
             return;
         }
-        const at = deck.lookSets.findIndex((one) => one[0] === knob.name);
-        const next = deck.lookSets.slice();
-        if (at >= 0)
-            next[at] = [knob.name, code];
-        else
-            next.push([knob.name, code]);
-        deck.lookSets = next;
+        deck.lookSets = Cards.withSetting(deck.lookSets, knob.name, code);
     }
 
     function resetLook(): void {
@@ -74,10 +73,88 @@ Column {
         deck.lookSets = [];
     }
 
-    // The look's knobs: the theme for every component on the page, and
-    // its colours and measures one at a time.
+    // Every component, live, under the theme they share: the page's
+    // first screen shows them, and each goes to its card.
     Column {
-        visible: deck.lookCard !== null
+        width: parent.width
+        spacing: Theme.m
+        Accessible.role: Accessible.Section
+        Accessible.name: t`Every component`
+
+        ComponentHeading {
+            width: parent.width
+            text: t`Every component`
+            wide: deck.wide
+        }
+        Text {
+            x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
+            width: Math.min(parent.width, Theme.measure)
+            text: t`${deck.all.length} components, each running live. Pick a theme for all of them, or press one to open its card with its controls and code.`
+            color: Theme.textMuted
+            font.family: Theme.sans
+            font.size: Theme.bodySize - 1
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Theme.bodyLine - 2
+            wrap: Text.Wrap
+        }
+        Select {
+            id: themes
+            visible: deck.hasLook
+            width: Math.min(parent.width, 320)
+            label: t`Theme`
+            hint: t`Applies to every component on the page`
+            readonly property list<string> names: [""].concat(Look.themes)
+            model: themes.names.map((name: string) => Cards.choiceName(name, t`Ljós`))
+            currentIndex: themes.names.indexOf(Look.theme)
+            onActivated: (index: int) => {
+                const knob = Cards.knobNamed(deck.lookCard, "theme");
+                if (knob !== undefined)
+                    deck.setLook(knob, themes.names[index] ?? "");
+            }
+        }
+        Flow {
+            id: gallery
+            // Two across on a phone, as many as fit at about 220 wide.
+            readonly property int across: Math.max(2, Math.floor((gallery.width + Theme.s) / (220 + Theme.s)))
+            readonly property real tileWidth: Math.floor((gallery.width - (gallery.across - 1) * Theme.s) / gallery.across)
+            width: parent.width
+            spacing: Theme.s
+            Accessible.role: Accessible.List
+            Accessible.name: t`Every component`
+            Repeater {
+                id: tiles
+                model: deck.all
+                ComponentTile {
+                    required property Cards.Card modelData
+                    required property int index
+                    width: gallery.tileWidth
+                    height: deck.wide ? 168 : 148
+                    card: modelData
+                    samples: samples
+                    made: index < deck.tilesMade
+                    onChosen: deck.open(modelData.id)
+                }
+            }
+        }
+    }
+
+    // The tiles are made from the first, a few on each turn, whether or
+    // not the reader scrolls: the whole gallery is there in a moment, and
+    // no turn makes so many that the page stops answering.
+    property int tilesMade: 0
+    Timer {
+        id: tiling
+        interval: 16
+        onTriggered: {
+            deck.tilesMade = Math.min(deck.all.length, deck.tilesMade + (deck.wide ? 6 : 3));
+            if (deck.tilesMade < deck.all.length)
+                tiling.start();
+        }
+    }
+
+    // The look's colours and measures, one at a time.
+    Column {
+        visible: deck.hasLook
         width: parent.width
         spacing: Theme.m
         Accessible.role: Accessible.Section
@@ -88,30 +165,28 @@ Column {
             text: t`Look`
             wide: deck.wide
         }
-        Select {
-            id: themes
-            width: Math.min(parent.width, 320)
-            label: t`Theme`
-            hint: t`Applies to every component on the page`
-            readonly property list<string> names: [""].concat(Look.themes)
-            model: themes.names.map((name: string) => Cards.choiceName(name, t`Ljós`))
-            currentIndex: themes.names.indexOf(Look.theme)
-            onActivated: (index: int) => {
-                const knob = deck.lookCard.knobs.find((one) => one.name === "theme");
-                deck.setLook(knob, themes.names[index]);
-            }
+        Text {
+            x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
+            width: Math.min(parent.width, Theme.measure)
+            text: t`The theme's colours and measures, each on its own. Every component on the page follows them.`
+            color: Theme.textMuted
+            font.family: Theme.sans
+            font.size: Theme.bodySize - 1
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Theme.bodyLine - 2
+            wrap: Text.Wrap
         }
         Flow {
             width: parent.width
             spacing: Theme.m
             Repeater {
-                model: deck.lookCard !== null ? Cards.lookKnobs(deck.lookCard).filter((knob) => knob.name !== "theme") : []
+                model: Cards.lookKnobs(deck.lookCard).filter((knob: Cards.Knob) => knob.name !== "theme")
                 ComponentKnob {
                     required property Cards.Knob modelData
                     width: deck.wide ? Math.floor((deck.width - 2 * Theme.m) / 3) : deck.width
                     knob: modelData
                     value: Look[modelData.name]
-                    onChanged: (value) => deck.setLook(modelData, value)
+                    onChanged: (value: unknown) => deck.setLook(modelData, value)
                 }
             }
         }
@@ -121,7 +196,6 @@ Column {
             onPressed: deck.resetLook()
         }
         ComponentTable {
-            visible: deck.lookCard !== null
             width: parent.width
             card: deck.lookCard
         }
@@ -129,43 +203,82 @@ Column {
 
     // How far down the reader is: two screens past what the view shows.
     readonly property real reach: deck.scroller !== null ? deck.scroller.contentY + 2 * deck.scroller.height : 0
-    property int unseen: cards.count
+    // The cards made, by component id, and those near enough to be made.
+    property list<string> made: []
+    property list<string> asked: []
 
     // Where an item is in the view's content.
     function offset(item: Item): real {
         let y = 0;
-        const root = deck.scroller !== null ? deck.scroller.contentItem : null;
+        const root = deck.scroller !== null ? deck.scroller.contentItem : undefined;
         for (let at = item; at !== null && at !== root; at = at.parent)
             y += at.y;
         return y;
     }
 
-    onReachChanged: {
-        if (deck.unseen > 0)
+    function ask(id: string): void {
+        if (!deck.made.includes(id) && !deck.asked.includes(id)) {
+            deck.asked = deck.asked.concat([id]);
             making.start();
+        }
     }
+
+    // A card's page: made now, and scrolled to once it is placed. The
+    // cards above it are made then too, as they are near once the view
+    // is there, and each one made moves it down: it is kept at the top of
+    // the view, a turn at a time, for a few seconds, or until the reader
+    // scrolls it themselves.
+    property string going: ""
+    property int settled: 0
+    // Where the view was put last, -1 before it is: a view somewhere
+    // else is the reader's scroll, and theirs wins.
+    property real landed: -1
+    function open(id: string): void {
+        deck.going = id;
+        deck.settled = 0;
+        deck.landed = -1;
+        if (!deck.made.includes(id))
+            deck.made = deck.made.concat([id]);
+        for (let i = 0; i < deck.all.length && deck.all[i].id !== id; i++)
+            deck.ask(deck.all[i].id);
+        placing.start();
+    }
+    Timer {
+        id: placing
+        interval: 16
+        repeat: true
+        onTriggered: {
+            const moved = deck.landed >= 0 && deck.scroller !== null && Math.abs(deck.scroller.contentY - deck.landed) > 1;
+            if (!moved) {
+                for (let i = 0; i < cards.count; i++) {
+                    if (deck.all[i]?.id === deck.going)
+                        deck.goTo(i);
+                }
+            }
+            deck.settled = deck.asked.length > 0 ? 0 : deck.settled + 1;
+            if (moved || deck.settled > 180) {
+                placing.stop();
+                deck.going = "";
+            }
+        }
+    }
+    signal goTo(index: int)
 
     // A card at a time, each on a turn of its own: a card made moves the
     // ones below it, which may then be near too, and that is the next
-    // turn's layout, not this one's. Where the cards are is read here, once
-    // they are all placed, not by each as the Repeater makes it.
+    // turn's layout, not this one's.
     Timer {
         id: making
         interval: 16
         onTriggered: {
-            if (deck.scroller === null || deck.scroller.height <= 0)
+            const next = deck.asked[0];
+            if (next === undefined)
                 return;
-            for (let i = 0; i < cards.count; i++) {
-                const slot = cards.itemAt(i);
-                if (slot === null || slot.seen)
-                    continue;
-                if (deck.offset(slot) >= deck.reach)
-                    return;
-                slot.seen = true;
-                deck.unseen -= 1;
+            deck.asked = deck.asked.slice(1);
+            if (!deck.made.includes(next))
+                deck.made = deck.made.concat([next]);
+            if (deck.asked.length > 0)
                 making.start();
-                return;
-            }
         }
     }
 
@@ -174,33 +287,53 @@ Column {
     // its heading, as the page was written.
     Repeater {
         id: cards
-        model: Cards.cards(deck.data)
+        model: deck.all
         Item {
             id: slot
             required property Cards.Card modelData
-            property bool seen: false
+            required property int index
+            readonly property bool seen: deck.made.includes(slot.modelData.id)
+            readonly property bool near: deck.scroller !== null && deck.scroller.height > 0 && deck.offset(slot) < deck.reach
 
             width: deck.width
-            height: made.item !== null ? made.item.height : waiting.height
+            height: built.item !== null ? built.height : waiting.height
+            onNearChanged: {
+                if (slot.near)
+                    deck.ask(slot.modelData.id);
+            }
+            Component.onCompleted: {
+                if (slot.near)
+                    deck.ask(slot.modelData.id);
+            }
+
+            Connections {
+                target: deck
+                function onGoTo(index: int): void {
+                    if (index === slot.index && deck.scroller !== null) {
+                        deck.scroller.contentY = Math.max(0, Math.min(deck.offset(slot), deck.scroller.contentHeight - deck.scroller.height));
+                        deck.landed = deck.scroller.contentY;
+                    }
+                }
+            }
 
             ComponentWaiting {
                 id: waiting
-                visible: made.item === null
+                visible: built.item === null
                 width: parent.width
                 name: slot.modelData.name
                 wide: deck.wide
             }
             Loader {
-                id: made
+                id: built
                 active: slot.seen
-                sourceComponent: Component {
+                component: Component {
                     ComponentCard {
                         modelData: slot.modelData
                         width: deck.width
                         samples: samples
                         lookSets: deck.lookSets
                         singleton: deck.singleton
-                        live: ComponentsBuilt.data.live[slot.modelData.id] ?? null
+                        live: Cards.liveIn(deck.data, slot.modelData.id)
                         wide: deck.wide
                         scroller: deck.scroller
                     }

@@ -4,7 +4,6 @@ import Ljos.Layout
 import Ljos.Components
 import Site
 import "logic/components.ts" as Cards
-import "later.js" as Later
 
 // A component's card on the components page: its example, live, drawn
 // by the page's look; a control for each knob a reader can set on it;
@@ -18,21 +17,19 @@ Column {
     required property Cards.Card modelData
     required property ComponentSamples samples
     // The look's knobs the page set, as code, for the card's file.
-    property list<var> lookSets: []
+    property list<Cards.Setting> lookSets: []
     property string singleton: "Look"
-    // Each card's live block, by component id, where the build ran it
-    // (none on the desktop).
-    property var live: null
+    // The card's live block, where the build ran it (none on the
+    // desktop).
+    property unknown live: undefined
     property bool wide: false
     property Flickable scroller
 
     // What the reader set, by knob: [name, code] in the order first set.
-    property list<var> sets: []
+    property list<Cards.Setting> sets: []
     readonly property list<Cards.Knob> controls: Cards.controlled(card.modelData)
     readonly property list<Cards.Knob> others: Cards.others(card.modelData)
     readonly property string code: Cards.fileOf(card.modelData, card.sets, card.lookSets, card.singleton, Cards.WIDTH, Cards.HEIGHT)
-    // The made sample, once it is: an object, as a popup's is no item.
-    readonly property QtObject sample: stage.item
 
     spacing: Theme.m
     Accessible.role: Accessible.Section
@@ -43,20 +40,12 @@ Column {
             block.rewrite(0, card.code);
     }
 
-    // A knob set by its control: on the sample now, and in the code.
-    function set(knob: Cards.Knob, value: var): void {
+    // A knob set by its control, in the code; a part's on its parts too
+    // (the sample's own is set by the control's ComponentReach).
+    function set(knob: Cards.Knob, value: unknown): void {
         if (Cards.partOf(knob) !== "")
             card.samples.setPart(card.modelData.id + "/" + knob.name, value);
-        else if (card.sample !== null)
-            card.sample[knob.name] = value;
-        const code = Cards.codeOf(knob, value);
-        const at = card.sets.findIndex((one) => one[0] === knob.name);
-        const next = card.sets.slice();
-        if (at >= 0)
-            next[at] = [knob.name, code];
-        else
-            next.push([knob.name, code]);
-        card.sets = next;
+        card.sets = Cards.withSetting(card.sets, knob.name, Cards.codeOf(knob, value));
     }
 
     // Back to the example as written.
@@ -97,7 +86,7 @@ Column {
         Rectangle {
             objectName: `componentSample-${card.modelData.id}`
             width: card.wide ? Math.floor((card.width - Theme.m) / 2) : card.width
-            height: Math.max(Cards.HEIGHT, stage.item !== null ? stage.item.height + 2 * Theme.l : 0)
+            height: Math.max(Cards.HEIGHT, stage.item !== null ? stage.height + 2 * Theme.l : 0)
             radius: Theme.radius
             fill: Look.base100
             border.color: Theme.border
@@ -109,7 +98,13 @@ Column {
             Loader {
                 id: stage
                 anchors.centerIn: parent
-                sourceComponent: card.samples.of(card.modelData.id)
+                component: card.samples.of(card.modelData.id)
+            }
+            // A popup's sample, opened from here as an app opens one.
+            ComponentOpener {
+                anchors.centerIn: parent
+                sample: stage.item
+                name: card.modelData.name
             }
         }
 
@@ -122,15 +117,25 @@ Column {
             Repeater {
                 model: card.controls
                 ComponentKnob {
+                    id: knobbed
                     required property Cards.Knob modelData
                     width: parent.width
                     knob: modelData
                     // What the made sample has: its default, or what the
-                    // example set.
-                    // A part's knob has what the reader set, if anything: its
-                    // parts can each have their own.
-                    value: Cards.partOf(modelData) !== "" ? card.samples.parts[card.modelData.id + "/" + modelData.name] : card.sample !== null ? card.sample[modelData.name] : undefined
-                    onChanged: (value) => card.set(modelData, value)
+                    // example set. A part's knob has what the reader set,
+                    // if anything: its parts can each have their own.
+                    value: Cards.partOf(modelData) !== "" ? Cards.partIn(card.samples.parts, card.modelData.id + "/" + modelData.name) : reach.value
+                    onChanged: (value: unknown) => {
+                        if (Cards.partOf(knobbed.modelData) === "")
+                            reach.write(value);
+                        card.set(knobbed.modelData, value);
+                    }
+
+                    ComponentReach {
+                        id: reach
+                        of: stage.item
+                        name: knobbed.modelData.name
+                    }
                 }
             }
             StageButton {
@@ -141,21 +146,13 @@ Column {
         }
     }
 
-    CodeBlock {
+    ComponentCode {
         id: block
         width: parent.width
         scroller: card.scroller
-        lang: "qml"
-        code: card.live === null ? card.code : ""
-        rich: ""
+        written: card.code
+        made: card.live
         what: card.modelData.name
-        pictured: false
-        live: card.live === null ? null : Object.assign({}, card.live, {
-            display: card.live.display.map((file) => Object.assign({}, file)),
-            // The package's files, fetched once the reader runs or edits
-            // the block: the page draws its sample without them.
-            given: () => Later.componentFiles().then((module) => module.default)
-        })
     }
 
     // What else it takes: not set from here, said with the line of the
@@ -180,7 +177,7 @@ Column {
             color: Theme.textMuted
             font.family: Theme.sans
             font.size: Theme.bodySize
-            wrapMode: Text.Wrap
+            wrap: Text.Wrap
         }
         Column {
             width: parent.width

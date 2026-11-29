@@ -22,6 +22,9 @@ export const CONTROLLED = new Set(["color", "choice", "number", "bool", "text"])
 const APP_ROOTS = new Set(["Window", "ApplicationWindow"]);
 
 const MODULE = "Ljos/Components";
+// The page's own QML that is drawn with Ljos.Components (site-ljos/components/).
+const OWN = new URL("../components/", import.meta.url).pathname;
+const DRAWN_WITH_MODULE = ["ComponentsDeck.qml", "ComponentCard.qml", "ComponentKnob.qml", "ComponentTile.qml", "ComponentOpener.qml"];
 
 // A type alias of a TypeScript file, `export type X = "a" | "b"`, as its
 // values, for each alias the file exports. Only unions of string
@@ -87,10 +90,30 @@ export function lookSeeds(source) {
   return [...source.matchAll(/^\s*property\s+Binding\s+(\w+)\s*:/gm)].map(([, name]) => name);
 }
 
+// The page's own examples for the pinned package
+// (site-ljos/ljos-components-examples.json says why): each in place of
+// the registry's while the registry's is still the one it replaces. One
+// the package has changed since stops the build, so a fix that lands
+// there is never overridden by an old one here.
+export const EXAMPLES = new URL("../ljos-components-examples.json", import.meta.url).pathname;
+
+export function withOwnExamples(registry, own) {
+  const stale = [];
+  const components = { ...registry.components };
+  for (const [id, { was, is }] of Object.entries(own.examples ?? {})) {
+    if (components[id]?.example !== was) stale.push(id);
+    else components[id] = { ...components[id], example: is };
+  }
+  if (stale.length) {
+    throw new Error(`${EXAMPLES}: the registry's example of ${stale.join(", ")} is no longer the one this file replaces; the package changed it, so drop its entry here`);
+  }
+  return { ...registry, components };
+}
+
 // The catalogue: every component, in the registry's order, each knob's
 // choices worked out from the script type it names, and the look's.
-export function readCatalogue(dir) {
-  const registry = JSON.parse(readFileSync(join(dir, "registry.json"), "utf8"));
+export function readCatalogue(dir, own = existsSync(EXAMPLES) ? JSON.parse(readFileSync(EXAMPLES, "utf8")) : {}) {
+  const registry = withOwnExamples(JSON.parse(readFileSync(join(dir, "registry.json"), "utf8")), own);
   const moduleDir = join(dir, MODULE);
   const read = (file) => readFileSync(join(moduleDir, file), "utf8");
   const scripts = {};
@@ -193,7 +216,7 @@ export function withPartBindings(one) {
       }
       for (const knob of knobs.filter((k) => partOf(k) === part)) {
         const key = JSON.stringify(`${one.id}/${knob.name}`);
-        edits.push([close, `\nBinding { target: ${id}; property: ${JSON.stringify(ownName(knob))}; when: samples.parts[${key}] !== undefined; value: samples.parts[${key}] }\n`]);
+        edits.push([close, `\nBinding { target: ${id}; property: ${JSON.stringify(ownName(knob))}; when: Cards.partIn(samples.parts, ${key}) !== undefined; value: Cards.partIn(samples.parts, ${key}) }\n`]);
       }
     });
   }
@@ -219,16 +242,17 @@ export function sampleQml(catalogue) {
 // by hand.
 `);
   for (const uri of imports) out.push(`import ${uri}\n`);
+  out.push(`import "logic/components.ts" as Cards\n`);
   out.push(`
 Object {
     id: samples
 
-    // The example of a component, by its registry id, or null.
-    function of(id: string): Component | null {
+    // The example of a component, by its registry id, or undefined.
+    function of(id: string): Component | undefined {
         switch (id) {
 `);
   for (const one of sampled) out.push(`        case ${JSON.stringify(one.id)}: return ${one.key}Sample\n`);
-  out.push(`        default: return null
+  out.push(`        default: return undefined
         }
     }
 `);
@@ -254,22 +278,15 @@ Object {
   out.push(`
     // What the reader set on the parts a sample makes (\`Radio.mark\`), by
     // "card/Type.name": each part's Binding gives it while it is here.
-    property var parts: ({})
+    property unknown parts: undefined
 
-    function setPart(key: string, value: var): void {
-        const next = Object.assign({}, samples.parts);
-        next[key] = value;
-        samples.parts = next;
+    function setPart(key: string, value: unknown): void {
+        samples.parts = Cards.withPartSet(samples.parts, key, value);
     }
 
     // A card's parts back to its example's.
     function resetParts(card: string): void {
-        const next = {};
-        for (const key of Object.keys(samples.parts)) {
-            if (!key.startsWith(card + "/"))
-                next[key] = samples.parts[key];
-        }
-        samples.parts = next;
+        samples.parts = Cards.partsWithout(samples.parts, card);
     }
 `);
   for (const one of sampled) {
@@ -289,7 +306,7 @@ export function pageData(catalogue) {
   return {
     about: catalogue.about,
     version: catalogue.version,
-    look: catalogue.look ? { id: catalogue.look.id, singleton: catalogue.look.singleton, names: Object.keys(catalogue.look.defaults) } : null,
+    look: catalogue.look ? { id: catalogue.look.id, singleton: catalogue.look.singleton, names: Object.keys(catalogue.look.defaults) } : undefined,
     components: catalogue.components.map((one) => ({
       id: one.id,
       name: one.name,
@@ -349,6 +366,10 @@ Object {
 `,
   );
   writeFileSync(join(bundle, "Site/ComponentSamples.qml"), sampleQml(catalogue));
+  // The page's files that are drawn with the module, put beside it with
+  // it: the bundle as committed has no Ljos.Components to check them
+  // against.
+  for (const file of DRAWN_WITH_MODULE) cpSync(join(OWN, file), join(bundle, "Site", file));
   writeFileSync(join(bundle, "Site/components-files.json"), JSON.stringify(packGiven(moduleFiles(dir))));
   return catalogue;
 }

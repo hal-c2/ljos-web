@@ -13,6 +13,11 @@ bundle/Site/ComponentsData.qml
 bundle/Site/ComponentsIndex.qml
 bundle/Site/ComponentSamples.qml
 bundle/Site/components-files.json
+bundle/Site/ComponentsDeck.qml
+bundle/Site/ComponentCard.qml
+bundle/Site/ComponentKnob.qml
+bundle/Site/ComponentTile.qml
+bundle/Site/ComponentOpener.qml
 bundle/Ljos/
 bundle/Site/ProText.qml
 bundle/Site/LandingCode.qml
