@@ -57,10 +57,12 @@ Item {
         }
         Rectangle { id: here; width: 80; height: 20; Accessible.role: Accessible.Link; Accessible.name: "Docs"; Accessible.selected: root.on }
         Rectangle { id: puck; width: 40; height: 40; Accessible.role: Accessible.Slider; Accessible.name: "Lead the puck" }
+        Rectangle { id: size; width: 80; height: 20; Accessible.role: Accessible.ComboBox; Accessible.name: "Size" }
+        Rectangle { id: typeface; width: 80; height: 20; Accessible.role: Accessible.ComboBox; Accessible.name: "Font"; Accessible.expanded: root.on }
     }
 
     function items() {
-        return { menu, bold, plain, entry, title, subtitle, named, picture, blank, caret, section, aside, footer, client, progress, busy, spin, puck, result, here }
+        return { menu, bold, plain, entry, title, subtitle, named, picture, blank, caret, section, aside, footer, client, progress, busy, spin, puck, result, here, size, typeface }
     }
 
     function step() {
