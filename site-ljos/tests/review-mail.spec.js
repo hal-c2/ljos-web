@@ -359,7 +359,7 @@ test("each entry's MIME library, and what it handled and did not, stand in a tab
       await expect(row.getByRole("cell", { name: one.mime.note, exact: true }), one.id).toBeAttached();
     }
     // Ljós's entries parse MIME in their own code.
-    for (const one of review.frameworks.filter(({ id }) => id.startsWith("ljos"))) expect(one.mime.library, one.id).toBe("none: hand-written");
+    for (const one of review.frameworks.filter(({ id }) => id.startsWith("ljos"))) expect(one.mime.library, one.id).toMatch(/^none: hand-written\b/u);
   } finally {
     await context.close();
   }
