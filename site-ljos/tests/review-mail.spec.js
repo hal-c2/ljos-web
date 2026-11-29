@@ -541,6 +541,30 @@ test("the fixture's failed runs are named with their reasons, never drawn as not
   for (const metric of fixtured.metrics) for (const group of metric.groups) for (const values of Object.values(group.values)) for (const [id, value] of Object.entries(values)) expect(value.median, `${metric.id} ${id}`).toBeGreaterThan(0);
 });
 
+// A group with no number in it at all, every run of every entry failed:
+// it stays, each entry named with its reason, rather than leaving the
+// chart with its reasons.
+test("a group whose every run failed is kept, each entry named with its reason", async () => {
+  const R = await Review();
+  const raw = structuredClone(fixture);
+  for (const records of Object.values(raw.web)) for (const [browser, record] of Object.entries(records)) if (record != null) records[browser] = { ...record, cannot: "the page never loaded" };
+  const failing = { ...review, passes: passesOf(raw), metrics: metricsOf(raw, review.frameworks) };
+  const web = review.frameworks.filter(({ kind }) => kind === "web");
+  expect(failing.metrics.map(({ id }) => id)).toEqual(fixtured.metrics.map(({ id }) => id));
+  for (const metric of failing.metrics) {
+    const group = metric.groups.find(({ kind }) => kind === "web");
+    expect(group, `${metric.id}: the web group`).toBeDefined();
+    for (const pass of failing.passes) {
+      const held = web.length - (group.absent?.[pass.id]?.length ?? 0);
+      expect(R.barsIn(failing, group, pass.id), `${metric.id} ${pass.id}`).toEqual([]);
+      const failed = R.failedIn(failing, group, pass.id);
+      expect(failed.length, `${metric.id} ${pass.id}`).toBe(held);
+      for (const line of failed) expect(line, `${metric.id} ${pass.id}`).toMatch(/^[^:]+: the page never loaded$/u);
+    }
+  }
+  expect(unnumbered(failing)).toEqual([]);
+});
+
 test("each pass says how it ran: what drew, the machine, the runs and the load", async () => {
   const R = await Review();
   expect(fixtured.passes.map(({ id }) => id)).toEqual(["gpu", "sw-default", "sw-4", "sw-own"]);
