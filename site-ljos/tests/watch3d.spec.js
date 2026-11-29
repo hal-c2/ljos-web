@@ -40,7 +40,12 @@ const turntable = (page) =>
         yaw: view.yaw + view.dragYaw,
         light: solid.light,
         turning: solid.turning,
-        settling: solid.table.settle != null || solid.table.rate !== 0,
+        // A drag's turn let go is the turntable's at the next frame, and
+        // it settles from there: until then it is still to settle.
+        settling:
+          solid.table.settle != null ||
+          solid.table.rate !== 0 ||
+          view.dragYaw !== 0,
       };
     });
 
@@ -248,7 +253,10 @@ for (const [width, height, name] of [
       .filter({ visible: true })
       .first();
     const caption = page.getByText("Drag to turn it", { exact: true });
-    const [box, under] = [await canvas.boundingBox(), await caption.boundingBox()];
+    const [box, under] = [
+      await canvas.boundingBox(),
+      await caption.boundingBox(),
+    ];
     expect(
       under.y,
       `the caption (${JSON.stringify(under)}) is under the 3D view (${JSON.stringify(box)})`,
@@ -270,14 +278,21 @@ for (const [width, height, name] of [
         const ground = at(0, 0);
         const off = (x, y) => {
           const c = at(x, y);
-          return Math.max(...[0, 1, 2].map((i) => Math.abs(c[i] - ground[i]))) > 24;
+          return (
+            Math.max(...[0, 1, 2].map((i) => Math.abs(c[i] - ground[i]))) > 24
+          );
         };
         const hits = [];
-        for (let x = 0; x < w; x++) for (const y of [1, h - 2]) if (off(x, y)) hits.push([x, y]);
-        for (let y = 0; y < h; y++) for (const x of [1, w - 2]) if (off(x, y)) hits.push([x, y]);
+        for (let x = 0; x < w; x++)
+          for (const y of [1, h - 2]) if (off(x, y)) hits.push([x, y]);
+        for (let y = 0; y < h; y++)
+          for (const x of [1, w - 2]) if (off(x, y)) hits.push([x, y]);
         return hits.slice(0, 5);
       }, shot);
-      expect(touching, `nothing of the watch at the view's edge (look ${look})`).toEqual([]);
+      expect(
+        touching,
+        `nothing of the watch at the view's edge (look ${look})`,
+      ).toEqual([]);
       await page.waitForTimeout(1500);
     }
   });
@@ -296,35 +311,92 @@ test("asked for less motion, the watch starts held, its light still drifting", a
   expect(later.light, "the light drifts").toBeGreaterThan(first.light);
 });
 
-// The DOM changes a second hand's turns make in `ms`: each tick writes the
-// hand's rotation. The second hand (FacePulse.qml) is the box that turns
-// whose first child, the hand, is 2.5 wide: not the light, the turntable
-// or anything else that turns.
-const turns = (page, ms) =>
-  page.evaluate(
-    (ms) =>
-      new Promise((done) => {
-        let count = 0;
-        const seen = new MutationObserver((changes) => {
-          for (const change of changes)
-            if (
-              /rotate\(/u.test(change.target.getAttribute?.("style") ?? "") &&
-              change.target.firstElementChild?.style.width === "2.5px"
-            )
-              count++;
-        });
-        seen.observe(document.body, {
-          subtree: true,
-          attributes: true,
-          attributeFilter: ["style"],
-        });
-        setTimeout(() => {
-          seen.disconnect();
-          done(count);
-        }, ms);
-      }),
-    ms,
-  );
+// The DOM changes a second hand's turns make in `ms`, and in at least
+// `least` of the page's frames. Each tick writes the hand's rotation, and
+// the watch's timers keep the animations' clock: while the turntable
+// moves, that clock is advanced only at a frame. A frame of the 3D watch
+// drawn without a GPU (SwiftShader) on a busy machine takes seconds, and
+// a window of `ms` alone, which ends before the next frame comes, would
+// see no tick for that. The second hand (FacePulse.qml) is the box that
+// turns whose first child, the hand, is 2.5 wide: not the light, the
+// turntable or anything else that turns.
+//
+// What it gives says why, when nothing turned: the frames the window
+// saw and the longest wait for one, whether the tab is shown, and the
+// watch's own reasons to tick (Main.qml `tick`): `shown`, as the demo
+// (`active`) hands it on, and `ticking`, awake on a face that changes.
+const turns = (page, ms, least = 2) =>
+  page
+    .locator("canvas.qq-view3d")
+    .filter({ visible: true })
+    .first()
+    .evaluate(
+      (canvas, [ms, least]) =>
+        new Promise((done) => {
+          let count = 0;
+          let frames = 0;
+          let longest = 0;
+          const seen = new MutationObserver((changes) => {
+            for (const change of changes)
+              if (
+                /rotate\(/u.test(change.target.getAttribute?.("style") ?? "") &&
+                change.target.firstElementChild?.style.width === "2.5px"
+              )
+                count++;
+          });
+          seen.observe(document.body, {
+            subtree: true,
+            attributes: true,
+            attributeFilter: ["style"],
+          });
+          const start = performance.now();
+          let last = start;
+          const state = () => {
+            let demo = canvas.$view3d.view;
+            while (demo && !("pictured" in demo)) demo = demo.parent;
+            let display = demo?.pages;
+            while (display && !("sleeps" in display)) display = display.parent;
+            const watch = demo?.watch;
+            return {
+              tab: document.visibilityState,
+              active: demo?.active,
+              shown: display?.shown,
+              ticking: watch?.ticking,
+              ambient: watch?.ambient,
+              page: watch?.page,
+            };
+          };
+          const end = () => {
+            seen.disconnect();
+            done({
+              count,
+              frames,
+              ms: Math.round(performance.now() - start),
+              longest: Math.round(longest),
+              ...state(),
+            });
+          };
+          // Counted at the frame after: the clock's own frame callback,
+          // asked for before this one, has run by then.
+          const frame = (now) => {
+            frames++;
+            longest = Math.max(longest, now - last);
+            last = now;
+            if (now - start >= ms && frames > least)
+              setTimeout(end); // what the frame wrote is observed first
+            else requestAnimationFrame(frame);
+          };
+          requestAnimationFrame(frame);
+        }),
+      [ms, least],
+    );
+
+// Why a window saw what it saw, for a failure to say.
+const why = (seen) =>
+  `${seen.count} turns in ${seen.ms} ms over ${seen.frames} frames ` +
+  `(longest ${seen.longest} ms); tab ${seen.tab}, demo active ${seen.active}, ` +
+  `watch shown ${seen.shown}, ticking ${seen.ticking}, asleep ${seen.ambient}, ` +
+  `on ${seen.page}`;
 
 const tab = (page, hidden) =>
   page.evaluate((hidden) => {
@@ -345,6 +417,9 @@ for (const route of ["/demos/watch/", "/"]) {
   test(`on ${route}, out of sight the watch's second hand holds still, and seen again it goes on`, async ({
     page,
   }) => {
+    // Its windows are counted in frames too, and drawn without a GPU on a
+    // busy machine a frame takes seconds.
+    test.slow();
     await run(page, route);
     // Left alone for fifteen seconds the watch sleeps, and its second hand
     // stops for that: what is watched here is sight alone, so it does not.
@@ -361,21 +436,32 @@ for (const route of ["/demos/watch/", "/"]) {
         }),
       "the watch's app, to keep it awake",
     ).toBe(true);
-    const shown = () =>
-      expect
-        .poll(() => turns(page, 1500), {
-          message: "seen, the second hand turns",
-        })
-        .toBeGreaterThan(0);
+    // Seen, it turns: in a few windows, each of a second and a half and
+    // two frames at the least.
+    const shown = async () => {
+      await expect(async () => {
+        const seen = await turns(page, 1500);
+        expect(
+          seen.count,
+          `seen, the second hand turns: ${why(seen)}`,
+        ).toBeGreaterThan(0);
+      }).toPass({ timeout: 20_000, intervals: [0] });
+    };
+    // Unseen, nothing turns it: once the hand's last turn, under way as
+    // the watch went out of sight, has finished (two frames, half a
+    // second at the least).
+    const still = async (what) => {
+      await turns(page, 500);
+      const seen = await turns(page, 2000);
+      expect(
+        seen.count,
+        `${what}, nothing turns the second hand: ${why(seen)}`,
+      ).toBe(0);
+    };
     await shown();
 
     await tab(page, true);
-    // The hand's last turn, under way as the tab hid, finishes.
-    await page.waitForTimeout(500);
-    expect(
-      await turns(page, 2000),
-      "in a hidden tab, nothing turns the second hand",
-    ).toBe(0);
+    await still("in a hidden tab");
     await tab(page, false);
     await shown();
 
@@ -410,11 +496,7 @@ for (const route of ["/demos/watch/", "/"]) {
         { message: "the watch is scrolled out of sight" },
       )
       .toBe(true);
-    await page.waitForTimeout(500);
-    expect(
-      await turns(page, 2000),
-      "scrolled away, nothing turns the second hand",
-    ).toBe(0);
+    await still("scrolled away");
     await canvas.scrollIntoViewIfNeeded();
     await shown();
   });
