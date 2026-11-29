@@ -140,7 +140,16 @@ function standIn(exports) {
   );
 }
 
-export async function compile(request, { modules, base }) {
+// A dump's stand-in, by its path under `.ljostypes` with its face's ending:
+// where `ljos-web faces` writes the type's face under `faces/`.
+const STOOD_IN = /(?:^|\/)\.ljostypes\/(.+)\.qml$/;
+const faceOf = (faces, file) => {
+  const path = file.match(STOOD_IN)?.[1];
+  return path === undefined ? undefined : faces?.[`${path}.js`];
+};
+
+export async function compile(request, { modules, base, faces: theirs }) {
+  const faces = request.faces ?? theirs;
   const answer = await ask(asked(request, modules));
   if (answer.diagnostics) return answer;
   const root = new URL(request.base ?? base ?? document.baseURI, location.href);
@@ -170,6 +179,19 @@ export async function compile(request, { modules, base }) {
   } catch (error) {
     return { diagnostics: [whole(`a module of the page's did not load: ${error.message}`)] };
   }
+  // A face is the page's own module, as the runtime's are: what imports the
+  // stand-in imports a bridge to it, and the stand-in is not made.
+  const faced = new Map();
+  try {
+    await Promise.all(
+      answer.modules.map(async ({ file }) => {
+        const face = faceOf(faces, file);
+        if (face) faced.set(file, await face());
+      }),
+    );
+  } catch (error) {
+    return { diagnostics: [whole(`a face of the page's did not load: ${error.message}`)] };
+  }
 
   const standIns = new Map();
   const made = new Map();
@@ -182,7 +204,9 @@ export async function compile(request, { modules, base }) {
         text: JSON.stringify(
           file === undefined
             ? bridge(own(address) ? placedFor(namespaces.get(module), address) : namespaces.get(module))
-            : (made.get(file) ?? standIns.get(file) ?? standIns.set(file, standIn(files.get(file).exports)).get(file)),
+            : faced.has(file)
+              ? bridge(faced.get(file))
+              : (made.get(file) ?? standIns.get(file) ?? standIns.set(file, standIn(files.get(file).exports)).get(file)),
         ),
       })),
       // `import.meta.url` is the file's address, not the blob's, so a path
@@ -200,7 +224,7 @@ export async function compile(request, { modules, base }) {
   const order = [];
   const visited = new Set();
   const visit = (file) => {
-    if (visited.has(file)) return;
+    if (visited.has(file) || faced.has(file)) return;
     visited.add(file);
     for (const link of files.get(file).links) if (link.file !== undefined) visit(link.file);
     make(files.get(file));

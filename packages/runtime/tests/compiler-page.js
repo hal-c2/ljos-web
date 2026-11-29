@@ -8,6 +8,10 @@ import { checkCatalog } from "ljos-web/catalog-check";
 // Compiles `request` and mounts what it made, as the harness mounts a
 // scene: `window.scene` is the object, `window.objects` what its root has
 // aliases for. Answers what the compile did, less the component.
+// A native type's face, by its stand-in's path under `.ljostypes`, as a
+// page that has one gives it (`ljos-web faces` writes them so).
+window.faces = { "App/Media/Player.js": () => import("./scenes/faced/Player.qml") };
+
 window.show = async (request, compiler = { compile }) => {
   const made = await compiler.compile(request);
   if (made.diagnostics) return made;

@@ -12,15 +12,20 @@ const compiler = () => (loading ??= import("./link.js"));
 // `modules`: what an import of compiled QML may be, by specifier
 // (`"ljos-web/QtQuick"`), each a function giving the module or a promise of
 // it. `base`: the address the project's files are at, from which a path a
-// file names (`images/logo.png`) is taken.
-export function createCompiler({ modules = runtime, base } = {}) {
+// file names (`images/logo.png`) is taken. `faces`: the faces of the types
+// written in Rust the page has (`ljos-web faces`), by the path of each under
+// `faces/` (`"Ljos/Charts/Chart.js"`), each a function giving its module: a
+// type a dump describes is its face where the page has one, and a stand-in
+// only where it has none.
+export function createCompiler({ modules = runtime, base, faces } = {}) {
   return {
-    // `{ files, entry, aliases, types }` to `{ component, module, warnings }`,
+    // `{ files, entry, aliases, types, faces }` to `{ component, module, warnings }`,
     // or `{ diagnostics: [{ message, file, line, column, endLine, endColumn,
     // severity, code? }] }`, 1-based and spanning what `ljos check` spans
     // (docs/LJOS_WEB.md, "ERGO: compiler"). `types` names
     // the project's type dumps among `files`, whose types stand in as
     // `ljos run --types` makes them; otherwise every `ljostypes.json` there.
+    // `faces`, as the compiler's, for this compile in place of them.
     // `base` is where this project's files are, in place of the
     // compiler's. `closed: true` says the project has no files but these:
     // what it names is looked for among them and never fetched, and what
@@ -29,7 +34,7 @@ export function createCompiler({ modules = runtime, base } = {}) {
     // `enclosed()` is called once the project is these files: what was
     // said not there before is asked anew from then, and a compile that
     // fails sooner leaves the project, and what it was told, as it was.
-    compile: async (request) => (await compiler()).compile(request, { modules, base }),
+    compile: async (request) => (await compiler()).compile(request, { modules, base, faces }),
     // The same, unlinked: each file's module as `qmlc` prints it.
     translate: async (request) => (await compiler()).translate(request, { modules }),
   };
