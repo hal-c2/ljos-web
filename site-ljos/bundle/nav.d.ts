@@ -6,6 +6,8 @@ export declare function go(address: string): void;
 export declare function anchor(address: string, label: string, underline: boolean, colour?: unknown): string;
 export declare function escape(text: string): string;
 export declare function fromPage(route: string, href: string): string;
+// Whether the site runs on the desktop (`mise run site:native`).
+export declare function onDesktop(): boolean;
 export declare function inBrowser(): boolean;
 // A capture as rich text: `href` from the site's root, without its extension.
 export declare function capture(route: string, href: string, width: number, height: number, alt: string): string;

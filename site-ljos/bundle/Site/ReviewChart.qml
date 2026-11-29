@@ -42,6 +42,11 @@ Column {
     // The page is running in a browser: a bar made from here on eases
     // in. False as the page is built and while it is taken over.
     property bool live: false
+    // After this frame, for a bar: Ljós on the desktop (at the pinned
+    // commit) has no `later` inside a delegate, only in the file's root.
+    function soon(then: () => void): void {
+        later(then);
+    }
 
     readonly property bool split: chart.metric.groups.length > 1
     spacing: Theme.xs
@@ -196,7 +201,7 @@ Column {
                             if (!Theme.calm)
                                 item.grow = 0;
                             item.seen = 0;
-                            later(() => {
+                            chart.soon(() => {
                                 item.easing = true;
                                 item.grow = 1;
                                 item.seen = 1;

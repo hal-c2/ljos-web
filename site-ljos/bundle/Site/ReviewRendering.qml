@@ -2,6 +2,7 @@ import Ljos.Ui
 import Ljos.Core
 import Ljos.Layout
 import Site
+import "../nav.js" as Nav
 import "logic/review.ts" as Review
 
 // The same messages as each entry drew them, side by side: a message and
@@ -79,6 +80,9 @@ Column {
                         height: parent.height
                         format: Text.RichText
                         text: card.picture
+                        // The picture is a link to itself at full size,
+                        // opened as any other address the page links.
+                        onLinkActivated: (to) => Nav.go(to)
                     }
                     Text {
                         objectName: "reviewNoShot"
