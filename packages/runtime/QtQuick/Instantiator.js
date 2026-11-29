@@ -2,20 +2,27 @@
 // place in the scene. It is QtQml's, which `import QtQuick` brings with it.
 import { defineType, effect, QtObject, slot } from "../object.ts";
 import { Rows, size } from "./model.js";
-import { untrack } from "#kernel";
+import { signal, untrack } from "#kernel";
+
+const next = (version) => version + 1;
 
 export const Instantiator = defineType("Instantiator", QtObject, {
   properties: { model: 1, delegate: undefined, active: true, count: 0, object: null },
   signals: ["objectAdded", "objectRemoved"],
   methods: {
+    // What calls it runs again when the objects change, as natively.
     objectAt(index) {
+      this.$version();
       return this.$rows.live.get(index)?.$item ?? null;
     },
   },
   setup(self) {
+    const [version, bump] = signal(0, self.$owner);
+    self.$version = version;
     const changed = () => {
       slot(self, "count").write(rows.count);
       slot(self, "object").write(rows.live.get(0)?.$item ?? null);
+      bump(next);
     };
     const rows = (self.$rows = new Rows({
       self,

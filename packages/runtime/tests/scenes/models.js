@@ -37,7 +37,7 @@
 //         QtObject { objectName: "thing " + index }
 //     }
 // }
-import { $component, $define, $object, $signal } from "ljos-web/object";
+import { $component, $define, $object, $signal, effect } from "ljos-web/object";
 import { Instantiator, Item, ListElement, ListModel, QtObject, Rectangle, Repeater } from "ljos-web/QtQuick";
 import { make } from "../scene.js";
 
@@ -183,5 +183,10 @@ export default function Models() {
       ),
     }),
   ]);
+  // What only calls objectAt hears when the Instantiator's objects change.
+  effect(
+    () => things.objectAt(3)?.objectName ?? "none",
+    (name) => void log.push(`fourth ${name}`),
+  );
   return $define(scene, { rows: [rows, setRows], names: [list, setList], people: [people, setPeople] });
 }
