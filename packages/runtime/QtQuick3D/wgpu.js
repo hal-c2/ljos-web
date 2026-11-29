@@ -426,7 +426,11 @@ class Host {
     const texture = this.shown(o, made);
     if (!texture) return undefined;
     if (texture.view) return serialOf(texture.down ? flipped(texture.element.$drawn) : texture.element.$drawn);
-    return texture.live ? serialOf(this.liveRead(texture.element)) : serialOf(texture.data ?? texture.element);
+    if (!texture.live) return serialOf(texture.data ?? texture.element);
+    // Read again because what it shows was drawn again (an item's picture
+    // says so through what `$texture` read): another picture, though the
+    // build's own read of it is still the one before.
+    return this.again ? ++serial : serialOf(this.liveRead(texture.element));
   }
   liveRead(element) {
     const read = this.pixelReads.get(element);
