@@ -3,7 +3,6 @@ import Ljos.Core
 import Ljos.Layout
 import "logic/place.ts" as Place
 import "logic/components.ts" as Cards
-import "later.js" as Later
 import Site
 
 // The components page: every component of the package Ljos.Components,
@@ -20,7 +19,7 @@ Column {
     property bool wide: Place.wideIn(parent)
     property Flickable scroller
 
-    readonly property Cards.Index index: Cards.indexOf(ComponentsIndex.data)
+    readonly property Cards.Index index: Cards.indexOf(ComponentsListed.data)
 
     width: parent !== null ? parent.width : 680
     spacing: page.wide ? Theme.xxxl : Theme.xxl
@@ -45,8 +44,8 @@ Column {
         }
         Repeater {
             model: [
-                t`Ljos.Components is one QML module for native Ljós apps and the web. Adjust any component through its knobs from the file that uses it. Each card below runs live: change a control, and the component and its QML code update at once.`,
-                t`The Look panel switches every component on the page between Ljós's own look and 35 themes. You can also run or edit any card's code in the page: a change that does not compile leaves the last working version running.`
+                t`Ljos.Components is one QML module for native Ljós apps and the web. Adjust any component through its knobs from the file that uses it. Every component below runs live: press one to open its card, change a control, and the component and its QML code update at once.`,
+                t`The theme switch moves every component on the page between Ljós's own look and 35 themes, in light and dark. You can also run or edit any card's code in the page: a change that does not compile leaves the last working version running.`
             ]
             Text {
                 required property string modelData
@@ -71,8 +70,10 @@ Column {
         }
     }
 
-    // Every component in the package, by name.
+    // Every component in the package, by name, until the deck's gallery
+    // shows each of them running in its place.
     Column {
+        visible: deck.item === null
         width: parent.width
         spacing: Theme.s
 
@@ -126,10 +127,9 @@ Column {
 
     // The look's panel and the cards, once their module is here; until
     // then each card is its heading.
-    Loader {
+    ComponentsLater {
         id: deck
         width: page.width
-        source: Later.componentsDeck
         onLoaded: {
             item.width = bind(() => page.width);
             item.wide = bind(() => page.wide);
@@ -147,7 +147,7 @@ Column {
             wide: page.wide
         }
         Repeater {
-            model: page.index.components.filter((one) => one.card)
+            model: page.index.components.filter((one: Cards.Entry) => one.card)
             ComponentWaiting {
                 required property Cards.Entry modelData
                 width: parent.width

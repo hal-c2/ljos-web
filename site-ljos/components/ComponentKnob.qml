@@ -14,14 +14,15 @@ Item {
     id: control
 
     required property Cards.Knob knob
-    property var value: undefined
+    property unknown value: undefined
     // What a choice of "" is called: the component's own default.
     property string none: t`default`
     signal changed(value: var)
 
     readonly property string kind: control.knob.kind
+    readonly property list<string> values: Cards.valuesOf(control.knob)
 
-    implicitHeight: choice.visible ? choice.implicitHeight : number.visible ? number.implicitHeight : toggle.visible ? toggle.implicitHeight : field.implicitHeight
+    implicitHeight: choice.visible ? choice.implicitHeight : ranged.visible ? ranged.implicitHeight : toggle.visible ? toggle.implicitHeight : field.implicitHeight
     height: implicitHeight
 
     Select {
@@ -31,24 +32,53 @@ Item {
         size: "sm"
         label: control.knob.name
         hint: control.knob.what
-        model: visible ? (control.knob.values ?? []).map((value: string) => Cards.choiceName(value, control.none)) : []
-        currentIndex: visible ? (control.knob.values ?? []).indexOf(String(control.value ?? "")) : -1
-        onActivated: (index: int) => control.changed((control.knob.values ?? [])[index])
+        model: control.values.map((value: string) => Cards.choiceName(value, control.none))
+        currentIndex: control.values.indexOf(Cards.textOf(control.value))
+        onActivated: (index: int) => control.changed(Cards.valueAt(control.knob, index))
     }
 
-    Slider {
-        id: number
-        readonly property list<real> range: Cards.rangeOf(control.knob, Number(control.value ?? 0))
+    // A slider's label is what a screen reader calls it, and it draws no
+    // hint: its name, value and what it is are written over and under it.
+    Column {
+        id: ranged
         visible: control.kind === "number"
         width: control.width
-        size: "sm"
-        label: control.knob.name
-        hint: control.knob.what
-        from: number.range[0]
-        to: number.range[1]
-        stepSize: number.range[2]
-        value: Number(control.value ?? 0)
-        onMoved: control.changed(number.value)
+        spacing: 2
+
+        Text {
+            width: parent.width
+            // What it is, which may be past the slider's end (a radius of
+            // 999 for a pill).
+            text: `${control.knob.name}: ${Math.round(Cards.numberOf(control.value) * 100) / 100}`
+            color: Look.baseContent
+            font.family: Theme.sans
+            font.size: Theme.captionSize
+            elide: Text.ElideRight
+            Accessible.ignored: true
+        }
+        Slider {
+            id: number
+            readonly property Cards.Range range: Cards.rangeOf(control.knob, Cards.numberOf(control.value))
+            width: parent.width
+            size: "sm"
+            label: control.knob.name
+            hint: control.knob.what
+            from: number.range.from
+            to: number.range.to
+            stepSize: number.range.step
+            value: Cards.numberOf(control.value)
+            onMoved: control.changed(number.value)
+        }
+        Text {
+            width: parent.width
+            visible: control.knob.what.length > 0
+            text: control.knob.what
+            color: Theme.textMuted
+            font.family: Theme.sans
+            font.size: Theme.captionSize - 1
+            wrap: Text.Wrap
+            Accessible.ignored: true
+        }
     }
 
     Switch {
@@ -85,14 +115,12 @@ Item {
             size: "sm"
             label: control.knob.name
             hint: control.knob.what
-            text: control.kind === "color" ? Cards.hexOf(control.value) : String(control.value ?? "")
+            text: control.kind === "color" ? Cards.hexOf(control.value) : Cards.textOf(control.value)
             // A colour is taken once it is one; a text as it is typed.
             onTextChanged: {
                 if (!input.field.activeFocus)
                     return;
-                if (control.kind === "text")
-                    control.changed(input.text);
-                else if (/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(input.text))
+                if (control.kind === "text" || Cards.isHex(input.text))
                     control.changed(input.text);
             }
         }

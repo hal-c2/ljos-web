@@ -41,7 +41,7 @@ Flickable {
                     { label: t`What it changes`, width: view.whatWidth }
                 ]
                 Text {
-                    required property var modelData
+                    required property Cards.Column modelData
                     width: modelData.width
                     rightPadding: Theme.s
                     topPadding: Theme.xs

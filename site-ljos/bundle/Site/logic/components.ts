@@ -46,8 +46,10 @@ export interface Data {
   readonly about: string;
   readonly version: string;
   readonly pin: string;
-  readonly look: Look | null;
+  readonly look?: Look;
   readonly components: readonly Card[];
+  // Each card's live block, by component id, where the build ran it.
+  readonly live?: Readonly<Record<string, unknown>>;
 }
 
 // A component as the page is written with it (ComponentsIndex): its
@@ -90,6 +92,39 @@ export function indexOf(value: unknown): Index {
   return value;
 }
 
+// What the reader set on the parts the samples make, by "card/Type.name"
+// (ComponentSamples' `parts`): a new object each time, so the Bindings
+// reading it see the change.
+export type Parts = ReadonlyMap<string, unknown>;
+
+function isParts(value: unknown): value is Parts {
+  // Only withPartSet and partsWithout make one, so a Map is all it can be.
+  return typeof value === "object" && value !== null && "get" in value && "entries" in value;
+}
+
+export function partIn(parts: unknown, key: string): unknown {
+  return isParts(parts) ? parts.get(key) : undefined;
+}
+
+export function withPartSet(parts: unknown, key: string, value: unknown): Parts {
+  const next = new Map<string, unknown>();
+  if (isParts(parts)) for (const [name, was] of parts) next.set(name, was);
+  next.set(key, value);
+  return next;
+}
+
+export function partsWithout(parts: unknown, card: string): Parts {
+  const next = new Map<string, unknown>();
+  if (isParts(parts)) for (const [name, was] of parts) if (!name.startsWith(card + "/")) next.set(name, was);
+  return next;
+}
+
+// A column of a knob table's heading row (ComponentTable).
+export interface Column {
+  readonly label: string;
+  readonly width: number;
+}
+
 // A knob of a part the component makes, `Radio.mark`: the part's type,
 // or "" for one of the component's own.
 export function partOf(knob: Knob): string {
@@ -103,13 +138,24 @@ export function ownName(knob: Knob): string {
   return part === "" ? knob.name : knob.name.slice(part.length + 1);
 }
 
+// The dotted name just before a place in the code, its blanks skipped:
+// `Radio` before the `{` of `Radio {`, "" where none stands.
+function nameBefore(code: string, at: number): string {
+  let end = at;
+  while (end > 0 && /\s/.test(code.charAt(end - 1))) end -= 1;
+  let start = end;
+  while (start > 0 && /[\w.$]/.test(code.charAt(start - 1))) start -= 1;
+  return code.slice(start, end);
+}
+
 // The blocks of a type in a file's code, `Radio { … }` wherever it
 // stands (a delegate's, a child's, one inside another's): the indices
-// of each one's braces. Strings and comments are skipped.
+// of each one's braces; of any type's where `type` is "". Strings and
+// comments are skipped.
 export function blocksOf(code: string, type: string): readonly (readonly [number, number])[] {
   const found: (readonly [number, number])[] = [];
   const open: { at: number; mine: boolean }[] = [];
-  const opener = new RegExp("(^|[^\\w.$])" + type + "\\s*$");
+  const isType = (name: string): boolean => (type === "" ? /^[A-Z]/.test(name) : name === type);
   let i = 0;
   while (i < code.length) {
     const c = code[i];
@@ -122,10 +168,10 @@ export function blocksOf(code: string, type: string): readonly (readonly [number
       i += 1;
       while (i < code.length && code[i] !== c) i += code[i] === "\\" ? 2 : 1;
     } else if (c === "{") {
-      open.push({ at: i, mine: opener.test(code.slice(Math.max(0, i - 120), i)) });
+      open.push({ at: i, mine: isType(nameBefore(code, i)) });
     } else if (c === "}") {
       const was = open.pop();
-      if (was?.mine) found.push([was.at, i]);
+      if (was !== undefined && was.mine) found.push([was.at, i]);
     }
     i += 1;
   }
@@ -170,12 +216,13 @@ function statementsOf(code: string, from: number, to: number): readonly (readonl
 // what it sets), a line of its own in a block of lines.
 function setIn(code: string, open: number, close: number, name: string, value: string): string {
   const own = statementsOf(code, open + 1, close);
-  const setter = new RegExp("^" + name.replace(/\./g, "\\.") + "\\s*:");
-  const set = own.find(([from]) => setter.test(code.slice(from)));
+  const sets = (from: number): boolean => code.startsWith(name, from) && /^\s*:/.test(code.slice(from + name.length));
+  const set = own.find(([from]) => sets(from));
   const line = name + ": " + value;
   if (set !== undefined) return code.slice(0, set[0]) + line + code.slice(set[1]);
   const before = own.find(([from]) => /^(on[A-Z]\w*\s*:|[A-Z][\w.]*\s*\{)/.test(code.slice(from)));
-  const after = own.filter(([from]) => before === undefined || from < before[0]).at(-1);
+  const ahead = own.filter(([from]) => before === undefined || from < before[0]);
+  const after = ahead[ahead.length - 1];
   const lineStart = (at: number): number => code.lastIndexOf("\n", at - 1) + 1;
   const indentAt = (at: number): string => /^[ \t]*/.exec(code.slice(lineStart(at)))?.[0] ?? "";
   if (code.slice(open, close).includes("\n")) {
@@ -249,9 +296,9 @@ export function usageOf(knob: Knob): string {
 }
 
 // The look's own card: the one whose knobs are the look's.
-export function lookCard(data: Data): Card | null {
-  const id = data.look === null ? "" : data.look.id;
-  return data.components.find((card) => card.id === id) ?? null;
+export function lookCard(data: Data): Card | undefined {
+  const id = data.look === undefined ? "" : data.look.id;
+  return data.components.find((card) => card.id === id);
 }
 
 // The cards that run: every component with an example, the look's
@@ -264,23 +311,57 @@ export function cards(data: Data): readonly Card[] {
 // A colour as the code writes it: "#rrggbb", or "#aarrggbb" when it is
 // not opaque.
 export function hexOf(value: unknown): string {
-  const text = String(value ?? "");
-  return /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(text) ? text.toLowerCase() : text;
+  const text = textOf(value);
+  return isHex(text) ? text.toLowerCase() : text;
+}
+
+// Whether a text is a colour as the code writes one.
+export function isHex(text: string): boolean {
+  return /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(text);
+}
+
+// A knob's value as words: a colour's name, a number's digits, "" for
+// none. A colour property reads as an object that says its name.
+export function textOf(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  if (typeof value === "object" && value !== undefined) return `${value}`;
+  return "";
+}
+
+// A knob's value as a number, 0 for none.
+export function numberOf(value: unknown): number {
+  if (typeof value === "number") return value;
+  if (typeof value === "string") return Number(value);
+  return 0;
+}
+
+// A knob's value as code: a text's backslashes, backticks and `${` kept
+// as written.
+function templateOf(text: string): string {
+  let out = "";
+  for (let i = 0; i < text.length; i += 1) {
+    const c = text.charAt(i);
+    if (c === "\\" || c === "`") out += "\\" + c;
+    else if (c === "$" && text.charAt(i + 1) === "{") out += "\\$";
+    else out += c;
+  }
+  return "t`" + out + "`";
 }
 
 // A value as the code that sets it.
 export function codeOf(knob: Knob, value: unknown): string {
   switch (knob.kind) {
     case "text":
-      return "t`" + String(value ?? "").replace(/[\\`]/g, (c) => "\\" + c).replace(/\$\{/g, "\\${") + "`";
+      return templateOf(textOf(value));
     case "color":
       return JSON.stringify(hexOf(value));
     case "number":
-      return String(Math.round(Number(value) * 100) / 100);
+      return String(Math.round(numberOf(value) * 100) / 100);
     case "bool":
       return value === true ? "true" : "false";
     default:
-      return JSON.stringify(String(value ?? ""));
+      return JSON.stringify(textOf(value));
   }
 }
 
@@ -292,7 +373,7 @@ export function withSets(body: string, sets: readonly Setting[]): string {
     const part = /^([A-Z]\w*)\./.exec(name)?.[1];
     if (part !== undefined) next = withPart(next, part, name.slice(part.length + 1), code);
     else {
-      const root = blocksOf(next, "[A-Z][\\w.]*")[0];
+      const root = blocksOf(next, "")[0];
       if (root !== undefined) next = setIn(next, root[0], root[1], name, code);
     }
   }
@@ -329,10 +410,66 @@ export const WIDTH = 360;
 export const HEIGHT = 200;
 
 // A number knob's range: the registry's, else one that holds its value.
-export function rangeOf(knob: Knob, value: number): readonly [number, number, number] {
+export interface Range {
+  readonly from: number;
+  readonly to: number;
+  readonly step: number;
+}
+
+export function rangeOf(knob: Knob, value: number): Range {
   const from = knob.min ?? Math.min(0, value);
   const to = knob.max ?? Math.max(100, value * 2);
-  return [from, to, knob.step ?? (to - from <= 4 ? 0.05 : 1)];
+  return { from, to, step: knob.step ?? (to - from <= 4 ? 0.05 : 1) };
+}
+
+// A choice knob's words, none for any other.
+export function valuesOf(knob: Knob): readonly string[] {
+  return knob.values ?? [];
+}
+
+// A choice knob's word at a place in its list, "" past its end.
+export function valueAt(knob: Knob, index: number): string {
+  return valuesOf(knob)[index] ?? "";
+}
+
+// The look's card, or one with no knobs where the package has no look;
+// `hasLook` says which.
+const NO_CARD: Card = { id: "", name: "", types: [], needs: [], sampled: false, example: "", root: "", knobs: [] };
+
+export function lookCardOr(data: Data): Card {
+  return lookCard(data) ?? NO_CARD;
+}
+
+export function hasLook(data: Data): boolean {
+  return lookCard(data) !== undefined;
+}
+
+// The singleton the look's knobs are set on.
+export function singletonOf(data: Data): string {
+  return data.look === undefined ? "Look" : data.look.singleton;
+}
+
+// A card's knob by name.
+export function knobNamed(card: Card, name: string): Knob | undefined {
+  return card.knobs.find((knob) => knob.name === name);
+}
+
+// A card's live block as the build ran it (ComponentsData's `live`, by
+// component id), or undefined where it ran none (the desktop).
+export function liveIn(data: Data, id: string): unknown {
+  return data.live === undefined ? undefined : data.live[id];
+}
+
+// Knobs set, with one more set or set again: in the order first set.
+export function withSetting(sets: readonly Setting[], name: string, code: string): readonly Setting[] {
+  const set: Setting = [name, code];
+  if (!sets.some((one: Setting) => one[0] === name)) return [...sets, set];
+  return sets.map((one: Setting) => (one[0] === name ? set : one));
+}
+
+// Knobs set, one of them taken off.
+export function withoutSetting(sets: readonly Setting[], name: string): readonly Setting[] {
+  return sets.filter((one) => one[0] !== name);
 }
 
 // A choice's name as its control says it: the empty one is the default.
