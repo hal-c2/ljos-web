@@ -234,7 +234,7 @@ msgstr "バスケット"
 msgid "Battery at 20 %"
 msgstr "バッテリー残量 20 %"
 
-#: ../Site/CodeBlock.qml:101
+#: ../Site/CodeBlock.qml:107
 msgid "Before"
 msgstr "変更前"
 
@@ -269,6 +269,10 @@ msgstr "パン · £{0}"
 #: ../Shells/Desktop.qml:722
 msgid "Browse all interactive demos"
 msgstr "すべてのインタラクティブデモを見る"
+
+#: ../Site/ReviewSection.qml:122
+msgid "Building the app in it"
+msgstr "それでアプリを作る"
 
 #: ../Site/LandingCopy.qml:18
 msgid "Built for agents"
@@ -423,7 +427,7 @@ msgstr "完了"
 msgid "Code"
 msgstr "コード"
 
-#: ../Site/CodeBlock.qml:437
+#: ../Site/CodeBlock.qml:460
 msgid "Code: {0}"
 msgstr "コード: {0}"
 
@@ -435,10 +439,6 @@ msgstr "インスペクターを折りたたむ"
 msgid "Community principles"
 msgstr "コミュニティ原則"
 
-#: ../Site/ReviewPage.qml:193
-msgid "Compare at least two."
-msgstr "少なくとも 2 つを比べてください。"
-
 #: ../Shells/Cyberpunk.qml:49
 msgid "Console"
 msgstr "コンソール"
@@ -447,16 +447,16 @@ msgstr "コンソール"
 msgid "Cooling"
 msgstr "冷房中"
 
-#: ../Site/CodeBlock.qml:601 ../Site/CodeBlock.qml:602
+#: ../Site/CodeBlock.qml:624 ../Site/CodeBlock.qml:625
 msgid "Copied"
 msgstr "コピー済み"
 
-#: ../Site/CodeBlock.qml:601
+#: ../Site/CodeBlock.qml:624
 msgctxt "code"
 msgid "Copy"
 msgstr "コピー"
 
-#: ../Site/CodeBlock.qml:602
+#: ../Site/CodeBlock.qml:625
 msgid "Copy {0}"
 msgstr "{0} をコピー"
 
@@ -588,21 +588,33 @@ msgstr "運転席の設定: {0}"
 msgid "Driver warmer"
 msgstr "運転席を上げる"
 
-#: ../Site/ReviewPage.qml:87
-msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit measured here."
-msgstr "各アプリの全コード、そのデータ、計測したスクリプトは、ここで計測したコミットのまま 1 つのリポジトリにあります。"
+#: ../Site/ReviewPage.qml:137
+msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
+msgstr "各アプリのコード全体、そのデータ、それを計測したスクリプトは、このページのビルド元のコミットで、ひとつのリポジトリにあります。"
 
-#: ../Site/ReviewPage.qml:221
-msgid "Each bar is the median of its runs, the line across its end the least to the most; the native search's bar is the slow end of every key typed, and the web's the first key's, as each chart says. Under each chart, the command that measured it. Shorter is better on every chart. One machine, shared and busy, with no GPU: the numbers compare with each other, not with your computer."
-msgstr "各バーは実行の中央値で、端の線は最小から最大までを示します。各グラフに書いてあるとおり、ネイティブの検索のバーは入力したすべてのキーのうち遅い側の値、ウェブの検索のバーは最初のキーの値です。各グラフの下には計測したコマンドがあります。どのグラフも短いほど良い結果です。共有され負荷のかかった、GPU のないマシン 1 台で計測したため、数値は互いに比べるためのもので、ほかのコンピューターとは比べられません。"
+#: ../Site/ReviewPage.qml:219
+msgid "Each bar is the median of its runs, the line across its end the least to the most, and the bars stand the least first. Lower is better on every chart. The native apps share a scale, the web apps another. Under each chart, the command that measured it and how the pass ran: what drew, the machine, the runs and its load. The numbers compare with each other, not with your computer."
+msgstr "各バーはその実行の中央値で、端の線は最小から最大までを示し、バーは小さい順に並びます。どのグラフも低いほど優れています。ネイティブアプリはひとつの目盛りを、Web アプリは別の目盛りを共有します。各グラフの下には、計測したコマンドと、そのパスの条件（何が描画したか、マシン、実行回数、負荷）があります。数値は互いに比べるためのもので、あなたのコンピューターと比べるものではありません。"
 
 #: ../Site/DemosPage.qml:53
 msgid "Each demo is a complete Ljós app that passes ljos check, compiled ahead of time and mounted in this page. Once a demo runs, switch between light and dark themes in the header to watch it follow. Edit the live source on the cockpit and smartwatch pages, and rewrite a shop's shell while it runs on the {shopLink}. A demo keeps its picture and description where the browser lacks the WebAssembly or WebGL 2 it needs."
 msgstr "各デモは ljos check を通る完全な Ljós アプリで、事前にコンパイルされ、このページに組み込まれています。デモが動いたら、ヘッダーでライトとダークのテーマを切り替えて、追従する様子を見てください。コックピットとスマートウォッチのページではライブのソースを編集でき、{shopLink}ではお店のシェルを動かしたまま書き換えられます。ブラウザに必要な WebAssembly や WebGL 2 がない場合、デモは画像と説明を表示したままになります。"
 
-#: ../Site/ReviewPage.qml:308
-msgid "Each framework, by a fan"
-msgstr "各フレームワークをファンが紹介"
+#: ../Site/ReviewRest.qml:147
+msgid "Each entry's MIME handling"
+msgstr "各エントリの MIME の扱い"
+
+#: ../Site/ReviewCode.qml:61
+msgid "Each entry's code of the feature"
+msgstr "各エントリのこの機能のコード"
+
+#: ../Site/ReviewRendering.qml:53
+msgid "Each entry's picture"
+msgstr "各エントリの画像"
+
+#: ../Site/ReviewRest.qml:197
+msgid "Each framework in a few words"
+msgstr "各フレームワークをひとことで"
 
 #: ../Demos/Cockpit/ClimatePanel.qml:244
 msgid "Each side"
@@ -612,7 +624,7 @@ msgstr "左右独立"
 msgid "Edit"
 msgstr "編集"
 
-#: ../Site/CodeBlock.qml:824
+#: ../Site/CodeBlock.qml:847
 msgctxt "stage"
 msgid "Edit"
 msgstr "編集"
@@ -641,7 +653,7 @@ msgstr "シェーダーのソースを編集"
 msgid "Edit this shell's QML"
 msgstr "このシェルの QML を編集"
 
-#: ../Site/CodeBlock.qml:752 ../Site/CodeBlock.qml:825 ../Site/ShowcaseEngine.qml:312
+#: ../Site/CodeBlock.qml:775 ../Site/CodeBlock.qml:848 ../Site/ShowcaseEngine.qml:312
 msgid "Edit {0}"
 msgstr "{0} を編集"
 
@@ -649,7 +661,7 @@ msgstr "{0} を編集"
 msgid "Edit {0} of {1}"
 msgstr "{1} の {0} を編集"
 
-#: ../Site/CodeBlock.qml:879
+#: ../Site/CodeBlock.qml:902
 msgid "Edited"
 msgstr "編集済み"
 
@@ -676,6 +688,14 @@ msgstr "終了"
 #: ../Demos/AgentView.qml:186
 msgid "End result, not run"
 msgstr "最終状態（未実行）"
+
+#: ../Site/ReviewCode.qml:150 ../Site/ReviewCode.qml:154
+msgid "Entries shown"
+msgstr "表示するエントリ"
+
+#: ../Site/ReviewPage.qml:188 ../Site/ReviewRest.qml:148
+msgid "Entry"
+msgstr "エントリ"
 
 #: ../Site/Capability.qml:99
 msgid "Example"
@@ -705,6 +725,10 @@ msgstr "金"
 msgid "Face"
 msgstr "文字盤"
 
+#: ../Site/ReviewChart.qml:295
+msgid "Failed in this run: {modelData}"
+msgstr "このパスで失敗：{modelData}"
+
 #: ../Demos/Cockpit/ClimatePanel.qml:203
 msgid "Fan faster"
 msgstr "風量を強く"
@@ -725,7 +749,7 @@ msgstr "風量 {0}"
 msgid "Fast, and quiet when idle"
 msgstr "高速、待機時は静か"
 
-#: ../Site/ReviewCode.qml:37
+#: ../Site/ReviewCode.qml:71
 msgid "Feature"
 msgstr "機能"
 
@@ -766,17 +790,9 @@ msgstr "フレームレート未計測"
 msgid "Frame rate {0} fps"
 msgstr "フレームレート {0} fps"
 
-#: ../Site/ReviewTable.qml:39
-msgid "Framework"
-msgstr "フレームワーク"
-
 #: ../Shells/Desktop.qml:873 ../Site/Footer.qml:105 ../Site/Router.qml:51 ../Site/Router.qml:93
 msgid "Framework review"
 msgstr "フレームワークレビュー"
-
-#: ../Site/ReviewPage.qml:142
-msgid "Frameworks to compare"
-msgstr "比較するフレームワーク"
 
 #: ../Demos/Cockpit/CarPanel.qml:39 ../Demos/Cockpit/CarPanel.qml:226
 msgid "Frunk"
@@ -880,9 +896,25 @@ msgstr "ヘルプ"
 msgid "Home"
 msgstr "ホーム"
 
+#: ../Site/ReviewPage.qml:175
+msgid "How an entry's code is compiled moves its numbers, so each says how. Qt Quick is measured both ways: ahead of time, its QML compiled into the program by qmlcachegen, and compiled at run time, built with INBOX_NO_CACHEGEN=ON and run with QML_DISABLE_DISK_CACHE=1 so nothing is kept between runs. Both stand in the same charts. CXX-Qt's QML is compiled ahead of time, Qt Bridge's at run time, and Ljós compiles at load: ljos run compiles the QML and TypeScript to its own IR in memory as the window opens. The table quotes each entry."
+msgstr "エントリのコードのコンパイル方法は数値を左右するため、各エントリはその方法を述べます。Qt Quick は両方の方法で計測しています。事前コンパイル（QML を qmlcachegen でプログラムに組み込む）と、実行時コンパイル（INBOX_NO_CACHEGEN=ON でビルドし、実行間で何も残らないよう QML_DISABLE_DISK_CACHE=1 で実行）です。どちらも同じグラフに並びます。CXX-Qt の QML は事前に、Qt Bridge のものは実行時にコンパイルされ、Ljós は読み込み時にコンパイルします。ljos run はウィンドウが開くときに QML と TypeScript をメモリ上で独自の IR にコンパイルします。表は各エントリの言葉を引用しています。"
+
 #: ../Site/Landing.qml:311
 msgid "How does Ljós compare? The <a href=\"/review/\">framework review</a> builds the same app in each of several UI frameworks and measures them, rows where Ljós loses included."
 msgstr "Ljós は他と比べてどうか。<a href=\"/review/\">フレームワークレビュー</a>では、同じアプリを複数の UI フレームワークで作って計測しています。Ljós が負けている項目も含めて。"
+
+#: ../Site/ReviewPage.qml:188
+msgid "How its code is compiled"
+msgstr "コードのコンパイル方法"
+
+#: ../Site/ReviewRest.qml:37 ../Site/ReviewRest.qml:41
+msgid "How much code each is"
+msgstr "それぞれのコード量"
+
+#: ../Site/ReviewPage.qml:281
+msgid "How much code each is, each entry's code, its MIME library, its pictures and a few words on each framework come once the page has loaded."
+msgstr "それぞれのコード量、各エントリのコード、その MIME ライブラリ、画像、各フレームワークのひとことは、ページの読み込みが終わると表示されます。"
 
 #: ../Shells/Desktop.qml:1126 ../Shells/Workbench.qml:1055
 msgid "Hydrated in {0} ms"
@@ -908,6 +940,14 @@ msgstr "{0, plural, other {# メートル}}先、{1}（{2}へ）"
 msgid "In {0, plural, one {# mile} other {# miles}}, {1} onto {2}"
 msgstr "{0, plural, other {# マイル}}先、{1}（{2}へ）"
 
+#: ../Site/ReviewChart.qml:91
+msgid "In {0}."
+msgstr "単位：{0}。"
+
+#: ../Site/ReviewChart.qml:91
+msgid "In {0}; lower is better."
+msgstr "単位：{0}。低いほど優れています。"
+
 #: ../Site/Landing.qml:54
 msgid "Inspect every node, patch state in flight, drop a new shell on the wire."
 msgstr "すべてのノードを検査し、状態をライブ修正し、新しいシェルを即座に適用できます。"
@@ -924,9 +964,17 @@ msgstr "インスペクター"
 msgid "It can read what’s on screen, press buttons, type, and check that its changes worked. You choose what it’s allowed to do. <a href=\"/start/mcp/\">Connect an agent</a>."
 msgstr "画面の内容を読み取り、ボタンを押し、文字を入力し、変更が効いたか確かめられます。何を許可するかはあなたが選べます。<a href=\"/start/mcp/\">エージェントを接続</a>。"
 
+#: ../Site/ReviewSection.qml:121
+msgid "Its ecosystem"
+msgstr "エコシステム"
+
 #: ../Site/ProDemoPage.qml:236
 msgid "Its files"
 msgstr "デモのファイル"
+
+#: ../Site/ReviewSection.qml:120
+msgid "Its model"
+msgstr "モデル"
 
 #: ../Demos/Watch/Watch.qml:428
 msgid "JAN"
@@ -963,6 +1011,10 @@ msgstr "KM/H"
 #: ../Demos/Cockpit/SettingsPanel.qml:86
 msgid "Kilometres"
 msgstr "キロメートル"
+
+#: ../Site/ReviewPage.qml:188
+msgid "Kind"
+msgstr "種類"
 
 #: ../Demos/Cockpit/Cluster.qml:121
 msgid "Lane assist on"
@@ -1015,6 +1067,10 @@ msgstr "全長"
 #: ../Demos/WatchDemo.qml:203
 msgid "Lets the watch rest on its always-on face, as it does by itself after fifteen seconds"
 msgstr "15 秒経過後と同じように、ウォッチを常時表示文字盤で休止させます"
+
+#: ../Site/ReviewRest.qml:148
+msgid "Library and version"
+msgstr "ライブラリとバージョン"
 
 #: ../Demos/Cockpit/SettingsPanel.qml:53 ../Site/Preferences.qml:36
 msgid "Light"
@@ -1172,7 +1228,7 @@ msgstr "柔軟に改変できるソフトウェアを、あらゆる場所で。
 msgid "Map: the route to {0}"
 msgstr "マップ: {0} へのルート"
 
-#: ../Site/ReviewChart.qml:237
+#: ../Site/ReviewChart.qml:338
 msgid "Measured with"
 msgstr "計測コマンド"
 
@@ -1188,7 +1244,7 @@ msgstr "メニュー"
 msgid "Menu bar"
 msgstr "メニューバー"
 
-#: ../Demos/Watch/Watch.qml:417
+#: ../Demos/Watch/Watch.qml:417 ../Site/ReviewRendering.qml:34
 msgid "Message"
 msgstr "メッセージ"
 
@@ -1224,15 +1280,11 @@ msgstr "11月"
 msgid "NOW PLAYING"
 msgstr "再生中"
 
-#: ../Site/ReviewPage.qml:159
-msgid "Native"
-msgstr "ネイティブ"
-
-#: ../Site/ReviewChart.qml:63
+#: ../Site/ReviewChart.qml:102
 msgid "Native and web apps are measured differently here, so each has a scale of its own: compare within a group, not across."
 msgstr "ここではネイティブアプリとウェブアプリの計測方法が異なるため、それぞれに独自の目盛りがあります。比べるのはグループの中だけで、グループ同士は比べません。"
 
-#: ../Site/ReviewChart.qml:94
+#: ../Site/ReviewChart.qml:132
 msgid "Native apps"
 msgstr "ネイティブアプリ"
 
@@ -1252,18 +1304,6 @@ msgstr "次の曲"
 msgid "Next: {0}"
 msgstr "次へ: {0}"
 
-#: ../Site/ReviewChart.qml:262
-msgid "No bar for {0}: this is measured for native apps only."
-msgstr "{0} のバーはありません：これはネイティブアプリでのみ計測します。"
-
-#: ../Site/ReviewChart.qml:262
-msgid "No bar for {0}: this is measured for web apps only."
-msgstr "{0} のバーはありません：これはウェブアプリでのみ計測します。"
-
-#: ../Site/ReviewPage.qml:262
-msgid "No chart of build times: each app's builds ran through one queue shared with other work, so its times are mostly the wait, and they do not compare."
-msgstr "ビルド時間のグラフはありません。各アプリのビルドはほかの作業と共有する 1 つのキューを通ったため、時間の大半は待ち時間で、比較になりません。"
-
 #: ../Shells/Workbench.qml:928
 msgid "No compiler or lint diagnostics in the open file."
 msgstr "開いているファイルにコンパイラーやリントの診断はありません。"
@@ -1272,9 +1312,17 @@ msgstr "開いているファイルにコンパイラーやリントの診断は
 msgid "No crew"
 msgstr "チーム未定"
 
-#: ../Site/ReviewChart.qml:262
-msgid "No number yet for {0}."
-msgstr "{0} の数値はまだありません。"
+#: ../Site/ReviewCode.qml:220
+msgid "No entry is shown: turn one on above to read its code."
+msgstr "表示中のエントリはありません。コードを読むには上でひとつオンにしてください。"
+
+#: ../Site/ReviewRest.qml:56
+msgid "No lines of code: a line holds a closing brace in one language and a whole expression in another, and each formatter breaks lines its own way, so the same app is a different number of lines in each. These four count what the formatter and the language's style do not move."
+msgstr "コードの行数は使いません。ある言語では1行が閉じ括弧だけ、別の言語では式全体になり、フォーマッターもそれぞれ独自に改行するため、同じアプリでも行数が言語ごとに変わるからです。この4つは、フォーマッターや言語のスタイルで変わらないものを数えます。"
+
+#: ../Site/ReviewChart.qml:327
+msgid "Not measured in this run: {0}."
+msgstr "このパスでは未計測：{0}。"
 
 #: ../Pantry/Note.qml:16
 msgid "Note for the baker"
@@ -1284,11 +1332,11 @@ msgstr "パン屋へのメモ"
 msgid "Note for the baker…"
 msgstr "パン屋へのメモ…"
 
-#: ../Site/CodeBlock.qml:1037
+#: ../Site/CodeBlock.qml:1060
 msgid "Nothing drawn yet."
 msgstr "まだ何も描画されていません。"
 
-#: ../Site/CodeBlock.qml:1037
+#: ../Site/CodeBlock.qml:1060
 msgid "Nothing drawn yet. Run it to see what it does."
 msgstr "まだ何も描画されていません。実行して動きを見てください。"
 
@@ -1341,7 +1389,7 @@ msgstr "オブザーバー"
 msgid "Observer for the Pantry"
 msgstr "Pantry のオブザーバー"
 
-#: ../Site/CodeBlock.qml:861 ../Site/DemoFrame.qml:300
+#: ../Site/CodeBlock.qml:884 ../Site/DemoFrame.qml:300
 msgid "Observer for {0}"
 msgstr "{0} のオブザーバー"
 
@@ -1372,6 +1420,10 @@ msgstr "このページの内容"
 #: ../Demos/AgentReplay.qml:29 ../Demos/DispatchCard.qml:362
 msgid "On-call crew"
 msgstr "待機チーム"
+
+#: ../Site/ReviewPage.qml:112
+msgid "One app, written in each framework: a mail reader over generated .eml files, with folders, threads, HTML and plain parts, attachments, ranked search and reply drafts. Every entry follows the same spec, and the same scripts measured each on the same machine."
+msgstr "ひとつのアプリを各フレームワークで書きました。生成した .eml ファイルを読むメールリーダーで、フォルダ、スレッド、HTML とテキストのパート、添付ファイル、ランク付き検索、返信の下書きがあります。どのエントリも同じ仕様に従い、同じスクリプトが同じマシンで計測しました。"
 
 #: ../Demos/Watch/TimerPage.qml:46
 msgid "One minute less"
@@ -1477,6 +1529,10 @@ msgstr "パーキングブレーキ解除"
 msgid "Parking brake set"
 msgstr "パーキングブレーキ作動"
 
+#: ../Site/ReviewPage.qml:229
+msgid "Pass"
+msgstr "パス"
+
 #: ../Demos/Cockpit/ClimatePanel.qml:28
 msgid "Passenger"
 msgstr "助手席"
@@ -1516,14 +1572,6 @@ msgstr "{0} を一時停止"
 #: ../Demos/AgentView.qml:644
 msgid "Pick an object to see its properties."
 msgstr "オブジェクトを選ぶとプロパティが表示されます。"
-
-#: ../Site/ReviewPage.qml:146
-msgid "Pick the frameworks to compare"
-msgstr "比較するフレームワークを選んでください"
-
-#: ../Site/ReviewPage.qml:116
-msgid "Placeholder data"
-msgstr "仮のデータ"
 
 #: ../Demos/Cockpit/MediaPanel.qml:128 ../Demos/Lottie.qml:168 ../Demos/Watch/MusicPage.qml:128 ../Site/ShowcaseApp.qml:197
 msgid "Play"
@@ -1585,6 +1633,10 @@ msgstr "音量を下げる"
 msgid "RUN COMPLETE"
 msgstr "ランニング完了"
 
+#: ../Site/ReviewRest.qml:117 ../Site/ReviewRest.qml:121
+msgid "Reading the mail: MIME"
+msgstr "メールを読む：MIME"
+
 #: ../Shells/Workbench.qml:995
 msgid "Recorded MCP calls appear here as you step the agent replay."
 msgstr "エージェントのリプレイを進めると、記録された MCP 呼び出しがここに表示されます。"
@@ -1633,7 +1685,7 @@ msgstr "リプレイ表示"
 msgid "Replay · no live agent"
 msgstr "リプレイ · ライブエージェントなし"
 
-#: ../Demos/PantryDemo.qml:227 ../Demos/Shader.qml:331 ../Demos/Watch/StopwatchPage.qml:56 ../Site/CodeBlock.qml:836 ../Site/LiveSource.qml:150 ../Site/ShellSource.qml:172 ../Site/ShowcaseEngine.qml:371
+#: ../Demos/PantryDemo.qml:227 ../Demos/Shader.qml:331 ../Demos/Watch/StopwatchPage.qml:56 ../Site/CodeBlock.qml:859 ../Site/LiveSource.qml:150 ../Site/ShellSource.qml:172 ../Site/ShowcaseEngine.qml:371
 msgid "Reset"
 msgstr "リセット"
 
@@ -1657,7 +1709,7 @@ msgstr "シェーダーのソースをリセット"
 msgid "Reset to the app's shell"
 msgstr "アプリのシェルに戻す"
 
-#: ../Site/CodeBlock.qml:837
+#: ../Site/CodeBlock.qml:860
 msgid "Reset {0} to as written"
 msgstr "{0} を元のコードに戻す"
 
@@ -1713,7 +1765,7 @@ msgstr "ルート {0}"
 msgid "Route: {0}"
 msgstr "ルート: {0}"
 
-#: ../Site/CodeBlock.qml:819 ../Site/DemoFrame.qml:273 ../Site/ReplayFrame.qml:110
+#: ../Site/CodeBlock.qml:842 ../Site/DemoFrame.qml:273 ../Site/ReplayFrame.qml:110
 msgctxt "stage"
 msgid "Run"
 msgstr "実行"
@@ -1726,11 +1778,11 @@ msgstr "再実行"
 msgid "Run again: {0}"
 msgstr "再実行: {0}"
 
-#: ../Site/ReviewPage.qml:86
+#: ../Site/ReviewPage.qml:136
 msgid "Run it yourself"
 msgstr "自分で動かす"
 
-#: ../Site/CodeBlock.qml:820 ../Site/DemoFrame.qml:286 ../Site/ReplayFrame.qml:126
+#: ../Site/CodeBlock.qml:843 ../Site/DemoFrame.qml:286 ../Site/ReplayFrame.qml:126
 msgid "Run {0}"
 msgstr "{0} を実行"
 
@@ -1741,6 +1793,10 @@ msgstr "実行中"
 #: ../Site/DemosPage.qml:110 ../Site/Landing.qml:247
 msgid "Running it loads the player and two Lottie files (HAL-C2's avatars), read and drawn by Ljós with no JavaScript Lottie library. Try Pause, Again, and the speed buttons to control the looping dance and one-shot genie. Both play at half speed when reduced motion is on, pause off screen, and use no CPU while idle."
 msgstr "実行すると、プレーヤーと 2 つの Lottie ファイル（HAL-C2 のアバター）が読み込まれます。JavaScript の Lottie ライブラリは使わず、Ljós が読み込みと描画を行います。「一時停止」「もう一度」や速度ボタンで、ループするダンスと 1 回再生のジーニーを操作してみてください。「視差効果を減らす」がオンのときはどちらも半分の速度で再生され、画面外では一時停止し、待機時は CPU を使用しません。"
+
+#: ../Site/ReviewPage.qml:188
+msgid "Runs on"
+msgstr "動作環境"
 
 #: ../Demos/Watch/Watch.qml:424
 msgid "SAT"
@@ -1818,7 +1874,7 @@ msgstr "シェーダーの画像。上でポインターを動かすかドラッ
 msgid "Shell"
 msgstr "シェル"
 
-#: ../Site/CodeBlock.qml:362
+#: ../Site/CodeBlock.qml:385
 msgctxt "code language"
 msgid "Shell"
 msgstr "Shell"
@@ -1863,27 +1919,23 @@ msgstr "{0} にシフト"
 msgid "Ship the beta"
 msgstr "ベータ版を公開"
 
-#: ../Site/CodeBlock.qml:1230
+#: ../Site/CodeBlock.qml:1253
 msgid "Show all {0, plural, one {# line} other {# lines}}"
 msgstr "{0, plural, other {全 # 行}}を表示"
 
-#: ../Site/CodeBlock.qml:1231
+#: ../Site/CodeBlock.qml:1254
 msgid "Show all {0, plural, one {# line} other {# lines}} of {1}"
 msgstr "{1} の{0, plural, other {全 # 行}}を表示"
 
-#: ../Site/CodeBlock.qml:1230
+#: ../Site/CodeBlock.qml:1253
 msgid "Show less"
 msgstr "折りたたむ"
 
-#: ../Site/CodeBlock.qml:1231
+#: ../Site/CodeBlock.qml:1254
 msgid "Show less of {0}"
 msgstr "{0} を折りたたむ"
 
-#: ../Site/ReviewPage.qml:231
-msgid "Show the numbers as a table"
-msgstr "数値を表で表示"
-
-#: ../Site/CodeBlock.qml:845
+#: ../Site/CodeBlock.qml:868
 msgid "Show the source"
 msgstr "ソースを表示"
 
@@ -1927,9 +1979,9 @@ msgstr "キビキビ"
 msgid "Software you can reshape while it runs."
 msgstr "動かしながら形を変えられるソフトウェア。"
 
-#: ../Site/ReviewPage.qml:124
-msgid "Some numbers, code or words here stand in for what is still being measured and written. Each placeholder number says so in the table."
-msgstr "ここにある数値、コード、文章の一部は、まだ計測中・執筆中のものの仮置きです。仮の数値は表でそう示しています。"
+#: ../Site/ReviewChart.qml:313
+msgid "Some runs failed, the bar standing for the rest: {modelData}"
+msgstr "一部の実行が失敗し、バーは残りの実行を表します：{modelData}"
 
 #: ../Shells/Cyberpunk.qml:489 ../Site/HeroStage.qml:25
 msgid "Source"
@@ -1940,7 +1992,7 @@ msgctxt "panel"
 msgid "Source"
 msgstr "ソース"
 
-#: ../Site/CodeBlock.qml:844
+#: ../Site/CodeBlock.qml:867
 msgctxt "stage tab"
 msgid "Source"
 msgstr "ソース"
@@ -2001,7 +2053,7 @@ msgstr "ストップウォッチ開始"
 msgid "Start timer"
 msgstr "タイマー開始"
 
-#: ../Site/CodeBlock.qml:820 ../Site/DemoFrame.qml:280 ../Site/ReplayFrame.qml:118
+#: ../Site/CodeBlock.qml:843 ../Site/DemoFrame.qml:280 ../Site/ReplayFrame.qml:118
 msgid "Starting {0}…"
 msgstr "{0} を起動中…"
 
@@ -2009,7 +2061,7 @@ msgstr "{0} を起動中…"
 msgid "Starting {what}…"
 msgstr "{what} を起動中…"
 
-#: ../Site/CodeBlock.qml:819 ../Site/DemoFrame.qml:267 ../Site/ReplayFrame.qml:102
+#: ../Site/CodeBlock.qml:842 ../Site/DemoFrame.qml:267 ../Site/ReplayFrame.qml:102
 msgid "Starting…"
 msgstr "起動中…"
 
@@ -2021,7 +2073,7 @@ msgstr "ステータスバー"
 msgid "Step {0} of {1}"
 msgstr "ステップ {0} / {1}"
 
-#: ../Demos/Watch/TimerPage.qml:115 ../Site/CodeBlock.qml:819
+#: ../Demos/Watch/TimerPage.qml:115 ../Site/CodeBlock.qml:842
 msgid "Stop"
 msgstr "停止"
 
@@ -2033,7 +2085,7 @@ msgstr "ストップウォッチ停止"
 msgid "Stop the car first: nothing opens while it moves."
 msgstr "先に停車してください。走行中は開きません。"
 
-#: ../Site/CodeBlock.qml:820
+#: ../Site/CodeBlock.qml:843
 msgid "Stop {0}"
 msgstr "{0} を停止"
 
@@ -2117,7 +2169,7 @@ msgstr "テレメトリー"
 msgid "Temperature"
 msgstr "温度"
 
-#: ../Site/CodeBlock.qml:391
+#: ../Site/CodeBlock.qml:414
 msgctxt "code language"
 msgid "Text"
 msgstr "テキスト"
@@ -2134,6 +2186,10 @@ msgstr "今表示しているシェルの QML です。編集して「適用」�
 msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
 msgstr "このページを構成する QML です。外側を包むシェルは別ファイルになっています。シェルメニューから確認できます。"
 
+#: ../Site/ReviewPage.qml:124
+msgid "The bias is the point: the people who make Ljós wrote this review. So every chart puts Ljós where its number puts it, and where it loses, it says so in the same words as for any other."
+msgstr "偏りがあることが前提です。このレビューは Ljós を作っている人たちが書きました。だからどのグラフも Ljós をその数値どおりの位置に置き、負けているところは他と同じ言葉でそう書きます。"
+
 #: ../Site/Landing.qml:416
 msgid "The big picture, in plain words."
 msgstr "全体像を、わかりやすい言葉で。"
@@ -2146,37 +2202,41 @@ msgstr "車両は施錠されています。開けるには解錠してくださ
 msgid "The car. Arrow keys choose a part; Space opens or closes it."
 msgstr "車両。矢印キーで部位を選び、スペースキーで開閉します。"
 
-#: ../Site/ReviewCode.qml:27
-msgid "The code of each picked framework"
-msgstr "選んだ各フレームワークのコード"
-
 #: ../Main.qml:674
 msgid "The docs"
 msgstr "ドキュメント"
+
+#: ../Site/ReviewPage.qml:156 ../Site/ReviewPage.qml:160 ../Site/ReviewPage.qml:187
+msgid "The entries"
+msgstr "エントリ一覧"
 
 #: ../Site/ProDemoPage.qml:266
 msgid "The files of {0}"
 msgstr "{0} のファイル"
 
-#: ../Site/ReviewPage.qml:322
-msgid "The frameworks picked above, each in the words of someone who loves it. Pick another to read its fan."
-msgstr "上で選んだフレームワークを、それぞれ愛用者の言葉で紹介します。ほかのフレームワークを選ぶと、そのファンの文章も読めます。"
+#: ../Site/ReviewRest.qml:176
+msgid "The newsletter before and after Load images, the hostile message and the survey's attachments, in each entry's own window at 1280 by 800. Each picture is captioned with how its entry draws HTML."
+msgstr "「Load images」の前後のニュースレター、悪意のあるメッセージ、アンケートの添付ファイルを、各エントリ自身の 1280×800 のウィンドウで。各画像には、そのエントリが HTML をどう描画するかを添えています。"
 
-#: ../Site/ReviewPage.qml:207
+#: ../Site/ReviewPage.qml:201 ../Site/ReviewPage.qml:205
 msgid "The numbers"
 msgstr "数値"
 
-#: ../Site/ReviewTable.qml:31
-msgid "The numbers of the picked frameworks"
-msgstr "選んだフレームワークの数値"
+#: ../Site/ReviewPage.qml:281
+msgid "The rest of the review (how much code each is, each entry's code, its MIME library, its pictures and a few words on each framework) did not load. Reload the page to try again, or read it all in the repository."
+msgstr "レビューの残り（それぞれのコード量、各エントリのコード、その MIME ライブラリ、画像、各フレームワークのひとこと）を読み込めませんでした。ページを再読み込みしてやり直すか、リポジトリですべてお読みください。"
 
 #: ../Demos/Watch/Watch.qml:153
 msgid "The rooftop place opens at eight. Bring the jacket, it gets cold up there."
 msgstr "屋上の店は 8 時開店だよ。上は寒いからジャケット持ってきて。"
 
-#: ../Site/ReviewPage.qml:278
+#: ../Site/ReviewRest.qml:90 ../Site/ReviewRest.qml:94
 msgid "The same feature in each one's code"
 msgstr "同じ機能を各フレームワークのコードで"
+
+#: ../Site/ReviewRest.qml:158 ../Site/ReviewRest.qml:162
+msgid "The same messages, as each drew them"
+msgstr "同じメッセージを、それぞれが描画したとおりに"
 
 #: ../Site/LiveSource.qml:169
 msgid "The shell's QML could not be loaded: {0}"
@@ -2185,6 +2245,10 @@ msgstr "シェルの QML を読み込めませんでした: {0}"
 #: ../Demos/WatchDemo.qml:153
 msgid "The watch's buttons"
 msgstr "ウォッチのボタン"
+
+#: ../Site/ReviewRendering.qml:41
+msgid "Theme"
+msgstr "テーマ"
 
 #: ../Site/ThemeToggle.qml:11
 msgid "Theme: dark – switch to light"
@@ -2266,7 +2330,7 @@ msgstr "ツールバー"
 msgid "Tools built with Ljós"
 msgstr "Ljós で構築したツール"
 
-#: ../Site/ReviewPage.qml:47
+#: ../Site/ReviewPage.qml:97
 msgid "Totally biased review of mostly Rust UI frameworks"
 msgstr "ほぼ Rust の UI フレームワークの、まったく偏ったレビュー"
 
@@ -2334,9 +2398,13 @@ msgstr "ダークテーマを使う"
 msgid "Use the light theme"
 msgstr "ライトテーマを使う"
 
-#: ../Site/CodeBlock.qml:1132 ../Site/CodeBlock.qml:1151
+#: ../Site/CodeBlock.qml:1155 ../Site/CodeBlock.qml:1174
 msgid "Values"
 msgstr "値"
+
+#: ../Site/ReviewPage.qml:188
+msgid "Version"
+msgstr "バージョン"
 
 #: ../Shells/Desktop.qml:499
 msgctxt "menu bar"
@@ -2387,31 +2455,39 @@ msgstr "スリープ解除"
 msgid "Wakes the watch, or goes back to its face"
 msgstr "ウォッチのスリープを解除、または文字盤へ戻ります"
 
-#: ../Site/ReviewPage.qml:160
-msgid "Web"
-msgstr "ウェブ"
-
-#: ../Site/ReviewChart.qml:94
+#: ../Site/ReviewChart.qml:132
 msgid "Web apps"
 msgstr "ウェブアプリ"
 
-#: ../Site/ReviewSection.qml:64
-msgid "What a fan shows first"
-msgstr "ファンがまず見せるもの"
+#: ../Site/ReviewRendering.qml:128 ../Site/ReviewRendering.qml:143
+msgid "What each could not render"
+msgstr "それぞれが描画できなかったもの"
+
+#: ../Site/ReviewRest.qml:135
+msgid "What each entry parses the .eml files with, and what that handled and did not, in the entry's own words."
+msgstr "各エントリが .eml ファイルを何で解析しているか、そしてそれが何を扱えて何を扱えなかったかを、エントリ自身の言葉で。"
 
 #: ../Site/DocPage.qml:56 ../Site/Landing.qml:414
 msgid "What is Ljós?"
 msgstr "Ljós とは？"
 
+#: ../Site/ReviewSection.qml:123
+msgid "What it fits"
+msgstr "向いている用途"
+
+#: ../Site/ReviewRest.qml:148
+msgid "What it handled and what it did not"
+msgstr "扱えたものと扱えなかったもの"
+
+#: ../Site/ReviewSection.qml:104
+msgid "What of the spec it does not do: {0}."
+msgstr "仕様のうち未対応のもの：{0}。"
+
 #: ../Site/Landing.qml:443
 msgid "What we care about, and what we leave out on purpose."
 msgstr "大切にしていること、そして意図的に省いていること。"
 
-#: ../Site/ReviewSection.qml:156
-msgid "Where it is not as strong"
-msgstr "それほど強くないところ"
-
-#: ../Site/ReviewPage.qml:350 ../Site/ReviewPage.qml:354
+#: ../Site/ReviewPage.qml:295 ../Site/ReviewPage.qml:299 ../Site/ReviewPage.qml:317
 msgid "Where to find each one"
 msgstr "各フレームワークの入手先"
 
@@ -2454,6 +2530,10 @@ msgstr "アプリのロジックを TypeScript で書き、<code>ljos check</cod
 #: ../Site/HeroApp.qml:18 ../Site/HeroApp.qml:42 ../Site/HeroStage.qml:33
 msgid "Write the release notes"
 msgstr "リリースノートを書く"
+
+#: ../Site/ReviewPage.qml:188
+msgid "Written in"
+msgstr "言語"
 
 #: ../Demos/Watch/Watch.qml:148
 msgid "You are 2,100 steps from your goal"
@@ -2499,7 +2579,7 @@ msgstr "board.ts（このアプリが実行するコード）"
 msgid "front page"
 msgstr "トップページ"
 
-#: ../Site/CodeBlock.qml:590
+#: ../Site/CodeBlock.qml:613
 msgid "in the {0} harness"
 msgstr "{0} ハーネス内"
 
@@ -2514,6 +2594,10 @@ msgstr "チームなし"
 #: ../Site/HeroStage.qml:42
 msgid "no match"
 msgstr "一致なし"
+
+#: ../Site/ReviewRendering.qml:90
+msgid "no picture: {0}"
+msgstr "画像なし：{0}"
 
 #: ../Demos/AgentLogRow.qml:151
 msgid "refused"
@@ -2571,7 +2655,7 @@ msgstr "シェーダーデモ"
 msgid "the watch"
 msgstr "ウォッチ"
 
-#: ../Site/CodeBlock.qml:90
+#: ../Site/CodeBlock.qml:96
 msgid "this example"
 msgstr "このサンプル"
 
@@ -2595,13 +2679,13 @@ msgstr "新着 {0} 件"
 msgid "{0} cm"
 msgstr "{0} cm"
 
-#: ../Site/ReviewPage.qml:381 ../Site/ReviewSection.qml:206
-msgid "{0} docs"
-msgstr "{0} のドキュメント"
-
 #: ../Shells/Cyberpunk.qml:366 ../Shells/Cyberpunk.qml:609
 msgid "{0} fps"
 msgstr "{0} fps"
+
+#: ../Site/ReviewSection.qml:26
+msgid "{0} in a few words"
+msgstr "{0}をひとことで"
 
 #: ../Demos/PantryShell.qml:73 ../Demos/PantryShell.qml:109 ../Demos/PantryShell.qml:145
 msgid "{0} in basket"
@@ -2635,17 +2719,9 @@ msgstr "{0} / {1}"
 msgid "{0} of {1} done"
 msgstr "{1} 件中 {0} 件完了"
 
-#: ../Site/ReviewPage.qml:386 ../Site/ReviewSection.qml:211
-msgid "{0} repository"
-msgstr "{0} のリポジトリ"
-
 #: ../Demos/Watch/FacePulse.qml:147
 msgid "{0} steps"
 msgstr "{0} 歩"
-
-#: ../Site/ReviewPage.qml:376 ../Site/ReviewSection.qml:201
-msgid "{0} website"
-msgstr "{0} のウェブサイト"
 
 #: ../Demos/Cockpit/AssistView.qml:178 ../Demos/Cockpit/Cluster.qml:177 ../Demos/Cockpit/NavPanel.qml:205 ../Demos/Cockpit/StatusBar.qml:68
 msgid "{0} {1}"
@@ -2666,10 +2742,6 @@ msgstr "{0} · {1}"
 #: ../Site/DocPage.qml:464
 msgid "{0} →"
 msgstr "{0} →"
-
-#: ../Site/ReviewSection.qml:21
-msgid "{0}, by a fan"
-msgstr "ファンが紹介する{0}"
 
 #: ../Demos/Cockpit/MediaPanel.qml:250
 msgid "{0}, {1}"
@@ -2694,6 +2766,10 @@ msgstr "{minutes} 分前"
 #: ../Demos/Shader.qml:247
 msgid "{modelData} colours"
 msgstr "{modelData} の配色"
+
+#: ../Site/ReviewCode.qml:320
+msgid "{modelData} has no {0} path in excerpts.json."
+msgstr "excerpts.json に {modelData} の {0} の経路はありません。"
 
 #: ../Site/Runner.qml:111
 msgid "{name} did not compile"
@@ -2727,8 +2803,83 @@ msgstr "♪ {0} · {1}"
 msgid "✓ {name}"
 msgstr "✓ {name}"
 
+#~ msgid "Compare at least two."
+#~ msgstr "少なくとも 2 つを比べてください。"
+
+#~ msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit measured here."
+#~ msgstr "各アプリの全コード、そのデータ、計測したスクリプトは、ここで計測したコミットのまま 1 つのリポジトリにあります。"
+
 #~ msgid "Each bar is the median of its runs, the line across its end the least to the most, and under each chart the command that measured it. Shorter is better on every chart."
 #~ msgstr "各バーは実行結果の中央値で、端を横切る線は最小から最大まで、各グラフの下にはそれを計測したコマンドがあります。どのグラフも短いほど良い結果です。"
 
+#~ msgid "Each bar is the median of its runs, the line across its end the least to the most; the native search's bar is the slow end of every key typed, and the web's the first key's, as each chart says. Under each chart, the command that measured it. Shorter is better on every chart. One machine, shared and busy, with no GPU: the numbers compare with each other, not with your computer."
+#~ msgstr "各バーは実行の中央値で、端の線は最小から最大までを示します。各グラフに書いてあるとおり、ネイティブの検索のバーは入力したすべてのキーのうち遅い側の値、ウェブの検索のバーは最初のキーの値です。各グラフの下には計測したコマンドがあります。どのグラフも短いほど良い結果です。共有され負荷のかかった、GPU のないマシン 1 台で計測したため、数値は互いに比べるためのもので、ほかのコンピューターとは比べられません。"
+
+#~ msgid "Each framework, by a fan"
+#~ msgstr "各フレームワークをファンが紹介"
+
+#~ msgid "Framework"
+#~ msgstr "フレームワーク"
+
+#~ msgid "Frameworks to compare"
+#~ msgstr "比較するフレームワーク"
+
+#~ msgid "Native"
+#~ msgstr "ネイティブ"
+
+#~ msgid "No bar for {0}: this is measured for native apps only."
+#~ msgstr "{0} のバーはありません：これはネイティブアプリでのみ計測します。"
+
+#~ msgid "No bar for {0}: this is measured for web apps only."
+#~ msgstr "{0} のバーはありません：これはウェブアプリでのみ計測します。"
+
+#~ msgid "No chart of build times: each app's builds ran through one queue shared with other work, so its times are mostly the wait, and they do not compare."
+#~ msgstr "ビルド時間のグラフはありません。各アプリのビルドはほかの作業と共有する 1 つのキューを通ったため、時間の大半は待ち時間で、比較になりません。"
+
+#~ msgid "No number yet for {0}."
+#~ msgstr "{0} の数値はまだありません。"
+
+#~ msgid "Pick the frameworks to compare"
+#~ msgstr "比較するフレームワークを選んでください"
+
+#~ msgid "Placeholder data"
+#~ msgstr "仮のデータ"
+
+#~ msgid "Show the numbers as a table"
+#~ msgstr "数値を表で表示"
+
+#~ msgid "Some numbers, code or words here stand in for what is still being measured and written. Each placeholder number says so in the table."
+#~ msgstr "ここにある数値、コード、文章の一部は、まだ計測中・執筆中のものの仮置きです。仮の数値は表でそう示しています。"
+
+#~ msgid "The code of each picked framework"
+#~ msgstr "選んだ各フレームワークのコード"
+
+#~ msgid "The frameworks picked above, each in the words of someone who loves it. Pick another to read its fan."
+#~ msgstr "上で選んだフレームワークを、それぞれ愛用者の言葉で紹介します。ほかのフレームワークを選ぶと、そのファンの文章も読めます。"
+
+#~ msgid "The numbers of the picked frameworks"
+#~ msgstr "選んだフレームワークの数値"
+
 #~ msgid "Try moving StatusSlot below Basket, setting color: \"#241a10\", or renaming the shop. Your basket and note stay as they are."
 #~ msgstr "StatusSlot を Basket の下に移動したり、color: \"#241a10\" を設定したり、ショップ名を変えたりしてみてください。バスケットとメモはそのまま残ります。"
+
+#~ msgid "Web"
+#~ msgstr "ウェブ"
+
+#~ msgid "What a fan shows first"
+#~ msgstr "ファンがまず見せるもの"
+
+#~ msgid "Where it is not as strong"
+#~ msgstr "それほど強くないところ"
+
+#~ msgid "{0} docs"
+#~ msgstr "{0} のドキュメント"
+
+#~ msgid "{0} repository"
+#~ msgstr "{0} のリポジトリ"
+
+#~ msgid "{0} website"
+#~ msgstr "{0} のウェブサイト"
+
+#~ msgid "{0}, by a fan"
+#~ msgstr "ファンが紹介する{0}"
