@@ -169,6 +169,13 @@ test("a positioner in a positioner is as big as what it placed, and a child may 
   expect(await beside()).toEqual([255, 117, 82, 66]);
 });
 
+// Qt keeps a property a file declares over its type's own apart from it:
+// the Column places by its own padding, none, and is as wide as it says.
+test("a file's own padding on a Column is not the Column's", async ({ page }) => {
+  await open(page, "declaredpadding");
+  expect(await page.evaluate(() => window.scene.read())).toEqual([10, 0, 280, 280, 0]);
+});
+
 // A child as wide as what holds it, held with padding, makes what holds it
 // wider each time it is laid out: there is no width the two agree on. The
 // page still settles, and each keeps the last layout it made, as wide as
@@ -176,6 +183,7 @@ test("a positioner in a positioner is as big as what it placed, and a child may 
 // kernel's: the wasm graph ends a loop where it starts, and the Solid
 // kernel lays out a bounded number of times and says so (natively the
 // Column is laid out once more and stops at 300).
+
 test.describe("a layout its children never agree with", () => {
   test.use({ told: [/is laid out again each time it is laid out/] });
   test("settles and keeps its last layout", async ({ page }) => {

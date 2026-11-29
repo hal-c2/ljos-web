@@ -30,6 +30,9 @@ export class Settling<S extends QObject, R, P = R> {
   declare track: (() => void) | null;
   declare bump: ((next: (version: number) => number) => unknown) | null;
   declare rounds: number;
+  // Whether there is a result yet: an early reader of the first one has
+  // only the initial, which says nothing of what is to come.
+  declare made: boolean;
 
   constructor(self: S, compute: (self: S, last: R) => R, initial: R, part: (result: R) => P = whole as (result: R) => P) {
     this.self = self;
@@ -43,6 +46,7 @@ export class Settling<S extends QObject, R, P = R> {
     this.track = null;
     this.bump = null;
     this.rounds = 0;
+    this.made = false;
   }
 
   // Whether what is reading now reads from inside the computation, as it
@@ -73,6 +77,7 @@ export class Settling<S extends QObject, R, P = R> {
       this.running = true;
       try {
         this.last = this.compute(this.self, this.last);
+        this.made = true;
       } finally {
         this.running = false;
       }

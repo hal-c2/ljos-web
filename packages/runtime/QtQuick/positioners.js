@@ -5,7 +5,7 @@
 // sizes, Qt's `doPositioning`, which is run again when one of them changes:
 // its result is the positioner's implicit size, and a single effect gives
 // the children their places.
-import { defineType, derived, effect, flush, QtObject, slot } from "../object.ts";
+import { defineType, derived, effect, flush, native, QtObject, slot } from "../object.ts";
 import { Item } from "./Item.js";
 import { mirrored } from "./LayoutMirroring.ts";
 import { alike, cull, given, Settling, shown, sized } from "./placing.ts";
@@ -69,7 +69,10 @@ const PositionerAttached = defineType("PositionerAttached", QtObject, {
   },
 });
 
-const side = derived((self) => self.padding);
+// A file that declares a `padding` of its own (an input's space around its
+// text, on a Column that holds it) keeps it apart from the positioner's,
+// which stays the type's own, as in Qt.
+const side = derived((self) => native(self, "padding"));
 
 export const Positioner = defineType("Positioner", Item, {
   properties: {
@@ -83,8 +86,17 @@ export const Positioner = defineType("Positioner", Item, {
     implicitHeight: 0,
   },
   resolve: {
-    implicitWidth: (self) => placement(self).width,
-    implicitHeight: (self) => placement(self).height,
+    // Until the first placing, the size it was given: Qt places at the
+    // polish after everything is made, so a child as wide as its Column
+    // (`width: column.width`) is first as wide as the Column was given.
+    implicitWidth: (self, own) => {
+      const placed = placement(self);
+      return self.$placement.made ? placed.width : own();
+    },
+    implicitHeight: (self, own) => {
+      const placed = placement(self);
+      return self.$placement.made ? placed.height : own();
+    },
   },
   signals: ["positioningComplete"],
   methods: {
