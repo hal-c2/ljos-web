@@ -243,6 +243,7 @@ export const Layout = defineType("Layout", Item, {
     effect(
       () => self.$arrange(self.$measured.read()),
       (arranged) => {
+        if (!self.$measured.again()) return;
         self.$place(arranged);
         self.$measured.settle();
       },
