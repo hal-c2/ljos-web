@@ -104,7 +104,7 @@ UiPropertyDeclaration {
 
 UiPropertyType {
   kw<"var"> |
-  UiQualifiedId ("<" UiQualifiedId ">")?
+  UiQualifiedId ("<" (kw<"var"> | UiQualifiedId) ">")?
 }
 
 UiSignalDeclaration {
