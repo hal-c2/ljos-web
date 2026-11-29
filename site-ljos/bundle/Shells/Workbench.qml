@@ -583,7 +583,7 @@ Rectangle {
                     onPressed: shell.fold("Site/", !open)
                 }
                 Repeater {
-                    model: siteFolder.open ? ["/", "/demos/", "/showcase/", "/review/"] : []
+                    model: siteFolder.open ? ["/", "/demos/", "/showcase/", "/review/", "/charts/"] : []
                     Entry {
                         required property string modelData
                         host: shell

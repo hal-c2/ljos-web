@@ -19,6 +19,7 @@ const AWAITED = {
   "/": ["Landing-"],
   "/showcase/": ["ShowcasePage-"],
   "/review/": ["ReviewPage-"],
+  "/charts/": ["ChartsPage-"],
   "/demos/": ["DemosPage-"],
   ...Object.fromEntries(demos.map((demo) => [route(demo), ["ProDemoPage-"]])),
 };
@@ -146,6 +147,17 @@ test("no page but the review's first load holds the review", () => {
   const written = readFileSync(join(dist, "review/index.html"), "utf8");
   expect(written, "the review as written").toContain("Totally biased review of mostly Rust UI frameworks");
   expect(written, "a framework the review shows, as written").toContain("Sycamore");
+});
+
+// The charts page is a module of its own, with the bench it carries
+// (ChartsBuilt): only the charts page's first load holds it, and the
+// charts' wasm and faces are fetched only once that page runs.
+test("no page but the charts page's first load holds the charts page", () => {
+  const charts = report.find(({ route }) => route === "/charts/");
+  expect(reaching(["ChartsPage-"], report.filter((entry) => entry !== charts))).toEqual({});
+  expect(reaching(["ChartsPage-"], pageReport(dist, { base })), "a chunk no page imports statically").toEqual({});
+  expect(reaching(["ChartsPage-"], [charts]), "the ChartsPage-* chunk the charts page waits for, counted").toHaveProperty(["/charts/"]);
+  expect(reaching(["ljos_charts", "charts-"]), "the charts' wasm and faces on a first load").toEqual({});
 });
 
 // The review's data as the build wrote it into dist: what the review's

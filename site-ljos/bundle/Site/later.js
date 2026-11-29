@@ -33,6 +33,14 @@ review.awaited = true;
 // reader picks another set or opens the table.
 function reviewLater() { return import("./review-later.json"); }
 
+// The charts, which no other page's first load carries, with what they
+// were measured at (ChartsBuilt). Chosen by the address alone, as the
+// review is, so the page made at `/charts/` waits for it. The charts
+// themselves, their wasm and the compiler come once the page runs
+// (charts-live.js).
+function charts() { return import("./ChartsPage.qml"); }
+charts.awaited = true;
+
 // The demos page, which no other page's first load carries: the Pantry
 // and the demos it shows are the front page's too, which a docs page has
 // no use for. It is chosen by the address alone, so the page made at
