@@ -31,6 +31,12 @@ export function watchOf(pages: unknown): MaybeWatch {
     return isWatch(watch) ? watch : undefined
 }
 
+// Tells the app (the watch's Main) whether anyone sees it. An app made
+// from an edit that has no `shown` is left as it is.
+export function show(display: unknown, shown: boolean): void {
+    if (typeof display === "object" && display !== null && "shown" in display) display.shown = shown
+}
+
 // The canvas's 2D context, as far as the 3D screen's picture draws with it.
 export interface Pen {
     fillStyle: string

@@ -5,26 +5,46 @@
 // without a GPU draws it (webgl2.spec.js).
 import { expect, test } from "@playwright/test";
 
-test.use({ launchOptions: { args: ["--disable-features=WebGPU", "--enable-unsafe-swiftshader"] }, viewport: { width: 1440, height: 900 } });
+test.use({
+  launchOptions: {
+    args: ["--disable-features=WebGPU", "--enable-unsafe-swiftshader"],
+  },
+  viewport: { width: 1440, height: 900 },
+});
 
-const run = async (page) => {
-  await page.goto("/demos/watch/");
+const run = async (page, route = "/demos/watch/") => {
+  await page.goto(route);
   await page.waitForSelector('#app[data-ljos-hydrated="true"]');
   const button = page.getByRole("button", { name: "Run the watch" });
+  await button.scrollIntoViewIfNeeded();
   await button.click();
   await button.waitFor({ state: "hidden", timeout: 60_000 });
-  await expect(page.locator("canvas.qq-view3d").filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
+  await expect(
+    page.locator("canvas.qq-view3d").filter({ visible: true }).first(),
+  ).toBeVisible({ timeout: 30_000 });
 };
 
 // The turntable the View3D's canvas is under: its `spin`, `light`,
 // `turning` and `table`.
 const turntable = (page) =>
-  page.locator("canvas.qq-view3d").filter({ visible: true }).first().evaluate((canvas) => {
-    const solid = canvas.$view3d.view.parent;
-    return { spin: solid.spin, light: solid.light, turning: solid.turning, settling: solid.table.settle !== null || solid.table.rate !== 0 };
-  });
+  page
+    .locator("canvas.qq-view3d")
+    .filter({ visible: true })
+    .first()
+    .evaluate((canvas) => {
+      const solid = canvas.$view3d.view.parent;
+      return {
+        spin: solid.spin,
+        light: solid.light,
+        turning: solid.turning,
+        settling: solid.table.settle !== null || solid.table.rate !== 0,
+      };
+    });
 
-const key = (page, name) => page.getByRole("toolbar", { name: "The turntable" }).getByRole("button", { name, exact: true });
+const key = (page, name) =>
+  page
+    .getByRole("toolbar", { name: "The turntable" })
+    .getByRole("button", { name, exact: true });
 
 // The share of the two pictures' pixels that differ by more than
 // antialiasing does.
@@ -35,7 +55,10 @@ function differing(page, a, b) {
         const picture = document.createElement("img");
         picture.src = `data:image/png;base64,${shot}`;
         await picture.decode();
-        const paper = new OffscreenCanvas(picture.naturalWidth, picture.naturalHeight);
+        const paper = new OffscreenCanvas(
+          picture.naturalWidth,
+          picture.naturalHeight,
+        );
         const context = paper.getContext("2d", { willReadFrequently: true });
         context.drawImage(picture, 0, 0);
         return context.getImageData(0, 0, paper.width, paper.height).data;
@@ -43,7 +66,14 @@ function differing(page, a, b) {
       const [one, two] = [await read(a), await read(b)];
       let count = 0;
       for (let i = 0; i < Math.min(one.length, two.length); i += 4)
-        if (Math.max(Math.abs(one[i] - two[i]), Math.abs(one[i + 1] - two[i + 1]), Math.abs(one[i + 2] - two[i + 2])) > 24) count++;
+        if (
+          Math.max(
+            Math.abs(one[i] - two[i]),
+            Math.abs(one[i + 1] - two[i + 1]),
+            Math.abs(one[i + 2] - two[i + 2]),
+          ) > 24
+        )
+          count++;
       return count / (Math.min(one.length, two.length) / 4);
     },
     [a, b],
@@ -52,13 +82,23 @@ function differing(page, a, b) {
 
 // Held, the watch settles facing the reader, three quarters on.
 const settled = async (page) => {
-  await expect.poll(async () => (await turntable(page)).settling, { message: "the turntable settles", timeout: 20_000 }).toBe(false);
+  await expect
+    .poll(async () => (await turntable(page)).settling, {
+      message: "the turntable settles",
+      timeout: 20_000,
+    })
+    .toBe(false);
   const { spin } = await turntable(page);
   const at = ((spin % 360) + 360) % 360;
-  expect(Math.min(Math.abs(at), Math.abs(at - 48), Math.abs(at - 360)), `held at a pleasing angle (spin ${spin})`).toBeLessThan(0.01);
+  expect(
+    Math.min(Math.abs(at), Math.abs(at - 48), Math.abs(at - 360)),
+    `held at a pleasing angle (spin ${spin})`,
+  ).toBeLessThan(0.01);
 };
 
-test("the 3D watch's screen is the flat watch: another face there is another face here", async ({ page }) => {
+test("the 3D watch's screen is the flat watch: another face there is another face here", async ({
+  page,
+}) => {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await run(page);
@@ -66,8 +106,13 @@ test("the 3D watch's screen is the flat watch: another face there is another fac
   await settled(page);
   // Paused, the light holds still too: what changes is the screen.
   await page.getByRole("button", { name: "Pause the watch" }).click();
-  await expect(page.getByRole("button", { name: "Resume the watch" })).toBeVisible();
-  const canvas = page.locator("canvas.qq-view3d").filter({ visible: true }).first();
+  await expect(
+    page.getByRole("button", { name: "Resume the watch" }),
+  ).toBeVisible();
+  const canvas = page
+    .locator("canvas.qq-view3d")
+    .filter({ visible: true })
+    .first();
   const shot = async () => (await canvas.screenshot()).toString("base64");
   // What a second of the watch's time changes, to hold the face's change
   // against, read once the screen has caught up with the pause: two
@@ -83,19 +128,29 @@ test("the 3D watch's screen is the flat watch: another face there is another fac
   }
   await page.getByRole("button", { name: "Other face", exact: true }).click();
   await expect
-    .poll(async () => differing(page, before, await shot()), { message: `the 3D screen shows the other face too (a second's tick alone changes ${ticked})`, timeout: 30_000 })
+    .poll(async () => differing(page, before, await shot()), {
+      message: `the 3D screen shows the other face too (a second's tick alone changes ${ticked})`,
+      timeout: 30_000,
+    })
     .toBeGreaterThan(Math.max(0.01, 3 * ticked));
   expect(errors).toEqual([]);
 });
 
-test("Rotate or Hold, from the keyboard, kept for the visit; held, a light still moves", async ({ page }) => {
+test("Rotate or Hold, from the keyboard, kept for the visit; held, a light still moves", async ({
+  page,
+}) => {
   await run(page);
   await expect(key(page, "Rotate")).toHaveAttribute("aria-pressed", "true");
   await expect(key(page, "Hold")).toHaveAttribute("aria-pressed", "false");
   await expect.poll(async () => (await turntable(page)).turning).toBe(true);
 
   // Tab comes to it (its ring is 2px wide) and Enter presses it.
-  const ringed = (name) => key(page, name).evaluate((node) => / 2px inset/u.test(node.style.boxShadow) || getComputedStyle(node).borderTopWidth === "2px");
+  const ringed = (name) =>
+    key(page, name).evaluate(
+      (node) =>
+        / 2px inset/u.test(node.style.boxShadow) ||
+        getComputedStyle(node).borderTopWidth === "2px",
+    );
   for (let n = 0; !(await ringed("Hold")); n++) {
     expect(n, "Tab comes to Hold").toBeLessThan(80);
     await page.keyboard.press("Tab");
@@ -111,7 +166,10 @@ test("Rotate or Hold, from the keyboard, kept for the visit; held, a light still
   expect(later.light, "held, the light drifts on").toBeGreaterThan(held.light);
 
   await run(page);
-  await expect(key(page, "Hold"), "the choice kept for the visit").toHaveAttribute("aria-pressed", "true");
+  await expect(
+    key(page, "Hold"),
+    "the choice kept for the visit",
+  ).toHaveAttribute("aria-pressed", "true");
   await page.waitForTimeout(500);
   expect((await turntable(page)).spin, "a reload starts held").toBe(0);
 
@@ -120,10 +178,16 @@ test("Rotate or Hold, from the keyboard, kept for the visit; held, a light still
     await page.keyboard.press("Tab");
   }
   await page.keyboard.press("Space");
-  await expect.poll(async () => (await turntable(page)).spin, { message: "it turns again" }).toBeGreaterThan(0);
+  await expect
+    .poll(async () => (await turntable(page)).spin, {
+      message: "it turns again",
+    })
+    .toBeGreaterThan(0);
 });
 
-test("asked for less motion, the watch starts held, its light still drifting", async ({ page }) => {
+test("asked for less motion, the watch starts held, its light still drifting", async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await run(page);
   await expect(key(page, "Hold")).toHaveAttribute("aria-pressed", "true");
@@ -133,3 +197,107 @@ test("asked for less motion, the watch starts held, its light still drifting", a
   expect(later.spin, "held").toBe(0);
   expect(later.light, "the light drifts").toBeGreaterThan(first.light);
 });
+
+// The DOM changes a second hand's turns make in `ms`: each tick writes the
+// hand's rotation.
+const turns = (page, ms) =>
+  page.evaluate(
+    (ms) =>
+      new Promise((done) => {
+        let count = 0;
+        const seen = new MutationObserver((changes) => {
+          for (const change of changes)
+            if (/rotate\(/u.test(change.target.getAttribute?.("style") ?? ""))
+              count++;
+        });
+        seen.observe(document.body, {
+          subtree: true,
+          attributes: true,
+          attributeFilter: ["style"],
+        });
+        setTimeout(() => {
+          seen.disconnect();
+          done(count);
+        }, ms);
+      }),
+    ms,
+  );
+
+const tab = (page, hidden) =>
+  page.evaluate((hidden) => {
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      get: () => (hidden ? "hidden" : "visible"),
+    });
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      get: () => hidden,
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, hidden);
+
+// On its own page and where the front page embeds it, the watch's
+// second hand stops for a reader who cannot see it.
+for (const route of ["/demos/watch/", "/"]) {
+  test(`on ${route}, out of sight the watch's second hand holds still, and seen again it goes on`, async ({
+    page,
+  }) => {
+    await run(page, route);
+    const shown = () =>
+      expect
+        .poll(() => turns(page, 1500), {
+          message: "seen, the second hand turns",
+        })
+        .toBeGreaterThan(0);
+    await shown();
+
+    await tab(page, true);
+    // The hand's last turn, under way as the tab hid, finishes.
+    await page.waitForTimeout(500);
+    expect(
+      await turns(page, 2000),
+      "in a hidden tab, nothing turns the second hand",
+    ).toBe(0);
+    await tab(page, false);
+    await shown();
+
+    // Scrolled away: the page's scroller (the outermost box round the
+    // watch that scrolls) as far as it goes from the watch.
+    const canvas = page
+      .locator("canvas.qq-view3d")
+      .filter({ visible: true })
+      .first();
+    await canvas.evaluate((node) => {
+      let scroller = document.scrollingElement;
+      for (let up = node.parentElement; up; up = up.parentElement) {
+        const overflow = getComputedStyle(up).overflowY;
+        if (
+          (overflow === "auto" || overflow === "scroll") &&
+          up.scrollHeight > up.clientHeight
+        )
+          scroller = up;
+      }
+      const below = node.getBoundingClientRect().top + scroller.scrollTop;
+      scroller.scrollTop =
+        below > scroller.scrollHeight / 2 ? 0 : scroller.scrollHeight;
+    });
+    await expect
+      .poll(
+        () =>
+          canvas.evaluate(
+            (node) =>
+              node.getBoundingClientRect().bottom < 0 ||
+              node.getBoundingClientRect().top > innerHeight,
+          ),
+        { message: "the watch is scrolled out of sight" },
+      )
+      .toBe(true);
+    await page.waitForTimeout(500);
+    expect(
+      await turns(page, 2000),
+      "scrolled away, nothing turns the second hand",
+    ).toBe(0);
+    await canvas.scrollIntoViewIfNeeded();
+    await shown();
+  });
+}

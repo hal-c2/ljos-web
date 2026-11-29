@@ -41,6 +41,9 @@ Item {
     // The watch as the reader's edits make it (Demos/pro-live.js), or
     // nothing (or null) for the one the page was built with.
     property unknown live: undefined
+    // The watch is seen only while its frame is: out of sight its second
+    // hand and heart hold still.
+    onActiveChanged: Kestrel.show(app.item, demo.active)
 
     // The round screen, or the rounded square.
     property bool round: true
@@ -134,6 +137,7 @@ Item {
                     return true;
                 }
                 onLoaded: {
+                    Kestrel.show(item, demo.active);
                     if (first && !readerElsewhere())
                         Live.focus(item);
                     first = false;
