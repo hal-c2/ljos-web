@@ -7,7 +7,7 @@ import { parserFor } from "../src/index.ts";
 
 const root = new URL("../../../", import.meta.url).pathname;
 const files = globSync(
-  ["site-ljos/bundle/**/*.{qml,js,lts}", "site/src/**/*.{qml,lts}", "examples/*/src/**/*.{qml,lts}"],
+  ["site-ljos/bundle/**/*.{qml,js,lts}", "site-ljos/components/*.qml", "site/src/**/*.{qml,lts}", "examples/*/src/**/*.{qml,lts}"],
   { cwd: root },
 ).sort();
 

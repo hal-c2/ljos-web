@@ -152,6 +152,38 @@ Program(
       UiRequired(required,PropertyDefinition),
       "}")))
 
+# A list of anything, and a list of a type a module names {"dialect":"ts"}
+
+Item {
+    property list<var> sets: []
+    property list<Cards.Knob> knobs: []
+}
+
+==>
+
+Program(
+  UiObjectDefinition(
+    UiQualifiedId(UiIdentifier),
+    UiObjectInitializer(
+      "{",
+      UiPropertyDeclaration(
+        property,
+        UiPropertyType(UiQualifiedId(UiIdentifier),"<",var,">"),
+        PropertyDefinition,
+        ":",
+        ExpressionStatement(ArrayExpression("[","]"))),
+      UiPropertyDeclaration(
+        property,
+        UiPropertyType(
+          UiQualifiedId(UiIdentifier),
+          "<",
+          UiQualifiedId(UiIdentifier,".",UiIdentifier),
+          ">"),
+        PropertyDefinition,
+        ":",
+        ExpressionStatement(ArrayExpression("[","]"))),
+      "}")))
+
 # Signals, enums, inline components, typed functions {"dialect":"ts"}
 
 Item {
