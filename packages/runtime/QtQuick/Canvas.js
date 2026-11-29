@@ -8,6 +8,7 @@
 //
 // The picture is as large as the item, one pixel for one: it is not made
 // finer for a screen that has more of them.
+import { DREW } from "../picture-events.js";
 import { allowedStyle, sourced } from "../guard.js";
 import { onCleanup } from "solid-js";
 import { Rect, Size } from "../QtQml/values.ts";
@@ -320,6 +321,9 @@ export const Canvas = defineType("Canvas", Item, {
           if (state.drawn) {
             state.drawn = false;
             self.painted();
+            // For a picture of what holds it (picture.js `follow`), which
+            // the canvas's drawing does not tell by changing an element.
+            element.dispatchEvent(new Event(DREW, { bubbles: true }));
           }
           if (!state.callbacks.size && !state.dirty && !state.drawn) clock.remove(state.job);
         },

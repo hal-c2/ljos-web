@@ -2550,6 +2550,29 @@ test("a View3D is a picture in another's scene, the way up Qt has it", async ({ 
   expect(await painted(page, after)).toEqual(after.map(([, colour]) => colour));
 });
 
+// An item that is no canvas, no effect and no view is a picture of what it
+// shows, the way up it is on the page, as Qt draws an item into a texture;
+// and it is drawn again when the item changes, though nothing of the scene
+// does. The sheet is 200 across from 150 and from 50 down; the item's top
+// left quarter is blue.
+test("an item is a picture in a scene, drawn again as it changes", async ({ page }) => {
+  await open(page, "itemmap3d");
+  const seen = (rest) => [
+    [[200, 100], BLUE],
+    [[300, 100], rest],
+    [[200, 200], rest],
+    [[300, 200], rest],
+    [[120, 20], BLACK],
+    // The item on the page, as it is.
+    [[48, 48], rest],
+  ];
+  const before = seen(RED);
+  expect(await painted(page, before)).toEqual(before.map(([, colour]) => colour));
+  await page.evaluate(() => window.scene.step());
+  const after = seen(GREEN);
+  expect(await painted(page, after)).toEqual(after.map(([, colour]) => colour));
+});
+
 // Qt 6.11 says nothing of the frames a second has until the second is over,
 // and then some sixty for a cube that turns; the times of a frame it says
 // from the first.

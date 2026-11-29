@@ -500,6 +500,26 @@ function instanced(node, depth = 0) {
   return { local, above: math.multiply(above(node), moved) };
 }
 
+// The picture that follows an item, by the item: one however many
+// textures show it. The code that takes it comes when an item is first
+// asked for, as most scenes show none.
+const follows = new WeakMap();
+function followed(item) {
+  if (!item.$node) return null;
+  let record = follows.get(item);
+  if (!record) {
+    const [ready, setReady] = signal(null);
+    follows.set(item, (record = { ready }));
+    awaited(
+      import("../picture.js").then(({ follow }) => {
+        setReady(follow(item, { scale: 1, max_size: 1024 }));
+        flush();
+      }),
+    );
+  }
+  return record.ready()?.read() ?? null;
+}
+
 const ClampToEdge = 1;
 const MirroredRepeat = 2;
 const Repeat = 3;
@@ -542,6 +562,9 @@ export const Texture = defineType("Texture", Object3D, {
     // picture is an item's where it has one, else the numbers it is given,
     // else the file it names, which is the order Qt looks in.
     //
+    // Any other item is a picture of what it shows (picture.js `follow`),
+    // drawn again as it changes, as Qt draws an item into a texture.
+    //
     // An item that stands for another (a ShaderEffectSource) is that one. A
     // View3D is a picture upside down, as it is in Qt where Qt draws with
     // OpenGL, unless what stands for it mirrors it back, which one does
@@ -562,7 +585,7 @@ export const Texture = defineType("Texture", Object3D, {
       const url = item || given || !source ? null : located(source);
       const data = given ? (given.$picture?.() ?? null) : url && BRIGHT.test(url) ? bright(url) : null;
       const loaded = url && !BRIGHT.test(url) ? picture(url) : null;
-      const element = item ? (item.$canvas?.element ?? item.$shader?.canvas ?? null) : (loaded?.element ?? null);
+      const element = item ? (item.$canvas?.element ?? item.$shader?.canvas ?? (view ? null : followed(item))) : (loaded?.element ?? null);
       if (!element && !data) return null;
       let transform = [...math.IDENTITY];
       const by = (m) => void (transform = math.multiply(transform, m));
