@@ -84,7 +84,7 @@ Column {
         }
         BuiltWith {
             width: parent.width
-            names: ["studio", "eldur", "halc2"]
+            names: ["studio", "eldur"]
             wide: showcase.wide
             route: "/showcase/"
             onFollowed: (link) => Nav.go(link)

@@ -1,8 +1,8 @@
 Feature: The site shows what is built with Ljós
   Apps and tools made with Ljós stand on the site with a capture of each
   running and a link to its source: Ljós Studio, Eldur, Ljós Hof and
-  HAL-C2 on the front page, Studio, Eldur and HAL-C2 on the showcase
-  after the apps it records (Ljós Hof is one of those), and all four in
+  HAL-C2 on the front page, Studio and Eldur on the showcase after the
+  apps it records (Ljós Hof and HAL-C2 are two of those), and all four in
   every page's footer. Every picture is a capture of the real program;
   none is drawn for the site.
 
@@ -32,14 +32,18 @@ Feature: The site shows what is built with Ljós
       | light  |
       | dark   |
 
+  Scenario: HAL-C2 leads the showcase, before its Office plugin
+    When a reader with no script opens /showcase/
+    Then HAL-C2 has the first section, before the Office's, with its recording, its captures and links to its source and repository
+
   Scenario: Ljós Hof stands in the showcase beside the Office
     When a reader with no script opens /showcase/
     Then Ljós Hof has a section after the Office's, with its recording, its captures and links to its source and repository
 
   Scenario: The showcase names the tools built with Ljós
     When a reader with no script opens /showcase/
-    Then after the apps, a section "Tools built with Ljós" has cards for Ljós Studio, Eldur and HAL-C2, each linking to its repository
-    And HAL-C2's card does not send the reader to the showcase they are on
+    Then after the apps, a section "Tools built with Ljós" has cards for Ljós Studio and Eldur, each linking to its repository
+    And it has no card for Ljós Hof or HAL-C2, which have sections of their own
 
   Scenario: Every page's footer names what is built with Ljós
     When a reader opens any page

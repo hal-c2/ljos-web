@@ -1,6 +1,6 @@
 // What is built with Ljós (features/built-with.feature): Ljós Studio,
 // Eldur, Ljós Hof and HAL-C2 on the front page, a capture of each and its
-// repository (Site/BuiltWith.qml); Studio, Eldur and HAL-C2 on the
+// repository (Site/BuiltWith.qml); Studio and Eldur on the
 // showcase, after the apps it records; all four in every page's footer.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -19,7 +19,7 @@ const built = [
   { name: "HAL-C2", href: "https://github.com/hal-c2/hal-c2", picture: "built-halc2", dark: true },
 ];
 // Those the showcase records, which its tools section leaves out.
-const recorded = ["Ljós Hof"];
+const recorded = ["Ljós Hof", "HAL-C2"];
 
 // Each picture of the page as written: its sources, address and size.
 const picturesIn = (page) =>
@@ -99,7 +99,6 @@ test("with no script, the front page shows what is built with Ljós, each at its
     const section = page.locator("#app");
     for (const { name, href } of built) await expect(section.getByRole("link", { name, exact: true }).first()).toHaveAttribute("href", href);
     await expect(section.getByRole("link", { name: "showcase", exact: true }).first()).toHaveAttribute("href", `${base}showcase/`);
-    await expect(section.getByRole("link", { name: "Office plugin", exact: true }).first()).toHaveAttribute("href", `${base}showcase/`);
     // The words over the cards say what the showcase has of each tool.
     await expect(section.getByText(/^Apps and tools made with Ljós/u).first()).toContainText("HAL-C2");
     const pictures = await picturesIn(page);
@@ -145,11 +144,9 @@ test("with no script, the showcase names the tools built with Ljós after its ap
     const app = page.locator("#app");
     for (const { name, href } of built.filter(({ name }) => !recorded.includes(name))) await expect(app.getByRole("link", { name, exact: true }).first()).toHaveAttribute("href", href);
     const pictures = await picturesIn(page);
-    for (const picture of ["built-studio", "built-eldur", "built-halc2"]) expect(pictureOf(pictures, picture), picture).toBeTruthy();
-    // A card's words send the reader to the showcase from elsewhere, not
-    // to the page they are on.
-    await expect(app.getByRole("link", { name: "Office plugin", exact: true })).toHaveCount(0);
-    await expect(app.getByText(/coding agents on your machine/u).first()).not.toContainText("in the showcase");
+    for (const picture of ["built-studio", "built-eldur"]) expect(pictureOf(pictures, picture), picture).toBeTruthy();
+    // What the showcase records has its own section, not a card.
+    for (const picture of ["built-hof", "built-halc2"]) expect(pictureOf(pictures, picture), picture).toBeFalsy();
   } finally {
     await context.close();
   }

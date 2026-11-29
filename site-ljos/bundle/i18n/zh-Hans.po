@@ -34,13 +34,9 @@ msgstr "一个 GLSL 片段着色器，它的 uniform 就是效果自身的属性
 msgid "A bird field guide. Once it runs, filter the list by typing in Search, pick a species to read its notes, mark birds as seen to update the counter, and switch light and dark themes while keeping your selection."
 msgstr "一款鸟类图鉴。运行后，在搜索框中输入即可筛选列表，点选物种查看笔记，将鸟类标记为已观测以更新计数，还可以在保留当前选择的情况下切换浅色和深色主题。"
 
-#: ../Site/BuiltWith.qml:62
-msgid "A control surface for the coding agents on your machine, with a terminal, browser tabs and a QML layout you can edit while it runs."
-msgstr "一个掌控你机器上编程智能体的控制台，带有终端、浏览器标签页，以及可在运行时编辑的 QML 布局。"
-
 #: ../Site/BuiltWith.qml:60
-msgid "A control surface for the coding agents on your machine, with a terminal, browser tabs and a QML layout you can edit while it runs. Its <a href=\"/showcase/\">Office plugin</a> is in the showcase."
-msgstr "一个掌控你机器上编程智能体的控制台，带有终端、浏览器标签页，以及可在运行时编辑的 QML 布局。它的 <a href=\"/showcase/\">Office 插件</a>在作品展示中。"
+msgid "A control surface for the coding agents on your machine. A browser tab, a terminal and a layout you can edit while it runs share one Ljós window. The <a href=\"/showcase/\">showcase</a> shows it running."
+msgstr "一个掌控你机器上编程智能体的控制台。浏览器标签页、终端，以及可在运行时编辑的布局，都在同一个 Ljós 窗口里。<a href=\"/showcase/\">作品展示</a>中展示了它的运行效果。"
 
 #: ../Demos/Cockpit/Cluster.qml:94
 msgid "A door is open"
@@ -191,8 +187,8 @@ msgid "Apps"
 msgstr "应用"
 
 #: ../Site/Landing.qml:292
-msgid "Apps and tools made with Ljós, all public on GitHub. The <a href=\"/showcase/\">showcase</a> has a recording of Hof and pictures of Studio, Eldur and HAL-C2."
-msgstr "使用 Ljós 制作的应用与工具，全部在 GitHub 上公开。<a href=\"/showcase/\">作品展示</a>中有 Hof 的运行录像，以及 Studio、Eldur 和 HAL-C2 的图片。"
+msgid "Apps and tools made with Ljós, all public on GitHub. The <a href=\"/showcase/\">showcase</a> has recordings of HAL-C2 and Hof and pictures of Studio and Eldur."
+msgstr "使用 Ljós 制作的应用与工具，全部在 GitHub 上公开。<a href=\"/showcase/\">作品展示</a>中有 HAL-C2 和 Hof 的运行录像，以及 Studio 和 Eldur 的图片。"
 
 #: ../Site/ShowcasePage.qml:45
 msgid "Apps that run on Ljós today, recorded as they run. Each capture says what it shows about Ljós, and each app links to its source."
@@ -852,8 +848,8 @@ msgid "HAL-C2's genie avatar, plays once"
 msgstr "HAL-C2 的灯神形象，单次播放"
 
 #: ../Site/BuiltWith.qml:65
-msgid "HAL-C2’s Appearance settings on Ljós: settings sections down the left, System/Light/Dark color scheme options, and a list of themes with HAL-C2 chosen."
-msgstr "HAL-C2 在 Ljós 上的外观设置：左侧是设置分区，有 System/Light/Dark 配色方案选项，以及选中了 HAL-C2 的主题列表。"
+msgid "HAL-C2 with threads from several projects down the left, an agent’s reply about 17 passing tests, and the Larkspur Bakery page in a browser tab."
+msgstr "HAL-C2：左侧是多个项目的会话列表，中间是智能体关于 17 个测试通过的回复，浏览器标签页中是 Larkspur Bakery 的页面。"
 
 #: ../Demos/Watch/HeartPage.qml:13
 msgid "HEART"
