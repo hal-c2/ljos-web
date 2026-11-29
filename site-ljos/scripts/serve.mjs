@@ -3,14 +3,39 @@
 // The base is where the site stands below the address's root, as
 // the build was told (`LJOS_SITE_BASE`, `/` when unset): served
 // there and nowhere else, so a page that asks outside it is caught.
+//
+// Each file is sent as GitHub Pages sends it, the headers a reader's
+// browser caches it by included: `max-age=600`, an ETag and the time it
+// was written, a 304 to a browser that asks with either, and the text
+// kinds gzipped to a browser that takes it. A page opened twice in one
+// browser then fetches and compiles what it already has as it would
+// from ljos.dev, not every script and font again.
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize, resolve } from "node:path";
+import { gzipSync } from "node:zlib";
 
 const dir = resolve(process.argv[2] ?? "dist");
 const port = Number(process.argv[3] ?? 4471);
 const base = process.argv[4] ?? process.env.LJOS_SITE_BASE ?? "/";
+// What Pages gzips: text, not pictures, fonts or recordings, which are
+// compressed already.
+const COMPRESSED = new Set([".html", ".js", ".css", ".svg", ".json", ".wasm", ".xml", ".txt"]);
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".wasm": "application/wasm", ".xml": "application/xml", ".txt": "text/plain", ".webp": "image/webp", ".avif": "image/avif", ".webm": "video/webm", ".mp4": "video/mp4" };
+
+// What a file is sent as, read once while it stays as it was written:
+// its bytes, its validators and its gzip, made on first asking.
+const sent = new Map();
+function sending(file) {
+  const { mtimeMs, size } = statSync(file);
+  const had = sent.get(file);
+  if (had && had.mtimeMs === mtimeMs && had.size === size) return had;
+  const body = readFileSync(file);
+  const one = { mtimeMs, size, body, etag: `"${Math.floor(mtimeMs).toString(16)}-${size.toString(16)}"`, modified: new Date(Math.floor(mtimeMs / 1000) * 1000).toUTCString(), gzipped: null };
+  sent.set(file, one);
+  return one;
+}
+const CACHE = "max-age=600";
 
 createServer((request, response) => {
   let path = decodeURIComponent(new URL(request.url, "http://site").pathname);
@@ -35,19 +60,38 @@ createServer((request, response) => {
     return;
   }
   const type = TYPES[extname(file)] ?? "application/octet-stream";
+  const one = sending(file);
+  const kept = { "cache-control": CACHE, etag: one.etag, "last-modified": one.modified };
+  // Asked again by a browser that has it: unchanged, as Pages answers.
+  const match = request.headers["if-none-match"];
+  const since = request.headers["if-modified-since"];
+  if (match ? match.split(/,\s*/).some((tag) => tag.replace(/^W\//, "") === one.etag || tag === "*") : since && Date.parse(since) >= Date.parse(one.modified)) {
+    response.writeHead(304, kept).end();
+    return;
+  }
   // A part of a file, as Pages sends one: what a browser asks of a
   // recording it plays, and Safari plays none it cannot ask a part of.
   const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.range ?? "");
   if (range && (range[1] !== "" || range[2] !== "")) {
-    const body = readFileSync(file);
+    const body = one.body;
     const start = range[1] === "" ? Math.max(0, body.length - Number(range[2])) : Number(range[1]);
     const end = range[1] === "" || range[2] === "" ? body.length - 1 : Math.min(Number(range[2]), body.length - 1);
     if (start > end || start >= body.length) {
       response.writeHead(416, { "content-range": `bytes */${body.length}` }).end();
       return;
     }
-    response.writeHead(206, { "content-type": type, "accept-ranges": "bytes", "content-range": `bytes ${start}-${end}/${body.length}` }).end(body.subarray(start, end + 1));
+    response.writeHead(206, { "content-type": type, "accept-ranges": "bytes", "content-range": `bytes ${start}-${end}/${body.length}`, ...kept }).end(body.subarray(start, end + 1));
     return;
   }
-  response.writeHead(200, { "content-type": type, "accept-ranges": "bytes" }).end(readFileSync(file));
+  if (COMPRESSED.has(extname(file))) {
+    const vary = { vary: "Accept-Encoding" };
+    if (/\bgzip\b/.test(request.headers["accept-encoding"] ?? "")) {
+      one.gzipped ??= gzipSync(one.body);
+      response.writeHead(200, { "content-type": type, "content-encoding": "gzip", ...vary, ...kept }).end(one.gzipped);
+      return;
+    }
+    response.writeHead(200, { "content-type": type, "accept-ranges": "bytes", ...vary, ...kept }).end(one.body);
+    return;
+  }
+  response.writeHead(200, { "content-type": type, "accept-ranges": "bytes", ...kept }).end(one.body);
 }).listen(port, "127.0.0.1", () => console.log(`site-ljos: ${dir} at http://127.0.0.1:${port}${base}`));
