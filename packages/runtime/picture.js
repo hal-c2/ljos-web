@@ -201,7 +201,13 @@ export function follow(item, options = {}) {
     try {
       watch();
       if (!kept.blank) {
-        blank = await frame();
+        const made = await frame();
+        // Stopped while it loaded: the frame is nobody's now.
+        if (stopped) {
+          made.remove();
+          return;
+        }
+        blank = made;
         kept.blank = blank.contentDocument;
       }
       const { svg, pixels } = await drawing(item, options, kept);
@@ -331,7 +337,15 @@ function copy(node, { width, height, area, blank, name, defaults = new Map(), ca
   const inline = (url, element, use) => {
     if (/^data:/.test(url)) return use(url);
     let read = cache.get(url);
-    if (!read) cache.set(url, (read = data(url)));
+    // A refusal is not kept: a later picture asks again.
+    if (!read)
+      cache.set(
+        url,
+        (read = data(url).catch((why) => {
+          if (cache.get(url) === read) cache.delete(url);
+          throw why;
+        })),
+      );
     resources.push(() =>
       read.then(use, (why) => {
         throw new Refused("not_supported", `${name(element)} shows ${url}, which ${why}; a picture of the page cannot show it`);

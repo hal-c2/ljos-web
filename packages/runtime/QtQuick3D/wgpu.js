@@ -711,6 +711,8 @@ export function drawOn(self, canvas, told, instead, unadapted) {
   // for that. One first read after it drew is drawn again, as what it drew
   // has left the surface.
   self.$view = () => {
+    // A picture put off while nobody saw the view is drawn once it is read.
+    if (!wanted && due && !frame && !fence && !resting) queueMicrotask(draw);
     wanted = true;
     if (!canvas.$drawn && !contextLost()) into(() => made()?.again());
     return own ? 0 : draws();
@@ -857,7 +859,8 @@ export function drawOn(self, canvas, told, instead, unadapted) {
       inFrame = false;
       laidOut.observe(canvas);
       if (fence) finished();
-      const drawing = fence || due || state.frames !== framesSeen;
+      // A picture put off while nobody sees the view is not drawing.
+      const drawing = fence || state.due || state.frames !== framesSeen;
       framesSeen = state.frames;
       if (watching && drawing) watch();
     });

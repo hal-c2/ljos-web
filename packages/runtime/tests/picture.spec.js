@@ -276,3 +276,66 @@ test.describe("what a picture cannot show refuses it by name", () => {
     });
   });
 });
+
+// `follow(item)`, as a texture of an item uses it: picture.js where the
+// inspector's picture loaded it from, so it is the module the page runs.
+const following = (page) =>
+  page.evaluate(async () => {
+    await window.inspector.screenshot();
+    const at = performance.getEntriesByType("resource").find(({ name }) => /\/picture\.js(\?|$)/.test(name)).name;
+    window.picture = await import(at);
+  });
+
+test.describe("a picture that follows an item", () => {
+  // The refusal the first picture is told of.
+  test.use({ told: [/could not be read \(503/] });
+
+  test("asks again at the next change for a resource it was refused", async ({ page }) => {
+    await opened(page);
+    await following(page);
+    const read = await page.evaluate(async () => {
+      // The flag's file refused once, as a server that is briefly down does.
+      const own = window.fetch;
+      let refusals = 1;
+      window.fetch = (url, ...rest) =>
+        /flag\.png/.test(String(url)) && refusals-- > 0 ? Promise.resolve(new Response(null, { status: 503, statusText: "Service Unavailable" })) : own(url, ...rest);
+      const followed = window.picture.follow(window.scene);
+      window.followed = followed;
+      followed.read();
+      // The first picture, refused, leaves nothing to read.
+      const until = async (what) => {
+        for (let frames = 0; frames < 600 && !what(); frames++) await new Promise((done) => requestAnimationFrame(done));
+        return what();
+      };
+      await until(() => refusals < 0 || refusals === 0);
+      for (let frames = 0; frames < 30; frames++) await new Promise((done) => requestAnimationFrame(done));
+      const first = followed.read();
+      window.inspector.find("red").color = "#0000ff";
+      window.flush();
+      const drawn = await until(() => followed.read() !== null);
+      return { first: first === null, drawn };
+    });
+    expect(read, "refused, nothing; the next change, a picture with the flag in it").toEqual({ first: true, drawn: true });
+  });
+});
+
+test("a picture that follows an item and is stopped as it starts leaves no frame behind", async ({ page }) => {
+  await opened(page);
+  await following(page);
+  const left = await page.evaluate(async () => {
+    const followed = window.picture.follow(window.scene);
+    // Stopped the moment its blank frame is put in the page, before the
+    // frame has loaded.
+    const seen = new MutationObserver((changes) => {
+      if (changes.some(({ addedNodes }) => [...addedNodes].some((node) => node.localName === "iframe"))) {
+        seen.disconnect();
+        followed.stop();
+      }
+    });
+    seen.observe(document.documentElement, { childList: true });
+    followed.read();
+    for (let frames = 0; frames < 60; frames++) await new Promise((done) => requestAnimationFrame(done));
+    return document.querySelectorAll('iframe[aria-hidden="true"]').length;
+  });
+  expect(left, "no frame of the picture's is left").toBe(0);
+});

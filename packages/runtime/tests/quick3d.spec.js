@@ -2598,6 +2598,64 @@ test("a View3D nobody sees draws nothing until it is seen again", async ({ page 
   expect(await painted(page, after), "seen again, what changed is drawn").toEqual([GREEN]);
 });
 
+// A view seen again while a slow picture rests (paced.js) draws what is
+// due once, when the rest is over, and then nothing: a second draw asked
+// for meanwhile would find nothing due. Each picture is made slow by a
+// clock that jumps a second as the view clears its canvas.
+test("a View3D seen again while it rests draws once, when the rest is over", async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = performance.now.bind(performance);
+    let ahead = 0;
+    window.slow = false;
+    performance.now = () => real() + ahead;
+    // Slow pictures: each a second long, by the page's clock.
+    const clear = WebGL2RenderingContext.prototype.clear;
+    WebGL2RenderingContext.prototype.clear = function (...args) {
+      if (window.slow) ahead += 1000;
+      return clear.apply(this, args);
+    };
+  });
+  await open(page, "itemmap3d");
+  expect(await painted(page, [[[300, 200], RED]])).toEqual([RED]);
+  const frames = () => page.evaluate(() => document.querySelector("canvas.qq-view3d").$view3d.frames);
+  const drawn = await frames();
+  // Two slow pictures, and the third rests: hidden and seen again while
+  // it does. Every draw is counted, a frame or not: a rest rung twice
+  // draws twice.
+  await page.evaluate(async () => {
+    const view = document.querySelector("canvas.qq-view3d").$view3d;
+    let next = null;
+    window.draws = 0;
+    view.probe = (what) => {
+      if (what !== "draw") return;
+      window.draws++;
+      next?.();
+    };
+    window.slow = true;
+    for (const colour of ["#00ff00", "#0000ff"]) {
+      const done = new Promise((resolve) => (next = resolve));
+      window.scene.paint(colour);
+      await done;
+    }
+    next = null;
+    window.draws = 0;
+    window.scene.paint("#ff0000");
+    await new Promise((done) => setTimeout(done, 50));
+    for (const visible of [false, true]) {
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => (visible ? "visible" : "hidden") });
+      Object.defineProperty(document, "hidden", { configurable: true, get: () => !visible });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }
+  });
+  expect(await page.evaluate(() => window.draws), "the third picture rests").toBe(0);
+  await expect.poll(frames, { message: "the rested picture is drawn" }).toBe(drawn + 3);
+  // Long enough for a second rest to have rung.
+  await page.waitForTimeout(2500);
+  expect(await frames(), "and nothing more").toBe(drawn + 3);
+  expect(await page.evaluate(() => window.draws), "drawn once").toBe(1);
+  expect(await painted(page, [[[300, 200], RED]])).toEqual([RED]);
+});
+
 // Its first picture a view draws unseen too: until it has one, what shows
 // is the page behind it, or a view another renderer handed over from,
 // which goes once there is one.
