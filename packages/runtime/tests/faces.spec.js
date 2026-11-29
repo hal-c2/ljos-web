@@ -2,7 +2,7 @@
 // faces` makes of the lines the macros wrote. A face in a browser is
 // examples/wasm-counter's and examples/wasm-gauge's.
 import { expect, test } from "@playwright/test";
-import { dumpOf, faceSource, FaceError, takeSection, typesOf } from "../web/faces.js";
+import { dumpOf, entryManifest, faceSource, FaceError, takeSection, typesOf } from "../web/faces.js";
 
 const custom = (name, text) => {
   const payload = Buffer.concat([Buffer.from([name.length]), Buffer.from(name), Buffer.from(text)]);
@@ -20,6 +20,13 @@ const prop = (name, more = {}) => ({
 });
 const type = (rust, more = {}) => ({ rust, name: rust, module: "My.Types", base: "QtObject", props: [], ...more });
 const lines = (...entries) => entries.map((entry) => JSON.stringify(entry)).join("\n");
+
+test("the application is built with web and the features asked for, and no defaults", () => {
+  const plain = entryManifest("my-app", "/app");
+  expect(plain).toContain('package = "my-app", features = ["web"], default-features = false');
+  const more = entryManifest("my-app", "/app", ["bench", "web"]);
+  expect(more).toContain('features = ["web","bench"], default-features = false');
+});
 
 test("the section is read out of the wasm and a page doesn't download it", () => {
   const kept = custom("other", "stays");

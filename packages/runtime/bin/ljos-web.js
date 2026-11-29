@@ -9,9 +9,10 @@
 //   and prerenders the entry once per page, at its route.
 // ljos-web modules [--json]
 //   The modules this ljos-web provides, and what building with each needs.
-// ljos-web faces CRATE [--out DIR] [--register PATH] [--bindgen PATH]
+// ljos-web faces CRATE [--out DIR] [--register PATH] [--bindgen PATH] [--features A,B]
 //   The application crate's wasm, the faces of its native types and their
-//   ljostypes.json (default out: CRATE/pkg).
+//   ljostypes.json (default out: CRATE/pkg). The crate is built with its
+//   `web` feature and the `--features` named besides.
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { buildFaces, FaceError } from "../web/faces.js";
@@ -20,7 +21,7 @@ import { buildSite, SiteError } from "../site.js";
 
 const USAGE = `usage: ljos-web build-site DIR [--out DIR] [--qmlc PATH] [--qt DIR]... [--with DIR]... [--styles ljos|qt] [--prerender] [--pages FILE]
        ljos-web modules [--json]
-       ljos-web faces CRATE [--out DIR] [--register PATH] [--bindgen PATH]`;
+       ljos-web faces CRATE [--out DIR] [--register PATH] [--bindgen PATH] [--features A,B]`;
 
 const fail = (message, code = 1) => {
   console.error(message);
@@ -37,7 +38,7 @@ try {
       command === "build-site"
         ? { out: { type: "string" }, qmlc: { type: "string" }, qt: { type: "string", multiple: true }, with: { type: "string", multiple: true }, styles: { type: "string" }, prerender: { type: "boolean" }, pages: { type: "string" } }
         : command === "faces"
-          ? { out: { type: "string" }, register: { type: "string" }, bindgen: { type: "string" } }
+          ? { out: { type: "string" }, register: { type: "string" }, bindgen: { type: "string" }, features: { type: "string" } }
           : { json: { type: "boolean" } },
   });
 } catch (error) {
@@ -60,7 +61,7 @@ if (command === "modules" && positionals.length === 0) {
   }
 } else if (command === "faces" && positionals.length === 1) {
   try {
-    const { out, types } = await buildFaces({ crate: positionals[0], out: values.out, register: values.register, bindgen: values.bindgen });
+    const { out, types } = await buildFaces({ crate: positionals[0], out: values.out, register: values.register, bindgen: values.bindgen, features: values.features?.split(",").filter(Boolean) });
     console.log(`faces: ${out} (${types.length} types)`);
   } catch (error) {
     fail(error instanceof FaceError ? `${positionals[0]}: ${error.message}` : error.stack);
