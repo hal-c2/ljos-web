@@ -136,6 +136,16 @@ function settling(table: Turntable): Settle | undefined {
 // -24 + spin).
 const pleasing: readonly number[] = [0, 48]
 
+// Whether a turntable at `spin` shows the face at one of its pleasing
+// angles; a stop ends on one exactly, a drag let go almost never does.
+function facing(spin: number): boolean {
+    const at = ((spin % 360) + 360) % 360
+    for (const angle of pleasing)
+        if (Math.abs(at - angle) < 1e-6 || Math.abs(at - angle - 360) < 1e-6)
+            return true
+    return false
+}
+
 // The stop from `spin`, going at `rate`: to the pleasing angle nearest
 // where it would coast to, so it settles there with no jump in speed,
 // turning back if that is the shorter way; slower for a reader who asks
@@ -170,7 +180,8 @@ export function settled(s: Settle, t: number): { readonly spin: number, readonly
 
 // The turntable `dt` seconds on: turning, it eases up to (or down to)
 // `cruise` degrees a second; held, it settles to a pleasing angle and
-// stays. Either way its speed never jumps.
+// stays, from still too (a held watch the reader turned by hand). Either
+// way its speed never jumps.
 export function turned(table: Turntable, dt: number, turning: boolean, cruise: number, calm: boolean): Turntable {
     if (turning) {
         const under = settling(table)
@@ -179,7 +190,7 @@ export function turned(table: Turntable, dt: number, turning: boolean, cruise: n
         return { spin: table.spin + rate * dt, rate: rate }
     }
     const under = settling(table)
-    if (under === undefined && table.rate === 0)
+    if (under === undefined && table.rate === 0 && facing(table.spin))
         return table
     const settle = under ?? settleFrom(table.spin, table.rate, calm)
     const t = settle.t + dt
