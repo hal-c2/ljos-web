@@ -5,7 +5,7 @@
 import { getOwner, onCleanup } from "solid-js";
 import { signal as counted, untrack } from "#kernel";
 import { sourced } from "../guard.js";
-import { effect, settle } from "../object.ts";
+import { effect, last, settle } from "../object.ts";
 import { rules } from "../QtQuick/compute.ts";
 import { Item } from "../QtQuick/Item.js";
 import { sceneToItem } from "../QtQuick/geometry.ts";
@@ -91,8 +91,16 @@ function tellPointer(self, kind, point) {
 }
 
 const methods = {
+  // As natively, a repaint is due, not done: it comes once, after what the
+  // call that asked for it changed and emitted has been told, so a paint
+  // never reads an object half made or a change its signal has yet to play.
   $repaint() {
-    this.$mine?.bump((n) => n + 1);
+    if (this.$repaintDue || !this.$mine) return;
+    this.$repaintDue = true;
+    last(() => {
+      this.$repaintDue = false;
+      this.$mine?.bump((n) => n + 1);
+    });
   },
   $press(point) {
     if (!(this.$hooks & POINTER)) return false;
