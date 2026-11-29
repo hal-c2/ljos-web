@@ -1557,7 +1557,8 @@ stand-in that does nothing. Everything else A18 said stands.
 registered by `pub fn register(engine: &Engine)`, the function a desktop
 host already calls, so a type's hooks must reach the web without anyone
 writing `#[wasm_bindgen]`. `ljos-web faces` generates a small crate that
-depends on the application with `features = ["web"]` and exports one
+depends on the application with `features = ["web"]` (and any named
+with `--features`, such as a benchmark's types) and exports one
 function calling `app::register`. It names no `ljos`: the argument is
 `&Default::default()`, so its type comes from `register`'s own signature
 and the crate cannot disagree with the application over which `ljos`.
