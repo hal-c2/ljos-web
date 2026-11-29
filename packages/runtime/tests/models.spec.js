@@ -204,6 +204,21 @@ test("a count that changes adds and removes rows at the end", async ({ page }) =
   expect(await rect(page, "byNumber")).toEqual({ x: 0, y: 0, width: 0, height: 0 });
 });
 
+test("what calls objectAt runs again when the Instantiator's objects change", async ({ page }) => {
+  await open(page, "models");
+  const read = await page.evaluate(() => {
+    const { root, log } = window.objects;
+    const fourth = () => log.filter((line) => line.startsWith("fourth"));
+    const seen = [fourth()];
+    root.rows = 5;
+    seen.push(fourth());
+    root.rows = 1;
+    seen.push(fourth());
+    return seen;
+  });
+  expect(read).toEqual([["fourth none"], ["fourth none", "fourth thing 3"], ["fourth none", "fourth thing 3", "fourth none"]]);
+});
+
 test("an array given in place of another keeps the rows of the values in both", async ({ page }) => {
   await open(page, "models");
   const read = await page.evaluate(() => {
