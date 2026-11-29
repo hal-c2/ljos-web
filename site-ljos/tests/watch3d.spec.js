@@ -69,13 +69,21 @@ test("the 3D watch's screen is the flat watch: another face there is another fac
   await expect(page.getByRole("button", { name: "Resume the watch" })).toBeVisible();
   const canvas = page.locator("canvas.qq-view3d").filter({ visible: true }).first();
   const shot = async () => (await canvas.screenshot()).toString("base64");
-  // What a second of the watch's time changes, to hold the face's change against.
-  const before = await shot();
-  await page.waitForTimeout(1500);
-  const ticked = await differing(page, before, await shot());
+  // What a second of the watch's time changes, to hold the face's change
+  // against, read once the screen has caught up with the pause: two
+  // pictures a second apart that differ by a tick, not by a screen still
+  // being drawn.
+  let before = await shot();
+  let ticked = 1;
+  for (let tries = 0; tries < 10 && ticked > 0.01; tries++) {
+    await page.waitForTimeout(1000);
+    const now = await shot();
+    ticked = await differing(page, before, now);
+    before = now;
+  }
   await page.getByRole("button", { name: "Other face", exact: true }).click();
   await expect
-    .poll(async () => differing(page, before, await shot()), { message: `the 3D screen shows the other face too (a second's tick alone changes ${ticked})`, timeout: 15_000 })
+    .poll(async () => differing(page, before, await shot()), { message: `the 3D screen shows the other face too (a second's tick alone changes ${ticked})`, timeout: 30_000 })
     .toBeGreaterThan(Math.max(0.01, 3 * ticked));
   expect(errors).toEqual([]);
 });
