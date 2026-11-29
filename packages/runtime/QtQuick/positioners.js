@@ -111,8 +111,8 @@ export const Positioner = defineType("Positioner", Item, {
     self.$placement = new Settling(self, place, NOTHING);
     effect(
       () => placement(self),
-      ({ items, skipped, x, y }) => {
-        if (!self.$placement.again()) return;
+      ({ items, skipped, x, y, width, height }) => {
+        if (!self.$placement.again([width, height, ...items, ...x, ...y, ...skipped])) return;
         for (let index = 0; index < items.length; index++) {
           const item = items[index];
           slot(item, "x").place(x[index]);

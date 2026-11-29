@@ -12,7 +12,7 @@ import { onCleanup } from "solid-js";
 import { defineType, derived, effect, looped, QtObject, slot } from "../../object.ts";
 import { Item } from "../Item.js";
 import { mirrored } from "../LayoutMirroring.ts";
-import { given, Settling, shown } from "../placing.ts";
+import { given, placesOf, Settling, shown } from "../placing.ts";
 import { arrange, FLT_MAX, itemBox, measure } from "./engine.js";
 import { untrack } from "#kernel";
 
@@ -251,7 +251,9 @@ export const Layout = defineType("Layout", Item, {
     effect(
       () => self.$arrange(self.$measured.read()),
       (arranged) => {
-        if (!self.$measured.again()) return;
+        // Its own sizes with where it puts its children: a layout that
+        // grows each round may put them where it did.
+        if (!self.$measured.again(placesOf([self.$measured.told, arranged]))) return;
         self.$place(arranged);
         self.$measured.settle();
       },

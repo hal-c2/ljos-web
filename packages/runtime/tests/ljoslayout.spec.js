@@ -329,3 +329,12 @@ test("a file's own padding on a Column is not the Column's", async ({ page }) =>
   await open(page, "ljoslayoutpadding");
   expect(await page.evaluate(() => window.scene.read())).toEqual([10, 0, 280, 280, 0]);
 });
+
+// Laid out once for each of its children as they say their sizes, a long
+// Column puts each where it had it: no loop, so nothing is said (`open`
+// fails on a warning it was not told of).
+test("a long column of children sized by what they hold settles without a word", async ({ page }) => {
+  await open(page, "ljoslayoutmany");
+  // 70 children of 30 and 50 under a heading of 40, 8 apart.
+  expect(await page.evaluate(() => window.scene.read())).toEqual([70, 3350, 50, 3400]);
+});
