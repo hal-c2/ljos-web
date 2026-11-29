@@ -115,6 +115,9 @@ Item {
         assert_contains(&code, property);
     }
     assert!(!code.contains("face: $instance"), "{code}");
+    // A font is the default font under its own name until something says
+    // otherwise, so `face.family` reads one before anything sets it.
+    assert_contains(&code, r#"face: $font("face")"#);
 }
 
 #[test]

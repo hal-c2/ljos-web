@@ -1,10 +1,8 @@
 // Fonts: QML's `font` group as CSS, and how wide and how tall text set in
 // one is. Text is measured here, on a canvas, and not by laying out
 // elements: a binding reads `implicitWidth` before anything is in the page.
-import { alone, derived, flush, group, kinds, typed } from "../object.ts";
-import { given } from "./compute.ts";
+import { flush, fontNamed } from "../object.ts";
 import { signal } from "#kernel";
-import type { QObject } from "../object.ts";
 
 // What `describe` reads of a `font` group.
 export interface FontValue {
@@ -71,11 +69,6 @@ interface Glyph {
   right: number;
 }
 
-// An object with a `font`, as the group's own bindings read it.
-type Fonted = QObject & {
-  font: { weight: number; bold: boolean; size: number; pixelSize: number; pointSize: number };
-};
-
 // `Font.Bold`, `Font.AllUppercase`: the enums of the `font` value type.
 export const Font = Object.freeze({
   Thin: 100,
@@ -101,49 +94,8 @@ export const Font = Object.freeze({
   StyleOblique: 2,
 });
 
-// The `font` property of a type that has one. Bold and weight say the same
-// thing, and so do the two sizes: each is computed from the other when only
-// the other was given. Qt's default font is 9 points, 12 pixels at 96 dpi,
-// and it rounds a point size to whole pixels.
-export const font = group({
-  family: "Sans Serif",
-  styleName: "",
-  bold: derived((self: Fonted) => self.font.weight >= 600),
-  weight: derived((self: Fonted) => (given(self, "font", "bold") && self.font.bold ? 700 : 400)),
-  italic: false,
-  underline: false,
-  overline: false,
-  strikeout: false,
-  // Ljós's name for the pixel size, a second name for it on every font
-  // (ljos-ui's type table has `size` in `QtQuick.font`): a file of either
-  // API may say `font.size`, and what it says is the pixel size.
-  size: alone(
-    typed(
-      kinds.pixels,
-      derived((self: Fonted) => self.font.pixelSize),
-    ),
-  ),
-  pixelSize: typed(
-    kinds.pixels,
-    derived((self: Fonted) =>
-      given(self, "font", "size")
-        ? self.font.size
-        : given(self, "font", "pointSize")
-          ? Math.round((self.font.pointSize * 96) / 72)
-          : 12,
-    ),
-  ),
-  pointSize: typed(
-    kinds.points,
-    derived((self: Fonted) => (given(self, "font", "pixelSize") || given(self, "font", "size") ? (self.font.pixelSize * 72) / 96 : 9)),
-  ),
-  capitalization: 0,
-  letterSpacing: 0,
-  wordSpacing: 0,
-  kerning: true,
-  features: undefined as unknown,
-  variableAxes: undefined as unknown,
-});
+// The `font` property of a type that has one (object.ts's `fontNamed`).
+export const font = fontNamed("font");
 
 // Qt asks fontconfig for these; the browser has its own names for them. A
 // family nobody has falls back to the default font, as it does in Qt.

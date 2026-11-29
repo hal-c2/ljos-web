@@ -1,7 +1,7 @@
 // A font that is told to be no size at all stays as big as it was. The
 // answers are Qt's own, from the same scene run by `qml6`.
 import { test as plain } from "@playwright/test";
-import { expect, open } from "./open.js";
+import { expect, open, test } from "./open.js";
 
 // The pixel size and how tall a line of it is.
 const QT = [
@@ -57,4 +57,12 @@ plain("a font that names only its size is the default font at that size", async 
     italic: false,
     named: 'italic 700 12px "Ljos Test", sans-serif',
   });
+});
+
+// A file's own `property font` is a font before anything sets it, as Qt's
+// is: reading `root.face.family` is no TypeError, and its members are set
+// one by one, or all at once by a whole font.
+test("a declared font is the default font until something sets it", async ({ page }) => {
+  await open(page, "declaredfont");
+  expect(await page.evaluate(() => window.scene.read())).toEqual(["string false 400", "18 700 true false", "true 18 700", 24, "30 true"]);
 });
