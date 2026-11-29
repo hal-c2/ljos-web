@@ -4,31 +4,33 @@ import Ljos.Layout
 import Site
 import "logic/review.ts" as Review
 
-// Which renderer set the numbers are shown in: one choice of a row, as
-// radio buttons, the GPU first. Every timed chart and the table follow
-// it, and say under them how the set ran. One stop on Tab for the row,
-// the chosen choice, and the arrows go along it (the ARIA radio group
-// pattern); Return, Enter or Space chooses.
+// One choice of a row, as radio buttons: the pass the numbers are shown
+// in, the message the pictures show, their theme. One stop on Tab for
+// the row, the chosen choice, and the arrows go along it, choosing as
+// they move (the ARIA radio group pattern); Return, Enter or Space
+// chooses.
 Column {
-    id: sets
+    id: group
 
-    required property Review.Review review
-    // The set checked, by its id: the page's, which a choice asks it to
+    // The group's name, said above the row and to a screen reader.
+    required property string name
+    required property list<Review.Choice> choices
+    // The choice checked, by its id: the page's, which a choice asks it to
     // change (chose), so the page can put it back.
-    property string chosen: Review.firstSet(sets.review)
+    property string chosen: Review.firstOf(group.choices)
     signal chose(string id)
 
     spacing: Theme.xs
     Accessible.role: Accessible.Grouping
-    Accessible.name: t`Renderer`
+    Accessible.name: group.name
 
     function choose(id: string): void {
-        sets.chose(id);
+        group.chose(id);
     }
 
     Text {
         width: parent.width
-        text: t`Renderer`
+        text: group.name
         color: Theme.textMuted
         font.family: Theme.sans
         font.size: Theme.captionSize
@@ -40,21 +42,21 @@ Column {
         spacing: Theme.xxs
 
         Repeater {
-            id: choices
-            model: sets.review.sets ?? []
+            id: row
+            model: group.choices
             function focusAt(at: int): void {
-                const next = choices.itemAt((at + choices.count) % choices.count);
+                const next = row.itemAt((at + row.count) % row.count);
                 if (Review.isFocusable(next))
                     next.forceActiveFocus(FocusReason.Tab);
             }
             delegate: Rectangle {
                 id: choice
-                objectName: "reviewRenderer"
-                required property Review.RendererSet modelData
+                objectName: "reviewChoice"
+                required property Review.Choice modelData
                 required property int index
-                readonly property bool picked: choice.modelData.id === sets.chosen
-                width: label.implicitWidth + 2 * Theme.s + 18
-                height: Theme.narrow ? Theme.target : 36
+                readonly property bool picked: choice.modelData.id === group.chosen
+                width: Math.min(label.implicitWidth + 2 * Theme.s + 18, group.width)
+                height: Math.max(Theme.narrow ? Theme.target : 36, label.height + Theme.s)
                 radius: Theme.radiusSmall
                 fill: choice.picked ? Theme.surfaceSelected : press.containsMouse ? Theme.surfaceHover : Theme.surface
                 border.color: choice.activeFocus ? Theme.focusRing : choice.picked ? Theme.accent : Theme.border
@@ -64,23 +66,21 @@ Column {
                 Accessible.name: choice.modelData.label
                 Accessible.checkable: true
                 Accessible.checked: choice.picked
-                Accessible.onPressAction: () => sets.choose(choice.modelData.id)
+                Accessible.onPressAction: () => group.choose(choice.modelData.id)
                 Keys.onPressed: (event) => {
                     if (event.key === Key.Right || event.key === Key.Left || event.key === Key.Down || event.key === Key.Up) {
                         // Along the row as it is drawn: on a right-to-left
-                        // page Right goes back. An arrow chooses as it
-                        // moves, as a radio group's does. Past either end,
-                        // round.
+                        // page Right goes back. Past either end, round.
                         const rtl = App.layoutDirection === Direction.RightToLeft;
                         const ahead = event.key === Key.Down || (event.key === Key.Right && !rtl) || (event.key === Key.Left && rtl);
-                        const at = (choice.index + (ahead ? 1 : -1) + choices.count) % choices.count;
-                        const next = Review.setsOf(sets.review)[at];
+                        const at = (choice.index + (ahead ? 1 : -1) + row.count) % row.count;
+                        const next = group.choices[at];
                         if (next !== undefined)
-                            sets.choose(next.id);
-                        choices.focusAt(at);
+                            group.choose(next.id);
+                        row.focusAt(at);
                         event.accepted = true;
                     } else if (event.key === Key.Return || event.key === Key.Enter || event.key === Key.Space) {
-                        sets.choose(choice.modelData.id);
+                        group.choose(choice.modelData.id);
                         event.accepted = true;
                     }
                 }
@@ -104,15 +104,18 @@ Column {
                         fill: Theme.accent
                     }
                 }
+                // Whole on a phone: a long choice goes on to a second line.
                 Text {
                     id: label
                     x: App.layoutDirection === Direction.RightToLeft ? Theme.s : Theme.s + 18
+                    width: Math.min(implicitWidth, group.width - 2 * Theme.s - 18)
                     anchors.verticalCenter: parent.verticalCenter
                     text: choice.modelData.label
                     color: choice.picked ? Theme.text : Theme.textMuted
                     font.family: Theme.sans
                     font.size: Theme.captionSize + 1
                     font.weight: choice.picked ? Font.DemiBold : Font.Normal
+                    wrap: Text.Wrap
                     Accessible.ignored: true
                 }
                 PointerArea {
@@ -121,7 +124,7 @@ Column {
                     hoverEnabled: true
                     Accessible.ignored: true
                     cursorShape: Cursor.PointingHand
-                    onClicked: sets.choose(choice.modelData.id)
+                    onClicked: group.choose(choice.modelData.id)
                 }
             }
         }

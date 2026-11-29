@@ -5,53 +5,54 @@ import Site
 import "logic/review.ts" as Review
 
 // One metric of the framework review as a bar chart: a bar for each
-// picked framework it has a number of, the median as the bar's length,
-// the spread of the runs as a whisker across its end and the number at
-// its tip. One measure on one axis, in the accent alone, as each bar
-// names its framework; the command that measured it under the bars.
-// A timed metric is drawn as one renderer set measured it, and says
-// under each group how that set ran; a framework the set has no number
-// of has no bar, and the chart says so. A group with no bar is not
-// drawn, nor a chart with none: no words stand in for a number not
-// there.
+// entry it has a number of in the pass shown, the least first, the
+// median as the bar's length, the spread of the runs as a whisker across
+// its end and the number at its tip. One measure on one axis, in the
+// accent alone, as each bar names its entry; its unit and which way is
+// better over the bars, the command that measured it and how the pass
+// ran under them. An entry whose runs failed has no bar: it is named
+// under the chart with the reason the results give, and an entry the
+// pass did not measure is said to be not measured. A group with no bar
+// and no failure is not drawn: no words stand in for a number not there.
 //
 // Native and web apps measured differently (a browser's whole process
-// tree against an app's own, a first contentful paint against a first
-// frame) are two groups, each on a scale of its own with its own how
-// and command, so no bar is read against one it does not compare with.
+// tree against an app's own, a first answering frame against a first
+// frame shown) are two groups, each on a scale of its own with its own
+// how and command, so no bar is read against one it does not compare
+// with. A code measure is one group of every entry with one.
 //
-// The model is the picked frameworks' ids, so a framework that stays
-// picked keeps its bar, and only a newly picked one comes in: it grows
-// to its length as it fades in, or with reduced motion only fades in
-// (an animation of Ljós's API puts what grows at its end at once and
-// fades what fades). The bars there as the page comes to life stand
-// where the build drew them.
+// The bars of a group are made anew when the pass changes: they grow to
+// their length as they fade in, or with reduced motion only fade in (an
+// animation of Ljós's API puts what grows at its end at once and fades
+// what fades). The bars there as the page comes to life stand where the
+// build drew them.
 Column {
     id: chart
 
     required property Review.Review review
-    // As the shown renderer set measured it (Review.inSet).
-    required property Review.Measured metric
-    // That set, by its id.
-    property string set: ""
-    required property list<string> picked
-    // The page is running in a browser: a bar picked from here on eases
+    required property Review.Metric metric
+    // The pass shown, by its id; "" for a code measure, counted once.
+    property string pass: ""
+    // A metric of the runs, said with how its pass ran; a code measure is
+    // not.
+    property bool timed: true
+    // What the chart says under its bars besides: which entries a code
+    // measure's bar stands for.
+    property string note: ""
+    // The page is running in a browser: a bar made from here on eases
     // in. False as the page is built and while it is taken over.
     property bool live: false
 
-    visible: Review.drawn(chart.review, chart.metric, chart.picked)
+    readonly property bool split: chart.metric.groups.length > 1
     spacing: Theme.xs
     Accessible.role: Accessible.Section
     Accessible.name: chart.metric.label
 
-    readonly property list<string> missing: Review.unmeasured(chart.review, chart.metric, chart.picked)
-    readonly property bool split: chart.metric.groups.length > 1
-    readonly property int held: Review.groupsHeld(chart.review, chart.metric, chart.picked)
-    readonly property bool timed: Review.timed(chart.metric)
-    // The names' column: as wide as the longest name picked, so every
-    // name stands whole, but no more than two fifths of the chart; a
-    // name longer than that goes on to a second line. Then the room
-    // after the longest bar for its number.
+    // The names' column: as wide as the longest name, so every name
+    // stands whole and the column stays put from pass to pass, but no
+    // more than two fifths of the chart; a name longer than that goes on
+    // to a second line. Then the room after the longest bar for its
+    // number.
     FontMetrics {
         id: nameMetrics
         font.family: Theme.sans
@@ -62,14 +63,14 @@ Column {
         // font once it arrives.
         void nameMetrics.height;
         let widest = 0;
-        for (const id of chart.picked) {
-            const width = nameMetrics.advanceWidth(Review.nameOf(chart.review, id));
+        for (const name of Review.allNames(chart.review)) {
+            const width = nameMetrics.advanceWidth(name);
             if (typeof width === "number")
                 widest = Math.max(widest, width);
         }
         return Math.min(Math.ceil(widest) + Theme.s, Math.max(84, Math.floor(chart.width * 0.4)));
     }
-    readonly property real tip: 76
+    readonly property real tip: 92
 
     Text {
         width: parent.width
@@ -85,7 +86,18 @@ Column {
         Accessible.role: Accessible.Heading
     }
     Text {
-        visible: chart.split && chart.held > 1
+        objectName: "reviewUnit"
+        width: parent.width
+        text: chart.timed ? t`In ${chart.metric.unit}; lower is better.` : t`In ${chart.metric.unit}.`
+        color: Theme.textMuted
+        font.family: Theme.sans
+        font.size: Theme.captionSize
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Theme.captionLine
+        wrap: Text.Wrap
+    }
+    Text {
+        visible: chart.split
         width: parent.width
         text: t`Native and web apps are measured differently here, so each has a scale of its own: compare within a group, not across.`
         color: Theme.textMuted
@@ -103,17 +115,13 @@ Column {
             id: group
 
             required property Review.Group modelData
-            readonly property list<Review.Bar> bars: Review.barsIn(chart.review, chart.metric, group.modelData, chart.picked)
-            readonly property list<string> shown: group.bars.map((bar) => bar.id)
-            readonly property bool apart: group.modelData.apart === true
-            readonly property Review.Values values: Review.valuesIn(chart.metric, group.modelData)
-            readonly property real reach: Review.reach(group.bars, chart.metric.floor ?? 0)
+            readonly property list<Review.Bar> bars: Review.barsIn(chart.review, group.modelData, chart.pass)
+            readonly property list<string> failed: Review.failedIn(chart.review, group.modelData, chart.pass)
+            readonly property list<string> partly: Review.partlyFailedIn(chart.review, group.modelData, chart.pass)
+            readonly property list<string> absent: Review.absentIn(chart.review, group.modelData, chart.pass)
+            readonly property real reach: Review.reach(group.bars)
 
-            // A group with no bar would be a method and a command over
-            // nothing: it comes in with the first bar it has, a kind's
-            // with the first one of it picked that has a number, a
-            // separate run's with an entry of it picked.
-            visible: group.bars.length > 0
+            visible: group.bars.length > 0 || group.failed.length > 0
             width: parent.width
             topPadding: chart.split ? Theme.xs : 0
             spacing: Theme.xs
@@ -121,7 +129,7 @@ Column {
             Text {
                 visible: chart.split
                 width: parent.width
-                text: group.apart ? Review.apartHeading(chart.review, chart.set) : group.modelData.kind === "web" ? t`Web apps` : t`Native apps`
+                text: group.modelData.kind === "web" ? t`Web apps` : t`Native apps`
                 wrap: Text.Wrap
                 color: Theme.text
                 font.family: Theme.sans
@@ -135,6 +143,7 @@ Column {
             Text {
                 width: parent.width
                 text: group.modelData.how
+                format: Text.PlainText
                 color: Theme.textMuted
                 font.family: Theme.sans
                 font.size: Theme.captionSize
@@ -144,25 +153,25 @@ Column {
             }
 
             Column {
+                visible: group.bars.length > 0
                 width: parent.width
                 topPadding: Theme.xs
                 bottomPadding: Theme.xs
                 spacing: 6
                 Accessible.role: Accessible.List
-                Accessible.name: Review.groupName(chart.metric, group.modelData)
+                Accessible.name: Review.groupName(chart.metric.label, chart.metric.unit, group.modelData.kind)
 
                 Repeater {
-                    model: group.shown
+                    model: group.bars
                     Item {
                         id: item
                         objectName: "reviewItem"
 
-                        required property string modelData
-                        readonly property Review.Value value: group.values[item.modelData]
-                        readonly property string name: Review.nameOf(chart.review, item.modelData)
+                        required property Review.Bar modelData
+                        readonly property Review.Value value: item.modelData.value
                         readonly property real track: Math.max(0, width - chart.names - chart.tip)
                         // How far it has grown and faded in: 1 for a bar there from
-                        // the start; a bar picked later starts at 0 and eases to 1.
+                        // the start; a bar made later starts at 0 and eases to 1.
                         property real grow: 1
                         property real seen: 1
                         property bool easing: false
@@ -177,7 +186,7 @@ Column {
                         height: Math.max(24, label.height)
                         opacity: item.seen
                         Accessible.role: Accessible.ListItem
-                        Accessible.name: Review.barName({ id: item.modelData, name: item.name, value: item.value }, chart.metric.unit)
+                        Accessible.name: Review.barName(item.modelData, chart.metric.unit)
 
                         Component.onCompleted: {
                             if (!chart.live)
@@ -216,7 +225,8 @@ Column {
                             id: label
                             width: chart.names - Theme.s
                             anchors.verticalCenter: parent.verticalCenter
-                            text: item.name
+                            text: item.modelData.name
+                            format: Text.PlainText
                             color: Theme.text
                             font.family: Theme.sans
                             font.size: Theme.captionSize + 1
@@ -251,6 +261,7 @@ Column {
                         // most, at the bar's end.
                         Rectangle {
                             objectName: "reviewSpread"
+                            visible: item.value.max > item.value.min
                             x: chart.names + item.at(item.value.min)
                             anchors.verticalCenter: parent.verticalCenter
                             width: Math.max(1, item.at(item.value.max) - item.at(item.value.min))
@@ -259,9 +270,10 @@ Column {
                             opacity: 0.6
                         }
                         Text {
+                            objectName: "reviewNumber"
                             x: chart.names + item.at(item.value.max) + Theme.xs
                             anchors.verticalCenter: parent.verticalCenter
-                            text: Review.said(item.value.median, chart.metric.unit)
+                            text: Review.tipOf(item.value.median, chart.metric.unit)
                             color: Theme.text
                             font.family: Theme.sans
                             font.size: Theme.captionSize
@@ -270,6 +282,55 @@ Column {
                         }
                     }
                 }
+            }
+
+            // An entry whose runs failed, by name and the reason the
+            // results give: not a bar of nothing.
+            Repeater {
+                model: group.failed
+                Text {
+                    required property string modelData
+                    objectName: "reviewFailed"
+                    width: group.width
+                    text: t`Failed in this run: ${modelData}`
+                    format: Text.PlainText
+                    color: Theme.text
+                    font.family: Theme.sans
+                    font.size: Theme.captionSize
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Theme.captionLine
+                    wrap: Text.Wrap
+                }
+            }
+            // An entry some of whose runs failed: its bar stands for the
+            // rest, and the failure is said beside it.
+            Repeater {
+                model: group.partly
+                Text {
+                    required property string modelData
+                    objectName: "reviewPartly"
+                    width: group.width
+                    text: t`Some runs failed, the bar standing for the rest: ${modelData}`
+                    format: Text.PlainText
+                    color: Theme.text
+                    font.family: Theme.sans
+                    font.size: Theme.captionSize
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Theme.captionLine
+                    wrap: Text.Wrap
+                }
+            }
+            Text {
+                objectName: "reviewAbsent"
+                visible: group.absent.length > 0
+                width: parent.width
+                text: t`Not measured in this run: ${group.absent.join(", ")}.`
+                color: Theme.textMuted
+                font.family: Theme.sans
+                font.size: Theme.captionSize
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Theme.captionLine
+                wrap: Text.Wrap
             }
 
             Text {
@@ -284,6 +345,7 @@ Column {
             Text {
                 width: parent.width
                 text: group.modelData.command
+                format: Text.PlainText
                 color: Theme.codeFg
                 font.family: Theme.mono
                 font.size: Theme.captionSize
@@ -293,8 +355,8 @@ Column {
                 // away; a path wider than the window still breaks.
                 wrap: Text.Wrap
             }
-            // How the shown set ran this kind of app: what drew, what
-            // every app shared, the runs, the load and the machine.
+            // How the pass ran this kind of app: what drew, what every app
+            // shared, the machine, the runs and the load.
             Text {
                 objectName: "reviewConditions"
                 visible: chart.timed
@@ -302,7 +364,8 @@ Column {
                 // Between words; inside a path just after a "/" that comes
                 // before a letter, where the runtime breaks. No break
                 // character is added, so a copy is the command as it runs.
-                text: chart.timed ? Review.conditions(chart.review, chart.set, group.modelData.kind, group.apart) : ""
+                text: chart.timed ? Review.conditions(chart.review, chart.pass, group.modelData.kind) : ""
+                format: Text.PlainText
                 color: Theme.textMuted
                 font.family: Theme.sans
                 font.size: Theme.captionSize
@@ -313,13 +376,11 @@ Column {
         }
     }
 
-    // A renderer set that did not measure an entry it measured in another
-    // says so; an entry of a kind the metric does not measure, or one its
-    // group leaves out until it is measured, has no bar and no words.
     Text {
-        visible: chart.timed && chart.missing.length > 0
+        visible: chart.note !== ""
         width: parent.width
-        text: t`Not measured in this set: ${chart.missing.join(", ")}.`
+        text: chart.note
+        format: Text.PlainText
         color: Theme.textMuted
         font.family: Theme.sans
         font.size: Theme.captionSize

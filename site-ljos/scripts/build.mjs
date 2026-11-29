@@ -344,97 +344,69 @@ const own = {
   "/review/": `${reviewTitle}${after}`,
   "/charts/": `${chartsTitle}${after}`,
 };
-// An excerpt is lines cut from a file, so QML's may be an object's
-// members with no object around them (a delegate's required
-// properties), which the grammar reads as broken and marks with a
-// squiggle. Such an excerpt is coloured as the inside of an object, and
-// only its own lines kept, where those lines say what it does.
+// A step is lines cut from a file, so QML's may be an object's members
+// with no object around them (a delegate's required properties), which
+// the grammar reads as broken and marks with a squiggle. Such a step is
+// coloured as the inside of an object, and only its own lines kept,
+// where those lines say what it does. Any other step the grammar reads
+// as broken (TypeScript cut from the middle of a function) is coloured
+// roughly, as a language the grammar does not read is: a squiggle under
+// a reader's code says it is wrong, and it is not.
 function excerptRich(code, lang) {
   const plain = highlight(code, lang);
-  if (lang !== "qml" || !plain.includes("tok-invalid")) return plain;
+  if (!plain.includes("tok-invalid")) return plain;
+  if (lang !== "qml") return highlight(code, "rough");
   const lines = highlight(`Item {\n${code}\n}`, lang).split("\n");
   const inner = lines.slice(1, -1).join("\n");
   const text = (html) => html.replace(/<[^>]*>/gu, "");
-  return inner.includes("tok-invalid") || text(inner) !== text(plain) ? plain : inner;
+  return inner.includes("tok-invalid") || text(inner) !== text(plain) ? highlight(code, "rough") : inner;
 }
 
-// An excerpt's code read back out of its packed colouring, as the page
+// A step's code read back out of its packed colouring, as the page
 // reads it (Site/logic/review.ts, codeOf): the marks taken out, then the
 // escapes.
 function plainOf(rich) {
-  const escaped = rich.startsWith("") ? rich.slice(1).replace(/<[a-z]|>/gu, "") : rich.replace(/<[^>]*>/gu, "");
+  const escaped = rich.startsWith("\uE000") ? rich.slice(1).replace(/<[a-z]|>/gu, "") : rich.replace(/<[^>]*>/gu, "");
   // As Site/logic/review.ts's codeOf reads it back: where this misses
-  // (an escape it does not undo), the excerpt ships its code.
+  // (an escape it does not undo), the step ships its code.
   return escaped.replace(/&lt;/gu, "<").replace(/&gt;/gu, ">").replace(/&quot;/gu, '"').replace(/&#39;/gu, "'").replace(/&amp;/gu, "&");
 }
-// The framework review's data (bundle/Review/review.json): each excerpt
-// coloured as a code block's is, the same way the page's own code is,
-// and shipped as its colouring alone where the code reads back out of
-// it, so the review's module carries no excerpt twice.
+// The framework review's data (bundle/Review/review.json): each step of
+// each entry's path through a feature coloured as a code block's is,
+// the same way the page's own code is, and shipped as its colouring
+// alone where the code reads back out of it, so the review's module
+// carries no step twice.
 const review = (() => {
   const data = JSON.parse(readFileSync(join(bundle, "Review/review.json"), "utf8"));
-  const colour = (excerpt) => {
-    excerpt.rich = packRich(excerptRich(excerpt.code, excerpt.lang));
-    if (plainOf(excerpt.rich) === excerpt.code) delete excerpt.code;
-  };
-  for (const feature of data.features) for (const excerpt of Object.values(feature.excerpts)) colour(excerpt);
-  for (const one of data.frameworks) for (const excerpt of one.prose.shows ?? []) colour(excerpt);
-  // Where an entry's numbers are filed in the results: the data's own
-  // join, which the page does not read.
-  for (const one of data.frameworks) delete one.results;
-  return data;
-})();
-// What the page shows only once a reader asks for it: each timed
-// metric's sets after the first, the one the page opens on, Firefox's
-// numbers, and the words of the frameworks it does not open with. The review's module carries the first set alone, so its
-// first load holds one set's numbers however many sets there are
-// (tests/payload.spec.js); Site/later.js imports the rest.
-const reviewLater = (() => {
-  const first = review.sets?.[0]?.id;
-  const later = { sets: {}, firefox: {}, apart: {}, prose: {}, excerpts: {} };
-  // A framework's words are read in its section, and a section is made
-  // only once its framework is picked: the ones the page opens with keep
-  // theirs, the rest stand as empty words marked to come later (and as
-  // placeholders where they are).
-  const picked = new Set(review.picked);
-  review.frameworks = review.frameworks.map((one) => {
-    if (picked.has(one.id)) return one;
-    later.prose[one.id] = one.prose;
-    const placeholder = one.prose.placeholder === true || one.prose.shows.some((excerpt) => excerpt.placeholder === true);
-    return { ...one, prose: { fan: "", cool: [], shows: [], limits: [], later: true, ...(placeholder ? { placeholder } : {}) } };
-  });
-  // So are its excerpts of each feature: the code panel shows the
-  // picked frameworks' alone.
-  for (const feature of review.features) {
-    for (const [id, excerpt] of Object.entries(feature.excerpts)) {
-      // A stand-in stays, so the page's placeholder notice sees it.
-      if (picked.has(id) || excerpt.placeholder === true) continue;
-      (later.excerpts[feature.id] ??= {})[id] = excerpt;
-      delete feature.excerpts[id];
+  for (const feature of data.features) {
+    for (const steps of Object.values(feature.paths)) {
+      for (const step of steps) {
+        step.rich = packRich(excerptRich(step.code, step.lang));
+        if (plainOf(step.rich) === step.code) delete step.code;
+      }
     }
   }
-  for (const metric of review.metrics) {
-    if (metric.sets !== undefined) {
-      const kept = {};
-      for (const [set, values] of Object.entries(metric.sets)) {
-        if (set === first) kept[set] = values;
-        else (later.sets[metric.id] ??= {})[set] = values;
-      }
-      metric.sets = kept;
-    }
-    // A separate run's numbers go with their set's.
-    if (metric.apart !== undefined) {
-      const kept = {};
-      for (const [set, values] of Object.entries(metric.apart)) {
-        if (set === first) kept[set] = values;
-        else (later.apart[metric.id] ??= {})[set] = values;
-      }
-      metric.apart = kept;
-    }
-    if (metric.firefox !== undefined) {
-      later.firefox[metric.id] = metric.firefox;
-      delete metric.firefox;
-    }
+  return data;
+})();
+// What the review's first load leaves out, fetched once the page has come
+// to life (Site/later.js, ReviewRest.qml): every feature's code, what each
+// entry is besides its row in the entries table (how it is built, its
+// MIME library, how it draws HTML, its pictures), and each family's words.
+// The first load keeps the entries, the charts, the code measures and the
+// addresses (tests/payload.spec.js).
+const FIRST_LOAD = ["id", "name", "framework", "kind", "dir", "language", "version", "platform", "status", "compile", "url", "folder"];
+const reviewLater = (() => {
+  const later = { features: review.features, frameworks: {}, prose: {} };
+  delete review.features;
+  for (const one of review.frameworks) {
+    const rest = {};
+    for (const [key, value] of Object.entries(one)) if (!FIRST_LOAD.includes(key)) rest[key] = value;
+    later.frameworks[one.id] = rest;
+  }
+  review.frameworks = review.frameworks.map((one) => Object.fromEntries(FIRST_LOAD.filter((key) => key in one).map((key) => [key, one[key]])));
+  for (const family of review.families) {
+    if (family.prose !== undefined) later.prose[family.id] = family.prose;
+    delete family.prose;
   }
   return later;
 })();
@@ -549,9 +521,9 @@ Object {
 `,
 );
 
-// The rest of the review's numbers (reviewLater), imported by
-// Site/later.js when the page asks. Written fresh each build and
-// gitignored, like ReviewData.qml.
+// The rest of the review (reviewLater), imported by Site/later.js once
+// the page has come to life. Written fresh each build and gitignored,
+// like ReviewData.qml.
 writeFileSync(join(bundle, "Site/review-later.json"), JSON.stringify(reviewLater));
 
 // The charts page's charts (scripts/charts.mjs): ljos-charts' faces and

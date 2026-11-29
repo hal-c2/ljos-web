@@ -7,11 +7,13 @@ import Site
 import "../nav.js" as Nav
 import "later.js" as Later
 
-// The framework review: one app written in each framework, its numbers
-// side by side for the frameworks picked, the same feature in each one's
-// code, and each framework in the words of a fan, with where it is not
-// as strong. What it says is data (Review/review.json, carried in
-// ReviewBuilt.data), so the page names no framework itself.
+// The framework review: one mail app written in each framework, every
+// entry on the page at once. Its entries and how each is compiled; one
+// set of charts, a pass at a time; the code measures; the same feature
+// in every entry's code; each entry's MIME library; the same messages
+// as each drew them; each framework in a few words; and where to find
+// each one. What it says of the entries is data (Review/review.json,
+// carried in ReviewBuilt.data), so the page names no framework itself.
 Column {
     id: page
 
@@ -19,25 +21,17 @@ Column {
     property Flickable scroller
 
     readonly property Review.Review review: Review.reviewOf(ReviewBuilt.data)
-    // The frameworks compared, by id, in the order they were picked.
-    property list<string> picked: page.review.picked.slice()
-    // The page runs in a browser and has come to life: a bar picked from
+    // The page runs in a browser and has come to life: a bar made from
     // here on eases in. The bars the build drew stand as they are.
     property bool live: false
-    property bool tabled: false
-    // The renderer set the numbers are shown in, by its id: the GPU's
-    // first.
-    property string set: Review.firstSet(page.review)
-    // What the first load leaves out (the other sets, Firefox's numbers,
-    // the words of the frameworks it does not open with),
-    // imported once a reader asks for them; until then the charts stay
-    // on the first set.
+    // The pass the charts show, by its id: the GPU's first.
+    property string pass: Review.firstOf(Review.passChoices(page.review))
+    // What the first load leaves out (the code measures, the code, the
+    // MIME libraries, the pictures and the words), fetched once the page has come to life.
     // Not `later`: that name is the page's call for after this frame.
     property Review.Later more: Review.notYet()
     property bool asked: false
-    // The later data did not load: the choice went back to the first set.
     property bool failed: false
-    readonly property string shown: page.set === Review.firstSet(page.review) ? page.set : Review.shownSet(page.review, page.set, page.more)
 
     // The page's reading measure: about 68 of the body's characters a
     // line, whatever the font and the size a reader asked for, not a
@@ -54,40 +48,32 @@ Column {
         const letters = bodyMetrics.advanceWidth("abcdefghijklmnopqrstuvwxyz");
         return typeof letters === "number" ? Math.ceil(letters / 26 * 68) : Theme.measure;
     }
-
-    onSetChanged: {
-        if (page.set !== Review.firstSet(page.review))
-            page.askLater();
-    }
-    onTabledChanged: {
-        if (page.tabled)
-            page.askLater();
-    }
-    // A framework picked that the page did not open with has its words
-    // and its excerpts in the later data too.
-    onPickedChanged: {
-        if (Review.wordsLater(page.review, page.picked, page.more))
-            page.askLater();
-    }
+    readonly property real headingSize: page.wide ? Theme.headlineSize - 2 : Theme.headlineSize - 6
+    readonly property real headingLine: page.wide ? Theme.headlineLine - 4 : Theme.headlineLine - 8
 
     function askLater(): void {
         if (page.asked)
             return;
         page.asked = true;
         page.failed = false;
-        Later.reviewLater().then((module: Later.Module) => {
-            page.more = Review.laterOf(module.default);
-        }, (error: unknown) => {
+        const failed = (error: unknown): void => {
             // Asked again the next time: a network that failed once may not.
             page.asked = false;
-            // A renderer checked goes back to the numbers shown, and says
-            // why; a load the table or a pick asked for says nothing here.
-            if (page.set !== Review.firstSet(page.review)) {
-                page.failed = true;
-                page.set = Review.firstSet(page.review);
-            }
-            console.warn(`the review's other sets did not load: ${error}`);
-        });
+            page.failed = true;
+            console.warn(`the rest of the review did not load: ${error}`);
+        };
+        // The desktop's later.native.js has no import() of JSON yet, so
+        // there the call itself fails, and the page says the rest did not
+        // load.
+        try {
+            Later.reviewLater().then((module: Later.Module) => {
+                page.more = Review.laterOf(module.default);
+                if (!page.more.loaded)
+                    failed("review-later.json is not the review's rest");
+            }, failed);
+        } catch (error) {
+            failed(error);
+        }
     }
 
     width: parent !== null ? parent.width : 680
@@ -96,11 +82,10 @@ Column {
 
     Component.onCompleted: {
         if (Nav.inBrowser())
-            later(() => page.live = true);
-    }
-
-    function press(id: string): void {
-        page.picked = Review.toggled(page.picked, id);
+            later(() => {
+                page.live = true;
+                page.askLater();
+            });
     }
 
     Column {
@@ -121,10 +106,11 @@ Column {
             Accessible.role: Accessible.Heading
         }
         Text {
+            objectName: "reviewIntro"
             x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
             width: Math.min(parent.width, page.measure)
-            text: page.review.intro.text
-            color: Theme.textMuted
+            text: t`One app, written in each framework: a mail reader over generated .eml files, with folders, threads, HTML and plain parts, attachments, ranked search and reply drafts. Every entry follows the same spec, and the same scripts measured each on the same machine.`
+            color: Theme.text
             font.family: Theme.sans
             font.size: Theme.bodySize
             lineHeightMode: Text.FixedHeight
@@ -132,27 +118,26 @@ Column {
             wrap: Text.Wrap
         }
         Text {
+            objectName: "reviewIntro"
             x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
             width: Math.min(parent.width, page.measure)
-            text: page.review.app.about
-            color: Theme.textMuted
+            text: t`The bias is the point: the people who make Ljós wrote this review. So every chart puts Ljós where its number puts it, and where it loses, it says so in the same words as for any other.`
+            color: Theme.text
             font.family: Theme.sans
             font.size: Theme.bodySize
             lineHeightMode: Text.FixedHeight
             lineHeight: Theme.bodyLine
             wrap: Text.Wrap
         }
-        // Every excerpt below is cut from an app published whole, with
-        // its data and the scripts that measured it: a reader can build
-        // and run them all.
         Text {
+            objectName: "reviewIntro"
             x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
             width: Math.min(parent.width, page.measure)
             readonly property string runLink: Nav.anchor(page.review.repo.href, t`Run it yourself`, true, Theme.link)
-            readonly property string published: t`Each app's whole code, its data and the scripts that measured them are in one repository, at the commit measured here.`
+            readonly property string published: t`Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from.`
             format: Text.RichText
             text: `${published} ${runLink}`
-            color: Theme.textMuted
+            color: Theme.text
             linkColor: Theme.link
             font.family: Theme.sans
             font.size: Theme.bodySize
@@ -161,124 +146,69 @@ Column {
             wrap: Text.Wrap
             onLinkActivated: (to) => Nav.go(to)
         }
-        // Said once, above everything it covers, while any number,
-        // excerpt or words are not the real ones yet.
-        Rectangle {
-            visible: Review.anyPlaceholder(page.review)
-            width: Math.min(parent.width, page.measure)
-            height: notice.height + 2 * Theme.s
-            radius: Theme.radiusSmall
-            fill: Theme.surfaceRaised
-            border.color: Theme.border
-            border.width: 1
-            Column {
-                id: notice
-                x: Theme.m
-                y: Theme.s
-                width: parent.width - 2 * Theme.m
-                spacing: Theme.xxs
-                Text {
-                    text: t`Placeholder data`
-                    color: Theme.text
-                    font.family: Theme.sans
-                    font.size: Theme.bodySize
-                    font.weight: Font.DemiBold
-                }
-                Text {
-                    width: parent.width
-                    text: t`Some numbers, code or words here stand in for what is still being measured and written. Each placeholder number says so in the table.`
-                    color: Theme.textMuted
-                    font.family: Theme.sans
-                    font.size: Theme.captionSize + 1
-                    lineHeightMode: Text.FixedHeight
-                    lineHeight: Theme.captionLine + 2
-                    wrap: Text.Wrap
-                }
-            }
-        }
     }
 
-    // The picker: every framework, native and web, a press away from
-    // being compared or put back.
+    // The entries, and how each one's code is compiled.
     Column {
         width: parent.width
-        spacing: Theme.s
-        Accessible.role: Accessible.Grouping
-        Accessible.name: t`Frameworks to compare`
+        spacing: Theme.m
+        Accessible.role: Accessible.Section
+        Accessible.name: t`The entries`
 
         Text {
             width: parent.width
-            text: t`Pick the frameworks to compare`
+            text: t`The entries`
             color: Theme.text
             font.family: Theme.sans
-            font.size: page.wide ? Theme.headlineSize - 2 : Theme.headlineSize - 6
+            font.size: page.headingSize
             font.weight: Font.Bold
             lineHeightMode: Text.FixedHeight
-            lineHeight: page.wide ? Theme.headlineLine - 4 : Theme.headlineLine - 8
+            lineHeight: page.headingLine
             wrap: Text.Wrap
             readonly property int headingLevel: 2
             Accessible.role: Accessible.Heading
         }
-        Repeater {
-            model: [
-                { kind: "native", label: t`Native` },
-                { kind: "web", label: t`Web` }
-            ]
-            Column {
-                id: kind
-                required property Review.Kind modelData
-                width: page.width
-                spacing: Theme.xs
-                Accessible.role: Accessible.Grouping
-                Accessible.name: kind.modelData.label
-                Text {
-                    Accessible.ignored: true
-                    text: kind.modelData.label
-                    color: Theme.textMuted
-                    font.family: Theme.sans
-                    font.size: Theme.captionSize
-                    font.weight: Font.DemiBold
-                }
-                Flow {
-                    width: parent.width
-                    spacing: Theme.xs
-                    Repeater {
-                        model: Review.ofKind(page.review, kind.modelData.kind)
-                        StageButton {
-                            required property Review.Framework modelData
-                            text: modelData.name
-                            checkable: true
-                            checked: page.picked.includes(modelData.id)
-                            onPressed: page.press(modelData.id)
-                        }
-                    }
-                }
-            }
-        }
         Text {
-            visible: page.picked.length <= Review.FEWEST
-            width: parent.width
-            text: t`Compare at least two.`
-            color: Theme.textMuted
+            objectName: "reviewCompile"
+            x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
+            width: Math.min(parent.width, page.measure)
+            text: t`How an entry's code is compiled moves its numbers, so each says how. Qt Quick is measured both ways: ahead of time, its QML compiled into the program by qmlcachegen, and compiled at run time, built with INBOX_NO_CACHEGEN=ON and run with QML_DISABLE_DISK_CACHE=1 so nothing is kept between runs. Both stand in the same charts. CXX-Qt's QML is compiled ahead of time, Qt Bridge's at run time, and Ljós compiles at load: ljos run compiles the QML and TypeScript to its own IR in memory as the window opens. The table quotes each entry.`
+            color: Theme.text
             font.family: Theme.sans
-            font.size: Theme.captionSize
+            font.size: Theme.bodySize
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Theme.bodyLine
+            wrap: Text.Wrap
+        }
+        ReviewFacts {
+            objectName: "reviewEntries"
+            width: parent.width
+            wide: page.wide
+            name: t`The entries`
+            columns: [t`Entry`, t`Kind`, t`Written in`, t`Version`, t`Runs on`, t`How its code is compiled`]
+            shares: [1.1, 0.6, 1.2, 1.1, 1.1, 3.2]
+            rows: Review.entryRows(page.review)
         }
     }
 
-    // The numbers: a chart per metric, or one table of them all.
+    // The numbers: one set of charts, every entry in each, a pass at a
+    // time. Not drawn at all where the commit has no results.
     Column {
+        visible: page.review.metrics.length > 0
         width: parent.width
         spacing: Theme.l
+        Accessible.role: Accessible.Section
+        Accessible.name: t`The numbers`
 
         Text {
             width: parent.width
             text: t`The numbers`
             color: Theme.text
             font.family: Theme.sans
-            font.size: page.wide ? Theme.headlineSize - 2 : Theme.headlineSize - 6
+            font.size: page.headingSize
             font.weight: Font.Bold
             lineHeightMode: Text.FixedHeight
-            lineHeight: page.wide ? Theme.headlineLine - 4 : Theme.headlineLine - 8
+            lineHeight: page.headingLine
             wrap: Text.Wrap
             readonly property int headingLevel: 2
             Accessible.role: Accessible.Heading
@@ -286,83 +216,26 @@ Column {
         Text {
             x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
             width: Math.min(parent.width, page.measure)
-            text: t`Each bar is the median of its runs, the line across its end the least to the most; the native search's bar is the slow end of every key typed, and the web's the first key's, as each chart says. Under each chart, the command that measured it. Shorter is better on every chart. One machine, shared and busy, in the renderer set chosen below: the numbers compare with each other, not with your computer.`
-            color: Theme.textMuted
+            text: t`Each bar is the median of its runs, the line across its end the least to the most, and the bars stand the least first. Lower is better on every chart. The native apps share a scale, the web apps another. Under each chart, the command that measured it and how the pass ran: what drew, the machine, the runs and its load. The numbers compare with each other, not with your computer.`
+            color: Theme.text
             font.family: Theme.sans
-            font.size: Theme.bodySize - 1
+            font.size: Theme.bodySize
             lineHeightMode: Text.FixedHeight
-            lineHeight: Theme.bodyLine - 2
+            lineHeight: Theme.bodyLine
             wrap: Text.Wrap
         }
-        ReviewRenderers {
+        ReviewChoices {
             width: parent.width
-            review: page.review
-            chosen: page.set
-            onChose: (id) => page.set = id
-        }
-        Text {
-            objectName: "reviewPending"
-            visible: text !== ""
-            width: Math.min(parent.width, page.measure)
-            text: page.failed ? t`The other renderer sets' numbers did not load. Choose one again to try again.` : Review.pendingSet(page.review, page.set, page.shown)
-            color: Theme.textMuted
-            font.family: Theme.sans
-            font.size: Theme.captionSize
-            lineHeightMode: Text.FixedHeight
-            lineHeight: Theme.captionLine
-            wrap: Text.Wrap
-        }
-        StageButton {
-            // Pressed while the table stands in for the charts.
-            text: t`Show the numbers as a table`
-            checkable: true
-            checked: page.tabled
-            onPressed: page.tabled = !page.tabled
-        }
-        ReviewTable {
-            visible: page.tabled
-            width: parent.width
-            review: page.review
-            picked: page.picked
-            set: page.shown
-            more: page.more
-        }
-        // How the shown set ran the table's rows, as each chart says it
-        // under its bars, the loaded-machine warning with it.
-        Repeater {
-            model: page.tabled ? Review.tableConditions(page.review, page.shown, page.picked, page.more) : []
-            Text {
-                required property string modelData
-                objectName: "reviewTableConditions"
-                width: Math.min(parent.width, page.measure)
-                // Between words, as each chart's (ReviewChart).
-                text: modelData
-                color: Theme.textMuted
-                font.family: Theme.sans
-                font.size: Theme.captionSize
-                lineHeightMode: Text.FixedHeight
-                lineHeight: Theme.captionLine
-                wrap: Text.Wrap
-            }
-        }
-        // Said with the table, whose rows it names: only once it has one.
-        Text {
-            visible: page.tabled && Review.firefoxPicked(page.review, page.picked, page.more).length > 0
-            width: Math.min(parent.width, page.measure)
-            text: Review.firefoxConditions(page.review)
-            color: Theme.textMuted
-            font.family: Theme.sans
-            font.size: Theme.captionSize
-            lineHeightMode: Text.FixedHeight
-            lineHeight: Theme.captionLine
-            wrap: Text.Wrap
+            name: t`Pass`
+            choices: Review.passChoices(page.review)
+            chosen: page.pass
+            onChose: (id) => page.pass = id
         }
         // Two charts a row where the row is wide enough for two, each
         // the half of the row this Flow has, so the right one ends at its
         // edge; one a row otherwise.
         Flow {
             id: charts
-            visible: !page.tabled
             width: parent.width
             spacing: Theme.xl
             readonly property real half: Math.floor((charts.width - Theme.xl) / 2)
@@ -371,109 +244,51 @@ Column {
                 model: page.review.metrics
                 ReviewChart {
                     required property Review.Metric modelData
+                    objectName: "reviewChart"
                     width: charts.paired ? charts.half : charts.width
                     review: page.review
-                    // The first set's numbers are in the first load: a
-                    // chart on it does not follow the later data, so the
-                    // words coming in for a framework picked do not make
-                    // its bars anew mid-fade.
-                    metric: page.shown === Review.firstSet(page.review) ? Review.inSet(modelData, page.shown) : Review.inSet(modelData, page.shown, page.more)
-                    set: page.shown
-                    picked: page.picked
+                    metric: modelData
+                    pass: page.pass
                     live: page.live
                 }
             }
         }
-        Text {
-            x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
-            width: Math.min(parent.width, page.measure)
-            text: t`No chart of build times: each app's builds ran through one queue shared with other work, so its times are mostly the wait, and they do not compare.`
-            color: Theme.textMuted
-            font.family: Theme.sans
-            font.size: Theme.bodySize - 1
-            lineHeightMode: Text.FixedHeight
-            lineHeight: Theme.bodyLine - 2
-            wrap: Text.Wrap
-        }
     }
 
-    Column {
+    // The code measures, the code, the MIME libraries, the pictures and
+    // the words: the rest of the review, which the first load leaves out
+    // (scripts/build.mjs), fetched once the page is in a browser and has
+    // come to life.
+    Loader {
+        id: rest
         width: parent.width
-        spacing: Theme.l
-
-        Text {
-            width: parent.width
-            text: t`The same feature in each one's code`
-            color: Theme.text
-            font.family: Theme.sans
-            font.size: page.wide ? Theme.headlineSize - 2 : Theme.headlineSize - 6
-            font.weight: Font.Bold
-            lineHeightMode: Text.FixedHeight
-            lineHeight: page.wide ? Theme.headlineLine - 4 : Theme.headlineLine - 8
-            wrap: Text.Wrap
-            readonly property int headingLevel: 2
-            Accessible.role: Accessible.Heading
-        }
-        ReviewCode {
-            width: parent.width
-            review: page.review
-            picked: page.picked
-            more: page.more
-            wide: page.wide
-            scroller: page.scroller
+        active: page.more.loaded
+        source: Later.reviewRest
+        onLoaded: {
+            item.width = bind(() => rest.width);
+            item.more = bind(() => page.more);
+            item.wide = bind(() => page.wide);
+            item.scroller = bind(() => page.scroller);
+            item.measure = bind(() => page.measure);
+            item.headingSize = bind(() => page.headingSize);
+            item.headingLine = bind(() => page.headingLine);
         }
     }
-
-    Column {
-        width: parent.width
-        spacing: Theme.xxl
-
-        Column {
-            width: parent.width
-            spacing: Theme.s
-
-            Text {
-                width: parent.width
-                text: t`Each framework, by a fan`
-                color: Theme.text
-                font.family: Theme.sans
-                font.size: page.wide ? Theme.headlineSize - 2 : Theme.headlineSize - 6
-                font.weight: Font.Bold
-                lineHeightMode: Text.FixedHeight
-                lineHeight: page.wide ? Theme.headlineLine - 4 : Theme.headlineLine - 8
-                wrap: Text.Wrap
-                readonly property int headingLevel: 2
-                Accessible.role: Accessible.Heading
-            }
-            Text {
-                x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
-                width: Math.min(parent.width, page.measure)
-                text: t`The frameworks picked above, each in the words of someone who loves it. Pick another to read its fan.`
-                color: Theme.textMuted
-                font.family: Theme.sans
-                font.size: Theme.bodySize
-                lineHeightMode: Text.FixedHeight
-                lineHeight: Theme.bodyLine
-                wrap: Text.Wrap
-            }
-        }
-        // The picked frameworks' sections only, by id, so a section that
-        // stays picked stays as it is.
-        Repeater {
-            model: Review.inOrder(page.review, page.picked)
-            ReviewSection {
-                required property string modelData
-                width: page.width
-                review: page.review
-                framework: Review.framed(page.review, modelData, page.more)
-                wide: page.wide
-                live: page.live
-                scroller: page.scroller
-            }
-        }
+    Text {
+        objectName: "reviewWaiting"
+        visible: !rest.active || rest.status !== Loader.Ready
+        x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
+        width: Math.min(parent.width, page.measure)
+        text: page.failed || rest.status === Loader.Error ? t`The rest of the review (how much code each is, each entry's code, its MIME library, its pictures and a few words on each framework) did not load. Reload the page to try again, or read it all in the repository.` : t`How much code each is, each entry's code, its MIME library, its pictures and a few words on each framework come once the page has loaded.`
+        color: Theme.textMuted
+        font.family: Theme.sans
+        font.size: Theme.bodySize
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Theme.bodyLine
+        wrap: Text.Wrap
     }
 
-    // Every framework, picked or not, a link away.
+    // Every entry a link away, each address once.
     Column {
         width: parent.width
         spacing: Theme.m
@@ -485,30 +300,36 @@ Column {
             text: t`Where to find each one`
             color: Theme.text
             font.family: Theme.sans
-            font.size: page.wide ? Theme.headlineSize - 2 : Theme.headlineSize - 6
+            font.size: page.headingSize
             font.weight: Font.Bold
             lineHeightMode: Text.FixedHeight
-            lineHeight: page.wide ? Theme.headlineLine - 4 : Theme.headlineLine - 8
+            lineHeight: page.headingLine
             wrap: Text.Wrap
             readonly property int headingLevel: 2
             Accessible.role: Accessible.Heading
         }
-        // Frameworks that share an address stand under one item, its
-        // names, and each address is linked once (Review.foundIn).
+        // Entries that share an address stand under one item, its names,
+        // and each address is linked once (Review.foundIn).
         Flow {
             id: places
             width: parent.width
             spacing: Theme.m
+            Accessible.role: Accessible.List
+            Accessible.name: t`Where to find each one`
             Repeater {
                 model: Review.foundIn(page.review)
                 Column {
                     id: found
+                    objectName: "reviewFound"
                     required property Review.Found modelData
-                    width: page.wide ? Math.floor((places.width - Theme.m) / 2) : places.width
+                    width: page.wide ? Math.floor((places.width - 2 * Theme.m) / 3) : places.width
                     spacing: Theme.xxs
+                    Accessible.role: Accessible.ListItem
+                    Accessible.name: found.modelData.names.join(", ")
                     Text {
                         width: parent.width
                         text: found.modelData.names.join(", ")
+                        format: Text.PlainText
                         color: Theme.text
                         font.family: Theme.sans
                         font.size: Theme.captionSize + 1
@@ -516,24 +337,14 @@ Column {
                         lineHeightMode: Text.FixedHeight
                         lineHeight: Theme.captionLine
                         wrap: Text.Wrap
+                        Accessible.ignored: true
                     }
-                    Flow {
-                        width: parent.width
-                        Repeater {
-                            model: found.modelData.places
-                            LinkButton {
-                                required property Review.Place modelData
-                                quiet: true
-                                // "Qt Quick website and docs" may be wider
-                                // than a phone's column.
-                                width: Math.min(implicitWidth, found.width)
-                                wraps: true
-                                // "Declare website and docs" where one
-                                // address is both.
-                                label: modelData.roles.includes("site") && modelData.roles.includes("docs") ? t`${modelData.name} website and docs` : modelData.roles[0] === "site" ? t`${modelData.name} website` : modelData.roles[0] === "docs" ? t`${modelData.name} docs` : t`${modelData.name} repository`
-                                href: modelData.href
-                            }
-                        }
+                    LinkButton {
+                        quiet: true
+                        width: Math.min(implicitWidth, found.width)
+                        wraps: true
+                        label: found.modelData.label
+                        href: found.modelData.href
                     }
                 }
             }

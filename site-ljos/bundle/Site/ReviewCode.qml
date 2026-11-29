@@ -5,29 +5,33 @@ import Site
 import "../nav.js" as Nav
 import "logic/review.ts" as Review
 
-// The same feature of the inbox in each picked framework's own code: a
-// tab for each feature, then each picked framework's lines of it under
-// its file and lines, coloured as code. The lines are the app's own,
-// cut by the build from the file they name (scripts/review-data.mjs).
+// The same feature of the mail app in every entry's own code: a tab for
+// each feature, then each entry's whole path through it, step by step,
+// each step under its title and its file and lines, linked to them at
+// the commit the page is built from, and its lines coloured as code.
+// The lines are the app's own, cut by the build from the file they name
+// (scripts/review-data.mjs); an entry the review's repository gives no
+// path through the feature says so.
 Column {
     id: code
 
-    required property Review.Review review
-    required property list<string> picked
-    // The excerpts of frameworks the page did not open with, once in.
-    property Review.Later more: Review.notYet()
+    required property Review.Whole review
     property bool wide: true
     property Flickable scroller
     // The feature shown, by its id.
     property string feature: Review.featureOf(code.review, "").id
 
     readonly property Review.Feature chosen: Review.featureOf(code.review, code.feature)
-    readonly property list<Review.Shown> shown: Review.shownOf(code.review, code.chosen, code.picked, code.more)
+    // The entries whose code stands, by id: two at first, then the
+    // reader's pick, kept across the features.
+    property list<string> shown: Review.firstShown(code.review)
+    readonly property list<Review.Entry> showable: Review.withPath(code.review, code.chosen)
+    readonly property list<Review.Path> paths: Review.pathsOf(code.review, code.chosen, code.shown)
+    readonly property list<string> without: Review.withoutOf(code.review, code.chosen)
     // Two panes a row only where each holds the longest line shown, with
     // its card's inset and border either side (CodeBlock.inset at that
-    // width);
-    // otherwise they stack, a pane the page's width, and only a line even
-    // that cannot hold (a phone's) wraps, hung past its indent.
+    // width); otherwise they stack, a pane the page's width, and only a
+    // line even that cannot hold (a phone's) wraps, hung past its indent.
     FontMetrics {
         id: codeMetrics
         font.family: Theme.mono
@@ -44,13 +48,13 @@ Column {
         const column = codeMetrics.advanceWidth("0");
         if (typeof column !== "number")
             return false;
-        return Math.ceil(Review.widestIn(code.shown) * column) + 2 * inset + 2 <= code.half;
+        return Math.ceil(Review.widestIn(code.paths) * column) + 2 * inset + 2 <= code.half;
     }
     readonly property real side: code.paired ? code.half : width
 
     spacing: Theme.m
     Accessible.role: Accessible.Section
-    Accessible.name: t`The code of each picked framework`
+    Accessible.name: t`Each entry's code of the feature`
 
     function show(id: string): void {
         code.feature = id;
@@ -122,6 +126,7 @@ Column {
         }
     }
     Text {
+        objectName: "reviewFeatureAbout"
         x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
         width: Math.min(parent.width, Theme.measure)
         text: code.chosen.about
@@ -133,55 +138,183 @@ Column {
         wrap: Text.Wrap
     }
 
+    // Which entries' code stands: a checkbox each, any number on.
+    Column {
+        width: parent.width
+        spacing: Theme.xs
+        Accessible.role: Accessible.Grouping
+        Accessible.name: t`Entries shown`
+
+        Text {
+            width: parent.width
+            text: t`Entries shown`
+            color: Theme.textMuted
+            font.family: Theme.sans
+            font.size: Theme.captionSize
+            font.weight: Font.DemiBold
+            Accessible.ignored: true
+        }
+        Flow {
+            width: parent.width
+            spacing: Theme.xxs
+
+            Repeater {
+                model: code.showable
+                delegate: Rectangle {
+                    id: pick
+                    required property Review.Entry modelData
+                    readonly property bool on: code.shown.includes(pick.modelData.id)
+                    width: label.implicitWidth + 2 * Theme.s
+                    height: Theme.narrow ? Theme.target : 32
+                    radius: Theme.radiusSmall
+                    fill: pick.on ? Theme.surfaceSelected : area.containsMouse ? Theme.surfaceHover : Theme.surface
+                    border.color: pick.activeFocus ? Theme.focusRing : pick.on ? Theme.accent : Theme.border
+                    border.width: pick.activeFocus ? 2 : 1
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.CheckBox
+                    Accessible.name: pick.modelData.name
+                    Accessible.checkable: true
+                    Accessible.checked: pick.on
+                    Accessible.onPressAction: () => pick.flip()
+                    Keys.onPressed: (event) => {
+                        if (event.key === Key.Space || event.key === Key.Return || event.key === Key.Enter) {
+                            pick.flip();
+                            event.accepted = true;
+                        }
+                    }
+
+                    function flip(): void {
+                        code.shown = Review.toggled(code.review, code.shown, pick.modelData.id);
+                    }
+
+                    Text {
+                        id: label
+                        anchors.centerIn: parent
+                        text: pick.modelData.name
+                        color: pick.on ? Theme.text : Theme.textMuted
+                        font.family: Theme.sans
+                        font.size: Theme.captionSize + 1
+                        font.weight: pick.on ? Font.DemiBold : Font.Normal
+                    }
+                    PointerArea {
+                        id: area
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        Accessible.ignored: true
+                        cursorShape: Cursor.PointingHand
+                        onClicked: pick.flip()
+                    }
+                }
+            }
+        }
+    }
+    Text {
+        objectName: "reviewNoneShown"
+        visible: code.paths.length === 0 && code.showable.length > 0
+        width: Math.min(parent.width, Theme.measure)
+        text: t`No entry is shown: turn one on above to read its code.`
+        color: Theme.textMuted
+        font.family: Theme.sans
+        font.size: Theme.bodySize - 1
+        wrap: Text.Wrap
+    }
+
     Flow {
         width: parent.width
         spacing: Theme.l
 
         Repeater {
-            model: code.shown
+            model: code.paths
             Column {
                 id: one
-                required property Review.Shown modelData
-                readonly property string href: Review.hrefOf(one.modelData.excerpt)
+                objectName: "reviewPath"
+                required property Review.Path modelData
                 // Read here: inside the CodeBlock, `code` is its own text.
                 readonly property Flickable scroller: code.scroller
                 width: code.side
                 spacing: Theme.xs
 
-                Flow {
+                Text {
                     width: parent.width
-                    spacing: Theme.s
-                    Text {
-                        text: one.modelData.name
-                        color: Theme.text
-                        font.family: Theme.sans
-                        font.size: Theme.bodySize
-                        font.weight: Font.DemiBold
-                        readonly property int headingLevel: 3
-                        Accessible.role: Accessible.Heading
-                    }
-                    // Its file and lines, linked to them where the app is
-                    // published.
-                    Text {
-                        topPadding: 3
-                        format: one.href !== "" ? Text.RichText : Text.PlainText
-                        text: one.href !== "" ? Nav.anchor(one.href, one.modelData.where, false, Theme.link) : one.modelData.where
-                        color: one.href !== "" ? Theme.link : Theme.textMuted
-                        linkColor: Theme.link
-                        font.family: Theme.mono
-                        font.size: Theme.captionSize
-                        onLinkActivated: (to) => Nav.go(to)
-                    }
+                    text: one.modelData.name
+                    format: Text.PlainText
+                    color: Theme.text
+                    font.family: Theme.sans
+                    font.size: Theme.bodySize
+                    font.weight: Font.DemiBold
+                    wrap: Text.Wrap
+                    readonly property int headingLevel: 3
+                    Accessible.role: Accessible.Heading
                 }
-                CodeBlock {
-                    width: parent.width
-                    wraps: true
-                    scroller: one.scroller
-                    lang: one.modelData.excerpt.lang
-                    code: Review.codeOf(one.modelData.excerpt)
-                    rich: one.modelData.excerpt.rich
+                Repeater {
+                    model: one.modelData.steps
+                    Column {
+                        id: step
+                        objectName: "reviewStep"
+                        required property Review.Step modelData
+                        width: one.width
+                        spacing: Theme.xxs
+
+                        Text {
+                            width: parent.width
+                            text: step.modelData.step
+                            format: Text.PlainText
+                            color: Theme.text
+                            font.family: Theme.sans
+                            font.size: Theme.captionSize + 1
+                            font.weight: Font.DemiBold
+                            lineHeightMode: Text.FixedHeight
+                            lineHeight: Theme.captionLine + 2
+                            wrap: Text.Wrap
+                            readonly property int headingLevel: 4
+                            Accessible.role: Accessible.Heading
+                        }
+                        // Its file and lines, linked to them at the commit.
+                        Text {
+                            objectName: "reviewWhere"
+                            width: parent.width
+                            format: Text.RichText
+                            text: Nav.anchor(step.modelData.href, Review.whereOf(step.modelData), true, Theme.link)
+                            color: Theme.link
+                            linkColor: Theme.link
+                            font.family: Theme.mono
+                            font.size: Theme.captionSize
+                            lineHeightMode: Text.FixedHeight
+                            lineHeight: Theme.captionLine
+                            wrap: Text.Wrap
+                            onLinkActivated: (to) => Nav.go(to)
+                        }
+                        Loader {
+                            width: parent.width
+                            active: step.modelData.rich !== undefined || step.modelData.code !== undefined
+                            component: CodeBlock {
+                                width: step.width
+                                wraps: true
+                                scroller: one.scroller
+                                lang: step.modelData.lang
+                                code: Review.codeOf(step.modelData)
+                                rich: step.modelData.rich ?? ""
+                            }
+                        }
+                    }
                 }
             }
+        }
+    }
+    Repeater {
+        model: code.without
+        Text {
+            required property string modelData
+            objectName: "reviewWithout"
+            width: code.width
+            text: t`${modelData} has no ${code.chosen.id} path in excerpts.json.`
+            format: Text.PlainText
+            color: Theme.textMuted
+            font.family: Theme.sans
+            font.size: Theme.captionSize
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Theme.captionLine
+            wrap: Text.Wrap
         }
     }
 }
