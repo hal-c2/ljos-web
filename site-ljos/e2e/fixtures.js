@@ -494,3 +494,79 @@ export const expectedErrors = [];
 export function unexpected(errors) {
   return errors.filter((text) => !expectedErrors.some((pattern) => pattern.test(text)));
 }
+
+// What the screen showed of `locator`'s box over the next `ms`, as the
+// browser's compositor put out frames: `{ shots, changes, still, stills, ms }`,
+// with how many frames came and how many changed the box, its longest
+// stretch unchanged in ms (from the start, and to the end), and each
+// stretch (`stills`, `{ from, until }` in ms since the epoch), longest
+// first. A screenshot (`page.screenshot`) has the browser composite
+// the page anew, so it shows a canvas's newest picture even when the
+// screen never showed it: a canvas whose changes the compositor was not
+// told of passed every check made with screenshots, while a reader saw it
+// stand still until a scroll repainted the page. A screencast frame comes
+// only from a frame the compositor made, so it is what a reader sees.
+// Nothing here is input to the page: no pointer, key or scroll.
+export async function screenOver(locator, ms) {
+  const page = locator.page();
+  const box = await locator.boundingBox();
+  expect(box, "the region is laid out").toBeTruthy();
+  const cdp = await page.context().newCDPSession(page);
+  const frames = [];
+  cdp.on("Page.screencastFrame", ({ data, metadata, sessionId }) => {
+    frames.push({ at: metadata.timestamp * 1000, data, width: metadata.deviceWidth });
+    cdp.send("Page.screencastFrameAck", { sessionId }).catch(() => {});
+  });
+  const from = Date.now();
+  await cdp.send("Page.startScreencast", { format: "png", everyNthFrame: 1 });
+  await page.waitForTimeout(ms);
+  await cdp.send("Page.stopScreencast");
+  const until = Date.now();
+  await cdp.detach();
+  // Read in a page of its own, which nothing on the measured page sees.
+  const reader = await page.context().browser().newPage();
+  const hashes = [];
+  try {
+    for (let at = 0; at < frames.length; at += 20) {
+      hashes.push(
+        ...(await reader.evaluate(
+          async ([batch, box]) => {
+            const out = [];
+            for (const { data, width } of batch) {
+              const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+              const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+              const scale = bitmap.width / width;
+              const x = Math.max(0, Math.floor(box.x * scale));
+              const y = Math.max(0, Math.floor(box.y * scale));
+              const w = Math.max(1, Math.min(bitmap.width - x, Math.floor(box.width * scale)));
+              const h = Math.max(1, Math.min(bitmap.height - y, Math.floor(box.height * scale)));
+              const canvas = new OffscreenCanvas(w, h);
+              const context = canvas.getContext("2d", { willReadFrequently: true });
+              context.drawImage(bitmap, x, y, w, h, 0, 0, w, h);
+              bitmap.close();
+              const pixels = new Uint32Array(context.getImageData(0, 0, w, h).data.buffer);
+              let hash = 2166136261;
+              for (let i = 0; i < pixels.length; i++) hash = Math.imul(hash ^ pixels[i], 16777619);
+              out.push(hash >>> 0);
+            }
+            return out;
+          },
+          [frames.slice(at, at + 20).map(({ data, width }) => ({ data, width })), box],
+        )),
+      );
+    }
+  } finally {
+    await reader.close();
+  }
+  const shots = frames.map(({ at }, index) => ({ at, hash: hashes[index] }));
+  const changes = shots.filter((shot, index) => index > 0 && shot.hash !== shots[index - 1].hash).map((shot) => shot.at);
+  // The first frame is the page as it stood when the screencast began;
+  // its own time is when the compositor made it, which can be earlier.
+  const marks = [from, ...changes.filter((time) => time > from), until];
+  // Each stretch the box stood unchanged, longest first.
+  const stills = marks
+    .slice(1)
+    .map((time, index) => ({ from: marks[index], until: time }))
+    .sort((a, b) => b.until - b.from - (a.until - a.from));
+  return { shots: shots.length, changes: changes.length, still: Math.round(stills[0].until - stills[0].from), stills, ms: until - from };
+}
