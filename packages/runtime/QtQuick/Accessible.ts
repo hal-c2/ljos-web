@@ -104,6 +104,23 @@ export function speaks(Type: QmlType, role?: Says, name?: Says, state?: string):
   spoken.set(Type, { role: typeof role === "string" ? (Role as Record<string, number | undefined>)[role] : role, name, state });
 }
 
+// The ARIA word for a type whose role ARIA reads otherwise than Qt does:
+// a swipe view is Qt's page tab list, but its pages are no tabs, and
+// ARIA asks a tab list for tabs; to ARIA it is a group of them. Its
+// `Accessible.role` still reads as Qt's, and one its author gives is said.
+const written = new Map<QmlType, string>();
+export function writes(Type: QmlType, word: string): void {
+  written.set(Type, word);
+}
+function writtenOf(item: QObject | null | undefined): string | undefined {
+  const chain = item?.$type?.chain;
+  for (let i = (chain?.length ?? 0) - 1; i >= 0; i--) {
+    const word = written.get(chain![i]!);
+    if (word !== undefined) return word;
+  }
+  return undefined;
+}
+
 function said(item: QObject | null | undefined, what: keyof Spoken): unknown {
   const chain = item?.$type?.chain;
   for (let i = (chain?.length ?? 0) - 1; i >= 0; i--) {
@@ -219,7 +236,8 @@ function aria(self: Dynamic | null, item: Dynamic): Attributes {
   const told = states.map(([state, , has]) =>
     has(own) ? (state === "checked" && own("checkStateMixed") ? "mixed" : String(own(state))) : null,
   );
-  const asked = self?.searchEdit ? "searchbox" : (ARIA[(self ? self.role : roleOf(item)) as number] ?? null);
+  const typed = self && slot(self, "role")!.explicit() ? undefined : writtenOf(item);
+  const asked = self?.searchEdit ? "searchbox" : (typed ?? ARIA[(self ? self.role : roleOf(item)) as number] ?? null);
   const value = valueOf(item, asked);
   const [role, level, current] = worded(item, asked, name, told, value);
   const [now, min, max] = value ?? [null, null, null];

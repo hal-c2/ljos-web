@@ -4,7 +4,7 @@ import { defineType, derived, effect, QtObject, slot } from "../../object.ts";
 import { reachable } from "../focus.ts";
 import { containerOf, Container, indexOf } from "./Container.js";
 import { untrack } from "#kernel";
-import { speaks } from "../Accessible.ts";
+import { speaks, writes } from "../Accessible.ts";
 
 const Horizontal = 1;
 const Vertical = 2;
@@ -87,3 +87,6 @@ export const SwipeView = defineType("SwipeView", Container, {
 });
 
 speaks(SwipeView, "PageTabList");
+// Its pages are no tabs, which ARIA asks of a tab list: to a reader on
+// the web it is a group of them.
+writes(SwipeView, "group");

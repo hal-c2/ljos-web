@@ -129,6 +129,13 @@ test("what is said is what ARIA allows on the role it is said with", async ({ pa
   // not say is shut.
   expect(said.size).toEqual({ role: "combobox", "aria-label": "Size", "aria-expanded": "false" });
   expect(said.typeface).toEqual({ role: "combobox", "aria-label": "Font", "aria-expanded": "false" });
+  // A swipe view's pages are no tabs, which ARIA asks of a tab list: it
+  // is a group of them, and its role still reads as Qt's. One whose
+  // author says it is a tab list is one.
+  expect(said.swipe).toEqual({ role: "group" });
+  expect(await page.evaluate(() => window.scene.swipeRole())).toBe(60);
+  expect(said.swipe).toEqual({ role: "group" });
+  expect(said.tabbed).toEqual({ role: "tablist" });
   await expect(page.getByRole("heading", { name: "Title", level: 2 })).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Menu", pressed: false })).toHaveCount(1);
 
