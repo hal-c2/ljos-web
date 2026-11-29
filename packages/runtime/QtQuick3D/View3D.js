@@ -21,6 +21,7 @@ import * as math from "./math.js";
 import { inside, Node } from "./Node.js";
 import { met } from "./pick.js";
 import { draw, restored } from "./render.js";
+import { paper as paperOf } from "../paper.js";
 import { readsAhead, SceneEnvironment } from "./scene.js";
 import { paced } from "./paced.js";
 import { chosen, drawOn, gave, gaveNow, readable, renderer } from "./wgpu.js";
@@ -446,7 +447,7 @@ export const View3D = defineType("View3D", Item, {
       let over = false;
       const ahead = readsAhead();
       let handed = false;
-      const paper = canvas.getContext("bitmaprenderer");
+      const paper = paperOf(canvas);
       // What a test or a tool may ask, as of the wgpu renderer's view
       // (`drawOn`): `probe` is told of each sight taken ("sync") and each
       // picture drawn ("draw"); `view` is the View3D itself, to read what it

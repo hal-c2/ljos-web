@@ -2504,8 +2504,8 @@ function reflected(probe, scene, environment, surroundings) {
 }
 
 // Draws `scene` (`{ width, height, environment, projection, camera, models,
-// lights, probes }`) and hands the picture to `paper`, the context of
-// `canvas`. False where there was nothing to draw or nothing to draw it
+// lights, probes }`) and hands the picture to `paper`, `canvas`'s
+// (paper.js). False where there was nothing to draw or nothing to draw it
 // with.
 export function draw(scene, canvas, paper, ways = 0) {
   const ratio = window.devicePixelRatio || 1;
@@ -2623,7 +2623,7 @@ export function draw(scene, canvas, paper, ways = 0) {
   if (ways) retained(canvas, width, height, ways);
   // Lost as it drew, it has no picture to give.
   if (gl.isContextLost()) return false;
-  // The picture leaves the surface for the canvas: nothing is copied.
-  paper.transferFromImageBitmap(surface.transferToImageBitmap());
+  // The picture leaves the surface for the canvas (paper.js).
+  paper.show(surface.transferToImageBitmap());
   return true;
 }

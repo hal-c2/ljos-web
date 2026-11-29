@@ -2612,7 +2612,9 @@ View3d.prototype.${call} = function (...args) {
       window.papers = [];
       const context = HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext = function (kind, ...rest) {
-        if (kind === "bitmaprenderer") window.papers.push(this);
+        // The JavaScript renderer's picture is handed to the view's canvas
+        // through a 2D context (paper.js).
+        if (kind === "2d" && this.classList.contains("qq-view3d")) window.papers.push(this);
         return context.call(this, kind, ...rest);
       };
     });
