@@ -16,14 +16,15 @@ import AxeBuilder from "@axe-core/playwright";
 
 /**
  * @param {import("@playwright/test").Page} page
- * @param {{ source?: string, tags?: string[], rules?: string[], disable?: string[], include?: string, read?: string[] }} [how]
+ * @param {{ source?: string, tags?: string[], rules?: string[], disable?: string[], include?: string, exclude?: string[], read?: string[] }} [how]
  */
-export async function axe(page, { source, tags, rules, disable, include, read = [] } = {}) {
+export async function axe(page, { source, tags, rules, disable, include, exclude = [], read = [] } = {}) {
   let builder = new AxeBuilder({ page, axeSource: source }).options({ resultTypes: ["violations", ...read] });
   if (tags) builder = builder.withTags(tags);
   if (rules) builder = builder.withRules(rules);
   if (disable) builder = builder.disableRules(disable);
   if (include) builder = builder.include(include);
+  for (const at of exclude) builder = builder.exclude(at);
   if (page.frames().length === 1) builder = builder.setLegacyMode(true);
   return builder.analyze();
 }
