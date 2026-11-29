@@ -87,7 +87,10 @@ async function spreadsOff(page, metric, set) {
 // stands as any one blank. A quote stands as any one character:
 // Playwright passes the pattern to the page quoted, and a quote escaped
 // there is no pattern under "u".
-const spread = (text) => [...text].map((char) => (/['"]/u.test(char) ? "." : char === " " ? "\\s" : char.replace(/[.*+?^${}()|[\]\\/]/gu, "\\$&"))).join("\\s?");
+// A path, a list or an assignment may also carry a zero-width break
+// after its "/", "=" or "," (Review.breakable), so the gap is up to two:
+// that break and the line's.
+const spread = (text) => [...text].map((char) => (/['"]/u.test(char) ? "." : char === " " ? "\\s" : char.replace(/[.*+?^${}()|[\]\\/]/gu, "\\$&"))).join("[\\s\u200b]{0,2}");
 const wrapped = (text) => new RegExp(`^${spread(text)}$`, "u");
 // A part of a wrapped text, anywhere in it.
 const within = (text) => new RegExp(spread(text), "u");
@@ -209,12 +212,13 @@ test("with no script, every page's footer leads to the review, and the review st
         await expect(section.getByRole("link", { name: `${one.name} repository`, exact: true })).toHaveAttribute("href", one.links.repo);
         await expect(section.getByRole("heading", { name: "Where it is not as strong", exact: true })).toBeAttached();
       }
-      // Every framework, picked or not, is a link away.
+      // Every framework, picked or not, is a link away: each of its
+      // addresses, linked once where entries share it, under its name.
       const found = page.getByRole("region", { name: "Where to find each one", exact: true });
+      const hrefs = await found.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
       for (const one of review.frameworks) {
-        await expect(found.getByRole("link", { name: `${one.name} website`, exact: true }), one.id).toHaveAttribute("href", one.links.site);
-        await expect(found.getByRole("link", { name: `${one.name} docs`, exact: true }), one.id).toHaveAttribute("href", one.links.docs);
-        await expect(found.getByRole("link", { name: `${one.name} repository`, exact: true }), one.id).toHaveAttribute("href", one.links.repo);
+        for (const href of [one.links.site, one.links.docs, one.links.repo]) expect(hrefs.filter((linked) => linked === href), `${one.id} ${href}`).toHaveLength(1);
+        await expect(found.getByText(one.name, { exact: false }).first(), one.id).toBeAttached();
       }
       // The charts are written for the frameworks picked to start.
       for (const metric of review.metrics) expect(await barsOf(page, metric), metric.id).toEqual(measured(metric, review.picked));
