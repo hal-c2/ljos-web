@@ -21,6 +21,8 @@ Feature: The components page
     Given a reader <width> wide in <scheme>
     When they open /components/
     Then the list "Every component" names every component in the registry
+    And the first screen shows a component running, whole, before any scroll
+    And each component in the list is drawn running in its place
     And each component with an example has a card with its name as a heading
     And the card has buttons to run and to edit its code
     And the card has a table of every knob the component takes
@@ -46,6 +48,15 @@ Feature: The components page
   Scenario: The theme switch redraws every component
     When the reader picks the theme "synthwave"
     Then every live component is drawn anew
+
+  Scenario: A popup's card opens it, a toaster's shows a toast
+    Given a reader at a desktop's width
+    When they press "Open Dialog" in the Dialog's card
+    Then the dialog opens, and Escape shuts it
+    And the Sheet, the CommandPalette and the DropdownMenu open the same way
+    When they press "Show a toast" in the Toast's card
+    Then a toast says "Saved"
+    And a ComboBox's or a FileInput's card shows the control itself, with no opener
 
   Scenario: With no script, the page stands whole
     When a reader with no script opens /components/
