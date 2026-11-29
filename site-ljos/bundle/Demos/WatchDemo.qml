@@ -9,6 +9,7 @@ import Site as Page
 import "Watch"
 import "logic/live.ts" as Live
 import "logic/kestrel.ts" as Kestrel
+import "logic/browser.js" as Browser
 
 // Kestrel, a made-up smartwatch (Demos/Watch/, the ljos-ui example as it
 // is), in a page's frame: the watch's own software on the left, worn
@@ -62,7 +63,7 @@ Item {
     // Whether the 3D screen can be a picture of the flat watch here (see
     // the top); until it is known, it is the drawn time.
     property bool pictured: false
-    Component.onCompleted: Kestrel.picturable().then((can: boolean) => {
+    Component.onCompleted: Browser.picturable((can: boolean) => {
         demo.pictured = can;
     })
 
@@ -294,11 +295,11 @@ Item {
         readonly property real turnSeconds: demo.calm ? 120 : 24
         // The reader's choice, kept for the visit: "turn", "hold", or ""
         // for none yet, which turns unless they ask for less motion.
-        property string choice: Kestrel.keptTurn()
+        property string choice: Browser.keptTurn()
         readonly property bool wanted: choice === "" ? !demo.calm : choice === "turn"
         function choose(it: string): void {
             choice = it;
-            Kestrel.keepTurn(it);
+            Browser.keepTurn(it);
         }
         property Kestrel.Turntable table: Kestrel.still
         readonly property real spin: table.spin
@@ -321,8 +322,8 @@ Item {
                 // A drag holds the turn where the reader has it; let go,
                 // it eases up again from still.
                 if (scene.dragging) {
-                    if (solid.table.rate !== 0 || solid.table.settle !== null)
-                        solid.table = { spin: solid.table.spin, rate: 0, settle: null };
+                    if (Kestrel.moving(solid.table, false))
+                        solid.table = { spin: solid.table.spin, rate: 0 };
                 } else
                     solid.table = Kestrel.turned(solid.table, dt, solid.wanted, 360 / solid.turnSeconds, demo.calm);
             }

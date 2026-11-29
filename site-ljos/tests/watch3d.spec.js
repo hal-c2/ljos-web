@@ -37,7 +37,7 @@ const turntable = (page) =>
         spin: solid.spin,
         light: solid.light,
         turning: solid.turning,
-        settling: solid.table.settle !== null || solid.table.rate !== 0,
+        settling: solid.table.settle != null || solid.table.rate !== 0,
       };
     });
 
