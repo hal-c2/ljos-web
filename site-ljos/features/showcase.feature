@@ -1,6 +1,6 @@
 Feature: The showcase shows apps built with Ljós, recorded as they run
   The showcase (/showcase/) is one section per app built with Ljós: a
-  recording of the app running, three captures that each say what they
+  recording of the app running, three or four captures that each say what they
   show about Ljós, and links to the app's source. The apps are data
   (site-ljos/bundle/Showcase/products.json), with their recordings and
   captures beside them, so a new app is a new entry and its files. Every
@@ -27,7 +27,7 @@ Feature: The showcase shows apps built with Ljós, recorded as they run
     When a reader with no script opens /showcase/
     Then each app has a heading, its words and a poster of its recording
     And the poster offers AVIF and WebP, with a PNG for a browser with neither, at its own size
-    And each of its three captures is sized, fetched lazily, and says what it shows about Ljós
+    And each of its three or four captures is sized, fetched lazily, and says what it shows about Ljós
     And it links to the app's source and its repository
 
   Scenario: An app names the engine it is built on
