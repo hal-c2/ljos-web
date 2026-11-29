@@ -210,6 +210,27 @@ test("turned by a drag and then held, the watch settles facing the reader", asyn
   await settled(page);
 });
 
+test("held and then turned by a drag, let go it settles facing the reader", async ({
+  page,
+}) => {
+  await run(page);
+  await key(page, "Hold").click();
+  await settled(page);
+  const canvas = page
+    .locator("canvas.qq-view3d")
+    .filter({ visible: true })
+    .first();
+  const box = await canvas.boundingBox();
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  // Half way round, and a little: its back to the reader.
+  await page.mouse.move(x - 200, y);
+  await page.mouse.down();
+  for (let step = 1; step <= 10; step++)
+    await page.mouse.move(x - 200 + step * 42, y);
+  await page.mouse.up();
+  await settled(page);
+});
+
 test("asked for less motion, the watch starts held, its light still drifting", async ({
   page,
 }) => {
