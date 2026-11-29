@@ -57,12 +57,12 @@ Grid {
             name: "halc2",
             title: t`HAL-C2`,
             href: "https://github.com/hal-c2/hal-c2",
-            body: t`A control surface for the coding agents on your machine, with a terminal, browser tabs and a QML layout you can edit while it runs. Its <a href="/showcase/">Office plugin</a> is in the showcase.`,
-            bodyAt: "/showcase/",
-            bodyThere: t`A control surface for the coding agents on your machine, with a terminal, browser tabs and a QML layout you can edit while it runs.`,
+            body: t`A control surface for the coding agents on your machine. A browser tab, a terminal and a layout you can edit while it runs share one Ljós window. The <a href="/showcase/">showcase</a> shows it running.`,
+            bodyAt: "",
+            bodyThere: "",
             picture: "/pictures/built-halc2",
             pictureDark: "/pictures/built-halc2-dark",
-            alt: t`HAL-C2’s Appearance settings on Ljós: settings sections down the left, System/Light/Dark color scheme options, and a list of themes with HAL-C2 chosen.`
+            alt: t`HAL-C2 with threads from several projects down the left, an agent’s reply about 17 passing tests, and the Larkspur Bakery page in a browser tab.`
         }
     ]
     readonly property list<Made.Made> shown: Made.pick(all, names)

@@ -34,13 +34,9 @@ msgstr "GLSL-brotaskyggir þar sem uniform-breyturnar eru eigin eiginleikar áhr
 msgid "A bird field guide. Once it runs, filter the list by typing in Search, pick a species to read its notes, mark birds as seen to update the counter, and switch light and dark themes while keeping your selection."
 msgstr "Fuglahandbók. Þegar hún keyrir geturðu síað listann með leitinni, valið tegund til að lesa athugasemdir, merkt við séða fugla til að uppfæra talninguna og skipt á milli ljóss og dökks þema án þess að missa valið."
 
-#: ../Site/BuiltWith.qml:62
-msgid "A control surface for the coding agents on your machine, with a terminal, browser tabs and a QML layout you can edit while it runs."
-msgstr "Stjórnborð fyrir forritunarfulltrúana á vélinni þinni, með skjáhermi, vafraflipum og QML-útliti sem þú getur breytt á meðan það keyrir."
-
 #: ../Site/BuiltWith.qml:60
-msgid "A control surface for the coding agents on your machine, with a terminal, browser tabs and a QML layout you can edit while it runs. Its <a href=\"/showcase/\">Office plugin</a> is in the showcase."
-msgstr "Stjórnborð fyrir forritunarfulltrúana á vélinni þinni, með skjáhermi, vafraflipum og QML-útliti sem þú getur breytt á meðan það keyrir. <a href=\"/showcase/\">Office-viðbótin</a> þess er í sýningarglugganum."
+msgid "A control surface for the coding agents on your machine. A browser tab, a terminal and a layout you can edit while it runs share one Ljós window. The <a href=\"/showcase/\">showcase</a> shows it running."
+msgstr "Stjórnborð fyrir forritunarfulltrúana á vélinni þinni. Vafraflipi, skjáhermir og útlit sem þú getur breytt á meðan það keyrir deila einum Ljós-glugga. Í <a href=\"/showcase/\">sýningarglugganum</a> sést það í keyrslu."
 
 #: ../Demos/Cockpit/Cluster.qml:94
 msgid "A door is open"
@@ -191,8 +187,8 @@ msgid "Apps"
 msgstr "Forrit"
 
 #: ../Site/Landing.qml:292
-msgid "Apps and tools made with Ljós, all public on GitHub. The <a href=\"/showcase/\">showcase</a> has a recording of Hof and pictures of Studio, Eldur and HAL-C2."
-msgstr "Forrit og verkfæri gerð með Ljós, öll opinber á GitHub. Í <a href=\"/showcase/\">sýningarglugganum</a> er upptaka af Hof og myndir af Studio, Eldur og HAL-C2."
+msgid "Apps and tools made with Ljós, all public on GitHub. The <a href=\"/showcase/\">showcase</a> has recordings of HAL-C2 and Hof and pictures of Studio and Eldur."
+msgstr "Forrit og verkfæri gerð með Ljós, öll opinber á GitHub. Í <a href=\"/showcase/\">sýningarglugganum</a> eru upptökur af HAL-C2 og Hof og myndir af Studio og Eldur."
 
 #: ../Site/ShowcasePage.qml:45
 msgid "Apps that run on Ljós today, recorded as they run. Each capture says what it shows about Ljós, and each app links to its source."
@@ -852,8 +848,8 @@ msgid "HAL-C2's genie avatar, plays once"
 msgstr "Andatáknmynd HAL-C2, spilast einu sinni"
 
 #: ../Site/BuiltWith.qml:65
-msgid "HAL-C2’s Appearance settings on Ljós: settings sections down the left, System/Light/Dark color scheme options, and a list of themes with HAL-C2 chosen."
-msgstr "Útlitsstillingar HAL-C2 á Ljós: hlutar stillinganna vinstra megin, litastefin System/Light/Dark og listi af þemum þar sem HAL-C2 er valið."
+msgid "HAL-C2 with threads from several projects down the left, an agent’s reply about 17 passing tests, and the Larkspur Bakery page in a browser tab."
+msgstr "HAL-C2 með þræði úr nokkrum verkefnum vinstra megin, svar fulltrúa um 17 próf sem standast og síðu Larkspur Bakery í vafraflipa."
 
 #: ../Demos/Watch/HeartPage.qml:13
 msgid "HEART"

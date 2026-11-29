@@ -289,7 +289,7 @@ Column {
                 lineHeightMode: Text.FixedHeight
                 lineHeight: Theme.bodyLine
                 wrap: Text.Wrap
-                text: Nav.linked(Built.base, t`Apps and tools made with Ljós, all public on GitHub. The <a href="/showcase/">showcase</a> has a recording of Hof and pictures of Studio, Eldur and HAL-C2.`)
+                text: Nav.linked(Built.base, t`Apps and tools made with Ljós, all public on GitHub. The <a href="/showcase/">showcase</a> has recordings of HAL-C2 and Hof and pictures of Studio and Eldur.`)
                 onLinkActivated: (link) => landing.follow(link)
             }
             BuiltWith {

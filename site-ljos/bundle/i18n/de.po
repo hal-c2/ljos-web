@@ -34,13 +34,9 @@ msgstr "Ein GLSL-Fragment-Shader, dessen Uniforms die eigenen Eigenschaften des 
 msgid "A bird field guide. Once it runs, filter the list by typing in Search, pick a species to read its notes, mark birds as seen to update the counter, and switch light and dark themes while keeping your selection."
 msgstr "Ein Vogel-Feldführer. Sobald er läuft, filtere die Liste über die Suche, wähle eine Art für ihre Notizen, markiere Vögel als gesichtet, um den Zähler zu aktualisieren, und wechsle zwischen hellem und dunklem Design, ohne deine Auswahl zu verlieren."
 
-#: ../Site/BuiltWith.qml:62
-msgid "A control surface for the coding agents on your machine, with a terminal, browser tabs and a QML layout you can edit while it runs."
-msgstr "Eine Steuerzentrale für die Coding-Agenten auf deinem Rechner, mit einem Terminal, Browser-Tabs und einem QML-Layout, das du im laufenden Betrieb ändern kannst."
-
 #: ../Site/BuiltWith.qml:60
-msgid "A control surface for the coding agents on your machine, with a terminal, browser tabs and a QML layout you can edit while it runs. Its <a href=\"/showcase/\">Office plugin</a> is in the showcase."
-msgstr "Eine Steuerzentrale für die Coding-Agenten auf deinem Rechner, mit einem Terminal, Browser-Tabs und einem QML-Layout, das du im laufenden Betrieb ändern kannst. Sein <a href=\"/showcase/\">Office-Plugin</a> ist im Showcase."
+msgid "A control surface for the coding agents on your machine. A browser tab, a terminal and a layout you can edit while it runs share one Ljós window. The <a href=\"/showcase/\">showcase</a> shows it running."
+msgstr "Eine Steuerzentrale für die Coding-Agenten auf deinem Rechner. Ein Browser-Tab, ein Terminal und ein Layout, das du im laufenden Betrieb ändern kannst, teilen sich ein Ljós-Fenster. Im <a href=\"/showcase/\">Showcase</a> siehst du es im Betrieb."
 
 #: ../Demos/Cockpit/Cluster.qml:94
 msgid "A door is open"
@@ -191,8 +187,8 @@ msgid "Apps"
 msgstr "Apps"
 
 #: ../Site/Landing.qml:292
-msgid "Apps and tools made with Ljós, all public on GitHub. The <a href=\"/showcase/\">showcase</a> has a recording of Hof and pictures of Studio, Eldur and HAL-C2."
-msgstr "Apps und Tools, gebaut mit Ljós, alle öffentlich auf GitHub. Im <a href=\"/showcase/\">Showcase</a> gibt es eine Aufnahme von Hof sowie Bilder von Studio, Eldur und HAL-C2."
+msgid "Apps and tools made with Ljós, all public on GitHub. The <a href=\"/showcase/\">showcase</a> has recordings of HAL-C2 and Hof and pictures of Studio and Eldur."
+msgstr "Apps und Tools, gebaut mit Ljós, alle öffentlich auf GitHub. Im <a href=\"/showcase/\">Showcase</a> gibt es Aufnahmen von HAL-C2 und Hof sowie Bilder von Studio und Eldur."
 
 #: ../Site/ShowcasePage.qml:45
 msgid "Apps that run on Ljós today, recorded as they run. Each capture says what it shows about Ljós, and each app links to its source."
@@ -852,8 +848,8 @@ msgid "HAL-C2's genie avatar, plays once"
 msgstr "Flaschengeist-Avatar von HAL-C2, spielt einmal"
 
 #: ../Site/BuiltWith.qml:65
-msgid "HAL-C2’s Appearance settings on Ljós: settings sections down the left, System/Light/Dark color scheme options, and a list of themes with HAL-C2 chosen."
-msgstr "Die Darstellungseinstellungen von HAL-C2 auf Ljós: links die Bereiche der Einstellungen, die Farbschemata System/Light/Dark und eine Liste von Themes, in der HAL-C2 gewählt ist."
+msgid "HAL-C2 with threads from several projects down the left, an agent’s reply about 17 passing tests, and the Larkspur Bakery page in a browser tab."
+msgstr "HAL-C2 mit Threads aus mehreren Projekten links, der Antwort eines Agenten zu 17 bestandenen Tests und der Seite der Larkspur Bakery in einem Browser-Tab."
 
 #: ../Demos/Watch/HeartPage.qml:13
 msgid "HEART"
