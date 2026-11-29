@@ -6,8 +6,8 @@
 // and the two parts of the header that only stand once a reader opens
 // them, the phone's menu and search results.
 import { createRequire } from "node:module";
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { axe as checked } from "./axe.js";
 
 // WCAG 2.2 A and AA, and axe's best practices, which Lighthouse also
 // scores (a heading's order, a landmark for every part of the page).
@@ -29,9 +29,7 @@ const OUTRIGHT = `${axe.source}
 // What axe found, said so that a failure names the rule, the element and
 // why, not a count.
 async function violations(page, include) {
-  let builder = new AxeBuilder({ page, axeSource: OUTRIGHT }).withTags(TAGS).disableRules(DISABLED);
-  if (include) builder = builder.include(include);
-  const { violations } = await builder.analyze();
+  const { violations } = await checked(page, { source: OUTRIGHT, tags: TAGS, disable: DISABLED, include });
   return violations.flatMap(({ id, impact, help, nodes }) =>
     nodes.map((node) => `${id} (${impact}): ${help} — ${node.target.join(" ")} — ${node.failureSummary?.split("\n").slice(1).join(" ").trim()}`),
   );

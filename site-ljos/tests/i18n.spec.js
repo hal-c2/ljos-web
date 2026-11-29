@@ -6,7 +6,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import AxeBuilder from "@axe-core/playwright";
+import { axe } from "./axe.js";
 import { expect, test } from "@playwright/test";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -293,7 +293,7 @@ test.describe("a page in the reader's language", () => {
       await expect.poll(() => ringed(again), "the button has the keyboard back after a pointer's opening").toBe(true);
       // The page in the language picked gives a reader all WCAG A and AA
       // ask (tests/a11y.spec.js says why a scroller is left out).
-      const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).disableRules(["scrollable-region-focusable"]).analyze();
+      const results = await axe(page, { tags: ["wcag2a", "wcag2aa"], disable: ["scrollable-region-focusable"] });
       expect(results.violations.flatMap(({ id, nodes }) => nodes.map((node) => `${id}: ${node.target.join(" ")}`))).toEqual([]);
     });
   }
