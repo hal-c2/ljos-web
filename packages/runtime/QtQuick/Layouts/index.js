@@ -370,7 +370,9 @@ export const GridLayout = defineType("GridLayout", GridLayoutBase, {
       const flow = this.flow === TopToBottom ? 1 : 0;
       const columns = this.columns;
       let bound = flow ? this.rows : columns;
-      if (bound < 0) bound = Infinity;
+      // A bound that is no number (a binding of `undefined` steps) is no
+      // bound, as -1 is: every cell is past it, and one is never found.
+      if (!(bound >= 0)) bound = Infinity;
       // The next cell: its column, then its row.
       const at = [0, 0];
       for (const child of this.children) {
