@@ -701,6 +701,11 @@ Rectangle {
                 clip: true
 
                 Item {
+                    // Wide enough for the longest page's file name whole,
+                    // ComponentsPage.qml: a name cut short is not the
+                    // tab's name as a reader hears it.
+                    id: openFiles
+                    readonly property real tabWidth: 200
                     width: files.width
                     height: parent.height
 
@@ -714,7 +719,7 @@ Rectangle {
                             Tab {
                                 required property string modelData
                                 colours: look
-                                width: 176
+                                width: openFiles.tabWidth
                                 mono: true
                                 closable: shell.opened.length > 1
                                 icon: modelData.startsWith("/start/") || shell.router !== undefined && L.given(shell.router) && shell.router.docsRoute && modelData === shell.route ? "file-text" : "code"
@@ -733,7 +738,7 @@ Rectangle {
                             required property string modelData
                             // Where it starts, read from the left; a right-to-left page
                             // sets it as far from the right (LayoutMirroring).
-                            readonly property real startX: index * 176 + 176 - width - 4
+                            readonly property real startX: (index + 1) * openFiles.tabWidth - width - 4
                             x: App.layoutDirection === Direction.RightToLeft ? parent.width - width - startX : startX
                             y: (35 - height) / 2
                             width: 26
