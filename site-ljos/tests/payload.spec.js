@@ -169,7 +169,7 @@ async function reviewLoads() {
   const assets = readdirSync(join(dist, "assets")).filter((file) => file.endsWith(".js"));
   const module = assets.find((file) => file.startsWith("review-later-"));
   const later = (await import(pathToFileURL(join(dist, "assets", module)).href)).default;
-  const opening = 'JSON.parse(`{"intro":';
+  const opening = 'JSON.parse(`{"repo":';
   const page = assets.map((file) => readFileSync(join(dist, "assets", file), "utf8")).find((text) => text.includes(opening));
   const start = page.indexOf(opening) + "JSON.parse(`".length;
   const end = page.slice(start).search(/(?<!\\)`\)/u) + start;
@@ -178,40 +178,27 @@ async function reviewLoads() {
   return { first, later };
 }
 
-// The review opens with a few frameworks: the code of the others comes
-// with the later data (Site/later.js), when a reader picks one.
-test("the review's first load holds the excerpts of the frameworks it opens with alone", async () => {
+// The review's first load holds its entries, charts and addresses; the
+// code measures' bars, every feature's code, each entry's MIME library,
+// pictures and words, and the part of the page that shows them come later
+// (Site/later.js, ReviewRest.qml), once the page has come to life.
+test("the review's first load leaves its code, MIME, pictures and words to later", async () => {
   const all = JSON.parse(readFileSync(join(dist, "..", "bundle/Review/review.json"), "utf8"));
-  const { first: data, later } = await reviewLoads();
-  const picked = new Set(all.picked);
-  for (const feature of all.features) {
-    const kept = Object.keys(data.features.find((one) => one.id === feature.id).excerpts);
-    for (const [id, excerpt] of Object.entries(feature.excerpts)) {
-      if (picked.has(id) || excerpt.placeholder === true) expect(kept, `${feature.id} ${id}`).toContain(id);
-      else {
-        expect(kept, `${feature.id} ${id}`).not.toContain(id);
-        expect(later.excerpts[feature.id]?.[id]?.file, `${feature.id} ${id}`).toBe(excerpt.file);
-      }
-    }
+  const { first: data, later: rest } = await reviewLoads();
+  expect(data.features, "features in the first load").toBeUndefined();
+  for (const one of data.frameworks)
+    for (const key of ["mime", "html", "summary", "strategy", "missing", "shots", "noShot"]) expect(one[key], `${one.id}.${key} in the first load`).toBeUndefined();
+  for (const family of data.families) expect(family.prose, `${family.id}'s words in the first load`).toBeUndefined();
+  expect(rest.features.map(({ id }) => id)).toEqual(all.features.map(({ id }) => id));
+  for (const feature of rest.features)
+    for (const [id, steps] of Object.entries(feature.paths)) for (const step of steps) expect(step.rich ?? step.code, `${feature.id} ${id} ${step.step}`).toBeTruthy();
+  for (const one of all.frameworks) {
+    expect(rest.frameworks[one.id]?.mime, `${one.id}'s MIME later`).toEqual(one.mime);
+    expect(rest.frameworks[one.id]?.html, `${one.id}'s HTML later`).toEqual(one.html);
   }
-});
-
-// The sets after the first, their separate runs among them, come with
-// the later data: a reader needs them only once they choose that set.
-test("the review's first load holds the first set's separate run alone", async () => {
-  const all = JSON.parse(readFileSync(join(dist, "..", "bundle/Review/review.json"), "utf8"));
-  const { first: data, later } = await reviewLoads();
-  const firstSet = all.sets[0].id;
-  for (const metric of all.metrics.filter((one) => one.apart !== undefined)) {
-    const kept = data.metrics.find((one) => one.id === metric.id).apart ?? {};
-    for (const [set, apart] of Object.entries(metric.apart)) {
-      if (set === firstSet) expect(kept[set], `${metric.id} ${set}`).toEqual(apart);
-      else {
-        expect(kept, `${metric.id} ${set}`).not.toHaveProperty([set]);
-        expect(later.apart[metric.id]?.[set], `${metric.id} ${set}`).toEqual(apart);
-      }
-    }
-  }
+  for (const family of all.families) if (family.prose !== undefined) expect(rest.prose[family.id], `${family.id}'s words later`).toEqual(family.prose);
+  expect(reaching(["ReviewRest-"]), "the rest of the review in a first load").toEqual({});
+  expect([...later].some((file) => named(file, "ReviewRest-")), "a ReviewRest-* chunk the review fetches").toBe(true);
 });
 
 // The header's one icon is a picture (Site/GitHubMark.qml): QtQuick.Shapes

@@ -1,14 +1,13 @@
 // How the framework review lays itself out (features/review.feature):
 // at a phone's width, a laptop's, a wide desktop's and a very wide one,
-// light and dark, nothing runs past the window or is cut short, the
-// intro reads at a measure, a chart shows only what has a number, each
-// link is given once, and every code line stands whole.
+// light and dark, nothing runs past the window or is cut short, no word
+// is broken, the intro reads at a measure, and axe finds nothing.
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import AxeBuilder from "@axe-core/playwright";
-import { staleWithout, unnumbered } from "../scripts/review-check.mjs";
+import { unnumbered } from "../scripts/review-check.mjs";
 import { expect, test } from "@playwright/test";
 
 const here = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -20,26 +19,20 @@ const WIDTHS = [390, 1440, 2000, 2560];
 const SCHEMES = ["light", "dark"];
 const ZWSP = /​/gu;
 
-// The page with every framework picked, so every chart, fan and excerpt
-// is there to be laid out.
 async function opened(browser, width, colorScheme) {
   const context = await browser.newContext({ colorScheme, viewport: { width, height: 900 }, reducedMotion: "reduce" });
   const page = await context.newPage();
   await page.goto(route);
   await page.waitForSelector(hydrated);
+  // The rest of the review come in: its code, MIME, pictures and words.
+  await expect(page.locator('[data-object-name="reviewWaiting"]').filter({ visible: true })).toHaveCount(0, { timeout: 30_000 });
   return { context, page };
-}
-async function pickAll(page) {
-  const picker = page.getByRole("group", { name: "Frameworks to compare", exact: true });
-  for (const one of review.frameworks.filter(({ id }) => !review.picked.includes(id))) await picker.getByRole("button", { name: one.name, exact: true }).click();
-  await expect(page.getByRole("region", { name: /, by a fan$/u })).toHaveCount(review.frameworks.length);
 }
 
 // What stands past the window's right edge, or left of its left one,
-// that the window does not clip away: a box inside a scroller (the
-// table, which scrolls sideways on its own) is judged by the scroller,
-// itself one of the boxes looked at; the code panes have nothing to
-// scroll, which the test asks of them on its own.
+// that the window does not clip away: a box inside a scroller is judged
+// by the scroller, itself one of the boxes looked at; the code panes
+// have nothing to scroll, which the test asks of them on its own.
 const PAST = () => {
   const width = document.documentElement.clientWidth;
   const clipped = (element) => {
@@ -64,13 +57,44 @@ const PAST = () => {
     .map((element) => `${element.tagName} ${element.getAttribute("aria-label") ?? element.textContent.slice(0, 50)} (${Math.round(element.getBoundingClientRect().left)}–${Math.round(element.getBoundingClientRect().right)} of ${width})`);
 };
 
+// Two boxes of the same kind that cover each other: two cards of the
+// pictures' grid, two charts, two tables' rows, two entries of "Where
+// to find each one".
+const OVERLAPS = () => {
+  const said = [];
+  for (const name of ["reviewShotCard", "reviewChart", "reviewMeasure", "reviewFactsRow", "reviewFound", "reviewPath"]) {
+    const boxes = [...document.querySelectorAll(`[data-object-name="${name}"]`)].map((element) => element.getBoundingClientRect()).filter((box) => box.width > 0 && box.height > 0);
+    for (const [at, one] of boxes.entries()) {
+      for (const other of boxes.slice(at + 1)) {
+        const x = Math.min(one.right, other.right) - Math.max(one.left, other.left);
+        const y = Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top);
+        if (x > 1 && y > 1) said.push(`${name} at ${Math.round(one.left)},${Math.round(one.top)} and ${Math.round(other.left)},${Math.round(other.top)}`);
+      }
+    }
+  }
+  return said.slice(0, 8);
+};
+
+// A text whose words do not fit its box and are cut: its lines run past
+// it and something clips them.
+const CLIPPED = () =>
+  [...document.querySelectorAll("#app .qq-text")]
+    .filter((element) => {
+      const box = element.getBoundingClientRect();
+      if (box.width <= 0 || box.height <= 0) return false;
+      return element.scrollWidth > element.clientWidth + 1 || element.scrollHeight > element.clientHeight + 2;
+    })
+    .filter((element) => getComputedStyle(element).overflow !== "visible" || getComputedStyle(element).textOverflow === "ellipsis")
+    .slice(0, 8)
+    .map((element) => `${element.textContent.slice(0, 60)} (${element.scrollWidth}×${element.scrollHeight} in ${element.clientWidth}×${element.clientHeight})`);
+
 // A plain text's lines as the runtime set them (QtQuick/Text.js), its
 // text's own lines joined by the line breaks it chose.
 const LINES = (selector) => [...document.querySelectorAll(selector)].filter((element) => element.getBoundingClientRect().width > 0).map((element) => (element.querySelector(".qq-text") ?? element).textContent.split("\n"));
 
 // Where a wrapped text broke its lines, against what it says: a break
-// stands at a space, or just after a `/`, `=`, `,` or `-`, never inside
-// a word.
+// stands at a space, or just after a `/`, `=`, `,`, `;` or `-`, never
+// inside a word.
 function midWord(lines, sources) {
   const flat = (text) => text.replace(ZWSP, "").replace(/\s+/gu, "");
   const joined = flat(lines.join(""));
@@ -90,31 +114,36 @@ function midWord(lines, sources) {
     }
     if (index === lines.length - 1) break;
     const atSpace = at < said.length && /\s/u.test(said[at]);
-    const after = /[/=,\-]/u.test(said[at - 1] ?? "");
+    const after = /[/=,;\-–.]/u.test(said[at - 1] ?? "");
     if (!atSpace && !after) bad.push(`${line.slice(-12)}⏎${lines[index + 1].slice(0, 12)}`);
   }
   return bad;
 }
 
-// What each renderer set says under its charts and with the table.
-async function conditionTexts() {
+// What the page's wrapped texts say, from the data: each pass's
+// conditions, each entry's "could not render" line, each framework's
+// words and their headings.
+async function sources() {
   const Review = await import("../bundle/Site/logic/review.ts");
   const said = [];
-  for (const set of review.sets) for (const kind of ["native", "web"]) for (const apart of [false, true]) said.push(Review.conditions(review, set.id, kind, apart));
+  for (const pass of review.passes) for (const kind of ["native", "web"]) said.push(Review.conditions(review, pass.id, kind));
+  for (const one of review.frameworks) said.push(`${one.name}: ${Review.cannotOf(one)}.`);
+  for (const family of review.families) if (family.prose !== undefined) said.push(...Object.values(family.prose), "Its model", "Its ecosystem", "Building the app in it", "What it fits");
   return said.filter((one) => one !== "");
 }
+const WRAPPED = ['[data-object-name="reviewConditions"]', '[data-object-name="reviewCannot"]', '[data-object-name="reviewProse"] .qq-text'];
 
 for (const width of WIDTHS) {
   for (const colorScheme of SCHEMES) {
-    test(`at ${width} wide in ${colorScheme}, every framework picked, nothing runs past the window or is cut short`, async ({ browser }) => {
+    test(`at ${width} wide in ${colorScheme}, nothing runs past the window, covers another or is cut short, and no word is broken`, async ({ browser }) => {
       const { context, page } = await opened(browser, width, colorScheme);
       try {
-        await pickAll(page);
         expect(await page.evaluate(PAST), "past the window").toEqual([]);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), "the page scrolls sideways").toBe(true);
-        // A bar's name stands whole, never elided.
-        const labels = await page.locator('#app [role="listitem"]').evaluateAll((items) => items.map((item) => item.textContent));
-        expect(labels.filter((text) => text.includes("…")), "an elided bar name").toEqual([]);
+        expect(await page.evaluate(OVERLAPS), "one box over another").toEqual([]);
+        expect(await page.evaluate(CLIPPED), "a text cut short").toEqual([]);
+        const text = await page.locator("#app").innerText();
+        expect(text.includes("…"), "an elided text").toBe(false);
         // Every code pane holds its lines: none scrolls sideways.
         const panes = await page.evaluate(() =>
           [...document.querySelectorAll('#app [role="group"][aria-label^="Code: "] qq-flick')]
@@ -122,20 +151,14 @@ for (const width of WIDTHS) {
             .map((flick) => `${flick.closest('[role="group"]').getAttribute("aria-label")}: ${flick.scrollWidth} in ${flick.clientWidth}`),
         );
         expect(panes, "a code line cut off").toEqual([]);
-        // How each renderer set ran breaks between words.
-        const sources = await conditionTexts();
-        const lines = await page.evaluate(LINES, '[data-object-name="reviewConditions"]');
-        expect(lines.length).toBeGreaterThan(0);
-        expect(lines.flatMap((one) => midWord(one, sources)), "a word broken").toEqual([]);
-        // What a reader copies is the command as it runs: no break
-        // character rides along in it.
-        expect(lines.flat().filter((line) => line.includes("\u200b")), "a zero-width character in a copy").toEqual([]);
-        await page.getByRole("button", { name: "Show the numbers as a table", exact: true }).click();
-        const tabled = await page.evaluate(LINES, '[data-object-name="reviewTableConditions"]');
-        expect(tabled.length).toBeGreaterThan(0);
-        expect(tabled.flatMap((one) => midWord(one, sources)), "a word broken under the table").toEqual([]);
-        expect(tabled.flat().filter((line) => line.includes("\u200b")), "a zero-width character in a copy under the table").toEqual([]);
-        expect(await page.evaluate(PAST), "past the window, with the table").toEqual([]);
+        const said = await sources();
+        for (const selector of WRAPPED) {
+          const lines = await page.evaluate(LINES, selector);
+          expect(lines.flatMap((one) => midWord(one, said)), `a word broken in ${selector}`).toEqual([]);
+          // What a reader copies is the words as written: no break
+          // character rides along.
+          expect(lines.flat().filter((line) => line.includes("​")), `a zero-width character in ${selector}`).toEqual([]);
+        }
       } finally {
         await context.close();
       }
@@ -164,67 +187,44 @@ for (const width of [1440, 2560]) {
   test(`at ${width} wide the intro reads at the body's size, at most 80 characters a line`, async ({ browser }) => {
     const { context, page } = await opened(browser, width, "light");
     try {
-      const of = (said) =>
-        page.evaluate((said) => {
-          const flat = (text) => text.replace(/\s+/gu, " ").trim();
-          const found = [...document.querySelectorAll("#app .qq-text")].find((element) => flat(element.textContent) === flat(said));
-          return found === undefined ? null : { size: getComputedStyle(found).fontSize, lines: found.textContent.split("\n").map((line) => line.length) };
-        }, said);
-      const intro = await of(review.intro.text);
-      const body = await of(review.app.about);
-      expect(intro, "the intro").not.toBeNull();
-      expect(body, "the app's paragraph").not.toBeNull();
-      expect(intro.size, "the intro's size").toBe(body.size);
-      expect(Math.max(...intro.lines), "the intro's longest line").toBeLessThanOrEqual(80);
-      expect(intro.lines.length, "the intro wraps").toBeGreaterThan(1);
+      // Each shown copy's lines as the browser set them, counted by
+      // where each character stands: a rich text's breaks are not in its
+      // words, as a plain text's are.
+      const of = (name) =>
+        page.evaluate((name) => [...document.querySelectorAll(`[data-object-name="${name}"]`)].filter((element) => element.getBoundingClientRect().width > 0).map((element) => {
+          const text = element.querySelector(".qq-text") ?? element;
+          const tops = new Map();
+          const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+            for (let at = 0; at < node.length; at++) {
+              const range = document.createRange();
+              range.setStart(node, at);
+              range.setEnd(node, at + 1);
+              const [box] = range.getClientRects();
+              if (box === undefined || box.width === 0) continue;
+              const top = Math.round(box.top);
+              tops.set(top, (tops.get(top) ?? 0) + 1);
+            }
+          }
+          return { size: getComputedStyle(text).fontSize, lines: [...tops.values()] };
+        }), name);
+      const intro = await of("reviewIntro");
+      const [body] = await of("reviewCompile");
+      expect(intro.length, "the intro's paragraphs").toBe(3);
+      expect(body, "the compile paragraph").toBeTruthy();
+      for (const one of intro) {
+        expect(one.size, "the intro's size").toBe(body.size);
+        expect(Math.max(...one.lines), "the intro's longest line").toBeLessThanOrEqual(80);
+      }
+      expect(intro[0].lines.length, "the intro wraps").toBeGreaterThan(1);
     } finally {
       await context.close();
     }
   });
 }
 
-// A chart draws only what has a number: no group stands empty and no
-// placeholder text stands in for a bar, with the frameworks picked to
-// start and with every one.
-test("no chart, group or placeholder stands for a number not there", async ({ browser }) => {
-  const { context, page } = await opened(browser, 1440, "light");
-  try {
-    for (const all of [false, true]) {
-      if (all) await pickAll(page);
-      const text = await page.locator("#app").textContent();
-      expect(text, all ? "every framework picked" : "as it opens").not.toMatch(/No bar for|No number yet/u);
-      const empty = await page.evaluate(() =>
-        [...document.querySelectorAll('#app [role="list"]')]
-          .filter((list) => list.getBoundingClientRect().height > 0 && list.querySelectorAll('[role="listitem"]').length === 0)
-          .map((list) => list.getAttribute("aria-label")),
-      );
-      expect(empty, all ? "every framework picked" : "as it opens").toEqual([]);
-    }
-  } finally {
-    await context.close();
-  }
-});
-
-// Each address is linked once where the page says where to find each
-// framework, and every framework's site, docs and repository are there.
-test("'Where to find each one' links each address once", async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false });
-  try {
-    const page = await context.newPage();
-    await page.goto(route);
-    const found = page.getByRole("region", { name: "Where to find each one", exact: true });
-    const hrefs = await found.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
-    const twice = hrefs.filter((href, at) => hrefs.indexOf(href) !== at);
-    expect(twice, "linked more than once").toEqual([]);
-    const wanted = [...new Set(review.frameworks.flatMap((one) => [one.links.site, one.links.docs, one.links.repo]))].sort();
-    expect([...new Set(hrefs)].sort()).toEqual(wanted);
-  } finally {
-    await context.close();
-  }
-});
-
-// An address's name ("Qt Quick website and docs") stands inside its
-// column on a phone: it wraps there rather than running past it.
+// An address's name stands inside its column on a phone: it wraps there
+// rather than running past it.
 for (const width of [320, 390]) {
   test(`at ${width} wide every address of 'Where to find each one' stands inside its column`, async ({ browser }) => {
     const { context, page } = await opened(browser, width, "light");
@@ -245,31 +245,13 @@ for (const width of [320, 390]) {
   });
 }
 
-// The data the page is built from has a number for every entry a
-// chart's group holds, or the group names it as left out until it is
-// measured; scripts/review-data.mjs refuses to write it otherwise.
-test("every entry of a chart's group has a number, or its group leaves it out", () => {
+// The data the page is built from has a number for every entry a chart
+// holds and every measure of code; scripts/review-data.mjs refuses to
+// write it otherwise.
+test("the shipped data has a number for every chart entry and every measure", () => {
   expect(unnumbered(review)).toEqual([]);
-  expect(staleWithout(review)).toEqual([]);
-});
-
-// The check itself, on data of its own: the page's data may be whole
-// one day, and the check must still catch an entry left without a
-// number, and a `without` that is out of date.
-test("the data check names an entry with no number, and a stale left-out one", () => {
-  const frameworks = [
-    { id: "a", name: "A", kind: "native" },
-    { id: "b", name: "B", kind: "native" },
-    { id: "w", name: "W", kind: "web" },
-  ];
-  const metric = (values, without) => ({ id: "size", values, groups: [{ kind: "native", ...(without ? { without } : {}) }] });
-  const of = (values, without) => ({ frameworks, metrics: [metric(values, without)] });
-  const measuredA = { a: { median: 1 } };
-  expect(unnumbered(of(measuredA, ["b"]))).toEqual([]);
-  expect(staleWithout(of(measuredA, ["b"]))).toEqual([]);
-  expect(unnumbered(of(measuredA))).toEqual(["size: B (b) has no number"]);
-  expect(staleWithout(of({ ...measuredA, b: { median: 2 } }, ["b"]))).toEqual(["size: B (b) is left out but has a number"]);
-  expect(staleWithout(of(measuredA, ["b", "w"]))).toEqual(["size: w is left out of a group that does not hold it"]);
+  const empty = review.measures.flatMap((measure) => Object.entries(measure.values).filter(([, value]) => !Number.isFinite(value)).map(([id]) => `${measure.id}: ${id}`));
+  expect(empty, "a measure with no number").toEqual([]);
 });
 
 // A code line a pane cannot hold goes on under itself, hung past its
@@ -279,14 +261,15 @@ test("wrapped code keeps every character and fits its columns", () => {
   const source = readFileSync(join(here, "bundle/Site/code-editor.js"), "utf8").replace(/^\.pragma library\n/u, "");
   const { wrappedAs } = new Function(`${source}\nreturn { wrappedAs };`)();
   const plain = (html) => html.split("<br/>").map((line) => line.replace(/<[^>]*>/gu, "").replace(/&nbsp;/gu, " ").replace(/&lt;/gu, "<").replace(/&gt;/gu, ">").replace(/&amp;/gu, "&"));
-  for (const feature of review.features) {
-    for (const excerpt of Object.values(feature.excerpts)) {
-      const code = excerpt.code ?? null;
+  const [feature] = review.features;
+  for (const steps of Object.values(feature.paths)) {
+    for (const step of steps) {
+      const code = step.code ?? null;
       if (code === null) continue;
       for (const columns of [24, 40]) {
         const lines = plain(wrappedAs("", code, code, columns));
-        expect(Math.max(...lines.map((line) => line.length)), `${feature.id} at ${columns}`).toBeLessThanOrEqual(columns);
-        expect(lines.join("").replace(/\s+/gu, ""), `${feature.id} at ${columns}`).toBe(code.replace(/\s+/gu, ""));
+        expect(Math.max(...lines.map((line) => line.length)), `${step.file} at ${columns}`).toBeLessThanOrEqual(columns);
+        expect(lines.join("").replace(/\s+/gu, ""), `${step.file} at ${columns}`).toBe(code.replace(/\s+/gu, ""));
       }
     }
   }

@@ -1,0 +1,701 @@
+// The framework review (features/review.feature): one mail app written
+// in each framework, every entry on the page at once, as data
+// (bundle/Review/review.json, written by scripts/review-data.mjs from
+// one commit of hal-c2/ui-framework-review). What the page says before
+// any script runs, what a reader chooses once it does, and the data
+// checks that keep a chart from standing empty.
+//
+// A chart's scenarios run on the page where the data has results, and
+// on the results fixture (tests/fixtures/review-results.json) through
+// the same code (scripts/review-results.mjs, Site/logic/review.ts)
+// where it has none.
+import { readFileSync, readdirSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { expect, test } from "@playwright/test";
+import { metricsOf, passesOf } from "../scripts/review-results.mjs";
+import { unnumbered } from "../scripts/review-check.mjs";
+
+const here = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const dist = join(here, "dist");
+const review = JSON.parse(readFileSync(join(here, "bundle/Review/review.json"), "utf8"));
+const base = (process.env.LJOS_SITE_BASE ?? "/").replace(/\/?$/, "/");
+const route = `${base}review/`;
+const hydrated = '#app[data-ljos-hydrated="true"]';
+const TITLE = "Totally biased review of mostly Rust UI frameworks";
+const charted = review.metrics.length > 0;
+const NO_RESULTS = "the review's commit has no results: the chart scenarios run on the fixture below";
+
+// Text as the build laid it out, its lines joined back: a line breaks
+// at a space or just after a hyphen, and a zero-width space may stand
+// where a long word could break.
+const flat = (text) => text.replace(/​/gu, "").replace(/-\n/gu, "-").replace(/\s+/gu, " ").trim();
+const textOf = (page, selector) => page.locator(selector).evaluateAll((all) => all.map((one) => one.textContent));
+const named = (id) => review.frameworks.find((one) => one.id === id).name;
+
+// The page as it stands with no script: what search engines, a reader
+// without script and the first paint get.
+async function written(browser, width = 1440) {
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width, height: 900 } });
+  const page = await context.newPage();
+  await page.goto(route);
+  return { context, page };
+}
+// The page taken over in a browser, with the rest of the review come in
+// (Site/later.js, ReviewRest.qml): the code measures, the code, MIME,
+// pictures and words.
+async function live(browser, options = {}) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
+  const page = await context.newPage();
+  // The pictures are the review repository's site's: no test fetches one.
+  await page.route("https://hal-c2.github.io/**", (request) => request.fulfill({ status: 204 }));
+  await page.goto(route);
+  await page.waitForSelector(hydrated);
+  await expect(page.locator('[data-object-name="reviewWaiting"]').filter({ visible: true })).toHaveCount(0, { timeout: 30_000 });
+  return { context, page };
+}
+
+// The entries whose code shows before a reader picks: the first two
+// native ones (Review.firstShown).
+const firstShown = review.frameworks.filter(({ kind }) => kind === "native").slice(0, 2).map(({ id }) => id);
+// Every entry's code turned on, as a reader checks each box.
+async function showAll(page) {
+  const boxes = page.getByRole("group", { name: "Entries shown", exact: true }).getByRole("checkbox");
+  for (const box of await boxes.all()) if ((await box.getAttribute("aria-checked")) !== "true") await box.click();
+}
+
+// The review over the fixture's numbers, as review-data.mjs writes it
+// with --results: the page's entries, the fixture's passes and charts.
+const fixture = JSON.parse(readFileSync(join(here, "tests/fixtures/review-results.json"), "utf8"));
+const fixtured = { ...review, passes: passesOf(fixture), metrics: metricsOf(fixture, review.frameworks) };
+const Review = () => import("../bundle/Site/logic/review.ts");
+
+test("every page's footer leads to the review", async ({ browser }) => {
+  for (const width of [390, 1440]) {
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width, height: 900 } });
+    try {
+      const page = await context.newPage();
+      for (const at of [base, `${base}start/`, `${base}showcase/`]) {
+        await page.goto(at);
+        await expect(page.getByRole("contentinfo").getByRole("link", { name: "Framework review", exact: true }), at).toHaveAttribute("href", route);
+      }
+    } finally {
+      await context.close();
+    }
+  }
+});
+
+test("search finds the review by its name", async ({ browser }) => {
+  const listed = JSON.parse(readFileSync(join(dist, "search.json"), "utf8"));
+  expect(listed.filter((one) => one.route === "/review/")).toEqual([{ route: "/review/", title: TITLE, headings: [] }]);
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  try {
+    const page = await context.newPage();
+    await page.goto(`${base}start/`);
+    await page.waitForSelector(hydrated);
+    await page.getByRole("textbox", { name: "Search", exact: true }).filter({ visible: true }).first().click();
+    await page.keyboard.type("biased");
+    await expect(page.getByRole("list", { name: "Search results" }).getByText(TITLE, { exact: true })).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
+// The words a reader of the old review met that belong to an issue
+// tracker, not to a mail app: none is left, in what the page shows or
+// what it tells a screen reader.
+const TRACKER = /\b(issues?|insights)\b/iu;
+
+test("the intro says the app is a mail reader, and nothing of an issue tracker is left", async ({ browser }) => {
+  const { context, page } = await written(browser);
+  try {
+    await expect(page).toHaveTitle(`${TITLE} — Ljós`);
+    await expect(page.getByRole("heading", { level: 1, name: TITLE, exact: true })).toBeVisible();
+    const [first] = await textOf(page, '[data-object-name="reviewIntro"]');
+    expect(flat(first)).toMatch(/^One app, written in each framework: a mail reader over generated \.eml files, with folders, threads, HTML and plain parts, attachments, ranked search and reply drafts\./u);
+    // Every word the page has, said or named, its scripts aside.
+    const words = await page.evaluate(() => {
+      const app = document.querySelector("#app");
+      const said = [...app.querySelectorAll("*")].flatMap((one) => ["aria-label", "alt", "title"].map((name) => one.getAttribute(name) ?? ""));
+      return `${document.title}\n${app.textContent}\n${said.join("\n")}`;
+    });
+    expect(words.match(TRACKER), "an issue tracker's word").toBeNull();
+    // And none in the data the page is built from.
+    expect(JSON.stringify(review).match(TRACKER), "an issue tracker's word in review.json").toBeNull();
+  } finally {
+    await context.close();
+  }
+});
+
+test("the intro is set at the body's size", async ({ browser }) => {
+  const { context, page } = await written(browser);
+  try {
+    const sizes = await page.evaluate(() => {
+      const size = (selector) => [...document.querySelectorAll(selector)].filter((one) => one.getBoundingClientRect().width > 0).map((one) => getComputedStyle(one.querySelector(".qq-text") ?? one).fontSize);
+      return { intro: size('[data-object-name="reviewIntro"]'), body: size('[data-object-name="reviewCompile"]') };
+    });
+    expect(sizes.intro.length).toBe(3);
+    expect(new Set([...sizes.intro, ...sizes.body]).size, JSON.stringify(sizes)).toBe(1);
+  } finally {
+    await context.close();
+  }
+});
+
+test("each entry says how its code is compiled, and Qt Quick is measured both ways", async ({ browser }) => {
+  const { context, page } = await written(browser);
+  try {
+    const table = page.getByRole("table", { name: "The entries", exact: true });
+    await expect(table.getByRole("columnheader", { name: "How its code is compiled", exact: true })).toBeAttached();
+    for (const one of review.frameworks) {
+      expect(one.compile, `${one.id} says how it is compiled`).not.toBe("");
+      const row = table.getByRole("row", { name: one.name, exact: true });
+      await expect(row.getByRole("cell", { name: one.compile, exact: true }), one.id).toBeAttached();
+    }
+    const [paragraph] = await textOf(page, '[data-object-name="reviewCompile"]');
+    for (const said of ["Qt Quick is measured both ways", "qmlcachegen", "INBOX_NO_CACHEGEN=ON", "QML_DISABLE_DISK_CACHE=1", "Both stand in the same charts", "CXX-Qt's QML is compiled ahead of time", "Qt Bridge's at run time", "Ljós compiles at load"]) expect(flat(paragraph), said).toContain(said);
+    // Both Qt Quick entries are native, so they share every native group.
+    const both = review.frameworks.filter((one) => /^qtquick/u.test(one.id));
+    expect(both.map(({ id }) => id).sort()).toEqual(["qtquick", "qtquick-jit"]);
+    expect(new Set(both.map(({ kind }) => kind))).toEqual(new Set(["native"]));
+  } finally {
+    await context.close();
+  }
+});
+
+test("code measures stand where lines of code would, each saying what it counts", async ({ browser }) => {
+  expect(review.measures.map(({ id }) => id)).toEqual(["tokens", "chars", "gzip", "files"]);
+  const ids = new Set(review.frameworks.map(({ id }) => id));
+  for (const measure of review.measures) {
+    expect(measure.about, measure.id).not.toBe("");
+    for (const id of Object.keys(measure.values)) expect(ids.has(id), `${measure.id}: ${id}`).toBe(true);
+    // A folder's measures stand once, under its first entry.
+    const dirs = Object.keys(measure.values).map((id) => review.frameworks.find((one) => one.id === id).dir);
+    expect(new Set(dirs).size, measure.id).toBe(dirs.length);
+  }
+  const { context, page } = await live(browser);
+  try {
+    const [loc] = await textOf(page, '[data-object-name="reviewLoc"]');
+    expect(flat(loc)).toMatch(/^No lines of code: a line holds a closing brace in one language and a whole expression in another/u);
+    for (const measure of review.measures) {
+      const chart = page.getByRole("region", { name: measure.label, exact: true });
+      const bars = chart.getByRole("list", { name: `${measure.label}, ${measure.unit}`, exact: true }).getByRole("listitem");
+      await expect(bars, measure.id).toHaveCount(Object.keys(measure.values).length);
+      expect(flat((await chart.textContent()) ?? ""), measure.id).toContain(flat(measure.about));
+    }
+  } finally {
+    await context.close();
+  }
+});
+
+// The address of a step's lines in the review's repository, at the
+// commit the page is built from.
+const pinned = (step) => `https://github.com/hal-c2/ui-framework-review/blob/${review.repo.sha}/${step.file}#L${step.lines.replace("-", "-L")}`;
+
+test("every step of every path links its file and lines at the commit", () => {
+  expect(review.repo.sha).toMatch(/^[0-9a-f]{40}$/u);
+  expect(review.features.map(({ id }) => id)).toEqual(["list", "search", "html", "attachments", "validation"]);
+  for (const feature of review.features) {
+    expect(Object.keys(feature.paths).length, feature.id).toBeGreaterThan(0);
+    for (const [id, steps] of Object.entries(feature.paths)) {
+      expect(steps.length, `${feature.id} ${id}`).toBeGreaterThan(0);
+      for (const step of steps) {
+        expect(step.step, `${feature.id} ${id}`).not.toBe("");
+        expect(step.lines, `${feature.id} ${id} ${step.step}`).toMatch(/^\d+-\d+$/u);
+        expect(step.href, `${feature.id} ${id} ${step.step}`).toBe(pinned(step));
+        // The step's code is its lines, whole: blank lines at its end
+        // aside, which the build trims.
+        const [a, b] = step.lines.split("-").map(Number);
+        const count = step.code.split("\n").length;
+        expect(count, `${feature.id} ${id} ${step.step}`).toBeLessThanOrEqual(b - a + 1);
+        expect(count, `${feature.id} ${id} ${step.step}`).toBeGreaterThan((b - a + 1) / 2);
+      }
+    }
+    // An entry has a path through a feature or is said to have none.
+    for (const id of feature.without) expect(feature.paths[id], `${feature.id} ${id}`).toBeUndefined();
+  }
+});
+
+test("with no script, the page says where the rest of the review is", async ({ browser }) => {
+  const { context, page } = await written(browser);
+  try {
+    for (const name of ["The entries", "Where to find each one"]) await expect(page.getByRole("region", { name, exact: true }), name).toBeVisible();
+    if (charted) await expect(page.getByRole("region", { name: "The numbers", exact: true })).toBeVisible();
+    // Only what a reader sees: the build writes a page's wide and narrow
+    // layouts both, and shows the one the window's width asks for.
+    const waiting = await page.locator('[data-object-name="reviewWaiting"]').evaluateAll((all) => all.filter((one) => one.getBoundingClientRect().width > 0).map((one) => one.textContent));
+    expect(waiting.length, "the line saying what comes later").toBe(1);
+    expect(flat(waiting[0])).toBe("How much code each is, each entry's code, its MIME library, its pictures and a few words on each framework come once the page has loaded.");
+    await expect(page.getByRole("link", { name: "Run it yourself", exact: true }).first()).toHaveAttribute("href", review.repo.href);
+    expect(review.repo.href).toContain("hal-c2/ui-framework-review");
+  } finally {
+    await context.close();
+  }
+});
+
+test("once the page has loaded, the first feature's every path stands, step by step, linked", async ({ browser }) => {
+  const { context, page } = await live(browser);
+  try {
+    const [first] = review.features;
+    await expect(page.getByRole("tablist", { name: "Feature", exact: true }).getByRole("tab", { name: first.label, exact: true })).toHaveAttribute("aria-selected", "true");
+    const paths = page.locator('[data-object-name="reviewPath"]');
+    // Two first, then each a reader turns on.
+    expect(firstShown).toEqual(["ljos", "qtquick"]);
+    const heads = () => paths.getByRole("heading", { level: 3 }).evaluateAll((all) => all.map((one) => one.textContent.trim()));
+    await expect.poll(heads).toEqual(firstShown.map(named));
+    const boxes = page.getByRole("group", { name: "Entries shown", exact: true }).getByRole("checkbox");
+    expect(await boxes.evaluateAll((all) => all.map((one) => [one.getAttribute("aria-label") ?? one.textContent.trim(), one.getAttribute("aria-checked")]))).toEqual(
+      review.frameworks.filter(({ id }) => first.paths[id] !== undefined).map(({ id }) => [named(id), String(firstShown.includes(id))]),
+    );
+    await page.getByRole("group", { name: "Entries shown", exact: true }).getByRole("checkbox", { name: named(firstShown[1]), exact: true }).click();
+    await expect.poll(heads).toEqual([named(firstShown[0])]);
+    await showAll(page);
+    await expect(paths).toHaveCount(Object.keys(first.paths).length);
+    // Read in one go: a step at a time is a thousand round trips.
+    const shown = await paths.evaluateAll((all) =>
+      all.map((path) => {
+        const words = (selector) => [...path.querySelectorAll(selector)].map((one) => one.textContent);
+        return {
+          name: words('[role="heading"][aria-level="3"]')[0],
+          steps: words('[role="heading"][aria-level="4"]'),
+          links: [...path.querySelectorAll('[data-object-name="reviewWhere"] a')].map((one) => [one.textContent.trim(), one.getAttribute("href")]),
+        };
+      }),
+    );
+    for (const one of shown) [one.name, one.steps] = [flat(one.name), one.steps.map(flat)];
+    expect(shown).toEqual(
+      review.frameworks
+        .filter(({ id }) => first.paths[id] !== undefined)
+        .map(({ id }) => ({
+          name: named(id),
+          steps: first.paths[id].map(({ step }) => flat(step)),
+          links: first.paths[id].map((step) => [`${step.file}:${step.lines.replace("-", "–")}`, step.href]),
+        })),
+    );
+    await expect(page.locator(".tok-keyword").first()).toBeAttached();
+    await expect(page.locator(".tok-invalid")).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
+// A reader chooses a feature: each entry's whole path through it,
+// coloured, every line whole.
+for (const width of [390, 1440]) {
+  test(`at ${width} wide, choosing each feature shows every entry's path through it, no line cut off`, async ({ browser }) => {
+    const { context, page } = await live(browser, { viewport: { width, height: 900 } });
+    try {
+      await showAll(page);
+      const tabs = page.getByRole("tablist", { name: "Feature", exact: true });
+      for (const feature of review.features) {
+        await tabs.getByRole("tab", { name: feature.label, exact: true }).click();
+        const paths = page.locator('[data-object-name="reviewPath"]');
+        await expect(paths, feature.id).toHaveCount(Object.keys(feature.paths).length);
+        const links = await page.locator('[data-object-name="reviewWhere"] a').evaluateAll((all) => all.map((one) => one.getAttribute("href")));
+        expect(links.sort(), feature.id).toEqual(Object.values(feature.paths).flat().map(({ href }) => href).sort());
+        await expect(page.locator('[data-object-name="reviewPath"] .tok-invalid'), feature.id).toHaveCount(0);
+        const without = await textOf(page, '[data-object-name="reviewWithout"]');
+        expect(without.map(flat), feature.id).toEqual(feature.without.map((id) => `${named(id)} has no ${feature.id} path in excerpts.json.`));
+        const sideways = await page.evaluate(() =>
+          [...document.querySelectorAll('[data-object-name="reviewPath"] qq-flick')]
+            .filter((flick) => flick.getBoundingClientRect().width > 0 && flick.scrollWidth > flick.clientWidth + 1)
+            .map((flick) => `${flick.scrollWidth} in ${flick.clientWidth}`),
+        );
+        expect(sideways, `${feature.id}: a code line cut off`).toEqual([]);
+      }
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+// The page carries a step as its colouring alone where the code reads
+// back out of it (scripts/build.mjs): Copy still gives the code as
+// written.
+test("each step's Copy copies its lines as written", async ({ browser }) => {
+  const { context, page } = await live(browser);
+  try {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    for (const feature of review.features.slice(0, 2)) {
+      await page.getByRole("tablist", { name: "Feature", exact: true }).getByRole("tab", { name: feature.label, exact: true }).click();
+      const steps = firstShown.flatMap((id) => feature.paths[id] ?? []);
+      const cards = page.locator('[data-object-name="reviewPath"]').getByRole("group", { name: /^Code: / });
+      await expect(cards, feature.id).toHaveCount(steps.length);
+      for (const [at, step] of steps.entries()) {
+        await cards.nth(at).getByRole("button", { name: /^(Copy|Copied)\b/u }).click();
+        await expect.poll(() => page.evaluate(() => navigator.clipboard.readText()), `${feature.id} ${step.file}:${step.lines}`).toBe(step.code.replace(/\n$/u, ""));
+      }
+    }
+  } finally {
+    await context.close();
+  }
+});
+
+// SPEC §3: the ranked search, said the same way wherever the page
+// speaks of it.
+test("the page says search is the spec's ranked search", async ({ browser }) => {
+  const search = review.features.find(({ id }) => id === "search");
+  for (const said of ["every word must match, the last one as a prefix", "a match in the subject ranks over one in the sender, which ranks over one in the body", "The matched words are highlighted, an empty result says so, and Escape clears the field"]) expect(search.about, said).toContain(said);
+  const { context, page } = await live(browser);
+  try {
+    await page.getByRole("tablist", { name: "Feature", exact: true }).getByRole("tab", { name: search.label, exact: true }).click();
+    const [about] = await textOf(page, '[data-object-name="reviewFeatureAbout"]');
+    expect(flat(about)).toBe(search.about);
+  } finally {
+    await context.close();
+  }
+});
+
+test("each entry's MIME library, and what it handled and did not, stand in a table", async ({ browser }) => {
+  const { context, page } = await live(browser);
+  try {
+    const table = page.getByRole("table", { name: "Each entry's MIME handling", exact: true });
+    await expect(table.getByRole("columnheader", { name: "Library and version", exact: true })).toBeAttached();
+    await expect(table.getByRole("columnheader", { name: "What it handled and what it did not", exact: true })).toBeAttached();
+    for (const one of review.frameworks) {
+      expect(one.mime.library, one.id).not.toBe("");
+      const row = table.getByRole("row", { name: one.name, exact: true });
+      await expect(row.getByRole("cell", { name: one.mime.library, exact: true }), one.id).toBeAttached();
+      await expect(row.getByRole("cell", { name: one.mime.note, exact: true }), one.id).toBeAttached();
+    }
+    // Ljós's entries parse MIME in their own code.
+    for (const one of review.frameworks.filter(({ id }) => id.startsWith("ljos"))) expect(one.mime.library, one.id).toBe("none: hand-written");
+  } finally {
+    await context.close();
+  }
+});
+
+test("the same messages stand side by side, a message and a theme to choose", async ({ browser }) => {
+  expect(review.renders.shots).toEqual(["newsletter", "newsletter-images", "hostile", "survey"]);
+  expect(review.renders.themes).toEqual(["light", "dark"]);
+  const { context, page } = await live(browser);
+  try {
+    const message = page.getByRole("group", { name: "Message", exact: true });
+    const radios = await message.getByRole("radio").evaluateAll((all) => all.map((one) => one.getAttribute("aria-label")));
+    expect(radios).toEqual(["The newsletter", "The newsletter, images loaded", "The hostile message", "The survey's attachments"]);
+    const theme = page.getByRole("group", { name: "Theme", exact: true });
+    await expect(theme.getByRole("radio", { name: "Light", exact: true })).toHaveAttribute("aria-checked", "true");
+    await expect(theme.getByRole("radio", { name: "Dark", exact: true })).toBeAttached();
+    const cards = page.locator('[data-object-name="reviewShotCard"]');
+    await expect(cards).toHaveCount(review.frameworks.length);
+    for (const shot of review.renders.shots) {
+      for (const scheme of review.renders.themes) {
+        await message.getByRole("radio", { name: radios[review.renders.shots.indexOf(shot)], exact: true }).click();
+        await theme.getByRole("radio", { name: scheme === "dark" ? "Dark" : "Light", exact: true }).click();
+        await expect(message.getByRole("radio", { name: radios[review.renders.shots.indexOf(shot)], exact: true })).toHaveAttribute("aria-checked", "true");
+        await expect(theme.getByRole("radio", { name: scheme === "dark" ? "Dark" : "Light", exact: true })).toHaveAttribute("aria-checked", "true");
+        const name = `${shot}-${scheme}`;
+        // Every card read in one go: a card at a time is a thousand round trips.
+        const got = await cards.evaluateAll((all) =>
+          all.map((card) => {
+            const img = card.querySelector("img");
+            return {
+              label: card.getAttribute("aria-label"),
+              way: card.querySelector('[data-object-name="reviewHtmlWay"]')?.textContent,
+              img: img && { src: img.getAttribute("src"), loading: img.getAttribute("loading"), width: Number(img.getAttribute("width")), height: Number(img.getAttribute("height")) },
+              links: [...card.querySelectorAll("a")].map((one) => one.getAttribute("href")),
+              noShot: img ? null : card.querySelector('[data-object-name="reviewNoShot"]')?.textContent,
+            };
+          }),
+        );
+        expect(got.map(({ label }) => label), name).toEqual(review.frameworks.map(({ name: entry }) => entry));
+        for (const [at, one] of review.frameworks.entries()) {
+          const card = got[at];
+          expect(flat(card.way), one.id).toBe(flat(one.html.way));
+          if ((one.shots ?? []).includes(name)) {
+            const url = `https://hal-c2.github.io/ui-framework-review/screenshots/${one.id}/${name}.png`;
+            expect(card.img, `${one.id} ${name}`).toMatchObject({ src: url, loading: "lazy" });
+            expect(card.links, `${one.id} ${name}`).toContain(url);
+            expect(Math.abs(card.img.height - (card.img.width * 800) / 1280), `${one.id} ${name} at 1280 by 800`).toBeLessThanOrEqual(1);
+          } else {
+            expect(card.img, `${one.id} ${name}`).toBeNull();
+            expect(flat(card.noShot), `${one.id} ${name}`).toMatch(/^no picture: \S/u);
+          }
+        }
+      }
+    }
+    const cannot = await textOf(page, '[data-object-name="reviewCannot"]');
+    expect(cannot.map((text) => flat(text).split(":")[0])).toEqual(review.frameworks.map(({ name }) => name));
+  } finally {
+    await context.close();
+  }
+});
+
+// The pictures are fetched from the review's site as a reader comes to
+// them: no page carries one in its first load, the review included.
+test("no page's first load carries a picture of the review's", () => {
+  expect(readFileSync(join(dist, "index.html"), "utf8")).not.toContain("ui-framework-review/screenshots/");
+  // The review's own are each fetched lazily, the page standing without them.
+  const imgs = readFileSync(join(dist, "review/index.html"), "utf8").match(/<img [^>]*ui-framework-review\/screenshots\/[^>]*>/gu) ?? [];
+  for (const img of imgs) expect(img).toContain('loading="lazy"');
+  const assets = readdirSync(join(dist, "assets")).filter((file) => file.endsWith(".png") && /newsletter|hostile|survey/u.test(file));
+  expect(assets, "a picture copied into the site").toEqual([]);
+});
+
+// What a framework is like, in words that give no number: the charts do.
+const NUMBERED = /\d\s*(?:ms|MB|MiB|kB|%)/u;
+const QT_COMPATIBLE = /qt[- ]compatib/iu;
+
+test("each framework has its few words, with no number and Ljós never called Qt-compatible", async ({ browser }) => {
+  for (const family of review.families) {
+    expect(family.entries.length, family.id).toBeGreaterThan(0);
+    for (const part of ["model", "ecosystem", "building", "fits"]) {
+      const words = family.prose?.[part];
+      if (words === undefined) continue;
+      expect(words.match(NUMBERED), `${family.id} ${part}`).toBeNull();
+      expect(words.match(QT_COMPATIBLE), `${family.id} ${part}`).toBeNull();
+    }
+  }
+  const { context, page } = await live(browser);
+  try {
+    expect((await page.locator("#app").textContent()).match(QT_COMPATIBLE)).toBeNull();
+    for (const family of review.families) {
+      const section = page.getByRole("region", { name: `${family.name} in a few words`, exact: true });
+      await expect(section.getByRole("heading", { level: 3, name: family.name, exact: true }), family.id).toBeAttached();
+      const parts = await section.locator('[data-object-name="reviewProse"]').evaluateAll((all) => all.map((one) => one.textContent));
+      expect(parts.length, family.id).toBe(family.prose === undefined ? 0 : 4);
+      for (const text of parts) expect(text.match(NUMBERED), family.id).toBeNull();
+    }
+  } finally {
+    await context.close();
+  }
+});
+
+test("'Where to find each one' links each address once, every entry's folder among them", async ({ browser }) => {
+  const { context, page } = await written(browser);
+  try {
+    const found = page.getByRole("region", { name: "Where to find each one", exact: true });
+    const hrefs = await found.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+    expect(hrefs.filter((href, at) => hrefs.indexOf(href) !== at), "linked more than once").toEqual([]);
+    const wanted = new Set(review.frameworks.flatMap((one) => [one.url, one.folder]).filter((href) => href !== ""));
+    expect([...hrefs].sort()).toEqual([...wanted].sort());
+    for (const one of review.frameworks) expect(one.folder, one.id).toBe(`https://github.com/hal-c2/ui-framework-review/tree/${review.repo.sha}/${one.dir}`);
+    // Every link elsewhere on the page that leads into the review's
+    // repository is pinned to the commit too.
+    const all = await page.locator("#app a[href*='ui-framework-review']").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+    for (const href of all) if (href.startsWith("https://github.com/")) expect(href).toContain(review.repo.sha);
+  } finally {
+    await context.close();
+  }
+});
+
+// The charts, over the fixture's numbers: what the page draws from them.
+test("the fixture's charts: every metric, a native group and a web group, an entry in one or named", async () => {
+  const R = await Review();
+  expect(fixtured.metrics.map(({ id }) => id)).toEqual(["open", "scroll", "html", "attachment", "search", "memory"]);
+  expect(JSON.stringify(fixtured).match(/separate run/u)).toBeNull();
+  for (const metric of fixtured.metrics) for (const group of metric.groups) expect(Object.keys(group).sort(), metric.id).toEqual(expect.arrayContaining(["command", "how", "kind", "values"]));
+  for (const metric of fixtured.metrics) for (const group of metric.groups) expect(Object.keys(group).filter((key) => !["absent", "command", "failed", "how", "kind", "values"].includes(key)), metric.id).toEqual([]);
+  for (const metric of fixtured.metrics) {
+    expect(metric.groups.map(({ kind }) => kind), metric.id).toEqual(["native", "web"]);
+    for (const group of metric.groups) {
+      expect(group.how, `${metric.id} ${group.kind}`).not.toBe("");
+      expect(group.command, `${metric.id} ${group.kind}`).not.toBe("");
+      for (const pass of fixtured.passes) {
+        const bars = R.barsIn(fixtured, group, pass.id);
+        const medians = bars.map(({ value }) => value.median);
+        expect(medians, `${metric.id} ${group.kind} ${pass.id} least first`).toEqual([...medians].sort((a, b) => a - b));
+        // Each entry of the group's kind has a bar, a failure with its
+        // reason, or is said not to be measured in the pass.
+        const failed = R.failedIn(fixtured, group, pass.id).map((line) => line.split(":")[0]);
+        const absent = R.absentIn(fixtured, group, pass.id);
+        for (const one of review.frameworks.filter(({ kind }) => kind === group.kind)) {
+          const where = [bars.some(({ id }) => id === one.id), failed.includes(one.name), absent.includes(one.name)].filter(Boolean);
+          expect(where, `${metric.id} ${pass.id} ${one.id}`).toHaveLength(1);
+        }
+      }
+    }
+  }
+  // Both Qt Quick entries stand in the same groups.
+  for (const metric of fixtured.metrics) {
+    const native = metric.groups.find(({ kind }) => kind === "native");
+    for (const pass of fixtured.passes) {
+      const held = (id) => native.values[pass.id]?.[id] !== undefined || native.failed?.[pass.id]?.[id] !== undefined || (native.absent?.[pass.id] ?? []).includes(id);
+      expect([held("qtquick"), held("qtquick-jit")], `${metric.id} ${pass.id}`).toEqual([true, true]);
+    }
+  }
+});
+
+test("the fixture's failed runs are named with their reasons, never drawn as nothing", async () => {
+  const R = await Review();
+  const lost = [];
+  for (const metric of fixtured.metrics) for (const group of metric.groups) for (const pass of fixtured.passes) for (const line of [...R.failedIn(fixtured, group, pass.id), ...R.partlyFailedIn(fixtured, group, pass.id)]) lost.push(`${metric.id} ${pass.id} ${line}`);
+  expect(lost.length, "the fixture has a failed run").toBeGreaterThan(0);
+  expect(lost).toContain("open sw-4 Flutter: session round 0: timeout no window in 30 s");
+  // An entry with no number at all is named as failed, not drawn.
+  const none = structuredClone(fixtured);
+  const open = none.metrics[0].groups.find(({ kind }) => kind === "native");
+  delete open.values["sw-4"].flutter;
+  expect(R.failedIn(none, open, "sw-4")).toEqual(["Flutter: session round 0: timeout no window in 30 s"]);
+  expect(R.barsIn(none, open, "sw-4").map(({ id }) => id)).not.toContain("flutter");
+  for (const line of lost) expect(line).toMatch(/^\S+ \S+ [^:]+: \S/u);
+  // No bar of zero stands in for a failure.
+  for (const metric of fixtured.metrics) for (const group of metric.groups) for (const values of Object.values(group.values)) for (const [id, value] of Object.entries(values)) expect(value.median, `${metric.id} ${id}`).toBeGreaterThan(0);
+});
+
+test("each pass says how it ran: what drew, the machine, the runs and the load", async () => {
+  const R = await Review();
+  expect(fixtured.passes.map(({ id }) => id)).toEqual(["gpu", "sw-default", "sw-4", "sw-own"]);
+  for (const pass of fixtured.passes) {
+    for (const kind of ["native", "web"]) {
+      const said = R.conditions(fixtured, pass.id, kind);
+      expect(said, `${pass.id} ${kind}`).toMatch(new RegExp(`^${pass.label}: `, "u"));
+      expect(said, `${pass.id} ${kind}`).toContain(pass.machine);
+      expect(said, `${pass.id} ${kind}`).toMatch(/runs an entry/u);
+      if (pass.load !== null && kind === "native") expect(said, `${pass.id} ${kind}`).toMatch(/load average/u);
+    }
+  }
+});
+
+// The data check review-data.mjs runs before it writes: a chart entry
+// with no number and no reason stops it.
+test("the data check names a chart entry left with no number and no reason", () => {
+  expect(unnumbered(review)).toEqual([]);
+  expect(unnumbered(fixtured)).toEqual([]);
+  const holed = structuredClone(fixtured);
+  const open = holed.metrics.find(({ id }) => id === "open").groups.find(({ kind }) => kind === "native");
+  delete open.values.gpu.ljos;
+  expect(unnumbered(holed)).toEqual(["open gpu: Ljós (ljos) has no number"]);
+});
+
+test("the fixture's numbers are never written to the shipped data", () => {
+  const run = spawnSync(process.execPath, [join(here, "scripts/review-data.mjs"), "--ufr", here, "--results", join(here, "tests/fixtures/review-results.json")], { encoding: "utf8" });
+  expect(run.status, run.stderr).toBe(2);
+  expect(run.stderr).toContain("never to the shipped review.json");
+});
+
+// The charts on the page, where the data has results.
+test.describe("the charts on the page", () => {
+  test.skip(!charted, NO_RESULTS);
+
+  test("one set of charts, a pass at a time, the GPU's first", async ({ browser }) => {
+    const R = await Review();
+    const { context, page } = await live(browser);
+    try {
+      const passes = page.getByRole("group", { name: "Pass", exact: true });
+      await expect(passes.getByRole("radio", { name: review.passes[0].label, exact: true })).toHaveAttribute("aria-checked", "true");
+      await expect(page.locator('[data-object-name="reviewChart"]')).toHaveCount(review.metrics.length);
+      expect((await page.locator("#app").textContent()).match(/separate run/u)).toBeNull();
+      for (const [at, pass] of review.passes.entries()) {
+        if (at === 0) {
+          // The keyboard is the page's own, not the browser's focus: Tab
+          // comes to the row's one stop, the chosen pass, which its ring
+          // shows (two pixels where its border is one).
+          const chosen = passes.getByRole("radio", { checked: true });
+          const ringed = () => chosen.evaluate((node) => /0px 0px 0px 2px inset/u.test(node.style.boxShadow));
+          for (let tabs = 0; !(await ringed()); tabs++) {
+            expect(tabs, "Tab comes to the chosen pass").toBeLessThan(120);
+            await page.keyboard.press("Tab");
+            await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+          }
+        } else {
+          await page.keyboard.press("ArrowRight");
+          await expect(passes.getByRole("radio", { name: pass.label, exact: true }), pass.id).toHaveAttribute("aria-checked", "true");
+        }
+        for (const metric of review.metrics) {
+          const chart = page.getByRole("region", { name: metric.label, exact: true });
+          expect(flat(await chart.locator('[data-object-name="reviewUnit"]').textContent()), metric.id).toBe(`In ${metric.unit}; lower is better.`);
+          for (const group of metric.groups) {
+            const bars = R.barsIn(review, group, pass.id);
+            const list = chart.getByRole("list", { name: R.groupName(metric.label, metric.unit, group.kind), exact: true });
+            if (bars.length === 0) continue;
+            await expect
+              .poll(() => list.getByRole("listitem").evaluateAll((all) => all.map((one) => one.getAttribute("aria-label"))), `${metric.id} ${group.kind} ${pass.id}`)
+              .toEqual(bars.map((bar) => R.barName(bar, metric.unit)));
+          }
+          const failed = (await textOf(chart, '[data-object-name="reviewFailed"]')).map(flat).join(" ");
+          for (const group of metric.groups) for (const line of R.failedIn(review, group, pass.id)) expect(failed, `${metric.id} ${pass.id}`).toContain(flat(line));
+          const partly = (await textOf(chart, '[data-object-name="reviewPartly"]')).map(flat).join(" ");
+          for (const group of metric.groups) for (const line of R.partlyFailedIn(review, group, pass.id)) expect(partly, `${metric.id} ${pass.id}`).toContain(flat(line));
+          const conditions = (await textOf(chart, '[data-object-name="reviewConditions"]')).map(flat).join(" ");
+          expect(conditions, `${metric.id} ${pass.id}`).toContain(`${pass.label}: `);
+        }
+      }
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("no chart or group of one stands without a bar, and nothing stands in for a number", async ({ browser }) => {
+    const { context, page } = await live(browser);
+    try {
+      for (const radio of await page.getByRole("group", { name: "Pass", exact: true }).getByRole("radio").all()) {
+        await radio.click();
+        const empty = await page.evaluate(() =>
+          [...document.querySelectorAll('[data-object-name="reviewChart"] [role="list"]')]
+            .filter((list) => list.getBoundingClientRect().height > 0 && list.querySelectorAll('[role="listitem"]').length === 0)
+            .map((list) => list.getAttribute("aria-label")),
+        );
+        expect(empty).toEqual([]);
+        // The charts' own words: the apps' code below quotes placeholders.
+        const charts = (await textOf(page, '[data-object-name="reviewChart"]')).join(" ");
+        expect(charts.match(/No bar for|No number yet|placeholder/iu)).toBeNull();
+      }
+    } finally {
+      await context.close();
+    }
+  });
+
+  // With less motion what grows only fades (Site/Theme.qml): a bar
+  // stands at its length from its first frame and fades in, so it never
+  // snaps; with motion it grows as it fades.
+  test("with less motion a bar fades in at its length, and with motion it grows", async ({ browser }) => {
+    const R = await Review();
+    test.skip(review.passes.length < 2, "one pass only");
+    const next = review.passes[1];
+    const metric = review.metrics[0];
+    const group = metric.groups.find((one) => R.barsIn(review, one, next.id).length > 0);
+    const [bar] = R.barsIn(review, group, next.id).slice(-1);
+    const seen = {};
+    for (const reducedMotion of ["no-preference", "reduce"]) {
+      const { context, page } = await live(browser, { reducedMotion });
+      try {
+        await page.evaluate(
+          ([list, name]) => {
+            window.__frames = new Promise((done) => {
+              const frames = [];
+              let started = false;
+              const step = () => {
+                const chart = document.querySelector(`[role="list"][aria-label="${list}"]`);
+                const item = [...(chart?.querySelectorAll('[role="listitem"]') ?? [])].find((one) => (one.getAttribute("aria-label") ?? "") === name);
+                const drawn = item?.querySelector('[data-object-name="reviewBar"]');
+                if (drawn) {
+                  started = true;
+                  frames.push([drawn.getBoundingClientRect().width, Number(getComputedStyle(drawn.closest("[data-object-name='reviewItem']") ?? drawn).opacity)]);
+                  const last = frames[frames.length - 1];
+                  if (frames.length > 6 && frames.slice(-6).every((one) => one[0] === last[0] && one[1] === last[1])) return done(frames);
+                }
+                if (!started || frames.length < 600) requestAnimationFrame(step);
+              };
+              step();
+            });
+          },
+          [R.groupName(metric.label, metric.unit, group.kind), R.barName(bar, metric.unit)],
+        );
+        await page.getByRole("group", { name: "Pass", exact: true }).getByRole("radio", { name: next.label, exact: true }).click();
+        seen[reducedMotion] = await page.evaluate(() => window.__frames);
+      } finally {
+        await context.close();
+      }
+    }
+    const final = (frames) => frames[frames.length - 1];
+    const widths = (frames) => new Set(frames.map((one) => Math.round(one[0])));
+    const opacities = (frames) => new Set(frames.map((one) => one[1]));
+    expect(final(seen.reduce)[0]).toBeCloseTo(final(seen["no-preference"])[0], 0);
+    expect(final(seen.reduce)[1]).toBe(1);
+    expect(widths(seen.reduce).size, JSON.stringify(seen.reduce)).toBe(1);
+    expect(opacities(seen.reduce).size, JSON.stringify(seen.reduce)).toBeGreaterThan(2);
+    expect(widths(seen["no-preference"]).size, JSON.stringify(seen["no-preference"])).toBeGreaterThan(2);
+  });
+});
+
+test("with no results, the page draws no numbers section at all", async ({ browser }) => {
+  test.skip(charted, "the review's commit has results");
+  const { context, page } = await written(browser);
+  try {
+    await expect(page.getByRole("region", { name: "The numbers", exact: true })).toHaveCount(0);
+    await expect(page.locator('[data-object-name="reviewChart"]')).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
