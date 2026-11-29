@@ -50,7 +50,9 @@ function diagnosticsFor(id, index) {
 
 // `told(lines)`: what the running example asked for and does not have,
 // one line each, as it changes. `given`: the site's files the example
-// was given, as its payload carries them (`parse.packGiven`).
+// was given, as its payload carries them (`parse.packGiven`), or a
+// function answering a promise of them: files fetched only once the
+// example first compiles.
 // `inspected(namespace)`: the `ljos-web/inspect` this example's QML is
 // compiled against (`inspect: true`), so what it logs is told as its
 // own (observed.js); none, and it is the page's.
@@ -142,7 +144,7 @@ async function moduleFor(id) {
     const compile = await compileWith(example);
     const parse = await import("ljos-web/codeblocks/parse");
     if (example.packed && !example.given)
-        example.given = parse.unpackGiven(example.packed);
+        example.given = parse.unpackGiven(typeof example.packed === "function" ? await example.packed() : example.packed);
     const files = parse.exampleFiles(example);
     const root = "ljos-example://" + id + "/";
     const made = await compile({

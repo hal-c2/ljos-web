@@ -32,6 +32,8 @@ function reviewLater() {
         request.send();
     });
 }
+var components = Qt.resolvedUrl("ComponentsPage.qml");
+var componentsDeck = Qt.resolvedUrl("ComponentsDeck.qml");
 var demosPage = Qt.resolvedUrl("DemosPage.qml");
 var proDemo = Qt.resolvedUrl("ProDemoPage.qml");
 var liveSource = Qt.resolvedUrl("LiveSource.qml");

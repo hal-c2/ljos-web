@@ -1,0 +1,202 @@
+// The components page (features/components.feature): every component of
+// Ljos.Components, read from its registry, each with an example shown
+// live with controls for its knobs and the code that makes it, under one
+// theme the reader picks for the whole page.
+import { expect, test } from "@playwright/test";
+import { findComponentsDir } from "../scripts/components-dir.mjs";
+import { readCatalogue } from "../scripts/components.mjs";
+
+const found = findComponentsDir();
+if (found.problem) throw new Error(found.problem);
+const catalogue = readCatalogue(found.dir);
+const base = (process.env.LJOS_SITE_BASE ?? "/").replace(/\/?$/, "/");
+const route = `${base}components/`;
+const hydrated = '#app[data-ljos-hydrated="true"]';
+// The cards that run: a component with an example, the look's aside
+// (the page's theme panel is its card).
+const live = catalogue.components.filter((one) => one.example !== "" && one.id !== catalogue.look?.id);
+const sampled = live.filter((one) => one.sampled);
+const CONTROLLED = new Set(["color", "choice", "number", "bool", "text"]);
+const cardOf = (page, one) => page.getByRole("region", { name: one.name, exact: true });
+const sampleOf = (page, one) => page.locator(`[data-object-name="componentSample-${one.id}"]`);
+const themes = (page) => page.getByRole("combobox", { name: "Theme", exact: true });
+
+async function open(browser, { width = 1440, colorScheme = "light" } = {}) {
+  const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme, reducedMotion: "reduce" });
+  const page = await context.newPage();
+  // What the runtime warns of: a layout that never settles, say.
+  const told = [];
+  page.on("console", (message) => message.text().startsWith("ljos-web:") && told.push(message.text()));
+  await page.goto(route);
+  await page.waitForSelector(hydrated);
+  return { context, page, told };
+}
+
+// A card is made as the reader nears it, after those above it, one at a
+// time: scrolled to, it is whole once they are.
+const reveal = async (page, one) => {
+  const card = cardOf(page, one);
+  await card.scrollIntoViewIfNeeded();
+  await expect(card.getByRole("table", { name: `What ${one.name} takes`, exact: true }), one.id).toBeAttached({ timeout: 60_000 });
+  return card;
+};
+
+// The picture of a sample, to tell whether something changed it.
+const pictureOf = async (page, one) => {
+  await reveal(page, one);
+  const sample = sampleOf(page, one);
+  await sample.scrollIntoViewIfNeeded();
+  return (await sample.screenshot({ animations: "disabled" })).toString("base64");
+};
+
+// A row of a combo box: opened, then by the keys, Home to the first and
+// down to it. Its popup's list scrolls inside it, out of a pointer's reach
+// for the rows past its height.
+async function choose(page, combobox, values, option) {
+  const at = values.indexOf(option);
+  expect(at, `${option} is one of ${values.join(", ")}`).toBeGreaterThanOrEqual(0);
+  await combobox.click();
+  await page.keyboard.press("Home");
+  for (let i = 0; i < at; i++) await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+}
+
+// A test that goes through every card makes each as it reaches it.
+test.describe.configure({ timeout: 900_000 });
+
+test("the registry has a component the page can run", () => {
+  expect(catalogue.components.length).toBeGreaterThan(0);
+  expect(sampled.length, "a component placed live").toBeGreaterThan(0);
+  expect(catalogue.look, "the look the theme switch sets").not.toBeNull();
+});
+
+// Every card at a phone's width in dark and a desktop's in light, so each
+// is run at both widths and in both schemes; the other two, the first few
+// (one further down is made with every one above it).
+const WHOLE = new Set(["390 dark", "1440 light"]);
+for (const width of [390, 1440]) {
+  for (const colorScheme of ["light", "dark"]) {
+    const whole = WHOLE.has(`${width} ${colorScheme}`);
+    const shown = whole ? live : live.slice(0, 4);
+    test(`at ${width} in ${colorScheme}, every component is on the page and ${whole ? "the live ones run" : "the first run"}`, async ({ browser }) => {
+      const { context, page, told } = await open(browser, { width, colorScheme });
+      try {
+        await expect(page).toHaveTitle("Components — Ljós");
+        await expect(page.getByRole("heading", { level: 1, name: "Components", exact: true })).toBeVisible();
+        // Every component, by name, in the list of them all.
+        const index = page.getByRole("list", { name: "Every component", exact: true });
+        for (const one of catalogue.components) await expect(index.getByRole("listitem").filter({ hasText: one.name }).first(), one.id).toBeAttached();
+        // Far down the page, a card waits as its heading alone.
+        const last = live.at(-1);
+        await expect(cardOf(page, last).getByRole("heading", { level: 2, name: last.name, exact: true })).toBeAttached();
+        await expect(cardOf(page, last).getByRole("table")).toHaveCount(0);
+        for (const one of shown) {
+          const card = await reveal(page, one);
+          await expect(card.getByRole("heading", { level: 2, name: one.name, exact: true }), one.id).toBeAttached();
+          // Run and Edit, as every live block has them.
+          await expect(card.getByRole("button", { name: `Run ${one.name}`, exact: true }), one.id).toBeAttached();
+          await expect(card.getByRole("button", { name: "Edit Main.qml", exact: true }), one.id).toBeAttached();
+          // The knob table, a row for each knob.
+          const table = card.getByRole("table", { name: `What ${one.name} takes`, exact: true });
+          for (const knob of one.knobs) await expect(table.getByRole("row", { name: knob.name, exact: true }), `${one.id} ${knob.name}`).toBeAttached();
+          if (one.sampled) await expect(sampleOf(page, one), one.id).toBeVisible();
+        }
+        // Nothing wider than the window.
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        expect(overflow).toBeLessThanOrEqual(0);
+        // Every card made, and every layout settled.
+        expect(told).toEqual([]);
+      } finally {
+        await context.close();
+      }
+    });
+  }
+}
+
+test("light and dark draw a sample on its own ground", async ({ browser }) => {
+  const one = sampled[0];
+  const pictures = [];
+  for (const colorScheme of ["light", "dark"]) {
+    const { context, page } = await open(browser, { colorScheme });
+    try {
+      pictures.push(await pictureOf(page, one));
+    } finally {
+      await context.close();
+    }
+  }
+  expect(pictures[0]).not.toEqual(pictures[1]);
+});
+
+// Each choice is set from its control and written into the code; what one
+// changes can be hidden by what the example sets (a ground over a colour),
+// so it is enough that some choice redraws the sample.
+test("a knob's control changes the live component and the code that makes it", async ({ browser }) => {
+  const isChoice = (knob) => knob.kind === "choice" && knob.how !== "look" && knob.values?.length > 1;
+  const one = sampled.find((card) => card.knobs.some(isChoice));
+  test.skip(one === undefined, "no sampled component has a choice knob");
+  const { context, page } = await open(browser);
+  try {
+    const card = await reveal(page, one);
+    const code =card.getByRole("textbox", { name: "Edit Main.qml", exact: true });
+    let redrawn = false;
+    for (const knob of one.knobs.filter(isChoice)) {
+      const before = await pictureOf(page, one);
+      const control = card.getByRole("combobox", { name: knob.name, exact: true });
+      // A value the sample does not have now: its control shows that one.
+      const now = (await control.textContent()).trim();
+      const value = knob.values.find((v) => v !== "" && v !== now);
+      await choose(page, control, knob.values, value);
+      await expect(control).toHaveText(value);
+      // The code beside it, which the reader edits and runs, sets it too.
+      await expect(code).toContainText(`${knob.name}: "${value}"`);
+      if ((await pictureOf(page, one)) !== before) redrawn = true;
+    }
+    expect(redrawn, "a choice redraws the sample").toBe(true);
+  } finally {
+    await context.close();
+  }
+});
+
+test("every controlled knob has its control", async ({ browser }) => {
+  const { context, page } = await open(browser);
+  try {
+    for (const one of sampled) {
+      const card = await reveal(page, one);
+      for (const knob of one.knobs.filter((k) => CONTROLLED.has(k.kind) && k.how !== "look")) {
+        await expect(card.getByLabel(knob.name, { exact: true }).first(), `${one.id} ${knob.name}`).toBeAttached();
+      }
+    }
+  } finally {
+    await context.close();
+  }
+});
+
+// The first few, made: the switch is one, and the cards further down are
+// the same components under it.
+test("the theme switch redraws the components", async ({ browser }) => {
+  const { context, page } = await open(browser);
+  try {
+    const shown = sampled.slice(0, 6);
+    const before = [];
+    for (const one of shown) before.push(await pictureOf(page, one));
+    const look = catalogue.components.find((one) => one.id === catalogue.look?.id);
+    const theme = look.knobs.find((knob) => knob.name === "theme");
+    await choose(page, themes(page), theme.values, "synthwave");
+    for (const [i, one] of shown.entries()) await expect.poll(() => pictureOf(page, one), one.id).not.toEqual(before[i]);
+  } finally {
+    await context.close();
+  }
+});
+
+test("with no script, the page stands whole", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 900 } });
+  try {
+    const page = await context.newPage();
+    await page.goto(route);
+    await expect(page.getByRole("heading", { level: 1, name: "Components", exact: true })).toBeVisible();
+    for (const one of live) await expect(cardOf(page, one).getByRole("heading", { level: 2, name: one.name, exact: true }), one.id).toBeAttached();
+    await expect(page.getByRole("contentinfo").getByRole("link", { name: "Components", exact: true })).toHaveAttribute("href", route);
+  } finally {
+    await context.close();
+  }
+});

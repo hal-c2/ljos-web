@@ -9,6 +9,11 @@ bundle/Site/ReviewData.qml
 bundle/Site/review-later.json
 bundle/Site/ChartsData.qml
 bundle/Charts/
+bundle/Site/ComponentsData.qml
+bundle/Site/ComponentsIndex.qml
+bundle/Site/ComponentSamples.qml
+bundle/Site/components-files.json
+bundle/Ljos/
 bundle/Site/ProText.qml
 bundle/Site/LandingCode.qml
 bundle/Examples/

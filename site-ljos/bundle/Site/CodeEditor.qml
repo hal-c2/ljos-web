@@ -52,6 +52,16 @@ Item {
     }
     onTextChanged: Editor.textChanged(field)
 
+    // Code written from outside (a page's controls), as the code it is
+    // now, not an edit. The build's colouring was of the code before:
+    // the editor comes in to colour this, without the reader's focus.
+    function rewrite(next) {
+        rich = "";
+        code = next;
+        text = next;
+        Editor.bringIn(field, shown, false);
+    }
+
     // The reader back in the field after it was moved: the page lost
     // their focus with the element, though the field still has it here.
     function refocus() {

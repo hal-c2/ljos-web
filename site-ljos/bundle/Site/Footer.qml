@@ -103,6 +103,7 @@ Rectangle {
                     NavLink { label: t`Demos`; to: "/demos/"; size: Theme.captionSize + 1; line: Theme.captionLine + 4 }
                     NavLink { label: t`Showcase`; to: "/showcase/"; size: Theme.captionSize + 1; line: Theme.captionLine + 4 }
                     NavLink { label: t`Framework review`; to: "/review/"; size: Theme.captionSize + 1; line: Theme.captionLine + 4 }
+                    NavLink { label: t`Components`; to: "/components/"; size: Theme.captionSize + 1; line: Theme.captionLine + 4 }
                     NavLink { label: t`Charts`; to: "/charts/"; size: Theme.captionSize + 1; line: Theme.captionLine + 4 }
                     NavLink { label: t`Your first app`; to: "/start/first-app/"; size: Theme.captionSize + 1; line: Theme.captionLine + 4 }
                 }

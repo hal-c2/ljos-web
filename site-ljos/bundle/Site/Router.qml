@@ -29,9 +29,11 @@ Object {
     readonly property bool showcaseRoute: route === "/showcase/"
     // The framework review (Site/ReviewPage.qml).
     readonly property bool reviewRoute: route === "/review/"
+    // Ljos.Components, each live (Site/ComponentsPage.qml).
+    readonly property bool componentsRoute: route === "/components/"
     // Ljos.Charts, each chart live (Site/ChartsPage.qml).
     readonly property bool chartsRoute: route === "/charts/"
-    readonly property bool docsRoute: route !== "/" && !demosRoute && !showcaseRoute && !reviewRoute && !chartsRoute
+    readonly property bool docsRoute: route !== "/" && !demosRoute && !showcaseRoute && !reviewRoute && !componentsRoute && !chartsRoute
     // The pro demo this route is the page of (Demos/pro.json), or null.
     readonly property var pro: Content.pro.find((demo) => demo.route === route) ?? null
     readonly property var headings: docsRoute && page !== null && page.headings ? page.headings : []
@@ -51,7 +53,7 @@ Object {
     // The site's pages as a tree: the front page, the demos and each one,
     // then the docs in their sections, for a shell that lists them all.
     readonly property var tree: [
-        { label: t`Ljós`, pages: [{ route: "/", title: t`Home` }, { route: "/demos/", title: t`Demos` }, { route: "/showcase/", title: t`Showcase` }, { route: "/review/", title: t`Framework review` }, { route: "/charts/", title: t`Charts` }].concat(Content.pro.map((demo) => ({ route: demo.route, title: demo.title }))) }
+        { label: t`Ljós`, pages: [{ route: "/", title: t`Home` }, { route: "/demos/", title: t`Demos` }, { route: "/showcase/", title: t`Showcase` }, { route: "/review/", title: t`Framework review` }, { route: "/components/", title: t`Components` }, { route: "/charts/", title: t`Charts` }].concat(Content.pro.map((demo) => ({ route: demo.route, title: demo.title }))) }
     ].concat(Content.sidebar.map((section) => ({ label: section.label, pages: section.pages })))
 
     // The pro demos, each with its route, title and the file its app is
@@ -74,6 +76,8 @@ Object {
             return ["ShowcasePage", "qml"].join(".");
         if (to === "/review/")
             return ["ReviewPage", "qml"].join(".");
+        if (to === "/components/")
+            return ["ComponentsPage", "qml"].join(".");
         if (to === "/charts/")
             return ["ChartsPage", "qml"].join(".");
         var demo = Content.pro.find((one) => one.route === to);
@@ -96,6 +100,8 @@ Object {
             return t`Showcase`;
         if (to === "/review/")
             return t`Framework review`;
+        if (to === "/components/")
+            return t`Components`;
         if (to === "/charts/")
             return t`Charts`;
         var demo = Content.pro.find((one) => one.route === to);
@@ -164,8 +170,8 @@ Object {
             title: (to) => Nav.titled(Content.titles, Content.sidebar, Content.after, to),
             // A docs page's reading stands beside its HTML (the build's
             // page.json); the front page, the demos, the showcase, the
-            // review and the charts need none.
-            reading: (to) => to === "/" || to === "/showcase/" || to === "/review/" || to === "/charts/" || to.startsWith("/demos/") ? null : Nav.at(Content.base, to) + "page.json",
+            // review, the components and the charts need none.
+            reading: (to) => to === "/" || to === "/showcase/" || to === "/review/" || to === "/components/" || to === "/charts/" || to.startsWith("/demos/") ? null : Nav.at(Content.base, to) + "page.json",
             page: () => router.page,
             show: (to, fragment, offset, reading) => router.show(to, fragment, offset, reading),
             offset: () => router.view ? router.view.offset : 0
