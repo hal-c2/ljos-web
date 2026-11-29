@@ -59,10 +59,17 @@ Item {
         Rectangle { id: puck; width: 40; height: 40; Accessible.role: Accessible.Slider; Accessible.name: "Lead the puck" }
         Rectangle { id: size; width: 80; height: 20; Accessible.role: Accessible.ComboBox; Accessible.name: "Size" }
         Rectangle { id: typeface; width: 80; height: 20; Accessible.role: Accessible.ComboBox; Accessible.name: "Font"; Accessible.expanded: root.on }
+        T.SwipeView { id: swipe; width: 80; height: 20; Item {} Item {} }
+        T.SwipeView { id: tabbed; width: 80; height: 20; Accessible.role: Accessible.PageTabList }
     }
 
     function items() {
-        return { menu, bold, plain, entry, title, subtitle, named, picture, blank, caret, section, aside, footer, client, progress, busy, spin, puck, result, here, size, typeface }
+        return { menu, bold, plain, entry, title, subtitle, named, picture, blank, caret, section, aside, footer, client, progress, busy, spin, puck, result, here, size, typeface, swipe, tabbed }
+    }
+
+    // Read here, once its Accessible is made: it is still Qt's role.
+    function swipeRole() {
+        return swipe.Accessible.role
     }
 
     function step() {
