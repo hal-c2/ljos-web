@@ -27,10 +27,25 @@ const axe = createRequire(import.meta.resolve("@axe-core/playwright"))("axe-core
 const OUTRIGHT = `${axe.source}
 ;axe.configure({ checks: [{ id: "page-has-main", options: { selector: "main:not([role]), [role='main']", passForModal: false } }] });`;
 
+// Ljos.Components' own ARIA where it is wrong, at the release the page
+// pins (site-ljos/ljos-components.sha): /components/ shows each of them
+// live, as it is, and axe is not asked of their samples. Each is told to
+// the components' authors; once the pin holds a fix, the test below
+// fails and the entry goes.
+const KNOWN = {
+  table: "aria-required-parent: its column headers are in no row; aria-required-children: its table holds them and a scroll bar",
+  menu: "aria-required-children: its list holds a heading, links and buttons, not list items",
+  "navigation-menu": "aria-required-children: its list holds buttons and links, not list items",
+  sidebar: "aria-required-children: its section lists hold links, not list items",
+  footer: "aria-required-children: its columns' lists hold a heading and links, not list items",
+};
+const samplesOf = (id) => [`[data-object-name="componentTile-${id}"]`, `[data-object-name="componentSample-${id}"]`];
+
 // What axe found, said so that a failure names the rule, the element and
 // why, not a count.
 async function violations(page, include) {
-  const { violations } = await checked(page, { source: OUTRIGHT, tags: TAGS, disable: DISABLED, include });
+  const exclude = include ? [] : Object.keys(KNOWN).flatMap(samplesOf);
+  const { violations } = await checked(page, { source: OUTRIGHT, tags: TAGS, disable: DISABLED, include, exclude });
   return violations.flatMap(({ id, impact, help, nodes }) =>
     nodes.map((node) => `${id} (${impact}): ${help} — ${node.target.join(" ")} — ${node.failureSummary?.split("\n").slice(1).join(" ").trim()}`),
   );
@@ -78,6 +93,26 @@ for (const route of ROUTES) {
     }
   }
 }
+
+// The components axe is not asked of still have what they are known for:
+// a sample that no longer does is fixed, and its entry in KNOWN goes.
+test("the components known to say wrong ARIA still do, each in its tile", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: SIZES[1], reducedMotion: "reduce" });
+  try {
+    const page = await context.newPage();
+    await page.goto("/components/");
+    await page.waitForSelector('#app[data-ljos-hydrated="true"]');
+    for (const [id, known] of Object.entries(KNOWN)) {
+      const tile = page.locator(samplesOf(id)[0]);
+      await expect.poll(() => tile.evaluate((el) => el.querySelectorAll("[role]").length), { message: `${id} drawn`, timeout: 30_000 }).toBeGreaterThan(1);
+      const found = await violations(page, samplesOf(id)[0]);
+      expect(found.length, `${id} is known for ${known}; axe now finds nothing, so drop it from KNOWN`).toBeGreaterThan(0);
+      expect(found.every((one) => one.startsWith("aria-required-")), `${id}: ${found.join("\n")}`).toBe(true);
+    }
+  } finally {
+    await context.close();
+  }
+});
 
 // The prerendered page is Marketing, which the pages above hold; the
 // others stand only for a reader who kept one, at a desktop's width.
