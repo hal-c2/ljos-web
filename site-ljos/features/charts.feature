@@ -65,6 +65,12 @@ Feature: The charts, running in the page
     When they press Reset
     Then the code is the knobs' again
 
+  Scenario: A drawn chart is drawn once
+    Given a reader on /charts/ with the line chart drawn
+    When they wait, and when they open its code
+    Then the chart draws nothing again
+    And it is not marked Edited
+
   Scenario: Code that does not compile says where
     Given a reader on /charts/ with the line chart's code open
     When they break the code and press Run
