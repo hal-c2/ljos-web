@@ -2,7 +2,7 @@
 // its window's overlay, as native Ljós has them: `Accessible.expandable`,
 // `expanded` and `modal` are Ljós's own members of the Accessible object,
 // which Qt's has not, and `Overlay` is one of the templates Ljos.Controls
-// has (ljos-ui cf7868cb1).
+// has (ljos-ui from cf7868cb on; the pinned rev descends from it).
 import Ljos.Ui
 import Ljos.Controls
 
