@@ -27,6 +27,7 @@ import { kernelNamed } from "ljos-web/vite";
 import { packRich } from "ljos-web/codeblock/rich";
 import * as Pro from "./pro.mjs";
 import * as Play from "./play.mjs";
+import { writeCharts } from "./charts.mjs";
 import { giveFiles, readGiven } from "../../site/scripts/codeblock-files.mjs";
 import { keysByHash, listedEverywhere, liveOutcome, madeNews, pageOfRoute, pageRecords, readLedger, saysEverywhere } from "../../site/scripts/codeblocks-ledger.mjs";
 import { drawPictures, shipsDark, stagesOf, verdictKey } from "./pictures.mjs";
@@ -333,12 +334,15 @@ const after = " — Ljós";
 const demosTitle = "Live demos";
 // The review's, the same.
 const reviewTitle = "Totally biased review of mostly Rust UI frameworks";
+// The charts', the same.
+const chartsTitle = "Charts";
 const own = {
   "/": "Ljós — software you can reshape while it runs",
   "/demos/": `${demosTitle}${after}`,
   "/showcase/": "Built with Ljós",
   // Every tab says whose site it is, the review's too.
   "/review/": `${reviewTitle}${after}`,
+  "/charts/": `${chartsTitle}${after}`,
 };
 // An excerpt is lines cut from a file, so QML's may be an object's
 // members with no object around them (a delegate's required
@@ -550,6 +554,11 @@ Object {
 // gitignored, like ReviewData.qml.
 writeFileSync(join(bundle, "Site/review-later.json"), JSON.stringify(reviewLater));
 
+// The charts page's charts (scripts/charts.mjs): ljos-charts' faces and
+// wasm under bundle/Charts, and Site/ChartsData.qml. Written before the
+// desktop's build stops, as its page reads the data too.
+writeCharts(bundle);
+
 // The Pantry flagship's project, as data: the shell the editor
 // starts from and the files a visitor's shell compiles against,
 // read from the very files the bundle ships (bundle/Demos and
@@ -687,6 +696,7 @@ function writeShared(root) {
       { route: "/demos/", title: demosTitle, headings: [] },
       { route: "/showcase/", title: own["/showcase/"], headings: [] },
       { route: "/review/", title: reviewTitle, headings: [] },
+      { route: "/charts/", title: chartsTitle, headings: [] },
       ...Pro.demos.map((demo) => ({ route: Pro.route(demo), title: demo.title, headings: [] })),
     ]),
   );
@@ -704,7 +714,7 @@ function writeShared(root) {
       join(root, "shell-sources.json"),
       `${JSON.stringify({
         shells: Object.fromEntries(["Elegant", "Cyberpunk", "Workbench", "Desktop"].map((name) => [name.toLowerCase(), sourceOf(`Shells/${name}.qml`)])),
-        pages: Object.fromEntries(["Landing", "DemosPage", "ShowcasePage", "ReviewPage", "DocPage", "ProDemoPage"].map((name) => [name, sourceOf(`Site/${name}.qml`)])),
+        pages: Object.fromEntries(["Landing", "DemosPage", "ShowcasePage", "ReviewPage", "ChartsPage", "DocPage", "ProDemoPage"].map((name) => [name, sourceOf(`Site/${name}.qml`)])),
         // The typed scripts the shells import (Shells/logic), by their file:
         // a reader's edit of a shell is compiled with them beside it.
         scripts: Object.fromEntries(
@@ -832,6 +842,12 @@ const pages = [
     title: titles["/review/"],
     description: "The same team inbox written in fourteen UI frameworks, mostly Rust: each shown by a fan, with its code, its numbers and where it is not as strong.",
     props: { route: "/review/" },
+  },
+  {
+    route: "/charts/",
+    title: titles["/charts/"],
+    description: "Every chart type of Ljos.Charts, running in the page: change its data, axes and legend, or edit its code and run it.",
+    props: { route: "/charts/" },
   },
   ...Pro.pages(Pro.demos, after),
   // A docs page fills its window, its sidebar at the window's edge
