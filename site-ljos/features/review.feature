@@ -15,7 +15,8 @@ Feature: A totally biased review of mostly Rust UI frameworks
   and the words of each section. A number or excerpt still waiting for
   its measurement is marked as a placeholder, and the page says so.
 
-  Covered by site-ljos/tests/review.spec.js and review-nav.spec.js,
+  Covered by site-ljos/tests/review.spec.js, review-layout.spec.js and
+  review-nav.spec.js,
   with the route in parity.spec.js, hydrate.spec.js, a11y.spec.js and
   payload.spec.js.
 
@@ -108,10 +109,43 @@ Feature: A totally biased review of mostly Rust UI frameworks
     When a reader opens /review/
     Then the page says, above the charts, that some numbers are placeholders
 
-  Scenario: The review reads at a desk and on a phone, light and dark
-    When a reader opens /review/ 1440 or 390 wide, in light or dark
-    Then nothing stands wider than the window
-    And the picker, the charts and the code fit the page
+  Scenario Outline: The review reads on a phone, at a desk and on a wide screen, light and dark
+    When a reader opens /review/ <width> wide, in light or dark, and picks every framework
+    Then nothing stands wider than the window, and no part of the page runs past its right edge
+    And the picker, the charts, the table and the code fit the page
+    And every bar names its framework whole, never cut short with "…"
+    And how each renderer set ran breaks its lines between words, or just after a "/", "=" or ","
+    And axe finds nothing to ask, contrast included
+
+    Examples:
+      | width |
+      | 390   |
+      | 1440  |
+      | 2000  |
+      | 2560  |
+
+  Scenario: The intro reads at the body's size and a reading measure
+    When a reader opens /review/ 1440 or 2560 wide
+    Then the paragraph under the heading is set at the body's size, as the app's own paragraph is
+    And none of its lines is longer than 80 characters
+
+  Scenario: Every code line stands whole
+    When a reader opens /review/ at any width and picks every framework
+    Then no code pane cuts a line off or scrolls sideways
+    And two panes stand side by side only where each holds its longest line
+    And where they do not, they stand one under the other
+    And only where even the page's width cannot hold a line, as on a phone, does it wrap, its rest indented under it
+
+  Scenario: A chart shows only what has a number
+    When a reader opens /review/, with the frameworks picked to start or with every one
+    Then no chart and no group of one stands without a bar
+    And no words stand in for a missing bar
+    And refreshing the data refuses to write a chart's group with an entry that has no number, naming the entry and the metric
+
+  Scenario: Each address is linked once
+    When a reader with no script opens /review/
+    Then "Where to find each one" links each address once
+    And entries that share an address, such as a framework's native and web builds, stand together under one item
 
   Scenario: Less motion fades the bars in, it does not snap them
     Given a reader who asks for less motion
