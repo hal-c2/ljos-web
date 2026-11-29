@@ -31,6 +31,9 @@ import { writeCharts } from "./charts.mjs";
 import { giveFiles, readGiven } from "../../site/scripts/codeblock-files.mjs";
 import { keysByHash, listedEverywhere, liveOutcome, madeNews, pageOfRoute, pageRecords, readLedger, saysEverywhere } from "../../site/scripts/codeblocks-ledger.mjs";
 import { drawPictures, shipsDark, stagesOf, verdictKey } from "./pictures.mjs";
+import { componentsDir, pinned } from "./components-dir.mjs";
+import { moduleFiles, readCatalogue, writeComponents } from "./components.mjs";
+import * as Cards from "../bundle/Site/logic/components.ts";
 
 const here = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // Where the site stands below its address's root: `/` at a domain of
@@ -59,6 +62,20 @@ const bundle = join(here, "bundle");
 const out = join(here, "dist");
 
 const docs = docsDir("site-ljos");
+// The package the /components/ page shows (scripts/components-dir.mjs):
+// a checkout LJOS_COMPONENTS_DIR names, else the pinned commit, fetched.
+const components = componentsDir("site-ljos");
+const catalogue = readCatalogue(components);
+// The commit the page says it shows: the checkout's own, else the pin.
+let componentsRev = pinned();
+if (process.env.LJOS_COMPONENTS_DIR) {
+  try {
+    componentsRev = execSync("git rev-parse HEAD", { cwd: components, encoding: "utf8" }).trim();
+  } catch { /* not a git checkout: the pin it stands for */ }
+}
+// Each card's live block (Site/ComponentCard.qml), by component: its
+// code as first shown, checked and run here as a docs example is.
+const componentsLive = {};
 
 // The sections and their sidebar words are the Astro site's, so the
 // two sites name the same map.
@@ -304,6 +321,51 @@ if (!native) {
   };
   const report = onPages.flatMap(({ page, fences, examples }) => pageRecords(page, fences, examples, outcome, tagged));
   writeFileSync(join(cacheDir, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
+
+  // The components' cards (/components/): each example in the file its
+  // card shows and runs (Site/logic/components.ts), given the package
+  // as an app is, compiled and run here. One that does not is the
+  // package's to fix and stops the build: a card never shows code that
+  // does not run. No picture is drawn: the card draws the component
+  // itself beside the code. Their own directory, as renderPrerenders
+  // keeps there only the examples it is given.
+  {
+    const given = moduleFiles(components);
+    const pageData = { look: catalogue.look, components: catalogue.components.map((one) => ({ ...one, example: one.body })) };
+    const singleton = catalogue.look?.singleton ?? "Look";
+    const made = Cards.cards(pageData).map((card) => {
+      const code = Cards.fileOf(card, [], [], singleton, Cards.WIDTH, Cards.HEIGHT);
+      const { examples } = assemble([{ lang: "qml", code, line: 0, file: "Main.qml" }]);
+      examples[0].given = { ...given };
+      return { card, code, example: examples[0] };
+    });
+    const said = (list) => list.map(({ example, diagnostics }) => `  ${made.find((one) => one.example === example).card.id}:\n    ${diagnostics.join("\n    ")}`).join("\n");
+    const refusedCards = await timed(`${made.length} component examples checked`, () => checkExamplesAll(made.map(({ example }) => example), { qmlc }));
+    if (refusedCards.length) {
+      console.error(`site-ljos: ${refusedCards.length} Ljos.Components example(s) at ${componentsRev} do not compile:\n${said(refusedCards)}`);
+      process.exit(1);
+    }
+    const cardsDir = join(cacheDir, "components");
+    const { manifest: cardsMade, failures: cardsFailed } = await timed("component examples run", () => renderPrerenders(made.map(({ example }) => example), { cacheDir: cardsDir, qmlc, checked: true, dark: true }));
+    for (const { example } of made) {
+      const news = madeNews(cardsMade[hashExample(example)], { claimed: true, logs: false });
+      if (news.length) cardsFailed.push({ example, diagnostics: news });
+    }
+    if (cardsFailed.length) {
+      console.error(`site-ljos: ${cardsFailed.length} Ljos.Components example(s) at ${componentsRev} do not run:\n${said(cardsFailed)}`);
+      process.exit(1);
+    }
+    for (const { card, code, example } of made) {
+      componentsLive[card.id] = {
+        hash: hashExample(example).slice(0, 16),
+        entry: example.entry,
+        before: false,
+        display: [{ name: "Main.qml", code, lang: "qml", rich: packRich(highlight(code, "qml")) }],
+        width: Cards.WIDTH,
+        height: Cards.HEIGHT,
+      };
+    }
+  }
   console.log(
     `site-ljos: ${live.length} live code blocks ` +
       `(${gathered.length - live.length} left plain: ${checked.length} not compiling, ${failures.length} not running)`,
@@ -336,6 +398,8 @@ const demosTitle = "Live demos";
 const reviewTitle = "Totally biased review of mostly Rust UI frameworks";
 // The charts', the same.
 const chartsTitle = "Charts";
+// The components page's, the same.
+const componentsTitle = "Components";
 const own = {
   "/": "Ljós — software you can reshape while it runs",
   "/demos/": `${demosTitle}${after}`,
@@ -343,6 +407,7 @@ const own = {
   // Every tab says whose site it is, the review's too.
   "/review/": `${reviewTitle}${after}`,
   "/charts/": `${chartsTitle}${after}`,
+  "/components/": `${componentsTitle}${after}`,
 };
 // A step is lines cut from a file, so QML's may be an object's members
 // with no object around them (a delegate's required properties), which
@@ -530,6 +595,12 @@ writeFileSync(join(bundle, "Site/review-later.json"), JSON.stringify(reviewLater
 // wasm under bundle/Charts, and Site/ChartsData.qml. Written before the
 // desktop's build stops, as its page reads the data too.
 writeCharts(bundle);
+// The components page's: the package itself, shipped as an app ships
+// it (bundle/Ljos/Components, the manifest's module Ljos.Components),
+// its catalogue and samples, and its files for a card's live block,
+// which Site/later.js fetches only once a reader runs one. All
+// gitignored, written fresh each build.
+writeComponents({ dir: components, bundle, catalogue, pin: componentsRev, live: componentsLive });
 
 // The Pantry flagship's project, as data: the shell the editor
 // starts from and the files a visitor's shell compiles against,
@@ -669,6 +740,7 @@ function writeShared(root) {
       { route: "/showcase/", title: own["/showcase/"], headings: [] },
       { route: "/review/", title: reviewTitle, headings: [] },
       { route: "/charts/", title: chartsTitle, headings: [] },
+      { route: "/components/", title: componentsTitle, headings: [] },
       ...Pro.demos.map((demo) => ({ route: Pro.route(demo), title: demo.title, headings: [] })),
     ]),
   );
@@ -687,6 +759,7 @@ function writeShared(root) {
       `${JSON.stringify({
         shells: Object.fromEntries(["Elegant", "Cyberpunk", "Workbench", "Desktop"].map((name) => [name.toLowerCase(), sourceOf(`Shells/${name}.qml`)])),
         pages: Object.fromEntries(["Landing", "DemosPage", "ShowcasePage", "ReviewPage", "ChartsPage", "DocPage", "ProDemoPage"].map((name) => [name, sourceOf(`Site/${name}.qml`)])),
+        pages: Object.fromEntries(["Landing", "DemosPage", "ShowcasePage", "ReviewPage", "ComponentsPage", "DocPage", "ProDemoPage"].map((name) => [name, sourceOf(`Site/${name}.qml`)])),
         // The typed scripts the shells import (Shells/logic), by their file:
         // a reader's edit of a shell is compiled with them beside it.
         scripts: Object.fromEntries(
@@ -746,7 +819,7 @@ const paths = files(bundle).filter((path) => path !== "ljos-site.json").sort();
 const imports = new Set();
 for (const path of paths.filter((path) => path.endsWith(".qml"))) {
   for (const [, uri] of readFileSync(join(bundle, path), "utf8").matchAll(/^\s*import\s+([A-Za-z_][\w.]*)/gm)) {
-    if (!["Site", "Shells", "Demos", "Pantry", "LjosPlay"].includes(uri)) imports.add(uri);
+    if (!["Site", "Shells", "Demos", "Pantry", "LjosPlay", "Ljos.Components"].includes(uri)) imports.add(uri);
   }
 }
 let ljosWeb = "0".repeat(40);
@@ -769,7 +842,7 @@ writeFileSync(
       ],
       files: paths.map((path) => ({ path, bytes: statSync(join(bundle, path)).size })),
       left_out: [],
-      modules: [{ module: "Site", qmldir: "Site/qmldir" }, { module: "Demos", qmldir: "Demos/qmldir" }, { module: "Pantry", qmldir: "Pantry/qmldir" }, { module: "Shells", qmldir: "Shells/qmldir" }, { module: "LjosPlay", qmldir: "LjosPlay/qmldir" }],
+      modules: [{ module: "Site", qmldir: "Site/qmldir" }, { module: "Demos", qmldir: "Demos/qmldir" }, { module: "Pantry", qmldir: "Pantry/qmldir" }, { module: "Shells", qmldir: "Shells/qmldir" }, { module: "LjosPlay", qmldir: "LjosPlay/qmldir" }, { module: "Ljos.Components", qmldir: "Ljos/Components/qmldir" }],
       imports: [...imports].sort(),
       ljos_web: ljosWeb,
     },
@@ -820,6 +893,10 @@ const pages = [
     title: titles["/charts/"],
     description: "Every chart type of Ljos.Charts, running in the page: change its data, axes and legend, or edit its code and run it.",
     props: { route: "/charts/" },
+    route: "/components/",
+    title: titles["/components/"],
+    description: "Every component of Ljos.Components, live in light and dark: one theme for all of them, controls for what each one lets you change, and the code that makes what you see.",
+    props: { route: "/components/" },
   },
   ...Pro.pages(Pro.demos, after),
   // A docs page fills its window, its sidebar at the window's edge

@@ -1,0 +1,53 @@
+Feature: The components page
+  The components page (/components/) shows every component of the
+  package Ljos.Components, read from the package's registry at the
+  commit site-ljos/ljos-components.sha pins. A component with an
+  example runs live on the page, with a control for each knob a reader
+  can set (a colour, a choice, a number, a switch or a text), the code
+  that makes what they see, and a table of every knob it takes. One
+  theme switch draws every component on the page in the theme picked.
+
+  The page names no component itself: one the registry adds is on the
+  page at the next build.
+
+  Covered by site-ljos/tests/components.spec.js, with the route in
+  parity.spec.js, hydrate.spec.js, a11y.spec.js, design.spec.js,
+  shells.spec.js and payload.spec.js.
+
+  Background:
+    Given the site is built
+
+  Scenario Outline: Every component is on the page
+    Given a reader <width> wide in <scheme>
+    When they open /components/
+    Then the list "Every component" names every component in the registry
+    And each component with an example has a card with its name as a heading
+    And the card has buttons to run and to edit its code
+    And the card has a table of every knob the component takes
+    And nothing on the page is wider than the window
+
+    Examples:
+      | width | scheme |
+      | 390   | light  |
+      | 390   | dark   |
+      | 1440  | light  |
+      | 1440  | dark   |
+
+  Scenario: Light and dark draw a component on its own ground
+    When a reader opens the page in light, then in dark
+    Then a component's sample is drawn differently in each
+
+  Scenario: A knob's control changes the component
+    Given a card whose component has a choice knob
+    When the reader picks another value for it
+    Then the live component is drawn anew
+    And the card's code sets the knob to that value
+
+  Scenario: The theme switch redraws every component
+    When the reader picks the theme "synthwave"
+    Then every live component is drawn anew
+
+  Scenario: With no script, the page stands whole
+    When a reader with no script opens /components/
+    Then each card's heading is there
+    And the footer has a link "Components" to /components/

@@ -60,7 +60,13 @@ Column {
     // { hash, entry, before, harness?, harnessTemplate?, harnessFile?,
     //   display: [{ name, code, lang }], picture, width, height,
     //   logged? }
+    // `given` may be a function answering a promise of them, for files
+    // only a run needs (Live.setExample).
     property var live: null
+    // Whether the stage holds the build's picture before the block runs.
+    // A page that draws the result itself, beside the block (the
+    // components' cards), has none: the stage comes once it runs.
+    property bool pictured: true
 
     readonly property bool isLive: live !== null
     property int currentFile: 0
@@ -93,7 +99,8 @@ Column {
     property string key: ""
     // Whether the Observer the toolbar opens is on this block's app.
     property bool observing: false
-    readonly property string what: t`this example`
+    // What the block's buttons say it is ("Run this example").
+    property string what: t`this example`
     readonly property string fileName: isLive ? live.display[currentFile].name : ""
     // Copy has just copied: it says so for a moment.
     property bool copied: false
@@ -204,6 +211,24 @@ Column {
                 changed = true;
         }
         edited = changed;
+    }
+
+    // A file's code written by the page around the block (a card's
+    // controls): the code the block has now, which Reset goes back to,
+    // not an edit of the reader's. A running block runs it.
+    function rewrite(index, next) {
+        if (!isLive || index < 0 || index >= live.display.length)
+            return;
+        live.display[index].code = next;
+        var area = parts ? parts.editors.itemAt(index) : null;
+        if (area)
+            area.rewrite(next);
+        recheck();
+        debounce.stop();
+        if (started)
+            apply();
+        else
+            Live.setFiles(block.key, display());
     }
 
     function reset() {
@@ -693,7 +718,8 @@ Column {
                     property alias runner: runner
                     property alias runButton: runButton
                     width: liveArea.width
-                    height: codePart.height + toolbarPart.height + stagePart.height
+                    height: codePart.height + toolbarPart.height + stageHeight
+                    readonly property int stageHeight: stagePart.visible ? stagePart.height : 0
 
                         // The page and Tab go in the order the parts are declared
                         // in, whatever their y, so a phone has the stage and its
@@ -702,7 +728,7 @@ Column {
                         Item {
                             id: stageAbove
                             width: parent.width
-                            height: block.phone ? stagePart.height : 0
+                            height: block.phone ? stageHeight : 0
                         }
                         Item {
                             id: barAbove
@@ -797,7 +823,7 @@ Column {
                             id: stageBelow
                             y: barBelow.y + barBelow.height
                             width: parent.width
-                            height: block.phone ? 0 : stagePart.height
+                            height: block.phone ? 0 : stageHeight
                         }
 
                         Column {
@@ -918,6 +944,7 @@ Column {
                             id: stagePart
                             parent: block.phone ? stageAbove : stageBelow
                             width: parent.width
+                            visible: block.pictured || block.started
 
                             // The stage: a ground of the page's with the example's window
                             // on it. In the window, the picture the build drew of the

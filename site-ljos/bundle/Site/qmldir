@@ -11,6 +11,9 @@ singleton ReviewBuilt 1.0 ReviewBuilt.qml
 singleton ChartsData 1.0 ChartsData.qml
 singleton ChartsBuilt 1.0 ChartsBuilt.qml
 singleton ChartsCopy 1.0 ChartsCopy.qml
+singleton ComponentsData 1.0 ComponentsData.qml
+singleton ComponentsBuilt 1.0 ComponentsBuilt.qml
+singleton ComponentsIndex 1.0 ComponentsIndex.qml
 singleton LandingCopy 1.0 LandingCopy.qml
 singleton LandingCode 1.0 LandingCode.qml
 DocPage 1.0 DocPage.qml
@@ -70,6 +73,14 @@ ChartsPage 1.0 ChartsPage.qml
 ChartTile 1.0 ChartTile.qml
 ChartKnob 1.0 ChartKnob.qml
 ChartsBench 1.0 ChartsBench.qml
+ComponentsPage 1.0 ComponentsPage.qml
+ComponentsDeck 1.0 ComponentsDeck.qml
+ComponentHeading 1.0 ComponentHeading.qml
+ComponentWaiting 1.0 ComponentWaiting.qml
+ComponentCard 1.0 ComponentCard.qml
+ComponentKnob 1.0 ComponentKnob.qml
+ComponentTable 1.0 ComponentTable.qml
+ComponentSamples 1.0 ComponentSamples.qml
 Heading 1.0 Heading.qml
 Panel 1.0 Panel.qml
 DeviceFrame 1.0 DeviceFrame.qml

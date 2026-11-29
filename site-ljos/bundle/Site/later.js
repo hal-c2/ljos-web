@@ -43,6 +43,21 @@ function reviewRest() { return import("./ReviewRest.qml"); }
 function charts() { return import("./ChartsPage.qml"); }
 charts.awaited = true;
 
+// The components page, which no other page's first load carries, with
+// the package Ljos.Components it shows (ComponentsData, ComponentSamples).
+// Chosen by the address alone, as the review is, so the page made at
+// `/components/` waits for it.
+function components() { return import("./ComponentsPage.qml"); }
+components.awaited = true;
+// What the components page runs: the look's panel and the live cards,
+// with Ljos.Components and its catalogue (ComponentsDeck). Not awaited:
+// the page is written with each card's heading, and the cards come once
+// it runs.
+function componentsDeck() { return import("./ComponentsDeck.qml"); }
+// The package's files, as a card's live block is given them: fetched
+// only once a reader runs or edits one.
+function componentFiles() { return import("./components-files.json"); }
+
 // The demos page, which no other page's first load carries: the Pantry
 // and the demos it shows are the front page's too, which a docs page has
 // no use for. It is chosen by the address alone, so the page made at

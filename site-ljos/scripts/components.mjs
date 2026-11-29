@@ -1,0 +1,354 @@
+// The /components/ page's data, read from the package Ljos.Components
+// (scripts/components-dir.mjs says where it is): its catalogue
+// (registry.json) with each knob's choices worked out, and what the
+// build writes from it.
+//
+// Nothing here knows a component by name. A component with an `example`
+// gets a live card; its knobs say which controls the card has. A
+// component the registry adds shows up on the next build with no change
+// here or on the page.
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { packGiven } from "ljos-web/codeblocks/parse";
+import { blocksOf, controlled, ownName, partIds, partOf } from "../bundle/Site/logic/components.ts";
+
+// The kinds a card turns into controls (registry.json's docstring in
+// tools/adjusting); the rest (font, icon, part, signal) are said in the
+// card's list of what else it takes.
+export const CONTROLLED = new Set(["color", "choice", "number", "bool", "text"]);
+
+// The roots an example is a whole app in, not a component to place on
+// the page: its card has no sample, only its code.
+const APP_ROOTS = new Set(["Window", "ApplicationWindow"]);
+
+const MODULE = "Ljos/Components";
+
+// A type alias of a TypeScript file, `export type X = "a" | "b"`, as its
+// values, for each alias the file exports. Only unions of string
+// literals: a knob's choices are words.
+export function unionTypes(source) {
+  const types = {};
+  for (const [, name, body] of source.matchAll(/^export type (\w+)\s*=\s*([^;]*?)(?=\n(?:\S|\n)|(?![\s\S]))/gms)) {
+    const values = [...body.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map(([, value]) => value);
+    const rest = body.replace(/"((?:[^"\\]|\\.)*)"/g, "").replace(/[|\s]/g, "");
+    if (values.length && rest === "") types[name] = values;
+  }
+  return types;
+}
+
+// The scripts a QML file imports, by the name it gives each:
+// `import "look.ts" as L` is { L: "look.ts" }.
+export function scriptAliases(source) {
+  return Object.fromEntries([...source.matchAll(/^\s*import\s+"([^"]+\.ts)"\s+as\s+(\w+)/gm)].map(([, file, alias]) => [alias, file]));
+}
+
+// An example as it stands in a file of its own: the lines it opens
+// with that a page has already (its imports, and the comment saying
+// where it goes) taken off, and the type of its root.
+export function exampleBody(example) {
+  const lines = String(example).replace(/\r\n/g, "\n").replace(/\n+$/, "").split("\n");
+  let start = 0;
+  while (start < lines.length && /^\s*(import\b.*|\/\/.*|)$/.test(lines[start])) start += 1;
+  const body = lines.slice(start).join("\n");
+  const root = body.match(/^\s*([A-Z][\w.]*)\s*\{/)?.[1] ?? "";
+  return { body, root };
+}
+
+// A QML id for a registry id: `radio-group` is `radioGroup`.
+export function qmlName(id) {
+  const words = String(id).split(/[^A-Za-z0-9]+/).filter(Boolean);
+  const name = words.map((word, i) => (i === 0 ? word.toLowerCase() : word[0].toUpperCase() + word.slice(1))).join("");
+  return /^[a-z]/.test(name) ? name : `c${name}`;
+}
+
+// The properties of the look singleton that the registry's `look`
+// knobs name, each with what it is when nothing set it: the right-hand
+// side of its declaration with the singleton's own members read
+// through it (`named ? picked.primary : Colors.accent` is
+// `Look.named ? Look.picked.primary : Colors.accent`), so a page that
+// set it can give it back to the theme.
+export function lookDefaults(source, singleton, names) {
+  const members = new Set([
+    ...[...source.matchAll(/^\s*(?:readonly\s+)?property\s+[\w.<>]+\s+(\w+)/gm)].map(([, name]) => name),
+    ...[...source.matchAll(/^\s*function\s+(\w+)\s*\(/gm)].map(([, name]) => name),
+  ]);
+  const own = (expression) => expression.replace(/(^|[^.\w$])([A-Za-z_$][\w$]*)/g, (all, before, word) => (members.has(word) ? `${before}${singleton}.${word}` : all));
+  const defaults = {};
+  for (const name of names) {
+    const found = source.match(new RegExp(`^\\s*property\\s+[\\w.<>]+\\s+${name}\\s*:\\s*(.+?)\\s*$`, "m"));
+    if (found) defaults[name] = own(found[1]);
+  }
+  return defaults;
+}
+
+// The seeds the look sets other modules' themes by (`property Binding
+// canvasSeed: Binding { … }`), by name.
+export function lookSeeds(source) {
+  return [...source.matchAll(/^\s*property\s+Binding\s+(\w+)\s*:/gm)].map(([, name]) => name);
+}
+
+// The catalogue: every component, in the registry's order, each knob's
+// choices worked out from the script type it names, and the look's.
+export function readCatalogue(dir) {
+  const registry = JSON.parse(readFileSync(join(dir, "registry.json"), "utf8"));
+  const moduleDir = join(dir, MODULE);
+  const read = (file) => readFileSync(join(moduleDir, file), "utf8");
+  const scripts = {};
+  const typesOf = (file) => (scripts[file] ??= existsSync(join(moduleDir, file)) ? unionTypes(read(file)) : {});
+  const singletons = [...read("qmldir").matchAll(/^singleton\s+(\w+)\s+[\d.]+\s+(\S+\.qml)$/gm)].map(([, name, file]) => ({ name, file }));
+  // A component built on another takes its knobs (ThemeController is a
+  // Select), whose types its own files need not import: an alias the
+  // module gives one script throughout names that one.
+  const moduleAliases = {};
+  for (const file of readdirSync(moduleDir).filter((name) => name.endsWith(".qml"))) {
+    for (const [alias, script] of Object.entries(scriptAliases(read(file)))) (moduleAliases[alias] ??= new Set()).add(script);
+  }
+  const shared = Object.fromEntries(Object.entries(moduleAliases).filter(([, scripts]) => scripts.size === 1).map(([alias, scripts]) => [alias, [...scripts][0]]));
+  const components = Object.entries(registry.components).map(([id, entry]) => {
+    const qml = entry.files.filter((file) => file.endsWith(".qml"));
+    const types = qml.map((file) => file.slice(0, -4));
+    const aliases = Object.assign({}, shared, ...qml.map((file) => scriptAliases(read(file))));
+    const knobs = (entry.knobs ?? []).map((knob) => {
+      if (knob.values || !knob.type) return { ...knob };
+      const [alias, type] = knob.type.includes(".") ? knob.type.split(".") : [null, knob.type];
+      const values = alias && aliases[alias] ? typesOf(aliases[alias])[type] : undefined;
+      if (!values) throw new Error(`registry.json: ${id}'s knob ${knob.name} names ${knob.type}, which no script of ${qml.join(", ")} exports as a union of words`);
+      return { ...knob, values };
+    });
+    const { body, root } = entry.example ? exampleBody(entry.example) : { body: "", root: "" };
+    const singleton = singletons.find(({ file }) => qml.includes(file))?.name ?? "";
+    return {
+      id,
+      key: qmlName(id),
+      name: entry.title ?? types[0] ?? id,
+      types,
+      needs: entry.needs ?? [],
+      singleton,
+      example: entry.example ?? "",
+      body,
+      root,
+      // Placed on the page as it is: an example of a component, not of
+      // a whole app.
+      sampled: body !== "" && root !== "" && !APP_ROOTS.has(root) && !knobs.some((knob) => knob.how === "look"),
+      knobs,
+    };
+  });
+  const look = components.find((one) => one.knobs.some((knob) => knob.how === "look") && one.singleton);
+  const lookSource = look ? read(`${look.singleton}.qml`) : "";
+  const lookNames = look ? look.knobs.filter((knob) => knob.how === "look" && knob.kind !== "choice").map((knob) => knob.name) : [];
+  return {
+    about: registry.about ?? "",
+    version: registry.version ?? "",
+    components,
+    look: look
+      ? {
+          id: look.id,
+          singleton: look.singleton,
+          defaults: lookDefaults(lookSource, look.singleton, lookNames),
+          seeds: lookSeeds(lookSource),
+          imports: [...lookSource.matchAll(/^\s*import\s+([A-Z][\w.]*)\s*$/gm)].map(([, uri]) => uri),
+        }
+      : null,
+  };
+}
+
+// What a knob takes, as docs/ADJUSTING.md says it (tools/adjusting).
+export function takesOf(knob) {
+  if (knob.values && !knob.type) return `${knob.kind}: ${knob.values.map((value) => `\`${value}\``).join(", ")}`;
+  if (knob.type) return `${knob.kind} (\`${knob.type}\`)`;
+  return knob.kind;
+}
+
+// The module's files, as a reader's example is given them: what makes
+// `import Ljos.Components` in a live block find the package.
+export function moduleFiles(dir) {
+  const given = {};
+  const moduleDir = join(dir, MODULE);
+  for (const name of readdirSync(moduleDir).sort()) {
+    if (/\.(qml|ts|js)$|^qmldir$/.test(name)) given[`${MODULE}/${name}`] = readFileSync(join(moduleDir, name), "utf8");
+  }
+  return given;
+}
+
+const indent = (text, by) =>
+  text
+    .split("\n")
+    .map((line) => (line === "" ? line : by + line))
+    .join("\n");
+
+// An example with what the page sets on its parts: each block of a part
+// a knob names (\`Radio.mark\`) given an id if it has none, and a Binding
+// of the knob's value while the reader has set one.
+export function withPartBindings(one) {
+  const knobs = controlled({ knobs: one.knobs, example: one.body }).filter((knob) => partOf(knob) !== "");
+  const edits = [];
+  let made = 0;
+  for (const part of [...new Set(knobs.map(partOf))]) {
+    const ids = partIds(one.body, part);
+    blocksOf(one.body, part).forEach(([open, close], i) => {
+      let id = ids[i];
+      if (id === "") {
+        id = `knobPart${made++}`;
+        edits.push([open + 1, `\nid: ${id}\n`]);
+      }
+      for (const knob of knobs.filter((k) => partOf(k) === part)) {
+        const key = JSON.stringify(`${one.id}/${knob.name}`);
+        edits.push([close, `\nBinding { target: ${id}; property: ${JSON.stringify(ownName(knob))}; when: samples.parts[${key}] !== undefined; value: samples.parts[${key}] }\n`]);
+      }
+    });
+  }
+  let body = one.body;
+  for (const [at, text] of edits.sort((a, b) => b[0] - a[0])) body = body.slice(0, at) + text + body.slice(at);
+  return body;
+}
+
+// The page's samples: one Component per sampled example, made by name,
+// and what the look's knobs are when nothing set them. Generated QML,
+// compiled with the page, so a sample is drawn by the page's own Look:
+// the theme the page picks is every sample's.
+export function sampleQml(catalogue) {
+  const look = catalogue.look;
+  const sampled = catalogue.components.filter((one) => one.sampled);
+  // Ljos.Components last: a later import wins a name, and its Button is
+  // not Ljos.Controls' (which the look imports).
+  const imports = [...new Set(["Ljos.Core", "Ljos.Ui", "Ljos.Layout", ...(look?.imports ?? []).filter((uri) => uri !== "Ljos.Components"), "Ljos.Components"])];
+  const out = [];
+  out.push(`// Generated by site-ljos/scripts/components.mjs from Ljos.Components'
+// registry.json: each component's example, as the /components/ page
+// shows it, and how the look's knobs go back to the theme. Do not edit
+// by hand.
+`);
+  for (const uri of imports) out.push(`import ${uri}\n`);
+  out.push(`
+Object {
+    id: samples
+
+    // The example of a component, by its registry id, or null.
+    function of(id: string): Component | null {
+        switch (id) {
+`);
+  for (const one of sampled) out.push(`        case ${JSON.stringify(one.id)}: return ${one.key}Sample\n`);
+  out.push(`        default: return null
+        }
+    }
+`);
+  if (look) {
+    out.push(`
+    // A look knob given back to the theme: bound again to what it was
+    // declared as.
+    function resetLook(name: string): void {
+        switch (name) {
+`);
+    for (const [name, expression] of Object.entries(look.defaults)) out.push(`        case ${JSON.stringify(name)}: ${look.singleton}.${name} = bind(() => ${expression}); break\n`);
+    out.push(`        default: break
+        }
+    }
+
+    // Whether the look also sets the other modules' themes it seeds.
+    function seed(on: bool): void {
+`);
+    for (const seed of look.seeds) out.push(`        ${look.singleton}.${seed}.when = on\n`);
+    out.push(`    }
+`);
+  }
+  out.push(`
+    // What the reader set on the parts a sample makes (\`Radio.mark\`), by
+    // "card/Type.name": each part's Binding gives it while it is here.
+    property var parts: ({})
+
+    function setPart(key: string, value: var): void {
+        const next = Object.assign({}, samples.parts);
+        next[key] = value;
+        samples.parts = next;
+    }
+
+    // A card's parts back to its example's.
+    function resetParts(card: string): void {
+        const next = {};
+        for (const key of Object.keys(samples.parts)) {
+            if (!key.startsWith(card + "/"))
+                next[key] = samples.parts[key];
+        }
+        samples.parts = next;
+    }
+`);
+  for (const one of sampled) {
+    out.push(`
+    property Component ${one.key}Sample: Component {
+${indent(withPartBindings(one), "        ")}
+    }
+`);
+  }
+  out.push("}\n");
+  return out.join("");
+}
+
+// A card's data as the page reads it: no example's own source (the
+// samples hold that), and the knob table's rows as the page shows them.
+export function pageData(catalogue) {
+  return {
+    about: catalogue.about,
+    version: catalogue.version,
+    look: catalogue.look ? { id: catalogue.look.id, singleton: catalogue.look.singleton, names: Object.keys(catalogue.look.defaults) } : null,
+    components: catalogue.components.map((one) => ({
+      id: one.id,
+      name: one.name,
+      types: one.types,
+      needs: one.needs,
+      sampled: one.sampled,
+      example: one.body,
+      root: one.root,
+      knobs: one.knobs.map((knob) => ({ ...knob, takes: takesOf(knob) })),
+    })),
+  };
+}
+
+// Everything the page needs, written into the bundle: the module itself
+// (as an app ships it), the page's data and samples, and the module's
+// files for the live blocks, fetched only once a reader runs one.
+// `live` is each card's live block by component id, where the build ran
+// them (none on the desktop, which shows the code alone).
+export function writeComponents({ dir, bundle, catalogue = readCatalogue(dir), pin, live = {} }) {
+  const shipped = join(bundle, MODULE);
+  rmSync(shipped, { recursive: true, force: true });
+  mkdirSync(join(bundle, "Ljos"), { recursive: true });
+  cpSync(join(dir, MODULE), shipped, { recursive: true });
+  const data = { ...pageData(catalogue), pin, live };
+  // Read from one string, as ReviewData's is: a string of the data
+  // that names a file beside it would be compiled as that file's
+  // component, were it written as a literal.
+  writeFileSync(
+    join(bundle, "Site/ComponentsData.qml"),
+    `pragma Singleton
+import Ljos.Core
+
+// Generated by site-ljos/scripts/build.mjs from Ljos.Components'
+// registry.json: what the /components/ page shows. Do not edit by hand.
+Object {
+    readonly property unknown data: JSON.parse(${JSON.stringify(JSON.stringify(data))})
+}
+`,
+  );
+  // What the page itself is written with, before the cards' module
+  // comes: each component's name and types, and which has a card.
+  const index = {
+    pin,
+    components: data.components.map((one) => ({ id: one.id, name: one.name, types: one.types, card: one.example !== "" && one.id !== data.look?.id })),
+  };
+  writeFileSync(
+    join(bundle, "Site/ComponentsIndex.qml"),
+    `pragma Singleton
+import Ljos.Core
+
+// Generated by site-ljos/scripts/build.mjs from Ljos.Components'
+// registry.json: the names the /components/ page is written with,
+// before its cards come (ComponentsData has the rest). Do not edit by hand.
+Object {
+    readonly property unknown data: JSON.parse(${JSON.stringify(JSON.stringify(index))})
+}
+`,
+  );
+  writeFileSync(join(bundle, "Site/ComponentSamples.qml"), sampleQml(catalogue));
+  writeFileSync(join(bundle, "Site/components-files.json"), JSON.stringify(packGiven(moduleFiles(dir))));
+  return catalogue;
+}
