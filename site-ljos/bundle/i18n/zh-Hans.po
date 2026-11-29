@@ -234,7 +234,7 @@ msgstr "购物篮"
 msgid "Battery at 20 %"
 msgstr "电量剩余 20 %"
 
-#: ../Site/CodeBlock.qml:101
+#: ../Site/CodeBlock.qml:107
 msgid "Before"
 msgstr "改前"
 
@@ -269,6 +269,10 @@ msgstr "面包 · £{0}"
 #: ../Shells/Desktop.qml:722
 msgid "Browse all interactive demos"
 msgstr "浏览全部交互式演示"
+
+#: ../Site/ReviewSection.qml:122
+msgid "Building the app in it"
+msgstr "用它构建应用"
 
 #: ../Site/LandingCopy.qml:18
 msgid "Built for agents"
@@ -423,7 +427,7 @@ msgstr "已关闭"
 msgid "Code"
 msgstr "代码"
 
-#: ../Site/CodeBlock.qml:437
+#: ../Site/CodeBlock.qml:460
 msgid "Code: {0}"
 msgstr "代码：{0}"
 
@@ -435,10 +439,6 @@ msgstr "收起检查器"
 msgid "Community principles"
 msgstr "社区原则"
 
-#: ../Site/ReviewPage.qml:193
-msgid "Compare at least two."
-msgstr "至少比较两个。"
-
 #: ../Shells/Cyberpunk.qml:49
 msgid "Console"
 msgstr "控制台"
@@ -447,16 +447,16 @@ msgstr "控制台"
 msgid "Cooling"
 msgstr "制冷中"
 
-#: ../Site/CodeBlock.qml:601 ../Site/CodeBlock.qml:602
+#: ../Site/CodeBlock.qml:624 ../Site/CodeBlock.qml:625
 msgid "Copied"
 msgstr "已复制"
 
-#: ../Site/CodeBlock.qml:601
+#: ../Site/CodeBlock.qml:624
 msgctxt "code"
 msgid "Copy"
 msgstr "复制"
 
-#: ../Site/CodeBlock.qml:602
+#: ../Site/CodeBlock.qml:625
 msgid "Copy {0}"
 msgstr "复制 {0}"
 
@@ -588,21 +588,33 @@ msgstr "主驾设定为 {0}"
 msgid "Driver warmer"
 msgstr "主驾调暖"
 
-#: ../Site/ReviewPage.qml:87
-msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit measured here."
-msgstr "每个应用的完整代码、数据以及测量它的脚本都在同一个仓库里，停在这里测量时的提交。"
+#: ../Site/ReviewPage.qml:137
+msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
+msgstr "每个应用的完整代码、数据和测量它们的脚本都在同一个仓库里，位于构建本页的那次提交。"
 
-#: ../Site/ReviewPage.qml:221
-msgid "Each bar is the median of its runs, the line across its end the least to the most; the native search's bar is the slow end of every key typed, and the web's the first key's, as each chart says. Under each chart, the command that measured it. Shorter is better on every chart. One machine, shared and busy, with no GPU: the numbers compare with each other, not with your computer."
-msgstr "每根柱是多次运行的中位数，末端的线从最小值到最大值；原生搜索的柱是所有按键中较慢的一端，Web 搜索的柱是第一个按键，如各图表所述。每张图表下方是测量它的命令。每张图表都是越短越好。一台共享且繁忙、没有 GPU 的机器：这些数字只能相互比较，不能与其他电脑比较。"
+#: ../Site/ReviewPage.qml:219
+msgid "Each bar is the median of its runs, the line across its end the least to the most, and the bars stand the least first. Lower is better on every chart. The native apps share a scale, the web apps another. Under each chart, the command that measured it and how the pass ran: what drew, the machine, the runs and its load. The numbers compare with each other, not with your computer."
+msgstr "每根柱是其多次运行的中位数，末端的线从最小值延伸到最大值，柱按从小到大排列。每张图都是越低越好。原生应用共用一个刻度，Web 应用共用另一个。每张图下方是测量它的命令以及这一轮的运行条件：由什么绘制、机器、运行次数和负载。这些数字用于相互比较，而不是与你的电脑比较。"
 
 #: ../Site/DemosPage.qml:53
 msgid "Each demo is a complete Ljós app that passes ljos check, compiled ahead of time and mounted in this page. Once a demo runs, switch between light and dark themes in the header to watch it follow. Edit the live source on the cockpit and smartwatch pages, and rewrite a shop's shell while it runs on the {shopLink}. A demo keeps its picture and description where the browser lacks the WebAssembly or WebGL 2 it needs."
 msgstr "每个演示都是一个通过 ljos check 的完整 Ljós 应用，预先编译并嵌入本页。演示运行后，在页眉中切换浅色和深色主题，看它随之变化。在驾驶舱和智能手表页面上编辑实时源码，并在{shopLink}上趁商店运行时改写它的外壳。如果浏览器缺少所需的 WebAssembly 或 WebGL 2，演示会保留其图片和说明。"
 
-#: ../Site/ReviewPage.qml:308
-msgid "Each framework, by a fan"
-msgstr "每个框架，由一位粉丝来讲"
+#: ../Site/ReviewRest.qml:147
+msgid "Each entry's MIME handling"
+msgstr "每个参评项的 MIME 处理"
+
+#: ../Site/ReviewCode.qml:61
+msgid "Each entry's code of the feature"
+msgstr "每个参评项中该功能的代码"
+
+#: ../Site/ReviewRendering.qml:53
+msgid "Each entry's picture"
+msgstr "每个参评项的截图"
+
+#: ../Site/ReviewRest.qml:197
+msgid "Each framework in a few words"
+msgstr "一句话说每个框架"
 
 #: ../Demos/Cockpit/ClimatePanel.qml:244
 msgid "Each side"
@@ -612,7 +624,7 @@ msgstr "独立控制"
 msgid "Edit"
 msgstr "编辑"
 
-#: ../Site/CodeBlock.qml:824
+#: ../Site/CodeBlock.qml:847
 msgctxt "stage"
 msgid "Edit"
 msgstr "编辑"
@@ -641,7 +653,7 @@ msgstr "编辑着色器源码"
 msgid "Edit this shell's QML"
 msgstr "编辑此外壳的 QML"
 
-#: ../Site/CodeBlock.qml:752 ../Site/CodeBlock.qml:825 ../Site/ShowcaseEngine.qml:312
+#: ../Site/CodeBlock.qml:775 ../Site/CodeBlock.qml:848 ../Site/ShowcaseEngine.qml:312
 msgid "Edit {0}"
 msgstr "编辑 {0}"
 
@@ -649,7 +661,7 @@ msgstr "编辑 {0}"
 msgid "Edit {0} of {1}"
 msgstr "编辑 {1} 的 {0}"
 
-#: ../Site/CodeBlock.qml:879
+#: ../Site/CodeBlock.qml:902
 msgid "Edited"
 msgstr "已编辑"
 
@@ -676,6 +688,14 @@ msgstr "结束"
 #: ../Demos/AgentView.qml:186
 msgid "End result, not run"
 msgstr "最终效果，未运行"
+
+#: ../Site/ReviewCode.qml:150 ../Site/ReviewCode.qml:154
+msgid "Entries shown"
+msgstr "显示的参评项"
+
+#: ../Site/ReviewPage.qml:188 ../Site/ReviewRest.qml:148
+msgid "Entry"
+msgstr "参评项"
 
 #: ../Site/Capability.qml:99
 msgid "Example"
@@ -705,6 +725,10 @@ msgstr "周五"
 msgid "Face"
 msgstr "表盘"
 
+#: ../Site/ReviewChart.qml:295
+msgid "Failed in this run: {modelData}"
+msgstr "本轮失败：{modelData}"
+
 #: ../Demos/Cockpit/ClimatePanel.qml:203
 msgid "Fan faster"
 msgstr "风速调高"
@@ -725,7 +749,7 @@ msgstr "风速 {0}"
 msgid "Fast, and quiet when idle"
 msgstr "响应迅捷，空闲时零打扰"
 
-#: ../Site/ReviewCode.qml:37
+#: ../Site/ReviewCode.qml:71
 msgid "Feature"
 msgstr "功能"
 
@@ -766,17 +790,9 @@ msgstr "帧率尚未测得"
 msgid "Frame rate {0} fps"
 msgstr "帧率 {0} fps"
 
-#: ../Site/ReviewTable.qml:39
-msgid "Framework"
-msgstr "框架"
-
 #: ../Shells/Desktop.qml:873 ../Site/Footer.qml:105 ../Site/Router.qml:51 ../Site/Router.qml:93
 msgid "Framework review"
 msgstr "框架评测"
-
-#: ../Site/ReviewPage.qml:142
-msgid "Frameworks to compare"
-msgstr "要比较的框架"
 
 #: ../Demos/Cockpit/CarPanel.qml:39 ../Demos/Cockpit/CarPanel.qml:226
 msgid "Frunk"
@@ -880,9 +896,25 @@ msgstr "帮助"
 msgid "Home"
 msgstr "首页"
 
+#: ../Site/ReviewPage.qml:175
+msgid "How an entry's code is compiled moves its numbers, so each says how. Qt Quick is measured both ways: ahead of time, its QML compiled into the program by qmlcachegen, and compiled at run time, built with INBOX_NO_CACHEGEN=ON and run with QML_DISABLE_DISK_CACHE=1 so nothing is kept between runs. Both stand in the same charts. CXX-Qt's QML is compiled ahead of time, Qt Bridge's at run time, and Ljós compiles at load: ljos run compiles the QML and TypeScript to its own IR in memory as the window opens. The table quotes each entry."
+msgstr "参评项代码的编译方式会影响其数字，所以每项都说明了方式。Qt Quick 两种方式都测量了：预先编译，由 qmlcachegen 把它的 QML 编译进程序；以及运行时编译，用 INBOX_NO_CACHEGEN=ON 构建，并用 QML_DISABLE_DISK_CACHE=1 运行，使两次运行之间不保留任何东西。两者出现在同样的图表中。CXX-Qt 的 QML 预先编译，Qt Bridge 的在运行时编译，而 Ljós 在加载时编译：ljos run 在窗口打开时把 QML 和 TypeScript 在内存中编译为自己的 IR。表格引用了每个参评项的原话。"
+
 #: ../Site/Landing.qml:311
 msgid "How does Ljós compare? The <a href=\"/review/\">framework review</a> builds the same app in each of several UI frameworks and measures them, rows where Ljós loses included."
 msgstr "Ljós 表现如何？<a href=\"/review/\">框架评测</a>用多个 UI 框架分别构建同一个应用并加以测量，Ljós 落后的项目也照实列出。"
+
+#: ../Site/ReviewPage.qml:188
+msgid "How its code is compiled"
+msgstr "代码如何编译"
+
+#: ../Site/ReviewRest.qml:37 ../Site/ReviewRest.qml:41
+msgid "How much code each is"
+msgstr "各自的代码量"
+
+#: ../Site/ReviewPage.qml:281
+msgid "How much code each is, each entry's code, its MIME library, its pictures and a few words on each framework come once the page has loaded."
+msgstr "各自的代码量、每个参评项的代码、其 MIME 库、截图以及对每个框架的简短介绍，会在页面加载完成后出现。"
 
 #: ../Shells/Desktop.qml:1126 ../Shells/Workbench.qml:1055
 msgid "Hydrated in {0} ms"
@@ -908,6 +940,14 @@ msgstr "{0, plural, other {# 米}}后，{1}进入{2}"
 msgid "In {0, plural, one {# mile} other {# miles}}, {1} onto {2}"
 msgstr "{0, plural, other {# 英里}}后，{1}进入{2}"
 
+#: ../Site/ReviewChart.qml:91
+msgid "In {0}."
+msgstr "单位：{0}。"
+
+#: ../Site/ReviewChart.qml:91
+msgid "In {0}; lower is better."
+msgstr "单位：{0}；越低越好。"
+
 #: ../Site/Landing.qml:54
 msgid "Inspect every node, patch state in flight, drop a new shell on the wire."
 msgstr "检查每个节点，实时修补状态，即时切换全新外壳。"
@@ -924,9 +964,17 @@ msgstr "检查器"
 msgid "It can read what’s on screen, press buttons, type, and check that its changes worked. You choose what it’s allowed to do. <a href=\"/start/mcp/\">Connect an agent</a>."
 msgstr "它可以读取屏幕上的内容、点击按钮、输入文字，并验证修改是否生效。由你决定允许它做什么。<a href=\"/start/mcp/\">连接智能体</a>。"
 
+#: ../Site/ReviewSection.qml:121
+msgid "Its ecosystem"
+msgstr "生态"
+
 #: ../Site/ProDemoPage.qml:236
 msgid "Its files"
 msgstr "它的文件"
+
+#: ../Site/ReviewSection.qml:120
+msgid "Its model"
+msgstr "模型"
 
 #: ../Demos/Watch/Watch.qml:428
 msgid "JAN"
@@ -963,6 +1011,10 @@ msgstr "KM/H"
 #: ../Demos/Cockpit/SettingsPanel.qml:86
 msgid "Kilometres"
 msgstr "公里"
+
+#: ../Site/ReviewPage.qml:188
+msgid "Kind"
+msgstr "类型"
 
 #: ../Demos/Cockpit/Cluster.qml:121
 msgid "Lane assist on"
@@ -1015,6 +1067,10 @@ msgstr "体长"
 #: ../Demos/WatchDemo.qml:203
 msgid "Lets the watch rest on its always-on face, as it does by itself after fifteen seconds"
 msgstr "让手表进入常亮表盘休眠状态，与静置十五秒后的自动行为一致"
+
+#: ../Site/ReviewRest.qml:148
+msgid "Library and version"
+msgstr "库与版本"
 
 #: ../Demos/Cockpit/SettingsPanel.qml:53 ../Site/Preferences.qml:36
 msgid "Light"
@@ -1172,7 +1228,7 @@ msgstr "可塑软件，无处不在。"
 msgid "Map: the route to {0}"
 msgstr "地图：前往 {0} 的路线"
 
-#: ../Site/ReviewChart.qml:237
+#: ../Site/ReviewChart.qml:338
 msgid "Measured with"
 msgstr "测量命令"
 
@@ -1188,7 +1244,7 @@ msgstr "菜单"
 msgid "Menu bar"
 msgstr "菜单栏"
 
-#: ../Demos/Watch/Watch.qml:417
+#: ../Demos/Watch/Watch.qml:417 ../Site/ReviewRendering.qml:34
 msgid "Message"
 msgstr "消息"
 
@@ -1224,15 +1280,11 @@ msgstr "11月"
 msgid "NOW PLAYING"
 msgstr "正在播放"
 
-#: ../Site/ReviewPage.qml:159
-msgid "Native"
-msgstr "原生"
-
-#: ../Site/ReviewChart.qml:63
+#: ../Site/ReviewChart.qml:102
 msgid "Native and web apps are measured differently here, so each has a scale of its own: compare within a group, not across."
 msgstr "这里原生应用和 Web 应用的测量方式不同，因此各有自己的刻度：只在组内比较，不跨组比较。"
 
-#: ../Site/ReviewChart.qml:94
+#: ../Site/ReviewChart.qml:132
 msgid "Native apps"
 msgstr "原生应用"
 
@@ -1252,18 +1304,6 @@ msgstr "下一首"
 msgid "Next: {0}"
 msgstr "下一页：{0}"
 
-#: ../Site/ReviewChart.qml:262
-msgid "No bar for {0}: this is measured for native apps only."
-msgstr "{0} 没有柱：这一项只测量原生应用。"
-
-#: ../Site/ReviewChart.qml:262
-msgid "No bar for {0}: this is measured for web apps only."
-msgstr "{0} 没有柱：这一项只测量 Web 应用。"
-
-#: ../Site/ReviewPage.qml:262
-msgid "No chart of build times: each app's builds ran through one queue shared with other work, so its times are mostly the wait, and they do not compare."
-msgstr "没有构建时间图表：每个应用的构建都经过一个与其他工作共享的队列，所以时间大多是在等待，无法比较。"
-
 #: ../Shells/Workbench.qml:928
 msgid "No compiler or lint diagnostics in the open file."
 msgstr "当前打开的文件没有编译或代码检查诊断信息。"
@@ -1272,9 +1312,17 @@ msgstr "当前打开的文件没有编译或代码检查诊断信息。"
 msgid "No crew"
 msgstr "暂无班组"
 
-#: ../Site/ReviewChart.qml:262
-msgid "No number yet for {0}."
-msgstr "{0} 还没有数字。"
+#: ../Site/ReviewCode.qml:220
+msgid "No entry is shown: turn one on above to read its code."
+msgstr "没有显示任何参评项：在上方打开一个即可阅读它的代码。"
+
+#: ../Site/ReviewRest.qml:56
+msgid "No lines of code: a line holds a closing brace in one language and a whole expression in another, and each formatter breaks lines its own way, so the same app is a different number of lines in each. These four count what the formatter and the language's style do not move."
+msgstr "不用代码行数：一行在一种语言里只是一个右括号，在另一种语言里却是整个表达式，而且每个格式化工具都按自己的方式断行，所以同一个应用在不同语言里行数各不相同。这四项统计的是格式化工具和语言风格都不会改变的东西。"
+
+#: ../Site/ReviewChart.qml:327
+msgid "Not measured in this run: {0}."
+msgstr "本轮未测量：{0}。"
 
 #: ../Pantry/Note.qml:16
 msgid "Note for the baker"
@@ -1284,11 +1332,11 @@ msgstr "给烘焙师的留言"
 msgid "Note for the baker…"
 msgstr "给烘焙师的留言…"
 
-#: ../Site/CodeBlock.qml:1037
+#: ../Site/CodeBlock.qml:1060
 msgid "Nothing drawn yet."
 msgstr "尚未绘制任何内容。"
 
-#: ../Site/CodeBlock.qml:1037
+#: ../Site/CodeBlock.qml:1060
 msgid "Nothing drawn yet. Run it to see what it does."
 msgstr "尚未绘制任何内容。点击运行查看效果。"
 
@@ -1341,7 +1389,7 @@ msgstr "观察器"
 msgid "Observer for the Pantry"
 msgstr "Pantry 的观察器"
 
-#: ../Site/CodeBlock.qml:861 ../Site/DemoFrame.qml:300
+#: ../Site/CodeBlock.qml:884 ../Site/DemoFrame.qml:300
 msgid "Observer for {0}"
 msgstr "{0} 的观察器"
 
@@ -1372,6 +1420,10 @@ msgstr "本页目录"
 #: ../Demos/AgentReplay.qml:29 ../Demos/DispatchCard.qml:362
 msgid "On-call crew"
 msgstr "值班班组"
+
+#: ../Site/ReviewPage.qml:112
+msgid "One app, written in each framework: a mail reader over generated .eml files, with folders, threads, HTML and plain parts, attachments, ranked search and reply drafts. Every entry follows the same spec, and the same scripts measured each on the same machine."
+msgstr "同一个应用，用每个框架各写一遍：一个读取生成的 .eml 文件的邮件阅读器，带文件夹、会话、HTML 和纯文本部分、附件、按相关度排序的搜索和回复草稿。每个参评项遵循同一份规范，并由同样的脚本在同一台机器上测量。"
 
 #: ../Demos/Watch/TimerPage.qml:46
 msgid "One minute less"
@@ -1477,6 +1529,10 @@ msgstr "驻车制动已松开"
 msgid "Parking brake set"
 msgstr "驻车制动已拉起"
 
+#: ../Site/ReviewPage.qml:229
+msgid "Pass"
+msgstr "轮次"
+
 #: ../Demos/Cockpit/ClimatePanel.qml:28
 msgid "Passenger"
 msgstr "副驾"
@@ -1516,14 +1572,6 @@ msgstr "暂停 {0}"
 #: ../Demos/AgentView.qml:644
 msgid "Pick an object to see its properties."
 msgstr "选择一个对象以查看其属性。"
-
-#: ../Site/ReviewPage.qml:146
-msgid "Pick the frameworks to compare"
-msgstr "选择要比较的框架"
-
-#: ../Site/ReviewPage.qml:116
-msgid "Placeholder data"
-msgstr "占位数据"
 
 #: ../Demos/Cockpit/MediaPanel.qml:128 ../Demos/Lottie.qml:168 ../Demos/Watch/MusicPage.qml:128 ../Site/ShowcaseApp.qml:197
 msgid "Play"
@@ -1585,6 +1633,10 @@ msgstr "调小音量"
 msgid "RUN COMPLETE"
 msgstr "跑步完成"
 
+#: ../Site/ReviewRest.qml:117 ../Site/ReviewRest.qml:121
+msgid "Reading the mail: MIME"
+msgstr "读取邮件：MIME"
+
 #: ../Shells/Workbench.qml:995
 msgid "Recorded MCP calls appear here as you step the agent replay."
 msgstr "随着你逐步推进智能体回放，录制的 MCP 调用会显示在这里。"
@@ -1633,7 +1685,7 @@ msgstr "回放视图"
 msgid "Replay · no live agent"
 msgstr "回放 · 非实时智能体"
 
-#: ../Demos/PantryDemo.qml:227 ../Demos/Shader.qml:331 ../Demos/Watch/StopwatchPage.qml:56 ../Site/CodeBlock.qml:836 ../Site/LiveSource.qml:150 ../Site/ShellSource.qml:172 ../Site/ShowcaseEngine.qml:371
+#: ../Demos/PantryDemo.qml:227 ../Demos/Shader.qml:331 ../Demos/Watch/StopwatchPage.qml:56 ../Site/CodeBlock.qml:859 ../Site/LiveSource.qml:150 ../Site/ShellSource.qml:172 ../Site/ShowcaseEngine.qml:371
 msgid "Reset"
 msgstr "重置"
 
@@ -1657,7 +1709,7 @@ msgstr "重置着色器源码"
 msgid "Reset to the app's shell"
 msgstr "重置为应用的外壳"
 
-#: ../Site/CodeBlock.qml:837
+#: ../Site/CodeBlock.qml:860
 msgid "Reset {0} to as written"
 msgstr "将 {0} 重置为原始代码"
 
@@ -1713,7 +1765,7 @@ msgstr "路由 {0}"
 msgid "Route: {0}"
 msgstr "路由：{0}"
 
-#: ../Site/CodeBlock.qml:819 ../Site/DemoFrame.qml:273 ../Site/ReplayFrame.qml:110
+#: ../Site/CodeBlock.qml:842 ../Site/DemoFrame.qml:273 ../Site/ReplayFrame.qml:110
 msgctxt "stage"
 msgid "Run"
 msgstr "运行"
@@ -1726,11 +1778,11 @@ msgstr "重新运行"
 msgid "Run again: {0}"
 msgstr "重新运行：{0}"
 
-#: ../Site/ReviewPage.qml:86
+#: ../Site/ReviewPage.qml:136
 msgid "Run it yourself"
 msgstr "自己运行"
 
-#: ../Site/CodeBlock.qml:820 ../Site/DemoFrame.qml:286 ../Site/ReplayFrame.qml:126
+#: ../Site/CodeBlock.qml:843 ../Site/DemoFrame.qml:286 ../Site/ReplayFrame.qml:126
 msgid "Run {0}"
 msgstr "运行 {0}"
 
@@ -1741,6 +1793,10 @@ msgstr "运行中"
 #: ../Site/DemosPage.qml:110 ../Site/Landing.qml:247
 msgid "Running it loads the player and two Lottie files (HAL-C2's avatars), read and drawn by Ljós with no JavaScript Lottie library. Try Pause, Again, and the speed buttons to control the looping dance and one-shot genie. Both play at half speed when reduced motion is on, pause off screen, and use no CPU while idle."
 msgstr "运行后会加载播放器和两个 Lottie 文件（HAL-C2 的形象），由 Ljós 直接读取并绘制，无需任何 JavaScript Lottie 库。试试“暂停”、“重播”以及速度按钮，控制循环播放的舞蹈和单次播放的灯神。开启减弱动态效果时，两者会以半速播放；离开屏幕时暂停；空闲时不占用 CPU。"
+
+#: ../Site/ReviewPage.qml:188
+msgid "Runs on"
+msgstr "运行平台"
 
 #: ../Demos/Watch/Watch.qml:424
 msgid "SAT"
@@ -1818,7 +1874,7 @@ msgstr "着色器画面。在上面移动或拖动指针让光旋转；点按发
 msgid "Shell"
 msgstr "外壳"
 
-#: ../Site/CodeBlock.qml:362
+#: ../Site/CodeBlock.qml:385
 msgctxt "code language"
 msgid "Shell"
 msgstr "Shell"
@@ -1863,27 +1919,23 @@ msgstr "挂入 {0} 挡"
 msgid "Ship the beta"
 msgstr "发布公测版"
 
-#: ../Site/CodeBlock.qml:1230
+#: ../Site/CodeBlock.qml:1253
 msgid "Show all {0, plural, one {# line} other {# lines}}"
 msgstr "显示全部 {0, plural, other {# 行}}"
 
-#: ../Site/CodeBlock.qml:1231
+#: ../Site/CodeBlock.qml:1254
 msgid "Show all {0, plural, one {# line} other {# lines}} of {1}"
 msgstr "显示 {1} 的全部 {0, plural, other {# 行}}"
 
-#: ../Site/CodeBlock.qml:1230
+#: ../Site/CodeBlock.qml:1253
 msgid "Show less"
 msgstr "收起"
 
-#: ../Site/CodeBlock.qml:1231
+#: ../Site/CodeBlock.qml:1254
 msgid "Show less of {0}"
 msgstr "收起 {0}"
 
-#: ../Site/ReviewPage.qml:231
-msgid "Show the numbers as a table"
-msgstr "以表格显示数字"
-
-#: ../Site/CodeBlock.qml:845
+#: ../Site/CodeBlock.qml:868
 msgid "Show the source"
 msgstr "显示源码"
 
@@ -1927,9 +1979,9 @@ msgstr "利落"
 msgid "Software you can reshape while it runs."
 msgstr "可在运行时重塑的软件。"
 
-#: ../Site/ReviewPage.qml:124
-msgid "Some numbers, code or words here stand in for what is still being measured and written. Each placeholder number says so in the table."
-msgstr "这里的部分数字、代码或文字是占位内容，代表仍在测量和撰写的部分。每个占位数字都会在表格中注明。"
+#: ../Site/ReviewChart.qml:313
+msgid "Some runs failed, the bar standing for the rest: {modelData}"
+msgstr "部分运行失败，柱表示其余运行：{modelData}"
 
 #: ../Shells/Cyberpunk.qml:489 ../Site/HeroStage.qml:25
 msgid "Source"
@@ -1940,7 +1992,7 @@ msgctxt "panel"
 msgid "Source"
 msgstr "源码"
 
-#: ../Site/CodeBlock.qml:844
+#: ../Site/CodeBlock.qml:867
 msgctxt "stage tab"
 msgid "Source"
 msgstr "源码"
@@ -2001,7 +2053,7 @@ msgstr "开始秒表"
 msgid "Start timer"
 msgstr "开始计时"
 
-#: ../Site/CodeBlock.qml:820 ../Site/DemoFrame.qml:280 ../Site/ReplayFrame.qml:118
+#: ../Site/CodeBlock.qml:843 ../Site/DemoFrame.qml:280 ../Site/ReplayFrame.qml:118
 msgid "Starting {0}…"
 msgstr "正在启动 {0}…"
 
@@ -2009,7 +2061,7 @@ msgstr "正在启动 {0}…"
 msgid "Starting {what}…"
 msgstr "正在启动 {what}…"
 
-#: ../Site/CodeBlock.qml:819 ../Site/DemoFrame.qml:267 ../Site/ReplayFrame.qml:102
+#: ../Site/CodeBlock.qml:842 ../Site/DemoFrame.qml:267 ../Site/ReplayFrame.qml:102
 msgid "Starting…"
 msgstr "正在启动…"
 
@@ -2021,7 +2073,7 @@ msgstr "状态栏"
 msgid "Step {0} of {1}"
 msgstr "第 {0} / {1} 步"
 
-#: ../Demos/Watch/TimerPage.qml:115 ../Site/CodeBlock.qml:819
+#: ../Demos/Watch/TimerPage.qml:115 ../Site/CodeBlock.qml:842
 msgid "Stop"
 msgstr "停止"
 
@@ -2033,7 +2085,7 @@ msgstr "停止秒表"
 msgid "Stop the car first: nothing opens while it moves."
 msgstr "请先停车：行驶中无法开启任何部件。"
 
-#: ../Site/CodeBlock.qml:820
+#: ../Site/CodeBlock.qml:843
 msgid "Stop {0}"
 msgstr "停止 {0}"
 
@@ -2117,7 +2169,7 @@ msgstr "遥测"
 msgid "Temperature"
 msgstr "温度"
 
-#: ../Site/CodeBlock.qml:391
+#: ../Site/CodeBlock.qml:414
 msgctxt "code language"
 msgid "Text"
 msgstr "纯文本"
@@ -2134,6 +2186,10 @@ msgstr "你当前所见外壳的 QML。编辑后点击“应用”：页面和�
 msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
 msgstr "构成此页面的 QML。包在外面的是独立的外壳文件：打开外壳菜单即可查看。"
 
+#: ../Site/ReviewPage.qml:124
+msgid "The bias is the point: the people who make Ljós wrote this review. So every chart puts Ljós where its number puts it, and where it loses, it says so in the same words as for any other."
+msgstr "偏向正是要点：这份评测由开发 Ljós 的人撰写。所以每张图都把 Ljós 放在它的数字所在的位置，它落后的地方，也用与其他框架同样的措辞说明。"
+
 #: ../Site/Landing.qml:416
 msgid "The big picture, in plain words."
 msgstr "用平实的话讲清全貌。"
@@ -2146,37 +2202,41 @@ msgstr "车辆已锁定。请先解锁再开启任何部件。"
 msgid "The car. Arrow keys choose a part; Space opens or closes it."
 msgstr "车辆视图。方向键选择部件；空格键打开或关闭。"
 
-#: ../Site/ReviewCode.qml:27
-msgid "The code of each picked framework"
-msgstr "每个所选框架的代码"
-
 #: ../Main.qml:674
 msgid "The docs"
 msgstr "文档"
+
+#: ../Site/ReviewPage.qml:156 ../Site/ReviewPage.qml:160 ../Site/ReviewPage.qml:187
+msgid "The entries"
+msgstr "参评项"
 
 #: ../Site/ProDemoPage.qml:266
 msgid "The files of {0}"
 msgstr "{0} 的文件"
 
-#: ../Site/ReviewPage.qml:322
-msgid "The frameworks picked above, each in the words of someone who loves it. Pick another to read its fan."
-msgstr "上面选中的框架，各由一位喜爱它的人来讲。再选一个，就能读到它的粉丝怎么说。"
+#: ../Site/ReviewRest.qml:176
+msgid "The newsletter before and after Load images, the hostile message and the survey's attachments, in each entry's own window at 1280 by 800. Each picture is captioned with how its entry draws HTML."
+msgstr "点击“Load images”前后的新闻简报、恶意邮件和调查问卷的附件，均在每个参评项自己的 1280×800 窗口中。每张截图下注明该参评项如何绘制 HTML。"
 
-#: ../Site/ReviewPage.qml:207
+#: ../Site/ReviewPage.qml:201 ../Site/ReviewPage.qml:205
 msgid "The numbers"
 msgstr "数字"
 
-#: ../Site/ReviewTable.qml:31
-msgid "The numbers of the picked frameworks"
-msgstr "所选框架的数字"
+#: ../Site/ReviewPage.qml:281
+msgid "The rest of the review (how much code each is, each entry's code, its MIME library, its pictures and a few words on each framework) did not load. Reload the page to try again, or read it all in the repository."
+msgstr "评测的其余部分（各自的代码量、每个参评项的代码、其 MIME 库、截图以及对每个框架的简短介绍）未能加载。请刷新页面重试，或在仓库中阅读全部内容。"
 
 #: ../Demos/Watch/Watch.qml:153
 msgid "The rooftop place opens at eight. Bring the jacket, it gets cold up there."
 msgstr "天台那家店八点开门。记得带外套，上面挺冷的。"
 
-#: ../Site/ReviewPage.qml:278
+#: ../Site/ReviewRest.qml:90 ../Site/ReviewRest.qml:94
 msgid "The same feature in each one's code"
 msgstr "同一功能在各框架中的代码"
+
+#: ../Site/ReviewRest.qml:158 ../Site/ReviewRest.qml:162
+msgid "The same messages, as each drew them"
+msgstr "同样的邮件，各自绘制的样子"
 
 #: ../Site/LiveSource.qml:169
 msgid "The shell's QML could not be loaded: {0}"
@@ -2185,6 +2245,10 @@ msgstr "无法加载外壳的 QML：{0}"
 #: ../Demos/WatchDemo.qml:153
 msgid "The watch's buttons"
 msgstr "手表按键"
+
+#: ../Site/ReviewRendering.qml:41
+msgid "Theme"
+msgstr "主题"
 
 #: ../Site/ThemeToggle.qml:11
 msgid "Theme: dark – switch to light"
@@ -2266,7 +2330,7 @@ msgstr "工具栏"
 msgid "Tools built with Ljós"
 msgstr "使用 Ljós 构建的工具"
 
-#: ../Site/ReviewPage.qml:47
+#: ../Site/ReviewPage.qml:97
 msgid "Totally biased review of mostly Rust UI frameworks"
 msgstr "完全偏心的 UI 框架评测（大多是 Rust）"
 
@@ -2334,9 +2398,13 @@ msgstr "使用深色主题"
 msgid "Use the light theme"
 msgstr "使用浅色主题"
 
-#: ../Site/CodeBlock.qml:1132 ../Site/CodeBlock.qml:1151
+#: ../Site/CodeBlock.qml:1155 ../Site/CodeBlock.qml:1174
 msgid "Values"
 msgstr "值"
+
+#: ../Site/ReviewPage.qml:188
+msgid "Version"
+msgstr "版本"
 
 #: ../Shells/Desktop.qml:499
 msgctxt "menu bar"
@@ -2387,31 +2455,39 @@ msgstr "唤醒"
 msgid "Wakes the watch, or goes back to its face"
 msgstr "唤醒手表，或返回表盘"
 
-#: ../Site/ReviewPage.qml:160
-msgid "Web"
-msgstr "Web"
-
-#: ../Site/ReviewChart.qml:94
+#: ../Site/ReviewChart.qml:132
 msgid "Web apps"
 msgstr "Web 应用"
 
-#: ../Site/ReviewSection.qml:64
-msgid "What a fan shows first"
-msgstr "粉丝最先展示的"
+#: ../Site/ReviewRendering.qml:128 ../Site/ReviewRendering.qml:143
+msgid "What each could not render"
+msgstr "各自无法渲染的内容"
+
+#: ../Site/ReviewRest.qml:135
+msgid "What each entry parses the .eml files with, and what that handled and did not, in the entry's own words."
+msgstr "每个参评项用什么解析 .eml 文件，以及它处理了什么、没处理什么，均为参评项自己的说法。"
 
 #: ../Site/DocPage.qml:56 ../Site/Landing.qml:414
 msgid "What is Ljós?"
 msgstr "什么是 Ljós？"
 
+#: ../Site/ReviewSection.qml:123
+msgid "What it fits"
+msgstr "适合什么"
+
+#: ../Site/ReviewRest.qml:148
+msgid "What it handled and what it did not"
+msgstr "处理了什么、没处理什么"
+
+#: ../Site/ReviewSection.qml:104
+msgid "What of the spec it does not do: {0}."
+msgstr "规范中它没有做到的：{0}。"
+
 #: ../Site/Landing.qml:443
 msgid "What we care about, and what we leave out on purpose."
 msgstr "我们在意什么，以及有意取舍了什么。"
 
-#: ../Site/ReviewSection.qml:156
-msgid "Where it is not as strong"
-msgstr "不那么强的地方"
-
-#: ../Site/ReviewPage.qml:350 ../Site/ReviewPage.qml:354
+#: ../Site/ReviewPage.qml:295 ../Site/ReviewPage.qml:299 ../Site/ReviewPage.qml:317
 msgid "Where to find each one"
 msgstr "在哪里找到每一个"
 
@@ -2454,6 +2530,10 @@ msgstr "用 TypeScript 编写应用逻辑，并用 <code>ljos check</code> 捕�
 #: ../Site/HeroApp.qml:18 ../Site/HeroApp.qml:42 ../Site/HeroStage.qml:33
 msgid "Write the release notes"
 msgstr "编写发布说明"
+
+#: ../Site/ReviewPage.qml:188
+msgid "Written in"
+msgstr "编写语言"
 
 #: ../Demos/Watch/Watch.qml:148
 msgid "You are 2,100 steps from your goal"
@@ -2499,7 +2579,7 @@ msgstr "board.ts，此应用运行的代码"
 msgid "front page"
 msgstr "首页"
 
-#: ../Site/CodeBlock.qml:590
+#: ../Site/CodeBlock.qml:613
 msgid "in the {0} harness"
 msgstr "在 {0} 测试环境中"
 
@@ -2514,6 +2594,10 @@ msgstr "暂无班组"
 #: ../Site/HeroStage.qml:42
 msgid "no match"
 msgstr "无匹配"
+
+#: ../Site/ReviewRendering.qml:90
+msgid "no picture: {0}"
+msgstr "无截图：{0}"
 
 #: ../Demos/AgentLogRow.qml:151
 msgid "refused"
@@ -2571,7 +2655,7 @@ msgstr "着色器演示"
 msgid "the watch"
 msgstr "手表"
 
-#: ../Site/CodeBlock.qml:90
+#: ../Site/CodeBlock.qml:96
 msgid "this example"
 msgstr "此示例"
 
@@ -2595,13 +2679,13 @@ msgstr "{0} 条新通知"
 msgid "{0} cm"
 msgstr "{0} cm"
 
-#: ../Site/ReviewPage.qml:381 ../Site/ReviewSection.qml:206
-msgid "{0} docs"
-msgstr "{0} 文档"
-
 #: ../Shells/Cyberpunk.qml:366 ../Shells/Cyberpunk.qml:609
 msgid "{0} fps"
 msgstr "{0} fps"
+
+#: ../Site/ReviewSection.qml:26
+msgid "{0} in a few words"
+msgstr "一句话说 {0}"
 
 #: ../Demos/PantryShell.qml:73 ../Demos/PantryShell.qml:109 ../Demos/PantryShell.qml:145
 msgid "{0} in basket"
@@ -2635,17 +2719,9 @@ msgstr "{0} / {1}"
 msgid "{0} of {1} done"
 msgstr "已完成 {0} / {1}"
 
-#: ../Site/ReviewPage.qml:386 ../Site/ReviewSection.qml:211
-msgid "{0} repository"
-msgstr "{0} 代码仓库"
-
 #: ../Demos/Watch/FacePulse.qml:147
 msgid "{0} steps"
 msgstr "{0} 步"
-
-#: ../Site/ReviewPage.qml:376 ../Site/ReviewSection.qml:201
-msgid "{0} website"
-msgstr "{0} 网站"
 
 #: ../Demos/Cockpit/AssistView.qml:178 ../Demos/Cockpit/Cluster.qml:177 ../Demos/Cockpit/NavPanel.qml:205 ../Demos/Cockpit/StatusBar.qml:68
 msgid "{0} {1}"
@@ -2666,10 +2742,6 @@ msgstr "{0} · {1}"
 #: ../Site/DocPage.qml:464
 msgid "{0} →"
 msgstr "{0} →"
-
-#: ../Site/ReviewSection.qml:21
-msgid "{0}, by a fan"
-msgstr "{0}，由一位粉丝来讲"
 
 #: ../Demos/Cockpit/MediaPanel.qml:250
 msgid "{0}, {1}"
@@ -2694,6 +2766,10 @@ msgstr "{minutes} 分钟前"
 #: ../Demos/Shader.qml:247
 msgid "{modelData} colours"
 msgstr "{modelData} 配色"
+
+#: ../Site/ReviewCode.qml:320
+msgid "{modelData} has no {0} path in excerpts.json."
+msgstr "excerpts.json 中没有 {modelData} 的 {0} 路径。"
 
 #: ../Site/Runner.qml:111
 msgid "{name} did not compile"
@@ -2727,8 +2803,83 @@ msgstr "♪ {0} · {1}"
 msgid "✓ {name}"
 msgstr "✓ {name}"
 
+#~ msgid "Compare at least two."
+#~ msgstr "至少比较两个。"
+
+#~ msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit measured here."
+#~ msgstr "每个应用的完整代码、数据以及测量它的脚本都在同一个仓库里，停在这里测量时的提交。"
+
 #~ msgid "Each bar is the median of its runs, the line across its end the least to the most, and under each chart the command that measured it. Shorter is better on every chart."
 #~ msgstr "每根柱是其各次运行的中位数，横过柱端的线从最小值到最大值，每张图下方是测量它的命令。每张图上都是越短越好。"
 
+#~ msgid "Each bar is the median of its runs, the line across its end the least to the most; the native search's bar is the slow end of every key typed, and the web's the first key's, as each chart says. Under each chart, the command that measured it. Shorter is better on every chart. One machine, shared and busy, with no GPU: the numbers compare with each other, not with your computer."
+#~ msgstr "每根柱是多次运行的中位数，末端的线从最小值到最大值；原生搜索的柱是所有按键中较慢的一端，Web 搜索的柱是第一个按键，如各图表所述。每张图表下方是测量它的命令。每张图表都是越短越好。一台共享且繁忙、没有 GPU 的机器：这些数字只能相互比较，不能与其他电脑比较。"
+
+#~ msgid "Each framework, by a fan"
+#~ msgstr "每个框架，由一位粉丝来讲"
+
+#~ msgid "Framework"
+#~ msgstr "框架"
+
+#~ msgid "Frameworks to compare"
+#~ msgstr "要比较的框架"
+
+#~ msgid "Native"
+#~ msgstr "原生"
+
+#~ msgid "No bar for {0}: this is measured for native apps only."
+#~ msgstr "{0} 没有柱：这一项只测量原生应用。"
+
+#~ msgid "No bar for {0}: this is measured for web apps only."
+#~ msgstr "{0} 没有柱：这一项只测量 Web 应用。"
+
+#~ msgid "No chart of build times: each app's builds ran through one queue shared with other work, so its times are mostly the wait, and they do not compare."
+#~ msgstr "没有构建时间图表：每个应用的构建都经过一个与其他工作共享的队列，所以时间大多是在等待，无法比较。"
+
+#~ msgid "No number yet for {0}."
+#~ msgstr "{0} 还没有数字。"
+
+#~ msgid "Pick the frameworks to compare"
+#~ msgstr "选择要比较的框架"
+
+#~ msgid "Placeholder data"
+#~ msgstr "占位数据"
+
+#~ msgid "Show the numbers as a table"
+#~ msgstr "以表格显示数字"
+
+#~ msgid "Some numbers, code or words here stand in for what is still being measured and written. Each placeholder number says so in the table."
+#~ msgstr "这里的部分数字、代码或文字是占位内容，代表仍在测量和撰写的部分。每个占位数字都会在表格中注明。"
+
+#~ msgid "The code of each picked framework"
+#~ msgstr "每个所选框架的代码"
+
+#~ msgid "The frameworks picked above, each in the words of someone who loves it. Pick another to read its fan."
+#~ msgstr "上面选中的框架，各由一位喜爱它的人来讲。再选一个，就能读到它的粉丝怎么说。"
+
+#~ msgid "The numbers of the picked frameworks"
+#~ msgstr "所选框架的数字"
+
 #~ msgid "Try moving StatusSlot below Basket, setting color: \"#241a10\", or renaming the shop. Your basket and note stay as they are."
 #~ msgstr "试试把 StatusSlot 移到 Basket 下方、设置 color: \"#241a10\"，或重命名商店。你的购物篮和留言都会保持原样。"
+
+#~ msgid "Web"
+#~ msgstr "Web"
+
+#~ msgid "What a fan shows first"
+#~ msgstr "粉丝最先展示的"
+
+#~ msgid "Where it is not as strong"
+#~ msgstr "不那么强的地方"
+
+#~ msgid "{0} docs"
+#~ msgstr "{0} 文档"
+
+#~ msgid "{0} repository"
+#~ msgstr "{0} 代码仓库"
+
+#~ msgid "{0} website"
+#~ msgstr "{0} 网站"
+
+#~ msgid "{0}, by a fan"
+#~ msgstr "{0}，由一位粉丝来讲"

@@ -234,7 +234,7 @@ msgstr "Корзина"
 msgid "Battery at 20 %"
 msgstr "Заряд 20 %"
 
-#: ../Site/CodeBlock.qml:101
+#: ../Site/CodeBlock.qml:107
 msgid "Before"
 msgstr "До"
 
@@ -269,6 +269,10 @@ msgstr "Хлеб · £{0}"
 #: ../Shells/Desktop.qml:722
 msgid "Browse all interactive demos"
 msgstr "Смотреть все интерактивные демо"
+
+#: ../Site/ReviewSection.qml:122
+msgid "Building the app in it"
+msgstr "Как на нём строится приложение"
 
 #: ../Site/LandingCopy.qml:18
 msgid "Built for agents"
@@ -423,7 +427,7 @@ msgstr "Закрыт"
 msgid "Code"
 msgstr "Код"
 
-#: ../Site/CodeBlock.qml:437
+#: ../Site/CodeBlock.qml:460
 msgid "Code: {0}"
 msgstr "Код: {0}"
 
@@ -435,10 +439,6 @@ msgstr "Свернуть инспектор"
 msgid "Community principles"
 msgstr "Принципы сообщества"
 
-#: ../Site/ReviewPage.qml:193
-msgid "Compare at least two."
-msgstr "Сравните хотя бы два."
-
 #: ../Shells/Cyberpunk.qml:49
 msgid "Console"
 msgstr "Консоль"
@@ -447,16 +447,16 @@ msgstr "Консоль"
 msgid "Cooling"
 msgstr "Охлаждение"
 
-#: ../Site/CodeBlock.qml:601 ../Site/CodeBlock.qml:602
+#: ../Site/CodeBlock.qml:624 ../Site/CodeBlock.qml:625
 msgid "Copied"
 msgstr "Скопировано"
 
-#: ../Site/CodeBlock.qml:601
+#: ../Site/CodeBlock.qml:624
 msgctxt "code"
 msgid "Copy"
 msgstr "Копировать"
 
-#: ../Site/CodeBlock.qml:602
+#: ../Site/CodeBlock.qml:625
 msgid "Copy {0}"
 msgstr "Копировать {0}"
 
@@ -588,21 +588,33 @@ msgstr "Водитель: {0}"
 msgid "Driver warmer"
 msgstr "Водитель теплее"
 
-#: ../Site/ReviewPage.qml:87
-msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit measured here."
-msgstr "Полный код каждого приложения, его данные и скрипты, которые его измерили, лежат в одном репозитории, на том коммите, что измерен здесь."
+#: ../Site/ReviewPage.qml:137
+msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
+msgstr "Весь код каждого приложения, его данные и скрипты, которые его измеряли, лежат в одном репозитории, на том коммите, из которого собрана эта страница."
 
-#: ../Site/ReviewPage.qml:221
-msgid "Each bar is the median of its runs, the line across its end the least to the most; the native search's bar is the slow end of every key typed, and the web's the first key's, as each chart says. Under each chart, the command that measured it. Shorter is better on every chart. One machine, shared and busy, with no GPU: the numbers compare with each other, not with your computer."
-msgstr "Каждая полоса — медиана её запусков, линия на её конце идёт от наименьшего к наибольшему; у нативного поиска полоса — медленный край всех нажатых клавиш, у веб-поиска — первая клавиша, как сказано на каждом графике. Под каждым графиком — команда, которая его измерила. На каждом графике короче — лучше. Одна машина, общая и загруженная, без GPU: числа сравниваются друг с другом, а не с другими компьютерами."
+#: ../Site/ReviewPage.qml:219
+msgid "Each bar is the median of its runs, the line across its end the least to the most, and the bars stand the least first. Lower is better on every chart. The native apps share a scale, the web apps another. Under each chart, the command that measured it and how the pass ran: what drew, the machine, the runs and its load. The numbers compare with each other, not with your computer."
+msgstr "Каждый столбец — медиана его запусков, линия у его конца идёт от наименьшего к наибольшему, а столбцы идут от наименьшего. На каждой диаграмме меньше — лучше. У нативных приложений одна шкала, у веб-приложений другая. Под каждой диаграммой — команда, которая её измерила, и как прошёл прогон: что рисовало, машина, запуски и нагрузка. Числа сравниваются между собой, а не с вашим компьютером."
 
 #: ../Site/DemosPage.qml:53
 msgid "Each demo is a complete Ljós app that passes ljos check, compiled ahead of time and mounted in this page. Once a demo runs, switch between light and dark themes in the header to watch it follow. Edit the live source on the cockpit and smartwatch pages, and rewrite a shop's shell while it runs on the {shopLink}. A demo keeps its picture and description where the browser lacks the WebAssembly or WebGL 2 it needs."
 msgstr "Каждое демо — это полноценное приложение Ljós, которое проходит ljos check, скомпилировано заранее и встроено в эту страницу. Когда демо запущено, переключайте светлую и тёмную темы в шапке и смотрите, как оно меняется. Правьте живой код на страницах кокпита и смарт-часов, а оболочку магазина переписывайте прямо во время работы на {shopLink}. Если в браузере нет нужного WebAssembly или WebGL 2, у демо остаются картинка и описание."
 
-#: ../Site/ReviewPage.qml:308
-msgid "Each framework, by a fan"
-msgstr "Каждый фреймворк глазами фаната"
+#: ../Site/ReviewRest.qml:147
+msgid "Each entry's MIME handling"
+msgstr "Как каждая запись разбирает MIME"
+
+#: ../Site/ReviewCode.qml:61
+msgid "Each entry's code of the feature"
+msgstr "Код этой функции в каждой записи"
+
+#: ../Site/ReviewRendering.qml:53
+msgid "Each entry's picture"
+msgstr "Снимок каждой записи"
+
+#: ../Site/ReviewRest.qml:197
+msgid "Each framework in a few words"
+msgstr "Каждый фреймворк в нескольких словах"
 
 #: ../Demos/Cockpit/ClimatePanel.qml:244
 msgid "Each side"
@@ -612,7 +624,7 @@ msgstr "Раздельно"
 msgid "Edit"
 msgstr "Править"
 
-#: ../Site/CodeBlock.qml:824
+#: ../Site/CodeBlock.qml:847
 msgctxt "stage"
 msgid "Edit"
 msgstr "Править"
@@ -641,7 +653,7 @@ msgstr "Изменить код шейдера"
 msgid "Edit this shell's QML"
 msgstr "Править QML этой оболочки"
 
-#: ../Site/CodeBlock.qml:752 ../Site/CodeBlock.qml:825 ../Site/ShowcaseEngine.qml:312
+#: ../Site/CodeBlock.qml:775 ../Site/CodeBlock.qml:848 ../Site/ShowcaseEngine.qml:312
 msgid "Edit {0}"
 msgstr "Править {0}"
 
@@ -649,7 +661,7 @@ msgstr "Править {0}"
 msgid "Edit {0} of {1}"
 msgstr "Править {0} ({1})"
 
-#: ../Site/CodeBlock.qml:879
+#: ../Site/CodeBlock.qml:902
 msgid "Edited"
 msgstr "Изменено"
 
@@ -676,6 +688,14 @@ msgstr "Завершить"
 #: ../Demos/AgentView.qml:186
 msgid "End result, not run"
 msgstr "Итоговый вид, не запущено"
+
+#: ../Site/ReviewCode.qml:150 ../Site/ReviewCode.qml:154
+msgid "Entries shown"
+msgstr "Показанные записи"
+
+#: ../Site/ReviewPage.qml:188 ../Site/ReviewRest.qml:148
+msgid "Entry"
+msgstr "Запись"
 
 #: ../Site/Capability.qml:99
 msgid "Example"
@@ -705,6 +725,10 @@ msgstr "ПТ"
 msgid "Face"
 msgstr "Циферблат"
 
+#: ../Site/ReviewChart.qml:295
+msgid "Failed in this run: {modelData}"
+msgstr "Сбой в этом прогоне: {modelData}"
+
 #: ../Demos/Cockpit/ClimatePanel.qml:203
 msgid "Fan faster"
 msgstr "Обдув сильнее"
@@ -725,7 +749,7 @@ msgstr "Обдув {0}"
 msgid "Fast, and quiet when idle"
 msgstr "Быстрый и тихий в простое"
 
-#: ../Site/ReviewCode.qml:37
+#: ../Site/ReviewCode.qml:71
 msgid "Feature"
 msgstr "Функция"
 
@@ -766,17 +790,9 @@ msgstr "Частота кадров ещё не измерена"
 msgid "Frame rate {0} fps"
 msgstr "Частота кадров {0} fps"
 
-#: ../Site/ReviewTable.qml:39
-msgid "Framework"
-msgstr "Фреймворк"
-
 #: ../Shells/Desktop.qml:873 ../Site/Footer.qml:105 ../Site/Router.qml:51 ../Site/Router.qml:93
 msgid "Framework review"
 msgstr "Обзор фреймворков"
-
-#: ../Site/ReviewPage.qml:142
-msgid "Frameworks to compare"
-msgstr "Фреймворки для сравнения"
 
 #: ../Demos/Cockpit/CarPanel.qml:39 ../Demos/Cockpit/CarPanel.qml:226
 msgid "Frunk"
@@ -880,9 +896,25 @@ msgstr "Справка"
 msgid "Home"
 msgstr "Главная"
 
+#: ../Site/ReviewPage.qml:175
+msgid "How an entry's code is compiled moves its numbers, so each says how. Qt Quick is measured both ways: ahead of time, its QML compiled into the program by qmlcachegen, and compiled at run time, built with INBOX_NO_CACHEGEN=ON and run with QML_DISABLE_DISK_CACHE=1 so nothing is kept between runs. Both stand in the same charts. CXX-Qt's QML is compiled ahead of time, Qt Bridge's at run time, and Ljós compiles at load: ljos run compiles the QML and TypeScript to its own IR in memory as the window opens. The table quotes each entry."
+msgstr "То, как компилируется код записи, сдвигает её числа, поэтому каждая говорит, как. Qt Quick измерен обоими способами: заранее, когда его QML компилирует в программу qmlcachegen, и с компиляцией во время выполнения, со сборкой с INBOX_NO_CACHEGEN=ON и запуском с QML_DISABLE_DISK_CACHE=1, чтобы между запусками ничего не сохранялось. Оба стоят на одних и тех же диаграммах. QML в CXX-Qt компилируется заранее, в Qt Bridge — во время выполнения, а Ljós компилирует при загрузке: ljos run компилирует QML и TypeScript в собственный IR в памяти, пока открывается окно. Таблица цитирует каждую запись."
+
 #: ../Site/Landing.qml:311
 msgid "How does Ljós compare? The <a href=\"/review/\">framework review</a> builds the same app in each of several UI frameworks and measures them, rows where Ljós loses included."
 msgstr "Как Ljós выглядит на фоне других? <a href=\"/review/\">Обзор фреймворков</a> собирает одно и то же приложение на нескольких UI-фреймворках и измеряет их, включая строки, где Ljós проигрывает."
+
+#: ../Site/ReviewPage.qml:188
+msgid "How its code is compiled"
+msgstr "Как компилируется код"
+
+#: ../Site/ReviewRest.qml:37 ../Site/ReviewRest.qml:41
+msgid "How much code each is"
+msgstr "Сколько кода в каждой"
+
+#: ../Site/ReviewPage.qml:281
+msgid "How much code each is, each entry's code, its MIME library, its pictures and a few words on each framework come once the page has loaded."
+msgstr "Сколько кода в каждой, код каждой записи, её библиотека MIME, её снимки и несколько слов о каждом фреймворке появятся, когда страница загрузится."
 
 #: ../Shells/Desktop.qml:1126 ../Shells/Workbench.qml:1055
 msgid "Hydrated in {0} ms"
@@ -908,6 +940,14 @@ msgstr "Через {0, plural, one {# метр} few {# метра} many {# ме�
 msgid "In {0, plural, one {# mile} other {# miles}}, {1} onto {2}"
 msgstr "Через {0, plural, one {# милю} few {# мили} many {# миль} other {# мили}}, {1} на {2}"
 
+#: ../Site/ReviewChart.qml:91
+msgid "In {0}."
+msgstr "В {0}."
+
+#: ../Site/ReviewChart.qml:91
+msgid "In {0}; lower is better."
+msgstr "В {0}; меньше — лучше."
+
 #: ../Site/Landing.qml:54
 msgid "Inspect every node, patch state in flight, drop a new shell on the wire."
 msgstr "Инспектируйте каждый узел, правьте состояние на лету, подставляйте новую оболочку мгновенно."
@@ -924,9 +964,17 @@ msgstr "Инспектор"
 msgid "It can read what’s on screen, press buttons, type, and check that its changes worked. You choose what it’s allowed to do. <a href=\"/start/mcp/\">Connect an agent</a>."
 msgstr "Он может читать экран, нажимать кнопки, вводить текст и проверять, сработали ли правки. Вы сами решаете, что ему разрешено. <a href=\"/start/mcp/\">Подключить агента</a>."
 
+#: ../Site/ReviewSection.qml:121
+msgid "Its ecosystem"
+msgstr "Его экосистема"
+
 #: ../Site/ProDemoPage.qml:236
 msgid "Its files"
 msgstr "Файлы демо"
+
+#: ../Site/ReviewSection.qml:120
+msgid "Its model"
+msgstr "Его модель"
 
 #: ../Demos/Watch/Watch.qml:428
 msgid "JAN"
@@ -963,6 +1011,10 @@ msgstr "KM/H"
 #: ../Demos/Cockpit/SettingsPanel.qml:86
 msgid "Kilometres"
 msgstr "Километры"
+
+#: ../Site/ReviewPage.qml:188
+msgid "Kind"
+msgstr "Вид"
 
 #: ../Demos/Cockpit/Cluster.qml:121
 msgid "Lane assist on"
@@ -1015,6 +1067,10 @@ msgstr "Длина"
 #: ../Demos/WatchDemo.qml:203
 msgid "Lets the watch rest on its always-on face, as it does by itself after fifteen seconds"
 msgstr "Переводит часы на экран «всегда включён», как они делают сами через пятнадцать секунд"
+
+#: ../Site/ReviewRest.qml:148
+msgid "Library and version"
+msgstr "Библиотека и версия"
 
 #: ../Demos/Cockpit/SettingsPanel.qml:53 ../Site/Preferences.qml:36
 msgid "Light"
@@ -1172,7 +1228,7 @@ msgstr "Гибкие программы — повсюду."
 msgid "Map: the route to {0}"
 msgstr "Карта: маршрут к {0}"
 
-#: ../Site/ReviewChart.qml:237
+#: ../Site/ReviewChart.qml:338
 msgid "Measured with"
 msgstr "Измерено командой"
 
@@ -1188,7 +1244,7 @@ msgstr "Меню"
 msgid "Menu bar"
 msgstr "Строка меню"
 
-#: ../Demos/Watch/Watch.qml:417
+#: ../Demos/Watch/Watch.qml:417 ../Site/ReviewRendering.qml:34
 msgid "Message"
 msgstr "Сообщение"
 
@@ -1224,15 +1280,11 @@ msgstr "НОЯ"
 msgid "NOW PLAYING"
 msgstr "СЕЙЧАС ИГРАЕТ"
 
-#: ../Site/ReviewPage.qml:159
-msgid "Native"
-msgstr "Нативные"
-
-#: ../Site/ReviewChart.qml:63
+#: ../Site/ReviewChart.qml:102
 msgid "Native and web apps are measured differently here, so each has a scale of its own: compare within a group, not across."
 msgstr "Нативные и веб-приложения здесь измеряются по-разному, поэтому у каждой группы своя шкала: сравнивать стоит внутри группы, а не между группами."
 
-#: ../Site/ReviewChart.qml:94
+#: ../Site/ReviewChart.qml:132
 msgid "Native apps"
 msgstr "Нативные приложения"
 
@@ -1252,18 +1304,6 @@ msgstr "Следующий трек"
 msgid "Next: {0}"
 msgstr "Далее: {0}"
 
-#: ../Site/ReviewChart.qml:262
-msgid "No bar for {0}: this is measured for native apps only."
-msgstr "Нет полосы для {0}: это измеряется только для нативных приложений."
-
-#: ../Site/ReviewChart.qml:262
-msgid "No bar for {0}: this is measured for web apps only."
-msgstr "Нет полосы для {0}: это измеряется только для веб-приложений."
-
-#: ../Site/ReviewPage.qml:262
-msgid "No chart of build times: each app's builds ran through one queue shared with other work, so its times are mostly the wait, and they do not compare."
-msgstr "Графика времени сборки нет: сборки каждого приложения шли через одну очередь, общую с другой работой, поэтому их время — в основном ожидание, и оно не сравнимо."
-
 #: ../Shells/Workbench.qml:928
 msgid "No compiler or lint diagnostics in the open file."
 msgstr "В открытом файле нет диагностик компилятора или линтера."
@@ -1272,9 +1312,17 @@ msgstr "В открытом файле нет диагностик компил�
 msgid "No crew"
 msgstr "Без команды"
 
-#: ../Site/ReviewChart.qml:262
-msgid "No number yet for {0}."
-msgstr "Для {0} пока нет числа."
+#: ../Site/ReviewCode.qml:220
+msgid "No entry is shown: turn one on above to read its code."
+msgstr "Ни одна запись не показана: включите одну выше, чтобы прочитать её код."
+
+#: ../Site/ReviewRest.qml:56
+msgid "No lines of code: a line holds a closing brace in one language and a whole expression in another, and each formatter breaks lines its own way, so the same app is a different number of lines in each. These four count what the formatter and the language's style do not move."
+msgstr "Не строки кода: в одном языке строка — это закрывающая скобка, в другом — целое выражение, и каждый форматер переносит строки по-своему, так что одно и то же приложение занимает в каждом разное число строк. Эти четыре меры считают то, что не сдвигают ни форматер, ни стиль языка."
+
+#: ../Site/ReviewChart.qml:327
+msgid "Not measured in this run: {0}."
+msgstr "Не измерено в этом прогоне: {0}."
 
 #: ../Pantry/Note.qml:16
 msgid "Note for the baker"
@@ -1284,11 +1332,11 @@ msgstr "Заметка пекарю"
 msgid "Note for the baker…"
 msgstr "Заметка пекарю…"
 
-#: ../Site/CodeBlock.qml:1037
+#: ../Site/CodeBlock.qml:1060
 msgid "Nothing drawn yet."
 msgstr "Пока ничего не отрисовано."
 
-#: ../Site/CodeBlock.qml:1037
+#: ../Site/CodeBlock.qml:1060
 msgid "Nothing drawn yet. Run it to see what it does."
 msgstr "Пока ничего не отрисовано. Запустите, чтобы увидеть результат."
 
@@ -1341,7 +1389,7 @@ msgstr "Наблюдатель"
 msgid "Observer for the Pantry"
 msgstr "Наблюдатель: Pantry"
 
-#: ../Site/CodeBlock.qml:861 ../Site/DemoFrame.qml:300
+#: ../Site/CodeBlock.qml:884 ../Site/DemoFrame.qml:300
 msgid "Observer for {0}"
 msgstr "Наблюдатель: {0}"
 
@@ -1372,6 +1420,10 @@ msgstr "На этой странице"
 #: ../Demos/AgentReplay.qml:29 ../Demos/DispatchCard.qml:362
 msgid "On-call crew"
 msgstr "Дежурная команда"
+
+#: ../Site/ReviewPage.qml:112
+msgid "One app, written in each framework: a mail reader over generated .eml files, with folders, threads, HTML and plain parts, attachments, ranked search and reply drafts. Every entry follows the same spec, and the same scripts measured each on the same machine."
+msgstr "Одно приложение, написанное на каждом фреймворке: почтовый клиент для чтения сгенерированных файлов .eml, с папками, цепочками, HTML- и текстовыми частями, вложениями, ранжированным поиском и черновиками ответов. Каждая запись следует одной спецификации, и одни и те же скрипты измерили каждую на одной машине."
 
 #: ../Demos/Watch/TimerPage.qml:46
 msgid "One minute less"
@@ -1477,6 +1529,10 @@ msgstr "Стояночный тормоз снят"
 msgid "Parking brake set"
 msgstr "Стояночный тормоз включён"
 
+#: ../Site/ReviewPage.qml:229
+msgid "Pass"
+msgstr "Прогон"
+
 #: ../Demos/Cockpit/ClimatePanel.qml:28
 msgid "Passenger"
 msgstr "Пассажир"
@@ -1516,14 +1572,6 @@ msgstr "Пауза: {0}"
 #: ../Demos/AgentView.qml:644
 msgid "Pick an object to see its properties."
 msgstr "Выберите объект, чтобы увидеть его свойства."
-
-#: ../Site/ReviewPage.qml:146
-msgid "Pick the frameworks to compare"
-msgstr "Выберите фреймворки для сравнения"
-
-#: ../Site/ReviewPage.qml:116
-msgid "Placeholder data"
-msgstr "Временные данные"
 
 #: ../Demos/Cockpit/MediaPanel.qml:128 ../Demos/Lottie.qml:168 ../Demos/Watch/MusicPage.qml:128 ../Site/ShowcaseApp.qml:197
 msgid "Play"
@@ -1585,6 +1633,10 @@ msgstr "Тише"
 msgid "RUN COMPLETE"
 msgstr "ПРОБЕЖКА ЗАВЕРШЕНА"
 
+#: ../Site/ReviewRest.qml:117 ../Site/ReviewRest.qml:121
+msgid "Reading the mail: MIME"
+msgstr "Чтение почты: MIME"
+
 #: ../Shells/Workbench.qml:995
 msgid "Recorded MCP calls appear here as you step the agent replay."
 msgstr "Записанные вызовы MCP появляются здесь по мере прохождения повтора агента."
@@ -1633,7 +1685,7 @@ msgstr "Виды повтора"
 msgid "Replay · no live agent"
 msgstr "Повтор · без живого агента"
 
-#: ../Demos/PantryDemo.qml:227 ../Demos/Shader.qml:331 ../Demos/Watch/StopwatchPage.qml:56 ../Site/CodeBlock.qml:836 ../Site/LiveSource.qml:150 ../Site/ShellSource.qml:172 ../Site/ShowcaseEngine.qml:371
+#: ../Demos/PantryDemo.qml:227 ../Demos/Shader.qml:331 ../Demos/Watch/StopwatchPage.qml:56 ../Site/CodeBlock.qml:859 ../Site/LiveSource.qml:150 ../Site/ShellSource.qml:172 ../Site/ShowcaseEngine.qml:371
 msgid "Reset"
 msgstr "Сброс"
 
@@ -1657,7 +1709,7 @@ msgstr "Сбросить код шейдера"
 msgid "Reset to the app's shell"
 msgstr "Сбросить к оболочке приложения"
 
-#: ../Site/CodeBlock.qml:837
+#: ../Site/CodeBlock.qml:860
 msgid "Reset {0} to as written"
 msgstr "Сбросить к исходному: {0}"
 
@@ -1713,7 +1765,7 @@ msgstr "Маршрут {0}"
 msgid "Route: {0}"
 msgstr "Маршрут: {0}"
 
-#: ../Site/CodeBlock.qml:819 ../Site/DemoFrame.qml:273 ../Site/ReplayFrame.qml:110
+#: ../Site/CodeBlock.qml:842 ../Site/DemoFrame.qml:273 ../Site/ReplayFrame.qml:110
 msgctxt "stage"
 msgid "Run"
 msgstr "Запуск"
@@ -1726,11 +1778,11 @@ msgstr "Запустить снова"
 msgid "Run again: {0}"
 msgstr "Запустить снова: {0}"
 
-#: ../Site/ReviewPage.qml:86
+#: ../Site/ReviewPage.qml:136
 msgid "Run it yourself"
 msgstr "Запустите сами"
 
-#: ../Site/CodeBlock.qml:820 ../Site/DemoFrame.qml:286 ../Site/ReplayFrame.qml:126
+#: ../Site/CodeBlock.qml:843 ../Site/DemoFrame.qml:286 ../Site/ReplayFrame.qml:126
 msgid "Run {0}"
 msgstr "Запустить: {0}"
 
@@ -1741,6 +1793,10 @@ msgstr "Работает"
 #: ../Site/DemosPage.qml:110 ../Site/Landing.qml:247
 msgid "Running it loads the player and two Lottie files (HAL-C2's avatars), read and drawn by Ljós with no JavaScript Lottie library. Try Pause, Again, and the speed buttons to control the looping dance and one-shot genie. Both play at half speed when reduced motion is on, pause off screen, and use no CPU while idle."
 msgstr "При запуске загружаются плеер и два файла Lottie (аватары HAL-C2), которые Ljós читает и рисует без какой-либо JavaScript-библиотеки Lottie. Попробуйте «Пауза», «Снова» и кнопки скорости, чтобы управлять зацикленным танцем и однократным джинном. Оба воспроизводятся на половинной скорости при включённом уменьшении движения, встают на паузу за пределами экрана и не расходуют CPU в простое."
+
+#: ../Site/ReviewPage.qml:188
+msgid "Runs on"
+msgstr "Работает на"
 
 #: ../Demos/Watch/Watch.qml:424
 msgid "SAT"
@@ -1818,7 +1874,7 @@ msgstr "Изображение шейдера. Водите или тяните 
 msgid "Shell"
 msgstr "Оболочка"
 
-#: ../Site/CodeBlock.qml:362
+#: ../Site/CodeBlock.qml:385
 msgctxt "code language"
 msgid "Shell"
 msgstr "Shell"
@@ -1863,27 +1919,23 @@ msgstr "Переключить на {0}"
 msgid "Ship the beta"
 msgstr "Выпустить бету"
 
-#: ../Site/CodeBlock.qml:1230
+#: ../Site/CodeBlock.qml:1253
 msgid "Show all {0, plural, one {# line} other {# lines}}"
 msgstr "Показать {0, plural, one {# строку} few {все # строки} many {все # строк} other {все # строки}}"
 
-#: ../Site/CodeBlock.qml:1231
+#: ../Site/CodeBlock.qml:1254
 msgid "Show all {0, plural, one {# line} other {# lines}} of {1}"
 msgstr "Показать {0, plural, one {# строку} few {все # строки} many {все # строк} other {все # строки}} из {1}"
 
-#: ../Site/CodeBlock.qml:1230
+#: ../Site/CodeBlock.qml:1253
 msgid "Show less"
 msgstr "Свернуть"
 
-#: ../Site/CodeBlock.qml:1231
+#: ../Site/CodeBlock.qml:1254
 msgid "Show less of {0}"
 msgstr "Свернуть {0}"
 
-#: ../Site/ReviewPage.qml:231
-msgid "Show the numbers as a table"
-msgstr "Показать числа таблицей"
-
-#: ../Site/CodeBlock.qml:845
+#: ../Site/CodeBlock.qml:868
 msgid "Show the source"
 msgstr "Показать код"
 
@@ -1927,9 +1979,9 @@ msgstr "Шустрый"
 msgid "Software you can reshape while it runs."
 msgstr "Программы, которые можно перестраивать на ходу."
 
-#: ../Site/ReviewPage.qml:124
-msgid "Some numbers, code or words here stand in for what is still being measured and written. Each placeholder number says so in the table."
-msgstr "Некоторые числа, код или слова здесь временно стоят на месте того, что ещё измеряется и пишется. Каждое временное число отмечено в таблице."
+#: ../Site/ReviewChart.qml:313
+msgid "Some runs failed, the bar standing for the rest: {modelData}"
+msgstr "Часть запусков завершилась сбоем, столбец — по остальным: {modelData}"
 
 #: ../Shells/Cyberpunk.qml:489 ../Site/HeroStage.qml:25
 msgid "Source"
@@ -1940,7 +1992,7 @@ msgctxt "panel"
 msgid "Source"
 msgstr "Код"
 
-#: ../Site/CodeBlock.qml:844
+#: ../Site/CodeBlock.qml:867
 msgctxt "stage tab"
 msgid "Source"
 msgstr "Код"
@@ -2001,7 +2053,7 @@ msgstr "Запустить секундомер"
 msgid "Start timer"
 msgstr "Запустить таймер"
 
-#: ../Site/CodeBlock.qml:820 ../Site/DemoFrame.qml:280 ../Site/ReplayFrame.qml:118
+#: ../Site/CodeBlock.qml:843 ../Site/DemoFrame.qml:280 ../Site/ReplayFrame.qml:118
 msgid "Starting {0}…"
 msgstr "Запуск: {0}…"
 
@@ -2009,7 +2061,7 @@ msgstr "Запуск: {0}…"
 msgid "Starting {what}…"
 msgstr "Запуск: {what}…"
 
-#: ../Site/CodeBlock.qml:819 ../Site/DemoFrame.qml:267 ../Site/ReplayFrame.qml:102
+#: ../Site/CodeBlock.qml:842 ../Site/DemoFrame.qml:267 ../Site/ReplayFrame.qml:102
 msgid "Starting…"
 msgstr "Запуск…"
 
@@ -2021,7 +2073,7 @@ msgstr "Строка состояния"
 msgid "Step {0} of {1}"
 msgstr "Шаг {0} из {1}"
 
-#: ../Demos/Watch/TimerPage.qml:115 ../Site/CodeBlock.qml:819
+#: ../Demos/Watch/TimerPage.qml:115 ../Site/CodeBlock.qml:842
 msgid "Stop"
 msgstr "Стоп"
 
@@ -2033,7 +2085,7 @@ msgstr "Остановить секундомер"
 msgid "Stop the car first: nothing opens while it moves."
 msgstr "Сначала остановите машину: на ходу ничего не открывается."
 
-#: ../Site/CodeBlock.qml:820
+#: ../Site/CodeBlock.qml:843
 msgid "Stop {0}"
 msgstr "Остановить: {0}"
 
@@ -2117,7 +2169,7 @@ msgstr "Телеметрия"
 msgid "Temperature"
 msgstr "Температура"
 
-#: ../Site/CodeBlock.qml:391
+#: ../Site/CodeBlock.qml:414
 msgctxt "code language"
 msgid "Text"
 msgstr "Текст"
@@ -2134,6 +2186,10 @@ msgstr "QML оболочки, которую вы сейчас видите. О�
 msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
 msgstr "QML, из которого построена эта страница. Оболочка вокруг неё лежит в отдельном файле — откройте меню оболочки, чтобы увидеть его."
 
+#: ../Site/ReviewPage.qml:124
+msgid "The bias is the point: the people who make Ljós wrote this review. So every chart puts Ljós where its number puts it, and where it loses, it says so in the same words as for any other."
+msgstr "Предвзятость — в этом и смысл: этот обзор написали те, кто делает Ljós. Поэтому каждая диаграмма ставит Ljós туда, куда его ставит число, а где он проигрывает, говорит об этом теми же словами, что и о любом другом."
+
 #: ../Site/Landing.qml:416
 msgid "The big picture, in plain words."
 msgstr "Общая картина простыми словами."
@@ -2146,37 +2202,41 @@ msgstr "Автомобиль заперт. Откройте замок, чтоб
 msgid "The car. Arrow keys choose a part; Space opens or closes it."
 msgstr "Автомобиль. Стрелки выбирают элемент; Пробел открывает или закрывает его."
 
-#: ../Site/ReviewCode.qml:27
-msgid "The code of each picked framework"
-msgstr "Код каждого выбранного фреймворка"
-
 #: ../Main.qml:674
 msgid "The docs"
 msgstr "Документация"
+
+#: ../Site/ReviewPage.qml:156 ../Site/ReviewPage.qml:160 ../Site/ReviewPage.qml:187
+msgid "The entries"
+msgstr "Записи"
 
 #: ../Site/ProDemoPage.qml:266
 msgid "The files of {0}"
 msgstr "Файлы: {0}"
 
-#: ../Site/ReviewPage.qml:322
-msgid "The frameworks picked above, each in the words of someone who loves it. Pick another to read its fan."
-msgstr "Фреймворки, выбранные выше, — каждый словами того, кто его любит. Выберите ещё один, чтобы прочитать его фаната."
+#: ../Site/ReviewRest.qml:176
+msgid "The newsletter before and after Load images, the hostile message and the survey's attachments, in each entry's own window at 1280 by 800. Each picture is captioned with how its entry draws HTML."
+msgstr "Рассылка до и после «Load images», враждебное письмо и вложения опроса, в собственном окне каждой записи размером 1280 на 800. Под каждым снимком сказано, как его запись рисует HTML."
 
-#: ../Site/ReviewPage.qml:207
+#: ../Site/ReviewPage.qml:201 ../Site/ReviewPage.qml:205
 msgid "The numbers"
 msgstr "Числа"
 
-#: ../Site/ReviewTable.qml:31
-msgid "The numbers of the picked frameworks"
-msgstr "Числа выбранных фреймворков"
+#: ../Site/ReviewPage.qml:281
+msgid "The rest of the review (how much code each is, each entry's code, its MIME library, its pictures and a few words on each framework) did not load. Reload the page to try again, or read it all in the repository."
+msgstr "Остальная часть обзора (сколько кода в каждой, код каждой записи, её библиотека MIME, её снимки и несколько слов о каждом фреймворке) не загрузилась. Перезагрузите страницу, чтобы попробовать снова, или прочитайте всё в репозитории."
 
 #: ../Demos/Watch/Watch.qml:153
 msgid "The rooftop place opens at eight. Bring the jacket, it gets cold up there."
 msgstr "Крыша открывается в восемь. Захвати куртку, там наверху прохладно."
 
-#: ../Site/ReviewPage.qml:278
+#: ../Site/ReviewRest.qml:90 ../Site/ReviewRest.qml:94
 msgid "The same feature in each one's code"
 msgstr "Одна и та же функция в коде каждого"
+
+#: ../Site/ReviewRest.qml:158 ../Site/ReviewRest.qml:162
+msgid "The same messages, as each drew them"
+msgstr "Одни и те же письма, как их нарисовала каждая"
 
 #: ../Site/LiveSource.qml:169
 msgid "The shell's QML could not be loaded: {0}"
@@ -2185,6 +2245,10 @@ msgstr "Не удалось загрузить QML оболочки: {0}"
 #: ../Demos/WatchDemo.qml:153
 msgid "The watch's buttons"
 msgstr "Кнопки часов"
+
+#: ../Site/ReviewRendering.qml:41
+msgid "Theme"
+msgstr "Тема"
 
 #: ../Site/ThemeToggle.qml:11
 msgid "Theme: dark – switch to light"
@@ -2266,7 +2330,7 @@ msgstr "Панель инструментов"
 msgid "Tools built with Ljós"
 msgstr "Инструменты, сделанные на Ljós"
 
-#: ../Site/ReviewPage.qml:47
+#: ../Site/ReviewPage.qml:97
 msgid "Totally biased review of mostly Rust UI frameworks"
 msgstr "Совершенно предвзятый обзор UI-фреймворков, в основном на Rust"
 
@@ -2334,9 +2398,13 @@ msgstr "Тёмная тема"
 msgid "Use the light theme"
 msgstr "Светлая тема"
 
-#: ../Site/CodeBlock.qml:1132 ../Site/CodeBlock.qml:1151
+#: ../Site/CodeBlock.qml:1155 ../Site/CodeBlock.qml:1174
 msgid "Values"
 msgstr "Значения"
+
+#: ../Site/ReviewPage.qml:188
+msgid "Version"
+msgstr "Версия"
 
 #: ../Shells/Desktop.qml:499
 msgctxt "menu bar"
@@ -2387,31 +2455,39 @@ msgstr "Разбудить"
 msgid "Wakes the watch, or goes back to its face"
 msgstr "Пробуждает часы или возвращает к циферблату"
 
-#: ../Site/ReviewPage.qml:160
-msgid "Web"
-msgstr "Веб"
-
-#: ../Site/ReviewChart.qml:94
+#: ../Site/ReviewChart.qml:132
 msgid "Web apps"
 msgstr "Веб-приложения"
 
-#: ../Site/ReviewSection.qml:64
-msgid "What a fan shows first"
-msgstr "Что фанат покажет первым"
+#: ../Site/ReviewRendering.qml:128 ../Site/ReviewRendering.qml:143
+msgid "What each could not render"
+msgstr "Что каждая не смогла отрисовать"
+
+#: ../Site/ReviewRest.qml:135
+msgid "What each entry parses the .eml files with, and what that handled and did not, in the entry's own words."
+msgstr "Чем каждая запись разбирает файлы .eml и с чем это справилось, а с чем нет, словами самой записи."
 
 #: ../Site/DocPage.qml:56 ../Site/Landing.qml:414
 msgid "What is Ljós?"
 msgstr "Что такое Ljós?"
 
+#: ../Site/ReviewSection.qml:123
+msgid "What it fits"
+msgstr "Для чего подходит"
+
+#: ../Site/ReviewRest.qml:148
+msgid "What it handled and what it did not"
+msgstr "С чем справилось и с чем нет"
+
+#: ../Site/ReviewSection.qml:104
+msgid "What of the spec it does not do: {0}."
+msgstr "Чего из спецификации она не делает: {0}."
+
 #: ../Site/Landing.qml:443
 msgid "What we care about, and what we leave out on purpose."
 msgstr "Что для нас важно — и что мы сознательно оставляем за скобками."
 
-#: ../Site/ReviewSection.qml:156
-msgid "Where it is not as strong"
-msgstr "Где он не так силён"
-
-#: ../Site/ReviewPage.qml:350 ../Site/ReviewPage.qml:354
+#: ../Site/ReviewPage.qml:295 ../Site/ReviewPage.qml:299 ../Site/ReviewPage.qml:317
 msgid "Where to find each one"
 msgstr "Где найти каждый"
 
@@ -2454,6 +2530,10 @@ msgstr "Пишите логику приложения на TypeScript и лов
 #: ../Site/HeroApp.qml:18 ../Site/HeroApp.qml:42 ../Site/HeroStage.qml:33
 msgid "Write the release notes"
 msgstr "Написать заметки к релизу"
+
+#: ../Site/ReviewPage.qml:188
+msgid "Written in"
+msgstr "Язык"
 
 #: ../Demos/Watch/Watch.qml:148
 msgid "You are 2,100 steps from your goal"
@@ -2499,7 +2579,7 @@ msgstr "board.ts — код, который выполняет это прило
 msgid "front page"
 msgstr "главной странице"
 
-#: ../Site/CodeBlock.qml:590
+#: ../Site/CodeBlock.qml:613
 msgid "in the {0} harness"
 msgstr "в стенде {0}"
 
@@ -2514,6 +2594,10 @@ msgstr "без команды"
 #: ../Site/HeroStage.qml:42
 msgid "no match"
 msgstr "нет совпадений"
+
+#: ../Site/ReviewRendering.qml:90
+msgid "no picture: {0}"
+msgstr "нет снимка: {0}"
 
 #: ../Demos/AgentLogRow.qml:151
 msgid "refused"
@@ -2571,7 +2655,7 @@ msgstr "демо шейдера"
 msgid "the watch"
 msgstr "часы"
 
-#: ../Site/CodeBlock.qml:90
+#: ../Site/CodeBlock.qml:96
 msgid "this example"
 msgstr "этот пример"
 
@@ -2595,13 +2679,13 @@ msgstr "{0} НОВЫХ"
 msgid "{0} cm"
 msgstr "{0} cm"
 
-#: ../Site/ReviewPage.qml:381 ../Site/ReviewSection.qml:206
-msgid "{0} docs"
-msgstr "Документация {0}"
-
 #: ../Shells/Cyberpunk.qml:366 ../Shells/Cyberpunk.qml:609
 msgid "{0} fps"
 msgstr "{0} fps"
+
+#: ../Site/ReviewSection.qml:26
+msgid "{0} in a few words"
+msgstr "{0} в нескольких словах"
 
 #: ../Demos/PantryShell.qml:73 ../Demos/PantryShell.qml:109 ../Demos/PantryShell.qml:145
 msgid "{0} in basket"
@@ -2635,17 +2719,9 @@ msgstr "{0} из {1}"
 msgid "{0} of {1} done"
 msgstr "Готово {0} из {1}"
 
-#: ../Site/ReviewPage.qml:386 ../Site/ReviewSection.qml:211
-msgid "{0} repository"
-msgstr "Репозиторий {0}"
-
 #: ../Demos/Watch/FacePulse.qml:147
 msgid "{0} steps"
 msgstr "{0} шагов"
-
-#: ../Site/ReviewPage.qml:376 ../Site/ReviewSection.qml:201
-msgid "{0} website"
-msgstr "Сайт {0}"
 
 #: ../Demos/Cockpit/AssistView.qml:178 ../Demos/Cockpit/Cluster.qml:177 ../Demos/Cockpit/NavPanel.qml:205 ../Demos/Cockpit/StatusBar.qml:68
 msgid "{0} {1}"
@@ -2666,10 +2742,6 @@ msgstr "{0} · {1}"
 #: ../Site/DocPage.qml:464
 msgid "{0} →"
 msgstr "{0} →"
-
-#: ../Site/ReviewSection.qml:21
-msgid "{0}, by a fan"
-msgstr "{0} глазами фаната"
 
 #: ../Demos/Cockpit/MediaPanel.qml:250
 msgid "{0}, {1}"
@@ -2694,6 +2766,10 @@ msgstr "{minutes} мин назад"
 #: ../Demos/Shader.qml:247
 msgid "{modelData} colours"
 msgstr "Цвета {modelData}"
+
+#: ../Site/ReviewCode.qml:320
+msgid "{modelData} has no {0} path in excerpts.json."
+msgstr "У {modelData} нет пути {0} в excerpts.json."
 
 #: ../Site/Runner.qml:111
 msgid "{name} did not compile"
@@ -2727,8 +2803,83 @@ msgstr "♪ {0} · {1}"
 msgid "✓ {name}"
 msgstr "✓ {name}"
 
+#~ msgid "Compare at least two."
+#~ msgstr "Сравните хотя бы два."
+
+#~ msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit measured here."
+#~ msgstr "Полный код каждого приложения, его данные и скрипты, которые его измерили, лежат в одном репозитории, на том коммите, что измерен здесь."
+
 #~ msgid "Each bar is the median of its runs, the line across its end the least to the most, and under each chart the command that measured it. Shorter is better on every chart."
 #~ msgstr "Каждая полоса — медиана её запусков, черта на её конце — от наименьшего значения до наибольшего, а под каждым графиком — команда, которой он измерен. На каждом графике чем короче полоса, тем лучше."
 
+#~ msgid "Each bar is the median of its runs, the line across its end the least to the most; the native search's bar is the slow end of every key typed, and the web's the first key's, as each chart says. Under each chart, the command that measured it. Shorter is better on every chart. One machine, shared and busy, with no GPU: the numbers compare with each other, not with your computer."
+#~ msgstr "Каждая полоса — медиана её запусков, линия на её конце идёт от наименьшего к наибольшему; у нативного поиска полоса — медленный край всех нажатых клавиш, у веб-поиска — первая клавиша, как сказано на каждом графике. Под каждым графиком — команда, которая его измерила. На каждом графике короче — лучше. Одна машина, общая и загруженная, без GPU: числа сравниваются друг с другом, а не с другими компьютерами."
+
+#~ msgid "Each framework, by a fan"
+#~ msgstr "Каждый фреймворк глазами фаната"
+
+#~ msgid "Framework"
+#~ msgstr "Фреймворк"
+
+#~ msgid "Frameworks to compare"
+#~ msgstr "Фреймворки для сравнения"
+
+#~ msgid "Native"
+#~ msgstr "Нативные"
+
+#~ msgid "No bar for {0}: this is measured for native apps only."
+#~ msgstr "Нет полосы для {0}: это измеряется только для нативных приложений."
+
+#~ msgid "No bar for {0}: this is measured for web apps only."
+#~ msgstr "Нет полосы для {0}: это измеряется только для веб-приложений."
+
+#~ msgid "No chart of build times: each app's builds ran through one queue shared with other work, so its times are mostly the wait, and they do not compare."
+#~ msgstr "Графика времени сборки нет: сборки каждого приложения шли через одну очередь, общую с другой работой, поэтому их время — в основном ожидание, и оно не сравнимо."
+
+#~ msgid "No number yet for {0}."
+#~ msgstr "Для {0} пока нет числа."
+
+#~ msgid "Pick the frameworks to compare"
+#~ msgstr "Выберите фреймворки для сравнения"
+
+#~ msgid "Placeholder data"
+#~ msgstr "Временные данные"
+
+#~ msgid "Show the numbers as a table"
+#~ msgstr "Показать числа таблицей"
+
+#~ msgid "Some numbers, code or words here stand in for what is still being measured and written. Each placeholder number says so in the table."
+#~ msgstr "Некоторые числа, код или слова здесь временно стоят на месте того, что ещё измеряется и пишется. Каждое временное число отмечено в таблице."
+
+#~ msgid "The code of each picked framework"
+#~ msgstr "Код каждого выбранного фреймворка"
+
+#~ msgid "The frameworks picked above, each in the words of someone who loves it. Pick another to read its fan."
+#~ msgstr "Фреймворки, выбранные выше, — каждый словами того, кто его любит. Выберите ещё один, чтобы прочитать его фаната."
+
+#~ msgid "The numbers of the picked frameworks"
+#~ msgstr "Числа выбранных фреймворков"
+
 #~ msgid "Try moving StatusSlot below Basket, setting color: \"#241a10\", or renaming the shop. Your basket and note stay as they are."
 #~ msgstr "Попробуйте перенести StatusSlot под Basket, задать color: \"#241a10\" или переименовать магазин. Ваша корзина и заметка останутся как есть."
+
+#~ msgid "Web"
+#~ msgstr "Веб"
+
+#~ msgid "What a fan shows first"
+#~ msgstr "Что фанат покажет первым"
+
+#~ msgid "Where it is not as strong"
+#~ msgstr "Где он не так силён"
+
+#~ msgid "{0} docs"
+#~ msgstr "Документация {0}"
+
+#~ msgid "{0} repository"
+#~ msgstr "Репозиторий {0}"
+
+#~ msgid "{0} website"
+#~ msgstr "Сайт {0}"
+
+#~ msgid "{0}, by a fan"
+#~ msgstr "{0} глазами фаната"
