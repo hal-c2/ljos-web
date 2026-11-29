@@ -23,6 +23,7 @@ import { CustomMaterial } from "./CustomMaterial.js";
 import { handed, text } from "./effects.js";
 import { inside } from "./Node.js";
 import { done, late, paced, POLL } from "./paced.js";
+import { sighted } from "./sighted.js";
 import { fetched, taken } from "./scene.js";
 import { Format } from "./TextureData.js";
 
@@ -663,6 +664,10 @@ export function drawOn(self, canvas, told, instead, unadapted) {
   let due = false;
   let frame = 0;
   let gone = false;
+  // Seen again, what was due while nobody could see it is drawn.
+  const seenBy = sighted(canvas, () => {
+    if (due && !frame && !fence) draw();
+  });
   // Whether WebGPU was given the canvas: what draws instead then draws on
   // one of its own.
   let gaveCanvas = false;
@@ -689,7 +694,7 @@ export function drawOn(self, canvas, told, instead, unadapted) {
     // GPU's last, or waiting for a frame): what a host waits on to read the
     // view's pixels, where a number of frames would only pass the time.
     get due() {
-      return due;
+      return due && (wanted || seenBy.seen() || state.frames === 0);
     },
     builds: 0,
     // How many times the GPU the view drew with was lost, and the view made
@@ -735,6 +740,10 @@ export function drawOn(self, canvas, told, instead, unadapted) {
     resting = 0;
     // A frame asked for may come after the picture it was for was drawn.
     if (gone || stopped || !due || contextLost()) return;
+    // Nobody sees it: drawn as it is seen again (`sighted`), still due.
+    // Its first picture is drawn either way: a view the JavaScript renderer
+    // handed over to shows the one before until then.
+    if (!wanted && state.frames > 0 && !seenBy.seen()) return;
     // One whose picture others read gives it on once an animation frame:
     // what finishes or rests on a timer would otherwise draw it again
     // before the page paints, and two views that show each other's would
@@ -1151,6 +1160,7 @@ export function drawOn(self, canvas, told, instead, unadapted) {
     if (ended) return;
     ended = true;
     gone = true;
+    seenBy.end();
     retiring.delete(retire);
     stopping.delete(stop);
     canvas.removeEventListener("webglcontextlost", onContextLost);

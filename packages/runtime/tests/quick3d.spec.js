@@ -2573,6 +2573,44 @@ test("an item is a picture in a scene, drawn again as it changes", async ({ page
   expect(await painted(page, after)).toEqual(after.map(([, colour]) => colour));
 });
 
+// A view nobody can see (its page hidden, or scrolled away) draws nothing
+// for what changes meanwhile, and draws it as it is seen again.
+test("a View3D nobody sees draws nothing until it is seen again", async ({ page }) => {
+  await open(page, "itemmap3d");
+  const rest = [[[300, 200], RED]];
+  expect(await painted(page, rest)).toEqual([RED]);
+  const frames = () => page.evaluate(() => document.querySelector("canvas.qq-view3d").$view3d.frames);
+  const shown = (visible) =>
+    page.evaluate((visible) => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => (visible ? "visible" : "hidden") });
+      Object.defineProperty(document, "hidden", { configurable: true, get: () => !visible });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, visible);
+  await shown(false);
+  const drawn = await frames();
+  await page.evaluate(() => window.scene.step());
+  // Time for any picture of the change, and a draw of it, to come and go.
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 500)));
+  expect(await frames(), "hidden, nothing is drawn").toBe(drawn);
+  expect(await page.evaluate(() => document.querySelector("canvas.qq-view3d").$view3d.due), "nor is it due while nobody sees it").toBe(false);
+  await shown(true);
+  const after = [[[300, 200], GREEN]];
+  expect(await painted(page, after), "seen again, what changed is drawn").toEqual([GREEN]);
+});
+
+// Its first picture a view draws unseen too: until it has one, what shows
+// is the page behind it, or a view another renderer handed over from,
+// which goes once there is one.
+test("a View3D opened where nobody sees it draws its first picture", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
+  });
+  await open(page, "itemmap3d");
+  const view = () => page.evaluate(() => [...document.querySelectorAll("canvas.qq-view3d")].map(({ $view3d }) => ({ frames: $view3d.frames, due: $view3d.due })));
+  await expect.poll(view, { message: "one picture, and nothing left due" }).toEqual([{ frames: 1, due: false }]);
+});
+
 // Qt 6.11 says nothing of the frames a second has until the second is over,
 // and then some sixty for a cube that turns; the times of a frame it says
 // from the first.
