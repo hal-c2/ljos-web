@@ -28,10 +28,12 @@ showcase.awaited = true;
 // as the showcase is, so the page made at `/review/` waits for it.
 function review() { return import("./ReviewPage.qml"); }
 review.awaited = true;
-// The review's numbers its first load leaves out: the renderer sets
-// after the first, and Firefox's (scripts/build.mjs), asked for once a
-// reader picks another set or opens the table.
+// What the review's first load leaves out (scripts/build.mjs): every
+// feature's code, each entry's MIME library, pictures and words, and the
+// part of the page that shows them, fetched once the page has come to
+// life.
 function reviewLater() { return import("./review-later.json"); }
+function reviewRest() { return import("./ReviewRest.qml"); }
 
 // The charts, which no other page's first load carries, with what they
 // were measured at (ChartsBuilt). Chosen by the address alone, as the

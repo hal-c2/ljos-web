@@ -13,6 +13,7 @@ export declare function showcase(): Promise<unknown>;
 export declare function review(): Promise<unknown>;
 export declare function reviewLater(): Promise<Module>;
 export declare function charts(): Promise<unknown>;
+export declare function reviewRest(): Promise<unknown>;
 export declare function demosPage(): Promise<unknown>;
 export declare function proDemo(): Promise<unknown>;
 export declare function liveSource(): Promise<unknown>;

@@ -59,10 +59,12 @@ ShowcaseCapture 1.0 ShowcaseCapture.qml
 ShowcaseEngine 1.0 ShowcaseEngine.qml
 ReviewPage 1.0 ReviewPage.qml
 ReviewChart 1.0 ReviewChart.qml
-ReviewTable 1.0 ReviewTable.qml
+ReviewChoices 1.0 ReviewChoices.qml
+ReviewFacts 1.0 ReviewFacts.qml
 ReviewCode 1.0 ReviewCode.qml
 ReviewSection 1.0 ReviewSection.qml
-ReviewRenderers 1.0 ReviewRenderers.qml
+ReviewRendering 1.0 ReviewRendering.qml
+ReviewRest 1.0 ReviewRest.qml
 ChartsPage 1.0 ChartsPage.qml
 ChartTile 1.0 ChartTile.qml
 ChartKnob 1.0 ChartKnob.qml
