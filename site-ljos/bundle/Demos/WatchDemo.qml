@@ -324,8 +324,15 @@ Item {
                 if (scene.dragging) {
                     if (Kestrel.moving(solid.table, false))
                         solid.table = { spin: solid.table.spin, rate: 0 };
-                } else
+                } else {
+                    // Let go, where the reader turned it is the turntable's
+                    // turn: held, it settles from there to face them.
+                    if (scene.dragYaw !== 0) {
+                        solid.table = { spin: solid.table.spin + scene.dragYaw, rate: solid.table.rate };
+                        scene.dragYaw = 0;
+                    }
                     solid.table = Kestrel.turned(solid.table, dt, solid.wanted, 360 / solid.turnSeconds, demo.calm);
+                }
             }
         }
 
