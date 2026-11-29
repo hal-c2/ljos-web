@@ -456,10 +456,15 @@ export interface Path {
 
 // The path through a feature of each entry shown, in the data's order.
 export function pathsOf(review: Review, feature: Feature, shown: readonly string[]): Path[] {
+  return pathsThrough(review, feature).filter((one) => shown.includes(one.id));
+}
+
+// Every entry's path through a feature, in the data's order.
+export function pathsThrough(review: Review, feature: Feature): Path[] {
   const out: Path[] = [];
   for (const one of review.frameworks) {
     const steps = feature.paths[one.id];
-    if (steps !== undefined && shown.includes(one.id)) out.push({ id: one.id, name: one.name, steps });
+    if (steps !== undefined) out.push({ id: one.id, name: one.name, steps });
   }
   return out;
 }
