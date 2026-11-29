@@ -41,7 +41,10 @@ Column {
         // font once it arrives.
         void codeMetrics.height;
         const inset = code.half < 480 ? Theme.s : Theme.m;
-        return Math.ceil(Review.widestIn(code.shown) * codeMetrics.advanceWidth("0")) + 2 * inset + 2 <= code.half;
+        const column = codeMetrics.advanceWidth("0");
+        if (typeof column !== "number")
+            return false;
+        return Math.ceil(Review.widestIn(code.shown) * column) + 2 * inset + 2 <= code.half;
     }
     readonly property real side: code.paired ? code.half : width
 

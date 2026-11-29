@@ -680,15 +680,6 @@ export function firefoxConditions(review: Review): string {
   return `Firefox${version} ran the web apps beside the sets, on ${web.renderer ?? "its default renderer"}.${runs} Its numbers are rows of the table.`;
 }
 
-// A plain text that wraps between words, and inside a path, a list or an
-// environment's assignment only just after its "/", "=" or ",": a
-// zero-width break opportunity after each one that a word follows, so
-// "LIBGL_ALWAYS_SOFTWARE=1" or "/usr/share/glvnd" breaks where a reader
-// still reads it whole, and no word breaks in its middle.
-export function breakable(text: string): string {
-  return text.replace(/([/=,])(?=[^\s\u200b])/gu, "$1\u200b");
-}
-
 // One address of "Where to find each one": the first framework whose it
 // is, and what it is to that framework ("site", "docs", "repo"; a site
 // that is its docs too is both).
@@ -710,15 +701,19 @@ const ROLES: readonly (keyof Links)[] = ["site", "docs", "repo"];
 // "Where to find each one", each address linked once: frameworks that
 // share any address stand together (Ljós and its web builds share a
 // site, a port its framework's docs), in the order the data lists them.
-export function foundIn(review: Review): Found[] {
-  const root = review.frameworks.map((_one: Framework, at: number) => at);
+export function foundIn(review: Review): readonly Found[] {
+  const frameworks = review.frameworks;
+  const root: number[] = [];
+  for (let at = 0; at < frameworks.length; at += 1) root.push(at);
   const top = (at: number): number => {
     let up = at;
     while (root[up] !== up) up = root[up] ?? up;
     return up;
   };
   const owner = new Map<string, number>();
-  for (const [at, one] of review.frameworks.entries()) {
+  for (let at = 0; at < frameworks.length; at += 1) {
+    const one = frameworks[at];
+    if (one === undefined) continue;
     for (const role of ROLES) {
       const href = one.links[role];
       const first = owner.get(href);
@@ -726,13 +721,17 @@ export function foundIn(review: Review): Found[] {
       else root[top(at)] = top(first);
     }
   }
-  const items = new Map<number, { names: string[]; places: Place[] }>();
-  for (const [at, one] of review.frameworks.entries()) {
+  // In the order their first framework comes.
+  const items: { names: string[]; places: Place[] }[] = [];
+  const itemOf = new Map<number, { names: string[]; places: Place[] }>();
+  for (let at = 0; at < frameworks.length; at += 1) {
+    const one = frameworks[at];
+    if (one === undefined) continue;
     const key = top(at);
-    let item = items.get(key);
-    if (item === undefined) {
-      item = { names: [], places: [] };
-      items.set(key, item);
+    const item: { names: string[]; places: Place[] } = itemOf.get(key) ?? { names: [], places: [] };
+    if (!itemOf.has(key)) {
+      itemOf.set(key, item);
+      items.push(item);
     }
     item.names.push(one.name);
     for (const role of ROLES) {
@@ -743,7 +742,7 @@ export function foundIn(review: Review): Found[] {
       else item.places[item.places.indexOf(known)] = { ...known, roles: [...known.roles, role] };
     }
   }
-  return [...items.values()];
+  return items;
 }
 
 // Text as an HTML attribute's value, in double quotes.

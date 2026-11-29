@@ -69,8 +69,8 @@ const PAST = () => {
 const LINES = (selector) => [...document.querySelectorAll(selector)].filter((element) => element.getBoundingClientRect().width > 0).map((element) => (element.querySelector(".qq-text") ?? element).textContent.split("\n"));
 
 // Where a wrapped text broke its lines, against what it says: a break
-// stands at a space, or just after a `/`, `=`, `,` or `-` (or a
-// zero-width break opportunity the page put there), never inside a word.
+// stands at a space, or just after a `/`, `=`, `,` or `-`, never inside
+// a word.
 function midWord(lines, sources) {
   const flat = (text) => text.replace(ZWSP, "").replace(/\s+/gu, "");
   const joined = flat(lines.join(""));
@@ -127,10 +127,14 @@ for (const width of WIDTHS) {
         const lines = await page.evaluate(LINES, '[data-object-name="reviewConditions"]');
         expect(lines.length).toBeGreaterThan(0);
         expect(lines.flatMap((one) => midWord(one, sources)), "a word broken").toEqual([]);
+        // What a reader copies is the command as it runs: no break
+        // character rides along in it.
+        expect(lines.flat().filter((line) => line.includes("\u200b")), "a zero-width character in a copy").toEqual([]);
         await page.getByRole("button", { name: "Show the numbers as a table", exact: true }).click();
         const tabled = await page.evaluate(LINES, '[data-object-name="reviewTableConditions"]');
         expect(tabled.length).toBeGreaterThan(0);
         expect(tabled.flatMap((one) => midWord(one, sources)), "a word broken under the table").toEqual([]);
+        expect(tabled.flat().filter((line) => line.includes("\u200b")), "a zero-width character in a copy under the table").toEqual([]);
         expect(await page.evaluate(PAST), "past the window, with the table").toEqual([]);
       } finally {
         await context.close();
@@ -219,18 +223,53 @@ test("'Where to find each one' links each address once", async ({ browser }) => 
   }
 });
 
+// An address's name ("Qt Quick website and docs") stands inside its
+// column on a phone: it wraps there rather than running past it.
+for (const width of [320, 390]) {
+  test(`at ${width} wide every address of 'Where to find each one' stands inside its column`, async ({ browser }) => {
+    const { context, page } = await opened(browser, width, "light");
+    try {
+      const found = page.getByRole("region", { name: "Where to find each one", exact: true });
+      await found.scrollIntoViewIfNeeded();
+      const past = await found.evaluate((region) => {
+        const edge = region.getBoundingClientRect();
+        return [...region.querySelectorAll("a")]
+          .map((link) => ({ text: link.textContent, box: link.getBoundingClientRect() }))
+          .filter(({ box }) => box.width > 0 && (box.right > edge.right + 1 || box.left < edge.left - 1))
+          .map(({ text, box }) => `${text} (${Math.round(box.left)}–${Math.round(box.right)} of ${Math.round(edge.left)}–${Math.round(edge.right)})`);
+      });
+      expect(past, "an address past its column").toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
 // The data the page is built from has a number for every entry a
 // chart's group holds, or the group names it as left out until it is
 // measured; scripts/review-data.mjs refuses to write it otherwise.
 test("every entry of a chart's group has a number, or its group leaves it out", () => {
   expect(unnumbered(review)).toEqual([]);
   expect(staleWithout(review)).toEqual([]);
-  const metric = review.metrics.find((one) => one.groups.some((group) => (group.without ?? []).length > 0));
-  const group = metric.groups.find((one) => (one.without ?? []).length > 0);
-  const [id] = group.without;
-  const name = review.frameworks.find((one) => one.id === id).name;
-  const forgot = { ...review, metrics: review.metrics.map((one) => (one === metric ? { ...one, groups: one.groups.map((each) => (each === group ? { ...each, without: each.without.slice(1) } : each)) } : one)) };
-  expect(unnumbered(forgot)).toEqual([`${metric.id}: ${name} (${id}) has no number`]);
+});
+
+// The check itself, on data of its own: the page's data may be whole
+// one day, and the check must still catch an entry left without a
+// number, and a `without` that is out of date.
+test("the data check names an entry with no number, and a stale left-out one", () => {
+  const frameworks = [
+    { id: "a", name: "A", kind: "native" },
+    { id: "b", name: "B", kind: "native" },
+    { id: "w", name: "W", kind: "web" },
+  ];
+  const metric = (values, without) => ({ id: "size", values, groups: [{ kind: "native", ...(without ? { without } : {}) }] });
+  const of = (values, without) => ({ frameworks, metrics: [metric(values, without)] });
+  const measuredA = { a: { median: 1 } };
+  expect(unnumbered(of(measuredA, ["b"]))).toEqual([]);
+  expect(staleWithout(of(measuredA, ["b"]))).toEqual([]);
+  expect(unnumbered(of(measuredA))).toEqual(["size: B (b) has no number"]);
+  expect(staleWithout(of({ ...measuredA, b: { median: 2 } }, ["b"]))).toEqual(["size: B (b) is left out but has a number"]);
+  expect(staleWithout(of(measuredA, ["b", "w"]))).toEqual(["size: w is left out of a group that does not hold it"]);
 });
 
 // A code line a pane cannot hold goes on under itself, hung past its

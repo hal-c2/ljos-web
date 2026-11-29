@@ -51,7 +51,8 @@ Column {
         // A call is not followed: the height is, and changes with the
         // font once it arrives.
         void bodyMetrics.height;
-        return Math.ceil(bodyMetrics.advanceWidth("abcdefghijklmnopqrstuvwxyz") / 26 * 68);
+        const letters = bodyMetrics.advanceWidth("abcdefghijklmnopqrstuvwxyz");
+        return typeof letters === "number" ? Math.ceil(letters / 26 * 68) : Theme.measure;
     }
 
     onSetChanged: {
@@ -335,7 +336,7 @@ Column {
                 objectName: "reviewTableConditions"
                 width: Math.min(parent.width, page.measure)
                 // Between words, as each chart's (ReviewChart).
-                text: Review.breakable(modelData)
+                text: modelData
                 color: Theme.textMuted
                 font.family: Theme.sans
                 font.size: Theme.captionSize
@@ -348,7 +349,7 @@ Column {
         Text {
             visible: page.tabled && Review.firefoxPicked(page.review, page.picked, page.more).length > 0
             width: Math.min(parent.width, page.measure)
-            text: Review.breakable(Review.firefoxConditions(page.review))
+            text: Review.firefoxConditions(page.review)
             color: Theme.textMuted
             font.family: Theme.sans
             font.size: Theme.captionSize
@@ -524,6 +525,10 @@ Column {
                             LinkButton {
                                 required property Review.Place modelData
                                 quiet: true
+                                // "Qt Quick website and docs" may be wider
+                                // than a phone's column.
+                                width: Math.min(implicitWidth, found.width)
+                                wraps: true
                                 // "Declare website and docs" where one
                                 // address is both.
                                 label: modelData.roles.includes("site") && modelData.roles.includes("docs") ? t`${modelData.name} website and docs` : modelData.roles[0] === "site" ? t`${modelData.name} website` : modelData.roles[0] === "docs" ? t`${modelData.name} docs` : t`${modelData.name} repository`

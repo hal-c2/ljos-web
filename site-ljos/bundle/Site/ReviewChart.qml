@@ -63,8 +63,11 @@ Column {
         // font once it arrives.
         void nameMetrics.height;
         let widest = 0;
-        for (const id of chart.picked)
-            widest = Math.max(widest, nameMetrics.advanceWidth(Review.nameOf(chart.review, id)));
+        for (const id of chart.picked) {
+            const width = nameMetrics.advanceWidth(Review.nameOf(chart.review, id));
+            if (typeof width === "number")
+                widest = Math.max(widest, width);
+        }
         return Math.min(Math.ceil(widest) + Theme.s, Math.max(84, Math.floor(chart.width * 0.4)));
     }
     readonly property real tip: 76
@@ -299,7 +302,7 @@ Column {
                 width: parent.width
                 // Between words; a path, a list or an environment's
                 // assignment only just after its "/", "=" or ",".
-                text: chart.timed ? Review.breakable(Review.conditions(chart.review, chart.set, group.modelData.kind, group.apart)) : ""
+                text: chart.timed ? Review.conditions(chart.review, chart.set, group.modelData.kind, group.apart) : ""
                 color: Theme.textMuted
                 font.family: Theme.sans
                 font.size: Theme.captionSize
