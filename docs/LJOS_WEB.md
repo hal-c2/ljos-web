@@ -903,8 +903,13 @@ module's, and an error in it names it by the path it was given as).
 (`{ "ljos-web/QtQuick": () => import("ljos-web/QtQuick"), ... }`;
 the default is every module the runtime package exports, and
 `solid-js`) and the address the files are at (default
-`document.baseURI`). `translate` answers each file's module as `qmlc`
-prints it, unlinked.
+`document.baseURI`). `faces` (`{ "Module/Path/Type.js": () =>
+import(...) }`, as `ljos-web faces` names them; on the compiler or on one
+request) are the page's faces of types written in Rust: a type of a dump
+named in `types` that has one is that face, loaded by the page, rather
+than the dump's stand-in, so a page compiles against a crate's types
+(`ljos-charts`) and runs them. `translate` answers each file's module as
+`qmlc` prints it, unlinked.
 
 **Pieces.**
 

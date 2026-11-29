@@ -328,6 +328,28 @@ test("a type the project's dump describes stands in, compiled in the page", asyn
   expect(await page.evaluate(() => window.scene.read()[0])).toBe("Volume 7");
 });
 
+test("a type the page has a face of is that face, compiled in the page", async ({ page }) => {
+  await opened(page);
+  const made = await page.evaluate((files) => window.show({ files, entry: "Main.qml", faces: window.faces }), dumped());
+  expect(made).toMatchObject({ mounted: true });
+  expect(await page.evaluate(() => window.scene.read())).toEqual(["Volume 3", 3, "faced", 1, "sought 2", []]);
+  await page.evaluate(() => {
+    window.scene.give(7);
+    window.flush();
+  });
+  expect(await page.evaluate(() => window.scene.read()[0])).toBe("Volume 7");
+});
+
+test("a compiler made with faces links them in every compile", async ({ page }) => {
+  await opened(page);
+  const made = await page.evaluate(
+    (files) => window.show({ files, entry: "Main.qml" }, window.compiler.createCompiler({ faces: window.faces })),
+    dumped(),
+  );
+  expect(made).toMatchObject({ mounted: true });
+  expect(await page.evaluate(() => window.scene.read()[2])).toBe("faced");
+});
+
 test("the dumps of a project run as one, compiled in the page", async ({ page }) => {
   await opened(page);
   expect(await show(page, { files: dumped(), entry: "Both.qml" })).toMatchObject({ mounted: true });
