@@ -50,6 +50,7 @@ Rectangle {
             { label: t`Demos`, to: "/demos/", current: router.demosRoute },
             { label: t`Showcase`, to: "/showcase/", current: router.showcaseRoute },
             { label: t`Review`, to: "/review/", current: router.reviewRoute },
+            { label: t`Components`, to: "/components/", current: router.componentsRoute },
             { label: t`Charts`, to: "/charts/", current: router.chartsRoute }
         ];
         const metrics: P.Channel[] = router.nameOf(metricsRoute) !== metricsRoute ? [{ label: t`Metrics`, to: metricsRoute, current: route === metricsRoute }] : [];

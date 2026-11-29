@@ -468,6 +468,11 @@ Rectangle {
                                 onTriggered: shell.go("/review/")
                             }
                             C.MenuItem {
+                                text: t`Open components`
+                                iconName: "sparkles"
+                                onTriggered: shell.go("/components/")
+                            }
+                            C.MenuItem {
                                 text: t`Open charts`
                                 iconName: "circle-dashed"
                                 onTriggered: shell.go("/charts/")
