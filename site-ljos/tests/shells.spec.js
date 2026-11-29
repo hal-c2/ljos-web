@@ -7,7 +7,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import AxeBuilder from "@axe-core/playwright";
+import { axe } from "./axe.js";
 import { expect, test } from "@playwright/test";
 
 const base = (process.env.LJOS_SITE_BASE ?? "/").replace(/\/?$/, "/");
@@ -193,7 +193,7 @@ for (const shell of SHELLS) {
       await open(page, "/start/first-app/");
       expect(await showing(page), "the shell read is the one asked for").toBe(shell);
       await expect(shownPage(page, "Your First App")).toBeVisible();
-      const { incomplete } = await new AxeBuilder({ page }).include("#app").withRules(["color-contrast"]).analyze();
+      const { incomplete } = await axe(page, { include: "#app", rules: ["color-contrast"], read: ["incomplete"] });
       const unread = incomplete.flatMap(({ nodes }) => nodes.filter((node) => node.any.some(({ data }) => data?.messageKey === "pseudoContent")).map((node) => node.target.join(" ")));
       expect(unread, "words whose ground axe cannot read").toEqual([]);
     } finally {

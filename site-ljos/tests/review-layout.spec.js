@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
-import AxeBuilder from "@axe-core/playwright";
+import { axe as checked } from "./axe.js";
 import { unnumbered } from "../scripts/review-check.mjs";
 import { expect, test } from "@playwright/test";
 
@@ -170,10 +170,11 @@ for (const width of WIDTHS) {
         const axe = createRequire(import.meta.resolve("@axe-core/playwright"))("axe-core");
         const source = `${axe.source}
 ;axe.configure({ checks: [{ id: "page-has-main", options: { selector: "main:not([role]), [role='main']", passForModal: false } }] });`;
-        const { violations } = await new AxeBuilder({ page, axeSource: source })
-          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
-          .disableRules(["scrollable-region-focusable"])
-          .analyze();
+        const { violations } = await checked(page, {
+          source,
+          tags: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"],
+          disable: ["scrollable-region-focusable"],
+        });
         expect(violations.flatMap(({ id, help, nodes }) => nodes.map((node) => `${id}: ${help} — ${node.target.join(" ")}`))).toEqual([]);
       } finally {
         await context.close();
