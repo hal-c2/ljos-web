@@ -22,7 +22,28 @@ Column {
     property string feature: Review.featureOf(code.review, "").id
 
     readonly property Review.Feature chosen: Review.featureOf(code.review, code.feature)
-    readonly property real side: code.wide ? Math.floor((width - Theme.l) / 2) : width
+    readonly property list<Review.Shown> shown: Review.shownOf(code.review, code.chosen, code.picked, code.more)
+    // Two panes a row only where each holds the longest line shown, with
+    // its card's inset and border either side (CodeBlock.inset at that
+    // width);
+    // otherwise they stack, a pane the page's width, and only a line even
+    // that cannot hold (a phone's) wraps, hung past its indent.
+    FontMetrics {
+        id: codeMetrics
+        font.family: Theme.mono
+        font.size: Theme.codeSize
+    }
+    readonly property real half: Math.floor((width - Theme.l) / 2)
+    readonly property bool paired: {
+        if (!code.wide)
+            return false;
+        // A call is not followed: the height is, and changes with the
+        // font once it arrives.
+        void codeMetrics.height;
+        const inset = code.half < 480 ? Theme.s : Theme.m;
+        return Math.ceil(Review.widestIn(code.shown) * codeMetrics.advanceWidth("0")) + 2 * inset + 2 <= code.half;
+    }
+    readonly property real side: code.paired ? code.half : width
 
     spacing: Theme.m
     Accessible.role: Accessible.Section
@@ -114,7 +135,7 @@ Column {
         spacing: Theme.l
 
         Repeater {
-            model: Review.shownOf(code.review, code.chosen, code.picked, code.more)
+            model: code.shown
             Column {
                 id: one
                 required property Review.Shown modelData
@@ -151,6 +172,7 @@ Column {
                 }
                 CodeBlock {
                     width: parent.width
+                    wraps: true
                     scroller: one.scroller
                     lang: one.modelData.excerpt.lang
                     code: Review.codeOf(one.modelData.excerpt)

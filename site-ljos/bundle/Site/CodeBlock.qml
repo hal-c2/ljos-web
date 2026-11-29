@@ -51,6 +51,12 @@ Column {
     property string file: ""
     property string group: ""
     property bool before: false
+    // Plain code whose longest line the card cannot hold wraps it, hung
+    // past its indent (Editor.wrappedAs), so every line stands whole and
+    // nothing scrolls sideways; otherwise such a line scrolls inside the
+    // card. For code a page lays out to fit first (ReviewCode stacks its
+    // panes before any wraps).
+    property bool wraps: false
     // { hash, entry, before, harness?, harnessTemplate?, harnessFile?,
     //   display: [{ name, code, lang }], picture, width, height,
     //   logged? }
@@ -108,6 +114,23 @@ Column {
     // over the dozen is shown whole: folding it would hide less than
     // the button to unfold it takes.
     readonly property bool phone: width < 480
+    // How many of the code's characters a line of the card holds, and
+    // whether its longest line is more: only where it wraps.
+    FontMetrics {
+        id: codeMetrics
+        font.family: Theme.mono
+        font.size: Theme.codeSize
+    }
+    readonly property int columns: {
+        if (!block.wraps || block.isLive)
+            return 0;
+        // A call is not followed: the height is, and changes with the
+        // font once it arrives.
+        void codeMetrics.height;
+        // The code's own area, inside the card's border.
+        return Math.floor((plainScroll.width - 2 * block.inset) / Math.max(1, codeMetrics.advanceWidth("0")));
+    }
+    readonly property bool wrapped: block.columns > 0 && Editor.widestOf(block.code) > block.columns
     // A live block's editors, stage and its runner, and the Run button:
     // made only for a live block (liveArea), so null on a plain one.
     readonly property Item parts: liveArea.item
@@ -648,7 +671,7 @@ Column {
                     wrap: Text.NoWrap
                     // The colouring (packed by the build) as rich text
                     // shows it: lines are breaks, and every space stays.
-                    text: Editor.shownAs(block.rich, block.code, block.code)
+                    text: block.wrapped ? Editor.wrappedAs(block.rich, block.code, block.code, block.columns) : Editor.shownAs(block.rich, block.code, block.code)
                 }
             }
 

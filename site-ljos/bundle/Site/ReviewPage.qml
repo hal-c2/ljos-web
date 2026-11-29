@@ -39,6 +39,21 @@ Column {
     property bool failed: false
     readonly property string shown: page.set === Review.firstSet(page.review) ? page.set : Review.shownSet(page.review, page.set, page.more)
 
+    // The page's reading measure: about 68 of the body's characters a
+    // line, whatever the font and the size a reader asked for, not a
+    // width fixed in pixels; the prose under it is set to it.
+    FontMetrics {
+        id: bodyMetrics
+        font.family: Theme.sans
+        font.size: Theme.bodySize
+    }
+    readonly property real measure: {
+        // A call is not followed: the height is, and changes with the
+        // font once it arrives.
+        void bodyMetrics.height;
+        return Math.ceil(bodyMetrics.advanceWidth("abcdefghijklmnopqrstuvwxyz") / 26 * 68);
+    }
+
     onSetChanged: {
         if (page.set !== Review.firstSet(page.review))
             page.askLater();
@@ -106,18 +121,18 @@ Column {
         }
         Text {
             x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
-            width: Math.min(parent.width, Theme.measure)
+            width: Math.min(parent.width, page.measure)
             text: page.review.intro.text
             color: Theme.textMuted
             font.family: Theme.sans
-            font.size: Theme.subtitleSize - 1
+            font.size: Theme.bodySize
             lineHeightMode: Text.FixedHeight
-            lineHeight: Theme.subtitleLine - 2
+            lineHeight: Theme.bodyLine
             wrap: Text.Wrap
         }
         Text {
             x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
-            width: Math.min(parent.width, Theme.measure)
+            width: Math.min(parent.width, page.measure)
             text: page.review.app.about
             color: Theme.textMuted
             font.family: Theme.sans
@@ -131,7 +146,7 @@ Column {
         // and run them all.
         Text {
             x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
-            width: Math.min(parent.width, Theme.measure)
+            width: Math.min(parent.width, page.measure)
             readonly property string runLink: Nav.anchor(page.review.repo.href, t`Run it yourself`, true, Theme.link)
             readonly property string published: t`Each app's whole code, its data and the scripts that measured them are in one repository, at the commit measured here.`
             format: Text.RichText
@@ -149,7 +164,7 @@ Column {
         // excerpt or words are not the real ones yet.
         Rectangle {
             visible: Review.anyPlaceholder(page.review)
-            width: Math.min(parent.width, Theme.measure)
+            width: Math.min(parent.width, page.measure)
             height: notice.height + 2 * Theme.s
             radius: Theme.radiusSmall
             fill: Theme.surfaceRaised
@@ -269,7 +284,7 @@ Column {
         }
         Text {
             x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
-            width: Math.min(parent.width, Theme.measure)
+            width: Math.min(parent.width, page.measure)
             text: t`Each bar is the median of its runs, the line across its end the least to the most; the native search's bar is the slow end of every key typed, and the web's the first key's, as each chart says. Under each chart, the command that measured it. Shorter is better on every chart. One machine, shared and busy, in the renderer set chosen below: the numbers compare with each other, not with your computer.`
             color: Theme.textMuted
             font.family: Theme.sans
@@ -287,7 +302,7 @@ Column {
         Text {
             objectName: "reviewPending"
             visible: text !== ""
-            width: Math.min(parent.width, Theme.measure)
+            width: Math.min(parent.width, page.measure)
             text: page.failed ? t`The other renderer sets' numbers did not load. Choose one again to try again.` : Review.pendingSet(page.review, page.set, page.shown)
             color: Theme.textMuted
             font.family: Theme.sans
@@ -318,21 +333,22 @@ Column {
             Text {
                 required property string modelData
                 objectName: "reviewTableConditions"
-                width: Math.min(parent.width, Theme.measure)
-                text: modelData
+                width: Math.min(parent.width, page.measure)
+                // Between words, as each chart's (ReviewChart).
+                text: Review.breakable(modelData)
                 color: Theme.textMuted
                 font.family: Theme.sans
                 font.size: Theme.captionSize
                 lineHeightMode: Text.FixedHeight
                 lineHeight: Theme.captionLine
-                wrap: Text.WrapAnywhere
+                wrap: Text.Wrap
             }
         }
         // Said with the table, whose rows it names: only once it has one.
         Text {
             visible: page.tabled && Review.firefoxPicked(page.review, page.picked, page.more).length > 0
-            width: Math.min(parent.width, Theme.measure)
-            text: Review.firefoxConditions(page.review)
+            width: Math.min(parent.width, page.measure)
+            text: Review.breakable(Review.firefoxConditions(page.review))
             color: Theme.textMuted
             font.family: Theme.sans
             font.size: Theme.captionSize
@@ -340,15 +356,21 @@ Column {
             lineHeight: Theme.captionLine
             wrap: Text.Wrap
         }
+        // Two charts a row where the row is wide enough for two, each
+        // the half of the row this Flow has, so the right one ends at its
+        // edge; one a row otherwise.
         Flow {
+            id: charts
             visible: !page.tabled
             width: parent.width
             spacing: Theme.xl
+            readonly property real half: Math.floor((charts.width - Theme.xl) / 2)
+            readonly property bool paired: page.wide && charts.half >= 420
             Repeater {
                 model: page.review.metrics
                 ReviewChart {
                     required property Review.Metric modelData
-                    width: page.wide ? Math.floor((page.width - Theme.xl) / 2) : page.width
+                    width: charts.paired ? charts.half : charts.width
                     review: page.review
                     // The first set's numbers are in the first load: a
                     // chart on it does not follow the later data, so the
@@ -364,7 +386,7 @@ Column {
         }
         Text {
             x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
-            width: Math.min(parent.width, Theme.measure)
+            width: Math.min(parent.width, page.measure)
             text: t`No chart of build times: each app's builds ran through one queue shared with other work, so its times are mostly the wait, and they do not compare.`
             color: Theme.textMuted
             font.family: Theme.sans
@@ -425,7 +447,7 @@ Column {
             }
             Text {
                 x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
-                width: Math.min(parent.width, Theme.measure)
+                width: Math.min(parent.width, page.measure)
                 text: t`The frameworks picked above, each in the words of someone who loves it. Pick another to read its fan.`
                 color: Theme.textMuted
                 font.family: Theme.sans
@@ -471,29 +493,43 @@ Column {
             readonly property int headingLevel: 2
             Accessible.role: Accessible.Heading
         }
+        // Frameworks that share an address stand under one item, its
+        // names, and each address is linked once (Review.foundIn).
         Flow {
+            id: places
             width: parent.width
-            spacing: Theme.xs
+            spacing: Theme.m
             Repeater {
-                model: page.review.frameworks
-                Flow {
+                model: Review.foundIn(page.review)
+                Column {
                     id: found
-                    required property Review.Framework modelData
-                    width: page.wide ? (parent.width - Theme.xs) / 2 : parent.width
-                    LinkButton {
-                        quiet: true
-                        label: t`${found.modelData.name} website`
-                        href: found.modelData.links.site
+                    required property Review.Found modelData
+                    width: page.wide ? Math.floor((places.width - Theme.m) / 2) : places.width
+                    spacing: Theme.xxs
+                    Text {
+                        width: parent.width
+                        text: found.modelData.names.join(", ")
+                        color: Theme.text
+                        font.family: Theme.sans
+                        font.size: Theme.captionSize + 1
+                        font.weight: Font.DemiBold
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Theme.captionLine
+                        wrap: Text.Wrap
                     }
-                    LinkButton {
-                        quiet: true
-                        label: t`${found.modelData.name} docs`
-                        href: found.modelData.links.docs
-                    }
-                    LinkButton {
-                        quiet: true
-                        label: t`${found.modelData.name} repository`
-                        href: found.modelData.links.repo
+                    Flow {
+                        width: parent.width
+                        Repeater {
+                            model: found.modelData.places
+                            LinkButton {
+                                required property Review.Place modelData
+                                quiet: true
+                                // "Declare website and docs" where one
+                                // address is both.
+                                label: modelData.roles.includes("site") && modelData.roles.includes("docs") ? t`${modelData.name} website and docs` : modelData.roles[0] === "site" ? t`${modelData.name} website` : modelData.roles[0] === "docs" ? t`${modelData.name} docs` : t`${modelData.name} repository`
+                                href: modelData.href
+                            }
+                        }
                     }
                 }
             }

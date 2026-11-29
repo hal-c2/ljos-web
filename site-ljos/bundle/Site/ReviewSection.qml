@@ -232,6 +232,7 @@ Column {
             }
             CodeBlock {
                 width: parent.width
+                wraps: true
                 scroller: section.scroller
                 lang: shown.modelData.lang
                 code: Review.codeOf(shown.modelData)
@@ -298,6 +299,8 @@ Column {
             visible: active
             component: LinkButton {
                 objectName: "reviewRun"
+                width: Math.min(implicitWidth, section.width)
+                wraps: true
                 label: t`Run ${section.framework.name} in your browser`
                 href: section.framework.run ?? ""
             }
