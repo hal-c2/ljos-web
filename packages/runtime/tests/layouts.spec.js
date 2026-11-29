@@ -264,6 +264,17 @@ test("a grid is filled again when its columns, its flow, its spacing or a child'
   ]);
 });
 
+// Ljós's own: Qt's `columns` is an int, which a NaN is never.
+test("a grid whose columns are no number places its children as one with no columns", async ({ page }) => {
+  await open(page, "layouts-grid");
+  const placed = () =>
+    page.evaluate(() => window.objects.grid.children.map((child) => [child.x, child.y, child.width, child.height]));
+  await page.evaluate(() => (window.objects.grid.columns = -1));
+  const unbounded = await placed();
+  await page.evaluate(() => (window.objects.grid.columns = Number.NaN));
+  expect(await placed()).toEqual(unbounded);
+});
+
 const STACKS = ["stack", "stackLoose", "holder", "held", "none"];
 
 // Which children of a stack are shown, and what `StackLayout` says of each.
