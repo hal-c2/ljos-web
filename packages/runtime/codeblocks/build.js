@@ -13,7 +13,7 @@
 // content hash; an example whose code did not change is not made again.
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { availableParallelism, tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { highlightToHtml } from "lezer-ljos/html";
@@ -485,7 +485,11 @@ export async function renderPrerenders(examples, { cacheDir, qmlc, width = 1280,
   // example splits the batch, down to the one it is: a poisoned batch
   // must name its own block, not refuse them all.
   const attempt = async (batch) => {
-    const stage = mkdtempSync(join(env.TMPDIR ?? tmpdir(), "ljos-codeblock-prerender-"));
+    // By the path it is, not a link's to it (macOS's TMPDIR is under
+    // /var, a link to /private/var): Node names the bundle's modules by
+    // where a link leads, and the prerender serves an example its own
+    // files only at addresses under the bundle's as Node names it.
+    const stage = realpathSync(mkdtempSync(join(env.TMPDIR ?? tmpdir(), "ljos-codeblock-prerender-")));
     try {
       const imports = [];
       const entries = [];

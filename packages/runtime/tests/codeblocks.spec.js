@@ -5,7 +5,7 @@
 // and writes static HTML (code + the prerendered result); the browser
 // side hydrates that HTML into an editor whose edits recompile in the
 // page and reload with state kept. Exempt blocks stay plain code.
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test as plain } from "@playwright/test";
@@ -911,6 +911,49 @@ Text {
     const { html } = loadPrerenders(cacheDir)[hashExample(reading)];
     expect(html).toContain("before a reply");
     expect(html).not.toContain("refused");
+  } finally {
+    rmSync(cacheDir, { recursive: true, force: true });
+  }
+});
+
+// A model's source beside the file, read by an address against the
+// module's own (the docs' JsonListModel example), where TMPDIR is a
+// link, as macOS's /var/folders is one to /private/var: Node names a
+// module by where the link leads, and a stage named by the link served
+// the example's files under another address, so it was refused 404.
+plain("a prerender gives the example its own file where TMPDIR is a link", async ({}, info) => {
+  info.setTimeout(180_000);
+  const [reading] = assemble(
+    extractBlocks(`\`\`\`json file=rows.json group=rows
+[{"name": "Bread"}, {"name": "Honey"}]
+\`\`\`
+
+\`\`\`qml group=rows
+import Ljos.Ui
+import Ljos.Models
+
+ListView {
+    width: 200
+    height: 100
+    model: JsonListModel { source: "rows.json" }
+    delegate: Text {
+        required property string name
+        text: name
+    }
+}
+\`\`\`
+`),
+    {},
+  ).examples;
+  const cacheDir = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "ljos-codeblock-test-"));
+  try {
+    mkdirSync(join(cacheDir, "tmp"));
+    symlinkSync(join(cacheDir, "tmp"), join(cacheDir, "tmp-link"));
+    const env = { ...process.env, TMPDIR: join(cacheDir, "tmp-link") };
+    const { failures } = await renderPrerenders([reading], { cacheDir, qmlc, env });
+    expect(failures.map(({ diagnostics }) => diagnostics.join("\n"))).toEqual([]);
+    const { logged } = loadPrerenders(cacheDir)[hashExample(reading)];
+    expect(logged ?? []).toEqual([]);
   } finally {
     rmSync(cacheDir, { recursive: true, force: true });
   }
