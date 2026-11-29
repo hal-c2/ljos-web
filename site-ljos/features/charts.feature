@@ -71,6 +71,14 @@ Feature: The charts, running in the page
     Then the chart draws nothing again
     And it is not marked Edited
 
+  Scenario: On a phone, a chart's legend and labels stand clear of each other
+    Given a reader on /charts/, 390 wide
+    When they open the code of the pie, radar, funnel and parallel charts
+    Then each legend keeps to one line, a page at a time
+    And the round charts stand below it, their labels inside the tile
+    And the funnel's last step is wide enough for its name
+    And the parallel chart's axes stand nearer its edges than ECharts' 80 pixels
+
   Scenario: Code that does not compile says where
     Given a reader on /charts/ with the line chart's code open
     When they break the code and press Run
