@@ -129,6 +129,28 @@ test("on a phone, a chart on axes gives its plot the tile, with its labels insid
   }
 });
 
+test("on a phone, a chart off axes keeps its legend to one line and its labels clear of it", async ({ page }) => {
+  // A plain legend wraps on a phone's tile and lands on the chart under
+  // it; a parallel chart's default margins leave its axes on each other.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(route);
+  await page.locator(hydrated).waitFor();
+  const wants = {
+    Pie: [`kind: "scroll"`, `center: ["50%", "56%"]`],
+    Radar: [`kind: "scroll"`, `center: ["50%", "56%"]`, `radius: "55%"`],
+    Funnel: [`kind: "scroll"`, `minSize: "46%"`],
+    Parallel: ["ParallelArea {"],
+  };
+  for (const [name, lines] of Object.entries(wants)) {
+    const tile = section(page, name);
+    await tile.scrollIntoViewIfNeeded();
+    await expect(drawn(page, name), `${name} is drawn`).toHaveCount(1, { timeout: 30_000 });
+    await tile.getByRole("button", { name: `Edit the ${name} chart's code` }).click();
+    const editor = tile.getByRole("textbox", { name: `Edit the ${name} chart's code` });
+    for (const line of lines) await expect(editor, `${name} writes ${line}`).toContainText(line);
+  }
+});
+
 test("code that does not compile says where, and the chart it replaced stays", async ({ page }) => {
   await page.goto(route);
   await page.locator(hydrated).waitFor();

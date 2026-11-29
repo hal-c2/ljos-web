@@ -128,9 +128,17 @@ const element = (type: string, ...props: string[]): readonly string[] => (props.
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 // The legend, tooltip and axes the knobs ask for.
+// A scroll legend keeps to one line and pages: a plain one wraps on a
+// phone's tile and lands on the chart under it.
 function legendOf(picked: Picked): readonly (readonly string[])[] {
   if (picked.legend === "off" || picked.legend === undefined) return [];
-  return [picked.legend === "bottom" ? element("Legend", `bottom: "8"`) : element("Legend", `top: "8"`)];
+  return [element("Legend", `kind: "scroll"`, picked.legend === "bottom" ? `bottom: "8"` : `top: "8"`)];
+}
+// Where the middle of a round chart stands: off the legend's line, so the
+// labels round its top or bottom stay clear of it.
+function middleOf(picked: Picked): string {
+  if (picked.legend === "off" || picked.legend === undefined) return `center: ["50%", "50%"]`;
+  return picked.legend === "bottom" ? `center: ["50%", "44%"]` : `center: ["50%", "56%"]`;
 }
 function tooltipOf(picked: Picked, pointer = ""): readonly (readonly string[])[] {
   if (picked.tooltip === "off") return [];
@@ -142,6 +150,11 @@ function axisProps(picked: Picked): readonly string[] {
   if (picked.axes === "plain") return ["splitLines: false"];
   if (picked.axes === "hidden") return ["splitLines: false", "labelsVisible: false", "ticksVisible: false", "lineVisible: false"];
   return [];
+}
+// The funnel's top and bottom: room for the legend where it is.
+function funnelEdges(picked: Picked): readonly string[] {
+  const legend = picked.legend !== undefined && picked.legend !== "off";
+  return [`top: "${legend && picked.legend !== "bottom" ? "40" : "16"}"`, `bottom: "${legend && picked.legend === "bottom" ? "40" : "16"}"`];
 }
 // The plot takes the tile, less the legend where it is: the default margins
 // are a desktop's, and on a phone's tile they leave the plot a strip.
@@ -240,7 +253,7 @@ function partOf(id: string, picked: Picked): Part {
             `name: "Visits"`,
             v === "pie" ? `radius: ["0%", "65%"]` : v === "rose" ? `radius: ["15%", "70%"]` : `radius: ["40%", "68%"]`,
             ...when(v === "rose", `roseType: "area"`),
-            `center: ["50%", "55%"]`,
+            middleOf(picked),
             "borderRadius: 6",
             `names: ["Search", "Direct", "Email", "Ads", "Video"]`,
             "values: root.visits[root.dataSet]",
@@ -323,6 +336,8 @@ function partOf(id: string, picked: Picked): Part {
           element(
             "RadarAxes",
             ...when(v === "circle", `shape: "circle"`),
+            middleOf(picked),
+            `radius: "55%"`,
             `indicators: [{ name: "Sales", max: 6500 }, { name: "Admin", max: 16000 }, { name: "IT", max: 30000 }, { name: "Support", max: 38000 }, { name: "Development", max: 52000 }, { name: "Marketing", max: 25000 }]`,
           ),
           series(picked, "RadarSeries", `name: "Budget and spending"`, "area: true", "areaOpacity: 0.2", "rows: root.rows[root.dataSet]"),
@@ -342,7 +357,7 @@ function partOf(id: string, picked: Picked): Part {
         elements: [
           ...legendOf(picked),
           ...tooltipOf(picked),
-          series(picked, "FunnelSeries", `name: "Visitors"`, "labelVisible: true", `labelPosition: "inside"`, `sort: "${v ?? "descending"}"`, "gap: 2", `left: "12%"`, `top: "48"`, `bottom: "24"`, `width: "76%"`, `names: ["Shown", "Clicked", "Visited", "Asked", "Ordered"]`, "values: root.steps[root.dataSet]"),
+          series(picked, "FunnelSeries", `name: "Visitors"`, "labelVisible: true", `labelPosition: "inside"`, `sort: "${v ?? "descending"}"`, "gap: 2", `minSize: "46%"`, `left: "12%"`, ...funnelEdges(picked), `width: "76%"`, `names: ["Shown", "Clicked", "Visited", "Asked", "Ordered"]`, "values: root.steps[root.dataSet]"),
         ],
       };
     case "graph":
@@ -438,6 +453,9 @@ function partOf(id: string, picked: Picked): Part {
         data: [],
         elements: [
           ...tooltipOf(picked),
+          // ECharts leaves 80 pixels each side: on a phone's tile the axes
+          // would stand on each other's labels.
+          element("ParallelArea", `left: "36"`, `top: "40"`, `right: "32"`, `bottom: "20"`),
           element("ParallelAxis", `name: "Price"`, "column: 0"),
           element("ParallelAxis", `name: "Weight"`, "column: 1"),
           element("ParallelAxis", `name: "Amount"`, "column: 2"),
