@@ -588,11 +588,11 @@ msgstr "Conducteur réglé à {0}"
 msgid "Driver warmer"
 msgstr "Conducteur plus chaud"
 
-#: ../Site/ReviewPage.qml:137
+#: ../Site/ReviewPage.qml:138
 msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
 msgstr "Le code complet de chaque app, ses données et les scripts qui l’ont mesurée sont dans un seul dépôt, au commit à partir duquel cette page est construite."
 
-#: ../Site/ReviewPage.qml:219
+#: ../Site/ReviewPage.qml:220
 msgid "Each bar is the median of its runs, the line across its end the least to the most, and the bars stand the least first. Lower is better on every chart. The native apps share a scale, the web apps another. Under each chart, the command that measured it and how the pass ran: what drew, the machine, the runs and its load. The numbers compare with each other, not with your computer."
 msgstr "Chaque barre est la médiane de ses exécutions, le trait à son extrémité va du minimum au maximum, et les barres vont de la plus petite à la plus grande. Plus bas, c’est mieux sur chaque graphique. Les apps natives partagent une échelle, les apps web une autre. Sous chaque graphique, la commande qui l’a mesuré et le déroulé de la passe : ce qui dessinait, la machine, les exécutions et sa charge. Les chiffres se comparent entre eux, pas à votre ordinateur."
 
@@ -608,7 +608,7 @@ msgstr "La gestion MIME de chaque entrée"
 msgid "Each entry's code of the feature"
 msgstr "Le code de la fonction dans chaque entrée"
 
-#: ../Site/ReviewRendering.qml:53
+#: ../Site/ReviewRendering.qml:54
 msgid "Each entry's picture"
 msgstr "L’image de chaque entrée"
 
@@ -693,7 +693,7 @@ msgstr "Résultat final, non exécuté"
 msgid "Entries shown"
 msgstr "Entrées affichées"
 
-#: ../Site/ReviewPage.qml:188 ../Site/ReviewRest.qml:148
+#: ../Site/ReviewPage.qml:189 ../Site/ReviewRest.qml:148
 msgid "Entry"
 msgstr "Entrée"
 
@@ -725,7 +725,7 @@ msgstr "VEN"
 msgid "Face"
 msgstr "Cadran"
 
-#: ../Site/ReviewChart.qml:295
+#: ../Site/ReviewChart.qml:300
 msgid "Failed in this run: {modelData}"
 msgstr "Échec dans cette passe : {modelData}"
 
@@ -896,7 +896,7 @@ msgstr "Aide"
 msgid "Home"
 msgstr "Accueil"
 
-#: ../Site/ReviewPage.qml:175
+#: ../Site/ReviewPage.qml:176
 msgid "How an entry's code is compiled moves its numbers, so each says how. Qt Quick is measured both ways: ahead of time, its QML compiled into the program by qmlcachegen, and compiled at run time, built with INBOX_NO_CACHEGEN=ON and run with QML_DISABLE_DISK_CACHE=1 so nothing is kept between runs. Both stand in the same charts. CXX-Qt's QML is compiled ahead of time, Qt Bridge's at run time, and Ljós compiles at load: ljos run compiles the QML and TypeScript to its own IR in memory as the window opens. The table quotes each entry."
 msgstr "La façon dont le code d’une entrée est compilé déplace ses chiffres, donc chacune dit comment. Qt Quick est mesuré des deux façons : à l’avance, son QML compilé dans le programme par qmlcachegen, et compilé à l’exécution, construit avec INBOX_NO_CACHEGEN=ON et lancé avec QML_DISABLE_DISK_CACHE=1 pour que rien ne soit gardé entre les exécutions. Les deux figurent dans les mêmes graphiques. Le QML de CXX-Qt est compilé à l’avance, celui de Qt Bridge à l’exécution, et Ljós compile au chargement : ljos run compile le QML et TypeScript vers son propre IR en mémoire à l’ouverture de la fenêtre. Le tableau cite chaque entrée."
 
@@ -904,7 +904,7 @@ msgstr "La façon dont le code d’une entrée est compilé déplace ses chiffre
 msgid "How does Ljós compare? The <a href=\"/review/\">framework review</a> builds the same app in each of several UI frameworks and measures them, rows where Ljós loses included."
 msgstr "Comment Ljós se compare-t-il ? Le <a href=\"/review/\">comparatif des frameworks</a> construit la même app dans plusieurs frameworks d’UI et les mesure, y compris les lignes où Ljós perd."
 
-#: ../Site/ReviewPage.qml:188
+#: ../Site/ReviewPage.qml:189
 msgid "How its code is compiled"
 msgstr "Comment son code est compilé"
 
@@ -912,7 +912,7 @@ msgstr "Comment son code est compilé"
 msgid "How much code each is"
 msgstr "Combien de code fait chacune"
 
-#: ../Site/ReviewPage.qml:281
+#: ../Site/ReviewPage.qml:282
 msgid "How much code each is, each entry's code, its MIME library, its pictures and a few words on each framework come once the page has loaded."
 msgstr "Combien de code fait chacune, le code de chaque entrée, sa bibliothèque MIME, ses images et quelques mots sur chaque framework arrivent une fois la page chargée."
 
@@ -940,11 +940,11 @@ msgstr "Dans {0, plural, one {# mètre} many {# mètres} other {# mètres}}, {1}
 msgid "In {0, plural, one {# mile} other {# miles}}, {1} onto {2}"
 msgstr "Dans {0, plural, one {# mile} many {# miles} other {# miles}}, {1} sur {2}"
 
-#: ../Site/ReviewChart.qml:91
+#: ../Site/ReviewChart.qml:96
 msgid "In {0}."
 msgstr "En {0}."
 
-#: ../Site/ReviewChart.qml:91
+#: ../Site/ReviewChart.qml:96
 msgid "In {0}; lower is better."
 msgstr "En {0} ; plus bas, c’est mieux."
 
@@ -1012,7 +1012,7 @@ msgstr "KM/H"
 msgid "Kilometres"
 msgstr "Kilomètres"
 
-#: ../Site/ReviewPage.qml:188
+#: ../Site/ReviewPage.qml:189
 msgid "Kind"
 msgstr "Type"
 
@@ -1228,7 +1228,7 @@ msgstr "Des logiciels malléables, partout."
 msgid "Map: the route to {0}"
 msgstr "Carte : itinéraire vers {0}"
 
-#: ../Site/ReviewChart.qml:338
+#: ../Site/ReviewChart.qml:343
 msgid "Measured with"
 msgstr "Mesuré avec"
 
@@ -1244,7 +1244,7 @@ msgstr "Menu"
 msgid "Menu bar"
 msgstr "Barre de menus"
 
-#: ../Demos/Watch/Watch.qml:417 ../Site/ReviewRendering.qml:34
+#: ../Demos/Watch/Watch.qml:417 ../Site/ReviewRendering.qml:35
 msgid "Message"
 msgstr "Message"
 
@@ -1280,11 +1280,11 @@ msgstr "NOV"
 msgid "NOW PLAYING"
 msgstr "EN LECTURE"
 
-#: ../Site/ReviewChart.qml:102
+#: ../Site/ReviewChart.qml:107
 msgid "Native and web apps are measured differently here, so each has a scale of its own: compare within a group, not across."
 msgstr "Les apps natives et les apps web sont mesurées différemment ici, chaque groupe a donc sa propre échelle : on compare au sein d’un groupe, pas d’un groupe à l’autre."
 
-#: ../Site/ReviewChart.qml:132
+#: ../Site/ReviewChart.qml:137
 msgid "Native apps"
 msgstr "Apps natives"
 
@@ -1320,7 +1320,7 @@ msgstr "Aucune entrée n’est affichée : activez-en une ci-dessus pour lire so
 msgid "No lines of code: a line holds a closing brace in one language and a whole expression in another, and each formatter breaks lines its own way, so the same app is a different number of lines in each. These four count what the formatter and the language's style do not move."
 msgstr "Pas de lignes de code : une ligne contient une accolade fermante dans un langage et une expression entière dans un autre, et chaque formateur coupe les lignes à sa manière, si bien que la même app compte un nombre de lignes différent dans chacun. Ces quatre mesures comptent ce que le formateur et le style du langage ne déplacent pas."
 
-#: ../Site/ReviewChart.qml:327
+#: ../Site/ReviewChart.qml:332
 msgid "Not measured in this run: {0}."
 msgstr "Non mesuré dans cette passe : {0}."
 
@@ -1421,7 +1421,7 @@ msgstr "Sur cette page"
 msgid "On-call crew"
 msgstr "Équipe d’astreinte"
 
-#: ../Site/ReviewPage.qml:112
+#: ../Site/ReviewPage.qml:113
 msgid "One app, written in each framework: a mail reader over generated .eml files, with folders, threads, HTML and plain parts, attachments, ranked search and reply drafts. Every entry follows the same spec, and the same scripts measured each on the same machine."
 msgstr "Une app, écrite dans chaque framework : un lecteur de courrier sur des fichiers .eml générés, avec dossiers, fils, parties HTML et texte, pièces jointes, recherche classée et brouillons de réponse. Chaque entrée suit la même spécification, et les mêmes scripts ont mesuré chacune sur la même machine."
 
@@ -1529,7 +1529,7 @@ msgstr "Frein de stationnement desserré"
 msgid "Parking brake set"
 msgstr "Frein de stationnement serré"
 
-#: ../Site/ReviewPage.qml:229
+#: ../Site/ReviewPage.qml:230
 msgid "Pass"
 msgstr "Passe"
 
@@ -1778,7 +1778,7 @@ msgstr "Relancer"
 msgid "Run again: {0}"
 msgstr "Relancer : {0}"
 
-#: ../Site/ReviewPage.qml:136
+#: ../Site/ReviewPage.qml:137
 msgid "Run it yourself"
 msgstr "Lancez-le vous-même"
 
@@ -1794,7 +1794,7 @@ msgstr "En cours"
 msgid "Running it loads the player and two Lottie files (HAL-C2's avatars), read and drawn by Ljós with no JavaScript Lottie library. Try Pause, Again, and the speed buttons to control the looping dance and one-shot genie. Both play at half speed when reduced motion is on, pause off screen, and use no CPU while idle."
 msgstr "Le lancer charge le lecteur et deux fichiers Lottie (les avatars de HAL-C2), lus et dessinés par Ljós sans bibliothèque Lottie en JavaScript. Essayez Pause, Rejouer et les boutons de vitesse pour contrôler la danse en boucle et le génie joué une seule fois. Les deux tournent à demi-vitesse lorsque le mouvement réduit est activé, se mettent en pause hors écran et ne consomment aucun CPU au repos."
 
-#: ../Site/ReviewPage.qml:188
+#: ../Site/ReviewPage.qml:189
 msgid "Runs on"
 msgstr "Tourne sur"
 
@@ -1979,7 +1979,7 @@ msgstr "Vive"
 msgid "Software you can reshape while it runs."
 msgstr "Des logiciels que vous pouvez remodeler pendant qu’ils tournent."
 
-#: ../Site/ReviewChart.qml:313
+#: ../Site/ReviewChart.qml:318
 msgid "Some runs failed, the bar standing for the rest: {modelData}"
 msgstr "Certaines exécutions ont échoué, la barre représente les autres : {modelData}"
 
@@ -2186,7 +2186,7 @@ msgstr "Le QML du shell que vous avez sous les yeux. Modifiez-le puis cliquez su
 msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
 msgstr "Le QML dont est faite cette page. Le shell qui l’entoure est un fichier distinct : ouvrez le menu shell pour le voir."
 
-#: ../Site/ReviewPage.qml:124
+#: ../Site/ReviewPage.qml:125
 msgid "The bias is the point: the people who make Ljós wrote this review. So every chart puts Ljós where its number puts it, and where it loses, it says so in the same words as for any other."
 msgstr "Le parti pris est assumé : ce comparatif est écrit par ceux qui font Ljós. Chaque graphique place donc Ljós là où son chiffre le place, et là où il perd, il le dit avec les mêmes mots que pour les autres."
 
@@ -2206,7 +2206,7 @@ msgstr "La voiture. Les flèches choisissent une partie ; Espace l’ouvre ou la
 msgid "The docs"
 msgstr "La documentation"
 
-#: ../Site/ReviewPage.qml:156 ../Site/ReviewPage.qml:160 ../Site/ReviewPage.qml:187
+#: ../Site/ReviewPage.qml:157 ../Site/ReviewPage.qml:161 ../Site/ReviewPage.qml:188
 msgid "The entries"
 msgstr "Les entrées"
 
@@ -2218,17 +2218,21 @@ msgstr "Fichiers : {0}"
 msgid "The newsletter before and after Load images, the hostile message and the survey's attachments, in each entry's own window at 1280 by 800. Each picture is captioned with how its entry draws HTML."
 msgstr "La lettre d’information avant et après « Load images », le message hostile et les pièces jointes du sondage, dans la fenêtre de chaque entrée en 1280 sur 800. Chaque image a pour légende la façon dont son entrée dessine le HTML."
 
-#: ../Site/ReviewPage.qml:201 ../Site/ReviewPage.qml:205
+#: ../Site/ReviewPage.qml:202 ../Site/ReviewPage.qml:206
 msgid "The numbers"
 msgstr "Les chiffres"
 
-#: ../Site/ReviewPage.qml:281
+#: ../Site/ReviewPage.qml:282
 msgid "The rest of the review (how much code each is, each entry's code, its MIME library, its pictures and a few words on each framework) did not load. Reload the page to try again, or read it all in the repository."
 msgstr "La suite du comparatif (combien de code fait chacune, le code de chaque entrée, sa bibliothèque MIME, ses images et quelques mots sur chaque framework) ne s’est pas chargée. Rechargez la page pour réessayer, ou lisez tout dans le dépôt."
 
 #: ../Demos/Watch/Watch.qml:153
 msgid "The rooftop place opens at eight. Bring the jacket, it gets cold up there."
 msgstr "Le toit-terrasse ouvre à vingt heures. Prends la veste, il fait frais là-haut."
+
+#: ../Site/ReviewCode.qml:264
+msgid "The same code also builds {0}."
+msgstr "Le même code construit aussi {0}."
 
 #: ../Site/ReviewRest.qml:90 ../Site/ReviewRest.qml:94
 msgid "The same feature in each one's code"
@@ -2246,7 +2250,7 @@ msgstr "Impossible de charger le QML du shell : {0}"
 msgid "The watch's buttons"
 msgstr "Boutons de la montre"
 
-#: ../Site/ReviewRendering.qml:41
+#: ../Site/ReviewRendering.qml:42
 msgid "Theme"
 msgstr "Thème"
 
@@ -2330,7 +2334,7 @@ msgstr "Barre d’outils"
 msgid "Tools built with Ljós"
 msgstr "Outils construits avec Ljós"
 
-#: ../Site/ReviewPage.qml:97
+#: ../Site/ReviewPage.qml:98
 msgid "Totally biased review of mostly Rust UI frameworks"
 msgstr "Comparatif totalement partial de frameworks d’UI, surtout en Rust"
 
@@ -2402,7 +2406,7 @@ msgstr "Utiliser le thème clair"
 msgid "Values"
 msgstr "Valeurs"
 
-#: ../Site/ReviewPage.qml:188
+#: ../Site/ReviewPage.qml:189
 msgid "Version"
 msgstr "Version"
 
@@ -2455,11 +2459,11 @@ msgstr "Réveiller"
 msgid "Wakes the watch, or goes back to its face"
 msgstr "Réveille la montre ou revient au cadran"
 
-#: ../Site/ReviewChart.qml:132
+#: ../Site/ReviewChart.qml:137
 msgid "Web apps"
 msgstr "Apps web"
 
-#: ../Site/ReviewRendering.qml:128 ../Site/ReviewRendering.qml:143
+#: ../Site/ReviewRendering.qml:132 ../Site/ReviewRendering.qml:147
 msgid "What each could not render"
 msgstr "Ce que chacune n’a pas pu afficher"
 
@@ -2487,7 +2491,7 @@ msgstr "Ce qu’elle ne fait pas de la spécification : {0}."
 msgid "What we care about, and what we leave out on purpose."
 msgstr "Ce qui compte pour nous, et ce que nous laissons volontairement de côté."
 
-#: ../Site/ReviewPage.qml:295 ../Site/ReviewPage.qml:299 ../Site/ReviewPage.qml:317
+#: ../Site/ReviewPage.qml:296 ../Site/ReviewPage.qml:300 ../Site/ReviewPage.qml:318
 msgid "Where to find each one"
 msgstr "Où trouver chacun"
 
@@ -2531,7 +2535,7 @@ msgstr "Écrivez la logique de votre application en TypeScript et repérez les e
 msgid "Write the release notes"
 msgstr "Rédiger les notes de version"
 
-#: ../Site/ReviewPage.qml:188
+#: ../Site/ReviewPage.qml:189
 msgid "Written in"
 msgstr "Écrit en"
 
@@ -2595,7 +2599,7 @@ msgstr "sans équipe"
 msgid "no match"
 msgstr "aucun résultat"
 
-#: ../Site/ReviewRendering.qml:90
+#: ../Site/ReviewRendering.qml:94
 msgid "no picture: {0}"
 msgstr "pas d’image : {0}"
 
@@ -2767,7 +2771,7 @@ msgstr "il y a {minutes} min"
 msgid "{modelData} colours"
 msgstr "Couleurs {modelData}"
 
-#: ../Site/ReviewCode.qml:320
+#: ../Site/ReviewCode.qml:335
 msgid "{modelData} has no {0} path in excerpts.json."
 msgstr "{modelData} n’a pas de chemin {0} dans excerpts.json."
 
