@@ -6,9 +6,12 @@ import Site
 import "logic/components.ts" as Cards
 
 // A component in the page's gallery: its example, live and drawn by the
-// page's look, made small enough to fit, over its name. Pressing it goes
-// to the component's card. Its sample is the card's own (ComponentSamples),
-// so what the card's controls set shows here too.
+// page's look, made small enough to fit, over its name. Its sample is the
+// card's own (ComponentSamples), so what the card's controls set shows
+// here too, and its controls take what is pressed on them. The tile is
+// an item of the gallery's list, not a control: the sample's own
+// controls sit inside it, and a control holds none. Its name is the
+// control that goes to the card, and so is a press anywhere else on it.
 Rectangle {
     id: tile
 
@@ -24,18 +27,11 @@ Rectangle {
     objectName: `componentTile-${tile.card.id}`
     radius: Theme.radius
     fill: Look.base100
-    border.color: area.containsMouse || tile.activeFocus ? Theme.accent : Theme.border
-    border.width: tile.activeFocus ? 2 : 1
+    border.color: area.containsMouse || name.activeFocus ? Theme.accent : Theme.border
+    border.width: name.activeFocus ? 2 : 1
     clip: true
-    activeFocusOnTab: true
-    Accessible.role: Accessible.Button
-    Accessible.name: t`${tile.card.name}: go to its card`
-    Keys.onPressed: (event: KeyEvent) => {
-        if (event.key === Key.Return || event.key === Key.Enter || event.key === Key.Space) {
-            tile.chosen();
-            event.accepted = true;
-        }
-    }
+    Accessible.role: Accessible.ListItem
+    Accessible.name: tile.card.name
 
     Loader {
         id: stage
@@ -60,19 +56,33 @@ Rectangle {
         onAsked: tile.chosen()
     }
 
+    // Its words are its name as a reader hears it, so what is seen is
+    // what is said; the ink is the page's body text, which reads on
+    // every ground the look gives a tile.
     Text {
         id: name
         x: tile.inset
         y: tile.height - height - tile.inset
         width: tile.width - 2 * tile.inset
         text: tile.card.name
-        color: Theme.textMuted
+        color: Theme.text
         font.family: Theme.sans
         font.size: Theme.captionSize
         font.weight: Font.DemiBold
+        font.underline: area.containsMouse || name.activeFocus
         elide: Text.ElideRight
         align: Text.AlignHCenter
-        Accessible.ignored: true
+        activeFocusOnTab: true
+        Accessible.role: Accessible.Button
+        Accessible.name: tile.card.name
+        Accessible.description: t`Opens its card, with its controls and code`
+        Accessible.onPressAction: () => tile.chosen()
+        Keys.onPressed: (event: KeyEvent) => {
+            if (event.key === Key.Return || event.key === Key.Enter || event.key === Key.Space) {
+                tile.chosen();
+                event.accepted = true;
+            }
+        }
     }
 
     // Under the sample, so the sample's own controls take what is pressed

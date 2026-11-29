@@ -101,8 +101,9 @@ Column {
             id: themes
             visible: deck.hasLook
             width: Math.min(parent.width, 320)
-            label: t`Theme`
-            hint: t`Applies to every component on the page`
+            // Its label says what it applies to, with no hint under it:
+            // Select's hint ink reads on the look's grounds, not the page's.
+            label: t`Theme for every component`
             readonly property list<string> names: [""].concat(Look.themes)
             model: themes.names.map((name: string) => Cards.choiceName(name, t`Ljós`))
             currentIndex: themes.names.indexOf(Look.theme)
