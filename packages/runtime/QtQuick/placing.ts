@@ -30,6 +30,8 @@ export class Settling<S extends QObject, R, P = R> {
   declare track: (() => void) | null;
   declare bump: ((next: (version: number) => number) => unknown) | null;
   declare rounds: number;
+  declare places: ArrayLike<unknown> | null;
+  declare calm: number;
   // Whether there is a result yet: an early reader of the first one has
   // only the initial, which says nothing of what is to come.
   declare made: boolean;
@@ -46,6 +48,8 @@ export class Settling<S extends QObject, R, P = R> {
     this.track = null;
     this.bump = null;
     this.rounds = 0;
+    this.places = null;
+    this.calm = 0;
     this.made = false;
   }
 
@@ -103,12 +107,22 @@ export class Settling<S extends QObject, R, P = R> {
   // Each round runs before anything else can, so the rounds of one run
   // are counted: past a bound the last places stay and the loop is said,
   // as natively, where such a Column is laid out once more and stops.
-  again(): boolean {
-    if (this.rounds === 0) {
+  // `places` is what this round puts where, and how big it is itself: a
+  // round that puts everything where the last one did, at the same size,
+  // is no loop and is not counted. A Column of many
+  // children may run once for each the first time its children say their
+  // sizes, and puts them in the same places each time. Those rounds are
+  // bounded too, far higher, so that nothing runs for ever.
+  again(places: ArrayLike<unknown>): boolean {
+    if (this.rounds === 0 && this.calm === 0) {
       queueMicrotask(() => {
         this.rounds = 0;
+        this.calm = 0;
+        this.places = null;
       });
     }
+    if (this.places !== null && alike(places, this.places) && ++this.calm <= CALM) return true;
+    this.places = places;
     this.rounds++;
     if (this.rounds <= ROUNDS) return true;
     if (this.rounds === ROUNDS + 1) {
@@ -122,6 +136,23 @@ export class Settling<S extends QObject, R, P = R> {
 // How many times in one run an object puts what it worked out in place:
 // a layout whose children follow its size needs two or three rounds.
 const ROUNDS = 16;
+// How many times in one run it puts things where they already are: once
+// for each child of a long Column, say.
+const CALM = 4096;
+
+// What a layout's arrangement puts where, as one list to tell two rounds
+// apart: every number and flag in it, and each object it places, in order.
+// Whatever shape a layout arranges in, the same list is the same places.
+export function placesOf(arranged: unknown, into: unknown[] = []): unknown[] {
+  if (Array.isArray(arranged)) {
+    for (const one of arranged) placesOf(one, into);
+  } else if (arranged !== null && typeof arranged === "object" && !("$type" in arranged)) {
+    for (const key in arranged) placesOf((arranged as Record<string, unknown>)[key], into);
+  } else {
+    into.push(arranged);
+  }
+  return into;
+}
 
 // What a property was assigned, bound or given, under what was placed over
 // it: a Column moves an item from the `x` it has, a layout prefers the
