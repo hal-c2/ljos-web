@@ -114,7 +114,7 @@ Feature: A totally biased review of mostly Rust UI frameworks
     Then nothing stands wider than the window, and no part of the page runs past its right edge
     And the picker, the charts, the table and the code fit the page
     And every bar names its framework whole, never cut short with "…"
-    And how each renderer set ran breaks its lines between words, or just after a "/", "=" or ","
+    And how each renderer set ran breaks its lines between words, or inside a path just after a "/"
     And what a reader copies of it is the command as it runs, with no break character added
     And axe finds nothing to ask, contrast included
 
