@@ -1,7 +1,7 @@
 {
   "repository": "hal-c2/ljos-ui",
   "path": "examples/smartwatch",
-  "commit": "6385e0ebe47b1df88cb2758ef1fbdfc4768cc1a4",
+  "commit": "f3cb1a7723722481115a9c2da9ef7431d4225b87",
   "files": {
     "AmbientFace.qml": "36d161468488e4012c6ba32f9a8f446d728710e0eb752241b58aa5691a6f5e37",
     "Chip.qml": "9c545c821d31972f3eb1d3ee9f6c3b900849244380ed275aff262ae296ee9850",
@@ -10,7 +10,7 @@
     "HeartPage.qml": "6586ae455edc1f28b0b79eb56edf9de020c9d50ad2266051edccc609802455e3",
     "Icon.qml": "d6498a8b034763a8f1d8e14c33175c4db447f037173b98c1c001f802fe1f376f",
     "Launcher.qml": "23de0033e51a060d493e6e02890a990fd6fafbc613f40e3d80be938ffc116127",
-    "Main.qml": "59a781e5ea1811202154a0e8b1ea207b1eb7f5402837c2a1fad4843d3b2af210",
+    "Main.qml": "40b9655ffc28839abfb7385bf00d90fed0c8eb977de28b591069bbb65a10f9da",
     "MusicPage.qml": "bd6301117e8e67274bae32b3188fc1961ccab21dc3241d557cedd67dda743aaa",
     "Neon.qml": "65705209a56ac97fdbdb7b5f8387359b1b52136637f2de6c9759f9d2a9633b2f",
     "NoteDetail.qml": "cef573a88e5796b5c8932237167e8d2a69ce09dfbd75f7d05d81b7bf4ec74da4",
