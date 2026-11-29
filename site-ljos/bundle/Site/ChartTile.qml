@@ -64,7 +64,6 @@ Panel {
                 return;
             tile.said = "";
             tile.marks = [];
-            editor.diagnostics = [];
             tile.made = made;
         }, (error) => {
             tile.compiling = false;
@@ -72,7 +71,6 @@ Panel {
                 return;
             tile.said = error.message;
             tile.marks = error.diagnostics || [];
-            editor.diagnostics = tile.marks;
         });
     }
     function ask() {
@@ -94,7 +92,9 @@ Panel {
     }
     function show(text) {
         tile.own = text;
-        editor.text = text;
+        const field = editorPane.item ? editorPane.item.field : null;
+        if (field)
+            field.text = text;
     }
     function typed(text) {
         if (text === tile.own)
@@ -269,30 +269,42 @@ Panel {
             }
         }
 
-        Rectangle {
-            visible: tile.editing
+        // The editor is made when it is opened: eighteen editors' code,
+        // wide and narrow, is most of what the page would weigh before
+        // anyone asks to see it.
+        Loader {
+            id: editorPane
             width: parent.width
-            height: tile.wide ? 360 : 300
-            fill: Theme.codeBg
-            border.color: editor.activeFocus ? Theme.focusRing : Theme.border
-            border.width: editor.activeFocus ? 2 : 1
+            active: tile.editing
+            visible: active
+            component: Component {
+                Rectangle {
+                    readonly property Item field: editor
+                    width: editorPane.width
+                    height: tile.wide ? 360 : 300
+                    fill: Theme.codeBg
+                    border.color: editor.activeFocus ? Theme.focusRing : Theme.border
+                    border.width: editor.activeFocus ? 2 : 1
 
-            Flickable {
-                id: editorScroll
-                anchors.fill: parent
-                anchors.margins: Theme.s
-                contentWidth: editor.width
-                contentHeight: editor.height
-                clip: true
+                    Flickable {
+                        id: editorScroll
+                        anchors.fill: parent
+                        anchors.margins: Theme.s
+                        contentWidth: editor.width
+                        contentHeight: editor.height
+                        clip: true
 
-                CodeEditor {
-                    id: editor
-                    width: Math.max(editorScroll.width, implicitWidth)
-                    code: tile.written
-                    lang: "qml"
-                    label: t`Edit the ${tile.name} chart's code`
-                    errors: told
-                    onTextChanged: tile.typed(text)
+                        CodeEditor {
+                            id: editor
+                            width: Math.max(editorScroll.width, implicitWidth)
+                            code: tile.own
+                            lang: "qml"
+                            label: t`Edit the ${tile.name} chart's code`
+                            errors: told
+                            diagnostics: tile.marks
+                            onTextChanged: tile.typed(text)
+                        }
+                    }
                 }
             }
         }
