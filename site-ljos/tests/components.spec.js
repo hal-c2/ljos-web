@@ -19,7 +19,9 @@ const sampled = live.filter((one) => one.sampled);
 const CONTROLLED = new Set(["color", "choice", "number", "bool", "text"]);
 const cardOf = (page, one) => page.getByRole("region", { name: one.name, exact: true });
 const sampleOf = (page, one) => page.locator(`[data-object-name="componentSample-${one.id}"]`);
-const themes = (page) => page.getByRole("combobox", { name: "Theme", exact: true });
+// The page's own switch: ThemeController's card, once made, has a "Theme"
+// too, for its sample alone.
+const themes = (page) => page.getByRole("combobox", { name: "Theme", exact: true, description: "Applies to every component on the page" });
 const tileOf = (page, one) => page.locator(`[data-object-name="componentTile-${one.id}"]`);
 // How many things a tile draws besides its name: none until its sample
 // is made.
