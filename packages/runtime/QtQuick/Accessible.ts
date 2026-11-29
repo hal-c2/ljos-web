@@ -161,7 +161,7 @@ const states: readonly (readonly [name: string, attribute: string, has: (own: Ow
 // selected list item: the one chosen is its list's current; nor a
 // selected link: the one chosen is the page the reader is on. A progress
 // bar under way at a pace it cannot tell has no value to say, as ARIA
-// asks of one.
+// asks of one. A combo box always says whether it is open.
 const HEADING_LEVEL = "2";
 function levelOf(item: Dynamic | null): string {
   const level = Number(item?.headingLevel);
@@ -203,6 +203,8 @@ function worded(
     current = told[at("selected")] === "true" ? "page" : null;
     told[at("selected")] = null;
   }
+  // ARIA asks a combo box whether it is open; one that does not say is shut.
+  if (role === "combobox") told[at("expanded")] ??= "false";
   if (role !== null && OWES_VALUE.has(role) && !value) role = null;
   if (!role && name) role = "group";
   return [role, role === "heading" ? levelOf(item) : null, current];

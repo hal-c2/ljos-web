@@ -125,6 +125,10 @@ test("what is said is what ARIA allows on the role it is said with", async ({ pa
   // A link to the page the reader is on is that page, which ARIA says
   // with `aria-current` (it has no selected link).
   expect(said.here).toEqual({ role: "link", "aria-label": "Docs" });
+  // ARIA asks every combo box whether it is open: one whose author does
+  // not say is shut.
+  expect(said.size).toEqual({ role: "combobox", "aria-label": "Size", "aria-expanded": "false" });
+  expect(said.typeface).toEqual({ role: "combobox", "aria-label": "Font", "aria-expanded": "false" });
   await expect(page.getByRole("heading", { name: "Title", level: 2 })).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Menu", pressed: false })).toHaveCount(1);
 
@@ -138,6 +142,7 @@ test("what is said is what ARIA allows on the role it is said with", async ({ pa
   expect(said.busy).toEqual({ role: "progressbar", "aria-valuenow": "0.5", "aria-valuemin": "0", "aria-valuemax": "1" });
   expect(said.result).toEqual({ role: "listitem", "aria-label": "Result", "aria-current": "true" });
   expect(said.here).toEqual({ role: "link", "aria-label": "Docs", "aria-current": "page" });
+  expect(said.typeface["aria-expanded"]).toBe("true");
 });
 
 // Qt's tools find an object by its objectName; a page's tests find the
