@@ -1,5 +1,66 @@
 [
   {
+    "id": "halc2",
+    "name": "HAL-C2",
+    "what": "HAL-C2",
+    "maker": "HAL-C2",
+    "claim": "A control surface for coding agents, with its chat, browser and terminal in QML",
+    "body": [
+      "HAL-C2 is a control surface for the coding agents on your machine. Projects and threads sit in a sidebar, and agent replies stream into a timeline with markdown and highlighted code. The sidebar, timeline, composer and pane layout are QML running on Ljós.",
+      "Beside the chat, a browser tab draws web pages off-screen through CEF, and both you and the agent can use the page. Under the composer, a terminal pane is built over Ghostty's libghostty-vt. Tests rerun and pages update without leaving the thread.",
+      "The built-in QML is compiled ahead of time. A shell.qml in your config folder replaces the layout while the app runs; if a saved edit fails to load, the current shell stays up and shows why. Ljós's Observer attaches to the running app to show its threads, timers, loaders and memory."
+    ],
+    "recording": {
+      "name": "halc2",
+      "width": 1280,
+      "height": 800,
+      "label": "Recording of HAL-C2 in dark mode, with the thread \"Seasonal menu in local currency\" open beside the project sidebar. The agent's reply streams into the chat: all 17 tests pass and the footer has a currency switcher. Under the chat, a terminal pane reruns the test watcher from 14 passed to 17 passed. On the right, a browser tab shows the Larkspur Bakery autumn menu, which gains a EUR, USD and JPY currency switcher."
+    },
+    "captures": [
+      {
+        "name": "halc2-browser",
+        "width": 1024,
+        "height": 600,
+        "alt": "Dark HAL-C2 window: the right side of the chat, with replies about 14 and then 17 passing menu tests, beside a browser panel. The tab at http://127.0.0.1:5173/index.html shows the Larkspur Bakery page with a EUR, USD and JPY switcher and six menu cards priced in euros.",
+        "shows": "A browser tab beside the agent chat",
+        "about": "Ljós draws the web page off-screen through CEF inside the QML window, so the user and the agent share one live browser tab."
+      },
+      {
+        "name": "halc2-terminal",
+        "width": 480,
+        "height": 600,
+        "alt": "Dark HAL-C2 view showing the last chat exchange and composer set to Opus 5.5 and Full access above a terminal pane. The terminal shows vitest output moving from 14 passed to 17 passed after rerunning Menu.test.tsx. On its right, the thread terminal list shows dev server and the selected tests terminal.",
+        "shows": "A terminal pane docked below the composer",
+        "about": "HAL-C2's terminal item is built over Ghostty's libghostty-vt and sits in the QML layout, beside the thread's list of terminals."
+      },
+      {
+        "name": "halc2-shell",
+        "width": 680,
+        "height": 640,
+        "alt": "HAL-C2 in the Tokyo Night colours of its terminal shell.qml example. A status line at the top shows the HAL-C2 wordmark, 7 active and 0 settled, and the model name. Sharp corners and monospace type frame the darker sidebar and the same bakery thread.",
+        "shows": "A user's shell.qml replacing the whole layout",
+        "about": "HAL-C2 loads a shell.qml from your config folder in place of its built-in layout while it runs, and reads its colours from theme.json."
+      },
+      {
+        "name": "halc2-observer",
+        "width": 960,
+        "height": 600,
+        "alt": "Ljós's Observer, in light mode, attached to HAL-C2. Its header reads 30 threads, 134.0 MiB resident and 4.86 s CPU. The sidebar lists its views from Overview to Audit. The Processes view lists the busy UI thread, timers such as ageRefreshTimer and one in Timeline.qml, and loaders including shellLoader, panelBody-diff, panelBody-terminal and panelBody-previews.",
+        "shows": "Ljós's Observer inspecting the running app",
+        "about": "Ljós's Observer attaches to a live app and shows its threads, timers, QML loaders, CPU time and resident memory."
+      }
+    ],
+    "note": "Recorded off-screen on Linux on 2026-11-29, from HAL-C2 at commit 0b5c0bc. The window is HAL-C2's own, unchanged. The threads, projects and lines in it are made up for this recording.",
+    "source": {
+      "label": "HAL-C2's desktop app source",
+      "href": "https://github.com/hal-c2/hal-c2/tree/0b5c0bc582c861388a1fff9ebc8340798a20f5e2/apps/desktop-ljos"
+    },
+    "repo": {
+      "label": "HAL-C2's repository on GitHub",
+      "href": "https://github.com/hal-c2/hal-c2"
+    }
+  },
+  {
     "id": "office",
     "name": "The Office",
     "what": "the Office",
