@@ -136,6 +136,10 @@ export interface Group {
   // its anchors' ids.
   readonly apart?: boolean;
   readonly anchors?: readonly string[];
+  // The entries of its kind it has no number of yet, left out of it
+  // until they are measured (scripts/review-check.mjs): a chart draws no
+  // empty group and says nothing in a number's place.
+  readonly without?: readonly string[];
 }
 
 export interface Metric {
@@ -348,6 +352,12 @@ export function valuesIn(metric: Measured, group: Group): Values {
   return group.apart === true ? (metric.separate ?? NO_VALUES) : metric.values;
 }
 
+// Whether a chart of a metric has a bar to draw for what is picked: a
+// chart of none is not drawn.
+export function drawn(review: Review, metric: Measured, picked: readonly string[]): boolean {
+  return metric.groups.some((group: Group) => barsIn(review, metric, group, picked).length > 0);
+}
+
 // How many of a metric's groups hold a picked framework: a chart split
 // by kind draws only those, and says its scales differ only where it
 // draws two.
@@ -357,23 +367,9 @@ export function groupsHeld(review: Review, metric: Measured, picked: readonly st
   return held;
 }
 
-// Whether a framework of a group's kind is picked: a timed chart draws
-// that group in every set, with how the set ran it, bars or none.
-export function holds(review: Review, group: Group, picked: readonly string[]): boolean {
-  if (group.apart === true) return false;
-  return picked.some((id) => group.kind === "all" || kindOf(review, id) === group.kind);
-}
-
 export function kindOf(review: Review, id: string): string {
   const one = review.frameworks.find((framework) => framework.id === id);
   return one !== undefined ? one.kind : "";
-}
-
-// The one kind a metric measures ("native" or "web"), or "" where it
-// measures both.
-export function onlyKind(metric: Metric): string {
-  const first = metric.groups[0];
-  return metric.groups.length === 1 && first !== undefined && first.kind !== "all" ? first.kind : "";
 }
 
 // A group's list of bars, as a screen reader names it: the metric, the
@@ -386,12 +382,15 @@ export function groupName(metric: Metric, group: Group): string {
 // The picked frameworks a metric draws no bar of, by name: a separate
 // run's anchor is drawn there only beside an entry of that run, so its
 // number there alone is no bar.
+// An entry its group leaves out (Group.without) is no gap in one set:
+// it has no number in any yet.
 export function unmeasured(review: Review, metric: Measured, picked: readonly string[]): string[] {
   const anchors = metric.groups.find((group: Group) => group.apart === true)?.anchors ?? NO_IDS;
   const separate = metric.separate ?? NO_VALUES;
   const drawn = picked.some((id) => separate[id] !== undefined && !anchors.includes(id));
+  const left = (id: string): boolean => metric.groups.some((group: Group) => group.apart !== true && (group.kind === "all" || group.kind === kindOf(review, id)) && (group.without ?? NO_IDS).includes(id));
   const names: string[] = [];
-  for (const id of picked) if (metric.values[id] === undefined && !(drawn && separate[id] !== undefined)) names.push(nameOf(review, id));
+  for (const id of picked) if (metric.values[id] === undefined && !(drawn && separate[id] !== undefined) && !left(id)) names.push(nameOf(review, id));
   return names;
 }
 
@@ -681,6 +680,72 @@ export function firefoxConditions(review: Review): string {
   return `Firefox${version} ran the web apps beside the sets, on ${web.renderer ?? "its default renderer"}.${runs} Its numbers are rows of the table.`;
 }
 
+// A plain text that wraps between words, and inside a path, a list or an
+// environment's assignment only just after its "/", "=" or ",": a
+// zero-width break opportunity after each one that a word follows, so
+// "LIBGL_ALWAYS_SOFTWARE=1" or "/usr/share/glvnd" breaks where a reader
+// still reads it whole, and no word breaks in its middle.
+export function breakable(text: string): string {
+  return text.replace(/([/=,])(?=[^\s\u200b])/gu, "$1\u200b");
+}
+
+// One address of "Where to find each one": the first framework whose it
+// is, and what it is to that framework ("site", "docs", "repo"; a site
+// that is its docs too is both).
+export interface Place {
+  readonly href: string;
+  readonly name: string;
+  readonly roles: readonly string[];
+}
+
+// Frameworks that share an address, under one item: their names and
+// each address they have, once.
+export interface Found {
+  readonly names: readonly string[];
+  readonly places: readonly Place[];
+}
+
+const ROLES: readonly (keyof Links)[] = ["site", "docs", "repo"];
+
+// "Where to find each one", each address linked once: frameworks that
+// share any address stand together (Ljós and its web builds share a
+// site, a port its framework's docs), in the order the data lists them.
+export function foundIn(review: Review): Found[] {
+  const root = review.frameworks.map((_one: Framework, at: number) => at);
+  const top = (at: number): number => {
+    let up = at;
+    while (root[up] !== up) up = root[up] ?? up;
+    return up;
+  };
+  const owner = new Map<string, number>();
+  for (const [at, one] of review.frameworks.entries()) {
+    for (const role of ROLES) {
+      const href = one.links[role];
+      const first = owner.get(href);
+      if (first === undefined) owner.set(href, at);
+      else root[top(at)] = top(first);
+    }
+  }
+  const items = new Map<number, { names: string[]; places: Place[] }>();
+  for (const [at, one] of review.frameworks.entries()) {
+    const key = top(at);
+    let item = items.get(key);
+    if (item === undefined) {
+      item = { names: [], places: [] };
+      items.set(key, item);
+    }
+    item.names.push(one.name);
+    for (const role of ROLES) {
+      const href = one.links[role];
+      if (owner.get(href) !== at) continue;
+      const known = item.places.find((place: Place) => place.href === href);
+      if (known === undefined) item.places.push({ href, name: one.name, roles: [role] });
+      else item.places[item.places.indexOf(known)] = { ...known, roles: [...known.roles, role] };
+    }
+  }
+  return [...items.values()];
+}
+
 // Text as an HTML attribute's value, in double quotes.
 function attribute(text: string): string {
   return text.replace(/&/gu, "&amp;").replace(/"/gu, "&quot;").replace(/</gu, "&lt;");
@@ -757,6 +822,14 @@ export function codeOf(excerpt: Excerpt): string {
   // The highlighter escapes these five alone; `&` is undone last, so
   // `&amp;lt;` stays `&lt;`.
   return escaped.replace(/&lt;/gu, "<").replace(/&gt;/gu, ">").replace(/&quot;/gu, '"').replace(/&#39;/gu, "'").replace(/&amp;/gu, "&");
+}
+
+// The longest line of the excerpts shown, in characters: what a pane
+// must hold for them to stand side by side.
+export function widestIn(shown: readonly Shown[]): number {
+  let most = 0;
+  for (const one of shown) for (const line of codeOf(one.excerpt).replace(/\n$/u, "").split("\n")) most = Math.max(most, line.length);
+  return most;
 }
 
 // The picked frameworks in the data's order, as the fans' sections

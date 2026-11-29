@@ -16,9 +16,14 @@ Rectangle {
     property bool primary: false
     // A lesser call beside the first: its words alone, in the link's colour.
     property bool quiet: false
+    // Given less width than its words need, it takes them on to more
+    // lines and grows, rather than running past the edge (a long name
+    // on a phone). Off, it is always one line.
+    property bool wraps: false
+    readonly property real pad: quiet ? Theme.m : Theme.l
 
-    implicitWidth: words.implicitWidth + 2 * (quiet ? Theme.m : Theme.l)
-    implicitHeight: 48
+    implicitWidth: words.implicitWidth + 2 * pad
+    implicitHeight: wraps ? Math.max(48, words.height + 2 * Theme.xs) : 48
     radius: Theme.brackets ? Theme.radiusSmall : Math.min(Theme.radius, height / 2)
     fill: primary ? (area.pressed ? Theme.accentPressed : area.containsMouse ? Theme.accentHover : Theme.accent) : (area.pressed ? Theme.surfacePressed : area.containsMouse ? Theme.surfaceHover : "transparent")
     border.color: primary || quiet ? "transparent" : Theme.border
@@ -48,6 +53,8 @@ Rectangle {
         readonly property real startX: button.quiet && button.x === 0 ? 0 : Math.round((parent.width - width) / 2)
         x: App.layoutDirection === Direction.RightToLeft ? parent.width - width - startX : startX
         anchors.verticalCenter: parent.verticalCenter
+        width: button.wraps ? Math.min(implicitWidth, button.width - 2 * button.pad) : implicitWidth
+        wrap: button.wraps ? Text.Wrap : Text.NoWrap
         format: Text.RichText
         text: Nav.anchor(Nav.at(Content.base, button.href), button.label, false, color)
         color: button.primary ? Theme.textOnAccent : button.quiet ? Theme.link : Theme.text

@@ -127,6 +127,73 @@ function copy(text) {
     });
 }
 
+// Where a code line breaks to fit `columns` characters, each line after
+// its first hung `hang` columns in: at the last place that fits where
+// code reads on across a break (after a space, a comma or an opening
+// bracket, before a dot), or where it fits if that would leave less
+// than half a line. A line that fits has no break.
+function breaksOf(line, columns, hang) {
+    var breaks = [];
+    var start = 0;
+    var room = columns;
+    while (line.length - start > room) {
+        var end = start + room;
+        var cut = end;
+        for (var at = end; at > start + Math.ceil(room / 2); at--) {
+            var before = line.charAt(at - 1);
+            if (before === " " || before === "," || before === "(" || before === "[" || before === "{" || line.charAt(at) === "." && before !== " ") {
+                cut = at;
+                break;
+            }
+        }
+        breaks.push(cut);
+        start = cut;
+        room = columns - hang;
+    }
+    return breaks;
+}
+
+// The width, in characters, of a code's longest line: what a pane must
+// hold for no line to wrap or scroll.
+function widestOf(text) {
+    return String(text).replace(/\n$/, "").split("\n").reduce(function (most, line) {
+        return Math.max(most, line.length);
+    }, 0);
+}
+
+// The code as shownAs shows it, every line no wider than `columns`
+// characters: a longer one goes on under itself, hung four columns past
+// its own indent, so a phone shows the whole of every line and no pane
+// scrolls. The colouring carries across a break, and what a reader
+// copies is the code as written.
+function wrappedAs(rich, text, written, columns) {
+    var html = text === written && rich ? richOf(rich) : String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    var plain = String(text).replace(/\n$/, "").split("\n");
+    var lines = html.replace(/\n$/, "").split("\n");
+    var open = "";
+    return lines.map(function (line, row) {
+        var said = plain[row] || "";
+        var indent = said.length - said.replace(/^ +/, "").length;
+        var hang = Math.min(indent + 4, Math.floor(columns / 2));
+        var breaks = breaksOf(said, Math.max(1, columns), hang);
+        var out = open;
+        var at = 0;
+        var parts = line.match(/<[^>]*>|&[a-z#0-9]+;|[^<&]/g) || [];
+        parts.forEach(function (part) {
+            if (part.charAt(0) === "<") {
+                open = part.charAt(1) === "/" ? "" : part;
+                out += part;
+                return;
+            }
+            if (breaks.indexOf(at) >= 0)
+                out += (open ? "</span>" : "") + "<br/>" + new Array(hang + 1).join("&nbsp;") + open;
+            out += part === " " ? "&nbsp;" : part;
+            at += 1;
+        });
+        return out + (open ? "</span>" : "");
+    }).join("<br/>");
+}
+
 // Rich text keeps no run of spaces, and lines are breaks: the
 // highlighted code as the Text shows it, every space a space that
 // stays, and code with no highlighting (edited before the editor came)
