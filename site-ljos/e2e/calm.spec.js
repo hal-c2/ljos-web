@@ -19,14 +19,16 @@ const DEMOS = [
     heading: "See it run",
     run: "Run the watch",
     canvas: "canvas.qq-view3d",
-    // The turntable's `spin`, from the View3D the canvas draws: from 0,
-    // round and round.
-    clock: (canvas) => canvas.$view3d.view.parent.spin,
+    // The turntable's `light`, from the View3D the canvas draws: its turn
+    // and the light drifting round it, from 0. Asked for less motion, the
+    // watch starts held and only the light goes on, slowly.
+    clock: (canvas) => canvas.$view3d.view.parent.light,
     frames: (canvas) => canvas.$view3d.frames,
     start: 0,
     period: 360,
-    // One turn in 24 s with no preference (WatchDemo's `turnSeconds`).
-    fastest: 360 / 24,
+    // One turn in 24 s with no preference (WatchDemo's `turnSeconds`),
+    // and the light's 12° a second (its `driftRate`).
+    fastest: 360 / 24 + 12,
   },
   {
     name: "Orbit",

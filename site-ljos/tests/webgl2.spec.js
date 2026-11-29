@@ -140,6 +140,12 @@ async function drawn(playwright, baseURL, testInfo, demo, { name, args, init, qu
     page = await context.newPage();
     page.on("console", (message) => said.push(`${message.type()}: ${message.text()}`));
     page.on("pageerror", (error) => said.push(`pageerror: ${error.stack || error.message}`));
+    // The models' files under way. Not the page's network going quiet: a
+    // live texture keeps a frame of its own, which Playwright, under its
+    // clock, never counts as quiet though nothing is asked for in it.
+    const models = new Set();
+    page.on("request", (request) => /\.glb(\?|$)/.test(request.url()) && models.add(request));
+    for (const done of ["requestfinished", "requestfailed"]) page.on(done, (request) => models.delete(request));
     await page.goto(`${demo.route}${query}`);
     await page.waitForSelector('#app[data-ljos-hydrated="true"]');
     const run = page.getByRole("button", { name: `Run ${demo.what}` });
@@ -165,14 +171,28 @@ async function drawn(playwright, baseURL, testInfo, demo, { name, args, init, qu
     await page.clock.runFor(1500);
     await demo.open(page);
     await page.clock.resume();
-    await page.waitForLoadState("networkidle");
+    // Every model asked for has come, or been refused, and none is asked
+    // for after it.
+    let quiet = 0;
+    await expect
+      .poll(
+        () => {
+          quiet = models.size ? 0 : quiet + 1;
+          return quiet;
+        },
+        { message: "the models' files have all come", timeout: 60_000, intervals: [250] },
+      )
+      .toBeGreaterThan(2);
     let reading = null;
     let canvas;
     for (let tries = 0; tries < 30; tries++) {
       await page.waitForFunction(() => [...document.querySelectorAll(".qq-view3d")].every(({ $view3d }) => !$view3d?.due), null, { timeout: 60_000, polling: "raf" });
       canvas = await view(page);
       const now = await covered(page, canvas);
-      if (reading && Math.abs(now.count - reading.count) <= 0.002 && now.tall === reading.tall) break;
+      // Two readings agree by less than a model differs by: the watch's
+      // screen is its flat watch, whose second hand goes on while the demo
+      // is paused, a thousandth or so of the view's pixels a reading.
+      if (reading && Math.abs(now.count - reading.count) <= 0.005 && now.tall === reading.tall) break;
       reading = now;
       await page.waitForTimeout(250);
     }

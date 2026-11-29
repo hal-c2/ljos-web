@@ -11,10 +11,12 @@ import { animationFrames, expect, open, press, runButton, test } from "./fixture
 
 // Each scene's clock is a property of the item its View3D stands in
 // (`canvas.$view3d.view.parent`), with `turning` beside it: Orbit's
-// `turn`, 55 to 415, and the watch's turntable's `spin`, from 0. `fastest`
-// is its pace with no preference, degrees a second.
+// `turn`, 55 to 415, and the watch's `light`, from 0: its turntable's turn
+// and the light that drifts round it, which goes on while the turntable
+// is held (as it is from the start for a reader who asks for less
+// motion). `fastest` is its pace with no preference, degrees a second.
 const SCENES = [
-  { name: "the front page's watch", route: "/", heading: "See it run", run: "Run the watch", clock: "spin", start: 0, fastest: 360 / 24 },
+  { name: "the front page's watch", route: "/", heading: "See it run", run: "Run the watch", clock: "light", start: 0, fastest: 360 / 24 + 12 },
   { name: "Orbit", route: "/demos/", heading: "3D you can orbit", run: "Run the 3D demo", clock: "turn", start: 55, fastest: 360 / 26 },
 ];
 

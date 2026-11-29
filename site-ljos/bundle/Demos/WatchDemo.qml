@@ -1,5 +1,7 @@
 import Ljos.Ui
 import Ljos.Core
+// Qualified: only the drifting light is its.
+import QtQuick3D as Q3
 
 // The watch's files, by their own names: its Theme is its own, so the
 // site's is reached by the module's name.
@@ -17,12 +19,17 @@ import "logic/kestrel.ts" as Kestrel
 // gives it the other size, and each of its screens lays itself out for
 // the shape it is given, so what it was showing stays.
 //
-// The 3D watch's screen is the time of the watch beside it, drawn on a
-// canvas: a browser can't make a picture of the page's own elements, so
-// the running software can't be the texture here as it is natively.
+// The 3D watch's screen is the watch beside it: its texture is a picture
+// of the flat watch's own elements, taken again as they change, so it has
+// the same face, time, page and theme. A browser that won't let a page
+// read such a picture back (Safari) gets the watch's time drawn on a
+// canvas instead.
 //
-// The turntable runs only while the frame is on screen; the reader's
-// calm slows it a great deal and never stops it.
+// The turntable turns or holds, as the reader chooses (for this visit);
+// a reader who asks for less motion finds it held. It eases up to speed
+// and, held, settles to a pleasing angle, never jumping; held, a light
+// drifts round it so its glass and metal still catch the light. All of it
+// runs only while the frame is on screen.
 Item {
     id: demo
     width: 1120
@@ -49,6 +56,12 @@ Item {
     readonly property unknown pages: Live.child(app.item, "pages")
     readonly property Kestrel.MaybeWatch watch: Kestrel.watchOf(pages)
     readonly property bool asleep: watch?.ambient ?? false
+    // Whether the 3D screen can be a picture of the flat watch here (see
+    // the top); until it is known, it is the drawn time.
+    property bool pictured: false
+    Component.onCompleted: Kestrel.picturable().then((can: boolean) => {
+        demo.pictured = can;
+    })
 
     Rectangle {
         anchors.fill: parent
@@ -89,9 +102,21 @@ Item {
                 // does not show inside the case.
                 fill: "#000000"
             }
+            // The square the 3D screen pictures: the app, at either of its
+            // sizes, with the round screen's circle inscribed in it.
+            Item {
+                id: glass
+                readonly property real side: Math.max(demo.screenWidth, demo.screenHeight)
+                width: side
+                height: side
+                x: (parent.width - side) / 2
+                y: (parent.height - side) / 2
             ModuleLoader {
                 id: app
-                anchors.fill: parent
+                x: (glass.side - width) / 2
+                y: (glass.side - height) / 2
+                width: demo.screenWidth
+                height: demo.screenHeight
                 made: Live.isLive(demo.live) ? undefined : own
                 module: demo.live ?? undefined
                 // The watch takes the keys once, as it comes, unless the
@@ -113,6 +138,7 @@ Item {
                         Live.focus(item);
                     first = false;
                 }
+            }
             }
             // The app paints its whole square, as a screen does; a watch's
             // glass shows only what is inside its case, so the page covers
@@ -260,40 +286,42 @@ Item {
         width: demo.across ? demo.width - flat.width : demo.width
         height: demo.across ? demo.height : demo.height - flat.height
 
-        // Seconds for one turn of the turntable.
+        // Seconds for one turn of the turntable, at speed.
         readonly property real turnSeconds: demo.calm ? 120 : 24
-        property real spin: 0
-        // Where the turn under way began: a change of pace goes on from
-        // the angle the watch is at, at once, not at the next turn.
-        property real turnFrom: 0
-        onTurnSecondsChanged: {
-            turnFrom = spin % 360;
-            if (turn.running) {
-                turn.restart();
-                if (scene.dragging)
-                    turn.pause();
-            }
+        // The reader's choice, kept for the visit: "turn", "hold", or ""
+        // for none yet, which turns unless they ask for less motion.
+        property string choice: Kestrel.keptTurn()
+        readonly property bool wanted: choice === "" ? !demo.calm : choice === "turn"
+        function choose(it: string): void {
+            choice = it;
+            Kestrel.keepTurn(it);
         }
-        // Stopped (off screen, its tab hidden, paused), the turn goes on
-        // from where it held when it runs again, never from the angle the
-        // turn under way began at: a snap back the reader would see.
-        Connections {
-            target: demo
-            function onActiveChanged() {
-                if (!demo.active)
-                    solid.turnFrom = solid.spin % 360;
-            }
-        }
+        property Kestrel.Turntable table: Kestrel.still
+        readonly property real spin: table.spin
+        // The drifting light's own clock, in degrees: slower for a reader
+        // who asks for less motion, and never stopped while on screen.
+        readonly property real driftRate: demo.calm ? 4 : 12
+        property real drift: 0
+        // What a test reads as the scene's motion: the turn and the light.
+        readonly property real light: spin + drift
         // Whether the turntable turns now, for a test to wait on.
-        readonly property bool turning: turn.running && !turn.paused
-        NumberAnimation on spin {
-            id: turn
-            from: solid.turnFrom
-            to: solid.turnFrom + 360
-            duration: solid.turnSeconds * 1000
-            loops: Animation.Infinite
+        readonly property bool turning: wanted && clock.running && !scene.dragging
+        FrameAnimation {
+            id: clock
             running: demo.active
-            paused: scene.dragging
+            onTriggered: {
+                // A frame after a long gap (a hidden tab) moves no further
+                // than a short one would.
+                const dt = Math.min(frameTime, 0.1);
+                solid.drift += solid.driftRate * dt;
+                // A drag holds the turn where the reader has it; let go,
+                // it eases up again from still.
+                if (scene.dragging) {
+                    if (solid.table.rate !== 0 || solid.table.settle !== null)
+                        solid.table = { spin: solid.table.spin, rate: 0, settle: null };
+                } else
+                    solid.table = Kestrel.turned(solid.table, dt, solid.wanted, 360 / solid.turnSeconds, demo.calm);
+            }
         }
 
         WatchScene {
@@ -303,8 +331,17 @@ Item {
             pitch: 12
             bloom: demo.watch?.bloom ?? true
             dark: Page.Theme.dark
-            face: dial
+            face: demo.pictured ? glass : dial
             glowLevel: demo.asleep ? 0.35 : 1
+
+            // A light that drifts round the watch, so a held watch's glass
+            // and metal still catch it; it sweeps across and back.
+            Q3.DirectionalLight {
+                eulerRotation.x: -20 + 18 * Math.sin(solid.drift * Math.PI / 260)
+                eulerRotation.y: 55 * Math.sin(solid.drift * Math.PI / 180)
+                color: Page.Theme.dark ? "#cfe8ff" : "#ffffff"
+                brightness: Page.Theme.dark ? 1.1 : 0.8
+            }
 
             function pressButton() {
                 push.restart();
@@ -335,6 +372,38 @@ Item {
             }
         }
 
+        // Rotate or Hold, the one in force lit, as a pair of toggles.
+        Item {
+            id: turntable
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: Page.Theme.m
+            readonly property Kestrel.Spots spots: Kestrel.spots(children.map((key: Item) => key.implicitWidth), Page.Theme.xs, width)
+            width: rotateKey.implicitWidth + Page.Theme.xs + holdKey.implicitWidth
+            height: 36
+            Accessible.role: Accessible.ToolBar
+            Accessible.name: t`The turntable`
+            WatchKey {
+                id: rotateKey
+                spots: turntable.spots
+                place: 0
+                label: t`Rotate`
+                hint: t`Turns the watch round on its turntable`
+                toggle: true
+                on: solid.wanted
+                onPressed: solid.choose("turn")
+            }
+            WatchKey {
+                id: holdKey
+                spots: turntable.spots
+                place: 1
+                label: t`Hold`
+                hint: t`Stops the turntable with the watch facing you; a light still drifts round it`
+                toggle: true
+                on: !solid.wanted
+                onPressed: solid.choose("hold")
+            }
+        }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
@@ -413,6 +482,8 @@ Item {
         property string label: ""
         property string hint: ""
         property bool on: false
+        // Whether it is a toggle, which says `on` as pressed.
+        property bool toggle: false
         // Its index among the keys, where its row's spots say it stands.
         property int place: 0
         // The row's spots, which the row gives each of its keys.
@@ -436,6 +507,8 @@ Item {
         Accessible.role: Accessible.Button
         Accessible.name: label
         Accessible.description: hint
+        Accessible.checkable: toggle
+        Accessible.checked: toggle && on
         Accessible.onPressAction: () => key.pressed()
         Keys.onPressed: (event: KeyEvent) => {
             if (event.key === Key.Return || event.key === Key.Enter || event.key === Key.Space) {
