@@ -28,6 +28,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { measuredSomewhere, unnumbered } from "./review-check.mjs";
 
 const here = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const file = join(here, "bundle/Review/review.json");
@@ -526,6 +527,25 @@ if (placeholders) {
       else delete metric.values[one.id];
     }
   }
+}
+
+// An entry a group left out until it was measured comes in once it has
+// a number; then every entry a chart's group holds has one, or the data
+// is not written: the page draws no empty group and no words in a
+// number's place.
+for (const metric of review.metrics) {
+  for (const group of metric.groups) {
+    if (group.without === undefined) continue;
+    const still = group.without.filter((id) => !measuredSomewhere(metric, id));
+    for (const id of group.without) if (!still.includes(id)) console.log(`review-data: ${metric.id}: ${id} is measured now, no longer left out`);
+    if (still.length > 0) group.without = still;
+    else delete group.without;
+  }
+}
+const unmeasured = unnumbered(review);
+if (unmeasured.length > 0) {
+  for (const line of unmeasured) console.error(`review-data: ${line}: measure it, or name it in the group's "without"`);
+  process.exit(1);
 }
 
 writeFileSync(file, `${JSON.stringify(review, null, 2)}\n`);

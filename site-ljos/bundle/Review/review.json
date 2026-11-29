@@ -1775,7 +1775,10 @@
         {
           "kind": "native",
           "how": "Process start to the first frame the app draws, in a headless sway at 1280×800, on the renderer the set names under the chart. Ljós draws its window before it reads the records; most others read them first. egui and Iced start a wgpu device, which is slow on software Vulkan.",
-          "command": "harness/native/run.sh (ljos bench, rotated rounds; each set's runs are said under the chart), then harness/aggregate.py"
+          "command": "harness/native/run.sh (ljos bench, rotated rounds; each set's runs are said under the chart), then harness/aggregate.py",
+          "without": [
+            "dioxus-native"
+          ]
         },
         {
           "kind": "web",
@@ -2545,7 +2548,10 @@
         {
           "kind": "native",
           "how": "Anonymous PSS from the app's cgroup after the session: the heap the app made, its mapped libraries left out.",
-          "command": "harness/native/run.sh (ljos bench, rotated rounds; each set's runs are said under the chart), then harness/aggregate.py"
+          "command": "harness/native/run.sh (ljos bench, rotated rounds; each set's runs are said under the chart), then harness/aggregate.py",
+          "without": [
+            "dioxus-native"
+          ]
         },
         {
           "kind": "web",
@@ -3316,7 +3322,10 @@
         {
           "kind": "native",
           "how": "The app's CPU while it sits idle after it started, before the session's first input. Anything above 0 is work done while nothing changes.",
-          "command": "harness/native/run.sh (ljos bench, rotated rounds; each set's runs are said under the chart), then harness/aggregate.py"
+          "command": "harness/native/run.sh (ljos bench, rotated rounds; each set's runs are said under the chart), then harness/aggregate.py",
+          "without": [
+            "dioxus-native"
+          ]
         },
         {
           "kind": "web",
@@ -4086,7 +4095,10 @@
         {
           "kind": "native",
           "how": "The 95th percentile frame interval while PageDown, pressed 200 times, scrolls 2 000 rows.",
-          "command": "harness/native/run.sh (ljos bench, rotated rounds; each set's runs are said under the chart), then harness/aggregate.py"
+          "command": "harness/native/run.sh (ljos bench, rotated rounds; each set's runs are said under the chart), then harness/aggregate.py",
+          "without": [
+            "dioxus-native"
+          ]
         },
         {
           "kind": "web",
@@ -4850,7 +4862,10 @@
         {
           "kind": "native",
           "how": "The 95th percentile of every key's lag while \"render crash\" is typed, over all runs: from a key to the first frame that changed after it. The line runs from the median key to the slowest.",
-          "command": "harness/native/run.sh (ljos bench, rotated rounds; each set's runs are said under the chart), then harness/aggregate.py"
+          "command": "harness/native/run.sh (ljos bench, rotated rounds; each set's runs are said under the chart), then harness/aggregate.py",
+          "without": [
+            "dioxus-native"
+          ]
         },
         {
           "kind": "web",
@@ -5705,7 +5720,11 @@
         {
           "kind": "native",
           "how": "The stripped release build. Ljós's is the whole ljos CLI (runtime, compilers, MCP server and the rest), as no runtime-only build exists yet. Qt Quick's is the app and the Qt libraries it links. Flutter's is its bundle.",
-          "command": "strip, then the sizes of what the app runs (the comparison lead's count)"
+          "command": "strip, then the sizes of what the app runs (the comparison lead's count)",
+          "without": [
+            "cxx-qt",
+            "qt-bridge"
+          ]
         }
       ],
       "values": {
@@ -5784,7 +5803,18 @@
         {
           "kind": "web",
           "how": "The code alone: gzip -9 over the production build's HTML, CSS, JavaScript and wasm (kB = 1 000 bytes). Every app also loads the same 7.1 MB fixture, about 630 kB gzip, and the avatars.",
-          "command": "gzip -9 over each production build (the comparison lead's count)"
+          "command": "gzip -9 over each production build (the comparison lead's count)",
+          "without": [
+            "ljos-web-wasm",
+            "ljos-web-compile",
+            "declare-canvas",
+            "qt-wasm",
+            "slint-wasm",
+            "egui-web",
+            "iced-web",
+            "flutter-web-canvaskit",
+            "flutter-web-skwasm"
+          ]
         }
       ],
       "values": {
@@ -5849,7 +5879,12 @@
         {
           "kind": "all",
           "how": "Code lines counted with cloc over each app's own source: no fixture, translation catalogues, build configuration or generated files. One agent wrote each app, so this is how much that agent wrote, not the least the toolkit needs.",
-          "command": "cloc, code lines only (the comparison lead's count)"
+          "command": "cloc, code lines only (the comparison lead's count)",
+          "without": [
+            "qt-wasm",
+            "cxx-qt",
+            "qt-bridge"
+          ]
         }
       ],
       "values": {
