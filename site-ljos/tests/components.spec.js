@@ -28,7 +28,8 @@ const tileOf = (page, one) => page.locator(`[data-object-name="componentTile-${o
 const drawnIn = (tile) => tile.evaluate((el) => [...el.querySelectorAll("*")].filter((at) => at.getBoundingClientRect().width > 0 && !at.closest("[data-ljos-text]")).length).catch(() => 0);
 
 async function open(browser, { width = 1440, colorScheme = "light" } = {}) {
-  const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme, reducedMotion: "reduce" });
+  // A phone's screen is a phone's height.
+  const context = await browser.newContext({ viewport: { width, height: width < 1000 ? 844 : 900 }, colorScheme, reducedMotion: "reduce" });
   const page = await context.newPage();
   // What the runtime warns of: a layout that never settles, say.
   const told = [];
@@ -93,7 +94,8 @@ for (const width of [390, 1440]) {
         // the running sample, not its name alone. The first screen's are
         // drawn without a scroll.
         const gallery = page.getByRole("list", { name: "Every component", exact: true });
-        await expect(tileOf(page, live[0])).toBeInViewport();
+        await expect(tileOf(page, live[0])).toBeInViewport({ ratio: 1 });
+        await expect.poll(() => drawnIn(tileOf(page, live[0])), { message: "the first screen's first component drawn", timeout: 30_000 }).toBeGreaterThan(1);
         for (const one of live) {
           const item = gallery.getByRole("listitem", { name: one.name, exact: true });
           await expect(item.getByRole("button", { name: one.name, exact: true, description: "Opens its card, with its controls and code" }), one.id).toBeAttached();

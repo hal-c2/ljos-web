@@ -47,8 +47,13 @@ Column {
                 t`Ljos.Components is one QML module for native Ljós apps and the web. Adjust any component through its knobs from the file that uses it. Every component below runs live: press one to open its card, change a control, and the component and its QML code update at once.`,
                 t`The theme switch moves every component on the page between Ljós's own look and 35 themes, in light and dark. You can also run or edit any card's code in the page: a change that does not compile leaves the last working version running.`
             ]
+            // A phone's first screen keeps room for the running components:
+            // the second paragraph's theme and code are said again where
+            // they are, over the gallery and in each card.
             Text {
                 required property string modelData
+                required property int index
+                visible: page.wide || index === 0
                 x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
                 width: Math.min(parent.width, Theme.measure)
                 text: modelData
