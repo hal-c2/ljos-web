@@ -8,7 +8,11 @@ DECISION: documentation pages live in hal-c2/ljos-ui `docs/site/` and
 are read at build time from a pinned ljos-ui checkout — not a git
 submodule. `site/ljos-ui.sha` pins the revision; CI checks it out and
 sets `LJOS_DOCS_DIR`. A submodule would couple every ljos-web clone to
-ljos-ui's tree; a SHA bump is a one-line, reviewable change.
+ljos-ui's tree; a SHA bump is a one-line, reviewable change. It is the
+site's own pin, apart from the crates' and the runtime's
+(`crates/ljos_web/tests/one_ljos_ui.rs`): it moves in a site commit, once
+the pages and the site's checks pass on the newer docs, so it may stand
+behind them.
 `scripts/sync-docs.mjs` copies the pages in (the copies are
 gitignored), maps their `order` front matter to Starlight's sidebar
 order, and rewrites file-relative `.md` links to routes. The source

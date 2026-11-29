@@ -1,5 +1,7 @@
 # Written by ljos-web (packages/runtime/controls.js) for Ljós's own QML: not Qt's.
 module Ljos.Observer
+Elided 1.0 Elided.qml
+Marked 1.0 Marked.qml
 Observer 1.0 Observer.qml
 Inspector 1.0 ../../../Ljos/Observer/Inspector.qml
 InspectorClient 1.0 ../../../Ljos/Observer/InspectorClient.qml

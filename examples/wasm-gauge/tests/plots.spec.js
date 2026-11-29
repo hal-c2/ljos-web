@@ -26,6 +26,21 @@ test("the objects declared inside are appended to the default list, through its 
   expect(plot).toEqual({ appended: 2, count: 2, total: 5, marks: 2 });
 });
 
+test("what an item's resources and data are given stays theirs, and only what is declared is the list's", async ({ page }) => {
+  const given = await page.evaluate(() => {
+    const { given, held, drawn } = window.scene;
+    given.measure();
+    return {
+      marks: given.marks.length,
+      appended: given.appended,
+      total: given.markTotal,
+      held: given.resources.includes(held),
+      drawn: drawn.parent === given,
+    };
+  });
+  expect(given).toEqual({ marks: 1, appended: 1, total: 7, held: true, drawn: true });
+});
+
 test("a paint that read a mark is painted again when the mark changes", async ({ page }) => {
   await expect.poll(() => page.evaluate(() => (window.scene.plot.measure(), window.scene.plot.paintedTotal))).toBe(5);
   await page.evaluate(() => {
