@@ -8,6 +8,9 @@ singleton Built 1.0 Built.qml
 singleton ShowcaseBuilt 1.0 ShowcaseBuilt.qml
 singleton ReviewData 1.0 ReviewData.qml
 singleton ReviewBuilt 1.0 ReviewBuilt.qml
+singleton ChartsData 1.0 ChartsData.qml
+singleton ChartsBuilt 1.0 ChartsBuilt.qml
+singleton ChartsCopy 1.0 ChartsCopy.qml
 singleton LandingCopy 1.0 LandingCopy.qml
 singleton LandingCode 1.0 LandingCode.qml
 DocPage 1.0 DocPage.qml
@@ -60,6 +63,10 @@ ReviewTable 1.0 ReviewTable.qml
 ReviewCode 1.0 ReviewCode.qml
 ReviewSection 1.0 ReviewSection.qml
 ReviewRenderers 1.0 ReviewRenderers.qml
+ChartsPage 1.0 ChartsPage.qml
+ChartTile 1.0 ChartTile.qml
+ChartKnob 1.0 ChartKnob.qml
+ChartsBench 1.0 ChartsBench.qml
 Heading 1.0 Heading.qml
 Panel 1.0 Panel.qml
 DeviceFrame 1.0 DeviceFrame.qml

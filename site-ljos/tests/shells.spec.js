@@ -25,6 +25,7 @@ const PAGES = [
   { route: "/demos/cockpit/", region: "Svala GT cockpit" },
   { route: "/start/first-app/", region: "Your First App" },
   { route: "/review/", region: "Framework review" },
+  { route: "/charts/", region: "Charts" },
 ];
 
 // bundle/tokens.js, read as the build reads it: each shell's look.

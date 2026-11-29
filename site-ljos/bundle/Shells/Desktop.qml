@@ -468,6 +468,11 @@ Rectangle {
                                 onTriggered: shell.go("/review/")
                             }
                             C.MenuItem {
+                                text: t`Open charts`
+                                iconName: "circle-dashed"
+                                onTriggered: shell.go("/charts/")
+                            }
+                            C.MenuItem {
                                 visible: shell.hasMetrics
                                 height: visible ? implicitHeight : 0
                                 text: t`Open benchmarks`
@@ -874,6 +879,14 @@ Rectangle {
                     to: "/review/"
                     current: shell.route === "/review/"
                 }
+                Entry {
+                    host: shell
+                    colours: look
+                    icon: "circle-dashed"
+                    label: t`Charts`
+                    to: "/charts/"
+                    current: shell.route === "/charts/"
+                }
                 Group { colours: look; text: t`Demos` }
                 Entry {
                     host: shell
@@ -995,7 +1008,7 @@ Rectangle {
                                 width: shell.wide ? 200 : documents.width
                                 height: shell.wide ? 32 : 48
                                 closable: shell.opened.length > 1
-                                icon: modelData === "/" ? "house" : modelData.startsWith("/demos/") ? "play" : modelData === "/showcase/" ? "image" : modelData === "/review/" ? "star" : "file-text"
+                                icon: modelData === "/" ? "house" : modelData.startsWith("/demos/") ? "play" : modelData === "/showcase/" ? "image" : modelData === "/review/" ? "star" : modelData === "/charts/" ? "circle-dashed" : "file-text"
                                 label: shell.router !== undefined && L.given(shell.router) ? shell.router.nameOf(modelData) : modelData
                                 current: modelData === shell.route
                                 onPressed: modelData !== shell.route ? shell.go(modelData) : (shell.view = 0)
