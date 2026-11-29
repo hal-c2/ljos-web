@@ -313,6 +313,8 @@ fn lower_from<'a>(
     lower.uses.paths.known.clone_from(&options.files);
     lower.uses.paths.pictures.clone_from(&options.pictures);
     lower.uses.paths.first = *files;
+    let file = options.name.rsplit('/').next().unwrap_or(&options.name);
+    lower.uses.paths.own = Some(format!("{file}.qml"));
     if text {
         // What a text names and does not have is looked for where it is
         // written, whatever it is.
