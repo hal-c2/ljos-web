@@ -338,7 +338,22 @@ Item {
 
         WatchScene {
             id: scene
-            anchors.fill: parent
+            // Its own room above the caption, so the caption is never
+            // drawn on it. The turntable's keys share its top corner: the
+            // watch stands in the middle, its straps well clear of them.
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.bottom: caption.top
+            anchors.bottomMargin: Page.Theme.xs
+            // Near enough for the whole watch, straps and all, to fit the
+            // room it has, at any turn: it is this many millimetres tall
+            // and wide at most, as the camera sees it (fieldOfView 30,
+            // upright).
+            readonly property real tallest: 130
+            readonly property real widest: 70
+            readonly property real slope: Math.tan(15 * Math.PI / 180)
+            distance: Math.max(tallest / 2 / slope, widest / 2 / (slope * Math.max(width, 1) / Math.max(height, 1)))
             yaw: -24 + solid.spin
             pitch: 12
             bloom: demo.watch?.bloom ?? true
@@ -417,6 +432,7 @@ Item {
             }
         }
         Text {
+            id: caption
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
             anchors.bottomMargin: Page.Theme.m

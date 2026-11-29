@@ -231,6 +231,58 @@ test("held and then turned by a drag, let go it settles facing the reader", asyn
   await settled(page);
 });
 
+// The whole watch stands in its pane, at a desk's width and a phone's,
+// and its caption has its own room under it: no pixel of the model
+// reaches the canvas's edge, and the caption is not on the canvas.
+for (const [width, height, name] of [
+  [1440, 900, "a desk's"],
+  [390, 844, "a phone's"],
+]) {
+  test(`at ${name} width, the whole watch fits its pane and its caption is under it`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await run(page);
+    const canvas = page
+      .locator("canvas.qq-view3d")
+      .filter({ visible: true })
+      .first();
+    const caption = page.getByText("Drag to turn it", { exact: true });
+    const [box, under] = [await canvas.boundingBox(), await caption.boundingBox()];
+    expect(
+      under.y,
+      `the caption (${JSON.stringify(under)}) is under the 3D view (${JSON.stringify(box)})`,
+    ).toBeGreaterThanOrEqual(box.y + box.height - 0.5);
+    // Turning, the watch shows every side: read its edge as it goes round.
+    for (let look = 0; look < 4; look++) {
+      const shot = (await canvas.screenshot()).toString("base64");
+      const touching = await page.evaluate(async (shot) => {
+        const picture = document.createElement("img");
+        picture.src = `data:image/png;base64,${shot}`;
+        await picture.decode();
+        const [w, h] = [picture.naturalWidth, picture.naturalHeight];
+        const paper = new OffscreenCanvas(w, h);
+        const pen = paper.getContext("2d", { willReadFrequently: true });
+        pen.drawImage(picture, 0, 0);
+        const { data } = pen.getImageData(0, 0, w, h);
+        const at = (x, y) => data.slice((y * w + x) * 4, (y * w + x) * 4 + 3);
+        // The pane's own colour, in its corner.
+        const ground = at(0, 0);
+        const off = (x, y) => {
+          const c = at(x, y);
+          return Math.max(...[0, 1, 2].map((i) => Math.abs(c[i] - ground[i]))) > 24;
+        };
+        const hits = [];
+        for (let x = 0; x < w; x++) for (const y of [1, h - 2]) if (off(x, y)) hits.push([x, y]);
+        for (let y = 0; y < h; y++) for (const x of [1, w - 2]) if (off(x, y)) hits.push([x, y]);
+        return hits.slice(0, 5);
+      }, shot);
+      expect(touching, `nothing of the watch at the view's edge (look ${look})`).toEqual([]);
+      await page.waitForTimeout(1500);
+    }
+  });
+}
+
 test("asked for less motion, the watch starts held, its light still drifting", async ({
   page,
 }) => {
