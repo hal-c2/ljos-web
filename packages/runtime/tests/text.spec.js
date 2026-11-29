@@ -879,6 +879,40 @@ test("a picture that keeps its file at another density is measured again, and th
   expect(await remeasured(page), "back at the first density, nothing is measured again").toBe(0);
 });
 
+// A page's header loads its pictures one by one while the page is made:
+// each arrival measures again the markup that holds a picture, which it
+// may move, and nothing else, which it cannot.
+test("a picture's arrival measures again only the markup with a picture in it", async ({ page }) => {
+  await page.route("**/held.svg", (route) => route.fulfill(drawn(20)));
+  await boxes(page, "markup");
+  await page.evaluate(() => {
+    window.objects.unsafe.text = '<img src="/held.svg">';
+    window.flush();
+  });
+  await expect.poll(() => tallness(page), { message: "the picture is in" }).toBeGreaterThanOrEqual(20);
+  const address = await pictureCopies(page);
+  const measured = await page.evaluate(async (address) => {
+    const { arrive } = await import(address);
+    // What the off-page bench is given to lay out (richtext.js `survey`).
+    const watch = new MutationObserver(() => {});
+    watch.observe(document.body, { childList: true, subtree: true });
+    arrive({ target: window.copyOf("news", 0, true) });
+    window.flush();
+    const laid = { pictured: 0, plain: 0 };
+    for (const { target, addedNodes } of watch.takeRecords()) {
+      if (!target.parentElement?.classList.contains("qq-bench")) continue;
+      for (const node of addedNodes) {
+        if (node.localName === "img") laid.pictured++;
+        else if (node.textContent?.includes("cdef")) laid.plain++;
+      }
+    }
+    watch.disconnect();
+    return laid;
+  }, address);
+  expect(measured.pictured, "the markup with a picture is measured again").toBeGreaterThan(0);
+  expect(measured.plain, "markup with none is not").toBe(0);
+});
+
 test("a text that shows a picture lets it go once the text is gone", async ({ page }) => {
   // What watches a picture's box, and is not yet told to stop.
   await page.addInitScript(() => {

@@ -422,6 +422,10 @@ function awaited(image) {
 
 let bench;
 const surveys = new Map();
+// Whether markup can hold a picture: an img, which the HTML parser also
+// makes of an `<image>`. A false yes (the words in a comment) only
+// measures again; a picture is never missed, as each one is written so.
+const PICTURED = /<im(?:g|age)\b/i;
 // The copies each survey made that were still to arrive, kept as long as the
 // survey is: what is known of them lasts that long (`arrived`). The Text that
 // measured is what holds a survey (Text.js), not this cache, which is
@@ -434,7 +438,10 @@ const waiting = new WeakMap();
 export function survey(markup, look) {
   const { kind, font, line, limit, mode, most, elide } = look;
   const inert = markupInert();
-  const key = [inert, fonts(), pictures(), kind, font.face, line, limit, mode, most, elide, markup].join("|");
+  // Only markup with a picture in it is measured again when one arrives:
+  // the count is read, and so heard, by nothing else, so the text of a
+  // page is not laid out anew for each picture its header loads.
+  const key = [inert, fonts(), PICTURED.test(markup) ? pictures() : -1, kind, font.face, line, limit, mode, most, elide, markup].join("|");
   let found = surveys.get(key);
   if (found) return found;
   if (!bench) {
