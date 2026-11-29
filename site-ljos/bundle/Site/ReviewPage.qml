@@ -64,10 +64,16 @@ Column {
         };
         // A failure where there is no import() at all is said the same.
         try {
+            // The rest is made in a turn of its own, not in the promise's
+            // job: Ljós stops a job that runs past its slice, and making
+            // the rest takes longer than that on a slow machine's debug
+            // build, which left its charts' bars half made.
             Later.reviewLater().then((module: Later.Module) => {
-                page.more = Review.laterOf(module.default);
-                if (!page.more.loaded)
-                    failed("review-later.json is not the review's rest");
+                later(() => {
+                    page.more = Review.laterOf(module.default);
+                    if (!page.more.loaded)
+                        failed("review-later.json is not the review's rest");
+                });
             }, failed);
         } catch (error) {
             failed(error);
