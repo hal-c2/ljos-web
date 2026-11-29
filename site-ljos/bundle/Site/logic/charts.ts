@@ -73,7 +73,10 @@ export function kindOf(id: string): Kind {
 // The knobs as a chart starts: each on its first choice.
 export function startOf(id: string): Picked {
   const picked: Record<string, string> = {};
-  for (const knob of kindOf(id).knobs) picked[knob.id] = knob.choices[0].id;
+  for (const knob of kindOf(id).knobs) {
+    const first = knob.choices[0];
+    if (first !== undefined) picked[knob.id] = first.id;
+  }
   return picked;
 }
 
@@ -101,8 +104,12 @@ const MOVES = [
 ];
 const round = (value: number, places: number): number => Math.round(value * 10 ** places) / 10 ** places;
 export function setsOf(values: readonly number[], places = 0): readonly (readonly number[])[] {
-  return MOVES.map((move) => values.map((value, i) => round(value * move[i % move.length], places)));
+  return MOVES.map((move) => values.map((value, i) => round(value * (move[i % move.length] ?? 1), places)));
 }
+
+// No lines: what a knob adds when it adds nothing.
+const NONE: readonly string[] = [];
+const when = (on: boolean, ...lines: string[]): readonly string[] => (on ? lines : NONE);
 
 const list = (values: readonly unknown[]): string => JSON.stringify(values).replace(/,/g, ", ");
 const sets = (values: readonly number[], places = 0): string => list(setsOf(values, places));
@@ -148,7 +155,7 @@ const categoryAxis = (picked: Picked, categories: readonly string[], ...more: st
 const valueAxis = (picked: Picked, ...more: string[]): readonly string[] => element("ValueAxis", ...more, ...axisProps(picked));
 
 // A series' own lines, with `animation: false` when the knob is off.
-const series = (picked: Picked, type: string, ...props: string[]): readonly string[] => element(type, ...props, ...(picked.animation === "off" ? ["animation: false"] : []));
+const series = (picked: Picked, type: string, ...props: string[]): readonly string[] => element(type, ...props, ...when(picked.animation === "off", "animation: false"));
 
 function partOf(id: string, picked: Picked): Part {
   const v = picked.variant;
@@ -163,8 +170,8 @@ function partOf(id: string, picked: Picked): Part {
           plotAreaOf(picked),
           categoryAxis(picked, DAYS),
           valueAxis(picked),
-          series(picked, "LineSeries", `name: "Visits"`, ...(v === "smooth" ? ["smooth: true"] : v === "step" ? [`step: "middle"`] : []), "values: root.visits[root.dataSet]"),
-          series(picked, "LineSeries", `name: "Sign-ups"`, ...(v === "smooth" ? ["smooth: true"] : v === "step" ? [`step: "middle"`] : []), "values: root.signUps[root.dataSet]"),
+          series(picked, "LineSeries", `name: "Visits"`, ...when(v === "smooth", "smooth: true"), ...when(v === "step", `step: "middle"`), "values: root.visits[root.dataSet]"),
+          series(picked, "LineSeries", `name: "Sign-ups"`, ...when(v === "smooth", "smooth: true"), ...when(v === "step", `step: "middle"`), "values: root.signUps[root.dataSet]"),
         ],
       };
     case "area": {
@@ -186,7 +193,7 @@ function partOf(id: string, picked: Picked): Part {
     }
     case "bar": {
       const lying = v === "horizontal";
-      const stack = v === "stacked" ? [`stack: "total"`] : [];
+      const stack = when(v === "stacked", `stack: "total"`);
       return {
         says: "Direct and email visits over a week.",
         data: [`readonly property var direct: ${sets([120, 200, 150, 80, 70, 110, 130])}`, `readonly property var email: ${sets([60, 90, 120, 100, 40, 70, 50])}`],
@@ -232,7 +239,7 @@ function partOf(id: string, picked: Picked): Part {
             "PieSeries",
             `name: "Visits"`,
             v === "pie" ? `radius: ["0%", "65%"]` : v === "rose" ? `radius: ["15%", "70%"]` : `radius: ["40%", "68%"]`,
-            ...(v === "rose" ? [`roseType: "area"`] : []),
+            ...when(v === "rose", `roseType: "area"`),
             `center: ["50%", "55%"]`,
             "borderRadius: 6",
             `names: ["Search", "Direct", "Email", "Ads", "Video"]`,
@@ -244,8 +251,9 @@ function partOf(id: string, picked: Picked): Part {
       const open = setsOf([20, 40, 31, 38, 22, 28, 33]);
       const close = setsOf([34, 35, 38, 15, 30, 33, 26]);
       // Each low under and each high over its open and close.
-      const low = open.map((day, set) => day.map((value, i) => Math.min(value, close[set][i]) - 6));
-      const high = open.map((day, set) => day.map((value, i) => Math.max(value, close[set][i]) + 7));
+      const closed = (set: number, i: number, or: number): number => close[set]?.[i] ?? or;
+      const low = open.map((day, set) => day.map((value, i) => Math.min(value, closed(set, i, value)) - 6));
+      const high = open.map((day, set) => day.map((value, i) => Math.max(value, closed(set, i, value)) + 7));
       return {
         says: "A price over a week: each day's open, close, low, and high.",
         data: [`readonly property var open: ${list(open)}`, `readonly property var close: ${list(close)}`, `readonly property var low: ${list(low)}`, `readonly property var high: ${list(high)}`],
@@ -276,8 +284,14 @@ function partOf(id: string, picked: Picked): Part {
     case "heatmap": {
       const hours = ["12a", "2a", "4a", "6a", "8a", "10a", "12p", "2p", "4p", "6p", "8p", "10p"];
       const days = ["Sat", "Fri", "Thu"];
-      const xs = days.flatMap(() => hours.map((_, i) => i));
-      const ys = days.flatMap((_, day) => hours.map(() => day));
+      const xs: number[] = [];
+      const ys: number[] = [];
+      for (let day = 0; day < days.length; day++) {
+        for (let hour = 0; hour < hours.length; hour++) {
+          xs.push(hour);
+          ys.push(day);
+        }
+      }
       const base = [5, 1, 0, 0, 0, 2, 3, 7, 6, 4, 2, 1, 7, 0, 0, 1, 3, 4, 6, 9, 10, 8, 5, 2, 1, 1, 0, 0, 2, 5, 8, 6, 4, 3, 3, 0];
       const values = setsOf(base).map((set) => set.map((value) => Math.min(10, value)));
       return {
@@ -308,7 +322,7 @@ function partOf(id: string, picked: Picked): Part {
           ...tooltipOf(picked),
           element(
             "RadarAxes",
-            ...(v === "circle" ? [`shape: "circle"`] : []),
+            ...when(v === "circle", `shape: "circle"`),
             `indicators: [{ name: "Sales", max: 6500 }, { name: "Admin", max: 16000 }, { name: "IT", max: 30000 }, { name: "Support", max: 38000 }, { name: "Development", max: 52000 }, { name: "Marketing", max: 25000 }]`,
           ),
           series(picked, "RadarSeries", `name: "Budget and spending"`, "area: true", "areaOpacity: 0.2", "rows: root.rows[root.dataSet]"),
@@ -435,7 +449,10 @@ function partOf(id: string, picked: Picked): Part {
   throw new Error(`no chart kind ${id}`);
 }
 
-const indent = (lines: readonly string[], by: string): string[] => lines.map((line) => (line === "" ? "" : by + line));
+// 100000 as "100 000": the page's own way to write a count.
+const grouped = (count: number): string => String(Math.round(count)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+
+const indent = (lines: readonly string[], by: string): readonly string[] => lines.map((line) => (line === "" ? "" : by + line));
 
 // The Ljós code of a chart, as its knobs are set. It runs as it is
 // anywhere Ljos.Charts is: the page sets nothing of it but its data set.
@@ -510,7 +527,7 @@ export function manyCodeOf(which: string): string {
     "import Ljos.Core",
     "import Ljos.Charts",
     "",
-    append ? "// A line that grows by 100 points a frame, back to 1 000 at 100 000." : `// ${count.toLocaleString("en").replace(/,/g, " ")} points, each moved every frame.`,
+    append ? "// A line that grows by 100 points a frame, back to 1 000 at 100 000." : `// ${grouped(count)} points, each moved every frame.`,
     "Item {",
     "    id: root",
     "    width: 640",
@@ -521,7 +538,7 @@ export function manyCodeOf(which: string): string {
     "    // Frames drawn in the last second.",
     "    property int fps: 0",
     "    property int frames: 0",
-    ...(append ? ["", "    function step(): void {", "        if (points.count >= 100000)", "            work.walks(points, 1, 1000);", "        else", "            work.walkOn(points, 100);", "    }"] : []),
+    ...when(append, "", "    function step(): void {", "        if (points.count >= 100000)", "            work.walks(points, 1, 1000);", "        else", "            work.walkOn(points, 100);", "    }"),
     "",
     "    // The numbers, made in Rust and kept there as columns.",
     "    ChartData {",
@@ -597,23 +614,28 @@ export interface Built {
 }
 
 const strings = (value: unknown): readonly string[] => (Array.isArray(value) ? value.filter((one): one is string => typeof one === "string") : []);
-const field = (value: unknown, key: string): unknown => (typeof value === "object" && value !== null && key in value ? (value as Record<string, unknown>)[key] : undefined);
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
+const isObject = (value: unknown): value is object => typeof value === "object" && value !== null;
+
+function benchOf(bench: unknown): Bench {
+  if (!isObject(bench)) return { title: "", head: [], rows: [], said: [], machine: "", caveats: [] };
+  const rows = "rows" in bench ? bench.rows : undefined;
+  return {
+    title: text("title" in bench ? bench.title : undefined),
+    head: strings("head" in bench ? bench.head : undefined),
+    rows: Array.isArray(rows) ? rows.map(strings) : [],
+    said: strings("said" in bench ? bench.said : undefined),
+    machine: text("machine" in bench ? bench.machine : undefined),
+    caveats: strings("caveats" in bench ? bench.caveats : undefined),
+  };
+}
 
 export function builtOf(data: unknown): Built {
-  const bench = field(data, "bench");
-  const rows = field(bench, "rows");
+  if (!isObject(data)) return { sha: "", faces: [], bench: benchOf(undefined) };
   return {
-    sha: text(field(data, "sha")),
-    faces: strings(field(data, "faces")),
-    bench: {
-      title: text(field(bench, "title")),
-      head: strings(field(bench, "head")),
-      rows: Array.isArray(rows) ? rows.map(strings) : [],
-      said: strings(field(bench, "said")),
-      machine: text(field(bench, "machine")),
-      caveats: strings(field(bench, "caveats")),
-    },
+    sha: text("sha" in data ? data.sha : undefined),
+    faces: strings("faces" in data ? data.faces : undefined),
+    bench: benchOf("bench" in data ? data.bench : undefined),
   };
 }
 

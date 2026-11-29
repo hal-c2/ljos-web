@@ -95,6 +95,24 @@ test("a chart drawn once stays drawn: nothing makes it again, and its entrance p
   expect(fresh, "nodes the chart drew after its first draw").toBe(0);
 });
 
+test("opening a drawn chart's code runs nothing again: the editor saying its text back is not an edit", async ({ page }) => {
+  await page.goto(route);
+  await page.locator(hydrated).waitFor();
+  const line = section(page, "Line");
+  const frame = drawn(page, "Line");
+  await expect(frame).toHaveCount(1, { timeout: 30_000 });
+  await frame.evaluate((node) => {
+    for (const child of node.querySelectorAll("*")) child.dataset.first = "";
+  });
+  await line.getByRole("button", { name: "Edit the Line chart's code" }).click();
+  await expect(line.getByRole("textbox", { name: "Edit the Line chart's code" })).toBeVisible();
+  // Longer than the editor's debounce, so a run it set off has drawn.
+  await page.waitForTimeout(3000);
+  await expect(line.getByText("Edited", { exact: true })).toBeHidden();
+  const fresh = await frame.evaluate((node) => [...node.querySelectorAll("*")].filter((child) => !("first" in child.dataset)).length);
+  expect(fresh, "nodes the chart drew after its editor opened").toBe(0);
+});
+
 test("on a phone, a chart on axes gives its plot the tile, with its labels inside it", async ({ page }) => {
   // The default margins are a desktop's: on a phone's tile they leave the
   // plot a strip. The code the page writes keeps them to what it shows.
