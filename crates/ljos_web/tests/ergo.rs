@@ -111,6 +111,7 @@ Item {
   property int calls: 0
   function tick(): void { Qt.callLater(() => calls += 1) }
   function make(): void { Qt.createComponent("Page.qml") }
+  function hash(): void { Qt.md5("Page.qml") }
 }"#,
     );
     assert_eq!(
@@ -118,7 +119,8 @@ Item {
         [
             "Main.qml:4:31: error: `Qt.AlignLeft` is not in a Ljós file: use `Align.Left` (Ljos.Ui) [qt-global]",
             "Main.qml:6:35: error: `Qt.callLater` is not in a Ljós file: use `later` (Ljos.Core) [qt-global]",
-            "Main.qml:7:35: error: `Qt.createComponent` is not in a Ljós file, and Ljós's API has no home for it yet: write the file in Qt's QML [qt-global]",
+            "Main.qml:7:35: error: `Qt.createComponent` is not in a Ljós file: use `Component.load` (Ljos.Core) [qt-global]",
+            "Main.qml:8:35: error: `Qt.md5` is not in a Ljós file, and Ljós's API has no home for it yet: write the file in Qt's QML [qt-global]",
         ]
     );
 }

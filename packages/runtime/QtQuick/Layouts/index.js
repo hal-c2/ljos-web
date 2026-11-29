@@ -383,7 +383,8 @@ export const GridLayout = defineType("GridLayout", GridLayoutBase, {
         // One of the two is enough: the other is then 0.
         if (given(info, "row") >= 0 || given(info, "column") >= 0) {
           row = info.row;
-          if (columns < 0 || info.column < columns) column = info.column;
+          // As for `bound`: columns that are no number are none.
+          if (!(columns >= 0) || info.column < columns) column = info.column;
         }
         const span = [info.columnSpan, info.rowSpan];
         // Qt gives up on the rest of the items here too.

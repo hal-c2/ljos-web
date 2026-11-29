@@ -275,6 +275,16 @@ test("a grid whose columns are no number places its children as one with no colu
   expect(await placed()).toEqual(unbounded);
 });
 
+// Ljós's own, as above: a cell a child names keeps its column.
+test("a grid whose columns are no number puts a child in the column it names", async ({ page }) => {
+  await open(page, "layouts-grid");
+  const placed = () =>
+    page.evaluate(() => window.objects.explicit.children.map((child) => [child.x, child.y, child.width, child.height]));
+  const unbounded = await placed();
+  await page.evaluate(() => (window.objects.explicit.columns = Number.NaN));
+  expect(await placed()).toEqual(unbounded);
+});
+
 const STACKS = ["stack", "stackLoose", "holder", "held", "none"];
 
 // Which children of a stack are shown, and what `StackLayout` says of each.
