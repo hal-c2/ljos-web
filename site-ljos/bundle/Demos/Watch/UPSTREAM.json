@@ -1,7 +1,7 @@
 {
   "repository": "hal-c2/ljos-ui",
   "path": "examples/smartwatch",
-  "commit": "e91e0a07ab9d3b35396103df988ff59389933538",
+  "commit": "5278c3ab704d069071ee39b346aee95b1629b883",
   "files": {
     "AmbientFace.qml": "36d161468488e4012c6ba32f9a8f446d728710e0eb752241b58aa5691a6f5e37",
     "Chip.qml": "9c545c821d31972f3eb1d3ee9f6c3b900849244380ed275aff262ae296ee9850",
