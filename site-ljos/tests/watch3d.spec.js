@@ -25,16 +25,19 @@ const run = async (page, route = "/demos/watch/") => {
 };
 
 // The turntable the View3D's canvas is under: its `spin`, `light`,
-// `turning` and `table`.
+// `turning` and `table`, and the turn the reader sees (`yaw`: the
+// scene's, and what a drag adds).
 const turntable = (page) =>
   page
     .locator("canvas.qq-view3d")
     .filter({ visible: true })
     .first()
     .evaluate((canvas) => {
-      const solid = canvas.$view3d.view.parent;
+      const view = canvas.$view3d.view;
+      const solid = view.parent;
       return {
         spin: solid.spin,
+        yaw: view.yaw + view.dragYaw,
         light: solid.light,
         turning: solid.turning,
         settling: solid.table.settle != null || solid.table.rate !== 0,
@@ -88,11 +91,13 @@ const settled = async (page) => {
       timeout: 20_000,
     })
     .toBe(false);
-  const { spin } = await turntable(page);
-  const at = ((spin % 360) + 360) % 360;
+  // As the reader sees it: a drag's turn too (the scene's yaw is
+  // -24 + spin).
+  const { yaw } = await turntable(page);
+  const at = (((yaw + 24) % 360) + 360) % 360;
   expect(
     Math.min(Math.abs(at), Math.abs(at - 48), Math.abs(at - 360)),
-    `held at a pleasing angle (spin ${spin})`,
+    `held at a pleasing angle (yaw ${yaw})`,
   ).toBeLessThan(0.01);
 };
 
@@ -185,6 +190,26 @@ test("Rotate or Hold, from the keyboard, kept for the visit; held, a light still
     .toBeGreaterThan(0);
 });
 
+test("turned by a drag and then held, the watch settles facing the reader", async ({
+  page,
+}) => {
+  await run(page);
+  const canvas = page
+    .locator("canvas.qq-view3d")
+    .filter({ visible: true })
+    .first();
+  const box = await canvas.boundingBox();
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  // Half way round, and a little: its back to the reader.
+  await page.mouse.move(x - 200, y);
+  await page.mouse.down();
+  for (let step = 1; step <= 10; step++)
+    await page.mouse.move(x - 200 + step * 42, y);
+  await page.mouse.up();
+  await key(page, "Hold").click();
+  await settled(page);
+});
+
 test("asked for less motion, the watch starts held, its light still drifting", async ({
   page,
 }) => {
@@ -199,7 +224,9 @@ test("asked for less motion, the watch starts held, its light still drifting", a
 });
 
 // The DOM changes a second hand's turns make in `ms`: each tick writes the
-// hand's rotation.
+// hand's rotation. The second hand (FacePulse.qml) is the box that turns
+// whose first child, the hand, is 2.5 wide: not the light, the turntable
+// or anything else that turns.
 const turns = (page, ms) =>
   page.evaluate(
     (ms) =>
@@ -207,7 +234,10 @@ const turns = (page, ms) =>
         let count = 0;
         const seen = new MutationObserver((changes) => {
           for (const change of changes)
-            if (/rotate\(/u.test(change.target.getAttribute?.("style") ?? ""))
+            if (
+              /rotate\(/u.test(change.target.getAttribute?.("style") ?? "") &&
+              change.target.firstElementChild?.style.width === "2.5px"
+            )
               count++;
         });
         seen.observe(document.body, {
@@ -243,6 +273,21 @@ for (const route of ["/demos/watch/", "/"]) {
     page,
   }) => {
     await run(page, route);
+    // Left alone for fifteen seconds the watch sleeps, and its second hand
+    // stops for that: what is watched here is sight alone, so it does not.
+    expect(
+      await page
+        .locator("canvas.qq-view3d")
+        .filter({ visible: true })
+        .first()
+        .evaluate((canvas) => {
+          let up = canvas.$view3d.view.parent.parent.pages;
+          while (up && !("sleeps" in up)) up = up.parent;
+          if (up) up.sleeps = false;
+          return !!up;
+        }),
+      "the watch's app, to keep it awake",
+    ).toBe(true);
     const shown = () =>
       expect
         .poll(() => turns(page, 1500), {

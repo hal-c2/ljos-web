@@ -1,7 +1,7 @@
 {
   "repository": "hal-c2/ljos-ui",
   "path": "examples/smartwatch",
-  "commit": "f3cb1a7723722481115a9c2da9ef7431d4225b87",
+  "commit": "e91e0a07ab9d3b35396103df988ff59389933538",
   "files": {
     "AmbientFace.qml": "36d161468488e4012c6ba32f9a8f446d728710e0eb752241b58aa5691a6f5e37",
     "Chip.qml": "9c545c821d31972f3eb1d3ee9f6c3b900849244380ed275aff262ae296ee9850",
@@ -10,7 +10,7 @@
     "HeartPage.qml": "6586ae455edc1f28b0b79eb56edf9de020c9d50ad2266051edccc609802455e3",
     "Icon.qml": "d6498a8b034763a8f1d8e14c33175c4db447f037173b98c1c001f802fe1f376f",
     "Launcher.qml": "23de0033e51a060d493e6e02890a990fd6fafbc613f40e3d80be938ffc116127",
-    "Main.qml": "40b9655ffc28839abfb7385bf00d90fed0c8eb977de28b591069bbb65a10f9da",
+    "Main.qml": "54f2b8ce3759ff2780d3e6a265ffd41e5ef94c13d5ab9dd51f586bab49c42250",
     "MusicPage.qml": "bd6301117e8e67274bae32b3188fc1961ccab21dc3241d557cedd67dda743aaa",
     "Neon.qml": "65705209a56ac97fdbdb7b5f8387359b1b52136637f2de6c9759f9d2a9633b2f",
     "NoteDetail.qml": "cef573a88e5796b5c8932237167e8d2a69ce09dfbd75f7d05d81b7bf4ec74da4",
@@ -26,7 +26,7 @@
     "Theme.qml": "ad34ca4d1636b2f7a74701e3bc2debdef72ae9284555933d78ef1f883084614d",
     "TimerPage.qml": "e84ca1488920cb399affc080a5a98508f36b52ee925a59f0e1f22af07bf89f3a",
     "Title.qml": "9319bbf42470b40ccaaffb18023ee1011a23bda01968cc0587e35dc8e2ccef2e",
-    "WallClock.qml": "5ff59a63923c71f8b8ad1d205488eeb122e49473722235067de99eb9cdd9f176",
+    "WallClock.qml": "3dc3feb3470dbcae34bbe2ffac163f778ad5cbc837d1f0fe77c5a04c0097a009",
     "Watch.qml": "5ccf879c402b33dbff0c7531e322c8edec84eb56adbeb2cde79ffaccccf3616c",
     "WatchScene.qml": "2f3a4c8be08266157f8ce2cad3dc131b4c6a10e6f0cfa726017a97ea9bce703a",
     "WatchScreen.qml": "7bd1dc77568e6564af374d551cbf035ceb927ade7e672f7042a644d6aa1f9077",
