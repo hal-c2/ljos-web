@@ -21,7 +21,7 @@ const cardOf = (page, one) => page.getByRole("region", { name: one.name, exact: 
 const sampleOf = (page, one) => page.locator(`[data-object-name="componentSample-${one.id}"]`);
 // The page's own switch: ThemeController's card, once made, has a "Theme"
 // too, for its sample alone.
-const themes = (page) => page.getByRole("combobox", { name: "Theme", exact: true, description: "Applies to every component on the page" });
+const themes = (page) => page.getByRole("combobox", { name: "Theme for every component", exact: true });
 const tileOf = (page, one) => page.locator(`[data-object-name="componentTile-${one.id}"]`);
 // How many things a tile draws besides its name: none until its sample
 // is made.
@@ -95,7 +95,8 @@ for (const width of [390, 1440]) {
         const gallery = page.getByRole("list", { name: "Every component", exact: true });
         await expect(tileOf(page, live[0])).toBeInViewport();
         for (const one of live) {
-          await expect(gallery.getByRole("button", { name: `${one.name}: go to its card`, exact: true }), one.id).toBeAttached();
+          const item = gallery.getByRole("listitem", { name: one.name, exact: true });
+          await expect(item.getByRole("button", { name: one.name, exact: true, description: "Opens its card, with its controls and code" }), one.id).toBeAttached();
           await expect.poll(() => drawnIn(tileOf(page, one)), { message: `${one.id} drawn in its tile`, timeout: 30_000 }).toBeGreaterThan(1);
         }
         // Far down the page, a card waits as its heading alone.
@@ -124,6 +125,48 @@ for (const width of [390, 1440]) {
     });
   }
 }
+
+// A popup's sample draws only once opened, and a toaster's only with a
+// notice: in its card each is the button that opens it, which does. A
+// control that has an open() or a show() of its own and draws itself in
+// place is no opener.
+const byId = (id) => {
+  const one = live.find((each) => each.id === id);
+  expect(one, `${id} is in the registry and runs`).toBeDefined();
+  return one;
+};
+const OPENERS = /^Open |^Show a toast$/;
+test("a popup's card opens it, a toaster's shows a toast, and a control that draws itself is no opener", async ({ browser }) => {
+  const { context, page } = await open(browser);
+  try {
+    for (const id of ["dialog", "sheet", "command-palette", "dropdown-menu"]) {
+      const one = byId(id);
+      const card = await reveal(page, one);
+      const before = await page.getByRole("dialog").or(page.getByRole("menu")).count();
+      await card.getByRole("button", { name: `Open ${one.name}`, exact: true }).click();
+      await expect.poll(() => page.getByRole("dialog").or(page.getByRole("menu")).count(), { message: `${id} open` }).toBeGreaterThan(before);
+      await page.keyboard.press("Escape");
+      await expect.poll(() => page.getByRole("dialog").or(page.getByRole("menu")).count(), { message: `${id} shut` }).toBe(before);
+    }
+    const toast = byId("toast");
+    const card = await reveal(page, toast);
+    // The example's own delegate gives a toast its title alone.
+    const notice = page.getByRole("status", { name: "Saved", exact: true });
+    await expect(notice).toHaveCount(0);
+    await card.getByRole("button", { name: "Show a toast", exact: true }).click();
+    await expect(notice).toBeVisible();
+    for (const id of ["combobox", "file-input"]) {
+      const one = byId(id);
+      await reveal(page, one);
+      const sample = sampleOf(page, one);
+      await expect(sample, id).toBeVisible();
+      await expect(sample.getByRole("button", { name: OPENERS }), `${id} draws itself`).toHaveCount(0);
+      await expect.poll(() => drawnIn(sample), { message: `${id} drawn in its card` }).toBeGreaterThan(1);
+    }
+  } finally {
+    await context.close();
+  }
+});
 
 test("light and dark draw a sample on its own ground", async ({ browser }) => {
   const one = sampled[0];
