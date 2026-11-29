@@ -1036,6 +1036,26 @@ Item {
 }
 
 #[test]
+fn a_files_own_name_written_in_it_is_text() {
+    // A tree of a project's files, say: the file it is written in is one of
+    // them by name. The component it would be is the one it is in, which
+    // cannot make itself, so the name stays what it says. Another file's
+    // name is still that file.
+    let code = lowered_among(
+        r#"import QtQuick
+Item {
+    property var files: [{ name: "Sample.qml" }, { name: "parts/Dial.qml" }]
+    function named() { return "Sample.qml" }
+}"#,
+        &["Sample.qml", "parts/Dial.qml"],
+    );
+    assert_contains(&code, r#"name: "Sample.qml""#);
+    assert_contains(&code, r#"return "Sample.qml";"#);
+    assert_lacks(&code, r#"from "./Sample.qml""#);
+    assert_contains(&code, r#"import $file1 from "./parts/Dial.qml";"#);
+}
+
+#[test]
 fn a_qml_file_imported_when_the_program_gets_there_is_not_imported_before() {
     let options = Options {
         files: Some(vec!["Page.qml".to_string(), "Other.qml".to_string()]),

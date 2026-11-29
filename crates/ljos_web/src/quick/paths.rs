@@ -44,6 +44,10 @@ pub(crate) struct Paths {
     /// The files imported: `$file1` is the first, after `first` of them
     /// that a module this one is taken into has already.
     pub first: usize,
+    /// The module's own file by its path from its directory, `Sample.qml`.
+    /// Written in it, that name is text: the component it would be is the
+    /// one being made, which cannot make itself.
+    pub own: Option<String>,
     named: Vec<String>,
     /// The paths each table has: `$files1` is the first.
     tables: Vec<Vec<String>>,
@@ -171,7 +175,7 @@ impl Paths {
                 let Some(path) = relative(literal.value.as_str()) else {
                     return false;
                 };
-                if !self.exists(path) {
+                if !self.exists(path) || self.own.as_deref() == Some(path) {
                     return false;
                 }
                 self.component(b, kernel, path, scope)
