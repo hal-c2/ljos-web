@@ -120,7 +120,7 @@ async function pick(page, name) {
   await press(page.getByRole("radio", { name: LABEL[name], exact: true }));
   // Cyberpunk, Workbench and Desktop come the first time one is picked
   // (Shells/later.js): the wait is the fetch's, not a fixed few seconds.
-  await expect.poll(() => showing(page), { message: `the ${name} shell frames the page`, timeout: 30_000 }).toBe(name);
+  await expect.poll(() => showing(page), { message: `the ${name} shell frames the page`, timeout: 30_000, intervals: [50] }).toBe(name);
   await page.waitForFunction(() => !document.documentElement.dataset.ljosSwap);
   // The menu stays open in the shell picked, as the reader left it; a
   // reader done with it closes it, and so does the pick here, so a test
@@ -136,29 +136,60 @@ const region = (page, name) => page.getByRole("region", { name, exact: true }).f
 // The page shown: its content is the main landmark, named for the page.
 const shownPage = (page, name) => page.getByRole("main", { name, exact: true }).filter({ visible: true });
 
+// Every swap from one shell to another, in an order where each starts
+// in the shell the one before left (an Euler circuit of the twelve:
+// every shell is left three times and come to three times), so the
+// twelve run on one page per route, each one pick, as a reader goes
+// from shell to shell. A swap is about what it does to the page in
+// front of it, not about a first visit: a page that has been through
+// the swaps before is the harder case. A test that finds no page, or
+// one in another shell (a failed test restarts the worker), opens its
+// own and picks the shell it starts from.
+const CIRCUIT = [
+  ["elegant", "cyberpunk"],
+  ["cyberpunk", "workbench"],
+  ["workbench", "desktop"],
+  ["desktop", "elegant"],
+  ["elegant", "workbench"],
+  ["workbench", "cyberpunk"],
+  ["cyberpunk", "desktop"],
+  ["desktop", "workbench"],
+  ["workbench", "elegant"],
+  ["elegant", "desktop"],
+  ["desktop", "cyberpunk"],
+  ["cyberpunk", "elegant"],
+];
+const swapping = new Map();
+test.afterAll(async () => {
+  for (const { context } of swapping.values()) await context.close();
+  swapping.clear();
+});
 for (const route of ["/", "/start/first-app/"]) {
   const { region: named } = PAGES.find((one) => one.route === route);
-  for (const from of SHELLS) {
-    for (const to of SHELLS) {
-      if (from === to) continue;
-      test(`on ${route}, ${from} swaps to ${to} and the page stays`, async ({ browser }) => {
+  for (const [from, to] of CIRCUIT) {
+    test(`on ${route}, ${from} swaps to ${to} and the page stays`, async ({ browser }) => {
+      let stage = swapping.get(route);
+      if (!stage || (await showing(stage.page)) !== from) {
+        if (stage) await stage.context.close();
         const context = await reader(browser);
-        try {
-          const page = await context.newPage();
-          const said = listen(page);
-          await open(page, route);
-          if (from !== "elegant") await pick(page, from);
-          await expect(shownPage(page, named)).toBeVisible();
-          await pick(page, to);
-          await expect(shownPage(page, named), "the page is still shown").toBeVisible();
-          // Workbench and Desktop keep the switcher as an icon, named for what it does.
-          await expect(switcher(page)).toHaveAccessibleName(ICON_SWITCHER.has(to) ? "Switch shell" : `Current shell: ${LABEL[to]}`);
-          expect(said, "what the page said").toEqual([]);
-        } finally {
-          await context.close();
-        }
-      });
-    }
+        const page = await context.newPage();
+        stage = { context, page, said: listen(page), seen: 0 };
+        swapping.set(route, stage);
+        await open(page, route);
+        if (from !== "elegant") await pick(page, from);
+      }
+      const { page, said } = stage;
+      await expect(shownPage(page, named)).toBeVisible();
+      await pick(page, to);
+      await expect(shownPage(page, named), "the page is still shown").toBeVisible();
+      // Workbench and Desktop keep the switcher as an icon, named for what it does.
+      await expect(switcher(page)).toHaveAccessibleName(ICON_SWITCHER.has(to) ? "Switch shell" : `Current shell: ${LABEL[to]}`);
+      // What the page said since the test before looked, so a late error
+      // of that swap is not lost.
+      const since = said.slice(stage.seen);
+      stage.seen = said.length;
+      expect(since, "what the page said").toEqual([]);
+    });
   }
 }
 
