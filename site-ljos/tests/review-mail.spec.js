@@ -257,17 +257,25 @@ test("once the page has loaded, the first feature's every path stands, step by s
         const words = (selector) => [...path.querySelectorAll(selector)].map((one) => one.textContent);
         return {
           name: words('[role="heading"][aria-level="3"]')[0],
+          also: [...path.querySelectorAll('[data-object-name="reviewAlso"]')].filter((one) => one.getBoundingClientRect().width > 0).map((one) => one.textContent),
           steps: words('[role="heading"][aria-level="4"]'),
           links: [...path.querySelectorAll('[data-object-name="reviewWhere"] a')].map((one) => [one.textContent.trim(), one.getAttribute("href")]),
         };
       }),
     );
-    for (const one of shown) [one.name, one.steps] = [flat(one.name), one.steps.map(flat)];
+    for (const one of shown) [one.name, one.also, one.steps] = [flat(one.name), one.also.map(flat), one.steps.map(flat)];
+    // An entry built from another's folder is named under that one's path.
+    const alsoOf = (id) => {
+      const dir = review.frameworks.find((one) => one.id === id).dir;
+      const names = review.frameworks.filter((one) => one.id !== id && one.dir === dir && first.paths[one.id] === undefined).map((one) => one.name);
+      return names.length === 0 ? [] : [`The same code also builds ${names.join(", ")}.`];
+    };
     expect(shown).toEqual(
       review.frameworks
         .filter(({ id }) => first.paths[id] !== undefined)
         .map(({ id }) => ({
           name: named(id),
+          also: alsoOf(id),
           steps: first.paths[id].map(({ step }) => flat(step)),
           links: first.paths[id].map((step) => [`${step.file}:${step.lines.replace("-", "–")}`, step.href]),
         })),

@@ -476,6 +476,9 @@ export function wholeOf(review: Review, later: Later): Whole {
 export interface Path {
   readonly id: string;
   readonly name: string;
+  // The other entries built from the same folder, by name: the path is
+  // theirs too (scripts/review-data.mjs keys a folder's code by its first).
+  readonly also: readonly string[];
   readonly steps: readonly Step[];
 }
 
@@ -491,7 +494,10 @@ export function pathsThrough(review: Review, feature: Feature): Path[] {
   const out: Path[] = [];
   for (const one of review.frameworks) {
     const steps = feature.paths[one.id];
-    if (steps !== undefined) out.push({ id: one.id, name: one.name, steps });
+    if (steps === undefined) continue;
+    const also: string[] = [];
+    for (const other of review.frameworks) if (other.id !== one.id && other.dir === one.dir && feature.paths[other.id] === undefined) also.push(other.name);
+    out.push({ id: one.id, name: one.name, also, steps });
   }
   return out;
 }

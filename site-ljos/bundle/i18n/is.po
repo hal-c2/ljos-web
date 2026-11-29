@@ -588,11 +588,11 @@ msgstr "Ökumaður stilltur á {0}"
 msgid "Driver warmer"
 msgstr "Ökumaður hlýrri"
 
-#: ../Site/ReviewPage.qml:137
+#: ../Site/ReviewPage.qml:138
 msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
 msgstr "Allur kóði hvers apps, gögn þess og skriftur sem mældu það eru í einni geymslu, á þeirri útgáfu sem þessi síða er byggð úr."
 
-#: ../Site/ReviewPage.qml:219
+#: ../Site/ReviewPage.qml:220
 msgid "Each bar is the median of its runs, the line across its end the least to the most, and the bars stand the least first. Lower is better on every chart. The native apps share a scale, the web apps another. Under each chart, the command that measured it and how the pass ran: what drew, the machine, the runs and its load. The numbers compare with each other, not with your computer."
 msgstr "Hver súla er miðgildi keyrslna hennar, línan við enda hennar nær frá því minnsta til þess mesta, og súlurnar standa frá þeirri minnstu. Lægra er betra á hverju riti. Innbyggðu öppin deila kvarða, vefforritin öðrum. Undir hverju riti er skipunin sem mældi það og hvernig umferðin gekk: hvað teiknaði, vélin, keyrslurnar og álagið. Tölurnar bera sig hver við aðra, ekki við tölvuna þína."
 
@@ -608,7 +608,7 @@ msgstr "Hvernig hver færsla fer með MIME"
 msgid "Each entry's code of the feature"
 msgstr "Kóði hverrar færslu fyrir eiginleikann"
 
-#: ../Site/ReviewRendering.qml:53
+#: ../Site/ReviewRendering.qml:54
 msgid "Each entry's picture"
 msgstr "Mynd hverrar færslu"
 
@@ -693,7 +693,7 @@ msgstr "Lokaniðurstaða, ekki keyrt"
 msgid "Entries shown"
 msgstr "Færslur sýndar"
 
-#: ../Site/ReviewPage.qml:188 ../Site/ReviewRest.qml:148
+#: ../Site/ReviewPage.qml:189 ../Site/ReviewRest.qml:148
 msgid "Entry"
 msgstr "Færsla"
 
@@ -725,7 +725,7 @@ msgstr "FÖS"
 msgid "Face"
 msgstr "Skífa"
 
-#: ../Site/ReviewChart.qml:295
+#: ../Site/ReviewChart.qml:300
 msgid "Failed in this run: {modelData}"
 msgstr "Mistókst í þessari umferð: {modelData}"
 
@@ -896,7 +896,7 @@ msgstr "Hjálp"
 msgid "Home"
 msgstr "Heim"
 
-#: ../Site/ReviewPage.qml:175
+#: ../Site/ReviewPage.qml:176
 msgid "How an entry's code is compiled moves its numbers, so each says how. Qt Quick is measured both ways: ahead of time, its QML compiled into the program by qmlcachegen, and compiled at run time, built with INBOX_NO_CACHEGEN=ON and run with QML_DISABLE_DISK_CACHE=1 so nothing is kept between runs. Both stand in the same charts. CXX-Qt's QML is compiled ahead of time, Qt Bridge's at run time, and Ljós compiles at load: ljos run compiles the QML and TypeScript to its own IR in memory as the window opens. The table quotes each entry."
 msgstr "Hvernig kóði færslu er þýddur hreyfir tölur hennar, svo hver segir hvernig. Qt Quick er mælt á báða vegu: fyrirfram, QML þess þýtt inn í forritið af qmlcachegen, og þýtt við keyrslu, byggt með INBOX_NO_CACHEGEN=ON og keyrt með QML_DISABLE_DISK_CACHE=1 svo ekkert geymist milli keyrslna. Hvort tveggja stendur í sömu ritum. QML í CXX-Qt er þýtt fyrirfram, í Qt Bridge við keyrslu, og Ljós þýðir við hleðslu: ljos run þýðir QML og TypeScript yfir í eigin IR í minni þegar glugginn opnast. Taflan vitnar í hverja færslu."
 
@@ -904,7 +904,7 @@ msgstr "Hvernig kóði færslu er þýddur hreyfir tölur hennar, svo hver segir
 msgid "How does Ljós compare? The <a href=\"/review/\">framework review</a> builds the same app in each of several UI frameworks and measures them, rows where Ljós loses included."
 msgstr "Hvernig stendur Ljós sig? <a href=\"/review/\">Samanburður ramma</a> smíðar sama forritið í nokkrum UI-römmum og mælir þá, líka raðirnar þar sem Ljós tapar."
 
-#: ../Site/ReviewPage.qml:188
+#: ../Site/ReviewPage.qml:189
 msgid "How its code is compiled"
 msgstr "Hvernig kóðinn er þýddur"
 
@@ -912,7 +912,7 @@ msgstr "Hvernig kóðinn er þýddur"
 msgid "How much code each is"
 msgstr "Hve mikill kóði hver er"
 
-#: ../Site/ReviewPage.qml:281
+#: ../Site/ReviewPage.qml:282
 msgid "How much code each is, each entry's code, its MIME library, its pictures and a few words on each framework come once the page has loaded."
 msgstr "Hve mikill kóði hver er, kóði hverrar færslu, MIME-safn hennar, myndir hennar og fá orð um hvern ramma koma þegar síðan hefur hlaðist."
 
@@ -940,11 +940,11 @@ msgstr "Eftir {0, plural, one {# metra} other {# metra}}, {1} inn á {2}"
 msgid "In {0, plural, one {# mile} other {# miles}}, {1} onto {2}"
 msgstr "Eftir {0, plural, one {# mílu} other {# mílur}}, {1} inn á {2}"
 
-#: ../Site/ReviewChart.qml:91
+#: ../Site/ReviewChart.qml:96
 msgid "In {0}."
 msgstr "Í {0}."
 
-#: ../Site/ReviewChart.qml:91
+#: ../Site/ReviewChart.qml:96
 msgid "In {0}; lower is better."
 msgstr "Í {0}; lægra er betra."
 
@@ -1012,7 +1012,7 @@ msgstr "KM/H"
 msgid "Kilometres"
 msgstr "Kílómetrar"
 
-#: ../Site/ReviewPage.qml:188
+#: ../Site/ReviewPage.qml:189
 msgid "Kind"
 msgstr "Tegund"
 
@@ -1228,7 +1228,7 @@ msgstr "Sveigjanlegur hugbúnaður, alls staðar."
 msgid "Map: the route to {0}"
 msgstr "Kort: leið til {0}"
 
-#: ../Site/ReviewChart.qml:338
+#: ../Site/ReviewChart.qml:343
 msgid "Measured with"
 msgstr "Mælt með"
 
@@ -1244,7 +1244,7 @@ msgstr "Valmynd"
 msgid "Menu bar"
 msgstr "Valmyndastika"
 
-#: ../Demos/Watch/Watch.qml:417 ../Site/ReviewRendering.qml:34
+#: ../Demos/Watch/Watch.qml:417 ../Site/ReviewRendering.qml:35
 msgid "Message"
 msgstr "Skilaboð"
 
@@ -1280,11 +1280,11 @@ msgstr "NÓV"
 msgid "NOW PLAYING"
 msgstr "Í SPILUN"
 
-#: ../Site/ReviewChart.qml:102
+#: ../Site/ReviewChart.qml:107
 msgid "Native and web apps are measured differently here, so each has a scale of its own: compare within a group, not across."
 msgstr "Innbyggð forrit og vefforrit eru mæld á ólíkan hátt hér, svo hver hópur hefur sinn eigin kvarða: samanburður gildir innan hóps, ekki á milli hópa."
 
-#: ../Site/ReviewChart.qml:132
+#: ../Site/ReviewChart.qml:137
 msgid "Native apps"
 msgstr "Innbyggð forrit"
 
@@ -1320,7 +1320,7 @@ msgstr "Engin færsla er sýnd: kveiktu á einni hér fyrir ofan til að lesa k�
 msgid "No lines of code: a line holds a closing brace in one language and a whole expression in another, and each formatter breaks lines its own way, so the same app is a different number of lines in each. These four count what the formatter and the language's style do not move."
 msgstr "Engar kóðalínur: lína geymir lokasvigann einan í einu máli og heila segð í öðru, og hver sniðill brýtur línur á sinn hátt, svo sama appið er misjafnlega margar línur í hverju. Þessar fjórar telja það sem sniðillinn og stíll málsins hreyfa ekki."
 
-#: ../Site/ReviewChart.qml:327
+#: ../Site/ReviewChart.qml:332
 msgid "Not measured in this run: {0}."
 msgstr "Ekki mælt í þessari umferð: {0}."
 
@@ -1421,7 +1421,7 @@ msgstr "Á þessari síðu"
 msgid "On-call crew"
 msgstr "Vaktlið"
 
-#: ../Site/ReviewPage.qml:112
+#: ../Site/ReviewPage.qml:113
 msgid "One app, written in each framework: a mail reader over generated .eml files, with folders, threads, HTML and plain parts, attachments, ranked search and reply drafts. Every entry follows the same spec, and the same scripts measured each on the same machine."
 msgstr "Eitt app, skrifað í hverjum ramma: póstlesari yfir búnar til .eml-skrár, með möppum, þráðum, HTML- og textahlutum, viðhengjum, raðaðri leit og drögum að svörum. Hver færsla fylgir sömu forskrift, og sömu skriftur mældu hverja á sömu vél."
 
@@ -1529,7 +1529,7 @@ msgstr "Handbremsa laus"
 msgid "Parking brake set"
 msgstr "Handbremsa á"
 
-#: ../Site/ReviewPage.qml:229
+#: ../Site/ReviewPage.qml:230
 msgid "Pass"
 msgstr "Umferð"
 
@@ -1778,7 +1778,7 @@ msgstr "Keyra aftur"
 msgid "Run again: {0}"
 msgstr "Keyra aftur: {0}"
 
-#: ../Site/ReviewPage.qml:136
+#: ../Site/ReviewPage.qml:137
 msgid "Run it yourself"
 msgstr "Keyrðu þetta á eigin vél"
 
@@ -1794,7 +1794,7 @@ msgstr "Keyrir"
 msgid "Running it loads the player and two Lottie files (HAL-C2's avatars), read and drawn by Ljós with no JavaScript Lottie library. Try Pause, Again, and the speed buttons to control the looping dance and one-shot genie. Both play at half speed when reduced motion is on, pause off screen, and use no CPU while idle."
 msgstr "Þegar það er keyrt hlaðast spilarinn og tvær Lottie-skrár (táknmyndir HAL-C2), sem Ljós les og teiknar án nokkurs JavaScript Lottie-safns. Prófaðu Hlé, Aftur og hraðahnappana til að stýra dansinum í lykkju og andanum sem spilast einu sinni. Báðar spilast á hálfum hraða þegar kveikt er á minni hreyfingu, fara í hlé utan skjás og nota engan örgjörva í bið."
 
-#: ../Site/ReviewPage.qml:188
+#: ../Site/ReviewPage.qml:189
 msgid "Runs on"
 msgstr "Keyrir á"
 
@@ -1979,7 +1979,7 @@ msgstr "Snögg"
 msgid "Software you can reshape while it runs."
 msgstr "Hugbúnaður sem þú getur endurmótað á meðan hann keyrir."
 
-#: ../Site/ReviewChart.qml:313
+#: ../Site/ReviewChart.qml:318
 msgid "Some runs failed, the bar standing for the rest: {modelData}"
 msgstr "Sumar keyrslur mistókust, súlan stendur fyrir hinar: {modelData}"
 
@@ -2186,7 +2186,7 @@ msgstr "QML-kóðinn fyrir skelina sem þú horfir á. Breyttu honum og ýttu á
 msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
 msgstr "QML-kóðinn sem þessi síða er gerð úr. Skelin utan um hana er sér skrá: opnaðu skeljavalmyndina til að sjá hana."
 
-#: ../Site/ReviewPage.qml:124
+#: ../Site/ReviewPage.qml:125
 msgid "The bias is the point: the people who make Ljós wrote this review. So every chart puts Ljós where its number puts it, and where it loses, it says so in the same words as for any other."
 msgstr "Hlutdrægnin er málið: fólkið sem smíðar Ljós skrifaði þennan samanburð. Því setur hvert rit Ljós þar sem talan setur það, og þar sem það tapar segir það svo með sömu orðum og um hvern annan."
 
@@ -2206,7 +2206,7 @@ msgstr "Bíllinn. Örvatakkar velja hluta; bilslá opnar eða lokar."
 msgid "The docs"
 msgstr "Skjölunin"
 
-#: ../Site/ReviewPage.qml:156 ../Site/ReviewPage.qml:160 ../Site/ReviewPage.qml:187
+#: ../Site/ReviewPage.qml:157 ../Site/ReviewPage.qml:161 ../Site/ReviewPage.qml:188
 msgid "The entries"
 msgstr "Færslurnar"
 
@@ -2218,17 +2218,21 @@ msgstr "Skrár: {0}"
 msgid "The newsletter before and after Load images, the hostile message and the survey's attachments, in each entry's own window at 1280 by 800. Each picture is captioned with how its entry draws HTML."
 msgstr "Fréttabréfið fyrir og eftir „Load images“, fjandsamlegu skilaboðin og viðhengi könnunarinnar, í eigin glugga hverrar færslu í 1280 sinnum 800. Undir hverri mynd stendur hvernig færslan teiknar HTML."
 
-#: ../Site/ReviewPage.qml:201 ../Site/ReviewPage.qml:205
+#: ../Site/ReviewPage.qml:202 ../Site/ReviewPage.qml:206
 msgid "The numbers"
 msgstr "Tölurnar"
 
-#: ../Site/ReviewPage.qml:281
+#: ../Site/ReviewPage.qml:282
 msgid "The rest of the review (how much code each is, each entry's code, its MIME library, its pictures and a few words on each framework) did not load. Reload the page to try again, or read it all in the repository."
 msgstr "Restin af samanburðinum (hve mikill kóði hver er, kóði hverrar færslu, MIME-safn hennar, myndir hennar og fá orð um hvern ramma) hlóðst ekki. Endurhladdu síðuna til að reyna aftur, eða lestu allt í geymslunni."
 
 #: ../Demos/Watch/Watch.qml:153
 msgid "The rooftop place opens at eight. Bring the jacket, it gets cold up there."
 msgstr "Þakstaðurinn opnar klukkan átta. Taktu jakkann, það er kalt þarna uppi."
+
+#: ../Site/ReviewCode.qml:264
+msgid "The same code also builds {0}."
+msgstr "Sami kóðinn byggir líka {0}."
 
 #: ../Site/ReviewRest.qml:90 ../Site/ReviewRest.qml:94
 msgid "The same feature in each one's code"
@@ -2246,7 +2250,7 @@ msgstr "Ekki tókst að hlaða QML fyrir skel: {0}"
 msgid "The watch's buttons"
 msgstr "Hnappar á úri"
 
-#: ../Site/ReviewRendering.qml:41
+#: ../Site/ReviewRendering.qml:42
 msgid "Theme"
 msgstr "Litaþema"
 
@@ -2330,7 +2334,7 @@ msgstr "Verkfærastika"
 msgid "Tools built with Ljós"
 msgstr "Verkfæri byggð með Ljós"
 
-#: ../Site/ReviewPage.qml:97
+#: ../Site/ReviewPage.qml:98
 msgid "Totally biased review of mostly Rust UI frameworks"
 msgstr "Algjörlega hlutdræg úttekt á UI-römmum, flestum í Rust"
 
@@ -2402,7 +2406,7 @@ msgstr "Nota ljóst þema"
 msgid "Values"
 msgstr "Gildi"
 
-#: ../Site/ReviewPage.qml:188
+#: ../Site/ReviewPage.qml:189
 msgid "Version"
 msgstr "Útgáfa"
 
@@ -2455,11 +2459,11 @@ msgstr "Vekja"
 msgid "Wakes the watch, or goes back to its face"
 msgstr "Vekur úrið, eða fer aftur á skífuna"
 
-#: ../Site/ReviewChart.qml:132
+#: ../Site/ReviewChart.qml:137
 msgid "Web apps"
 msgstr "Vefforrit"
 
-#: ../Site/ReviewRendering.qml:128 ../Site/ReviewRendering.qml:143
+#: ../Site/ReviewRendering.qml:132 ../Site/ReviewRendering.qml:147
 msgid "What each could not render"
 msgstr "Það sem hver gat ekki birt"
 
@@ -2487,7 +2491,7 @@ msgstr "Það sem hún gerir ekki af forskriftinni: {0}."
 msgid "What we care about, and what we leave out on purpose."
 msgstr "Það sem skiptir okkur máli — og það sem við sleppum viljandi."
 
-#: ../Site/ReviewPage.qml:295 ../Site/ReviewPage.qml:299 ../Site/ReviewPage.qml:317
+#: ../Site/ReviewPage.qml:296 ../Site/ReviewPage.qml:300 ../Site/ReviewPage.qml:318
 msgid "Where to find each one"
 msgstr "Hvar hvern og einn er að finna"
 
@@ -2531,7 +2535,7 @@ msgstr "Skrifaðu forritsrökfræði í TypeScript og gríptu villur með <code>
 msgid "Write the release notes"
 msgstr "Skrifa útgáfuskýrslu"
 
-#: ../Site/ReviewPage.qml:188
+#: ../Site/ReviewPage.qml:189
 msgid "Written in"
 msgstr "Skrifað í"
 
@@ -2595,7 +2599,7 @@ msgstr "ekkert lið"
 msgid "no match"
 msgstr "engar samsvaranir"
 
-#: ../Site/ReviewRendering.qml:90
+#: ../Site/ReviewRendering.qml:94
 msgid "no picture: {0}"
 msgstr "engin mynd: {0}"
 
@@ -2767,7 +2771,7 @@ msgstr "fyrir {minutes} mín."
 msgid "{modelData} colours"
 msgstr "{modelData}-litir"
 
-#: ../Site/ReviewCode.qml:320
+#: ../Site/ReviewCode.qml:335
 msgid "{modelData} has no {0} path in excerpts.json."
 msgstr "{modelData} hefur enga {0}-leið í excerpts.json."
 

@@ -255,6 +255,21 @@ Column {
                         readonly property int headingLevel: 3
                         Accessible.role: Accessible.Heading
                     }
+                    // An entry built from another's folder has no path of
+                    // its own: it is named here, under the one it shares.
+                    Text {
+                        objectName: "reviewAlso"
+                        visible: one.modelData.also.length > 0
+                        width: parent.width
+                        text: t`The same code also builds ${one.modelData.also.join(", ")}.`
+                        format: Text.PlainText
+                        color: Theme.textMuted
+                        font.family: Theme.sans
+                        font.size: Theme.captionSize
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Theme.captionLine
+                        wrap: Text.Wrap
+                    }
                     Repeater {
                         model: one.modelData.steps
                         Column {
