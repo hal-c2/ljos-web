@@ -182,17 +182,18 @@ export function metricOf(metric, results, entries) {
     const values = {};
     const failed = {};
     const absent = {};
+    let held = false;
     for (const pass of Object.keys(results.native ?? {})) {
       const here = (values[pass] = {});
       const lost = (failed[pass] = {});
       const out = (absent[pass] = []);
       const native = results.native[pass];
       const browser = browserOf(pass);
-      const held = kind === "native" ? new Set(of.holds?.(native) ?? Object.keys(native.runtimes ?? {})) : null;
+      const holds = kind === "native" ? new Set(of.holds?.(native) ?? Object.keys(native.runtimes ?? {})) : null;
       for (const one of mine) {
         const name = one.results ?? one.id;
         if (kind === "native") {
-          if (!held.has(name)) {
+          if (!holds.has(name)) {
             out.push(one.id);
             continue;
           }
@@ -211,12 +212,17 @@ export function metricOf(metric, results, entries) {
           if (record.cannot) lost[one.id] = [String(record.cannot)];
         }
       }
+      if (out.length < mine.length) held = true;
       if (Object.keys(lost).length === 0) delete failed[pass];
       if (out.length === 0) delete absent[pass];
     }
-    // A kind with no number in any pass has no group: no chart is drawn
-    // over nothing.
-    if (!Object.values(values).some((one) => Object.keys(one).length > 0)) continue;
+    // A kind the results hold in no pass has no group: no chart is drawn
+    // over nothing. One they hold keeps its group even with no number in
+    // it, so an entry whose every run failed is still named with its
+    // reasons (the chart draws the names without bars), and an entry with
+    // neither a number nor a reason reaches the check that stops the
+    // build (unnumbered) rather than leaving with its group.
+    if (!held) continue;
     groups.push({ kind, how: of.how, command: of.command, values, ...(Object.keys(failed).length ? { failed } : {}), ...(Object.keys(absent).length ? { absent } : {}) });
   }
   return { id: metric.id, label: metric.label, unit: metric.unit, groups };
@@ -236,6 +242,15 @@ export const MEASURES = [
   { id: "files", label: "Files", unit: "files", about: "The hand-written files the app is: no generated code, corpus, lock files or vendored libraries." },
 ];
 
+// A folder's count of one measure, which must be a number: a missing or
+// null count would be multiplied into a zero or a NaN that reads as a
+// measurement, so it stops the build instead. Zero is a count.
+function measureOf(measures, id, dir) {
+  const value = measures[id];
+  if (typeof value !== "number" || !Number.isFinite(value)) throw new Error(`${dir}/code-measures.json: ${id} is ${JSON.stringify(value) ?? "missing"}, not a number`);
+  return value;
+}
+
 // The code measures, one bar for each folder of the review's
 // repository: entries built from one folder (Qt Quick both ways, Ljós
 // on the web's three) share its numbers, under the first one's name.
@@ -253,7 +268,7 @@ export function measuresOf(measured, entries) {
     label: measure.label,
     unit: measure.unit,
     about: measure.about,
-    values: Object.fromEntries(dirs.map(({ id, dir }) => [id, round(measured[dir][measure.id] * (measure.scale ?? 1))])),
+    values: Object.fromEntries(dirs.map(({ id, dir }) => [id, round(measureOf(measured[dir], measure.id, dir) * (measure.scale ?? 1))])),
     shared: Object.fromEntries(dirs.filter((one) => one.shared.length > 0).map(({ id, shared }) => [id, shared])),
   }));
 }
