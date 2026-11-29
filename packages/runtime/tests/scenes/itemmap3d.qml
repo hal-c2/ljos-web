@@ -14,6 +14,9 @@ Rectangle {
     function step() {
         face.color = "#00ff00";
     }
+    function paint(colour: string) {
+        face.color = colour;
+    }
 
     Rectangle {
         id: face

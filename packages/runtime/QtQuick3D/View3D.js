@@ -455,8 +455,9 @@ export const View3D = defineType("View3D", Item, {
       // shows from; `held` counts the draws put off to the next frame, and
       // `due` says a picture asked for is still to be drawn: by a view that
       // can be seen, or whose picture is read (`sighted`).
+      // A picture resting is drawn as its rest ends, seen again or not.
       const seenBy = sighted(canvas, () => {
-        if (due !== null && !waiting) soon();
+        if (due !== null && !waiting && !resting) soon();
       });
       const state = (canvas.$view3d = { renderer: "js", backend: "webgl2", frames: 0, held: 0, builds: 0, error: null, probe: null, view: self, get due() { return over || (due !== null && (ways !== 0 || seenBy.seen() || state.frames === 0)); } });
       // Drawn once what asked for it has settled, in the same task; one that
@@ -488,8 +489,10 @@ export const View3D = defineType("View3D", Item, {
           clearTimeout(resting);
         });
       const drawn = () => {
+        clearTimeout(resting);
+        resting = 0;
         // One asked for before wgpu was turned to has nothing to draw on.
-        if (over) return;
+        if (over || due === null) return;
         // Nobody sees it: drawn as it is seen again, from what is due then.
         // Its first picture is drawn either way, as wgpu's is.
         if (!ways && state.frames > 0 && !seenBy.seen()) return;

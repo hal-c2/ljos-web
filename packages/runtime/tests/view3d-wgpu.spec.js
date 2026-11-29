@@ -606,6 +606,34 @@ for (const backend of ["webgpu", "webgl2"]) {
       expect(errors).toEqual([]);
     });
 
+    // What changes in a view nobody sees is put off (`sighted`): a view whose
+    // frames were watched does not go on watching them for it.
+    test("a view whose frames are watched, hidden with a change put off, asks for no frame after", async ({ page }) => {
+      test.skip(backend !== "webgl2", "a fence is WebGL 2's");
+      await page.addInitScript(HELD);
+      await show(page, "wgpu_moving");
+      await frameHeld(page);
+      await page.evaluate(() => {
+        window.holding = true;
+        window.makingFor = 80;
+        window.objects.moving = true;
+        window.flush();
+      });
+      const watched = await drawnOver(page, 3);
+      expect(watched.asks, "frames the view asked for while it was watched").toBeGreaterThan(0);
+      await page.evaluate(() => {
+        window.objects.moving = false;
+        Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+        Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
+        document.dispatchEvent(new Event("visibilitychange"));
+        window.objects.square.x = 37;
+        window.flush();
+      });
+      // The picture with the GPU as it hid is done in these.
+      await pageFrames(page, 5);
+      expect(await asksOver(page, 20), "20 of the page's frames on").toEqual({ asks: 0, frames: 0 });
+    });
+
     // Each draw is a new picture for the other view, without end: what paces
     // them is the animation frame, so the page still paints.
     test("two views showing each other's picture go round once an animation frame, and the page paints", async ({ page }) => {
@@ -1138,6 +1166,20 @@ for (const backend of ["webgpu", "webgl2"]) {
       await set(page, () => (window.scene.elsewhere = 150));
       near(await at(page, 350, 150), [0, 255, 0]);
       await set(page, () => (window.scene.drawn = true));
+      near(await at(page, ...CENTRE), [0, 0, 255]);
+    });
+
+    // A view nobody sees puts off what changes in it, until something takes
+    // its picture: then it is drawn, and given.
+    test("a view changed while nobody sees it, taken as a texture after, gives its picture as it is now", async ({ page }) => {
+      await show(page, "wgpu_takenlater");
+      const unseen = () => page.evaluate(() => document.querySelector(".qq-view3d").$view3d);
+      // Seen by nobody now, as its observer says.
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      const drawn = (await unseen()).frames;
+      await set(page, () => (window.scene.shade = "#0000ff"));
+      expect((await unseen()).frames, "unseen, the change waits").toBe(drawn);
+      await set(page, () => (window.scene.taken = true));
       near(await at(page, ...CENTRE), [0, 0, 255]);
     });
 
