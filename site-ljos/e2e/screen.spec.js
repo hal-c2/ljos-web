@@ -270,9 +270,8 @@ for (const route of ROUTES) {
       // (the showcase's other recording), so what is held to nothing is the
       // demo's own: its canvases' pictures, its video's time, and any change
       // to what it is made of (a Lottie drawn in SVG).
-      // A demo known to run out of view is not held to stopping, and says
-      // so in the report: until it sleeps, the watch ticks, so whether a
-      // check sees it run is a matter of time, not of the fix.
+      // A demo known to run out of view (known.js) is not held to
+      // stopping, and says so in the report.
       const known = runsAway(name);
       if (known) {
         test.info().annotations.push({ type: "known", description: `${name}: ${known}` });

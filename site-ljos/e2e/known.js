@@ -17,14 +17,9 @@ export function brokenExample(route, index) {
 // starts it on whichever page shows it, with why: screen.spec.js leaves
 // its stopping unchecked and says so in its report. Out of here once it
 // stops.
-const RUNS_AWAY = {
-  // The watch's own software (Demos/Watch/, pinned from ljos-ui's
-  // examples/smartwatch) ticks its second hand each second whatever the
-  // frame says, until it sleeps untouched after fifteen seconds: its Main
-  // takes no word of being shown, and the frame's `active` stops only the
-  // turntable (hal-c2/ljos-ui#873).
-  "Run the watch": "the smartwatch example's second hand ticks out of view until the watch sleeps: its Main has no input for being shown",
-};
+// None now: the watch's Main takes `shown`, which its frame's `active`
+// drives (hal-c2/ljos-ui#873).
+const RUNS_AWAY = {};
 
 export function runsAway(control) {
   return RUNS_AWAY[control] ?? null;
