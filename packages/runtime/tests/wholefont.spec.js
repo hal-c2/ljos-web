@@ -75,6 +75,29 @@ test("a font written whole under a member's layer is what the member is when the
   ).toEqual([30, 12]);
 });
 
+// A font bound whole through an alias (`property alias face: label.font`)
+// replaces the members the label declares of its own: `qml6` says
+// "40 true false false", then "12 false true false".
+test("a font bound whole through an alias replaces the members its target declares", async ({ page }) => {
+  await open(page, "wholefontalias");
+  expect(await page.evaluate(() => window.scene.followed())).toEqual([
+    "40 true false false",
+    "12 false true false",
+    "40 true false false",
+  ]);
+});
+
+// Ljós's own, as above: a member given beside the whole font through the
+// alias stands on each font it is given, and follows its own binding.
+test("a member given beside a font bound whole through an alias wins over it", async ({ page }) => {
+  await open(page, "wholefontaliasmember");
+  expect(await page.evaluate(() => window.scene.both())).toEqual([
+    "40 true false false",
+    "12 true true false",
+    "12 false true false",
+  ]);
+});
+
 // An object property given by the instance is no group: what the type's
 // file says of the object it holds (`target.height: 7`,
 // `target.onWidthChanged`) is still said. `qml6` says it of the object the

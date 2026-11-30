@@ -1412,6 +1412,10 @@ class Slot {
 
   // The same from somewhere else: what an instance binds to an alias is a
   // binding of the property the alias names.
+  // A group bound whole this way (`face: root.chosen` for `property alias
+  // face: label.font`) is all of what its members are, as one bound
+  // whole where it is declared: what the target declared of a member is
+  // gone. One the instance gives beside it is bound after, and wins.
   bind(props: Props, key: string): void {
     this.writing();
     this.take(props, key);
@@ -1419,6 +1423,7 @@ class Slot {
     this.superseded = false;
     this.value = undefined;
     this.changed();
+    this.supersede();
   }
 
   // Has whoever is reading told when the property changes.
