@@ -7,13 +7,19 @@ import { defineConfig } from "@playwright/test";
 const base = process.env.LJOS_SITE_BASE ?? "/";
 
 // The specs that draw a 3D scene in software (SwiftShader, as a machine
-// without a GPU draws it): every file that launches it, so a new one
-// joins them without a list to keep. Two of them at once on a runner's
-// two cores draw a frame every two seconds, and the scenes, which step
-// at most a tenth of a second a frame (WatchDemo.qml), crawl: on main at
-// cd7a7844 the watch's turntable took minutes to settle (#250). So they
-// run one at a time, beside the rest of the suite but never beside each
-// other.
+// without a GPU draws it) and wait on its frames. Two of them at once on
+// a runner's two cores draw a frame every two seconds, and the scenes,
+// which step at most a tenth of a second a frame (WatchDemo.qml), crawl:
+// on main at cd7a7844 the watch's turntable took minutes to settle
+// (#250). So they run one at a time, beside the rest of the suite but
+// never beside each other.
+//
+// They are the files whose browser asks for SwiftShader by name, so a
+// new one joins them without a list to keep. A spec that only lets a
+// page fall back to software 3D unnamed (design.spec.js's no-WebGPU
+// scene, site-ljos.spec.js's watch in its slot) is not found here: it
+// checks what stands, not how a scene moves, and stays with the rest.
+// A spec that times a scene names the flag.
 const tests = fileURLToPath(new URL("./tests/", import.meta.url));
 const software3d = readdirSync(tests)
   .filter((name) => name.endsWith(".spec.js"))
