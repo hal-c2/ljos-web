@@ -172,11 +172,12 @@ Column {
                     }
                 }
                 // Ljos.Charts' bars over the list, once the page has come
-                // to life: never in the page the build writes.
+                // to life: never in the page the build writes, nor in a
+                // group the pick gives no bar to draw.
                 ReviewBarsLoader {
                     id: bars
                     anchors.fill: parent
-                    active: Nav.inBrowser()
+                    active: Nav.inBrowser() && group.bars.length > 0
                     onLoaded: {
                         item.prefix = bind(() => chart.drawnPrefix);
                         item.unit = bind(() => chart.metric.unit);
