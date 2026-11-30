@@ -10,10 +10,10 @@
 //
 // What follows from that is what differs from Qt:
 //
-// - A source that is hidden (`visible: false`, as one is that is only to be
-//   seen through its effect) is shown after all, moved and scaled to the
-//   effect's rectangle. It keeps its own place among its siblings, not the
-//   effect's.
+// - A source that is hidden (`visible: false` or `opacity: 0`, as one is
+//   that is only to be seen through its effect) is shown after all, moved
+//   and scaled to the effect's rectangle. It keeps its own place among its
+//   siblings, not the effect's.
 // - A source that is shown is drawn twice by Qt, itself and through the
 //   effect. Here it is drawn once, with the effect on it: what a shadow or
 //   a change of colour of the same rectangle looks like in Qt too. A blur
@@ -60,6 +60,12 @@ function saysVisible(object) {
   visible.explicit();
   return Boolean(visible.own());
 }
+
+// Whether a source is seen only through its effect: hidden, or wholly
+// clear. Qt's texture of a source is without the source's own opacity, so
+// a source at `opacity: 0` (with a layer or without) is a common way to
+// keep one out of sight while its effect shows all of it.
+const unseen = (source) => !saysVisible(source) || !(number(source.opacity) > 0);
 
 // How far a blur of `amount` (0 to 1) reaches, as the standard deviation CSS
 // blurs by. Qt blends six copies of the source, each half the size of the
@@ -192,7 +198,7 @@ function wanted(self, names) {
   // clear as it is itself: Qt gives the effect the item's opacity, and the
   // item's element has it here.
   const layered = self.source?.$layer === source;
-  const alone = layered || !saysVisible(source);
+  const alone = layered || unseen(source);
   const opacity = layered ? 1 : unit(self.opacity);
   const filters = [];
   const colours = matrix(self, alone ? 1 : opacity);

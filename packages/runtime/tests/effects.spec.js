@@ -338,6 +338,16 @@ test("a mask shows what it is not clear in", async ({ page }) => {
   expect([off.mask, shown.mask]).toEqual(["", ""]);
 });
 
+test("a source hidden by its opacity is seen whole through its effect, as in Qt", async ({ page }) => {
+  await masks(page);
+  // Qt's texture of a source is without the source's own opacity, with a
+  // layer or without: the centre is the source's colour, a corner is cut.
+  near(await colours(page, [[30, 210], [12, 192], [80, 210], [62, 192]]), [BLUE, WHITE, BLUE, WHITE]);
+  // Shown again, a source is seen itself, and the effect lets go of it.
+  await page.evaluate(() => (window.objects.faint.opacity = 1));
+  near(await colours(page, [[30, 210], [12, 192]]), [BLUE, BLUE]);
+});
+
 // How much of the source shows, from 0 to 1.
 const coverage = async (page, points) => (await colours(page, points)).map(([red]) => (255 - red) / 204);
 
