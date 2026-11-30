@@ -23,6 +23,16 @@ const drawn = (page, name) => section(page, name).locator('[data-object-name="ch
 const knob = (page, name, label) => section(page, name).getByRole("group", { name: label, exact: true });
 // A knob's choice, as a screen reader hears it: "Kind: Stacked".
 const pick = (page, name, label, choice) => knob(page, name, label).getByRole("button", { name: `${label}: ${choice}`, exact: true });
+// The press on a chart's code brings CodeMirror in (Site/code-editor.js
+// imports it then), and keys sent before it has come reach the field it
+// replaces, which takes no text. So a test types once CodeMirror holds
+// the reader's focus, as a reader sees the caret before typing.
+async function typeInto(page, name, text) {
+  await section(page, name).getByRole("textbox", { name: `Edit the ${name} chart's code` }).click();
+  await expect(section(page, name).locator(`.cm-content[aria-label="Edit the ${name} chart's code"]`), `${name}'s editor has come`).toBeFocused({ timeout: 30_000 });
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.type(text);
+}
 // What the chart's frames-a-second line says, as a number.
 async function fpsOf(page) {
   const text = await section(page, "Many points").locator('[data-object-name="chartFps"]').innerText();
@@ -68,9 +78,7 @@ test("a knob writes the chart's code again and runs it; the code is open to edit
   await expect(editor).toContainText("stack:");
   await expect(drawn(page, "Bar")).toHaveCount(1, { timeout: 30_000 });
   // The reader's own code: run as it is, and the knobs wait.
-  await editor.click();
-  await page.keyboard.press("ControlOrMeta+End");
-  await page.keyboard.type("\n// mine\n");
+  await typeInto(page, "Bar", "\n// mine\n");
   await expect(bar.getByText("Edited", { exact: true })).toBeVisible();
   await expect(pick(page, "Bar", "Kind", "Grouped")).toBeDisabled();
   await bar.getByRole("button", { name: "Run the Bar chart" }).click();
@@ -170,10 +178,8 @@ test("code that does not compile says where, and the chart it replaced stays", a
   const line = section(page, "Line");
   await expect(drawn(page, "Line")).toHaveCount(1, { timeout: 30_000 });
   await line.getByRole("button", { name: "Edit the Line chart's code" }).click();
-  const editor = line.getByRole("textbox", { name: "Edit the Line chart's code" });
-  await editor.click();
-  await page.keyboard.press("ControlOrMeta+End");
-  await page.keyboard.type("\n}}\n");
+  await typeInto(page, "Line", "\n}}\n");
+  await expect(line.getByText("Edited", { exact: true }), "the broken code is the reader's").toBeVisible();
   await line.getByRole("button", { name: "Run the Line chart" }).click();
   await expect(line.getByText(/Main\.qml:\d+:\d+:/u)).toBeVisible({ timeout: 30_000 });
   await expect(drawn(page, "Line")).toHaveCount(1);
