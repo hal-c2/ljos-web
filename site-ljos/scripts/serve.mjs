@@ -61,7 +61,9 @@ createServer((request, response) => {
   }
   const type = TYPES[extname(file)] ?? "application/octet-stream";
   const one = sending(file);
-  const kept = { "cache-control": CACHE, etag: one.etag, "last-modified": one.modified };
+  // A 304 says what its 200 would: the validators, and for a kind sent
+  // gzipped, that what is sent depends on Accept-Encoding.
+  const kept = { "cache-control": CACHE, etag: one.etag, "last-modified": one.modified, ...(COMPRESSED.has(extname(file)) ? { vary: "Accept-Encoding" } : {}) };
   // Asked again by a browser that has it: unchanged, as Pages answers.
   const match = request.headers["if-none-match"];
   const since = request.headers["if-modified-since"];
@@ -83,14 +85,9 @@ createServer((request, response) => {
     response.writeHead(206, { "content-type": type, "accept-ranges": "bytes", "content-range": `bytes ${start}-${end}/${body.length}`, ...kept }).end(body.subarray(start, end + 1));
     return;
   }
-  if (COMPRESSED.has(extname(file))) {
-    const vary = { vary: "Accept-Encoding" };
-    if (/\bgzip\b/.test(request.headers["accept-encoding"] ?? "")) {
-      one.gzipped ??= gzipSync(one.body);
-      response.writeHead(200, { "content-type": type, "content-encoding": "gzip", ...vary, ...kept }).end(one.gzipped);
-      return;
-    }
-    response.writeHead(200, { "content-type": type, "accept-ranges": "bytes", ...vary, ...kept }).end(one.body);
+  if (COMPRESSED.has(extname(file)) && /\bgzip\b/.test(request.headers["accept-encoding"] ?? "")) {
+    one.gzipped ??= gzipSync(one.body);
+    response.writeHead(200, { "content-type": type, "content-encoding": "gzip", ...kept }).end(one.gzipped);
     return;
   }
   response.writeHead(200, { "content-type": type, "accept-ranges": "bytes", ...kept }).end(one.body);
