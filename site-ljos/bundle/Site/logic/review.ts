@@ -96,6 +96,8 @@ export interface WebRun {
   readonly browser: string;
   readonly renderer: string;
   readonly version: string;
+  // The browser runs' own load, left out where they recorded none.
+  readonly load?: Load;
 }
 
 // One pass of the round: what drew, what every app shared, the machine,
@@ -125,6 +127,21 @@ export interface Value {
 
 export type Values = Readonly<Record<string, Value>>;
 
+// Why a step has no number for an entry, as the results say it, and how
+// many of its runs that holds for.
+export interface Unrecorded {
+  readonly why: string;
+  readonly runs: number;
+  readonly of: number;
+}
+
+// A cause the review's notes give for an entry's number, quoted, and the
+// file it is quoted from.
+export interface Cause {
+  readonly quote: string;
+  readonly file: string;
+}
+
 // The entries of one kind (native, web) in a chart: each on the same
 // scale, measured the same way.
 export interface Group {
@@ -135,6 +152,13 @@ export interface Group {
   readonly values: Readonly<Record<string, Values>>;
   // Each pass's entries whose runs failed, with the reasons.
   readonly failed?: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
+  // Each pass's entries a step could not be timed for, with the reason.
+  readonly unrecorded?: Readonly<Record<string, Readonly<Record<string, Unrecorded>>>>;
+  // Each pass's entries whose number was measured during the store's
+  // load, in the results' words.
+  readonly during?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  // The causes the review's notes give, by entry.
+  readonly causes?: Readonly<Record<string, Cause>>;
   // Each pass's entries of the kind it did not measure at all.
   readonly absent?: Readonly<Record<string, readonly string[]>>;
 }
@@ -323,6 +347,66 @@ export function partlyFailedIn(review: Review, group: Group, pass: string): stri
   return said;
 }
 
+// A group's entries a pass could not time, with the results' reason and
+// no bar: "Dioxus Native: no frame within the settle limit: …".
+export function unrecordedIn(review: Review, group: Group, pass: string): string[] {
+  const unrecorded = group.unrecorded?.[pass] ?? {};
+  const said: string[] = [];
+  for (const one of review.frameworks) {
+    const why = unrecorded[one.id];
+    if (why !== undefined && group.values[pass]?.[one.id] === undefined) said.push(`${one.name}: ${why.why}`);
+  }
+  return said;
+}
+
+// A group's entries only some of whose runs could not be timed, the bar
+// standing for the rest: "Qt Quick, 1/5 runs: …".
+export function partlyUnrecordedIn(review: Review, group: Group, pass: string): string[] {
+  const unrecorded = group.unrecorded?.[pass] ?? {};
+  const said: string[] = [];
+  for (const one of review.frameworks) {
+    const why = unrecorded[one.id];
+    if (why !== undefined && group.values[pass]?.[one.id] !== undefined) said.push(`${one.name}, ${why.runs}/${why.of} runs: ${why.why}`);
+  }
+  return said;
+}
+
+// A group's bars measured during the store's load, in the results'
+// words: "Ljós: during the store's load".
+export function duringIn(review: Review, group: Group, pass: string): string[] {
+  const during = group.during?.[pass] ?? {};
+  const said: string[] = [];
+  for (const one of review.frameworks) {
+    const note = during[one.id];
+    if (note !== undefined && group.values[pass]?.[one.id] !== undefined) said.push(`${one.name}: ${note}`);
+  }
+  return said;
+}
+
+// The causes the notes give for a group's bars in a pass, quoted with
+// the file they are quoted from.
+export function causesIn(review: Review, group: Group, pass: string): string[] {
+  const causes = group.causes ?? {};
+  const said: string[] = [];
+  for (const one of review.frameworks) {
+    const cause = causes[one.id];
+    if (cause !== undefined && group.values[pass]?.[one.id] !== undefined) said.push(`${cause.quote} (${cause.file})`);
+  }
+  return said;
+}
+
+// Whether a group stands in a pass: a bar, or an entry named with why it
+// has none. A group of entries the pass did not measure is not drawn.
+export function standsIn(review: Review, group: Group, pass: string): boolean {
+  return barsIn(review, group, pass).length > 0 || failedIn(review, group, pass).length > 0 || unrecordedIn(review, group, pass).length > 0;
+}
+
+// Whether a chart stands in a pass: a group of it does.
+export function shownIn(review: Review, metric: Metric, pass: string): boolean {
+  for (const group of metric.groups) if (standsIn(review, group, pass)) return true;
+  return false;
+}
+
 // The entries of a group's kind a pass did not measure, by name.
 export function absentIn(review: Review, group: Group, pass: string): string[] {
   const names: string[] = [];
@@ -406,7 +490,7 @@ export function conditions(review: Review, pass: string, kind: string): string {
   if (one.machine !== "") where.push(one.machine);
   if (one.date !== "") where.push(one.date);
   if (one.runs !== "") where.push(`${one.runs} runs an entry`);
-  const load = loadOf(one.load);
+  const load = loadOf(kind === "web" ? one.web.load : one.load);
   if (load !== "") where.push(load);
   if (where.length > 0) parts.push(`${where.join("; ")}.`);
   return parts.join(" ");

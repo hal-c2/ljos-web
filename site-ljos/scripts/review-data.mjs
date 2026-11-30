@@ -27,7 +27,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { unmeasured, unnumbered } from "./review-check.mjs";
-import { measuresOf, metricsOf, passesOf } from "./review-results.mjs";
+import { CAUSES, measuresOf, metricsOf, passesOf } from "./review-results.mjs";
 
 const here = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const shipped = join(here, "bundle/Review/review.json");
@@ -207,12 +207,22 @@ if (results != null) {
   for (const name of Object.keys(results.web ?? {})) if (!known.has(name)) warn(`RESULTS web measures ${name}, which ENTRIES-3.json has no entry for`);
 } else warn(`no RESULTS.json at ${sha}: the review has no charts`);
 
+// The notes a chart quotes a cause from (CAUSES), as the commit has
+// them: a file the commit lacks stops the build, as a quote it no longer
+// holds does (metricsOf).
+const notes = {};
+for (const { file } of CAUSES) {
+  const text = at(file);
+  if (text === undefined) throw new Error(`${ufr} has no ${file} at ${sha}, which the review quotes`);
+  notes[file] = text;
+}
+
 const review = {
   repo: { href: `${REPO}/tree/${sha}`, sha, pages: PAGES },
   frameworks,
   families,
   passes: results != null ? passesOf(results) : [],
-  metrics: metricsOf(results, entries),
+  metrics: metricsOf(results, entries, notes),
   measures: measuresOf(measured, entries),
   features,
   renders: { shots: SHOTS, themes: THEMES },

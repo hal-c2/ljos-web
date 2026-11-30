@@ -1,5 +1,5 @@
 {
- "fixture": "test fixture: harness/aggregate3.py's output over the lanes' smoke runs, jittered per pass, trimmed to the fields the page reads; steps the smoke runs left unrecorded hold made-up numbers; never shipped (scripts/review-data.mjs writes it only with --results and --out)",
+ "fixture": "test fixture: harness/aggregate3.py's output over the lanes' smoke runs, jittered per pass, trimmed to the fields the page reads, with round 3's keys (not_recorded, idle_cpu_note, before_list_shown, wait_steps, web_load_by_browser) as ui-framework-review 7719439 writes them; steps the smoke runs left unrecorded hold made-up numbers; never shipped (scripts/review-data.mjs writes it only with --results and --out)",
  "generated_by": "harness/aggregate3.py",
  "web_renderers": {
   "chromium": "Chromium headless shell, its default software path (SwiftShader)",
@@ -137,7 +137,8 @@
          "p50": 56.948,
          "p95": 98.509,
          "max": 207.663
-        }
+        },
+        "before_list_shown": true
        },
        "open heavy HTML": {
         "settle_ms": {
@@ -151,7 +152,8 @@
          "p50": 4.241,
          "p95": 4.427,
          "max": 4.427
-        }
+        },
+        "before_list_shown": true
        },
        "open large attachment": {
         "settle_ms": {
@@ -179,9 +181,23 @@
          "p50": 2.171,
          "p95": 25.122,
          "max": 139.512
-        }
+        },
+        "before_list_shown": true
        }
-      }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 40.929,
+       "min": 30.821,
+       "max": 41.924
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
+       }
+      },
+      "idle_cpu_note": "during the store's load"
      }
     },
     "flutter": {
@@ -255,6 +271,18 @@
          "p95": 63.711,
          "max": 82.677
         }
+       }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 0.011,
+       "min": 0.009,
+       "max": 0.024
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
        }
       }
      }
@@ -331,6 +359,18 @@
          "max": 51.184
         }
        }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 0,
+       "min": 0,
+       "max": 0.001
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
+       }
       }
      }
     },
@@ -405,6 +445,18 @@
          "p95": 53.674,
          "max": 68.62
         }
+       }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 0,
+       "min": 0,
+       "max": 0.001
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
        }
       }
      }
@@ -481,6 +533,18 @@
          "max": 42.317
         }
        }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 0,
+       "min": 0,
+       "max": 0.001
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
+       }
       }
      }
     },
@@ -555,6 +619,18 @@
          "p95": 18.814,
          "max": 50.641
         }
+       }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 8.881,
+       "min": 5.699,
+       "max": 10.745
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
        }
       }
      }
@@ -631,6 +707,18 @@
          "max": 358.40000000000003
         }
        }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 0.004,
+       "min": 0.003,
+       "max": 0.007
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
+       }
       }
      }
     },
@@ -705,6 +793,18 @@
          "p95": 30.134,
          "max": 60.671
         }
+       }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 0.004,
+       "min": 0.003,
+       "max": 0.007
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
        }
       }
      }
@@ -781,6 +881,18 @@
          "max": 34.612
         }
        }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 0.006,
+       "min": 0.004,
+       "max": 0.009
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
+       }
       }
      }
     },
@@ -855,6 +967,18 @@
          "p95": 23.265,
          "max": 26.592
         }
+       }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 0.005,
+       "min": 0.004,
+       "max": 0.006
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
        }
       }
      }
@@ -992,7 +1116,8 @@
          "p50": 56.948,
          "p95": 98.509,
          "max": 207.663
-        }
+        },
+        "before_list_shown": true
        },
        "open heavy HTML": {
         "settle_ms": {
@@ -1006,7 +1131,8 @@
          "p50": 4.241,
          "p95": 4.427,
          "max": 4.427
-        }
+        },
+        "before_list_shown": true
        },
        "open large attachment": {
         "settle_ms": {
@@ -1034,9 +1160,23 @@
          "p50": 2.171,
          "p95": 25.122,
          "max": 139.512
-        }
+        },
+        "before_list_shown": true
        }
-      }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 40.929,
+       "min": 30.821,
+       "max": 41.924
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
+       }
+      },
+      "idle_cpu_note": "during the store's load"
      }
     },
     "flutter": {
@@ -1110,6 +1250,18 @@
          "p95": 63.711,
          "max": 82.677
         }
+       }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 0.011,
+       "min": 0.009,
+       "max": 0.024
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
        }
       }
      }
@@ -1186,6 +1338,18 @@
          "max": 51.184
         }
        }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 0,
+       "min": 0,
+       "max": 0.001
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
+       }
       }
      }
     },
@@ -1261,6 +1425,18 @@
          "max": 68.62
         }
        }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 0,
+       "min": 0,
+       "max": 0.001
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
+       }
       }
      }
     },
@@ -1306,6 +1482,15 @@
          "p50": 112,
          "p95": 156.79999999999998,
          "max": 179.20000000000002
+        },
+        "not_recorded": {
+         "code": "no_frame",
+         "why": "no frame within the settle limit: nothing changed before the next step's input",
+         "runs": 1,
+         "of": 5,
+         "reasons": {
+          "no_frame": 1
+         }
         }
        },
        "open large attachment": {
@@ -1335,6 +1520,18 @@
          "p95": 32.269,
          "max": 42.317
         }
+       }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 0,
+       "min": 0,
+       "max": 0.001
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
        }
       }
      }
@@ -1411,6 +1608,18 @@
          "max": 50.641
         }
        }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 8.881,
+       "min": 5.699,
+       "max": 10.745
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
+       }
       }
      }
     },
@@ -1425,66 +1634,60 @@
       },
       "steps": {
        "2000 rows down": {
-        "settle_ms": {
-         "n": 1,
-         "median": 223,
-         "min": 223,
-         "max": 223
-        },
-        "frame_p95_ms": {
-         "n": 1,
-         "median": 260,
-         "min": 260,
-         "max": 260
-        },
-        "every_input_lag_ms": {
-         "n": 4,
-         "p50": 297,
-         "p95": 415.79999999999995,
-         "max": 475.20000000000005
+        "not_recorded": {
+         "code": "no_frame",
+         "why": "no frame within the settle limit: nothing changed before the next step's input",
+         "runs": 5,
+         "of": 5,
+         "reasons": {
+          "no_frame": 5
+         }
         }
        },
        "open heavy HTML": {
-        "settle_ms": {
-         "n": 1,
-         "median": 74,
-         "min": 74,
-         "max": 74
-        },
-        "every_input_lag_ms": {
-         "n": 4,
-         "p50": 111,
-         "p95": 155.39999999999998,
-         "max": 177.60000000000002
+        "not_recorded": {
+         "code": "no_frame",
+         "why": "no frame within the settle limit: nothing changed before the next step's input",
+         "runs": 5,
+         "of": 5,
+         "reasons": {
+          "no_frame": 5
+         }
         }
        },
        "open large attachment": {
-        "settle_ms": {
-         "n": 1,
-         "median": 148,
-         "min": 148,
-         "max": 148
-        },
-        "every_input_lag_ms": {
-         "n": 4,
-         "p50": 185,
-         "p95": 259,
-         "max": 296
+        "not_recorded": {
+         "code": "no_frame",
+         "why": "no frame within the settle limit: nothing changed before the next step's input",
+         "runs": 5,
+         "of": 5,
+         "reasons": {
+          "no_frame": 5
+         }
         }
        },
        "search": {
-        "settle_ms": {
-         "n": 1,
-         "median": 222,
-         "min": 222,
-         "max": 222
-        },
-        "every_input_lag_ms": {
-         "n": 4,
-         "p50": 259,
-         "p95": 362.59999999999997,
-         "max": 414.40000000000003
+        "not_recorded": {
+         "code": "no_frame",
+         "why": "no frame within the settle limit: nothing changed before the next step's input",
+         "runs": 5,
+         "of": 5,
+         "reasons": {
+          "no_frame": 5
+         }
         }
+       }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 0.004,
+       "min": 0.003,
+       "max": 0.007
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
        }
       }
      }
@@ -1561,6 +1764,18 @@
          "max": 60.671
         }
        }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 0.004,
+       "min": 0.003,
+       "max": 0.007
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
+       }
       }
      }
     },
@@ -1636,6 +1851,18 @@
          "max": 34.612
         }
        }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 0.006,
+       "min": 0.004,
+       "max": 0.009
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
+       }
       }
      }
     },
@@ -1710,6 +1937,18 @@
          "p95": 23.265,
          "max": 26.592
         }
+       }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 0.005,
+       "min": 0.004,
+       "max": 0.006
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
        }
       }
      }
@@ -1891,6 +2130,18 @@
          "max": 139.512
         }
        }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 40.929,
+       "min": 30.821,
+       "max": 41.924
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
+       }
       }
      }
     },
@@ -1965,6 +2216,18 @@
          "p95": 63.711,
          "max": 82.677
         }
+       }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 0.011,
+       "min": 0.009,
+       "max": 0.024
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
        }
       }
      },
@@ -2044,6 +2307,18 @@
          "max": 51.184
         }
        }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 0,
+       "min": 0,
+       "max": 0.001
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
+       }
       }
      }
     },
@@ -2118,6 +2393,18 @@
          "p95": 53.674,
          "max": 68.62
         }
+       }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 0,
+       "min": 0,
+       "max": 0.001
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
        }
       }
      }
@@ -2194,6 +2481,18 @@
          "max": 42.317
         }
        }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 0,
+       "min": 0,
+       "max": 0.001
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
+       }
       }
      }
     },
@@ -2269,6 +2568,18 @@
          "max": 50.641
         }
        }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 8.881,
+       "min": 5.699,
+       "max": 10.745
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
+       }
       }
      }
     },
@@ -2283,66 +2594,60 @@
       },
       "steps": {
        "2000 rows down": {
-        "settle_ms": {
-         "n": 1,
-         "median": 258,
-         "min": 258,
-         "max": 258
-        },
-        "frame_p95_ms": {
-         "n": 1,
-         "median": 295,
-         "min": 295,
-         "max": 295
-        },
-        "every_input_lag_ms": {
-         "n": 4,
-         "p50": 72,
-         "p95": 100.8,
-         "max": 115.2
+        "not_recorded": {
+         "code": "no_frame",
+         "why": "no frame within the settle limit: nothing changed before the next step's input",
+         "runs": 5,
+         "of": 5,
+         "reasons": {
+          "no_frame": 5
+         }
         }
        },
        "open heavy HTML": {
-        "settle_ms": {
-         "n": 1,
-         "median": 109,
-         "min": 109,
-         "max": 109
-        },
-        "every_input_lag_ms": {
-         "n": 4,
-         "p50": 146,
-         "p95": 204.39999999999998,
-         "max": 233.60000000000002
+        "not_recorded": {
+         "code": "no_frame",
+         "why": "no frame within the settle limit: nothing changed before the next step's input",
+         "runs": 5,
+         "of": 5,
+         "reasons": {
+          "no_frame": 5
+         }
         }
        },
        "open large attachment": {
-        "settle_ms": {
-         "n": 1,
-         "median": 183,
-         "min": 183,
-         "max": 183
-        },
-        "every_input_lag_ms": {
-         "n": 4,
-         "p50": 220,
-         "p95": 308,
-         "max": 352
+        "not_recorded": {
+         "code": "no_frame",
+         "why": "no frame within the settle limit: nothing changed before the next step's input",
+         "runs": 5,
+         "of": 5,
+         "reasons": {
+          "no_frame": 5
+         }
         }
        },
        "search": {
-        "settle_ms": {
-         "n": 1,
-         "median": 257,
-         "min": 257,
-         "max": 257
-        },
-        "every_input_lag_ms": {
-         "n": 4,
-         "p50": 294,
-         "p95": 411.59999999999997,
-         "max": 470.40000000000003
+        "not_recorded": {
+         "code": "no_frame",
+         "why": "no frame within the settle limit: nothing changed before the next step's input",
+         "runs": 5,
+         "of": 5,
+         "reasons": {
+          "no_frame": 5
+         }
         }
+       }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 0.004,
+       "min": 0.003,
+       "max": 0.007
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
        }
       }
      }
@@ -2419,6 +2724,18 @@
          "max": 60.671
         }
        }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 0.004,
+       "min": 0.003,
+       "max": 0.007
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
+       }
       }
      }
     },
@@ -2493,6 +2810,18 @@
          "p95": 25.678,
          "max": 34.612
         }
+       }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 0.006,
+       "min": 0.004,
+       "max": 0.009
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
        }
       }
      }
@@ -2569,6 +2898,18 @@
          "max": 26.592
         }
        }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 0.005,
+       "min": 0.004,
+       "max": 0.006
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
+       }
       }
      }
     }
@@ -2588,94 +2929,11 @@
     }
    },
    "load": {
-    "min": 18.49,
-    "max": 98.4,
-    "loaded": true
+    "min": 3.12,
+    "max": 9.8,
+    "loaded": false
    },
-   "list_shown": {
-    "runtimes": {
-     "cxx-qt": {
-      "shown_ms": {
-       "n": 3,
-       "median": 450,
-       "min": 450,
-       "max": 450
-      }
-     },
-     "dioxus-desktop": {
-      "shown_ms": {
-       "n": 3,
-       "median": 481,
-       "min": 481,
-       "max": 481
-      }
-     },
-     "dioxus-native": {
-      "shown_ms": {
-       "n": 3,
-       "median": 512,
-       "min": 512,
-       "max": 512
-      }
-     },
-     "egui": {
-      "shown_ms": {
-       "n": 3,
-       "median": 543,
-       "min": 543,
-       "max": 543
-      }
-     },
-     "flutter": {
-      "shown_ms": {
-       "n": 3,
-       "median": 574,
-       "min": 574,
-       "max": 574
-      }
-     },
-     "iced": {
-      "shown_ms": {
-       "n": 3,
-       "median": 605,
-       "min": 605,
-       "max": 605
-      }
-     },
-     "ljos": {
-      "shown_ms": {
-       "n": 3,
-       "median": 636,
-       "min": 636,
-       "max": 636
-      }
-     },
-     "qt-bridge": {
-      "shown_ms": {
-       "n": 3,
-       "median": 667,
-       "min": 667,
-       "max": 667
-      }
-     },
-     "qtquick": {
-      "shown_ms": {
-       "n": 3,
-       "median": 698,
-       "min": 698,
-       "max": 698
-      }
-     },
-     "slint": {
-      "shown_ms": {
-       "n": 3,
-       "median": 729,
-       "min": 729,
-       "max": 729
-      }
-     }
-    }
-   },
+   "list_shown": null,
    "runtimes": {
     "ljos": {
      "session": {
@@ -2748,6 +3006,18 @@
          "p95": 25.122,
          "max": 139.512
         }
+       }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 40.929,
+       "min": 30.821,
+       "max": 41.924
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
        }
       }
      }
@@ -2824,6 +3094,18 @@
          "max": 82.677
         }
        }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 0.011,
+       "min": 0.009,
+       "max": 0.024
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
+       }
       }
      }
     },
@@ -2898,6 +3180,18 @@
          "p95": 47.01,
          "max": 51.184
         }
+       }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 0,
+       "min": 0,
+       "max": 0.001
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
        }
       }
      }
@@ -2974,6 +3268,18 @@
          "max": 68.62
         }
        }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 0,
+       "min": 0,
+       "max": 0.001
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
+       }
       }
      }
     },
@@ -3048,6 +3354,18 @@
          "p95": 32.269,
          "max": 42.317
         }
+       }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 0,
+       "min": 0,
+       "max": 0.001
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
        }
       }
      }
@@ -3124,6 +3442,18 @@
          "max": 50.641
         }
        }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 8.881,
+       "min": 5.699,
+       "max": 10.745
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
+       }
       }
      }
     },
@@ -3198,6 +3528,18 @@
          "p95": 96.6,
          "max": 110.4
         }
+       }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 0.004,
+       "min": 0.003,
+       "max": 0.007
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
        }
       }
      }
@@ -3274,6 +3616,18 @@
          "max": 60.671
         }
        }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 0.004,
+       "min": 0.003,
+       "max": 0.007
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
+       }
       }
      }
     },
@@ -3349,6 +3703,18 @@
          "max": 34.612
         }
        }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 0.006,
+       "min": 0.004,
+       "max": 0.009
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
+       }
       }
      }
     },
@@ -3423,6 +3789,18 @@
          "p95": 23.265,
          "max": 26.592
         }
+       }
+      },
+      "idle_cpu_percent": {
+       "n": 5,
+       "median": 0.005,
+       "min": 0.004,
+       "max": 0.006
+      },
+      "wait_steps": {
+       "settle": {
+        "code": "wait",
+        "why": "a wait step: it sends no input, so it has no lag or settle"
        }
       }
      }
@@ -3509,6 +3887,12 @@
        "max": 465.6
       }
      }
+    },
+    "idle_cpu_percent_browser_tree": {
+     "n": 1,
+     "median": 2.4,
+     "min": 2.4,
+     "max": 2.4
     }
    },
    "chromium": {
@@ -3588,6 +3972,12 @@
        "max": 286.40000000000003
       }
      }
+    },
+    "idle_cpu_percent_browser_tree": {
+     "n": 1,
+     "median": 2.4,
+     "min": 2.4,
+     "max": 2.4
     }
    }
   },
@@ -3669,6 +4059,12 @@
        "max": 107.2
       }
      }
+    },
+    "idle_cpu_percent_browser_tree": {
+     "n": 1,
+     "median": 2.4,
+     "min": 2.4,
+     "max": 2.4
     }
    },
    "chromium": {
@@ -3748,6 +4144,12 @@
        "max": 344
       }
      }
+    },
+    "idle_cpu_percent_browser_tree": {
+     "n": 1,
+     "median": 2.4,
+     "min": 2.4,
+     "max": 2.4
     }
    }
   },
@@ -3829,6 +4231,12 @@
        "max": 164.8
       }
      }
+    },
+    "idle_cpu_percent_browser_tree": {
+     "n": 1,
+     "median": 2.4,
+     "min": 2.4,
+     "max": 2.4
     }
    },
    "chromium": {
@@ -3908,6 +4316,12 @@
        "max": 401.6
       }
      }
+    },
+    "idle_cpu_percent_browser_tree": {
+     "n": 1,
+     "median": 2.4,
+     "min": 2.4,
+     "max": 2.4
     }
    }
   },
@@ -3989,6 +4403,12 @@
        "max": 222.4
       }
      }
+    },
+    "idle_cpu_percent_browser_tree": {
+     "n": 1,
+     "median": 2.4,
+     "min": 2.4,
+     "max": 2.4
     }
    },
    "chromium": {
@@ -4068,6 +4488,12 @@
        "max": 459.20000000000005
       }
      }
+    },
+    "idle_cpu_percent_browser_tree": {
+     "n": 1,
+     "median": 2.4,
+     "min": 2.4,
+     "max": 2.4
     }
    }
   },
@@ -4149,6 +4575,12 @@
        "max": 339.20000000000005
       }
      }
+    },
+    "idle_cpu_percent_browser_tree": {
+     "n": 1,
+     "median": 2.4,
+     "min": 2.4,
+     "max": 2.4
     }
    },
    "chromium": {
@@ -4228,6 +4660,12 @@
        "max": 219.20000000000002
       }
      }
+    },
+    "idle_cpu_percent_browser_tree": {
+     "n": 1,
+     "median": 2.4,
+     "min": 2.4,
+     "max": 2.4
     }
    }
   },
@@ -4309,6 +4747,12 @@
        "max": 99.2
       }
      }
+    },
+    "idle_cpu_percent_browser_tree": {
+     "n": 1,
+     "median": 2.4,
+     "min": 2.4,
+     "max": 2.4
     }
    },
    "chromium": {
@@ -4388,6 +4832,12 @@
        "max": 395.20000000000005
       }
      }
+    },
+    "idle_cpu_percent_browser_tree": {
+     "n": 1,
+     "median": 2.4,
+     "min": 2.4,
+     "max": 2.4
     }
    }
   },
@@ -4469,6 +4919,12 @@
        "max": 216
       }
      }
+    },
+    "idle_cpu_percent_browser_tree": {
+     "n": 1,
+     "median": 2.4,
+     "min": 2.4,
+     "max": 2.4
     }
    },
    "chromium": {
@@ -4548,6 +5004,12 @@
        "max": 452.8
       }
      }
+    },
+    "idle_cpu_percent_browser_tree": {
+     "n": 1,
+     "median": 2.4,
+     "min": 2.4,
+     "max": 2.4
     }
    }
   },
@@ -4629,6 +5091,12 @@
        "max": 332.8
       }
      }
+    },
+    "idle_cpu_percent_browser_tree": {
+     "n": 1,
+     "median": 2.4,
+     "min": 2.4,
+     "max": 2.4
     }
    },
    "chromium": {
@@ -4708,6 +5176,12 @@
        "max": 212.8
       }
      }
+    },
+    "idle_cpu_percent_browser_tree": {
+     "n": 1,
+     "median": 2.4,
+     "min": 2.4,
+     "max": 2.4
     }
    }
   },
@@ -4789,6 +5263,12 @@
        "max": 449.6
       }
      }
+    },
+    "idle_cpu_percent_browser_tree": {
+     "n": 1,
+     "median": 2.4,
+     "min": 2.4,
+     "max": 2.4
     }
    },
    "chromium": {
@@ -4868,6 +5348,12 @@
        "max": 270.40000000000003
       }
      }
+    },
+    "idle_cpu_percent_browser_tree": {
+     "n": 1,
+     "median": 2.4,
+     "min": 2.4,
+     "max": 2.4
     }
    }
   },
@@ -4949,6 +5435,12 @@
        "max": 91.2
       }
      }
+    },
+    "idle_cpu_percent_browser_tree": {
+     "n": 1,
+     "median": 2.4,
+     "min": 2.4,
+     "max": 2.4
     }
    },
    "chromium": {
@@ -5028,6 +5520,12 @@
        "max": 328
       }
      }
+    },
+    "idle_cpu_percent_browser_tree": {
+     "n": 1,
+     "median": 2.4,
+     "min": 2.4,
+     "max": 2.4
     }
    }
   },
@@ -5109,6 +5607,12 @@
        "max": 148.8
       }
      }
+    },
+    "idle_cpu_percent_browser_tree": {
+     "n": 1,
+     "median": 2.4,
+     "min": 2.4,
+     "max": 2.4
     }
    },
    "chromium": {
@@ -5188,6 +5692,12 @@
        "max": 385.6
       }
      }
+    },
+    "idle_cpu_percent_browser_tree": {
+     "n": 1,
+     "median": 2.4,
+     "min": 2.4,
+     "max": 2.4
     }
    }
   },
@@ -5269,6 +5779,12 @@
        "max": 206.4
       }
      }
+    },
+    "idle_cpu_percent_browser_tree": {
+     "n": 1,
+     "median": 2.4,
+     "min": 2.4,
+     "max": 2.4
     }
    },
    "chromium": {
@@ -5348,6 +5864,12 @@
        "max": 443.20000000000005
       }
      }
+    },
+    "idle_cpu_percent_browser_tree": {
+     "n": 1,
+     "median": 2.4,
+     "min": 2.4,
+     "max": 2.4
     }
    }
   },
@@ -5429,6 +5951,12 @@
        "max": 264
       }
      }
+    },
+    "idle_cpu_percent_browser_tree": {
+     "n": 1,
+     "median": 2.4,
+     "min": 2.4,
+     "max": 2.4
     }
    },
    "chromium": {
@@ -5508,6 +6036,12 @@
        "max": 84.80000000000001
       }
      }
+    },
+    "idle_cpu_percent_browser_tree": {
+     "n": 1,
+     "median": 2.4,
+     "min": 2.4,
+     "max": 2.4
     }
    }
   },
@@ -5589,6 +6123,12 @@
        "max": 321.6
       }
      }
+    },
+    "idle_cpu_percent_browser_tree": {
+     "n": 1,
+     "median": 2.4,
+     "min": 2.4,
+     "max": 2.4
     }
    },
    "chromium": {
@@ -5668,8 +6208,28 @@
        "max": 142.4
       }
      }
+    },
+    "idle_cpu_percent_browser_tree": {
+     "n": 1,
+     "median": 2.4,
+     "min": 2.4,
+     "max": 2.4
     }
    }
   }
+ },
+ "web_load_by_browser": {
+  "chromium-gpu": {
+   "min": 4.2,
+   "max": 12.6,
+   "loaded": false
+  },
+  "chromium": {
+   "min": 16.1,
+   "max": 31.4,
+   "loaded": true,
+   "note": "measured on a loaded machine: load average 16.1-31.4 over the runs"
+  },
+  "firefox": null
  }
 }
