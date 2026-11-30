@@ -2455,8 +2455,13 @@ export function inside<T>(item: QObject | null | undefined, make: () => T): T {
 // and the instance somebody wrote (`Clock { city: "Oslo" }`). `own` is what
 // the file binds, `given` what the instance does, which wins; a handler both
 // have is run for both, the file's first.
-export function inherit(own: Props, given: Props): Props {
-  if (given.$given) given = inherit(given, given.$given);
+// `groups` says which names are groups of the object's type (`font`, not
+// `target`), what the instance gives whole of.
+export function inherit(own: Props, given: Props, groups?: (key: string) => boolean): Props {
+  // A group may be the type's, or declared by any file on the way to the
+  // instance (`property font font`).
+  const group = (key: string): boolean => Boolean(groups?.(key)) || declaresGroup(own.$declare, key) || declaresGroup(given.$declare, key);
+  if (given.$given) given = inherit(given, given.$given, group);
   const props: Props = {};
   // What the file binds to a member of a group (`font$pixelSize`), if anything.
   let members: string[] | null = null;
@@ -2489,8 +2494,10 @@ export function inherit(own: Props, given: Props): Props {
     // its members are: what the file bound to each (`font.pixelSize:
     // fontSize`) is gone, as Qt drops the bindings of a value's members
     // when the value is bound whole over them. One the instance binds on
-    // its own beside the whole still wins.
-    if (members && !key.includes("$") && !HANDLER.test(key)) {
+    // its own beside the whole still wins. An object property given
+    // (`target: other`) is no group: what the file says of the object it
+    // holds (`target.onWidthChanged`) stays.
+    if (members && !key.includes("$") && !HANDLER.test(key) && group(key)) {
       for (const member of members) {
         if (member.startsWith(`${key}$`) && !(member in given)) delete props[member];
       }
@@ -2585,6 +2592,14 @@ function derive(Type: QmlType, declared: Declared | readonly Declared[]): QmlTyp
     derivedTypes.set(declared, Derived);
   }
   return Derived;
+}
+
+// Whether the QML declares `key` as a group (`property font face`).
+function declaresGroup(declared: unknown, key: string): boolean {
+  if (!declared) return false;
+  if (isList(declared)) return declared.some((one) => declaresGroup(one, key));
+  const properties = (declared as Declared).properties;
+  return !!properties && Object.hasOwn(properties, key) && isGroup(properties[key]);
 }
 
 // Whether the QML declares `key` (`property Item made`), and not the type.
@@ -2857,7 +2872,7 @@ const kindNow = (kind: string): void => {
 };
 
 function create(Type: QmlType, props: Props): QObject {
-  if (props.$given) props = inherit(props, props.$given);
+  if (props.$given) props = inherit(props, props.$given, (key) => Boolean(Type.groups[key]));
   if (props.$declare) Type = derive(Type, props.$declare);
   const self = props.$self ?? $object();
   const outerKind = makingKind;
