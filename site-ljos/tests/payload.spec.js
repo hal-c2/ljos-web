@@ -158,7 +158,13 @@ test("no page but the charts page's first load holds the charts page", () => {
   expect(reaching(["ChartsPage-"], report.filter((entry) => entry !== charts))).toEqual({});
   expect(reaching(["ChartsPage-"], pageReport(dist, { base })), "a chunk no page imports statically").toEqual({});
   expect(reaching(["ChartsPage-"], [charts]), "the ChartsPage-* chunk the charts page waits for, counted").toHaveProperty(["/charts/"]);
-  expect(reaching(["ljos_charts", "charts-"]), "the charts' wasm and faces on a first load").toEqual({});
+  // charts-live.js, the little that compiles a chart's code, is a chunk
+  // of its own since the review draws with it too: it fetches nothing of
+  // the charts until a chart is compiled, so it is not the charts.
+  const drawn = Object.entries(reaching(["ljos_charts", "charts-"]))
+    .map(([route, files]) => [route, files.filter((file) => !named(file, "charts-live-"))])
+    .filter(([, files]) => files.length > 0);
+  expect(Object.fromEntries(drawn), "the charts' wasm and faces on a first load").toEqual({});
 });
 
 // The review's data as the build wrote it into dist: what the review's

@@ -17,7 +17,7 @@ const hydrated = '#app[data-ljos-hydrated="true"]';
 const charted = review.metrics.length > 0;
 const copy = review.copy;
 
-const flat = (text) => text.replace(/​/gu, "").replace(/-\n/gu, "-").replace(/\s+/gu, " ").trim();
+const flat = (text) => text.replace(/​/gu, "").replace(/([-/])\n/gu, "$1").replace(/\s+/gu, " ").trim();
 const named = (id) => review.frameworks.find((one) => one.id === id).name;
 const shownText = (page, selector) => page.locator(selector).evaluateAll((all) => all.filter((one) => one.getBoundingClientRect().width > 0).map((one) => one.textContent));
 const DEFAULT = ["ljos", "qtquick", "egui", "slint", "flutter"];
@@ -100,10 +100,14 @@ test.describe("the picker", () => {
       const picked = inOrder([...DEFAULT, "iced"]);
       await expect.poll(() => carded(page)).toEqual(picked.map(named));
       expect(new URL(page.url()).searchParams.get("compare")).toBe(picked.join(","));
-      // Space checks one too.
-      const gpui = picker(page).getByRole("checkbox", { name: "GPUI", exact: true });
-      await gpui.focus();
+      // Space checks and unchecks the one with the keys: a press gives
+      // them to it (the runtime moves no page focus on a press).
       await page.keyboard.press("Space");
+      await expect(iced).toHaveAttribute("aria-checked", "false");
+      await page.keyboard.press("Space");
+      await expect(iced).toHaveAttribute("aria-checked", "true");
+      const gpui = picker(page).getByRole("checkbox", { name: "GPUI", exact: true });
+      await gpui.click();
       await expect(gpui).toHaveAttribute("aria-checked", "true");
       expect(await page.evaluate(() => history.length), "a pick is no step back").toBe(length);
       // A reload, or a shared link, opens the same pick.
@@ -158,11 +162,13 @@ test.describe("the picker", () => {
       }
       const [line] = await shownText(page, '[data-object-name="reviewPickerLine"]');
       expect(flat(line)).toBe(copy.picker);
-      // Tab goes through the checkboxes in order.
-      const first = picker(page).getByRole("checkbox").first();
-      await first.focus();
+      // Tab goes through the checkboxes in order, from the one pressed.
+      const boxes = picker(page).getByRole("checkbox");
+      await boxes.first().click();
       await page.keyboard.press("Tab");
-      await expect(picker(page).getByRole("checkbox").nth(1)).toBeFocused();
+      await expect(boxes.nth(1)).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(boxes.nth(2)).toBeFocused();
     } finally {
       await context.close();
     }
@@ -325,17 +331,25 @@ test.describe("the charts, drawn by Ljos.Charts", () => {
 });
 
 test.describe("the tabs", () => {
-  // A tablist's keys: the arrows, Home and End choose and focus; only
-  // the chosen tab is a Tab stop.
+  // A tablist's keys: a press chooses a tab and gives it the keys, so the
+  // arrows go on from it; the page's focus comes with Tab (the runtime
+  // moves it on keys and from inside the app, as the live app's tabs on
+  // the home page do). Only the chosen tab is a Tab stop: Tab leaves the
+  // list from it and Shift+Tab comes back to it; then the arrows, Home and
+  // End choose and focus, round past either end.
   async function keys(page, list) {
     const tabs = list.getByRole("tab");
     const count = await tabs.count();
     expect(count).toBeGreaterThan(1);
     await tabs.first().click();
-    await expect(tabs.first()).toBeFocused();
+    await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
     await page.keyboard.press("ArrowRight");
     await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
-    await expect(tabs.nth(1)).toBeFocused();
+    await page.keyboard.press("Tab");
+    const inside = await list.evaluate((node) => node.contains(document.activeElement));
+    expect(inside, "one Tab stop: Tab leaves the list").toBe(false);
+    await page.keyboard.press("Shift+Tab");
+    await expect(tabs.nth(1), "Shift+Tab comes back to the chosen tab").toBeFocused();
     await page.keyboard.press("End");
     await expect(tabs.nth(count - 1)).toHaveAttribute("aria-selected", "true");
     await expect(tabs.nth(count - 1)).toBeFocused();
@@ -344,8 +358,10 @@ test.describe("the tabs", () => {
     await expect(tabs.first()).toBeFocused();
     await page.keyboard.press("ArrowLeft");
     await expect(tabs.nth(count - 1)).toHaveAttribute("aria-selected", "true");
-    const stops = await tabs.evaluateAll((all) => all.map((one) => one.getAttribute("tabindex")));
-    expect(stops.filter((one) => one === "0").length, "one Tab stop").toBe(1);
+    await expect(tabs.nth(count - 1)).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
+    await expect(tabs.first()).toBeFocused();
   }
 
   test("a Feature tablist, then an Entry tablist of the picked entries, one whole path at a time", async ({ browser }) => {
@@ -450,7 +466,9 @@ test.describe("the page's addresses", () => {
         const placed = await page.evaluate((name) => {
           const mark = document.querySelector(`a[name="${name}"]`);
           const heading = mark?.closest('[role="heading"]');
-          const header = document.querySelector('[role="banner"]');
+          // The site's header: the region at the window's top, named
+          // the site's name.
+          const header = [...document.querySelectorAll('[role="region"][aria-label="Ljós"]')].find((one) => Math.abs(one.getBoundingClientRect().top) < 1);
           if (!heading || !header) return null;
           return { top: heading.getBoundingClientRect().top, below: header.getBoundingClientRect().bottom, bottom: heading.getBoundingClientRect().bottom, height: innerHeight };
         }, anchor);
