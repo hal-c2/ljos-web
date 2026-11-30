@@ -36,6 +36,21 @@ function sending(file) {
   return one;
 }
 const CACHE = "max-age=600";
+// Whether a browser takes gzip: listed (or `*`) with a quality above 0.
+function takesGzip(accepted) {
+  let gzip = null;
+  let any = null;
+  for (const part of String(accepted ?? "").split(",")) {
+    const [coding, ...params] = part.trim().toLowerCase().split(";");
+    const q = params.map((param) => /^\s*q\s*=\s*([\d.]+)\s*$/.exec(param)).find(Boolean);
+    const quality = q ? Number(q[1]) : 1;
+    if (coding.trim() === "gzip") gzip = quality;
+    else if (coding.trim() === "*") any = quality;
+  }
+  return (gzip ?? any ?? 0) > 0;
+}
+// The entity tags an If-None-Match lists, weak or strong, or `*`.
+const tagsOf = (header) => String(header).match(/\*|(?:W\/)?"[^"]*"/g) ?? [];
 
 createServer((request, response) => {
   let path = decodeURIComponent(new URL(request.url, "http://site").pathname);
@@ -61,20 +76,27 @@ createServer((request, response) => {
   }
   const type = TYPES[extname(file)] ?? "application/octet-stream";
   const one = sending(file);
+  const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.range ?? "");
+  const ranged = range && (range[1] !== "" || range[2] !== "");
+  // Which of the file's two forms is sent: a part is of the bytes as
+  // written. The gzip has a tag of its own, as its bytes are not the
+  // file's.
+  const zipped = COMPRESSED.has(extname(file)) && !ranged && takesGzip(request.headers["accept-encoding"]);
+  const etag = zipped ? `${one.etag.slice(0, -1)}-gz"` : one.etag;
   // A 304 says what its 200 would: the validators, and for a kind sent
   // gzipped, that what is sent depends on Accept-Encoding.
-  const kept = { "cache-control": CACHE, etag: one.etag, "last-modified": one.modified, ...(COMPRESSED.has(extname(file)) ? { vary: "Accept-Encoding" } : {}) };
+  const kept = { "cache-control": CACHE, etag, "last-modified": one.modified, ...(COMPRESSED.has(extname(file)) ? { vary: "Accept-Encoding" } : {}) };
   // Asked again by a browser that has it: unchanged, as Pages answers.
+  // If-None-Match compares tags weakly, so W/ is set aside.
   const match = request.headers["if-none-match"];
   const since = request.headers["if-modified-since"];
-  if (match ? match.split(/,\s*/).some((tag) => tag.replace(/^W\//, "") === one.etag || tag === "*") : since && Date.parse(since) >= Date.parse(one.modified)) {
+  if (match ? tagsOf(match).some((tag) => tag === "*" || tag.replace(/^W\//, "") === etag) : since && Date.parse(since) >= Date.parse(one.modified)) {
     response.writeHead(304, kept).end();
     return;
   }
   // A part of a file, as Pages sends one: what a browser asks of a
   // recording it plays, and Safari plays none it cannot ask a part of.
-  const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.range ?? "");
-  if (range && (range[1] !== "" || range[2] !== "")) {
+  if (ranged) {
     const body = one.body;
     const start = range[1] === "" ? Math.max(0, body.length - Number(range[2])) : Number(range[1]);
     const end = range[1] === "" || range[2] === "" ? body.length - 1 : Math.min(Number(range[2]), body.length - 1);
@@ -85,7 +107,7 @@ createServer((request, response) => {
     response.writeHead(206, { "content-type": type, "accept-ranges": "bytes", "content-range": `bytes ${start}-${end}/${body.length}`, ...kept }).end(body.subarray(start, end + 1));
     return;
   }
-  if (COMPRESSED.has(extname(file)) && /\bgzip\b/.test(request.headers["accept-encoding"] ?? "")) {
+  if (zipped) {
     one.gzipped ??= gzipSync(one.body);
     response.writeHead(200, { "content-type": type, "content-encoding": "gzip", ...kept }).end(one.gzipped);
     return;
