@@ -93,30 +93,10 @@ export function lookSeeds(source) {
   return [...source.matchAll(/^\s*property\s+Binding\s+(\w+)\s*:/gm)].map(([, name]) => name);
 }
 
-// The page's own examples for the pinned package
-// (site-ljos/ljos-components-examples.json says why): each in place of
-// the registry's while the registry's is still the one it replaces. One
-// the package has changed since stops the build, so a fix that lands
-// there is never overridden by an old one here.
-export const EXAMPLES = fileURLToPath(new URL("../ljos-components-examples.json", import.meta.url));
-
-export function withOwnExamples(registry, own) {
-  const stale = [];
-  const components = { ...registry.components };
-  for (const [id, { was, is }] of Object.entries(own.examples ?? {})) {
-    if (components[id]?.example !== was) stale.push(id);
-    else components[id] = { ...components[id], example: is };
-  }
-  if (stale.length) {
-    throw new Error(`${EXAMPLES}: the registry's example of ${stale.join(", ")} is no longer the one this file replaces; the package changed it, so drop its entry here`);
-  }
-  return { ...registry, components };
-}
-
 // The catalogue: every component, in the registry's order, each knob's
 // choices worked out from the script type it names, and the look's.
-export function readCatalogue(dir, own = existsSync(EXAMPLES) ? JSON.parse(readFileSync(EXAMPLES, "utf8")) : {}) {
-  const registry = withOwnExamples(JSON.parse(readFileSync(join(dir, "registry.json"), "utf8")), own);
+export function readCatalogue(dir) {
+  const registry = JSON.parse(readFileSync(join(dir, "registry.json"), "utf8"));
   const moduleDir = join(dir, MODULE);
   const read = (file) => readFileSync(join(moduleDir, file), "utf8");
   const scripts = {};
