@@ -758,8 +758,7 @@ function writeShared(root) {
       join(root, "shell-sources.json"),
       `${JSON.stringify({
         shells: Object.fromEntries(["Elegant", "Cyberpunk", "Workbench", "Desktop"].map((name) => [name.toLowerCase(), sourceOf(`Shells/${name}.qml`)])),
-        pages: Object.fromEntries(["Landing", "DemosPage", "ShowcasePage", "ReviewPage", "ChartsPage", "DocPage", "ProDemoPage"].map((name) => [name, sourceOf(`Site/${name}.qml`)])),
-        pages: Object.fromEntries(["Landing", "DemosPage", "ShowcasePage", "ReviewPage", "ComponentsPage", "DocPage", "ProDemoPage"].map((name) => [name, sourceOf(`Site/${name}.qml`)])),
+        pages: Object.fromEntries(["Landing", "DemosPage", "ShowcasePage", "ReviewPage", "ChartsPage", "ComponentsPage", "DocPage", "ProDemoPage"].map((name) => [name, sourceOf(`Site/${name}.qml`)])),
         // The typed scripts the shells import (Shells/logic), by their file:
         // a reader's edit of a shell is compiled with them beside it.
         scripts: Object.fromEntries(
