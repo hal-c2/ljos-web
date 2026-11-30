@@ -181,7 +181,8 @@ test("a popup's card opens it, a toaster's shows a toast, and a control that dra
     await expect(editor, "toast edits kept").toContainText("// as edited");
     await expect(editor, "toast code kept").toContainText("text: t`Show a toast`");
     await expect(sampleOf(page, toast).getByRole("button", { name: "Show a toast", exact: true })).toBeVisible();
-    for (const id of ["combobox", "file-input"]) {
+    // A desktop draws the sidebar in place, a column beside the page.
+    for (const id of ["combobox", "file-input", "sidebar"]) {
       const one = byId(id);
       await reveal(page, one);
       const sample = sampleOf(page, one);
@@ -189,6 +190,27 @@ test("a popup's card opens it, a toaster's shows a toast, and a control that dra
       await expect(sample.getByRole("button", { name: OPENERS }), `${id} draws itself`).toHaveCount(0);
       await expect.poll(() => drawnIn(sample), { message: `${id} drawn in its card` }).toBeGreaterThan(1);
     }
+  } finally {
+    await context.close();
+  }
+});
+
+// On a phone a sidebar is a sheet, drawing nothing in its place until it
+// opens: in its tile and its card it is the button that opens it.
+test("on a phone, what draws only once opened is the button that opens it", async ({ browser }) => {
+  const { context, page } = await open(browser, { width: 390 });
+  try {
+    const one = byId("sidebar");
+    const opener = (where) => where.getByRole("button", { name: "Open Sidebar", exact: true });
+    await tileOf(page, one).scrollIntoViewIfNeeded();
+    await expect(tileOf(page, one).getByText("Open Sidebar", { exact: true }), "the tile's opener").toBeVisible({ timeout: 60_000 });
+    const card = await reveal(page, one);
+    const before = await page.getByRole("dialog").count();
+    await card.scrollIntoViewIfNeeded();
+    await opener(sampleOf(page, one)).click();
+    await expect.poll(() => page.getByRole("dialog").count(), { message: "its sheet open" }).toBeGreaterThan(before);
+    await page.keyboard.press("Escape");
+    await expect.poll(() => page.getByRole("dialog").count(), { message: "its sheet shut" }).toBe(before);
   } finally {
     await context.close();
   }

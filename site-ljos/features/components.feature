@@ -97,6 +97,13 @@ Feature: The components page
     Then a toast says "Saved"
     And opening a popup or showing a toast leaves the card's code as the reader edited it
     And a ComboBox's or a FileInput's card shows the control itself, with no opener
+    And so does the Sidebar's, which a desktop draws in place
+
+  Scenario: What a phone draws only once opened is the button that opens it
+    Given a reader at a phone's width
+    Then the Sidebar's tile shows "Open Sidebar", as a phone makes it a sheet
+    When they press "Open Sidebar" in the Sidebar's card
+    Then its sheet opens, and Escape shuts it
 
   Scenario: With no script, the page stands whole
     When a reader with no script opens /components/
