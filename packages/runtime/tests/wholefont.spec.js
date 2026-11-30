@@ -74,3 +74,13 @@ test("a font written whole under a member's layer is what the member is when the
     }),
   ).toEqual([30, 12]);
 });
+
+// An object property given by the instance is no group: what the type's
+// file says of the object it holds (`target.height: 7`,
+// `target.onWidthChanged`) is still said. `qml6` says it of the object the
+// file's own default held when the file's bindings were made; Ljós says
+// it of the object the property holds once the instance is complete.
+test("an object property given by the instance keeps what the type says of what it holds", async ({ page }) => {
+  await open(page, "wholefontobject");
+  expect(await page.evaluate(() => window.scene.kept())).toEqual([true, 7, 0, 1]);
+});
