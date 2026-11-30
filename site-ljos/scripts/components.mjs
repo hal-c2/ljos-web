@@ -126,9 +126,13 @@ export function readCatalogue(dir) {
     // An example that holds the component in another (a Button with its
     // Tooltip, a Column of the typography's kinds): each of the
     // component's own knobs is on the types whose blocks there set it,
-    // else on those whose file declares it, else on the first shown.
+    // else on those shown whose file declares it, else on those not
+    // shown that declare it (a window's title where the example shows
+    // no window: the sample has nothing it changes), else on the first
+    // shown.
     if (root !== "" && !types.includes(root)) {
       const shown = types.filter((type) => blocksOf(body, type).length > 0);
+      const declares = (type, name) => new RegExp(`^\\s*(?:(?:readonly|required|default)\\s+)*property\\s+[\\w.<>]+\\s+${name}\\b`, "m").test(read(`${type}.qml`));
       for (const knob of knobs) {
         if (partOf(knob) !== "") continue;
         const setting = shown.filter((type) => blocksOf(body, type).some(([open, close]) => setsIn(body, open, close, knob.name)));
@@ -362,7 +366,8 @@ export function pageData(catalogue) {
       sampled: one.sampled,
       example: one.body,
       root: one.root,
-      knobs: one.knobs.map((knob) => ({ ...knob, takes: takesOf(knob) })),
+      // What a knob changes is read as words, its code's ticks dropped.
+      knobs: one.knobs.map((knob) => ({ ...knob, takes: takesOf(knob), what: (knob.what ?? "").replace(/`/g, "") })),
     })),
   };
 }
