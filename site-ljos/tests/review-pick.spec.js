@@ -134,6 +134,32 @@ test.describe("the picker", () => {
     }
   });
 
+  test("a shared link keeps the entries the review has and leaves out one it lacks", async ({ browser }) => {
+    const { context, page } = await live(browser, { at: `${route}?compare=ljos,gone,egui,iced` });
+    try {
+      expect(await checked(page)).toEqual(inOrder(["ljos", "egui", "iced"]).map(named));
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("a link to the review with another pick shows it, and going back shows the one left", async ({ browser }) => {
+    const { context, page } = await live(browser, { at: `${route}?compare=ljos,egui` });
+    try {
+      expect(await checked(page)).toEqual(["ljos", "egui"].map(named));
+      // The footer's link to the review names no pick: the same page,
+      // gone to in place, so it is not made anew.
+      await page.getByRole("contentinfo").getByRole("link", { name: "Framework review", exact: true }).click();
+      await expect(page).toHaveURL((url) => url.pathname === route && url.search === "");
+      await expect.poll(() => checked(page)).toEqual(inOrder(DEFAULT).map(named));
+      await page.goBack();
+      await expect(page).toHaveURL((url) => url.search === "?compare=ljos,egui");
+      await expect.poll(() => checked(page)).toEqual(["ljos", "egui"].map(named));
+    } finally {
+      await context.close();
+    }
+  });
+
   test("at least two stay picked, and the picker's line says so", async ({ browser }) => {
     const { context, page } = await live(browser, { at: `${route}?compare=ljos,egui` });
     try {
