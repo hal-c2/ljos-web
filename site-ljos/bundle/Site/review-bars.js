@@ -14,3 +14,28 @@ function bars(code) {
     }
     return made;
 }
+
+// Settles once the browser has the family's faces the chart draws with
+// (its labels' and its numbers'), so the chart measures and paints in
+// them rather than in the fallback it would take before they come. A
+// family the page has no face of, or a page with no FontFaceSet, settles
+// at once: the chart then draws in what the browser has.
+var faces = {};
+
+function face(family) {
+    var document = globalThis.document;
+    if (family === "" || !document || !document.fonts || typeof document.fonts.load !== "function") return Promise.resolve(family);
+    if (!faces[family]) {
+        var name = '"' + family.replace(/["\\]/g, "") + '"';
+        var sample = "Ljós 0123456789";
+        faces[family] = Promise.all([document.fonts.load("400 12px " + name, sample), document.fonts.load("600 12px " + name, sample)]).then(
+            function () {
+                return family;
+            },
+            function () {
+                return family;
+            }
+        );
+    }
+    return faces[family];
+}
