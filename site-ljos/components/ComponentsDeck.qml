@@ -89,7 +89,7 @@ Column {
         Text {
             x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
             width: Math.min(parent.width, Theme.measure)
-            text: t`${deck.all.length} components, each running live. Pick a theme for all of them, or press one to open its card with its controls and code.`
+            text: t`${deck.all.length} components, all running live.`
             color: Theme.textMuted
             font.family: Theme.sans
             font.size: Theme.bodySize - 1
@@ -170,7 +170,7 @@ Column {
         Text {
             x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
             width: Math.min(parent.width, Theme.measure)
-            text: t`The theme's colours and measures, each on its own. Every component on the page follows them.`
+            text: t`The theme's colours and measures. Every component follows them.`
             color: Theme.textMuted
             font.family: Theme.sans
             font.size: Theme.bodySize - 1
