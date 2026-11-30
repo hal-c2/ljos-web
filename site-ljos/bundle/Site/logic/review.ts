@@ -149,6 +149,8 @@ export type Values = Readonly<Record<string, Value>>;
 // many of its runs that holds for.
 export interface Unrecorded {
   readonly why: string;
+  // aggregate3's code for the reason, which keys the copy's tag.
+  readonly code?: string;
   readonly runs: number;
   readonly of: number;
 }
@@ -413,6 +415,21 @@ export function unrecordedIn(review: Review, group: Group, pass: string): string
     if (why !== undefined && group.values[pass]?.[one.id] === undefined) said.push(`${one.name}: ${why.why}`);
   }
   return said;
+}
+
+// The copy's tag for each entry unrecordedIn names, in its order: the
+// copy's words for the results' code, or for a reason with no code, the
+// words notRecordedKey reads from it.
+export function unrecordedTagsIn(review: Review, group: Group, pass: string): string[] {
+  const unrecorded = group.unrecorded?.[pass] ?? {};
+  const tags: string[] = [];
+  for (const one of review.frameworks) {
+    const why = unrecorded[one.id];
+    if (why === undefined || group.values[pass]?.[one.id] !== undefined) continue;
+    const coded = why.code === undefined ? undefined : review.copy.not_recorded[why.code];
+    tags.push(coded ?? notRecordedLabel(review.copy, why.why));
+  }
+  return tags;
 }
 
 // A group's entries only some of whose runs could not be timed, the bar

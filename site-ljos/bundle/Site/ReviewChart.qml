@@ -106,6 +106,7 @@ Column {
             readonly property list<string> failed: Review.failedIn(chart.review, group.modelData, chart.pass)
             readonly property list<string> partly: Review.partlyFailedIn(chart.review, group.modelData, chart.pass)
             readonly property list<string> unrecorded: Review.unrecordedIn(chart.review, group.modelData, chart.pass)
+            readonly property list<string> unrecordedTags: Review.unrecordedTagsIn(chart.review, group.modelData, chart.pass)
             readonly property list<string> partlyUnrecorded: Review.partlyUnrecordedIn(chart.review, group.modelData, chart.pass)
             readonly property list<string> during: Review.duringIn(chart.review, group.modelData, chart.pass)
             readonly property list<string> absent: Review.absentIn(chart.review, group.modelData, chart.pass)
@@ -231,11 +232,12 @@ Column {
                 model: group.unrecorded
                 Column {
                     required property string modelData
+                    required property int index
                     width: group.width
                     Text {
                         objectName: "reviewNotRecorded"
                         width: parent.width
-                        text: Review.notRecordedLabel(chart.review.copy, modelData)
+                        text: group.unrecordedTags[index] ?? ""
                         format: Text.PlainText
                         color: Theme.text
                         font.family: Theme.sans
