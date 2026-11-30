@@ -66,7 +66,7 @@ ReviewChart 1.0 ReviewChart.qml
 ReviewChoices 1.0 ReviewChoices.qml
 ReviewFacts 1.0 ReviewFacts.qml
 ReviewCode 1.0 ReviewCode.qml
-ReviewSection 1.0 ReviewSection.qml
+ReviewTabs 1.0 ReviewTabs.qml
 ReviewRendering 1.0 ReviewRendering.qml
 ReviewRest 1.0 ReviewRest.qml
 ReviewRestLoader 1.0 ReviewRestLoader.qml

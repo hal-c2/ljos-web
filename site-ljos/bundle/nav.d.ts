@@ -9,5 +9,7 @@ export declare function fromPage(route: string, href: string): string;
 // Whether the site runs on the desktop (`mise run site:native`).
 export declare function onDesktop(): boolean;
 export declare function inBrowser(): boolean;
+export declare function pickIn(): string;
+export declare function pickTo(search: string): void;
 // A capture as rich text: `href` from the site's root, without its extension.
 export declare function capture(route: string, href: string, width: number, height: number, alt: string): string;

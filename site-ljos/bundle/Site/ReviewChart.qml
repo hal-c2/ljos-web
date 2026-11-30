@@ -3,34 +3,32 @@ import Ljos.Core
 import Ljos.Layout
 import Site
 import "logic/review.ts" as Review
+import "../nav.js" as Nav
 
 // One metric of the framework review as a bar chart: a bar for each
 // entry it has a number of in the pass shown, the least first, the
-// median as the bar's length, the spread of the runs as a whisker across
-// its end and the number at its tip. One measure on one axis, in the
-// accent alone, as each bar names its entry; its unit and which way is
-// better over the bars, the command that measured it and how the pass
-// ran under them. An entry whose runs failed has no bar: it is named
-// under the chart with the reason the results give, and an entry the
-// pass did not measure is said to be not measured. An entry a step could
-// not be timed for has no bar either: it is named with the reason the
-// results give (aggregate3's not_recorded), and a bar measured during the
-// store's load is named with the results' words for it. A group with no
-// bar, no failure and no such reason is not drawn, and a chart with no
-// group drawn in the pass is not drawn: no words stand in for a number
-// not there.
+// median as the bar's length, the runs' range across its end and the
+// number past it, drawn by Ljos.Charts (ReviewBars) once the page has
+// come to life. Under the chart, each group's list of entries and their
+// numbers, which a screen reader reads and the page the build writes
+// shows until the chart is drawn: the chart itself is not in the page's
+// tree. Its unit and which way is better over the bars, the command
+// that measured it and how the pass ran under them. An entry whose runs
+// failed has no bar: it is named under the chart with the reason the
+// results give, and an entry the pass did not measure is said to be not
+// measured. An entry a step could not be timed for has no bar either:
+// it is named with the reason the results give (aggregate3's
+// not_recorded), tagged in the copy's words, and a bar measured during
+// the store's load is named with the results' words for it. A group with
+// no bar, no failure and no such reason is not drawn, and a chart with
+// no group drawn in the pass is not drawn: no words stand in for a
+// number not there.
 //
 // Native and web apps measured differently (a browser's whole process
 // tree against an app's own, a first answering frame against a first
 // frame shown) are two groups, each on a scale of its own with its own
 // how and command, so no bar is read against one it does not compare
 // with. A code measure is one group of every entry with one.
-//
-// The bars of a group are made anew when the pass changes: they grow to
-// their length as they fade in, or with reduced motion only fade in (an
-// animation of Ljós's API puts what grows at its end at once and fades
-// what fades). The bars there as the page comes to life stand where the
-// build drew them.
 Column {
     id: chart
 
@@ -44,44 +42,17 @@ Column {
     // What the chart says under its bars besides: which entries a code
     // measure's bar stands for.
     property string note: ""
-    // The page is running in a browser: a bar made from here on eases
-    // in. False as the page is built and while it is taken over.
-    property bool live: false
-    // After this frame, for a bar: Ljós on the desktop (at the pinned
-    // commit) has no `later` inside a delegate, only in the file's root.
-    function soon(then: () => void): void {
-        later(then);
-    }
+    // What a code measure's drawn chart is named: "reviewMeasureDrawn".
+    property string drawnPrefix: "review"
+    // A row of a group's list, before its chart is drawn over it.
+    readonly property real row: 24
+    readonly property real gap: 6
 
     readonly property bool split: chart.metric.groups.length > 1
     visible: Review.shownIn(chart.review, chart.metric, chart.pass)
     spacing: Theme.xs
     Accessible.role: Accessible.Section
     Accessible.name: chart.metric.label
-
-    // The names' column: as wide as the longest name, so every name
-    // stands whole and the column stays put from pass to pass, but no
-    // more than two fifths of the chart; a name longer than that goes on
-    // to a second line. Then the room after the longest bar for its
-    // number.
-    FontMetrics {
-        id: nameMetrics
-        font.family: Theme.sans
-        font.size: Theme.captionSize + 1
-    }
-    readonly property real names: {
-        // A call is not followed: the height is, and changes with the
-        // font once it arrives.
-        void nameMetrics.height;
-        let widest = 0;
-        for (const name of Review.allNames(chart.review)) {
-            const width = nameMetrics.advanceWidth(name);
-            if (typeof width === "number")
-                widest = Math.max(widest, width);
-        }
-        return Math.min(Math.ceil(widest) + Theme.s, Math.max(84, Math.floor(chart.width * 0.4)));
-    }
-    readonly property real tip: 92
 
     Text {
         width: parent.width
@@ -134,7 +105,7 @@ Column {
             readonly property list<string> during: Review.duringIn(chart.review, group.modelData, chart.pass)
             readonly property list<string> causes: Review.causesIn(chart.review, group.modelData, chart.pass)
             readonly property list<string> absent: Review.absentIn(chart.review, group.modelData, chart.pass)
-            readonly property real reach: Review.reach(group.bars)
+            readonly property Review.Drawn drawn: Review.drawnOf(group.bars)
 
             visible: Review.standsIn(chart.review, group.modelData, chart.pass)
             width: parent.width
@@ -168,134 +139,59 @@ Column {
                 wrap: Text.Wrap
             }
 
-            Column {
+            // The group's entries and their numbers, the least first: what
+            // a screen reader reads, and what the page shows until the
+            // chart is drawn over it.
+            Item {
                 visible: group.bars.length > 0
                 width: parent.width
-                topPadding: Theme.xs
-                bottomPadding: Theme.xs
-                spacing: 6
-                Accessible.role: Accessible.List
-                Accessible.name: Review.groupName(chart.metric.label, chart.metric.unit, group.modelData.kind)
+                height: list.height
 
-                Repeater {
-                    model: group.bars
-                    Item {
-                        id: item
-                        objectName: "reviewItem"
+                Column {
+                    id: list
+                    width: parent.width
+                    topPadding: Theme.xs
+                    bottomPadding: Theme.xs
+                    spacing: chart.gap
+                    opacity: bars.drawn ? 0 : 1
+                    Accessible.role: Accessible.List
+                    Accessible.name: Review.groupName(chart.metric.label, chart.metric.unit, group.modelData.kind)
 
-                        required property Review.Bar modelData
-                        readonly property Review.Value value: item.modelData.value
-                        readonly property real track: Math.max(0, width - chart.names - chart.tip)
-                        // How far it has grown and faded in: 1 for a bar there from
-                        // the start; a bar made later starts at 0 and eases to 1.
-                        property real grow: 1
-                        property real seen: 1
-                        property bool easing: false
-                        // Where a value falls along the track, to the half
-                        // pixel: no finer is drawn, and the first load's page
-                        // carries every one of these numbers.
-                        function at(v: real): real {
-                            return Math.round(item.track * v / group.reach * item.grow * 2) / 2;
-                        }
-
-                        width: parent.width
-                        height: Math.max(24, label.height)
-                        opacity: item.seen
-                        Accessible.role: Accessible.ListItem
-                        Accessible.name: Review.barName(item.modelData, chart.metric.unit)
-
-                        Component.onCompleted: {
-                            if (!chart.live)
-                                return;
-                            // With less motion it stands at its length from its
-                            // first frame and only fades in.
-                            if (!Theme.calm)
-                                item.grow = 0;
-                            item.seen = 0;
-                            chart.soon(() => {
-                                item.easing = true;
-                                item.grow = 1;
-                                item.seen = 1;
-                            });
-                        }
-                        Behavior on grow {
-                            enabled: item.easing
-                            NumberAnimation {
-                                duration: Theme.enterSection
-                                easing.type: Easing.OutQuart
-                            }
-                        }
-                        // On opacity itself: with reduced motion only a fade of
-                        // opacity still runs.
-                        Behavior on opacity {
-                            enabled: item.easing
-                            NumberAnimation {
-                                duration: Theme.enterPanel
-                                easing.type: Easing.OutCubic
-                            }
-                        }
-
-                        // Whole, never elided: on a second line where the
-                        // column is narrower than the name.
+                    Repeater {
+                        model: group.bars
                         Text {
-                            id: label
-                            width: chart.names - Theme.s
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: item.modelData.name
+                            required property Review.Bar modelData
+                            objectName: "reviewItem"
+                            width: list.width
+                            // A long name wraps on a narrow window, never cut
+                            // short: the chart over the list takes its height.
+                            height: Math.max(chart.row, implicitHeight)
+                            verticalAlignment: Text.AlignVCenter
+                            text: `${modelData.name}: ${Review.tipOf(modelData.value.median, chart.metric.unit)}`
                             format: Text.PlainText
                             color: Theme.text
                             font.family: Theme.sans
                             font.size: Theme.captionSize + 1
-                            wrap: Text.Wrap
-                            Accessible.ignored: true
-                        }
-                        // The baseline every bar starts from.
-                        Rectangle {
-                            x: chart.names
-                            width: 1
-                            height: parent.height
-                            fill: Theme.border
-                        }
-                        // The bar: rounded at its data end only, square on the
-                        // baseline.
-                        Rectangle {
-                            id: bar
-                            objectName: "reviewBar"
-                            x: chart.names
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: Math.max(2, item.at(item.value.median))
-                            height: 16
-                            radius: 4
-                            fill: Theme.accent
-                            Rectangle {
-                                width: Math.min(4, parent.width)
-                                height: parent.height
-                                fill: Theme.accent
-                            }
-                        }
-                        // The spread of the runs: a whisker from the least to the
-                        // most, at the bar's end.
-                        Rectangle {
-                            objectName: "reviewSpread"
-                            visible: item.value.max > item.value.min
-                            x: chart.names + item.at(item.value.min)
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: Math.max(1, item.at(item.value.max) - item.at(item.value.min))
-                            height: 2
-                            fill: Theme.text
-                            opacity: 0.6
-                        }
-                        Text {
-                            objectName: "reviewNumber"
-                            x: chart.names + item.at(item.value.max) + Theme.xs
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: Review.tipOf(item.value.median, chart.metric.unit)
-                            color: Theme.text
-                            font.family: Theme.sans
-                            font.size: Theme.captionSize
                             font.features: { "tnum": 1 }
-                            Accessible.ignored: true
+                            wrap: Text.Wrap
+                            Accessible.role: Accessible.ListItem
+                            Accessible.name: Review.barName(modelData, chart.metric.unit)
                         }
+                    }
+                }
+                // Ljos.Charts' bars over the list, once the page has come
+                // to life: never in the page the build writes.
+                ReviewBarsLoader {
+                    id: bars
+                    anchors.fill: parent
+                    active: Nav.inBrowser()
+                    onLoaded: {
+                        item.prefix = bind(() => chart.drawnPrefix);
+                        item.unit = bind(() => chart.metric.unit);
+                        item.names = bind(() => group.drawn.names);
+                        item.values = bind(() => group.drawn.values);
+                        item.lows = bind(() => group.drawn.lows);
+                        item.highs = bind(() => group.drawn.highs);
                     }
                 }
             }
@@ -340,18 +236,34 @@ Column {
             // reason: no bar.
             Repeater {
                 model: group.unrecorded
-                Text {
+                Column {
                     required property string modelData
-                    objectName: "reviewUnrecorded"
                     width: group.width
-                    text: modelData
-                    format: Text.PlainText
-                    color: Theme.text
-                    font.family: Theme.sans
-                    font.size: Theme.captionSize
-                    lineHeightMode: Text.FixedHeight
-                    lineHeight: Theme.captionLine
-                    wrap: Text.Wrap
+                    Text {
+                        objectName: "reviewNotRecorded"
+                        width: parent.width
+                        text: Review.notRecordedLabel(chart.review.copy, modelData)
+                        format: Text.PlainText
+                        color: Theme.text
+                        font.family: Theme.sans
+                        font.size: Theme.captionSize
+                        font.weight: Font.DemiBold
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Theme.captionLine
+                        wrap: Text.Wrap
+                    }
+                    Text {
+                        objectName: "reviewUnrecorded"
+                        width: parent.width
+                        text: modelData
+                        format: Text.PlainText
+                        color: Theme.text
+                        font.family: Theme.sans
+                        font.size: Theme.captionSize
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Theme.captionLine
+                        wrap: Text.Wrap
+                    }
                 }
             }
             // An entry some of whose runs could not be timed: its bar stands
@@ -463,6 +375,21 @@ Column {
         }
     }
 
+    // Under the cold open, in the pass Ljós's bar is in: why its load
+    // is last, in the copy's words.
+    Text {
+        objectName: "reviewLjosLoad"
+        visible: Review.ljosLoadIn(chart.review, chart.metric, chart.pass)
+        width: parent.width
+        text: chart.review.copy.ljos_load
+        format: Text.PlainText
+        color: Theme.text
+        font.family: Theme.sans
+        font.size: Theme.captionSize
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Theme.captionLine
+        wrap: Text.Wrap
+    }
     Text {
         visible: chart.note !== ""
         width: parent.width

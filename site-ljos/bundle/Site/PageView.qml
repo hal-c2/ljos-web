@@ -44,7 +44,17 @@ Flickable {
     function land(anchor) {
         view.waiting = -1;
         docItem.scrollToAnchor(anchor);
+        // A page that loads by route lands on its own headings, once it
+        // has come: one still being fetched is given the anchor then.
+        if (!pageLoader.visible)
+            return;
+        if (pageLoader.status === Loader.Ready && pageLoader.item && typeof pageLoader.item.scrollToAnchor === "function")
+            pageLoader.item.scrollToAnchor(anchor);
+        else if (pageLoader.status === Loader.Loading || pageLoader.status === Loader.Null)
+            view.anchoring = anchor;
     }
+    // The anchor a page that loads by route lands on once it has come.
+    property string anchoring: ""
     // Once the page shown is laid out, so it is as tall as it was. A
     // page that loads by route (later.js) and is still being fetched is
     // not: the offset waits for it (`waiting`), and nothing is scrolled,
@@ -259,6 +269,12 @@ Flickable {
                     if (view.waiting >= 0) {
                         view.restore(view.waiting);
                         view.waiting = -1;
+                    }
+                    if (view.anchoring !== "") {
+                        const anchor = view.anchoring;
+                        view.anchoring = "";
+                        if (typeof item.scrollToAnchor === "function")
+                            later(() => item.scrollToAnchor(anchor));
                     }
                     if (route !== "/" && route !== "/demos/")
                         return;

@@ -7,13 +7,16 @@ import Site
 import "../nav.js" as Nav
 import "later.js" as Later
 
-// The framework review: one mail app written in each framework, every
-// entry on the page at once. Its entries and how each is compiled; one
-// set of charts, a pass at a time; the code measures; the same feature
-// in every entry's code; each entry's MIME library; the same messages
-// as each drew them; each framework in a few words; and where to find
-// each one. What it says of the entries is data (Review/review.json,
-// carried in ReviewBuilt.data), so the page names no framework itself.
+// The framework review: one mail app written in each framework. A reader
+// picks which entries to compare, and every part of the page shows those
+// alone: the entries' cards, each with its addresses and how its code is
+// compiled; one set of charts, a pass at a time; the code measures; the
+// same feature in each entry's code; each entry's MIME library; the same
+// messages as each drew them; and each framework's words. The pick is
+// kept in the address (`?compare=`), the review's own pick writing
+// nothing there. What it says of the entries, and the page's words about
+// them, are data (Review/review.json, carried in ReviewBuilt.data), so
+// the page names no framework itself.
 Column {
     id: page
 
@@ -21,9 +24,17 @@ Column {
     property Flickable scroller
 
     readonly property Review.Review review: Review.reviewOf(ReviewBuilt.data)
-    // The page runs in a browser and has come to life: a bar made from
-    // here on eases in. The bars the build drew stand as they are.
+    // The entries compared, by id, in the data's order: the review's own
+    // pick as the build writes the page and as it comes to life, so the
+    // page takes over what the build wrote; then the address's.
+    property list<string> picked: page.review.picked
+    readonly property Review.Review shown: Review.pickedOf(page.review, page.picked)
+    // The page runs in a browser and has come to life: a pick can be made.
     property bool live: false
+    // The heading a reader opened the page at (`#the-code`), landed on
+    // once it stands, and where the code's heading stands in the rest.
+    property string wanted: ""
+    property real codeAt: -1
     // The pass the charts show, by its id: the GPU's first.
     property string pass: Review.firstOf(Review.passChoices(page.review))
     // What the first load leaves out (the code measures, the code, the
@@ -80,6 +91,32 @@ Column {
         }
     }
 
+    function pick(id: string): void {
+        page.picked = Review.toggled(page.review, page.picked, id);
+        Nav.pickTo(Review.addressOf(page.picked, page.review));
+    }
+
+    // A heading of the page's, by its anchor, put under the shell's
+    // header with room above it: the code's once the rest has come.
+    function scrollToAnchor(anchor: string): void {
+        page.wanted = anchor;
+        page.landWanted();
+    }
+    function landWanted(): void {
+        const scroller = page.scroller;
+        if (scroller === null || page.wanted === "")
+            return;
+        let at = -1;
+        if (page.wanted === "the-numbers")
+            at = numbersHeading.mapToItem(scroller.contentItem, 0, 0).y;
+        else if (page.wanted === "the-code" && page.codeAt >= 0)
+            at = page.mapToItem(scroller.contentItem, 0, page.codeAt).y;
+        if (at < 0)
+            return;
+        page.wanted = "";
+        scroller.contentY = Math.max(0, Math.min(at - Theme.l, scroller.contentHeight - scroller.height));
+    }
+
     width: parent !== null ? parent.width : 680
     spacing: page.wide ? Theme.xxxl : Theme.xxl
     topPadding: page.wide ? Theme.xl : Theme.m
@@ -90,6 +127,8 @@ Column {
         // load leaves the rest out.
         if (Nav.inBrowser() || Nav.onDesktop())
             later(() => {
+                if (Nav.inBrowser())
+                    page.picked = Review.pickOf(Nav.pickIn(), page.review);
                 page.live = true;
                 page.askLater();
             });
@@ -116,7 +155,8 @@ Column {
             objectName: "reviewIntro"
             x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
             width: Math.min(parent.width, page.measure)
-            text: t`One app, written in each framework: a mail reader over generated .eml files, with folders, threads, HTML and plain parts, attachments, ranked search and reply drafts. Every entry follows the same spec, and the same scripts measured each on the same machine.`
+            text: page.review.copy.intro
+            format: Text.PlainText
             color: Theme.text
             font.family: Theme.sans
             font.size: Theme.bodySize
@@ -155,7 +195,18 @@ Column {
         }
     }
 
-    // The entries, and how each one's code is compiled.
+    ReviewPicker {
+        width: parent.width
+        review: page.review
+        picked: page.picked
+        live: page.live
+        measure: page.measure
+        onPick: (id) => page.pick(id)
+    }
+
+    // The entries picked, a card for each framework: its site, and each
+    // entry with what it is, how its code is compiled and its addresses,
+    // each linked once in the card.
     Column {
         width: parent.width
         spacing: Theme.m
@@ -175,41 +226,149 @@ Column {
             readonly property int headingLevel: 2
             Accessible.role: Accessible.Heading
         }
-        Text {
-            objectName: "reviewCompile"
-            x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
-            width: Math.min(parent.width, page.measure)
-            text: t`How an entry's code is compiled moves its numbers, so each says how. Qt Quick is measured both ways: ahead of time, its QML compiled into the program by qmlcachegen, and compiled at run time, built with INBOX_NO_CACHEGEN=ON and run with QML_DISABLE_DISK_CACHE=1 so nothing is kept between runs. Both stand in the same charts. CXX-Qt's QML is compiled ahead of time, Qt Bridge's at run time, and Ljós compiles at load: ljos run compiles the QML and TypeScript to its own IR in memory as the window opens. The table quotes each entry.`
-            color: Theme.text
-            font.family: Theme.sans
-            font.size: Theme.bodySize
-            lineHeightMode: Text.FixedHeight
-            lineHeight: Theme.bodyLine
-            wrap: Text.Wrap
-        }
-        ReviewFacts {
-            objectName: "reviewEntries"
+        // As many cards a row as hold 300 pixels each, one on a phone.
+        Flow {
+            id: cards
             width: parent.width
-            wide: page.wide
-            name: t`The entries`
-            columns: [t`Entry`, t`Kind`, t`Written in`, t`Version`, t`Runs on`, t`How its code is compiled`]
-            shares: [1.1, 0.6, 1.2, 1.1, 1.1, 3.2]
-            rows: Review.entryRows(page.review)
+            spacing: Theme.m
+            readonly property int columns: Math.max(1, Math.floor((cards.width + Theme.m) / (300 + Theme.m)))
+            readonly property real cell: Math.floor((cards.width - (cards.columns - 1) * Theme.m) / cards.columns)
+            Accessible.role: Accessible.List
+            Accessible.name: t`The entries`
+            Repeater {
+                model: Review.cardsOf(page.shown)
+                Rectangle {
+                    id: card
+                    objectName: "reviewCard"
+                    required property Review.Card modelData
+                    width: cards.cell
+                    height: inside.height + 2 * Theme.m
+                    radius: Theme.radius
+                    fill: Theme.surface
+                    border.color: Theme.border
+                    border.width: 1
+                    Accessible.role: Accessible.ListItem
+                    Accessible.name: card.modelData.name
+
+                    Column {
+                        id: inside
+                        x: Theme.m
+                        y: Theme.m
+                        width: card.width - 2 * Theme.m
+                        spacing: Theme.s
+
+                        // The framework's name, linked to its site.
+                        Text {
+                            width: parent.width
+                            format: Text.RichText
+                            text: card.modelData.site === "" ? Nav.escape(card.modelData.name) : Nav.anchor(card.modelData.site, card.modelData.name, false, Theme.text)
+                            color: Theme.text
+                            linkColor: Theme.text
+                            font.family: Theme.sans
+                            font.size: Theme.bodySize
+                            font.weight: Font.Bold
+                            lineHeightMode: Text.FixedHeight
+                            lineHeight: Theme.bodyLine
+                            wrap: Text.Wrap
+                            onLinkActivated: (to) => Nav.go(to)
+                            readonly property int headingLevel: 3
+                            Accessible.role: Accessible.Heading
+                        }
+                        Repeater {
+                            model: card.modelData.entries
+                            Column {
+                                id: entry
+                                objectName: "reviewCardEntry"
+                                required property Review.CardEntry modelData
+                                width: inside.width
+                                spacing: Theme.xxs
+                                Accessible.role: Accessible.Grouping
+                                Accessible.name: entry.modelData.name
+
+                                Text {
+                                    width: parent.width
+                                    text: entry.modelData.name
+                                    format: Text.PlainText
+                                    color: Theme.text
+                                    font.family: Theme.sans
+                                    font.size: Theme.captionSize + 1
+                                    font.weight: Font.DemiBold
+                                    lineHeightMode: Text.FixedHeight
+                                    lineHeight: Theme.captionLine + 2
+                                    wrap: Text.Wrap
+                                    Accessible.ignored: true
+                                }
+                                Text {
+                                    objectName: "reviewFacts"
+                                    width: parent.width
+                                    text: entry.modelData.facts
+                                    format: Text.PlainText
+                                    color: Theme.textMuted
+                                    font.family: Theme.sans
+                                    font.size: Theme.captionSize
+                                    lineHeightMode: Text.FixedHeight
+                                    lineHeight: Theme.captionLine
+                                    wrap: Text.Wrap
+                                }
+                                // How its code is compiled, as a label: the
+                                // footnote at the page's foot says why.
+                                Rectangle {
+                                    width: Math.min(compiled.implicitWidth + 2 * Theme.xs, entry.width)
+                                    height: compiled.height + 4
+                                    radius: Theme.radiusSmall
+                                    fill: Theme.surfaceSelected
+                                    border.color: Theme.border
+                                    border.width: 1
+                                    Text {
+                                        id: compiled
+                                        objectName: "reviewCompileLabel"
+                                        x: Theme.xs
+                                        y: 2
+                                        width: Math.min(implicitWidth, entry.width - 2 * Theme.xs)
+                                        text: entry.modelData.label
+                                        format: Text.PlainText
+                                        color: Theme.text
+                                        font.family: Theme.sans
+                                        font.size: Theme.captionSize
+                                        font.weight: Font.DemiBold
+                                        lineHeightMode: Text.FixedHeight
+                                        lineHeight: Theme.captionLine
+                                        wrap: Text.Wrap
+                                    }
+                                }
+                                Repeater {
+                                    model: entry.modelData.links
+                                    LinkButton {
+                                        required property Review.Link modelData
+                                        quiet: true
+                                        width: Math.min(implicitWidth, entry.width)
+                                        wraps: true
+                                        label: modelData.label
+                                        href: modelData.href
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
     // The numbers: one set of charts, every entry in each, a pass at a
     // time. Not drawn at all where the commit has no results.
     Column {
-        visible: page.review.metrics.length > 0
+        visible: page.shown.metrics.length > 0
         width: parent.width
         spacing: Theme.l
         Accessible.role: Accessible.Section
         Accessible.name: t`The numbers`
 
         Text {
+            id: numbersHeading
             width: parent.width
-            text: t`The numbers`
+            format: Text.RichText
+            text: `<a name="the-numbers"></a>${Nav.escape(t`The numbers`)}`
             color: Theme.text
             font.family: Theme.sans
             font.size: page.headingSize
@@ -223,7 +382,9 @@ Column {
         Text {
             x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
             width: Math.min(parent.width, page.measure)
-            text: t`Each bar is the median of its runs, the line across its end the least to the most, and the bars stand the least first. Lower is better on every chart. The native apps share a scale, the web apps another. Under each chart, the command that measured it and how the pass ran: what drew, the machine, the runs and its load. The numbers compare with each other, not with your computer.`
+            objectName: "reviewNumbersAbout"
+            text: page.review.copy.sections.numbers
+            format: Text.PlainText
             color: Theme.text
             font.family: Theme.sans
             font.size: Theme.bodySize
@@ -248,15 +409,14 @@ Column {
             readonly property real half: Math.floor((charts.width - Theme.xl) / 2)
             readonly property bool paired: page.wide && charts.half >= 420
             Repeater {
-                model: page.review.metrics
+                model: page.shown.metrics
                 ReviewChart {
                     required property Review.Metric modelData
                     objectName: "reviewChart"
                     width: charts.paired ? charts.half : charts.width
-                    review: page.review
+                    review: page.shown
                     metric: modelData
                     pass: page.pass
-                    live: page.live
                 }
             }
         }
@@ -278,6 +438,10 @@ Column {
             item.measure = bind(() => page.measure);
             item.headingSize = bind(() => page.headingSize);
             item.headingLine = bind(() => page.headingLine);
+            item.picked = bind(() => page.picked);
+            page.codeAt = bind(() => rest.y + item.codeAt);
+            // A reader who opened the page at the code lands on it now.
+            later(() => page.landWanted());
         }
     }
     Text {
@@ -294,66 +458,18 @@ Column {
         wrap: Text.Wrap
     }
 
-    // Every entry a link away, each address once.
-    Column {
-        width: parent.width
-        spacing: Theme.m
-        Accessible.role: Accessible.Section
-        Accessible.name: t`Where to find each one`
-
-        Text {
-            width: parent.width
-            text: t`Where to find each one`
-            color: Theme.text
-            font.family: Theme.sans
-            font.size: page.headingSize
-            font.weight: Font.Bold
-            lineHeightMode: Text.FixedHeight
-            lineHeight: page.headingLine
-            wrap: Text.Wrap
-            readonly property int headingLevel: 2
-            Accessible.role: Accessible.Heading
-        }
-        // Entries that share an address stand under one item, its names,
-        // and each address is linked once (Review.foundIn).
-        Flow {
-            id: places
-            width: parent.width
-            spacing: Theme.m
-            Accessible.role: Accessible.List
-            Accessible.name: t`Where to find each one`
-            Repeater {
-                model: Review.foundIn(page.review)
-                Column {
-                    id: found
-                    objectName: "reviewFound"
-                    required property Review.Found modelData
-                    width: page.wide ? Math.floor((places.width - 2 * Theme.m) / 3) : places.width
-                    spacing: Theme.xxs
-                    Accessible.role: Accessible.ListItem
-                    Accessible.name: found.modelData.names.join(", ")
-                    Text {
-                        width: parent.width
-                        text: found.modelData.names.join(", ")
-                        format: Text.PlainText
-                        color: Theme.text
-                        font.family: Theme.sans
-                        font.size: Theme.captionSize + 1
-                        font.weight: Font.DemiBold
-                        lineHeightMode: Text.FixedHeight
-                        lineHeight: Theme.captionLine
-                        wrap: Text.Wrap
-                        Accessible.ignored: true
-                    }
-                    LinkButton {
-                        quiet: true
-                        width: Math.min(implicitWidth, found.width)
-                        wraps: true
-                        label: found.modelData.label
-                        href: found.modelData.href
-                    }
-                }
-            }
-        }
+    // Why each entry's card says how its code is compiled, at the foot.
+    Text {
+        objectName: "reviewCompileFootnote"
+        x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
+        width: Math.min(parent.width, page.measure)
+        text: page.review.copy.compile_footnote
+        format: Text.PlainText
+        color: Theme.textMuted
+        font.family: Theme.sans
+        font.size: Theme.captionSize
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Theme.captionLine
+        wrap: Text.Wrap
     }
 }

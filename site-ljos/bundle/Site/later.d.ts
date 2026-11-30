@@ -17,6 +17,7 @@ export declare function reviewRest(): Promise<unknown>;
 export declare function components(): Promise<unknown>;
 export declare function componentsDeck(): Promise<unknown>;
 export declare function componentFiles(): Promise<Module>;
+export declare function reviewBars(): Promise<unknown>;
 export declare function demosPage(): Promise<unknown>;
 export declare function proDemo(): Promise<unknown>;
 export declare function liveSource(): Promise<unknown>;

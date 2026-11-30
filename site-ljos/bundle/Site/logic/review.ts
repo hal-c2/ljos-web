@@ -35,11 +35,15 @@ export interface Entry {
   readonly version: string;
   readonly platform: string;
   readonly status: string;
-  // How its code is compiled, in the entry's own words.
+  // How its code is compiled, in the entry's own words, and the copy's
+  // group for it (a key of Copy.compile_labels).
   readonly compile: string;
+  readonly compiled: string;
   readonly url: string;
   // Its folder in the review's repository, at the commit.
   readonly folder: string;
+  // Where the review's site serves its web build, if it does.
+  readonly run?: string;
 }
 
 // What the page has of an entry once the rest has come (Site/later.js):
@@ -57,8 +61,10 @@ export interface Framework {
   readonly platform: string;
   readonly status: string;
   readonly compile: string;
+  readonly compiled: string;
   readonly url: string;
   readonly folder: string;
+  readonly run?: string;
   readonly strategy: string;
   readonly summary: string;
   readonly missing: readonly string[];
@@ -68,13 +74,22 @@ export interface Framework {
   // it has none.
   readonly shots?: readonly string[];
   readonly noShot?: string;
+  // Another entry whose pictures stand for its own, and why.
+  readonly shotsFrom?: string;
+  readonly shotsNote?: string;
 }
 
-export interface Prose {
+// A framework's words, the copy's (COPY-3.json): a line on what it is,
+// its model, ecosystem, what building the app in it was like, what it
+// fits, what it does not do, and what its entries could not render.
+export interface Words {
+  readonly blurb: string;
   readonly model: string;
   readonly ecosystem: string;
   readonly building: string;
   readonly fits: string;
+  readonly does_not_do: readonly string[];
+  readonly not_rendered: readonly string[];
 }
 
 // A framework as its words take it: its entries, and the words where
@@ -83,7 +98,7 @@ export interface Family {
   readonly id: string;
   readonly name: string;
   readonly entries: readonly string[];
-  readonly prose?: Prose;
+  readonly words?: Words;
 }
 
 export interface Load {
@@ -207,10 +222,38 @@ export interface Renders {
   readonly themes: readonly string[];
 }
 
+// The page's words for its sections, the copy's.
+export interface Sections {
+  readonly numbers: string;
+  readonly code_measures: string;
+  readonly code: string;
+  readonly mime: string;
+  readonly renderings: string;
+  readonly frameworks: string;
+}
+
+// The page's words (COPY-3.json, carried in review.json): every line
+// the page says of its own, besides the review's data.
+export interface Copy {
+  readonly intro: string;
+  readonly picker: string;
+  readonly noscript: string;
+  readonly sections: Sections;
+  // A short name for each way a step went unrecorded (notRecordedKey).
+  readonly not_recorded: Readonly<Record<string, string>>;
+  // Each compile group's label (Entry.compiled).
+  readonly compile_labels: Readonly<Record<string, string>>;
+  readonly compile_footnote: string;
+  readonly ljos_load: string;
+}
+
 // The review as the page's first load carries it: the entries, the
-// charts and the code measures.
+// charts and the code measures, the page's words and the entries picked
+// to begin with.
 export interface Review {
   readonly repo: Repo;
+  readonly copy: Copy;
+  readonly picked: readonly string[];
   readonly frameworks: readonly Entry[];
   readonly families: readonly Family[];
   readonly passes: readonly Pass[];
@@ -223,6 +266,8 @@ export interface Review {
 // words, and every feature's code (written out, as Framework is).
 export interface Whole {
   readonly repo: Repo;
+  readonly copy: Copy;
+  readonly picked: readonly string[];
   readonly frameworks: readonly Framework[];
   readonly families: readonly Family[];
   readonly passes: readonly Pass[];
@@ -233,7 +278,7 @@ export interface Whole {
 }
 
 function isReview(value: unknown): value is Review {
-  return typeof value === "object" && value !== null && "repo" in value && "frameworks" in value && "families" in value && "passes" in value && "metrics" in value && "measures" in value && "renders" in value;
+  return typeof value === "object" && value !== null && "repo" in value && "copy" in value && "picked" in value && "frameworks" in value && "families" in value && "passes" in value && "metrics" in value && "measures" in value && "renders" in value;
 }
 
 // The review the build carries (ReviewBuilt.data, parsed from
@@ -512,16 +557,16 @@ export function featureChoices(review: Whole): Choice[] {
 }
 
 // What the first load leaves out (scripts/build.mjs, review-later.json):
-// every feature's code, what each entry is besides its row in the
-// entries table, and each family's words.
+// every feature's code, what each entry is besides its card, and each
+// family's words.
 export interface Later {
   readonly loaded: boolean;
   readonly features: readonly Feature[];
   readonly frameworks: Readonly<Record<string, Framework>>;
-  readonly prose: Readonly<Record<string, Prose>>;
+  readonly words: Readonly<Record<string, Words>>;
 }
 
-const NOT_YET: Later = { loaded: false, features: [], frameworks: {}, prose: {} };
+const NOT_YET: Later = { loaded: false, features: [], frameworks: {}, words: {} };
 
 export function notYet(): Later {
   return NOT_YET;
@@ -530,30 +575,34 @@ export function notYet(): Later {
 interface Rest {
   readonly features: readonly Feature[];
   readonly frameworks: Readonly<Record<string, Framework>>;
-  readonly prose: Readonly<Record<string, Prose>>;
+  readonly words: Readonly<Record<string, Words>>;
 }
 
 function isRest(value: unknown): value is Rest {
-  return typeof value === "object" && value !== null && "features" in value && Array.isArray(value.features) && "frameworks" in value && typeof value.frameworks === "object" && value.frameworks !== null && "prose" in value && typeof value.prose === "object" && value.prose !== null;
+  return typeof value === "object" && value !== null && "features" in value && Array.isArray(value.features) && "frameworks" in value && typeof value.frameworks === "object" && value.frameworks !== null && "words" in value && typeof value.words === "object" && value.words !== null;
 }
 
 export function laterOf(data: unknown): Later {
   if (!isRest(data)) return NOT_YET;
-  return { loaded: true, features: data.features, frameworks: data.frameworks, prose: data.prose };
+  return { loaded: true, features: data.features, frameworks: data.frameworks, words: data.words };
 }
 
 // The review whole: the first load's entries and families with what came
-// later, an entry the later load does not have left out.
+// later, an entry the later load does not have left out. An entry whose
+// pictures are another's carries that one's list (shotUrl), so it keeps
+// them where the other is not picked.
 export function wholeOf(review: Review, later: Later): Whole {
   const frameworks: Framework[] = [];
   for (const one of review.frameworks) {
     const rest = later.frameworks[one.id];
-    if (rest !== undefined) frameworks.push({ ...rest, ...one });
+    if (rest === undefined) continue;
+    const from = rest.shotsFrom === undefined ? undefined : later.frameworks[rest.shotsFrom];
+    frameworks.push(from === undefined ? { ...rest, ...one } : { ...rest, ...one, shots: from.shots ?? [] });
   }
   const families: Family[] = [];
   for (const family of review.families) {
-    const prose = later.prose[family.id];
-    families.push(prose === undefined ? family : { ...family, prose });
+    const words = later.words[family.id];
+    families.push(words === undefined ? family : { ...family, words });
   }
   return { ...review, frameworks, families, features: later.features };
 }
@@ -566,13 +615,6 @@ export interface Path {
   // theirs too (scripts/review-data.mjs keys a folder's code by its first).
   readonly also: readonly string[];
   readonly steps: readonly Step[];
-}
-
-// The path through a feature of each entry shown, in the data's order.
-export function pathsOf(review: Review, feature: Feature, shown: readonly string[]): Path[] {
-  const out: Path[] = [];
-  for (const one of pathsThrough(review, feature)) if (shown.includes(one.id)) out.push(one);
-  return out;
 }
 
 // Every entry's path through a feature, in the data's order.
@@ -588,28 +630,17 @@ export function pathsThrough(review: Review, feature: Feature): Path[] {
   return out;
 }
 
-// The entries whose code shows before a reader picks: the first two
-// native ones, so the first look is two paths side by side, not every
-// entry's at once (all of them stand a hundred screens tall).
-export function firstShown(review: Review): string[] {
-  const out: string[] = [];
-  for (const one of review.frameworks) if (one.kind === "native" && out.length < 2) out.push(one.id);
+// The Entry tabs of a feature's paths: one a folder, named for the
+// entry that holds it.
+export function pathChoices(paths: readonly Path[]): Choice[] {
+  const out: Choice[] = [];
+  for (const path of paths) out.push({ id: path.id, label: path.name });
   return out;
 }
 
-// The entries shown with one turned on or off, in the data's order.
-export function toggled(review: Review, shown: readonly string[], id: string): string[] {
-  const on = !shown.includes(id);
-  const out: string[] = [];
-  for (const one of review.frameworks) if (one.id === id ? on : shown.includes(one.id)) out.push(one.id);
-  return out;
-}
-
-// The entries a reader can show the code of a feature for.
-export function withPath(review: Review, feature: Feature): Entry[] {
-  const out: Entry[] = [];
-  for (const one of review.frameworks) if (feature.paths[one.id] !== undefined) out.push(one);
-  return out;
+// The path a reader chose, or the first where that entry holds none.
+export function pathChosen(paths: readonly Path[], id: string): string {
+  return paths.find((path) => path.id === id)?.id ?? paths[0]?.id ?? "";
 }
 
 // The entries with no path through a feature, by name.
@@ -656,10 +687,41 @@ function attribute(text: string): string {
   return text.replace(/&/gu, "&amp;").replace(/"/gu, "&quot;").replace(/</gu, "&lt;");
 }
 
-// Where an entry's picture of a message in a theme is served, or "".
+// Where an entry's picture of a message in a theme is served, or "": an
+// entry whose pictures are another's (shotsFrom) shows that one's.
+// The other entry is looked up in the review whole, picked or not.
 export function shotUrl(review: Whole, one: Framework, shot: string, theme: string): string {
   const name = `${shot}-${theme}`;
-  return one.shots?.includes(name) === true ? `${review.repo.pages}/screenshots/${one.id}/${name}.png` : "";
+  const from = one.shotsFrom === undefined ? one : (review.frameworks.find((other) => other.id === one.shotsFrom) ?? one);
+  return from.shots?.includes(name) === true ? `${review.repo.pages}/screenshots/${from.id}/${name}.png` : "";
+}
+
+// Whether an entry has pictures of its own or another's: one with none
+// has no tile, and is named under the grid with why.
+export function pictured(one: Framework): boolean {
+  return (one.shots ?? []).length > 0 || one.shotsFrom !== undefined;
+}
+
+export function picturedOf(review: Whole): Framework[] {
+  const out: Framework[] = [];
+  for (const one of review.frameworks) if (pictured(one)) out.push(one);
+  return out;
+}
+
+// The entries with no pictures, each with why: "Dioxus (native,
+// Blitz): in the off-screen sandbox …".
+export function unpicturedOf(review: Whole): string[] {
+  const out: string[] = [];
+  for (const one of review.frameworks) if (!pictured(one)) out.push(`${one.name}: ${one.noShot ?? ""}`);
+  return out;
+}
+
+// What an entry's family says its entries could not render.
+export function notRenderedOf(review: Whole, one: Framework): string[] {
+  const family = review.families.find((each) => each.entries.includes(one.id));
+  const out: string[] = [];
+  for (const item of family?.words?.not_rendered ?? out) out.push(item);
+  return out;
 }
 
 // An entry's picture, lazy so a reader fetches only what they scroll to,
@@ -672,37 +734,6 @@ export function shotOf(review: Whole, one: Framework, shot: string, theme: strin
   const alt = attribute(`${one.name}: ${label.charAt(0).toLowerCase()}${label.slice(1)}, ${theme}`);
   const src = attribute(url);
   return `<a href="${src}"><img loading="lazy" decoding="async" src="${src}" width="${width}" height="${Math.round((width * 800) / 1280)}" alt="${alt}"></a>`;
-}
-
-// Why an entry has no picture of a message in a theme.
-export function noShotOf(one: Framework, shot: string, theme: string): string {
-  if (one.noShot !== undefined) return one.noShot;
-  return `the review's repository has no ${shot}-${theme}.png of it`;
-}
-
-// One item of "Where to find each one": an address, and the entries it
-// is the address of.
-export interface Found {
-  readonly href: string;
-  readonly label: string;
-  readonly names: readonly string[];
-}
-
-// "Where to find each one", each address linked once: an entry's own
-// address (shared by a framework's builds), then each folder of the
-// review's repository, under the entries built from it.
-export function foundIn(review: Review): Found[] {
-  const found: { readonly href: string; readonly label: string; readonly names: string[] }[] = [];
-  const add = (href: string, label: string, name: string): void => {
-    const at = found.find((one) => one.href === href);
-    if (at === undefined) found.push({ href, label, names: [name] });
-    else if (!at.names.includes(name)) at.names.push(name);
-  };
-  for (const one of review.frameworks) if (one.url !== "") add(one.url, one.url.replace(/^https?:\/\//u, "").replace(/\/$/u, ""), one.name);
-  for (const one of review.frameworks) add(one.folder, `ui-framework-review/${one.dir}`, one.name);
-  const out: Found[] = [];
-  for (const one of found) out.push({ href: one.href, label: one.label, names: one.names });
-  return out;
 }
 
 // A code measure as a chart: its one group, under the measure's label
@@ -726,15 +757,6 @@ export interface Row {
   readonly cells: readonly string[];
 }
 
-// The entries as the entries table lists them: what each is, what it is
-// written in, the version measured, where it runs, and how its code is
-// compiled, in the entry's own words.
-export function entryRows(review: Review): Row[] {
-  const rows: Row[] = [];
-  for (const one of review.frameworks) rows.push({ id: one.id, cells: [one.name, one.kind === "web" ? "web" : "native", one.language, one.version, one.platform, one.compile] });
-  return rows;
-}
-
 // Each entry's MIME handling: its library and version ("none:
 // hand-written" where it parses MIME itself), and what it handled and
 // did not, as the entry says it.
@@ -742,11 +764,6 @@ export function mimeRows(review: Whole): Row[] {
   const rows: Row[] = [];
   for (const one of review.frameworks) rows.push({ id: one.id, cells: [one.name, one.mime.library, one.mime.note] });
   return rows;
-}
-
-// What an entry could not render of the messages, as it lists it.
-export function cannotOf(one: Framework): string {
-  return one.html.cannot.length > 0 ? one.html.cannot.join("; ") : "names nothing it could not render";
 }
 
 // A step's file and lines as its title says them: "src/main.rs:12–40".
@@ -761,9 +778,395 @@ export function tipOf(value: number, unit: string): string {
   return unit.length <= 3 ? said(value, unit) : `${value}`;
 }
 
+// The Framework tabs: the picked review's families, in the data's order.
+export function familyChoices(review: Whole): Choice[] {
+  const out: Choice[] = [];
+  for (const family of review.families) out.push({ id: family.id, label: family.name });
+  return out;
+}
+
+// The family a reader chose, or the first where it is not picked.
+export function familyChosen(review: Whole, id: string): string {
+  return review.families.find((family) => family.id === id)?.id ?? review.families[0]?.id ?? "";
+}
+
+const NO_WORDS: Words = { blurb: "", model: "", ecosystem: "", building: "", fits: "", does_not_do: [], not_rendered: [] };
+
+export function wordsOf(family: Family): Words {
+  return family.words ?? NO_WORDS;
+}
+
+// A framework's site: its first entry's address, picked or not.
+export function familySite(review: Whole, id: string): string {
+  const family = review.families.find((one) => one.id === id);
+  const first = family?.entries[0];
+  return review.frameworks.find((one) => one.id === first)?.url ?? "";
+}
+
 // A part of a framework's words, under its heading.
 export interface Part {
   readonly id: string;
   readonly label: string;
   readonly text: string;
+}
+
+// A framework's words, each part under its heading, the copy's.
+export function partsOf(words: Words): Part[] {
+  return [
+    { id: "model", label: "Its model", text: words.model },
+    { id: "ecosystem", label: "Its ecosystem", text: words.ecosystem },
+    { id: "building", label: "Building the app in it", text: words.building },
+    { id: "fits", label: "What it fits", text: words.fits },
+  ];
+}
+
+// The fewest entries a reader may compare.
+export const FEWEST = 2;
+
+// The entries picked as an address's `?compare=` names them, in the
+// data's order; the review's own pick where it names fewer than two the
+// review has.
+export function pickOf(search: string, review: Review): string[] {
+  const asked = /^\?compare=([^&#]*)$/u.exec(search);
+  const ids = asked === null ? [] : decodeURIComponent(asked[1] ?? "").split(",");
+  const out: string[] = [];
+  for (const one of review.frameworks) if (ids.includes(one.id)) out.push(one.id);
+  return out.length >= FEWEST ? out : [...review.picked];
+}
+
+// The address's search for a pick: none for the review's own.
+export function addressOf(picked: readonly string[], review: Review): string {
+  const ordered: string[] = [];
+  for (const one of review.frameworks) if (picked.includes(one.id)) ordered.push(one.id);
+  const own: string[] = [];
+  for (const one of review.frameworks) if (review.picked.includes(one.id)) own.push(one.id);
+  return ordered.join(",") === own.join(",") ? "" : `?compare=${ordered.join(",")}`;
+}
+
+// The pick with one entry checked or unchecked, in the data's order;
+// the same pick where unchecking would leave fewer than two.
+export function toggled(review: Review, picked: readonly string[], id: string): string[] {
+  const on = !picked.includes(id);
+  const out: string[] = [];
+  for (const one of review.frameworks) if (one.id === id ? on : picked.includes(one.id)) out.push(one.id);
+  return out.length >= FEWEST ? out : [...picked];
+}
+
+// Whether unchecking an entry would leave fewer than two.
+export function held(picked: readonly string[], id: string): boolean {
+  return picked.includes(id) && picked.length <= FEWEST;
+}
+
+// The entries of a kind, as the picker groups them.
+export function kindOf(review: Review, kind: string): Entry[] {
+  const out: Entry[] = [];
+  for (const one of review.frameworks) if (one.kind === kind) out.push(one);
+  return out;
+}
+
+// A folder's measure, or its code, keyed by the folder's first entry
+// (scripts/review-data.mjs), moved to the folder's first picked entry,
+// so a pick that leaves the first out keeps the folder's.
+function keyedFor<T>(all: Review, picked: readonly string[], keyed: Readonly<Record<string, T>>): Record<string, T> {
+  const out: Record<string, T> = {};
+  for (const one of all.frameworks) {
+    const value = keyed[one.id];
+    if (value === undefined) continue;
+    const first = all.frameworks.find((other) => other.dir === one.dir && picked.includes(other.id));
+    if (first !== undefined) out[first.id] = value;
+  }
+  return out;
+}
+
+function sharedFor(all: Review, picked: readonly string[], values: Readonly<Record<string, number>>): Record<string, readonly string[]> {
+  const out: Record<string, readonly string[]> = {};
+  for (const id of Object.keys(values)) {
+    const one = all.frameworks.find((each) => each.id === id);
+    if (one === undefined) continue;
+    const others: string[] = [];
+    for (const other of all.frameworks) if (other.id !== id && other.dir === one.dir && picked.includes(other.id)) others.push(other.id);
+    if (others.length > 0) out[id] = others;
+  }
+  return out;
+}
+
+function pickedRecord<T>(record: Readonly<Record<string, T>>, picked: readonly string[]): Record<string, T> {
+  const out: Record<string, T> = {};
+  for (const id of Object.keys(record)) {
+    const value = record[id];
+    if (value !== undefined && picked.includes(id)) out[id] = value;
+  }
+  return out;
+}
+
+function pickedPasses<T>(passes: Readonly<Record<string, Readonly<Record<string, T>>>> | undefined, picked: readonly string[]): Record<string, Record<string, T>> | undefined {
+  if (passes === undefined) return undefined;
+  const out: Record<string, Record<string, T>> = {};
+  for (const pass of Object.keys(passes)) out[pass] = pickedRecord(passes[pass] ?? {}, picked);
+  return out;
+}
+
+function pickedGroup(group: Group, picked: readonly string[]): Group {
+  const values: Record<string, Values> = {};
+  for (const pass of Object.keys(group.values)) values[pass] = pickedRecord(group.values[pass] ?? {}, picked);
+  let absent: Record<string, readonly string[]> | undefined = undefined;
+  if (group.absent !== undefined) {
+    absent = {};
+    for (const pass of Object.keys(group.absent)) {
+      const ids: string[] = [];
+      for (const id of group.absent[pass] ?? ids) if (picked.includes(id)) ids.push(id);
+      absent[pass] = ids;
+    }
+  }
+  return {
+    kind: group.kind,
+    how: group.how,
+    command: group.command,
+    values,
+    failed: pickedPasses(group.failed, picked),
+    unrecorded: pickedPasses(group.unrecorded, picked),
+    during: pickedPasses(group.during, picked),
+    causes: group.causes === undefined ? undefined : pickedRecord(group.causes, picked),
+    absent,
+  };
+}
+
+function pickedMetrics(review: Review, picked: readonly string[]): Metric[] {
+  const metrics: Metric[] = [];
+  for (const metric of review.metrics) {
+    const groups: Group[] = [];
+    for (const group of metric.groups) groups.push(pickedGroup(group, picked));
+    metrics.push({ id: metric.id, label: metric.label, unit: metric.unit, groups });
+  }
+  return metrics;
+}
+
+function pickedMeasures(review: Review, picked: readonly string[]): Measure[] {
+  const measures: Measure[] = [];
+  for (const measure of review.measures) {
+    const values = keyedFor(review, picked, measure.values);
+    measures.push({ id: measure.id, label: measure.label, unit: measure.unit, about: measure.about, values, shared: sharedFor(review, picked, values) });
+  }
+  return measures;
+}
+
+function pickedFamilies(review: Review, picked: readonly string[]): Family[] {
+  const families: Family[] = [];
+  for (const family of review.families) {
+    const entries: string[] = [];
+    for (const id of family.entries) if (picked.includes(id)) entries.push(id);
+    if (entries.length > 0) families.push(family.words === undefined ? { id: family.id, name: family.name, entries } : { id: family.id, name: family.name, entries, words: family.words });
+  }
+  return families;
+}
+
+// The review as a pick shows it: its entries alone, in every chart,
+// measure and family, a family with none of them left out.
+export function pickedOf(review: Review, picked: readonly string[]): Review {
+  const frameworks: Entry[] = [];
+  for (const one of review.frameworks) if (picked.includes(one.id)) frameworks.push(one);
+  return { ...review, frameworks, families: pickedFamilies(review, picked), metrics: pickedMetrics(review, picked), measures: pickedMeasures(review, picked) };
+}
+
+// The whole review as a pick shows it, its code too: a folder's path
+// stands under its first picked entry.
+export function pickedWhole(review: Whole, picked: readonly string[]): Whole {
+  const frameworks: Framework[] = [];
+  for (const one of review.frameworks) if (picked.includes(one.id)) frameworks.push(one);
+  const features: Feature[] = [];
+  for (const feature of review.features) {
+    const paths = keyedFor(review, picked, feature.paths);
+    const without: string[] = [];
+    // An entry whose folder's path stands under another picked entry is
+    // named under that path ("The same code also builds …"), not here.
+    for (const one of frameworks) if (!frameworks.some((other) => other.dir === one.dir && paths[other.id] !== undefined)) without.push(one.id);
+    features.push({ id: feature.id, label: feature.label, about: feature.about, paths, without });
+  }
+  return { ...review, frameworks, families: pickedFamilies(review, picked), metrics: pickedMetrics(review, picked), measures: pickedMeasures(review, picked), features };
+}
+
+// An entry's compile group, in the copy's words: "Compiled at load".
+export function compileLabel(copy: Copy, one: Entry): string {
+  return copy.compile_labels[one.compiled] ?? "";
+}
+
+// What an entry is, as its card says it: its language, version and
+// where it runs.
+export function factsOf(one: Entry): string {
+  return `${one.language} · ${one.version} · ${one.platform}`;
+}
+
+// An address an entry's card links, and what the link says: the address
+// itself, its scheme left off.
+export interface Link {
+  readonly href: string;
+  readonly label: string;
+}
+
+function linkOf(href: string): Link {
+  return { href, label: href.replace(/^https?:\/\//u, "").replace(/\/$/u, "").replace(/^github\.com\/hal-c2\/ui-framework-review\/tree\/[0-9a-f]+\//u, "ui-framework-review/") };
+}
+
+// A framework's card: its site, linked from its heading, and each picked
+// entry with what it is, how it is compiled and its own addresses, each
+// address linked once in the card.
+export interface CardEntry {
+  readonly id: string;
+  readonly name: string;
+  readonly facts: string;
+  readonly label: string;
+  readonly links: readonly Link[];
+}
+
+export interface Card {
+  readonly id: string;
+  readonly name: string;
+  readonly site: string;
+  readonly entries: readonly CardEntry[];
+}
+
+// The picked review's families as cards, in the data's order.
+export function cardsOf(review: Review): Card[] {
+  const cards: Card[] = [];
+  for (const family of review.families) {
+    const entries: Entry[] = [];
+    for (const one of review.frameworks) if (family.entries.includes(one.id)) entries.push(one);
+    if (entries.length === 0) continue;
+    const site = entries.find((one) => one.url !== "")?.url ?? "";
+    const linked: string[] = site === "" ? [] : [site];
+    const out: CardEntry[] = [];
+    for (const one of entries) {
+      const links: Link[] = [];
+      for (const href of [one.url, one.folder, one.run ?? ""]) {
+        if (href === "" || linked.includes(href)) continue;
+        linked.push(href);
+        links.push(linkOf(href));
+      }
+      out.push({ id: one.id, name: one.name, facts: factsOf(one), label: compileLabel(review.copy, one), links });
+    }
+    cards.push({ id: family.id, name: family.name, site, entries: out });
+  }
+  return cards;
+}
+
+export function siteLabel(card: Card): string {
+  return linkOf(card.site).label;
+}
+
+// The copy's short name for why a step went unrecorded, from the
+// results' reason: a tag beside the reason, which is kept whole.
+export function notRecordedKey(why: string): string {
+  if (/settle limit|no frame within/iu.test(why)) return "no_frame";
+  if (/no frames counted/iu.test(why)) return "no_frames_counted";
+  if (/exit/iu.test(why)) return "exited";
+  if (/load/iu.test(why)) return "inside_load";
+  if (/wait|timed out/iu.test(why)) return "wait";
+  return "failed";
+}
+
+export function notRecordedLabel(copy: Copy, why: string): string {
+  return copy.not_recorded[notRecordedKey(why)] ?? "";
+}
+
+// An entry's summary with the sentences that give a number left out:
+// the charts give the numbers.
+export function summaryOf(summary: string): string {
+  const out: string[] = [];
+  for (const sentence of summary.split(/(?<=\.)\s+/u)) if (!/\d\s*(?:ms|MB|MiB|kB|%)/u.test(sentence)) out.push(sentence);
+  return out.join(" ");
+}
+
+// The picked review's entries of a family, the summaries a framework's
+// tab shows beside its words.
+export function summariesOf(review: Whole, family: Family): string[] {
+  const out: string[] = [];
+  for (const one of entriesOf(review, family)) {
+    const text = summaryOf(one.summary);
+    if (text !== "") out.push(text);
+  }
+  return out;
+}
+
+// One bar of a drawn chart, as its code takes it.
+export interface Drawn {
+  readonly names: readonly string[];
+  readonly values: readonly number[];
+  readonly lows: readonly number[];
+  readonly highs: readonly number[];
+}
+
+export function drawnOf(bars: readonly Bar[]): Drawn {
+  const names: string[] = [];
+  const values: number[] = [];
+  const lows: number[] = [];
+  const highs: number[] = [];
+  for (const bar of bars) {
+    names.push(bar.name);
+    values.push(bar.value.median);
+    lows.push(bar.value.min);
+    highs.push(bar.value.max);
+  }
+  return { names, values, lows, highs };
+}
+
+// The code every chart of the review is drawn with (Ljos.Charts,
+// compiled once in the page): bars lying along the value axis, the
+// least at the top, each with its runs' range and its number past it.
+// What it shows is set on its root by the page (ReviewBars.qml).
+export function barsCode(): string {
+  return [
+    "import Ljos.Ui",
+    "import Ljos.Core",
+    "import Ljos.Charts",
+    "",
+    "Item {",
+    "    id: root",
+    "    property bool dark: false",
+    "    property bool reducedMotion: false",
+    "    property string fontFamily: \"\"",
+    "    property string accent: \"#3b82f6\"",
+    "    property string unit: \"\"",
+    "    property var names: []",
+    "    property var values: []",
+    "    property var lows: []",
+    "    property var highs: []",
+    "",
+    "    Chart {",
+    "        anchors.fill: parent",
+    "        dark: root.dark",
+    "        backgroundColor: \"transparent\"",
+    "        fontFamily: root.fontFamily",
+    "        reducedMotion: root.reducedMotion",
+    "        PlotArea { left: \"4\"; top: \"4\"; right: \"72\"; bottom: \"4\"; containLabel: true }",
+    "        CategoryAxis { dimension: \"y\"; inverse: true; categories: root.names; ticksVisible: false }",
+    "        ValueAxis { dimension: \"x\"; min: 0; labelsVisible: false; splitLines: false }",
+    "        BarSeries {",
+    "            name: root.unit",
+    "            color: root.accent",
+    "            borderRadius: 3",
+    "            barWidth: \"14\"",
+    "            labelVisible: true",
+    "            labelPosition: \"right\"",
+    "            labelFormatter: root.unit.length <= 3 ? \"{c} \" + root.unit : \"{c}\"",
+    "            values: root.values",
+    "            low: root.lows",
+    "            high: root.highs",
+    "        }",
+    "    }",
+    "}",
+  ].join("\n");
+}
+
+// Whether the copy's line on Ljós's load stands under a chart: under
+// the cold open, in a pass with a bar of Ljós's.
+export function ljosLoadIn(review: Review, metric: Metric, pass: string): boolean {
+  if (metric.id !== "open") return false;
+  for (const group of metric.groups) for (const bar of barsIn(review, group, pass)) if (bar.id === "ljos") return true;
+  return false;
+}
+
+// A step's title as its heading says it, escaped for rich text, before
+// its linked file and lines.
+export function stepTitle(step: Step): string {
+  return step.step.replace(/&/gu, "&amp;").replace(/</gu, "&lt;").replace(/>/gu, "&gt;");
 }
