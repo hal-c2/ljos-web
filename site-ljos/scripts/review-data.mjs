@@ -209,9 +209,10 @@ if (results != null) {
 
 // The notes a chart quotes a cause from (CAUSES), as the commit has
 // them: a file the commit lacks stops the build, as a quote it no longer
-// holds does (metricsOf).
+// holds does (metricsOf). A commit without results draws no chart, so
+// it quotes nothing and needs no notes.
 const notes = {};
-for (const { file } of CAUSES) {
+for (const { file } of results != null ? CAUSES : []) {
   const text = at(file);
   if (text === undefined) throw new Error(`${ufr} has no ${file} at ${sha}, which the review quotes`);
   notes[file] = text;
