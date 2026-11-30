@@ -38,8 +38,9 @@ function linked(base, html) {
 
 // The route an address of this site names, or null when it is not one
 // of this site's: another origin, outside the base, or with a query the
-// site does not read. The review's pick (`?compare=`) is the one it does.
-var PICK = /^\?compare=[A-Za-z0-9,%-]*$/;
+// site does not read. The review's pick (`?compare=`) is the one it does:
+// ids and commas, a comma escaped (%2C) as some apps pass a link on.
+var PICK = /^\?compare=(?:[A-Za-z0-9,-]|%2[Cc])*$/;
 function routeOf(url) {
     var location = globalThis.location;
     if (url.origin !== location.origin || (url.search !== "" && !PICK.test(url.search)) || url.pathname.indexOf(root) !== 0)

@@ -12,8 +12,10 @@ import "../nav.js" as Nav
 // come to life. Under the chart, each group's list of entries and their
 // numbers, which a screen reader reads and the page the build writes
 // shows until the chart is drawn: the chart itself is not in the page's
-// tree. Its unit and which way is better over the bars, the command
-// that measured it and how the pass ran under them. An entry whose runs
+// tree. Over the bars, what the chart measures in the copy's words
+// (COPY-3-METRICS.json) and its unit and which way is better; how the pass ran and the scripts that
+// measured it are said once for the page (ReviewPage's "How this pass
+// was measured"), not under every chart. An entry whose runs
 // failed has no bar: it is named under the chart with the reason the
 // results give, and an entry the pass did not measure is said to be not
 // measured. An entry a step could not be timed for has no bar either:
@@ -27,8 +29,9 @@ import "../nav.js" as Nav
 // Native and web apps measured differently (a browser's whole process
 // tree against an app's own, a first answering frame against a first
 // frame shown) are two groups, each on a scale of its own with its own
-// how and command, so no bar is read against one it does not compare
-// with. A code measure is one group of every entry with one.
+// command, so no bar is read against one it does not compare
+// with; the page says so once, over the charts. A code measure is one
+// group of every entry with one.
 Column {
     id: chart
 
@@ -67,6 +70,20 @@ Column {
         readonly property int headingLevel: 3
         Accessible.role: Accessible.Heading
     }
+    // What the chart measures, in the copy's words, once under its title.
+    Text {
+        objectName: "reviewWhat"
+        visible: (chart.metric.what ?? "") !== ""
+        width: parent.width
+        text: chart.metric.what ?? ""
+        format: Text.PlainText
+        color: Theme.text
+        font.family: Theme.sans
+        font.size: Theme.captionSize + 1
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Theme.captionLine
+        wrap: Text.Wrap
+    }
     Text {
         objectName: "reviewUnit"
         width: parent.width
@@ -74,18 +91,6 @@ Column {
         color: Theme.textMuted
         font.family: Theme.sans
         font.size: Theme.captionSize
-        lineHeightMode: Text.FixedHeight
-        lineHeight: Theme.captionLine
-        wrap: Text.Wrap
-    }
-    Text {
-        visible: chart.split
-        width: parent.width
-        text: t`Native and web apps are measured differently here, so each has a scale of its own: compare within a group, not across.`
-        color: Theme.textMuted
-        font.family: Theme.sans
-        font.size: Theme.captionSize
-        font.italic: true
         lineHeightMode: Text.FixedHeight
         lineHeight: Theme.captionLine
         wrap: Text.Wrap
@@ -103,7 +108,6 @@ Column {
             readonly property list<string> unrecorded: Review.unrecordedIn(chart.review, group.modelData, chart.pass)
             readonly property list<string> partlyUnrecorded: Review.partlyUnrecordedIn(chart.review, group.modelData, chart.pass)
             readonly property list<string> during: Review.duringIn(chart.review, group.modelData, chart.pass)
-            readonly property list<string> causes: Review.causesIn(chart.review, group.modelData, chart.pass)
             readonly property list<string> absent: Review.absentIn(chart.review, group.modelData, chart.pass)
             readonly property Review.Drawn drawn: Review.drawnOf(group.bars)
 
@@ -125,18 +129,6 @@ Column {
                 lineHeight: Theme.captionLine
                 readonly property int headingLevel: 4
                 Accessible.role: Accessible.Heading
-            }
-            Text {
-                visible: group.modelData.how !== ""
-                width: parent.width
-                text: group.modelData.how
-                format: Text.PlainText
-                color: Theme.textMuted
-                font.family: Theme.sans
-                font.size: Theme.captionSize
-                lineHeightMode: Text.FixedHeight
-                lineHeight: Theme.captionLine
-                wrap: Text.Wrap
             }
 
             // The group's entries and their numbers, the least first: what
@@ -301,70 +293,11 @@ Column {
                     wrap: Text.Wrap
                 }
             }
-            // The cause the review's notes give for a bar, quoted.
-            Repeater {
-                model: group.causes
-                Text {
-                    required property string modelData
-                    objectName: "reviewCause"
-                    width: group.width
-                    text: modelData
-                    format: Text.PlainText
-                    color: Theme.text
-                    font.family: Theme.sans
-                    font.size: Theme.captionSize
-                    lineHeightMode: Text.FixedHeight
-                    lineHeight: Theme.captionLine
-                    wrap: Text.Wrap
-                }
-            }
             Text {
                 objectName: "reviewAbsent"
                 visible: group.absent.length > 0
                 width: parent.width
                 text: t`Not measured in this run: ${group.absent.join(", ")}.`
-                color: Theme.textMuted
-                font.family: Theme.sans
-                font.size: Theme.captionSize
-                lineHeightMode: Text.FixedHeight
-                lineHeight: Theme.captionLine
-                wrap: Text.Wrap
-            }
-
-            Text {
-                width: parent.width
-                text: t`Measured with`
-                color: Theme.textMuted
-                font.family: Theme.sans
-                font.size: Theme.captionSize
-                lineHeightMode: Text.FixedHeight
-                lineHeight: Theme.captionLine
-                wrap: Text.Wrap
-            }
-            Text {
-                width: parent.width
-                text: group.modelData.command
-                format: Text.PlainText
-                color: Theme.codeFg
-                font.family: Theme.mono
-                font.size: Theme.captionSize
-                lineHeightMode: Text.FixedHeight
-                lineHeight: Theme.captionLine
-                // Between words first, so a command stays one search
-                // away; a path wider than the window still breaks.
-                wrap: Text.Wrap
-            }
-            // How the pass ran this kind of app: what drew, what every app
-            // shared, the machine, the runs and the load.
-            Text {
-                objectName: "reviewConditions"
-                visible: chart.timed
-                width: parent.width
-                // Between words; inside a path just after a "/" that comes
-                // before a letter, where the runtime breaks. No break
-                // character is added, so a copy is the command as it runs.
-                text: chart.timed ? Review.conditions(chart.review, chart.pass, group.modelData.kind) : ""
-                format: Text.PlainText
                 color: Theme.textMuted
                 font.family: Theme.sans
                 font.size: Theme.captionSize

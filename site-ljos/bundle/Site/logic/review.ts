@@ -128,6 +128,9 @@ export interface Pass {
   // Left out where the pass recorded none.
   readonly load?: Load;
   readonly web: WebRun;
+  // What the pass is, in the copy's words; left out where the copy
+  // says nothing of it.
+  readonly what?: string;
 }
 
 // A number: the median of its runs, their least and most, how many, and
@@ -161,7 +164,6 @@ export interface Cause {
 // scale, measured the same way.
 export interface Group {
   readonly kind: string;
-  readonly how: string;
   readonly command: string;
   // Each pass's numbers, by entry.
   readonly values: Readonly<Record<string, Values>>;
@@ -182,6 +184,9 @@ export interface Metric {
   readonly id: string;
   readonly label: string;
   readonly unit: string;
+  // What the chart measures, in the copy's words (COPY-3-METRICS.json);
+  // left out where the copy says nothing of it.
+  readonly what?: string;
   readonly groups: readonly Group[];
 }
 
@@ -245,6 +250,10 @@ export interface Copy {
   readonly compile_labels: Readonly<Record<string, string>>;
   readonly compile_footnote: string;
   readonly ljos_load: string;
+  // The machine every pass ran on and where the numbers come from,
+  // said once under the charts (COPY-3-METRICS.json).
+  readonly machine?: string;
+  readonly source?: string;
 }
 
 // The review as the page's first load carries it: the entries, the
@@ -475,8 +484,11 @@ export function measureGroup(review: Review, measure: Measure): Group {
     const value = measure.values[one.id];
     if (value !== undefined) values[one.id] = { median: value, min: value, max: value, runs: 1 };
   }
-  return { kind: "all", how: measure.about, command: "harness/code-measures.py", values: { "": values } };
+  return { kind: "all", command: MEASURES_COMMAND, values: { "": values } };
 }
+
+// The script that counts every code measure, named once for them all.
+export const MEASURES_COMMAND = "harness/code-measures.py";
 
 // The entries a code measure's bar stands for besides the one it names.
 export function sharedOf(review: Review, measure: Measure): string {
@@ -526,7 +538,8 @@ export function loadOf(load: Load | undefined): string {
 }
 
 // How a pass ran a kind of app: what drew, what every app shared, the
-// machine, the runs and the load.
+// date, the runs and the load. The machine is said once, under the
+// charts (Copy.machine).
 export function conditions(review: Review, pass: string, kind: string): string {
   const one = passOf(review, pass);
   if (one === undefined) return "";
@@ -534,13 +547,47 @@ export function conditions(review: Review, pass: string, kind: string): string {
   const parts: string[] = [`${one.label}: ${drew}.`];
   if (kind !== "web" && one.env !== "") parts.push(`Every app ran with ${one.env}.`);
   const where: string[] = [];
-  if (one.machine !== "") where.push(one.machine);
   if (one.date !== "") where.push(one.date);
   if (one.runs !== "") where.push(`${one.runs} runs an entry`);
   const load = loadOf(kind === "web" ? one.web.load : one.load);
   if (load !== "") where.push(load);
   if (where.length > 0) parts.push(`${where.join("; ")}.`);
   return parts.join(" ");
+}
+
+// The kinds of app a pass has a group standing for, native first: what
+// "How this pass was measured" says the conditions of.
+export function kindsIn(review: Review, pass: string): string[] {
+  const kinds: string[] = [];
+  for (const kind of ["native", "web"])
+    for (const metric of review.metrics) if (!kinds.includes(kind) && metric.groups.some((group) => group.kind === kind && standsIn(review, group, pass))) kinds.push(kind);
+  return kinds;
+}
+
+// The scripts that measured what a pass shows, each once, in the
+// metrics' order.
+export function scriptsIn(review: Review, pass: string): string[] {
+  const scripts: string[] = [];
+  for (const metric of review.metrics) for (const group of metric.groups) if (standsIn(review, group, pass) && group.command !== "" && !scripts.includes(group.command)) scripts.push(group.command);
+  return scripts;
+}
+
+// The causes the notes give for what a pass shows, each once: said in
+// "How this pass was measured", not under the charts.
+export function causesOf(review: Review, pass: string): string[] {
+  const said: string[] = [];
+  for (const metric of review.metrics) for (const group of metric.groups) for (const cause of causesIn(review, group, pass)) if (!said.includes(cause)) said.push(cause);
+  return said;
+}
+
+// Whether a chart the page shows splits its entries native and web.
+export function splitIn(review: Review): boolean {
+  return review.metrics.some((metric) => metric.groups.length > 1);
+}
+
+// What a pass is, in the copy's words, or "".
+export function passWhat(review: Review, pass: string): string {
+  return passOf(review, pass)?.what ?? "";
 }
 
 // No feature: what the code section shows before the data has any.
@@ -739,7 +786,7 @@ export function shotOf(review: Whole, one: Framework, shot: string, theme: strin
 // A code measure as a chart: its one group, under the measure's label
 // and unit.
 export function measureMetric(review: Review, measure: Measure): Metric {
-  return { id: measure.id, label: measure.label, unit: measure.unit, groups: [measureGroup(review, measure)] };
+  return { id: measure.id, label: measure.label, unit: measure.unit, what: measure.about, groups: [measureGroup(review, measure)] };
 }
 
 // The widest a chart's names column must be: every entry's name, so
@@ -826,9 +873,19 @@ export const FEWEST = 2;
 // The entries picked as an address's `?compare=` names them, in the
 // data's order; the review's own pick where it names fewer than two the
 // review has.
+// The ids an address's pick names; none where its escapes are not
+// UTF-8 (a hand-typed "%"), which opens the review's own pick.
+function idsOf(said: string): string[] {
+  try {
+    return decodeURIComponent(said).split(",");
+  } catch {
+    return [];
+  }
+}
+
 export function pickOf(search: string, review: Review): string[] {
   const asked = /^\?compare=([^&#]*)$/u.exec(search);
-  const ids = asked === null ? [] : decodeURIComponent(asked[1] ?? "").split(",");
+  const ids = asked === null ? [] : idsOf(asked[1] ?? "");
   const out: string[] = [];
   for (const one of review.frameworks) if (ids.includes(one.id)) out.push(one.id);
   return out.length >= FEWEST ? out : [...review.picked];
@@ -920,7 +977,6 @@ function pickedGroup(group: Group, picked: readonly string[]): Group {
   }
   return {
     kind: group.kind,
-    how: group.how,
     command: group.command,
     values,
     failed: pickedPasses(group.failed, picked),
@@ -936,7 +992,7 @@ function pickedMetrics(review: Review, picked: readonly string[]): Metric[] {
   for (const metric of review.metrics) {
     const groups: Group[] = [];
     for (const group of metric.groups) groups.push(pickedGroup(group, picked));
-    metrics.push({ id: metric.id, label: metric.label, unit: metric.unit, groups });
+    metrics.push({ id: metric.id, label: metric.label, unit: metric.unit, what: metric.what, groups });
   }
   return metrics;
 }
@@ -1013,6 +1069,9 @@ function linkOf(href: string): Link {
 export interface CardEntry {
   readonly id: string;
   readonly name: string;
+  // Whether the entry's name stands over it: not where it is the card's
+  // one entry and its name the framework's, which the card says already.
+  readonly titled: boolean;
   readonly facts: string;
   readonly label: string;
   readonly links: readonly Link[];
@@ -1042,7 +1101,7 @@ export function cardsOf(review: Review): Card[] {
         linked.push(href);
         links.push(linkOf(href));
       }
-      out.push({ id: one.id, name: one.name, facts: factsOf(one), label: compileLabel(review.copy, one), links });
+      out.push({ id: one.id, name: one.name, titled: entries.length > 1 || one.name !== family.name, facts: factsOf(one), label: compileLabel(review.copy, one), links });
     }
     cards.push({ id: family.id, name: family.name, site, entries: out });
   }
@@ -1107,6 +1166,15 @@ export function drawnOf(bars: readonly Bar[]): Drawn {
     highs.push(bar.value.max);
   }
   return { names, values, lows, highs };
+}
+
+// The one family a chart is drawn in: the first of the site's stack,
+// unquoted ("Inter" of "'Inter', system-ui, …"). Ljos.Charts quotes the
+// family it is given as one name, so a stack would name no face at all
+// and the canvas would fall back to its serif.
+export function faceOf(stack: string): string {
+  const first = stack.split(",")[0] ?? "";
+  return first.trim().replace(/^(['"])(.*)\1$/u, "$2");
 }
 
 // The code every chart of the review is drawn with (Ljos.Charts,
