@@ -5,18 +5,22 @@ import Site
 import "../nav.js" as Nav
 import "logic/review.ts" as Review
 
-// The same messages as each entry drew them, side by side: a message and
-// a theme to choose, a grid of every entry's picture of them, each
-// captioned with the entry's name and how it draws HTML, and under the
-// grid what each entry lists it could not render. The pictures are the
-// review's repository's (screenshots/<entry>/<message>-<theme>.png, at
-// 1280 by 800), served from its site, fetched only as a reader scrolls
-// to them, each linked to the whole picture; an entry with none says
-// why.
+// The same messages as each picked entry drew them, side by side: a
+// message and a theme to choose, and a tile for each entry with
+// pictures, captioned with the entry's name and how it draws HTML, and
+// listing what its framework could not render; an entry whose pictures
+// are another's says whose. The pictures are the review's repository's
+// (screenshots/<entry>/<message>-<theme>.png, at 1280 by 800), served
+// from its site, fetched only as a reader scrolls to them, each linked
+// to the whole picture. An entry with none has no tile: it is named
+// under the grid with why.
 Column {
     id: rendering
 
     required property Review.Whole review
+    // The review whole, picked or not: where an entry's borrowed
+    // pictures are found.
+    required property Review.Whole whole
     property bool wide: true
 
     property string shot: Review.firstOf(Review.shotChoices(rendering.review))
@@ -54,12 +58,13 @@ Column {
         Accessible.name: t`Each entry's picture`
 
         Repeater {
-            model: rendering.review.frameworks
+            model: Review.picturedOf(rendering.review)
             Column {
                 id: card
                 objectName: "reviewShotCard"
                 required property Review.Framework modelData
-                readonly property string picture: Review.shotOf(rendering.review, card.modelData, rendering.shot, rendering.theme, rendering.cell)
+                readonly property list<string> cannot: Review.notRenderedOf(rendering.review, card.modelData)
+                readonly property string picture: Review.shotOf(rendering.whole, card.modelData, rendering.shot, rendering.theme, rendering.cell)
                 width: rendering.cell
                 spacing: Theme.xxs
                 Accessible.role: Accessible.ListItem
@@ -84,22 +89,6 @@ Column {
                         // opened as any other address the page links.
                         onLinkActivated: (to) => Nav.go(to)
                     }
-                    Text {
-                        objectName: "reviewNoShot"
-                        visible: card.picture === ""
-                        x: Theme.s
-                        width: parent.width - 2 * Theme.s
-                        anchors.verticalCenter: parent.verticalCenter
-                        align: Text.AlignHCenter
-                        text: t`no picture: ${Review.noShotOf(card.modelData, rendering.shot, rendering.theme)}`
-                        format: Text.PlainText
-                        color: Theme.textMuted
-                        font.family: Theme.sans
-                        font.size: Theme.captionSize
-                        lineHeightMode: Text.FixedHeight
-                        lineHeight: Theme.captionLine
-                        wrap: Text.Wrap
-                    }
                 }
                 Text {
                     width: parent.width
@@ -109,6 +98,20 @@ Column {
                     font.family: Theme.sans
                     font.size: Theme.captionSize + 1
                     font.weight: Font.DemiBold
+                    wrap: Text.Wrap
+                }
+                // Whose pictures these are, where they are another's.
+                Text {
+                    objectName: "reviewShotsFrom"
+                    visible: card.modelData.shotsNote !== undefined
+                    width: parent.width
+                    text: card.modelData.shotsNote ?? ""
+                    format: Text.PlainText
+                    color: Theme.textMuted
+                    font.family: Theme.sans
+                    font.size: Theme.captionSize
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Theme.captionLine
                     wrap: Text.Wrap
                 }
                 Text {
@@ -123,46 +126,53 @@ Column {
                     lineHeight: Theme.captionLine
                     wrap: Text.Wrap
                 }
+                // What the entry's framework could not render, an item each.
+                Column {
+                    visible: card.cannot.length > 0
+                    width: parent.width
+                    topPadding: Theme.xxs
+                    spacing: 2
+                    Accessible.role: Accessible.List
+                    Accessible.name: t`What it could not render`
+                    Repeater {
+                        model: card.cannot
+                        Text {
+                            required property string modelData
+                            objectName: "reviewNotRendered"
+                            width: card.width
+                            text: modelData
+                            format: Text.PlainText
+                            color: Theme.text
+                            font.family: Theme.sans
+                            font.size: Theme.captionSize
+                            lineHeightMode: Text.FixedHeight
+                            lineHeight: Theme.captionLine
+                            wrap: Text.Wrap
+                            Accessible.role: Accessible.ListItem
+                            Accessible.name: modelData
+                        }
+                    }
+                }
             }
         }
     }
 
-    Text {
-        width: parent.width
-        text: t`What each could not render`
-        color: Theme.text
-        font.family: Theme.sans
-        font.size: Theme.bodySize
-        font.weight: Font.DemiBold
-        lineHeightMode: Text.FixedHeight
-        lineHeight: Theme.bodyLine
-        wrap: Text.Wrap
-        readonly property int headingLevel: 3
-        Accessible.role: Accessible.Heading
-    }
-    Column {
-        width: parent.width
-        spacing: Theme.xs
-        Accessible.role: Accessible.List
-        Accessible.name: t`What each could not render`
-        Repeater {
-            model: rendering.review.frameworks
-            Text {
-                required property Review.Framework modelData
-                objectName: "reviewCannot"
-                x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
-                width: Math.min(parent.width, Theme.measure)
-                text: `${modelData.name}: ${Review.cannotOf(modelData)}.`
-                format: Text.PlainText
-                color: Theme.textMuted
-                font.family: Theme.sans
-                font.size: Theme.captionSize + 1
-                lineHeightMode: Text.FixedHeight
-                lineHeight: Theme.captionLine + 2
-                wrap: Text.Wrap
-                Accessible.role: Accessible.ListItem
-                Accessible.name: text
-            }
+    // The entries with no pictures, each with why.
+    Repeater {
+        model: Review.unpicturedOf(rendering.review)
+        Text {
+            required property string modelData
+            objectName: "reviewNoPictures"
+            x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
+            width: Math.min(parent.width, Theme.measure)
+            text: modelData
+            format: Text.PlainText
+            color: Theme.textMuted
+            font.family: Theme.sans
+            font.size: Theme.captionSize + 1
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Theme.captionLine + 2
+            wrap: Text.Wrap
         }
     }
 }

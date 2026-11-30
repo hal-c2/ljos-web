@@ -34,6 +34,10 @@ review.awaited = true;
 // life.
 function reviewLater() { return import("./review-later.json"); }
 function reviewRest() { return import("./ReviewRest.qml"); }
+// A chart of the review drawn by Ljos.Charts (ReviewBars.qml), with the
+// charts' faces and the compiler it is compiled with, fetched once the
+// page has come to life: until then each chart stands as its list.
+function reviewBars() { return import("./ReviewBars.qml"); }
 
 // The charts, which no other page's first load carries, with what they
 // were measured at (ChartsBuilt). Chosen by the address alone, as the

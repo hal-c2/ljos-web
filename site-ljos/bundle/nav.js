@@ -37,12 +37,33 @@ function linked(base, html) {
 }
 
 // The route an address of this site names, or null when it is not one
-// of this site's: another origin, or outside the base.
+// of this site's: another origin, outside the base, or with a query the
+// site does not read. The review's pick (`?compare=`) is the one it does.
+var PICK = /^\?compare=[A-Za-z0-9,%-]*$/;
 function routeOf(url) {
     var location = globalThis.location;
-    if (url.origin !== location.origin || url.search !== "" || url.pathname.indexOf(root) !== 0)
+    if (url.origin !== location.origin || (url.search !== "" && !PICK.test(url.search)) || url.pathname.indexOf(root) !== 0)
         return null;
     return "/" + url.pathname.slice(root.length);
+}
+
+// The address's query, as a page that keeps its state there reads it;
+// "" where there is none, or no browser.
+function pickIn() {
+    var location = globalThis.location;
+    return location && typeof location.search === "string" ? location.search : "";
+}
+
+// The address with another query, in the entry the reader is at: a
+// pick is no step back, and the entry keeps its state (its offset).
+function pickTo(search) {
+    if (desk || !globalThis.history || !globalThis.location)
+        return;
+    var location = globalThis.location;
+    var history = globalThis.history;
+    if (location.search === search)
+        return;
+    history.replaceState(history.state, "", location.pathname + search + location.hash);
 }
 
 // The title of the page a route is, or null for a route the shell has

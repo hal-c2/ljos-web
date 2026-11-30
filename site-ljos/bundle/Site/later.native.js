@@ -12,6 +12,7 @@ var showcase = Qt.resolvedUrl("ShowcasePage.qml");
 var review = Qt.resolvedUrl("ReviewPage.qml");
 var charts = Qt.resolvedUrl("ChartsPage.qml");
 var reviewRest = Qt.resolvedUrl("ReviewRest.qml");
+var reviewBars = Qt.resolvedUrl("ReviewBars.qml");
 // A JSON file the build writes beside this one, read as a file: no
 // import() of JSON on the desktop either. It comes as the browser's
 // import() gives it, a module whose `default` is the JSON, and fails with
