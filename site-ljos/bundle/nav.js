@@ -67,6 +67,28 @@ function pickTo(search) {
     history.replaceState(history.state, "", location.pathname + search + location.hash);
 }
 
+// The page that keeps its state in the address's query (the review's
+// pick), by the route it is on. Going to that route with another query,
+// or back to one, shows the page already there instead of making a new
+// one, so the page is told the address's query instead. Going to another
+// route tells it nothing; a page made anew reads the query itself.
+var picker = null;
+var pickers = 0;
+function pickWith(route, read) {
+    pickers += 1;
+    picker = { route: route, read: read, token: pickers };
+    return pickers;
+}
+// The page `token` was given has gone; one made after it stays told.
+function pickDone(token) {
+    if (picker !== null && picker.token === token)
+        picker = null;
+}
+function picked(route, search) {
+    if (picker !== null && picker.route === route)
+        picker.read(search);
+}
+
 // The title of the page a route is, or null for a route the shell has
 // no page for (which is then fetched).
 function titleOf(route) {
@@ -172,6 +194,7 @@ function follow(base, given) {
                     return;
                 entry = to;
                 shell.show(route, hash, offset, reading);
+                picked(route, location.search);
                 globalThis.document.title = title;
             },
             function () {
@@ -241,6 +264,7 @@ function go(address) {
                 history.pushState({ entry: entry }, "", url.href);
             }
             shell.show(route, url.hash, null, reading);
+            picked(route, url.search);
             globalThis.document.title = title;
         },
         function () {

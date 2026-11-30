@@ -876,9 +876,6 @@ export function partsOf(words: Words): Part[] {
 // The fewest entries a reader may compare.
 export const FEWEST = 2;
 
-// The entries picked as an address's `?compare=` names them, in the
-// data's order; the review's own pick where it names fewer than two the
-// review has.
 // The ids an address's pick names, its commas written as they are or
 // escaped (`%2C`). Any other escape names no id of the review's, so an
 // address with one opens the review's own pick.
@@ -886,6 +883,10 @@ function idsOf(said: string): readonly string[] {
   return said.replace(/%2C/giu, ",").split(",");
 }
 
+// The entries picked as an address's `?compare=` names them, in the
+// data's order; the review's own pick where it names fewer than two the
+// review has. An id the review lacks (a shared link from before an entry
+// left) is left out, so the link still opens the rest of its pick.
 export function pickOf(search: string, review: Review): string[] {
   const asked = /^\?compare=([^&#]*)$/u.exec(search);
   const none: readonly string[] = [];
