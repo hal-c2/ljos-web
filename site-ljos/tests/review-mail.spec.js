@@ -14,7 +14,7 @@ import { spawnSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
-import { CAUSES, metricsOf, passesOf } from "../scripts/review-results.mjs";
+import { CAUSES, metricsOf, passesOf, metricWordsOf } from "../scripts/review-results.mjs";
 import { unnumbered } from "../scripts/review-check.mjs";
 
 const here = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -168,6 +168,36 @@ test("each entry says how its code is compiled, and Qt Quick is measured both wa
   expect(both.map(({ id }) => id).sort()).toEqual(["qtquick", "qtquick-jit"]);
   expect(new Set(both.map(({ kind }) => kind))).toEqual(new Set(["native"]));
   expect(both.map(({ compiled }) => compiled).sort()).toEqual(["ahead_of_time", "at_run_time"]);
+});
+
+// COPY-3-METRICS.json, through review-data.mjs --metrics-copy: every
+// metric's, code measure's and pass's words, the machine and the source.
+test("the charts' and passes' words are the metrics copy's, and a word it leaves out is refused", () => {
+  test.skip(!charted, NO_RESULTS);
+  for (const metric of review.metrics) {
+    expect(metric.label, metric.id).not.toBe("");
+    expect(metric.what ?? "", metric.id).not.toBe("");
+  }
+  for (const pass of review.passes) expect(pass.what ?? "", pass.id).not.toBe("");
+  expect(review.copy.machine ?? "").not.toBe("");
+  expect(review.copy.source ?? "").not.toBe("");
+  // The machine line names what the results recorded.
+  for (const pass of review.passes) for (const fact of pass.machine.match(/\d+ threads|\d+ GiB|Linux \S+/gu) ?? []) expect(review.copy.machine, pass.id).toContain(fact);
+  const given = {
+    metrics: { open: { title: "Open", what: "From start to the list." } },
+    measures: { files: { title: "Files", what: "Hand-written files." } },
+    passes: { gpu: { label: "GPU", what: "The GPU draws." } },
+    machine: "A machine.",
+    source: "The repository.",
+  };
+  const parts = (metric) => ({ metrics: [{ id: metric, label: "x", unit: "ms", groups: [] }], measures: [{ id: "files", label: "x", unit: "files", about: "", values: {}, shared: {} }], passes: [{ id: "gpu", label: "x" }] });
+  const worded = metricWordsOf(given, parts("open"));
+  expect(worded.metrics[0]).toMatchObject({ label: "Open", what: "From start to the list." });
+  expect(worded.measures[0]).toMatchObject({ label: "Files", about: "Hand-written files." });
+  expect(worded.passes[0]).toMatchObject({ label: "GPU", what: "The GPU draws." });
+  expect(worded).toMatchObject({ machine: "A machine.", source: "The repository." });
+  expect(() => metricWordsOf(given, parts("scroll"))).toThrow(/metrics\.scroll\.title/u);
+  expect(() => metricWordsOf({ ...given, machine: " " }, parts("open"))).toThrow(/machine/u);
 });
 
 test("code measures stand where lines of code would, each saying what it counts", async ({ browser }) => {
@@ -473,14 +503,11 @@ test("the fixture's charts: every metric, a native group and a web group, an ent
   const R = await Review();
   expect(fixtured.metrics.map(({ id }) => id)).toEqual(["open", "scroll", "html", "attachment", "search", "idle", "memory"]);
   expect(JSON.stringify(fixtured).match(/separate run/u)).toBeNull();
-  for (const metric of fixtured.metrics) for (const group of metric.groups) expect(Object.keys(group).sort(), metric.id).toEqual(expect.arrayContaining(["command", "how", "kind", "values"]));
-  for (const metric of fixtured.metrics) for (const group of metric.groups) expect(Object.keys(group).filter((key) => !["absent", "causes", "command", "during", "failed", "how", "kind", "unrecorded", "values"].includes(key)), metric.id).toEqual([]);
+  for (const metric of fixtured.metrics) for (const group of metric.groups) expect(Object.keys(group).sort(), metric.id).toEqual(expect.arrayContaining(["command", "kind", "values"]));
+  for (const metric of fixtured.metrics) for (const group of metric.groups) expect(Object.keys(group).filter((key) => !["absent", "causes", "command", "during", "failed", "kind", "unrecorded", "values"].includes(key)), metric.id).toEqual([]);
   for (const metric of fixtured.metrics) {
     expect(metric.groups.map(({ kind }) => kind), metric.id).toEqual(["native", "web"]);
     for (const group of metric.groups) {
-      // Idle CPU's how is the page's words to write; every other chart
-      // says how it was measured.
-      if (metric.id !== "idle") expect(group.how, `${metric.id} ${group.kind}`).not.toBe("");
       expect(group.command, `${metric.id} ${group.kind}`).not.toBe("");
       for (const pass of fixtured.passes) {
         const bars = R.barsIn(fixtured, group, pass.id);
@@ -551,14 +578,14 @@ test("a group whose every run failed is kept, each entry named with its reason",
   expect(unnumbered(failing)).toEqual([]);
 });
 
-test("each pass says how it ran: what drew, the machine, the runs and the load", async () => {
+test("each pass says how it ran: what drew, the runs and the load, the machine left to the one line under the charts", async () => {
   const R = await Review();
   expect(fixtured.passes.map(({ id }) => id)).toEqual(["gpu", "sw-default", "sw-4", "sw-own"]);
   for (const pass of fixtured.passes) {
     for (const kind of ["native", "web"]) {
       const said = R.conditions(fixtured, pass.id, kind);
       expect(said, `${pass.id} ${kind}`).toMatch(new RegExp(`^${pass.label}: `, "u"));
-      expect(said, `${pass.id} ${kind}`).toContain(pass.machine);
+      if (pass.machine !== "") expect(said, `${pass.id} ${kind}`).not.toContain(pass.machine);
       expect(said, `${pass.id} ${kind}`).toMatch(/runs an entry/u);
       if (pass.load !== undefined && kind === "native") expect(said, `${pass.id} ${kind}`).toMatch(/load average/u);
     }
@@ -802,6 +829,8 @@ test.describe("the charts on the page", () => {
             continue;
           }
           expect(flat(await chart.locator('[data-object-name="reviewUnit"]').textContent()), metric.id).toBe(`In ${metric.unit}; lower is better.`);
+          // What it measures, in the copy's words, under its title.
+          expect((await textOf(chart, '[data-object-name="reviewWhat"]')).map(flat), metric.id).toEqual([flat(metric.what)]);
           for (const group of metric.groups) {
             const bars = R.barsIn(review, group, pass.id);
             const list = chart.getByRole("list", { name: R.groupName(metric.label, metric.unit, group.kind), exact: true });
@@ -814,21 +843,75 @@ test.describe("the charts on the page", () => {
           for (const group of metric.groups) for (const line of R.failedIn(review, group, pass.id)) expect(failed, `${metric.id} ${pass.id}`).toContain(flat(line));
           const partly = (await textOf(chart, '[data-object-name="reviewPartly"]')).map(flat).join(" ");
           for (const group of metric.groups) for (const line of R.partlyFailedIn(review, group, pass.id)) expect(partly, `${metric.id} ${pass.id}`).toContain(flat(line));
-          // A step not timed, a number measured during the store's load
-          // and a quoted cause, each in the data's own words.
+          // A step not timed and a number measured during the store's
+          // load, each in the data's own words.
           for (const [name, of] of [
             ["reviewUnrecorded", R.unrecordedIn],
             ["reviewPartlyUnrecorded", R.partlyUnrecordedIn],
             ["reviewDuring", R.duringIn],
-            ["reviewCause", R.causesIn],
           ]) {
             const want = metric.groups.flatMap((group) => of(review, group, pass.id).map(flat));
             expect((await textOf(chart, `[data-object-name="${name}"]`)).map(flat), `${name} ${metric.id} ${pass.id}`).toEqual(want);
           }
-          const conditions = (await textOf(chart, '[data-object-name="reviewConditions"]')).map(flat).join(" ");
-          expect(conditions, `${metric.id} ${pass.id}`).toContain(`${pass.label}: `);
+          // How the pass ran, its scripts and the notes' causes are said
+          // once for the page, not under a chart.
+          await expect(chart.locator('[data-object-name="reviewConditions"], [data-object-name="reviewScript"], [data-object-name="reviewCause"]'), `${metric.id} ${pass.id}`).toHaveCount(0);
+          expect(flat(await chart.textContent()), `${metric.id} ${pass.id}`).not.toMatch(/Measured with|LP_NUM_THREADS|__EGL_VENDOR/u);
         }
       }
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("how each pass was measured is said once, under the pass, closed to begin with", async ({ browser }) => {
+    const R = await Review();
+    const { context, page } = await live(browser);
+    try {
+      const button = page.getByRole("button", { name: "How this pass was measured", exact: true });
+      await expect(button).toHaveCount(1);
+      await expect(button).toHaveAttribute("aria-expanded", "false");
+      const inside = page.locator('[data-object-name="reviewMeasured"]');
+      await expect(inside).toBeHidden();
+      // Under the radio group, over the charts.
+      const [group, opener, first] = await Promise.all([
+        page.getByRole("group", { name: "Pass", exact: true }).boundingBox(),
+        button.boundingBox(),
+        page.locator('[data-object-name="reviewChart"]').filter({ visible: true }).first().boundingBox(),
+      ]);
+      expect(opener.y).toBeGreaterThanOrEqual(group.y + group.height - 1);
+      expect(opener.y + opener.height).toBeLessThanOrEqual(first.y + 1);
+      // A click opens it and gives it the keyboard; the keys close and
+      // open it, as a button's do.
+      await button.click();
+      await expect(button).toHaveAttribute("aria-expanded", "true");
+      await page.keyboard.press("Enter");
+      await expect(button).toHaveAttribute("aria-expanded", "false");
+      await page.keyboard.press("Space");
+      await expect(button).toHaveAttribute("aria-expanded", "true");
+      await expect(inside).toBeVisible();
+      for (const radio of await page.getByRole("group", { name: "Pass", exact: true }).getByRole("radio").all()) {
+        await radio.click();
+        const said = flat((await radio.getAttribute("aria-label")) ?? (await radio.textContent()));
+        const pass = review.passes.find(({ label }) => label === said);
+        expect(pass, "a pass of the data").toBeDefined();
+        await expect.poll(async () => (await textOf(inside, '[data-object-name="reviewConditions"]')).map(flat), pass.id).toEqual(R.kindsIn(review, pass.id).map((kind) => flat(R.conditions(review, pass.id, kind))));
+        expect((await textOf(inside, '[data-object-name="reviewScript"]')).map(flat), pass.id).toEqual(R.scriptsIn(review, pass.id).map(flat));
+        expect((await textOf(inside, '[data-object-name="reviewCause"]')).map(flat), pass.id).toEqual(R.causesOf(review, pass.id).map(flat));
+        expect(R.scriptsIn(review, pass.id).length, pass.id).toBeGreaterThan(0);
+        // What the pass is, in the copy's words, under the radio group.
+        await expect.poll(async () => (await textOf(page, '[data-object-name="reviewPassWhat"]')).map(flat), pass.id).toEqual([flat(pass.what)]);
+      }
+      // Once for the page: no chart repeats a line of it.
+      await expect(page.locator('[data-object-name="reviewConditions"]')).toHaveCount(await inside.locator('[data-object-name="reviewConditions"]').count());
+      // The machine and the source, once, under the charts, the source
+      // linking the review's repository.
+      const machine = page.locator('[data-object-name="reviewMachine"]');
+      await expect(machine).toHaveCount(1);
+      expect(flat(await machine.textContent())).toBe(flat(`${review.copy.machine} ${review.copy.source}`));
+      await expect(machine.getByRole("link", { name: review.copy.source, exact: true })).toHaveAttribute("href", review.repo.href);
+      const charts = await page.locator('[data-object-name="reviewChart"]').filter({ visible: true }).last().boundingBox();
+      expect((await machine.boundingBox()).y).toBeGreaterThanOrEqual(charts.y + charts.height - 1);
     } finally {
       await context.close();
     }

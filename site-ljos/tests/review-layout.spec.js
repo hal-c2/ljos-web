@@ -31,6 +31,13 @@ async function opened(browser, width, colorScheme) {
   await page.waitForSelector(hydrated);
   // The rest of the review come in: its code, MIME, pictures and words.
   await expect(page.locator('[data-object-name="reviewWaiting"]').filter({ visible: true })).toHaveCount(0, { timeout: 30_000 });
+  // How the pass was measured, opened, so its lines are held to the
+  // window too.
+  const measured = page.getByRole("button", { name: "How this pass was measured", exact: true });
+  if ((await measured.count()) > 0) {
+    await measured.click();
+    await expect(measured).toHaveAttribute("aria-expanded", "true");
+  }
   return { context, page };
 }
 
@@ -126,12 +133,17 @@ function midWord(lines, sources) {
 }
 
 // What the page's wrapped texts say, from the data: each pass's
-// conditions, what each family did not render, each framework's words
+// conditions and what it is, what each chart measures, the machine and
+// the source, what each family did not render, each framework's words
 // and their headings.
 async function sources() {
   const Review = await import("../bundle/Site/logic/review.ts");
   const said = [];
   for (const pass of review.passes) for (const kind of ["native", "web"]) said.push(Review.conditions(review, pass.id, kind));
+  for (const pass of review.passes) said.push(pass.what ?? "");
+  for (const metric of review.metrics) said.push(metric.what ?? "");
+  for (const measure of review.measures) said.push(measure.about);
+  said.push(`${review.copy.machine ?? ""} ${review.copy.source ?? ""}`.trim());
   for (const { words } of review.families) {
     if (words === undefined) continue;
     said.push(words.blurb, words.model, words.ecosystem, words.building, words.fits, ...words.does_not_do.map((item) => `• ${item}`), ...words.not_rendered);
@@ -139,7 +151,7 @@ async function sources() {
   said.push("Its model", "Its ecosystem", "Building the app in it", "What it fits", "What of the spec it does not do");
   return said.filter((one) => one !== "");
 }
-const WRAPPED = ['[data-object-name="reviewConditions"]', '[data-object-name="reviewNotRendered"]', '[data-object-name="reviewProse"] .qq-text'];
+const WRAPPED = ['[data-object-name="reviewConditions"]', '[data-object-name="reviewPassWhat"]', '[data-object-name="reviewWhat"]', '[data-object-name="reviewMachine"]', '[data-object-name="reviewNotRendered"]', '[data-object-name="reviewProse"] .qq-text'];
 
 for (const width of WIDTHS) {
   for (const colorScheme of SCHEMES) {
