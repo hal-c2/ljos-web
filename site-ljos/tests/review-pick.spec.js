@@ -292,8 +292,10 @@ test.describe("the entries", () => {
           if (one.run !== undefined) expect(card.links, one.id).toContain(one.run);
         }
       }
-      // A run is linked only where the review's site serves the build.
-      expect(review.frameworks.find(({ id }) => id === "qt-wasm").run).toBeUndefined();
+      // A run is linked only where the review's site serves the build, at
+      // its own address there. Which web builds it serves is ufr's
+      // site/site.json, so no entry is named here as served or not.
+      for (const one of review.frameworks.filter(({ run }) => run !== undefined)) expect(one.run, one.id).toBe(`${review.repo.pages}/run/${one.id}/`);
       expect(review.frameworks.find(({ id }) => id === "egui-web").run).toBe(`${review.repo.pages}/run/egui-web/`);
       for (const one of review.frameworks.filter(({ kind }) => kind === "native")) expect(one.run, one.id).toBeUndefined();
     } finally {
