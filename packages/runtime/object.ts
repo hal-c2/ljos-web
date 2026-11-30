@@ -2860,7 +2860,9 @@ function onto(target: unknown, props: Props, key: string, rest: string): void {
   // What the object was made with, it has.
   const given = Object.getOwnPropertyDescriptor(props, key)!;
   const had = Object.getOwnPropertyDescriptor(target.$props, rest);
-  if (had && had.get === given.get && had.value === given.value) return;
+  // Unless a group bound whole since (`face: root.chosen` for an alias of
+  // `label.font`) took it: then it is given again, and wins over that.
+  if (had && had.get === given.get && had.value === given.value && !slot(target, rest)?.superseded) return;
   const handled = /^on([A-Z_])(\w*)$/.exec(rest);
   if (handled) {
     connect(target, handled[1]!.toLowerCase() + handled[2]!, (...args: unknown[]) => (props[key] as Handler | undefined)?.(...args));

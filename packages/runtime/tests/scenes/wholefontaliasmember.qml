@@ -12,7 +12,11 @@ Item {
     property bool marked: true
     property font chosen: big ? Qt.font({ pixelSize: 40, bold: true }) : Qt.font({ italic: true })
 
+    property font plain: Qt.font({ pixelSize: 16 })
+
     WholeFontAliasCaption { id: caption; face: root.chosen; face.bold: root.marked }
+    // The member given is what the label declares of its own, too.
+    WholeFontAliasCaption { id: restated; face: root.plain; face.underline: true }
 
     function read(item) {
         const font = item.shown.font
@@ -27,4 +31,6 @@ Item {
         said.push(read(caption))
         return said
     }
+
+    function again() { return read(restated) }
 }
