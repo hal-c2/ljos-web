@@ -803,9 +803,15 @@ test.describe("the charts on the page", () => {
     const R = await Review();
     test.skip(review.passes.length < 2, "one pass only");
     const next = review.passes[1];
-    const metric = review.metrics.find((one) => one.groups.some((group) => R.barsIn(review, group, next.id).length > 0));
-    const group = metric.groups.find((one) => R.barsIn(review, one, next.id).length > 0);
-    const [bar] = R.barsIn(review, group, next.id).slice(-1);
+    // A bar of the next pass the first does not draw under the same name
+    // and number, so the one watched is one the choice makes.
+    const fresh = (metric, group) => {
+      const before = new Set(R.barsIn(review, group, review.passes[0].id).map((one) => R.barName(one, metric.unit)));
+      return R.barsIn(review, group, next.id).filter((one) => !before.has(R.barName(one, metric.unit)));
+    };
+    const metric = review.metrics.find((one) => one.groups.some((group) => fresh(one, group).length > 0));
+    const group = metric.groups.find((one) => fresh(metric, one).length > 0);
+    const [bar] = fresh(metric, group).slice(-1);
     const seen = {};
     for (const reducedMotion of ["no-preference", "reduce"]) {
       const { context, page } = await live(browser, { reducedMotion });
