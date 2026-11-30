@@ -149,6 +149,8 @@ test("a popup's card opens it, a toaster's shows a toast, and a control that dra
       await expect(card.getByRole("textbox", { name: "Edit Main.qml", exact: true }), id).toContainText(`text: t\`Open ${one.name}\``);
       await sampleOf(page, one).getByRole("button", { name: `Open ${one.name}`, exact: true }).click();
       await expect.poll(() => page.getByRole("dialog").or(page.getByRole("menu")).count(), { message: `${id} open` }).toBeGreaterThan(before);
+      // Opening it leaves the code as it was, so a reader's edits stay.
+      await expect(card.getByRole("textbox", { name: "Edit Main.qml", exact: true }), `${id} code kept open`).toContainText(`text: t\`Open ${one.name}\``);
       await page.keyboard.press("Escape");
       await expect.poll(() => page.getByRole("dialog").or(page.getByRole("menu")).count(), { message: `${id} shut` }).toBe(before);
     }
@@ -160,6 +162,10 @@ test("a popup's card opens it, a toaster's shows a toast, and a control that dra
     await expect(card.getByRole("textbox", { name: "Edit Main.qml", exact: true })).toContainText("text: t`Show a toast`");
     await sampleOf(page, toast).getByRole("button", { name: "Show a toast", exact: true }).click();
     await expect(notice).toBeVisible();
+    // A toaster with a toast showing has a size; its code keeps the button,
+    // and so does its sample.
+    await expect(card.getByRole("textbox", { name: "Edit Main.qml", exact: true }), "toast code kept").toContainText("text: t`Show a toast`");
+    await expect(sampleOf(page, toast).getByRole("button", { name: "Show a toast", exact: true })).toBeVisible();
     for (const id of ["combobox", "file-input"]) {
       const one = byId(id);
       await reveal(page, one);

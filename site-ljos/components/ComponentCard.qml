@@ -31,7 +31,7 @@ Column {
     readonly property list<Cards.Knob> others: Cards.others(card.modelData)
     // A popup's or a toaster's file has the button that shows it, as the
     // card's sample does.
-    readonly property string code: Cards.fileOf(card.modelData, card.sets, card.lookSets, card.singleton, Cards.WIDTH, Cards.HEIGHT, opener.popup ? "popup" : opener.toaster ? "toaster" : "")
+    readonly property string code: Cards.fileOf(card.modelData, card.sets, card.lookSets, card.singleton, Cards.WIDTH, Cards.HEIGHT, opener.kind)
 
     spacing: Theme.m
     Accessible.role: Accessible.Section
