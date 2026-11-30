@@ -4,7 +4,14 @@
 // commit has it, so the page shows only what that commit holds and
 // links each line to it:
 //
-//   node scripts/review-data.mjs --ufr <clone> --copy <COPY-3.json> --metrics-copy <COPY-3-METRICS.json> --load-copy <COPY-3-LOAD.json> [--prose <PROSE-3.json>] [--results <RESULTS.json> --out <file>]
+//   node scripts/review-data.mjs --ufr <clone> --copy <COPY-3.json> --metrics-copy <COPY-3-METRICS.json> --load-copy <COPY-3-LOAD.json> [--code-at <rev>] [--prose <PROSE-3.json>] [--results <RESULTS.json> --out <file>]
+//
+// --code-at reads the code (each entry's excerpts.json, the lines it
+// names and its code-measures.json) at an earlier commit than the
+// clone's: the one the numbers were measured on, where the clone's
+// commit has since changed that code but not measured it again. The
+// excerpts then show, and link, the code the numbers come from; the
+// rest is the clone's commit.
 //
 // - ENTRIES-3.json: the entries, their facts, MIME library, HTML means,
 //   compile mode and where to find them.
@@ -55,7 +62,7 @@ function option(name) {
 }
 const ufr = option("--ufr");
 if (ufr === null) {
-  console.error("usage: review-data.mjs --ufr <clone> --copy <file> --metrics-copy <file> --load-copy <file> [--prose <file>] [--results <file> --out <file>]");
+  console.error("usage: review-data.mjs --ufr <clone> --copy <file> --metrics-copy <file> --load-copy <file> [--code-at <rev>] [--prose <file>] [--results <file> --out <file>]");
   process.exit(2);
 }
 const resultsFile = option("--results");
@@ -88,6 +95,22 @@ const files = new Set(git("ls-tree", "-r", "--name-only", sha).split("\n").filte
 const at = (file) => (files.has(file) ? git("show", `${sha}:${file}`) : undefined);
 const json = (file) => {
   const text = at(file);
+  return text === undefined ? undefined : JSON.parse(text);
+};
+// The commit the code is read at: the clone's, or --code-at's, which
+// must be the clone's commit or one before it.
+const code = option("--code-at") === null ? sha : git("rev-parse", `${option("--code-at")}^{commit}`).trim();
+if (code !== sha) {
+  try {
+    git("merge-base", "--is-ancestor", code, sha);
+  } catch {
+    throw new Error(`--code-at ${code} is not ${sha} or a commit before it`);
+  }
+}
+const codeFiles = code === sha ? files : new Set(git("ls-tree", "-r", "--name-only", code).split("\n").filter(Boolean));
+const codeAt = (file) => (codeFiles.has(file) ? git("show", `${code}:${file}`) : undefined);
+const codeJson = (file) => {
+  const text = codeAt(file);
   return text === undefined ? undefined : JSON.parse(text);
 };
 
@@ -131,21 +154,21 @@ const features = FEATURES.map((feature) => {
   const paths = {};
   const without = [];
   for (const one of folders) {
-    const steps = json(`${one.dir}/excerpts.json`)?.[feature.id];
+    const steps = codeJson(`${one.dir}/excerpts.json`)?.[feature.id];
     if (!Array.isArray(steps) || steps.length === 0) {
       without.push(one.id);
       continue;
     }
     paths[one.id] = steps.map((step) => {
-      const text = at(step.file);
-      if (text === undefined) throw new Error(`${one.dir}/excerpts.json ${feature.id}: ${step.file} is not in ${sha}`);
+      const text = codeAt(step.file);
+      if (text === undefined) throw new Error(`${one.dir}/excerpts.json ${feature.id}: ${step.file} is not in ${code}`);
       const [a, b] = step.lines;
       return {
         step: step.step,
         file: step.file,
         lines: `${a}-${b}`,
         lang: LANGS[step.file.split(".").pop()] ?? "text",
-        href: `${REPO}/blob/${sha}/${step.file}#L${a}-L${b}`,
+        href: `${REPO}/blob/${code}/${step.file}#L${a}-L${b}`,
         code: cut(text, step.lines, `${one.dir} ${feature.id} ${step.file}`),
       };
     });
@@ -284,7 +307,7 @@ for (const family of families) {
 }
 for (const id of Object.keys(keys)) if (!families.some((family) => family.id === id)) warn(`words for ${id}, which no entry of ENTRIES-3.json is or is built from`);
 
-const measured = Object.fromEntries(folders.map((one) => [one.dir, json(`${one.dir}/code-measures.json`)]).filter(([, measures]) => measures !== undefined));
+const measured = Object.fromEntries(folders.map((one) => [one.dir, codeJson(`${one.dir}/code-measures.json`)]).filter(([, measures]) => measures !== undefined));
 
 // What the review's repository holds that no entry names: the lead adds
 // it to ENTRIES-3.json, or it stays off the page.
@@ -340,7 +363,7 @@ for (const pass of passes) {
   for (const fact of pass.machine.match(/\d+ threads|\d+ GiB|Linux \S+/gu) ?? []) if (!copy.machine.includes(fact)) throw new Error(`metrics copy machine says "${copy.machine}"; pass ${pass.id} ran on ${pass.machine} (${fact})`);
 }
 const review = {
-  repo: { href: `${REPO}/tree/${sha}`, sha, pages: PAGES },
+  repo: { href: `${REPO}/tree/${sha}`, sha, code, pages: PAGES },
   copy,
   picked: PICKED,
   frameworks,
@@ -358,4 +381,4 @@ if (problems.length > 0) {
   process.exit(1);
 }
 writeFileSync(out, `${JSON.stringify(review, null, 1)}\n`);
-console.log(`review-data: ${out} from ${sha}${resultsFile ? ` with ${resultsFile}` : ""}: ${frameworks.length} entries, ${review.metrics.length} charts, ${review.measures.length} code measures`);
+console.log(`review-data: ${out} from ${sha}${code !== sha ? `, its code at ${code}` : ""}${resultsFile ? ` with ${resultsFile}` : ""}: ${frameworks.length} entries, ${review.metrics.length} charts, ${review.measures.length} code measures`);

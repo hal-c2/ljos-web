@@ -228,11 +228,15 @@ test("code measures stand where lines of code would, each saying what it counts"
 });
 
 // The address of a step's lines in the review's repository, at the
-// commit the page is built from.
-const pinned = (step) => `https://github.com/hal-c2/ui-framework-review/blob/${review.repo.sha}/${step.file}#L${step.lines.replace("-", "-L")}`;
+// commit its code is read from: the page's own, or the one the numbers
+// were measured on (review-data's --code-at).
+const pinned = (step) => `https://github.com/hal-c2/ui-framework-review/blob/${review.repo.code}/${step.file}#L${step.lines.replace("-", "-L")}`;
 
-test("every step of every path links its file and lines at the commit", () => {
+test("every step of every path links its file and lines at the commit its code is read from", () => {
   expect(review.repo.sha).toMatch(/^[0-9a-f]{40}$/u);
+  expect(review.repo.code).toMatch(/^[0-9a-f]{40}$/u);
+  // The rest of the page, its tables among it, is the page's own commit.
+  expect(review.repo.href).toBe(`https://github.com/hal-c2/ui-framework-review/tree/${review.repo.sha}`);
   expect(review.features.map(({ id }) => id)).toEqual(["list", "search", "html", "attachments", "validation"]);
   for (const feature of review.features) {
     expect(Object.keys(feature.paths).length, feature.id).toBeGreaterThan(0);
