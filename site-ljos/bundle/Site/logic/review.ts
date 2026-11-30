@@ -7,6 +7,9 @@
 export interface Repo {
   readonly href: string;
   readonly sha: string;
+  // The commit the code tabs read and link each excerpt at: sha, or the
+  // one the numbers were measured on (review-data's --code-at).
+  readonly code: string;
   // The repository's site, where its pictures are served from.
   readonly pages: string;
 }
