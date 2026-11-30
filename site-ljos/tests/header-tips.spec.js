@@ -107,7 +107,9 @@ for (const shell of ["elegant", "cyberpunk", "workbench", "desktop"]) {
             // the look, so it is never less than the tip had.
             await page.waitForTimeout(150);
             const shown = await page.getByText(words, { exact: true }).filter({ visible: true }).count();
-            const after = Math.round(await page.evaluate(() => performance.now() - window.ljosTestRested));
+            const rested = await page.evaluate(() => window.ljosTestRested && performance.now() - window.ljosTestRested);
+            expect(rested, "the page saw the pointer move onto the control").toEqual(expect.any(Number));
+            const after = Math.round(rested);
             if (after < 500) expect(shown, `no tip ${after} ms after the pointer came to rest`).toBe(0);
           }
           await tipSays(page, words);
