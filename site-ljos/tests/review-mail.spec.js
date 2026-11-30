@@ -292,7 +292,9 @@ for (const width of [390, 1440]) {
           expect(sideways, `${feature.id} ${id}: a code line cut off`).toEqual([]);
         }
         const without = await textOf(page, '[data-object-name="reviewWithout"]');
-        const none = review.frameworks.filter(({ id }) => stepsOf(feature, id) === undefined).map(({ id }) => id);
+        // One without a path of its own whose folder has one is named
+        // under that path (alsoOf), not here.
+        const none = review.frameworks.filter(({ dir }) => !review.frameworks.some((other) => other.dir === dir && stepsOf(feature, other.id) !== undefined)).map(({ id }) => id);
         expect(without.map(flat), feature.id).toEqual(none.map((id) => `${named(id)} has no ${feature.id} path in excerpts.json.`));
       }
     } finally {

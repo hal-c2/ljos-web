@@ -134,9 +134,9 @@ async function sources() {
   for (const pass of review.passes) for (const kind of ["native", "web"]) said.push(Review.conditions(review, pass.id, kind));
   for (const { words } of review.families) {
     if (words === undefined) continue;
-    said.push(words.blurb, words.model, words.ecosystem, words.building, words.fits, ...words.does_not_do, ...words.not_rendered);
+    said.push(words.blurb, words.model, words.ecosystem, words.building, words.fits, ...words.does_not_do.map((item) => `• ${item}`), ...words.not_rendered);
   }
-  said.push("Its model", "Its ecosystem", "Building the app in it", "What it fits", "What it does not do");
+  said.push("Its model", "Its ecosystem", "Building the app in it", "What it fits", "What of the spec it does not do");
   return said.filter((one) => one !== "");
 }
 const WRAPPED = ['[data-object-name="reviewConditions"]', '[data-object-name="reviewNotRendered"]', '[data-object-name="reviewProse"] .qq-text'];
