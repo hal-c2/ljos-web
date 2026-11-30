@@ -1291,6 +1291,7 @@ class Slot {
   declare bound: Bound | null;
   declare given: unknown;
   declare assigned: boolean;
+  declare superseded: boolean;
   declare value: unknown;
   declare placed: unknown;
   declare over: boolean;
@@ -1329,6 +1330,10 @@ class Slot {
     this.bound = null;
     this.given = undefined;
     this.assigned = false;
+    // A member of a group whose group was written whole since the member
+    // was given, bound or written: what it had of its own is gone, and it
+    // is what the whole is, until it is given something again.
+    this.superseded = false;
     this.value = undefined;
     // Set by whatever lays the object out: a positioner, a layout, a view.
     // An assignment is over it until it is laid out somewhere else.
@@ -1411,6 +1416,7 @@ class Slot {
     this.writing();
     this.take(props, key);
     this.assigned = false;
+    this.superseded = false;
     this.value = undefined;
     this.changed();
   }
@@ -1447,7 +1453,7 @@ class Slot {
   }
 
   private freshable(): boolean {
-    return !WASM && !!this.bound?.source && !this.assigned && !this.layers && !this.shown && !this.resolve && this.placed === undefined;
+    return !WASM && !!this.bound?.source && !this.assigned && !this.superseded && !this.layers && !this.shown && !this.resolve && this.placed === undefined;
   }
 
   // What the property's binding gives now, read by no one. On the wasm
@@ -1502,8 +1508,9 @@ class Slot {
   base(): unknown {
     const back = this.assigned && this.back();
     if (this.assigned && !back) return this.value;
-    const bound = back ? null : this.bound;
-    let value = bound ? bound() : back ? undefined : this.given;
+    const none = back || this.superseded;
+    const bound = none ? null : this.bound;
+    let value = bound ? bound() : none ? undefined : this.given;
     // What an item the binding made into does on hearing of it, once the
     // binding is read (`settledOwed`), can assign the property or bind it
     // anew: that is what it then is.
@@ -1568,6 +1575,7 @@ class Slot {
     this.follow();
     if (this.layers) return true;
     if (this.assigned) return !this.back();
+    if (this.superseded) return false;
     return (this.bound ? this.bound() : this.given) !== undefined || this.bound?.busy?.() === true;
   }
 
@@ -1622,9 +1630,31 @@ class Slot {
     else if (this.layers) return this.layers.at(-1)!.put({ value }), true;
     else if (this.assigned && Object.is(this.value, value) && !yielded) return false;
     this.assigned = true;
+    this.superseded = false;
     this.value = value;
     this.changed();
+    this.supersede();
     return true;
+  }
+
+  // A group written whole, `font = other.font`, is all of what its members
+  // are: what each had of its own before, written, given or bound, is
+  // gone, as Qt's font assigned whole is every member of the new one. A
+  // member written after it wins again. What a theme put over a member
+  // (`layers`) is not the member's own and stays.
+  private supersede(): void {
+    if (this.whole !== undefined) return;
+    const members = this.self.$type?.groups[this.key];
+    if (!members) return;
+    for (const member of members) {
+      const part = slot(this.self, `${this.key}$${member}`);
+      if (!part || part.superseded || part.layers) continue;
+      if (!part.assigned && !part.bound && part.given === undefined) continue;
+      part.assigned = false;
+      part.superseded = true;
+      part.value = undefined;
+      part.changed();
+    }
   }
 
   // `x = Qt.binding(f)`: bound again, by an assignment. `this` in `f` is
@@ -1645,8 +1675,10 @@ class Slot {
     this.bound.source = () => this.made(compute.call(self), true);
     this.bound.begin();
     this.assigned = false;
+    this.superseded = false;
     this.value = undefined;
     this.changed();
+    this.supersede();
     return true;
   }
 
@@ -1986,6 +2018,19 @@ function changes(self: QObject, name: string): ChangeSignal {
   return emit;
 }
 
+// A group written whole from another object's (`saved = source`,
+// `item.font = other.font`) is a value, as Qt's font is: what it has is
+// what the other had then, not what the other is changed to after. A
+// binding of it (`font: other.font`) follows the other anyway.
+function snapshot(value: unknown): unknown {
+  if (value === null || typeof value !== "object" || !Object.hasOwn(value, "$self") || "$type" in value) return value;
+  return untrack(() => {
+    const copy: Record<string, unknown> = {};
+    for (const member in value) copy[member] = (value as Record<string, unknown>)[member];
+    return copy;
+  });
+}
+
 function defineGroup(Type: QmlType, proto: object, name: string, properties: PropertySpecs): void {
   const view = {};
   for (let [property, given] of Object.entries(properties)) {
@@ -2016,7 +2061,7 @@ function defineGroup(Type: QmlType, proto: object, name: string, properties: Pro
       return (this.$groups[name] ??= Object.create(view, { $self: { value: this } }));
     },
     set(this: QObject, value: unknown) {
-      (this.$slots[name] ?? make(this)).set(value);
+      (this.$slots[name] ?? make(this)).set(snapshot(value));
     },
     enumerable: true,
     configurable: true,
@@ -2406,8 +2451,11 @@ export function inside<T>(item: QObject | null | undefined, make: () => T): T {
 export function inherit(own: Props, given: Props): Props {
   if (given.$given) given = inherit(given, given.$given);
   const props: Props = {};
+  // What the file binds to a member of a group (`font$pixelSize`), if anything.
+  let members: string[] | null = null;
   for (const key of Object.keys(own)) {
     if (key !== "$given") Object.defineProperty(props, key, Object.getOwnPropertyDescriptor(own, key)!);
+    if (key.indexOf("$") > 0) (members ??= []).push(key);
   }
   for (const key of Object.keys(given)) {
     // Its children are put where the component says, and the object itself
@@ -2430,6 +2478,16 @@ export function inherit(own: Props, given: Props): Props {
         return (given[key] as Handler | undefined)?.(...args);
       });
     } else Object.defineProperty(props, key, descriptor);
+    // A group the instance gives whole (`font: root.chosen`) is all of what
+    // its members are: what the file bound to each (`font.pixelSize:
+    // fontSize`) is gone, as Qt drops the bindings of a value's members
+    // when the value is bound whole over them. One the instance binds on
+    // its own beside the whole still wins.
+    if (members && !key.includes("$") && !HANDLER.test(key)) {
+      for (const member of members) {
+        if (member.startsWith(`${key}$`) && !(member in given)) delete props[member];
+      }
+    }
   }
   // `default property list<QtObject> things`: what is written inside an
   // instance is the value of the property, not children of the object.
