@@ -87,6 +87,18 @@ test("a font bound whole through an alias replaces the members its target declar
   ]);
 });
 
+// Through an alias of an alias the font is assigned as the binding
+// changes, and follows a member of the bound font written later: `qml6`
+// says "40 true false false", "12 false true false", "50 false true false".
+test("a font bound whole through an alias of an alias follows the font it is bound to", async ({ page }) => {
+  await open(page, "wholefontalias");
+  expect(await page.evaluate(() => window.scene.relayed())).toEqual([
+    "40 true false false",
+    "12 false true false",
+    "50 false true false",
+  ]);
+});
+
 // Ljós's own, as above: a member given beside the whole font through the
 // alias stands on each font it is given, and follows its own binding.
 test("a member given beside a font bound whole through an alias wins over it", async ({ page }) => {

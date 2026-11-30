@@ -12,6 +12,7 @@ Item {
     property font chosen: big ? Qt.font({ pixelSize: 40, bold: true }) : Qt.font({ italic: true })
 
     WholeFontAliasCaption { id: caption; face: root.chosen }
+    WholeFontRelay { id: relay; face: root.chosen }
 
     function read(item) {
         const font = item.shown.font
@@ -24,6 +25,17 @@ Item {
         said.push(read(caption))
         root.big = true
         said.push(read(caption))
+        return said
+    }
+
+    // Through an alias of an alias, as the font bound changes whole and
+    // then as one of its members is written.
+    function relayed() {
+        const said = [read(relay)]
+        root.big = false
+        said.push(read(relay))
+        root.chosen.pixelSize = 50
+        said.push(read(relay))
         return said
     }
 }

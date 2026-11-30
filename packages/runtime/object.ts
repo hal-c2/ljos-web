@@ -2035,12 +2035,29 @@ function changes(self: QObject, name: string): ChangeSignal {
 // what the other had then, not what the other is changed to after. A
 // binding of it (`font: other.font`) follows the other anyway.
 function snapshot(value: unknown): unknown {
-  if (value === null || typeof value !== "object" || !Object.hasOwn(value, "$self") || "$type" in value) return value;
-  return untrack(() => {
-    const copy: Record<string, unknown> = {};
-    for (const member in value) copy[member] = (value as Record<string, unknown>)[member];
-    return copy;
-  });
+  return isGroupView(value) ? untrack(() => membersOf(value)) : value;
+}
+
+// A binding of a group whole that only an assignment can carry (an alias
+// of an alias, an alias said through another object): what is assigned is
+// a copy (`snapshot`), and the group's own view changes with no signal, so
+// the binding reads each member, and is worked out again when one changes,
+// as `font: other.font` follows the other.
+function following(binding: () => unknown): () => unknown {
+  return () => {
+    const value = binding();
+    return isGroupView(value) ? membersOf(value) : value;
+  };
+}
+
+// `other.font`, as an object's group reads: a view of its members.
+const isGroupView = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === "object" && Object.hasOwn(value, "$self") && !("$type" in value);
+
+function membersOf(view: Record<string, unknown>): Record<string, unknown> {
+  const copy: Record<string, unknown> = {};
+  for (const member in view) copy[member] = view[member];
+  return copy;
 }
 
 function defineGroup(Type: QmlType, proto: object, name: string, properties: PropertySpecs): void {
@@ -2798,7 +2815,7 @@ function defineAlias(self: QObject, name: string, [target, ...path]: AliasPath):
     // An alias of an alias, or of an object made later: assigned instead.
     // Assigned when what is bound changes, not whenever it is worked out.
     createRenderEffect(
-      createMemo(binding!),
+      createMemo(following(binding!)),
       (value) =>
         settled(() => {
           const object = holder();
@@ -2855,7 +2872,7 @@ function onto(target: unknown, props: Props, key: string, rest: string): void {
   // An alias: assigned.
   if (!(rest in target)) return;
   const binding = guarded(key, () => props[key]);
-  createRenderEffect(binding, (value) =>
+  createRenderEffect(following(binding), (value) =>
     settled(() => {
       // A binding that could not be evaluated has nothing to assign.
       if (value !== undefined || !binding.failing) target[rest] = value;
