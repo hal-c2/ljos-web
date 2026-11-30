@@ -12,8 +12,13 @@ import "logic/review.ts" as Review
 // better over the bars, the command that measured it and how the pass
 // ran under them. An entry whose runs failed has no bar: it is named
 // under the chart with the reason the results give, and an entry the
-// pass did not measure is said to be not measured. A group with no bar
-// and no failure is not drawn: no words stand in for a number not there.
+// pass did not measure is said to be not measured. An entry a step could
+// not be timed for has no bar either: it is named with the reason the
+// results give (aggregate3's not_recorded), and a bar measured during the
+// store's load is named with the results' words for it. A group with no
+// bar, no failure and no such reason is not drawn, and a chart with no
+// group drawn in the pass is not drawn: no words stand in for a number
+// not there.
 //
 // Native and web apps measured differently (a browser's whole process
 // tree against an app's own, a first answering frame against a first
@@ -49,6 +54,7 @@ Column {
     }
 
     readonly property bool split: chart.metric.groups.length > 1
+    visible: Review.shownIn(chart.review, chart.metric, chart.pass)
     spacing: Theme.xs
     Accessible.role: Accessible.Section
     Accessible.name: chart.metric.label
@@ -123,10 +129,14 @@ Column {
             readonly property list<Review.Bar> bars: Review.barsIn(chart.review, group.modelData, chart.pass)
             readonly property list<string> failed: Review.failedIn(chart.review, group.modelData, chart.pass)
             readonly property list<string> partly: Review.partlyFailedIn(chart.review, group.modelData, chart.pass)
+            readonly property list<string> unrecorded: Review.unrecordedIn(chart.review, group.modelData, chart.pass)
+            readonly property list<string> partlyUnrecorded: Review.partlyUnrecordedIn(chart.review, group.modelData, chart.pass)
+            readonly property list<string> during: Review.duringIn(chart.review, group.modelData, chart.pass)
+            readonly property list<string> causes: Review.causesIn(chart.review, group.modelData, chart.pass)
             readonly property list<string> absent: Review.absentIn(chart.review, group.modelData, chart.pass)
             readonly property real reach: Review.reach(group.bars)
 
-            visible: group.bars.length > 0 || group.failed.length > 0
+            visible: Review.standsIn(chart.review, group.modelData, chart.pass)
             width: parent.width
             topPadding: chart.split ? Theme.xs : 0
             spacing: Theme.xs
@@ -146,6 +156,7 @@ Column {
                 Accessible.role: Accessible.Heading
             }
             Text {
+                visible: group.modelData.how !== ""
                 width: parent.width
                 text: group.modelData.how
                 format: Text.PlainText
@@ -316,6 +327,76 @@ Column {
                     objectName: "reviewPartly"
                     width: group.width
                     text: t`Some runs failed, the bar standing for the rest: ${modelData}`
+                    format: Text.PlainText
+                    color: Theme.text
+                    font.family: Theme.sans
+                    font.size: Theme.captionSize
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Theme.captionLine
+                    wrap: Text.Wrap
+                }
+            }
+            // An entry a step could not be timed for, by name and the results'
+            // reason: no bar.
+            Repeater {
+                model: group.unrecorded
+                Text {
+                    required property string modelData
+                    objectName: "reviewUnrecorded"
+                    width: group.width
+                    text: modelData
+                    format: Text.PlainText
+                    color: Theme.text
+                    font.family: Theme.sans
+                    font.size: Theme.captionSize
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Theme.captionLine
+                    wrap: Text.Wrap
+                }
+            }
+            // An entry some of whose runs could not be timed: its bar stands
+            // for the rest, how many could not and why beside it.
+            Repeater {
+                model: group.partlyUnrecorded
+                Text {
+                    required property string modelData
+                    objectName: "reviewPartlyUnrecorded"
+                    width: group.width
+                    text: modelData
+                    format: Text.PlainText
+                    color: Theme.text
+                    font.family: Theme.sans
+                    font.size: Theme.captionSize
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Theme.captionLine
+                    wrap: Text.Wrap
+                }
+            }
+            // A bar measured during the store's load, in the results' words.
+            Repeater {
+                model: group.during
+                Text {
+                    required property string modelData
+                    objectName: "reviewDuring"
+                    width: group.width
+                    text: modelData
+                    format: Text.PlainText
+                    color: Theme.textMuted
+                    font.family: Theme.sans
+                    font.size: Theme.captionSize
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Theme.captionLine
+                    wrap: Text.Wrap
+                }
+            }
+            // The cause the review's notes give for a bar, quoted.
+            Repeater {
+                model: group.causes
+                Text {
+                    required property string modelData
+                    objectName: "reviewCause"
+                    width: group.width
+                    text: modelData
                     format: Text.PlainText
                     color: Theme.text
                     font.family: Theme.sans

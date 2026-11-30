@@ -14,7 +14,7 @@ import { spawnSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
-import { metricsOf, passesOf } from "../scripts/review-results.mjs";
+import { CAUSES, metricsOf, passesOf } from "../scripts/review-results.mjs";
 import { unnumbered } from "../scripts/review-check.mjs";
 
 const here = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -68,7 +68,10 @@ async function showAll(page) {
 // The review over the fixture's numbers, as review-data.mjs writes it
 // with --results: the page's entries, the fixture's passes and charts.
 const fixture = JSON.parse(readFileSync(join(here, "tests/fixtures/review-results.json"), "utf8"));
-const fixtured = { ...review, passes: passesOf(fixture), metrics: metricsOf(fixture, review.frameworks) };
+// The notes a cause is quoted from, as the review's repository has them
+// around the quote.
+const NOTES = Object.fromEntries(CAUSES.map(({ file, quote }) => [file, `- **The large store's list is empty.** ${quote} Reading takes long.\n`]));
+const fixtured = { ...review, passes: passesOf(fixture), metrics: metricsOf(fixture, review.frameworks, NOTES) };
 const Review = () => import("../bundle/Site/logic/review.ts");
 
 test("every page's footer leads to the review", async ({ browser }) => {
@@ -490,25 +493,29 @@ test("'Where to find each one' links each address once, every entry's folder amo
 // The charts, over the fixture's numbers: what the page draws from them.
 test("the fixture's charts: every metric, a native group and a web group, an entry in one or named", async () => {
   const R = await Review();
-  expect(fixtured.metrics.map(({ id }) => id)).toEqual(["open", "scroll", "html", "attachment", "search", "memory"]);
+  expect(fixtured.metrics.map(({ id }) => id)).toEqual(["open", "scroll", "html", "attachment", "search", "idle", "memory"]);
   expect(JSON.stringify(fixtured).match(/separate run/u)).toBeNull();
   for (const metric of fixtured.metrics) for (const group of metric.groups) expect(Object.keys(group).sort(), metric.id).toEqual(expect.arrayContaining(["command", "how", "kind", "values"]));
-  for (const metric of fixtured.metrics) for (const group of metric.groups) expect(Object.keys(group).filter((key) => !["absent", "command", "failed", "how", "kind", "values"].includes(key)), metric.id).toEqual([]);
+  for (const metric of fixtured.metrics) for (const group of metric.groups) expect(Object.keys(group).filter((key) => !["absent", "causes", "command", "during", "failed", "how", "kind", "unrecorded", "values"].includes(key)), metric.id).toEqual([]);
   for (const metric of fixtured.metrics) {
     expect(metric.groups.map(({ kind }) => kind), metric.id).toEqual(["native", "web"]);
     for (const group of metric.groups) {
-      expect(group.how, `${metric.id} ${group.kind}`).not.toBe("");
+      // Idle CPU's how is the page's words to write; every other chart
+      // says how it was measured.
+      if (metric.id !== "idle") expect(group.how, `${metric.id} ${group.kind}`).not.toBe("");
       expect(group.command, `${metric.id} ${group.kind}`).not.toBe("");
       for (const pass of fixtured.passes) {
         const bars = R.barsIn(fixtured, group, pass.id);
         const medians = bars.map(({ value }) => value.median);
         expect(medians, `${metric.id} ${group.kind} ${pass.id} least first`).toEqual([...medians].sort((a, b) => a - b));
         // Each entry of the group's kind has a bar, a failure with its
-        // reason, or is said not to be measured in the pass.
+        // reason, a step not timed with its reason, or is said not to be
+        // measured in the pass.
         const failed = R.failedIn(fixtured, group, pass.id).map((line) => line.split(":")[0]);
+        const untimed = R.unrecordedIn(fixtured, group, pass.id).map((line) => line.split(":")[0]);
         const absent = R.absentIn(fixtured, group, pass.id);
         for (const one of review.frameworks.filter(({ kind }) => kind === group.kind)) {
-          const where = [bars.some(({ id }) => id === one.id), failed.includes(one.name), absent.includes(one.name)].filter(Boolean);
+          const where = [bars.some(({ id }) => id === one.id), failed.includes(one.name), untimed.includes(one.name), absent.includes(one.name)].filter(Boolean);
           expect(where, `${metric.id} ${pass.id} ${one.id}`).toHaveLength(1);
         }
       }
@@ -537,8 +544,9 @@ test("the fixture's failed runs are named with their reasons, never drawn as not
   expect(R.failedIn(none, open, "sw-4")).toEqual(["Flutter: session round 0: timeout no window in 30 s"]);
   expect(R.barsIn(none, open, "sw-4").map(({ id }) => id)).not.toContain("flutter");
   for (const line of lost) expect(line).toMatch(/^\S+ \S+ [^:]+: \S/u);
-  // No bar of zero stands in for a failure.
-  for (const metric of fixtured.metrics) for (const group of metric.groups) for (const values of Object.values(group.values)) for (const [id, value] of Object.entries(values)) expect(value.median, `${metric.id} ${id}`).toBeGreaterThan(0);
+  // No bar of zero stands in for a failure: only idle CPU measures a
+  // zero, an app that sat still.
+  for (const metric of fixtured.metrics) for (const group of metric.groups) for (const values of Object.values(group.values)) for (const [id, value] of Object.entries(values)) expect(value.median, `${metric.id} ${id}`).toBeGreaterThan(metric.id === "idle" ? -1 : 0);
 });
 
 // A group with no number in it at all, every run of every entry failed:
@@ -548,7 +556,7 @@ test("a group whose every run failed is kept, each entry named with its reason",
   const R = await Review();
   const raw = structuredClone(fixture);
   for (const records of Object.values(raw.web)) for (const [browser, record] of Object.entries(records)) if (record != null) records[browser] = { ...record, cannot: "the page never loaded" };
-  const failing = { ...review, passes: passesOf(raw), metrics: metricsOf(raw, review.frameworks) };
+  const failing = { ...review, passes: passesOf(raw), metrics: metricsOf(raw, review.frameworks, NOTES) };
   const web = review.frameworks.filter(({ kind }) => kind === "web");
   expect(failing.metrics.map(({ id }) => id)).toEqual(fixtured.metrics.map(({ id }) => id));
   for (const metric of failing.metrics) {
@@ -579,6 +587,87 @@ test("each pass says how it ran: what drew, the machine, the runs and the load",
   }
 });
 
+// aggregate3's not_recorded: a step no run, or only some runs, could
+// time, with its reason in the results' own words.
+test("a step a pass could not time is named with the results' reason, not drawn as nothing", async () => {
+  const R = await Review();
+  const why = fixture.native["sw-default"].runtimes["dioxus-native"].session.steps["2000 rows down"].not_recorded.why;
+  const scroll = fixtured.metrics.find(({ id }) => id === "scroll").groups.find(({ kind }) => kind === "native");
+  expect(R.barsIn(fixtured, scroll, "sw-default").map(({ id }) => id)).not.toContain("dioxus-native");
+  expect(R.unrecordedIn(fixtured, scroll, "sw-default")).toEqual([`${named("dioxus-native")}: ${why}`]);
+  expect(R.unrecordedIn(fixtured, scroll, "gpu")).toEqual([]);
+  expect(R.standsIn(fixtured, scroll, "sw-default")).toBe(true);
+  // One run of five not timed: the bar stands for the other four.
+  const html = fixtured.metrics.find(({ id }) => id === "html").groups.find(({ kind }) => kind === "native");
+  expect(R.barsIn(fixtured, html, "sw-default").map(({ id }) => id)).toContain("qtquick");
+  expect(R.partlyUnrecordedIn(fixtured, html, "sw-default")).toEqual([`${named("qtquick")}, 1/5 runs: ${why}`]);
+  expect(R.unrecordedIn(fixtured, html, "sw-default")).toEqual([`${named("dioxus-native")}: ${why}`]);
+  // A chart that times no step has nothing not timed.
+  const memory = fixtured.metrics.find(({ id }) => id === "memory").groups.find(({ kind }) => kind === "native");
+  expect(memory.unrecorded).toBeUndefined();
+});
+
+// aggregate3's idle_cpu_note and before_list_shown: the number stands,
+// named with the results' words for when it was measured.
+test("a number measured during the store's load is named with the results' words for it", async () => {
+  const R = await Review();
+  const note = fixture.native["sw-default"].runtimes.ljos.session.idle_cpu_note;
+  expect(note).toBe("during the store's load");
+  const group = (id) => fixtured.metrics.find((one) => one.id === id).groups.find(({ kind }) => kind === "native");
+  expect(R.duringIn(fixtured, group("idle"), "sw-default")).toEqual([`${named("ljos")}: ${note}`]);
+  expect(R.duringIn(fixtured, group("scroll"), "sw-default")).toEqual([`${named("ljos")}: ${note}`]);
+  expect(R.duringIn(fixtured, group("attachment"), "sw-default")).toEqual([]);
+  expect(R.duringIn(fixtured, group("idle"), "sw-4")).toEqual([]);
+  // A step marked before the list was shown in a session with no words
+  // for it stops the build.
+  const raw = structuredClone(fixture);
+  delete raw.native["sw-default"].runtimes.ljos.session.idle_cpu_note;
+  expect(() => metricsOf(raw, review.frameworks, NOTES)).toThrow(/before the list was shown/u);
+});
+
+test("the cause of Ljós's cold open is one line quoted from the notes, and a quote they no longer hold stops the build", async () => {
+  const R = await Review();
+  expect(CAUSES).toHaveLength(1);
+  const [cause] = CAUSES;
+  const open = fixtured.metrics.find(({ id }) => id === "open").groups.find(({ kind }) => kind === "native");
+  expect(R.causesIn(fixtured, open, "sw-default")).toEqual([`${cause.quote} (${cause.file})`]);
+  expect(cause.quote).not.toMatch(/\n/u);
+  expect(cause.quote).toMatch(/Ljós/u);
+  expect(cause.quote.match(QT_COMPATIBLE)).toBeNull();
+  // Where the pass has no bar of Ljós's, no cause stands.
+  const none = structuredClone(fixtured);
+  delete none.metrics.find(({ id }) => id === "open").groups.find(({ kind }) => kind === "native").values["sw-default"].ljos;
+  expect(R.causesIn(none, none.metrics.find(({ id }) => id === "open").groups[0], "sw-default")).toEqual([]);
+  // Only the open chart quotes it, and only its native group.
+  for (const metric of fixtured.metrics) for (const group of metric.groups) if (metric.id !== "open" || group.kind !== "native") expect(group.causes, `${metric.id} ${group.kind}`).toBeUndefined();
+  expect(() => metricsOf(fixture, review.frameworks, { [cause.file]: "notes that say something else" })).toThrow(/no longer says/u);
+});
+
+test("a chart is drawn in a pass only where a group of it stands", async () => {
+  const R = await Review();
+  const open = fixtured.metrics.find(({ id }) => id === "open");
+  // The list-shown probe did not run in sw-own: its web group stands.
+  expect(open.groups.find(({ kind }) => kind === "native").absent["sw-own"]).toHaveLength(review.frameworks.filter(({ kind }) => kind === "native").length);
+  expect(R.standsIn(fixtured, open.groups[0], "sw-own")).toBe(false);
+  expect(R.shownIn(fixtured, open, "sw-own")).toBe(true);
+  const native = { ...open, groups: [open.groups[0]] };
+  expect(R.shownIn(fixtured, native, "sw-own")).toBe(false);
+  expect(R.shownIn(fixtured, native, "gpu")).toBe(true);
+});
+
+test("each pass names its load, loaded over 15, and the web entries their browsers' own", async () => {
+  const R = await Review();
+  const of = (id) => fixtured.passes.find((pass) => pass.id === id);
+  expect(of("sw-own").load).toEqual({ min: 3.1, max: 9.8, loaded: false });
+  expect(R.conditions(fixtured, "sw-own", "native")).toContain(R.loadOf(of("sw-own").load));
+  expect(R.loadOf(of("sw-own").load)).not.toMatch(/loaded/u);
+  expect(R.loadOf(of("sw-default").load)).toMatch(/loaded/u);
+  expect(of("gpu").web.load).toEqual({ min: 4.2, max: 12.6, loaded: false });
+  expect(R.conditions(fixtured, "gpu", "web")).toContain(R.loadOf(of("gpu").web.load));
+  expect(R.conditions(fixtured, "sw-default", "web")).toContain(R.loadOf(of("sw-default").web.load));
+  expect(R.conditions(fixtured, "sw-default", "web")).not.toContain(R.loadOf(of("sw-default").load));
+});
+
 // The data check review-data.mjs runs before it writes: a chart entry
 // with no number and no reason stops it.
 test("the data check names a chart entry left with no number and no reason", () => {
@@ -588,12 +677,35 @@ test("the data check names a chart entry left with no number and no reason", () 
   const open = holed.metrics.find(({ id }) => id === "open").groups.find(({ kind }) => kind === "native");
   delete open.values.gpu.ljos;
   expect(unnumbered(holed)).toEqual(["open gpu: Ljós (ljos) has no number"]);
+  // A step not timed is a reason; with the reason gone it is a hole.
+  const scroll = holed.metrics.find(({ id }) => id === "scroll").groups.find(({ kind }) => kind === "native");
+  delete scroll.unrecorded["sw-default"]["dioxus-native"];
+  expect(unnumbered(holed)).toEqual(["open gpu: Ljós (ljos) has no number", `scroll sw-default: ${named("dioxus-native")} (dioxus-native) has no number`]);
 });
 
 test("the fixture's numbers are never written to the shipped data", () => {
   const run = spawnSync(process.execPath, [join(here, "scripts/review-data.mjs"), "--ufr", here, "--results", join(here, "tests/fixtures/review-results.json")], { encoding: "utf8" });
   expect(run.status, run.stderr).toBe(2);
   expect(run.stderr).toContain("never to the shipped review.json");
+});
+
+// The numbers the page ships, from the review's commit: every pass has
+// bars, and Ljós's cold open stands at its number, its cause beside it.
+test("the shipped numbers: each pass has bars, and Ljós's cold open stands where its number puts it", async () => {
+  test.skip(!charted, NO_RESULTS);
+  const R = await Review();
+  expect(review.passes.length).toBeGreaterThan(0);
+  expect(review.metrics.map(({ id }) => id)).toContain("idle");
+  for (const pass of review.passes) expect(review.metrics.some((metric) => R.shownIn(review, metric, pass.id)), pass.id).toBe(true);
+  const open = review.metrics.find(({ id }) => id === "open")?.groups.find(({ kind }) => kind === "native");
+  for (const pass of review.passes) {
+    const bars = open === undefined ? [] : R.barsIn(review, open, pass.id);
+    const ljos = bars.find(({ id }) => id === "ljos");
+    if (ljos === undefined) continue;
+    // Its place is its number's: the least first, as every other's.
+    expect(bars.indexOf(ljos), pass.id).toBe(bars.filter(({ value }) => value.median < ljos.value.median).length);
+    expect(R.causesIn(review, open, pass.id), pass.id).toEqual(CAUSES.map(({ quote, file }) => `${quote} (${file})`));
+  }
 });
 
 // The charts on the page, where the data has results.
@@ -626,6 +738,11 @@ test.describe("the charts on the page", () => {
         }
         for (const metric of review.metrics) {
           const chart = page.getByRole("region", { name: metric.label, exact: true });
+          // A chart the pass has nothing for is not drawn.
+          if (!R.shownIn(review, metric, pass.id)) {
+            await expect(chart, `${metric.id} ${pass.id}`).toBeHidden();
+            continue;
+          }
           expect(flat(await chart.locator('[data-object-name="reviewUnit"]').textContent()), metric.id).toBe(`In ${metric.unit}; lower is better.`);
           for (const group of metric.groups) {
             const bars = R.barsIn(review, group, pass.id);
@@ -639,6 +756,17 @@ test.describe("the charts on the page", () => {
           for (const group of metric.groups) for (const line of R.failedIn(review, group, pass.id)) expect(failed, `${metric.id} ${pass.id}`).toContain(flat(line));
           const partly = (await textOf(chart, '[data-object-name="reviewPartly"]')).map(flat).join(" ");
           for (const group of metric.groups) for (const line of R.partlyFailedIn(review, group, pass.id)) expect(partly, `${metric.id} ${pass.id}`).toContain(flat(line));
+          // A step not timed, a number measured during the store's load
+          // and a quoted cause, each in the data's own words.
+          for (const [name, of] of [
+            ["reviewUnrecorded", R.unrecordedIn],
+            ["reviewPartlyUnrecorded", R.partlyUnrecordedIn],
+            ["reviewDuring", R.duringIn],
+            ["reviewCause", R.causesIn],
+          ]) {
+            const want = metric.groups.flatMap((group) => of(review, group, pass.id).map(flat));
+            expect((await textOf(chart, `[data-object-name="${name}"]`)).map(flat), `${name} ${metric.id} ${pass.id}`).toEqual(want);
+          }
           const conditions = (await textOf(chart, '[data-object-name="reviewConditions"]')).map(flat).join(" ");
           expect(conditions, `${metric.id} ${pass.id}`).toContain(`${pass.label}: `);
         }
@@ -675,7 +803,7 @@ test.describe("the charts on the page", () => {
     const R = await Review();
     test.skip(review.passes.length < 2, "one pass only");
     const next = review.passes[1];
-    const metric = review.metrics[0];
+    const metric = review.metrics.find((one) => one.groups.some((group) => R.barsIn(review, group, next.id).length > 0));
     const group = metric.groups.find((one) => R.barsIn(review, one, next.id).length > 0);
     const [bar] = R.barsIn(review, group, next.id).slice(-1);
     const seen = {};

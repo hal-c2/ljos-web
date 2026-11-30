@@ -38,11 +38,13 @@ export const METRICS = [
     native: {
       how: "The 95th percentile of the frame intervals while PageDown goes 2000 rows down the large folder.",
       command: "harness/native/like2.sh (the session's “2000 rows down”), then harness/aggregate3.py",
+      step: "2000 rows down",
       at: (pass, name) => pass.runtimes?.[name]?.session?.steps?.["2000 rows down"]?.frame_p95_ms,
     },
     web: {
       how: "The 95th percentile of the frame intervals while PageDown goes 2000 rows down, in the browser.",
       command: "harness/web/like.sh (the session's “2000 rows down”), then harness/aggregate3.py",
+      step: "2000 rows down",
       at: (browser) => browser.steps?.["2000 rows down"]?.frame_p95_ms,
     },
   },
@@ -53,11 +55,13 @@ export const METRICS = [
     native: {
       how: "From the Enter that opens the newsletter to the last frame that changes: its HTML parsed, sanitised and laid out.",
       command: "harness/native/like2.sh (the session's “open heavy HTML”), then harness/aggregate3.py",
+      step: "open heavy HTML",
       at: (pass, name) => pass.runtimes?.[name]?.session?.steps?.["open heavy HTML"]?.settle_ms,
     },
     web: {
       how: "From the Enter that opens the newsletter to the last frame that changes, in the browser.",
       command: "harness/web/like.sh (the session's “open heavy HTML”), then harness/aggregate3.py",
+      step: "open heavy HTML",
       at: (browser) => browser.steps?.["open heavy HTML"]?.settle_ms,
     },
   },
@@ -68,11 +72,13 @@ export const METRICS = [
     native: {
       how: "From the Enter that opens the message with the large attachment to the last frame that changes.",
       command: "harness/native/like2.sh (the session's “open large attachment”), then harness/aggregate3.py",
+      step: "open large attachment",
       at: (pass, name) => pass.runtimes?.[name]?.session?.steps?.["open large attachment"]?.settle_ms,
     },
     web: {
       how: "From the Enter that opens the message with the large attachment to the last frame that changes, in the browser.",
       command: "harness/web/like.sh (the session's “open large attachment”), then harness/aggregate3.py",
+      step: "open large attachment",
       at: (browser) => browser.steps?.["open large attachment"]?.settle_ms,
     },
   },
@@ -83,12 +89,33 @@ export const METRICS = [
     native: {
       how: "Each key of “quarterly report” to the frame that shows its results, every key of every run pooled: the 95th percentile.",
       command: "harness/native/like2.sh (the session's “search”), then harness/aggregate3.py",
+      step: "search",
       at: (pass, name) => pass.runtimes?.[name]?.session?.steps?.search?.every_input_lag_ms,
     },
     web: {
       how: "Each key of “quarterly report” to the frame that shows its results, every key of every run pooled: the 95th percentile.",
       command: "harness/web/like.sh (the session's “search”), then harness/aggregate3.py",
+      step: "search",
       at: (browser) => browser.steps?.search?.every_input_lag_ms,
+    },
+  },
+  // Named as the review's tables name it (results-tables.md), its how
+  // left to the page's words; aggregate3 notes where the idle window fell
+  // inside the store's load (idle_cpu_note).
+  {
+    id: "idle",
+    label: "Idle CPU after start",
+    unit: "%",
+    native: {
+      how: "",
+      command: "harness/native/like2.sh, then harness/aggregate3.py",
+      at: (pass, name) => pass.runtimes?.[name]?.session?.idle_cpu_percent,
+      during: (session) => session?.idle_cpu_note,
+    },
+    web: {
+      how: "",
+      command: "harness/web/like.sh, then harness/aggregate3.py",
+      at: (browser) => browser.idle_cpu_percent_browser_tree,
     },
   },
   {
@@ -108,6 +135,20 @@ export const METRICS = [
   },
 ];
 
+// A cause the review's notes give for an entry's number, quoted as the
+// notes write it: scripts/review-data.mjs hands metricsOf the file, and a
+// quote the file no longer holds stops the build rather than standing
+// for notes that say something else.
+export const CAUSES = [
+  {
+    metric: "open",
+    kind: "native",
+    entry: "ljos",
+    file: "ljos/NOTES.md",
+    quote: "The cause is in Ljós, not this entry (gap G23 of the review's notes): each read's reply reaches script only at the start of a frame, a reply does not start one, and frames that draw nothing are spaced to the display rate, so about 8 replies arrive per 23 ms.",
+  },
+];
+
 // The browser a pass's web numbers come from: the GPU's on the GPU, the
 // software path's on every software pass, as no browser has the native
 // passes' other renderers.
@@ -115,8 +156,9 @@ export const BROWSER_OF = { gpu: "chromium-gpu" };
 export const SOFTWARE_BROWSER = "chromium";
 export const browserOf = (pass) => BROWSER_OF[pass] ?? SOFTWARE_BROWSER;
 
-// Three figures where a number is below 100, whole above.
-export const round = (value) => (Math.abs(value) >= 100 ? Math.round(value) : Math.round(value * 10) / 10);
+// Whole from 100, one decimal below it, two below 1 (an idle CPU of
+// 0.26 % is not 0.3).
+export const round = (value) => (Math.abs(value) >= 100 ? Math.round(value) : Math.abs(value) >= 1 ? Math.round(value * 10) / 10 : Math.round(value * 100) / 100);
 
 // A stat or a pooled stat as a bar: the median and its runs' least and
 // most, or a pooled percentile alone (`of` says which).
@@ -166,26 +208,56 @@ export function passesOf(results) {
         browser,
         renderer: results.web_renderers?.[browser] ?? browser,
         version: [...new Set(seen.map((one) => one.version).filter(Boolean))].sort().join(", "),
+        ...(loadOf(results.web_load_by_browser?.[browser]) === null ? {} : { load: loadOf(results.web_load_by_browser[browser]) }),
       },
     };
   });
 }
 
+// Why a step has no number in a record, as aggregate3 says it: the
+// step's own not_recorded, or a wait step's (wait_steps), with how many
+// of the runs it holds for; none where every run timed it.
+function unrecordedOf(session, step) {
+  const said = session?.steps?.[step]?.not_recorded ?? session?.wait_steps?.[step];
+  if (said == null || typeof said.why !== "string" || said.why === "") return null;
+  const of = typeof said.of === "number" ? said.of : (session?.runs ?? 0);
+  return { why: said.why, runs: typeof said.runs === "number" ? said.runs : of, of };
+}
+
+// What aggregate3 says of a number measured while the store was still
+// loading: the idle window's own note (idle_cpu_note), and for a step
+// that started before the list was shown (before_list_shown) the same
+// note, which is the session's words for that load. A step marked so in
+// a session with no note has no words to say it in and stops the build.
+function duringOf(of, session, name) {
+  if (of.during) return of.during(session) ?? null;
+  if (of.step === undefined || session?.steps?.[of.step]?.before_list_shown !== true) return null;
+  if (typeof session.idle_cpu_note !== "string" || session.idle_cpu_note === "") throw new Error(`${name}: "${of.step}" started before the list was shown, and its session has no idle_cpu_note to say so`);
+  return session.idle_cpu_note;
+}
+
 // One metric's groups: the native and the web entries the results hold,
 // each pass's numbers, the entries whose runs failed with their reasons,
-// and the entries of the kind the results do not hold at all.
-export function metricOf(metric, results, entries) {
+// the entries a step could not be timed for with aggregate3's reason,
+// the numbers measured during the store's load, the causes the notes
+// give (`notes`, { <file>: text }), and the entries of the kind the
+// results do not hold at all.
+export function metricOf(metric, results, entries, notes = {}) {
   const groups = [];
   for (const kind of ["native", "web"]) {
     const of = metric[kind];
     const mine = entries.filter((one) => one.kind === kind);
     const values = {};
     const failed = {};
+    const unrecorded = {};
+    const during = {};
     const absent = {};
     let held = false;
     for (const pass of Object.keys(results.native ?? {})) {
       const here = (values[pass] = {});
       const lost = (failed[pass] = {});
+      const untimed = (unrecorded[pass] = {});
+      const loading = (during[pass] = {});
       const out = (absent[pass] = []);
       const native = results.native[pass];
       const browser = browserOf(pass);
@@ -201,6 +273,11 @@ export function metricOf(metric, results, entries) {
           if (value !== null) here[one.id] = value;
           const reasons = native.runtimes?.[name]?.failed ?? [];
           if (reasons.length > 0) lost[one.id] = reasons;
+          const session = native.runtimes?.[name]?.session;
+          const why = of.step === undefined ? null : unrecordedOf(session, of.step);
+          if (why !== null) untimed[one.id] = why;
+          const note = value === null ? null : duringOf(of, session, `${metric.id} ${pass} ${name}`);
+          if (note !== null) loading[one.id] = note;
         } else {
           const record = results.web?.[name]?.[browser];
           if (record == null) {
@@ -210,10 +287,14 @@ export function metricOf(metric, results, entries) {
           const value = record.cannot ? null : valueOf(of.at(record));
           if (value !== null) here[one.id] = value;
           if (record.cannot) lost[one.id] = [String(record.cannot)];
+          const why = record.cannot || of.step === undefined ? null : unrecordedOf(record, of.step);
+          if (why !== null) untimed[one.id] = why;
         }
       }
       if (out.length < mine.length) held = true;
       if (Object.keys(lost).length === 0) delete failed[pass];
+      if (Object.keys(untimed).length === 0) delete unrecorded[pass];
+      if (Object.keys(loading).length === 0) delete during[pass];
       if (out.length === 0) delete absent[pass];
     }
     // A kind the results hold in no pass has no group: no chart is drawn
@@ -223,14 +304,30 @@ export function metricOf(metric, results, entries) {
     // neither a number nor a reason reaches the check that stops the
     // build (unnumbered) rather than leaving with its group.
     if (!held) continue;
-    groups.push({ kind, how: of.how, command: of.command, values, ...(Object.keys(failed).length ? { failed } : {}), ...(Object.keys(absent).length ? { absent } : {}) });
+    const causes = {};
+    for (const cause of CAUSES) {
+      if (cause.metric !== metric.id || cause.kind !== kind || notes[cause.file] === undefined) continue;
+      if (!notes[cause.file].includes(cause.quote)) throw new Error(`${cause.file} no longer says what the review quotes for ${cause.entry} on ${metric.id}: ${cause.quote}`);
+      causes[cause.entry] = { quote: cause.quote, file: cause.file };
+    }
+    groups.push({
+      kind,
+      how: of.how,
+      command: of.command,
+      values,
+      ...(Object.keys(failed).length ? { failed } : {}),
+      ...(Object.keys(unrecorded).length ? { unrecorded } : {}),
+      ...(Object.keys(during).length ? { during } : {}),
+      ...(Object.keys(causes).length ? { causes } : {}),
+      ...(Object.keys(absent).length ? { absent } : {}),
+    });
   }
   return { id: metric.id, label: metric.label, unit: metric.unit, groups };
 }
 
-export function metricsOf(results, entries) {
+export function metricsOf(results, entries, notes = {}) {
   if (results == null) return [];
-  return METRICS.map((metric) => metricOf(metric, results, entries)).filter((metric) => metric.groups.length > 0);
+  return METRICS.map((metric) => metricOf(metric, results, entries, notes)).filter((metric) => metric.groups.length > 0);
 }
 
 // What each code measure counts (SPEC §10, harness/code-measures.py),

@@ -70,7 +70,7 @@ Feature: A totally biased review of mostly Rust UI frameworks
   Scenario: Every entry is in one set of charts
     Given the round's results
     When a reader opens /review/
-    Then a chart for each of opening the folder cold, scrolling the list, opening the heavy HTML message, opening the message with the large attachment, searching per key and memory after the session
+    Then a chart for each of opening the folder cold, scrolling the list, opening the heavy HTML message, opening the message with the large attachment, searching per key, idle CPU after start and memory after the session
     And each chart draws the native entries on one scale and the web entries on another
     And each group names its unit, says lower is better, says how it was measured and names the command
     And under each group it says how the pass ran: the renderer, the environment, the machine, the runs and the load
@@ -82,6 +82,8 @@ Feature: A totally biased review of mostly Rust UI frameworks
     Then a radio group "Pass" offers each pass the results hold, and the GPU's is chosen
     When they choose another pass, with the pointer or the arrow keys
     Then every chart shows that pass's numbers alone
+    And under each chart the pass names its load average over its runs, and says it ran on a loaded machine where the load went over 15
+    And the web entries name their browsers' own load, not the native runs'
 
   Scenario: An entry whose runs failed is named, not drawn as nothing
     Given an entry whose runs failed in a pass
@@ -90,18 +92,33 @@ Feature: A totally biased review of mostly Rust UI frameworks
     And under the chart it is named with the reason the results give
     And an entry only some of whose runs failed keeps its bar from the rest, the failure said under the chart
     And an entry the results do not hold for that pass is said to be not measured in this run
+    And a chart none of whose entries the pass measured is not drawn for that pass
+
+  Scenario: A step a pass could not time says why, not drawn as nothing
+    Given an entry a pass could not time a step of: no frame came, the app exited, or the step fell inside the store's load
+    When a reader chooses that pass
+    Then the entry has no bar in that step's chart
+    And under the chart it is named with the results' own short reason
+    And an entry only some of whose runs could not be timed keeps its bar from the rest, with how many runs could not and why
+
+  Scenario: A number measured during the store's load says so
+    Given an entry whose store was still loading when its idle CPU or a step was measured
+    When a reader chooses that pass
+    Then under the chart the entry is named with the results' own words for it: during the store's load
 
   Scenario: Ljós loses where it loses
     Given the round's results
     When a reader opens /review/
     Then the bars of each group stand in order, the least first, Ljós among them where its number puts it
     And nothing says Ljós's number in softer words than the others'
+    And under the chart of opening the folder cold, one line quoted from the review's notes names the cause of Ljós's number, and the file it is quoted from
+    And refreshing the data refuses to write that line once the notes no longer say it
 
   Scenario: No chart stands empty, and no placeholder stands in
     When a reader opens /review/
     Then no chart and no group of one stands without a bar
     And no words stand in for a missing number
-    And refreshing the data refuses to write a chart whose entry has no number and no reason, naming the entry and the metric
+    And refreshing the data refuses to write a chart whose entry has no number and no reason, failed or not timed, naming the entry and the metric
 
   Scenario: Each entry says how its code is compiled
     When a reader with no script opens /review/
