@@ -2605,8 +2605,17 @@ test("an answer to text since changed is not shown over it", async ({ browser })
     const asks = () => page.evaluate(() => globalThis.__ljosTest.liveAsks);
     await expect.poll(asks, { message: "the broken text is asked of the compiler", timeout: 30_000 }).toBe(1);
     await source.press("ControlOrMeta+a");
-    await page.keyboard.insertText(mended);
-    // Whether what broke is ever drawn, at any moment from here on.
+    // Typing on, a space at a time, so the pause that asks for the
+    // mended text never comes before the broken text is answered. The
+    // page types the keys on its own timers, the first set by the mended
+    // text arriving (a mutation of the editor's content, in the task that
+    // put it there) and each due 100 ms after the last: before the pause
+    // that text or key restarted (450 ms, on the same timers). The
+    // browser runs timers in the order they are due however long a busy
+    // machine holds it. Keys sent from here reached a loaded page more
+    // than 450 ms apart, as could a typer started from here after the
+    // mended text.
+    // Whether what broke is ever drawn, at any moment from here on, too.
     await page.evaluate(() => {
       window.__brokeShown = false;
       const look = () => {
@@ -2614,29 +2623,24 @@ test("an answer to text since changed is not shown over it", async ({ browser })
         while (walk.nextNode()) if (walk.currentNode.data === "Diagnostics: 1") window.__brokeShown = true;
       };
       new MutationObserver(look).observe(document.body, { childList: true, subtree: true, characterData: true });
+      const content = document.querySelector(`.cm-content[aria-label="Edit the running shell's QML"]`);
+      globalThis.__typing = new Promise((done) => {
+        let typed = 0;
+        const key = () => {
+          if (globalThis.__ljosTest.liveAnswers >= 1 || typed >= 200) return done(typed);
+          document.execCommand("insertText", false, " ");
+          typed++;
+          setTimeout(key, 100);
+        };
+        const arrived = new MutationObserver(() => {
+          arrived.disconnect();
+          setTimeout(key, 100);
+        });
+        arrived.observe(content, { childList: true, subtree: true, characterData: true });
+      });
     });
-    // Typing on, a space at a time, so the pause that asks for the
-    // mended text never comes before the broken text is answered. The
-    // keys are typed by the page's own timers: each is due 100 ms after
-    // the last, before the pause that one restarted (450 ms, on the same
-    // timers), and the browser runs timers in the order they are due
-    // however long a busy machine holds it. Keys sent from here, 150 ms
-    // apart by this side's clock, reached a loaded page more than 450 ms
-    // apart.
-    await source.press("ControlOrMeta+End");
-    const typing = page.evaluate(
-      () =>
-        new Promise((done) => {
-          let typed = 0;
-          const key = () => {
-            if (globalThis.__ljosTest.liveAnswers >= 1 || typed >= 200) return done(typed);
-            document.execCommand("insertText", false, " ");
-            typed++;
-            setTimeout(key, 100);
-          };
-          key();
-        }),
-    );
+    await page.keyboard.insertText(mended);
+    const typing = page.evaluate(() => globalThis.__typing);
     compile();
     expect(await typing, "the broken text is answered while the reader types").toBeLessThan(200);
     // Had a pause asked for newer text first, that ask alone would set the
