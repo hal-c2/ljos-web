@@ -132,8 +132,9 @@ export function readCatalogue(dir) {
       for (const knob of knobs) {
         if (partOf(knob) !== "") continue;
         const setting = shown.filter((type) => blocksOf(body, type).some(([open, close]) => setsIn(body, open, close, knob.name)));
-        const declared = shown.filter((type) => new RegExp(`^\\s*(?:(?:readonly|required|default)\\s+)*property\\s+[\\w.<>]+\\s+${knob.name}\\b`, "m").test(read(`${type}.qml`)));
-        knob.on = setting.length > 0 ? setting : declared.length > 0 ? declared : shown.slice(0, 1);
+        const declared = shown.filter((type) => declares(type, knob.name));
+        const elsewhere = types.filter((type) => !shown.includes(type) && declares(type, knob.name));
+        knob.on = setting.length > 0 ? setting : declared.length > 0 ? declared : elsewhere.length > 0 ? elsewhere : shown.slice(0, 1);
       }
     }
     return {
@@ -171,9 +172,16 @@ export function readCatalogue(dir) {
   };
 }
 
-// What a knob takes, as docs/ADJUSTING.md says it (tools/adjusting).
+// What a knob takes, as docs/ADJUSTING.md says it (tools/adjusting), kept
+// to a table's cell: the empty value (its own, unset) is not one to name,
+// and a long list is its count and its first few, as the card's select
+// holds them all.
+const NAMED = 4;
 export function takesOf(knob) {
-  if (knob.values && !knob.type) return `${knob.kind}: ${knob.values.map((value) => `\`${value}\``).join(", ")}`;
+  const values = (knob.values ?? []).filter((value) => value !== "");
+  const quoted = (some) => some.map((value) => `\`${value}\``).join(", ");
+  if (knob.values && !knob.type && values.length > NAMED + 2) return `${knob.kind}, one of ${values.length}: ${quoted(values.slice(0, NAMED))}, …`;
+  if (knob.values && !knob.type) return `${knob.kind}: ${quoted(values)}`;
   if (knob.type) return `${knob.kind} (\`${knob.type}\`)`;
   return knob.kind;
 }
