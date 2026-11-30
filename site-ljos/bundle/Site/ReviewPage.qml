@@ -127,8 +127,14 @@ Column {
         // load leaves the rest out.
         if (Nav.inBrowser() || Nav.onDesktop())
             later(() => {
-                if (Nav.inBrowser())
-                    page.picked = Review.pickOf(Nav.pickIn(), page.review);
+                // Only a pick other than the one written: the same ids
+                // given again would make every part of the page anew,
+                // and the page takes over what the build wrote.
+                if (Nav.inBrowser()) {
+                    const asked = Review.pickOf(Nav.pickIn(), page.review);
+                    if (asked.join(",") !== page.picked.join(","))
+                        page.picked = asked;
+                }
                 page.live = true;
                 page.askLater();
             });
