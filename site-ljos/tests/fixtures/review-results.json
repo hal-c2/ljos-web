@@ -1,5 +1,5 @@
 {
- "fixture": "test fixture: harness/aggregate3.py's output over the lanes' smoke runs, jittered per pass, trimmed to the fields the page reads, with round 3's keys (not_recorded, idle_cpu_note, before_list_shown, wait_steps, web_load_by_browser) as ui-framework-review 7719439 writes them, and list_shown's not_recorded as b7c8a2c writes it; steps the smoke runs left unrecorded hold made-up numbers; never shipped (scripts/review-data.mjs writes it only with --results and --out)",
+ "fixture": "test fixture: harness/aggregate3.py's output over the lanes' smoke runs, jittered per pass, trimmed to the fields the page reads, with round 3's keys (not_recorded, idle_cpu_note, before_list_shown, wait_steps, web_load_by_browser) as ui-framework-review 7719439 writes them, and list_shown's not_recorded as b7c8a2c writes it, a shape de9dcd0's results keep; steps the smoke runs left unrecorded hold made-up numbers; never shipped (scripts/review-data.mjs writes it only with --results and --out)",
  "generated_by": "harness/aggregate3.py",
  "web_renderers": {
   "chromium": "Chromium headless shell, its default software path (SwiftShader)",
