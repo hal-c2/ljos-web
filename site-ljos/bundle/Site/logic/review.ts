@@ -745,8 +745,14 @@ export function shotUrl(review: Whole, one: Framework, shot: string, theme: stri
 
 // Whether an entry has pictures of its own or another's: one with none
 // has no tile, and is named under the grid with why.
+// Where the rest of the review puts its code, from its top; -1 until
+// the rest is made.
+export function codeAtIn(rest: unknown): number {
+  return typeof rest === "object" && rest !== null && "codeAt" in rest && typeof rest.codeAt === "number" ? rest.codeAt : -1;
+}
+
 export function pictured(one: Framework): boolean {
-  return (one.shots ?? []).length > 0 || one.shotsFrom !== undefined;
+  return (one.shots !== undefined && one.shots.length > 0) || one.shotsFrom !== undefined;
 }
 
 export function picturedOf(review: Whole): Framework[] {
@@ -873,19 +879,17 @@ export const FEWEST = 2;
 // The entries picked as an address's `?compare=` names them, in the
 // data's order; the review's own pick where it names fewer than two the
 // review has.
-// The ids an address's pick names; none where its escapes are not
-// UTF-8 (a hand-typed "%"), which opens the review's own pick.
-function idsOf(said: string): string[] {
-  try {
-    return decodeURIComponent(said).split(",");
-  } catch {
-    return [];
-  }
+// The ids an address's pick names, its commas written as they are or
+// escaped (`%2C`). Any other escape names no id of the review's, so an
+// address with one opens the review's own pick.
+function idsOf(said: string): readonly string[] {
+  return said.replace(/%2C/giu, ",").split(",");
 }
 
 export function pickOf(search: string, review: Review): string[] {
   const asked = /^\?compare=([^&#]*)$/u.exec(search);
-  const ids = asked === null ? [] : idsOf(asked[1] ?? "");
+  const none: readonly string[] = [];
+  const ids = asked === null ? none : idsOf(asked[1] ?? "");
   const out: string[] = [];
   for (const one of review.frameworks) if (ids.includes(one.id)) out.push(one.id);
   return out.length >= FEWEST ? out : [...review.picked];
@@ -937,9 +941,9 @@ function keyedFor<T>(all: Review, picked: readonly string[], keyed: Readonly<Rec
 
 function sharedFor(all: Review, picked: readonly string[], values: Readonly<Record<string, number>>): Record<string, readonly string[]> {
   const out: Record<string, readonly string[]> = {};
-  for (const id of Object.keys(values)) {
-    const one = all.frameworks.find((each) => each.id === id);
-    if (one === undefined) continue;
+  for (const one of all.frameworks) {
+    const id = one.id;
+    if (values[id] === undefined) continue;
     const others: string[] = [];
     for (const other of all.frameworks) if (other.id !== id && other.dir === one.dir && picked.includes(other.id)) others.push(other.id);
     if (others.length > 0) out[id] = others;
@@ -947,52 +951,71 @@ function sharedFor(all: Review, picked: readonly string[], values: Readonly<Reco
   return out;
 }
 
-function pickedRecord<T>(record: Readonly<Record<string, T>>, picked: readonly string[]): Record<string, T> {
+// A record keyed by entry, or by pass, has no keys of its own to walk in
+// Ljós's API (no `Object.keys`, no `for…in`), so these walk the keys the
+// review names: the picked entries in the data's order, and its passes.
+function pickedRecord<T>(record: Readonly<Record<string, T>>, ids: readonly string[]): Record<string, T> {
   const out: Record<string, T> = {};
-  for (const id of Object.keys(record)) {
+  for (const id of ids) {
     const value = record[id];
-    if (value !== undefined && picked.includes(id)) out[id] = value;
+    if (value !== undefined) out[id] = value;
   }
   return out;
 }
 
-function pickedPasses<T>(passes: Readonly<Record<string, Readonly<Record<string, T>>>> | undefined, picked: readonly string[]): Record<string, Record<string, T>> | undefined {
+function pickedPasses<T>(passes: Readonly<Record<string, Readonly<Record<string, T>>>> | undefined, ids: readonly string[], passIds: readonly string[]): Record<string, Record<string, T>> | undefined {
   if (passes === undefined) return undefined;
   const out: Record<string, Record<string, T>> = {};
-  for (const pass of Object.keys(passes)) out[pass] = pickedRecord(passes[pass] ?? {}, picked);
+  for (const pass of passIds) {
+    const record = passes[pass];
+    if (record !== undefined) out[pass] = pickedRecord(record, ids);
+  }
   return out;
 }
 
-function pickedGroup(group: Group, picked: readonly string[]): Group {
+function pickedGroup(group: Group, ids: readonly string[], passIds: readonly string[]): Group {
   const values: Record<string, Values> = {};
-  for (const pass of Object.keys(group.values)) values[pass] = pickedRecord(group.values[pass] ?? {}, picked);
+  for (const pass of passIds) {
+    const record = group.values[pass];
+    if (record !== undefined) values[pass] = pickedRecord(record, ids);
+  }
   let absent: Record<string, readonly string[]> | undefined = undefined;
   if (group.absent !== undefined) {
     absent = {};
-    for (const pass of Object.keys(group.absent)) {
-      const ids: string[] = [];
-      for (const id of group.absent[pass] ?? ids) if (picked.includes(id)) ids.push(id);
-      absent[pass] = ids;
+    for (const pass of passIds) {
+      const named = group.absent[pass];
+      if (named === undefined) continue;
+      const kept: string[] = [];
+      for (const id of named) if (ids.includes(id)) kept.push(id);
+      absent[pass] = kept;
     }
   }
   return {
     kind: group.kind,
     command: group.command,
     values,
-    failed: pickedPasses(group.failed, picked),
-    unrecorded: pickedPasses(group.unrecorded, picked),
-    during: pickedPasses(group.during, picked),
-    causes: group.causes === undefined ? undefined : pickedRecord(group.causes, picked),
+    failed: pickedPasses(group.failed, ids, passIds),
+    unrecorded: pickedPasses(group.unrecorded, ids, passIds),
+    during: pickedPasses(group.during, ids, passIds),
+    causes: group.causes === undefined ? undefined : pickedRecord(group.causes, ids),
     absent,
   };
 }
 
 function pickedMetrics(review: Review, picked: readonly string[]): Metric[] {
+  const ids: string[] = [];
+  for (const one of review.frameworks) if (picked.includes(one.id)) ids.push(one.id);
+  const passIds: string[] = [];
+  for (const pass of review.passes) passIds.push(pass.id);
   const metrics: Metric[] = [];
   for (const metric of review.metrics) {
     const groups: Group[] = [];
-    for (const group of metric.groups) groups.push(pickedGroup(group, picked));
-    metrics.push({ id: metric.id, label: metric.label, unit: metric.unit, what: metric.what, groups });
+    for (const group of metric.groups) groups.push(pickedGroup(group, ids, passIds));
+    metrics.push(
+      metric.what === undefined
+        ? { id: metric.id, label: metric.label, unit: metric.unit, groups }
+        : { id: metric.id, label: metric.label, unit: metric.unit, what: metric.what, groups },
+    );
   }
   return metrics;
 }
