@@ -20,7 +20,6 @@ export const METRICS = [
     label: "Open the folder cold",
     unit: "ms",
     native: {
-      how: "From the process's start to the first frame that shows the list, read off the screen by the list-shown probe: the store parsed and the list painted.",
       command: "harness/native/shown.py, then harness/aggregate3.py",
       at: (pass, name) => pass.list_shown?.runtimes?.[name]?.shown_ms,
       holds: (pass) => Object.keys(pass.list_shown?.runtimes ?? {}),
@@ -29,7 +28,6 @@ export const METRICS = [
       unrecorded: (pass, name) => pass.list_shown?.runtimes?.[name]?.not_recorded,
     },
     web: {
-      how: "From navigation to the first frame that answers input, with the store fetched and the list painted, in Playwright.",
       command: "harness/web/like.sh, then harness/aggregate3.py",
       at: (browser) => browser.first_answering_frame_ms,
     },
@@ -39,13 +37,11 @@ export const METRICS = [
     label: "Scroll the list",
     unit: "ms",
     native: {
-      how: "The 95th percentile of the frame intervals while PageDown goes 2000 rows down the large folder.",
       command: "harness/native/like2.sh (the session's “2000 rows down”), then harness/aggregate3.py",
       step: "2000 rows down",
       at: (pass, name) => pass.runtimes?.[name]?.session?.steps?.["2000 rows down"]?.frame_p95_ms,
     },
     web: {
-      how: "The 95th percentile of the frame intervals while PageDown goes 2000 rows down, in the browser.",
       command: "harness/web/like.sh (the session's “2000 rows down”), then harness/aggregate3.py",
       step: "2000 rows down",
       at: (browser) => browser.steps?.["2000 rows down"]?.frame_p95_ms,
@@ -56,13 +52,11 @@ export const METRICS = [
     label: "Open the heavy HTML message",
     unit: "ms",
     native: {
-      how: "From the Enter that opens the newsletter to the last frame that changes: its HTML parsed, sanitised and laid out.",
       command: "harness/native/like2.sh (the session's “open heavy HTML”), then harness/aggregate3.py",
       step: "open heavy HTML",
       at: (pass, name) => pass.runtimes?.[name]?.session?.steps?.["open heavy HTML"]?.settle_ms,
     },
     web: {
-      how: "From the Enter that opens the newsletter to the last frame that changes, in the browser.",
       command: "harness/web/like.sh (the session's “open heavy HTML”), then harness/aggregate3.py",
       step: "open heavy HTML",
       at: (browser) => browser.steps?.["open heavy HTML"]?.settle_ms,
@@ -73,13 +67,11 @@ export const METRICS = [
     label: "Open the message with the large attachment",
     unit: "ms",
     native: {
-      how: "From the Enter that opens the message with the large attachment to the last frame that changes.",
       command: "harness/native/like2.sh (the session's “open large attachment”), then harness/aggregate3.py",
       step: "open large attachment",
       at: (pass, name) => pass.runtimes?.[name]?.session?.steps?.["open large attachment"]?.settle_ms,
     },
     web: {
-      how: "From the Enter that opens the message with the large attachment to the last frame that changes, in the browser.",
       command: "harness/web/like.sh (the session's “open large attachment”), then harness/aggregate3.py",
       step: "open large attachment",
       at: (browser) => browser.steps?.["open large attachment"]?.settle_ms,
@@ -90,33 +82,29 @@ export const METRICS = [
     label: "Search as you type, per key",
     unit: "ms",
     native: {
-      how: "Each key of “quarterly report” to the frame that shows its results, every key of every run pooled: the 95th percentile.",
       command: "harness/native/like2.sh (the session's “search”), then harness/aggregate3.py",
       step: "search",
       at: (pass, name) => pass.runtimes?.[name]?.session?.steps?.search?.every_input_lag_ms,
     },
     web: {
-      how: "Each key of “quarterly report” to the frame that shows its results, every key of every run pooled: the 95th percentile.",
       command: "harness/web/like.sh (the session's “search”), then harness/aggregate3.py",
       step: "search",
       at: (browser) => browser.steps?.search?.every_input_lag_ms,
     },
   },
-  // Named as the review's tables name it (results-tables.md), its how
-  // left to the page's words; aggregate3 notes where the idle window fell
-  // inside the store's load (idle_cpu_note).
+  // Named as the review's tables name it (results-tables.md);
+  // aggregate3 notes where the idle window fell inside the store's load
+  // (idle_cpu_note).
   {
     id: "idle",
     label: "Idle CPU after start",
     unit: "%",
     native: {
-      how: "",
       command: "harness/native/like2.sh, then harness/aggregate3.py",
       at: (pass, name) => pass.runtimes?.[name]?.session?.idle_cpu_percent,
       during: (session) => session?.idle_cpu_note,
     },
     web: {
-      how: "",
       command: "harness/web/like.sh, then harness/aggregate3.py",
       at: (browser) => browser.idle_cpu_percent_browser_tree,
     },
@@ -126,12 +114,10 @@ export const METRICS = [
     label: "Memory after the session",
     unit: "MiB",
     native: {
-      how: "The app's proportional set size (PSS: its own pages, and its share of the pages it shares) once the session is over.",
       command: "harness/native/like2.sh (cgroup PSS), then harness/aggregate3.py",
       at: (pass, name) => pass.runtimes?.[name]?.session?.pss_after_session_mib,
     },
     web: {
-      how: "The proportional set size of the browser's whole process tree once the session is over: a page cannot be measured without its browser.",
       command: "harness/web/like.sh (PSS of the browser's processes), then harness/aggregate3.py",
       at: (browser) => browser.pss_after_session_mib_browser_tree,
     },
@@ -329,7 +315,6 @@ export function metricOf(metric, results, entries, notes = {}) {
     }
     groups.push({
       kind,
-      how: of.how,
       command: of.command,
       values,
       ...(Object.keys(failed).length ? { failed } : {}),
@@ -347,13 +332,13 @@ export function metricsOf(results, entries, notes = {}) {
   return METRICS.map((metric) => metricOf(metric, results, entries, notes)).filter((metric) => metric.groups.length > 0);
 }
 
-// What each code measure counts (SPEC §10, harness/code-measures.py),
-// in one line each.
+// The code measures (SPEC §10, harness/code-measures.py); what each
+// counts is the metrics copy's words (metricWordsOf).
 export const MEASURES = [
-  { id: "tokens", label: "Tokens", unit: "tokens", about: "Tokens as the language's own lexer reads them, comments and whitespace not counted, a string literal one token." },
-  { id: "chars", label: "Characters after the formatter", unit: "characters", about: "Characters once comments are stripped and the language's standard formatter (rustfmt, dart format, prettier, qmlformat, ljos fmt and the like) has run, so neither dense nor loose formatting moves the number." },
-  { id: "gzip", label: "Gzip of the formatted source", unit: "kB", about: "The formatted source of every file, end to end, through gzip -9: what repetition the measures above count twice, compressed away.", scale: 1 / 1024 },
-  { id: "files", label: "Files", unit: "files", about: "The hand-written files the app is: no generated code, corpus, lock files or vendored libraries." },
+  { id: "tokens", label: "Tokens", unit: "tokens" },
+  { id: "chars", label: "Characters after the formatter", unit: "characters" },
+  { id: "gzip", label: "Gzip of the formatted source", unit: "kB", scale: 1 / 1024 },
+  { id: "files", label: "Files", unit: "files" },
 ];
 
 // A folder's count of one measure, which must be a number: a missing or
@@ -381,8 +366,27 @@ export function measuresOf(measured, entries) {
     id: measure.id,
     label: measure.label,
     unit: measure.unit,
-    about: measure.about,
     values: Object.fromEntries(dirs.map(({ id, dir }) => [id, round(measureOf(measured[dir], measure.id, dir) * (measure.scale ?? 1))])),
     shared: Object.fromEntries(dirs.filter((one) => one.shared.length > 0).map(({ id, shared }) => [id, shared])),
   }));
+}
+
+// The words the page says of each chart, code measure and pass: the
+// metrics copy's (COPY-3-METRICS.json), verbatim, each chart's and
+// measure's title and its line, each pass's label and its line. One the
+// review holds and the copy has no words for stops the build: the page
+// says nothing of its own about them.
+export function metricWordsOf(copy, { metrics, measures, passes }) {
+  const text = (key, value) => {
+    if (typeof value !== "string" || value.trim() === "") throw new Error(`metrics copy: no ${key}`);
+    return value.trim();
+  };
+  const of = (part, id, key) => text(`${part}.${id}.${key}`, copy?.[part]?.[id]?.[key]);
+  return {
+    metrics: metrics.map((metric) => ({ ...metric, label: of("metrics", metric.id, "title"), what: of("metrics", metric.id, "what") })),
+    measures: measures.map((measure) => ({ ...measure, label: of("measures", measure.id, "title"), about: of("measures", measure.id, "what") })),
+    passes: passes.map((pass) => ({ ...pass, label: of("passes", pass.id, "label"), what: of("passes", pass.id, "what") })),
+    machine: text("machine", copy?.machine),
+    source: text("source", copy?.source),
+  };
 }

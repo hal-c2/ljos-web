@@ -32,7 +32,9 @@
    "in_the_page": "Compiled in the page"
   },
   "compile_footnote": "Compile mode affects the numbers, so each entry carries a label, and Qt Quick is measured both ahead of time and at run time.",
-  "ljos_load": "Ljós is last to show the large store's list at 30552 ms, compared with 699 to 2062 ms for the other native entries. File-read replies reach script only at the start of a frame without waking a new one, so empty frames pace the reads to the display rate before MIME parsing and indexing finish."
+  "ljos_load": "Ljós is last to show the large store's list at 30552 ms, compared with 699 to 2062 ms for the other native entries. File-read replies reach script only at the start of a frame without waking a new one, so empty frames pace the reads to the display rate before MIME parsing and indexing finish.",
+  "machine": "The recorded test machine is an AMD Ryzen AI Max+ 395 with Radeon 8060S, 32 threads, 94 GiB RAM, on Linux 7.2.15-1-omarchy.",
+  "source": "The scripts and raw results are in the review's repository."
  },
  "picked": [
   "ljos",
@@ -1872,7 +1874,8 @@
     "browser": "chromium",
     "renderer": "Chromium headless shell, its default software path (SwiftShader)",
     "version": ""
-   }
+   },
+   "what": "Apps draw in software with Mesa llvmpipe at one thread per CPU, while Chromium uses its default SwiftShader software path."
   },
   {
    "id": "sw-4",
@@ -1891,7 +1894,8 @@
     "browser": "chromium",
     "renderer": "Chromium headless shell, its default software path (SwiftShader)",
     "version": ""
-   }
+   },
+   "what": "Apps draw in software with Mesa llvmpipe limited to 4 threads, while Chromium uses its default SwiftShader software path."
   }
  ],
  "metrics": [
@@ -1902,7 +1906,6 @@
    "groups": [
     {
      "kind": "native",
-     "how": "From the process's start to the first frame that shows the list, read off the screen by the list-shown probe: the store parsed and the list painted.",
      "command": "harness/native/shown.py, then harness/aggregate3.py",
      "values": {
       "sw-default": {
@@ -2004,7 +2007,8 @@
       ]
      }
     }
-   ]
+   ],
+   "what": "Time from process start to the first frame that shows the list, after parsing the store."
   },
   {
    "id": "scroll",
@@ -2013,7 +2017,6 @@
    "groups": [
     {
      "kind": "native",
-     "how": "The 95th percentile of the frame intervals while PageDown goes 2000 rows down the large folder.",
      "command": "harness/native/like2.sh (the session's “2000 rows down”), then harness/aggregate3.py",
      "values": {
       "sw-default": {
@@ -2175,7 +2178,8 @@
       }
      }
     }
-   ]
+   ],
+   "what": "The 95th percentile of frame intervals while paging 2000 rows down the large folder."
   },
   {
    "id": "html",
@@ -2184,7 +2188,6 @@
    "groups": [
     {
      "kind": "native",
-     "how": "From the Enter that opens the newsletter to the last frame that changes: its HTML parsed, sanitised and laid out.",
      "command": "harness/native/like2.sh (the session's “open heavy HTML”), then harness/aggregate3.py",
      "values": {
       "sw-default": {
@@ -2346,16 +2349,16 @@
       }
      }
     }
-   ]
+   ],
+   "what": "Time from the press that opens the newsletter to the last frame that changes, once its HTML is parsed, sanitised, and laid out."
   },
   {
    "id": "attachment",
-   "label": "Open the message with the large attachment",
+   "label": "Open message with a large attachment",
    "unit": "ms",
    "groups": [
     {
      "kind": "native",
-     "how": "From the Enter that opens the message with the large attachment to the last frame that changes.",
      "command": "harness/native/like2.sh (the session's “open large attachment”), then harness/aggregate3.py",
      "values": {
       "sw-default": {
@@ -2512,7 +2515,8 @@
       }
      }
     }
-   ]
+   ],
+   "what": "Time from the press that opens the message with the large attachment to the last frame that changes."
   },
   {
    "id": "search",
@@ -2521,7 +2525,6 @@
    "groups": [
     {
      "kind": "native",
-     "how": "Each key of “quarterly report” to the frame that shows its results, every key of every run pooled: the 95th percentile.",
      "command": "harness/native/like2.sh (the session's “search”), then harness/aggregate3.py",
      "values": {
       "sw-default": {
@@ -2705,7 +2708,8 @@
       }
      }
     }
-   ]
+   ],
+   "what": "The 95th percentile time from each key typed for \"quarterly report\" to the frame showing its results, pooled across all runs."
   },
   {
    "id": "idle",
@@ -2714,7 +2718,6 @@
    "groups": [
     {
      "kind": "native",
-     "how": "",
      "command": "harness/native/like2.sh, then harness/aggregate3.py",
      "values": {
       "sw-default": {
@@ -2872,7 +2875,8 @@
       }
      }
     }
-   ]
+   ],
+   "what": "CPU use while the app sits idle after start."
   },
   {
    "id": "memory",
@@ -2881,7 +2885,6 @@
    "groups": [
     {
      "kind": "native",
-     "how": "The app's proportional set size (PSS: its own pages, and its share of the pages it shares) once the session is over.",
      "command": "harness/native/like2.sh (cgroup PSS), then harness/aggregate3.py",
      "values": {
       "sw-default": {
@@ -3034,7 +3037,8 @@
       }
      }
     }
-   ]
+   ],
+   "what": "Proportional set size once the session ends: the app's own pages plus its share of pages shared with other processes."
   }
  ],
  "measures": [
@@ -3042,7 +3046,6 @@
    "id": "tokens",
    "label": "Tokens",
    "unit": "tokens",
-   "about": "Tokens as the language's own lexer reads them, comments and whitespace not counted, a string literal one token.",
    "values": {
     "ljos": 25892,
     "ljos-web": 26285,
@@ -3078,13 +3081,13 @@
     "qtquick": [
      "qtquick-jit"
     ]
-   }
+   },
+   "about": "Code tokens as each language's lexer reads them, without comments or whitespace, counting each string literal as one token."
   },
   {
    "id": "chars",
    "label": "Characters after the formatter",
    "unit": "characters",
-   "about": "Characters once comments are stripped and the language's standard formatter (rustfmt, dart format, prettier, qmlformat, ljos fmt and the like) has run, so neither dense nor loose formatting moves the number.",
    "values": {
     "ljos": 120936,
     "ljos-web": 121785,
@@ -3120,13 +3123,13 @@
     "qtquick": [
      "qtquick-jit"
     ]
-   }
+   },
+   "about": "Characters left after stripping comments and running the language's standard formatter, so dense or loose formatting does not shift the count."
   },
   {
    "id": "gzip",
-   "label": "Gzip of the formatted source",
+   "label": "Gzipped formatted source",
    "unit": "kB",
-   "about": "The formatted source of every file, end to end, through gzip -9: what repetition the measures above count twice, compressed away.",
    "values": {
     "ljos": 27.6,
     "ljos-web": 27.8,
@@ -3162,13 +3165,13 @@
     "qtquick": [
      "qtquick-jit"
     ]
-   }
+   },
+   "about": "All formatted source files joined end to end and compressed with gzip -9, removing repetition counted by the other measures."
   },
   {
    "id": "files",
    "label": "Files",
    "unit": "files",
-   "about": "The hand-written files the app is: no generated code, corpus, lock files or vendored libraries.",
    "values": {
     "ljos": 29,
     "ljos-web": 28,
@@ -3204,7 +3207,8 @@
     "qtquick": [
      "qtquick-jit"
     ]
-   }
+   },
+   "about": "Hand-written files that make up the app, excluding generated code, corpus, lock files, and vendored libraries."
   }
  ],
  "features": [

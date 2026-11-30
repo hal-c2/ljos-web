@@ -4,7 +4,7 @@
 // commit has it, so the page shows only what that commit holds and
 // links each line to it:
 //
-//   node scripts/review-data.mjs --ufr <clone> --copy <COPY-3.json> [--prose <PROSE-3.json>] [--results <RESULTS.json> --out <file>]
+//   node scripts/review-data.mjs --ufr <clone> --copy <COPY-3.json> --metrics-copy <COPY-3-METRICS.json> [--prose <PROSE-3.json>] [--results <RESULTS.json> --out <file>]
 //
 // - ENTRIES-3.json: the entries, their facts, MIME library, HTML means,
 //   compile mode and where to find them.
@@ -26,6 +26,11 @@
 //   number, each compile group's label and the footnote under them, Ljós's
 //   load line, and each family's words, { blurb, model, ecosystem,
 //   building, fits, does_not_do[], not_rendered[] }, keyed by the family.
+// - --metrics-copy: the words of each chart, code measure and pass,
+//   { metrics|measures: { <id>: { title, what } }, passes: { <id>:
+//   { label, what } }, machine, source }, said verbatim: each chart's
+//   and measure's title and its line, each pass's label and its line,
+//   and one footnote of the machine and where the scripts are.
 // - --prose: the families' keys where the copy has no words for one.
 //
 // The same commit and files give the same review.json, byte for byte.
@@ -34,7 +39,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { unmeasured, unnumbered } from "./review-check.mjs";
-import { CAUSES, measuresOf, metricsOf, passesOf } from "./review-results.mjs";
+import { CAUSES, measuresOf, metricsOf, passesOf, metricWordsOf } from "./review-results.mjs";
 
 const here = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const shipped = join(here, "bundle/Review/review.json");
@@ -47,7 +52,7 @@ function option(name) {
 }
 const ufr = option("--ufr");
 if (ufr === null) {
-  console.error("usage: review-data.mjs --ufr <clone> --copy <file> [--prose <file>] [--results <file> --out <file>]");
+  console.error("usage: review-data.mjs --ufr <clone> --copy <file> --metrics-copy <file> [--prose <file>] [--results <file> --out <file>]");
   process.exit(2);
 }
 const resultsFile = option("--results");
@@ -76,6 +81,11 @@ if (option("--copy") === null) {
   process.exit(2);
 }
 const copied = JSON.parse(readFileSync(option("--copy"), "utf8"));
+if (option("--metrics-copy") === null) {
+  console.error("review-data.mjs: --metrics-copy names the charts', measures' and passes' words (COPY-3-METRICS.json); the page says nothing of its own");
+  process.exit(2);
+}
+const metricsCopied = JSON.parse(readFileSync(option("--metrics-copy"), "utf8"));
 const warn = (line) => console.error(`review-data: ${line}`);
 
 // The lines a range names, with the indent they share taken off so a
@@ -312,8 +322,14 @@ function copyOf(copy) {
     ljos_load: text("ljos_load", copy.ljos_load),
   };
 }
-const copy = copyOf(copied);
-const metrics = metricsOf(results, entries, notes);
+const worded = metricWordsOf(metricsCopied, { metrics: metricsOf(results, entries, notes), measures: measuresOf(measured, entries), passes: results != null ? passesOf(results) : [] });
+const copy = { ...copyOf(copied), machine: worded.machine, source: worded.source };
+const { metrics, measures, passes } = worded;
+// The copy's machine is the results': its threads, memory and kernel as
+// every pass recorded them, or the build stops.
+for (const pass of passes) {
+  for (const fact of pass.machine.match(/\d+ threads|\d+ GiB|Linux \S+/gu) ?? []) if (!copy.machine.includes(fact)) throw new Error(`metrics copy machine says "${copy.machine}"; pass ${pass.id} ran on ${pass.machine} (${fact})`);
+}
 // Ljós's load line names its own time to show the list and the other
 // native entries' least and most, each as the open chart's first pass
 // has them.
@@ -334,9 +350,9 @@ const review = {
   picked: PICKED,
   frameworks,
   families,
-  passes: results != null ? passesOf(results) : [],
+  passes,
   metrics,
-  measures: measuresOf(measured, entries),
+  measures,
   features,
   renders: { shots: SHOTS, themes: THEMES },
 };
