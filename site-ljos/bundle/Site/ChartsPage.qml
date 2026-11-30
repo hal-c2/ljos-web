@@ -187,6 +187,7 @@ Column {
             cannot: page.runs ? "" : page.cannot
             queue: page
             counted: true
+            scroller: page.scroller
             objectName: "chart-many"
             onRunsChanged: if (runs) ask()
         }
