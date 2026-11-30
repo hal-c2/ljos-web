@@ -946,7 +946,7 @@ Column {
                             width: parent.width
                             // Unpictured and not run, the stage still says why it
                             // cannot run (its row of what went wrong, alone).
-                            visible: block.pictured || block.started || block.said !== ""
+                            visible: block.pictured || block.started || block.said !== "" || block.absent !== ""
 
                             // The stage: a ground of the page's with the example's window
                             // on it. In the window, the picture the build drew of the
