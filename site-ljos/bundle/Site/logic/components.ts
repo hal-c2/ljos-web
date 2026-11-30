@@ -273,9 +273,12 @@ export function setsIn(code: string, open: number, close: number, name: string):
 // in an example that holds the component in another (a Button with its
 // Tooltip), the blocks of the types the knob is on (Knob's `on`).
 export function ownBlocks(code: string, knob: Knob | undefined): readonly (readonly [number, number])[] {
-  const on = knob?.on ?? [];
+  const none: readonly string[] = [];
+  const on: readonly string[] = knob?.on ?? none;
   if (on.length === 0) return blocksOf(code, "").slice(0, 1);
-  return on.flatMap((type) => blocksOf(code, type)).sort((a, b) => a[0] - b[0]);
+  const all: (readonly [number, number])[] = [];
+  for (const type of on) all.push(...blocksOf(code, type));
+  return all.sort((a: readonly [number, number], b: readonly [number, number]) => a[0] - b[0]);
 }
 
 // The knobs a card has controls for: its own, not the look's (the page's
