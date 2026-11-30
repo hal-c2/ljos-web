@@ -1,0 +1,465 @@
+// The framework review, as a reader picks what to compare
+// (features/review.feature, "A reader picks what to compare", "Each
+// entry carries its own addresses and its compile mode", the tabs and
+// the charts drawn by Ljos.Charts). Every part of the page shows the
+// picked entries alone; the page's words are COPY-3.json's, carried in
+// review.json (review.copy).
+import { readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { expect, test } from "@playwright/test";
+
+const here = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const review = JSON.parse(readFileSync(join(here, "bundle/Review/review.json"), "utf8"));
+const base = (process.env.LJOS_SITE_BASE ?? "/").replace(/\/?$/, "/");
+const route = `${base}review/`;
+const hydrated = '#app[data-ljos-hydrated="true"]';
+const charted = review.metrics.length > 0;
+const copy = review.copy;
+
+const flat = (text) => text.replace(/​/gu, "").replace(/-\n/gu, "-").replace(/\s+/gu, " ").trim();
+const named = (id) => review.frameworks.find((one) => one.id === id).name;
+const shownText = (page, selector) => page.locator(selector).evaluateAll((all) => all.filter((one) => one.getBoundingClientRect().width > 0).map((one) => one.textContent));
+const DEFAULT = ["ljos", "qtquick", "egui", "slint", "flutter"];
+const ALL = review.frameworks.map(({ id }) => id);
+// The entries of a pick, in the data's order.
+const inOrder = (ids) => ALL.filter((id) => ids.includes(id));
+// The families with a picked entry, in the data's order.
+const familiesOf = (ids) => review.families.filter((family) => family.entries.some((id) => ids.includes(id)));
+
+async function written(browser, width = 1440, at = route) {
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width, height: 900 } });
+  const page = await context.newPage();
+  await page.goto(at);
+  return { context, page };
+}
+async function live(browser, { at = route, ...options } = {}) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
+  const page = await context.newPage();
+  await page.route("https://hal-c2.github.io/**", (request) => request.fulfill({ status: 204 }));
+  await page.goto(at);
+  await page.waitForSelector(hydrated);
+  await expect(page.locator('[data-object-name="reviewWaiting"]').filter({ visible: true })).toHaveCount(0, { timeout: 30_000 });
+  return { context, page };
+}
+const picker = (page) => page.getByRole("group", { name: "Frameworks to compare", exact: true });
+const checked = (page) => picker(page).getByRole("checkbox", { checked: true }).evaluateAll((all) => all.map((one) => one.getAttribute("aria-label")));
+// The entries "The entries" shows, by name, in its cards' order.
+const carded = (page) => page.locator('[data-object-name="reviewCardEntry"]').evaluateAll((all) => all.filter((one) => one.getBoundingClientRect().width > 0).map((one) => one.getAttribute("aria-label")));
+
+test("the data carries the page's words from the copy file", () => {
+  expect(copy, "review.copy").toBeDefined();
+  for (const key of ["intro", "picker", "noscript", "compile_footnote", "ljos_load"]) expect(typeof copy[key], key).toBe("string");
+  for (const key of ["numbers", "code_measures", "code", "mime", "renderings", "frameworks"]) expect(typeof copy.sections[key], key).toBe("string");
+  for (const key of ["at_load", "at_run_time", "ahead_of_time", "build_tool", "in_the_page"]) expect(typeof copy.compile_labels[key], key).toBe("string");
+  // Each entry is in one compile group, named by its label's key.
+  for (const one of review.frameworks) expect(Object.keys(copy.compile_labels), one.id).toContain(one.compiled);
+  expect(review.frameworks.find(({ id }) => id === "qtquick").compiled).toBe("ahead_of_time");
+  expect(review.frameworks.find(({ id }) => id === "qtquick-jit").compiled).toBe("at_run_time");
+  expect(review.frameworks.find(({ id }) => id === "ljos").compiled).toBe("at_load");
+  expect(review.picked).toEqual(DEFAULT);
+  // Each family carries its copy's words; the copy keeps the rest.
+  expect(copy.families, "the families' words stand on the families").toBeUndefined();
+  for (const family of review.families) {
+    expect(typeof family.words?.blurb, family.id).toBe("string");
+    for (const part of ["does_not_do", "not_rendered"]) expect(Array.isArray(family.words[part]), `${family.id} ${part}`).toBe(true);
+  }
+});
+
+test.describe("the picker", () => {
+  test("five are picked to begin with, Ljós among them, and every part shows those alone", async ({ browser }) => {
+    const { context, page } = await live(browser);
+    try {
+      expect(new URL(page.url()).search, "the default pick is not written to the address").toBe("");
+      expect(await checked(page)).toEqual(inOrder(DEFAULT).map(named));
+      await expect.poll(() => carded(page)).toEqual(inOrder(DEFAULT).map(named));
+      if (charted) {
+        const items = await page.locator('[data-object-name="reviewItem"]').evaluateAll((all) => all.map((one) => one.getAttribute("aria-label").split(": ")[0]));
+        expect(items.length).toBeGreaterThan(0);
+        for (const name of items) expect(inOrder(DEFAULT).map(named), "a chart's entry").toContain(name);
+      }
+      const shots = await page.locator('[data-object-name="reviewShotCard"]').evaluateAll((all) => all.map((one) => one.getAttribute("aria-label")));
+      for (const name of shots) expect(inOrder(DEFAULT).map(named)).toContain(name);
+      const tabs = await page.getByRole("tablist", { name: "Framework", exact: true }).getByRole("tab").evaluateAll((all) => all.map((one) => one.getAttribute("aria-label") ?? one.textContent.trim()));
+      expect(tabs).toEqual(familiesOf(DEFAULT).map(({ name }) => name));
+      const mime = await page.getByRole("table", { name: "Each entry's MIME handling", exact: true }).locator('[data-object-name="reviewFactsRow"]').evaluateAll((all) => all.filter((one) => one.getBoundingClientRect().width > 0).length);
+      expect(mime).toBe(DEFAULT.length);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("checking an entry adds it everywhere, and the address keeps the pick without a step of history each", async ({ browser }) => {
+    const { context, page } = await live(browser);
+    try {
+      const length = await page.evaluate(() => history.length);
+      const iced = picker(page).getByRole("checkbox", { name: "Iced", exact: true });
+      await expect(iced).toHaveAttribute("aria-checked", "false");
+      await iced.click();
+      await expect(iced).toHaveAttribute("aria-checked", "true");
+      const picked = inOrder([...DEFAULT, "iced"]);
+      await expect.poll(() => carded(page)).toEqual(picked.map(named));
+      expect(new URL(page.url()).searchParams.get("compare")).toBe(picked.join(","));
+      // Space checks one too.
+      const gpui = picker(page).getByRole("checkbox", { name: "GPUI", exact: true });
+      await gpui.focus();
+      await page.keyboard.press("Space");
+      await expect(gpui).toHaveAttribute("aria-checked", "true");
+      expect(await page.evaluate(() => history.length), "a pick is no step back").toBe(length);
+      // A reload, or a shared link, opens the same pick.
+      const shared = page.url();
+      await page.reload();
+      await page.waitForSelector(hydrated);
+      expect(await checked(page)).toEqual(inOrder([...picked, "gpui"]).map(named));
+      expect(page.url()).toBe(shared);
+      // Back to the default: the address loses its pick.
+      for (const id of ["iced", "gpui"]) await picker(page).getByRole("checkbox", { name: named(id), exact: true }).click();
+      await expect.poll(() => new URL(page.url()).search).toBe("");
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("at least two stay picked, and the picker's line says so", async ({ browser }) => {
+    const { context, page } = await live(browser, { at: `${route}?compare=ljos,egui` });
+    try {
+      expect(await checked(page)).toEqual(["ljos", "egui"].map(named));
+      const egui = picker(page).getByRole("checkbox", { name: "egui", exact: true });
+      await egui.click();
+      await expect(egui).toHaveAttribute("aria-checked", "true");
+      expect(await checked(page)).toEqual(["ljos", "egui"].map(named));
+      const fewest = await shownText(page, '[data-object-name="reviewFewest"]');
+      expect(fewest.map(flat)).toEqual(["Compare at least two."]);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("an address that picks fewer than two, or none the review has, opens the default pick", async ({ browser }) => {
+    for (const at of [`${route}?compare=ljos`, `${route}?compare=nothing,else`]) {
+      const { context, page } = await live(browser, { at });
+      try {
+        expect(await checked(page), at).toEqual(inOrder(DEFAULT).map(named));
+      } finally {
+        await context.close();
+      }
+    }
+  });
+
+  test("the picker groups the entries native and web, each a checkbox, in order", async ({ browser }) => {
+    const { context, page } = await live(browser);
+    try {
+      for (const [kind, label] of [
+        ["native", "Native"],
+        ["web", "Web"],
+      ]) {
+        const boxes = await picker(page).getByRole("group", { name: label, exact: true }).getByRole("checkbox").evaluateAll((all) => all.map((one) => one.getAttribute("aria-label")));
+        expect(boxes, kind).toEqual(review.frameworks.filter((one) => one.kind === kind).map(({ name }) => name));
+      }
+      const [line] = await shownText(page, '[data-object-name="reviewPickerLine"]');
+      expect(flat(line)).toBe(copy.picker);
+      // Tab goes through the checkboxes in order.
+      const first = picker(page).getByRole("checkbox").first();
+      await first.focus();
+      await page.keyboard.press("Tab");
+      await expect(picker(page).getByRole("checkbox").nth(1)).toBeFocused();
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("with no script, the default set stands and the picker says picking needs script", async ({ browser }) => {
+    const { context, page } = await written(browser);
+    try {
+      expect(await checked(page)).toEqual(inOrder(DEFAULT).map(named));
+      expect(await carded(page)).toEqual(inOrder(DEFAULT).map(named));
+      const [line] = await shownText(page, '[data-object-name="reviewNoScript"]');
+      expect(flat(line)).toBe(copy.noscript);
+      if (charted) {
+        const items = await page.locator('[data-object-name="reviewItem"]').evaluateAll((all) => all.map((one) => one.getAttribute("aria-label").split(": ")[0]));
+        for (const name of items) expect(inOrder(DEFAULT).map(named)).toContain(name);
+      }
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+test.describe("the entries", () => {
+  test("each picked framework is a card, its site linked once, each entry its folder and its run", async ({ browser }) => {
+    const { context, page } = await live(browser, { at: `${route}?compare=${ALL.join(",")}` });
+    try {
+      await expect(page.getByRole("region", { name: "Where to find each one", exact: true })).toHaveCount(0);
+      const cards = await page.locator('[data-object-name="reviewCard"]').evaluateAll((all) =>
+        all.map((card) => ({
+          name: card.getAttribute("aria-label"),
+          links: [...card.querySelectorAll("a")].map((one) => one.getAttribute("href")),
+          entries: [...card.querySelectorAll('[data-object-name="reviewCardEntry"]')].map((one) => ({
+            name: one.getAttribute("aria-label"),
+            facts: one.querySelector('[data-object-name="reviewFacts"]')?.textContent ?? "",
+            label: one.querySelector('[data-object-name="reviewCompileLabel"]')?.textContent ?? "",
+          })),
+        })),
+      );
+      expect(cards.map(({ name }) => name)).toEqual(review.families.map(({ name }) => name));
+      for (const card of cards) {
+        const family = review.families.find(({ name }) => name === card.name);
+        expect(card.links.filter((href, at) => card.links.indexOf(href) !== at), `${card.name}: linked twice`).toEqual([]);
+        expect(card.entries.map(({ name }) => name), card.name).toEqual(family.entries.map(named));
+        for (const entry of card.entries) {
+          const one = review.frameworks.find(({ name }) => name === entry.name);
+          for (const fact of [one.language, one.version, one.platform]) expect(flat(entry.facts), one.id).toContain(fact);
+          expect(flat(entry.label), one.id).toBe(copy.compile_labels[one.compiled]);
+          expect(card.links, one.id).toContain(one.folder);
+          if (one.url !== "") expect(card.links, one.id).toContain(one.url);
+          if (one.run !== undefined) expect(card.links, one.id).toContain(one.run);
+        }
+      }
+      // A run is linked only where the review's site serves the build.
+      expect(review.frameworks.find(({ id }) => id === "qt-wasm").run).toBeUndefined();
+      expect(review.frameworks.find(({ id }) => id === "egui-web").run).toBe(`${review.repo.pages}/run/egui-web/`);
+      for (const one of review.frameworks.filter(({ kind }) => kind === "native")) expect(one.run, one.id).toBeUndefined();
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("each entry says how it is compiled, a footnote at the foot says why, and no paragraph explains it", async ({ browser }) => {
+    const { context, page } = await written(browser);
+    try {
+      await expect(page.locator('[data-object-name="reviewCompile"]')).toHaveCount(0);
+      const notes = await shownText(page, '[data-object-name="reviewCompileFootnote"]');
+      expect(notes.map(flat)).toEqual([copy.compile_footnote]);
+      // At the foot: after every section of the page.
+      const last = await page.evaluate(() => {
+        const note = [...document.querySelectorAll('[data-object-name="reviewCompileFootnote"]')].find((one) => one.getBoundingClientRect().width > 0);
+        const headings = [...document.querySelectorAll('#app [role="heading"][aria-level="2"]')].filter((one) => one.getBoundingClientRect().width > 0);
+        return headings.every((one) => one.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING);
+      });
+      expect(last).toBe(true);
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+test.describe("the charts, drawn by Ljos.Charts", () => {
+  test.skip(!charted, "the review's commit has no results");
+
+  test("each group is drawn once the page is up, its list of numbers kept for a screen reader", async ({ browser }) => {
+    const { context, page } = await live(browser);
+    try {
+      const lists = page.locator('[data-object-name="reviewChart"] [role="list"]');
+      const count = await lists.count();
+      expect(count).toBeGreaterThan(0);
+      await expect(page.locator('[data-object-name^="reviewDrawn"]')).toHaveCount(count, { timeout: 60_000 });
+      // The lists stand in the page's tree, each item an entry and its
+      // number, though the chart is what a reader sees.
+      for (const list of await lists.all()) {
+        await expect(list).toBeAttached();
+        const items = await list.getByRole("listitem").evaluateAll((all) => all.map((one) => one.getAttribute("aria-label")));
+        expect(items.length).toBeGreaterThan(0);
+        for (const item of items) expect(item).toMatch(/^.+: \d/u);
+      }
+      const tree = await page.locator("#app").ariaSnapshot();
+      expect(tree).toContain(`listitem "${(await page.locator('[data-object-name="reviewItem"]').first().getAttribute("aria-label"))}"`);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("no first load carries Ljos.Charts, and the review paints before any chart is drawn", async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    try {
+      const page = await context.newPage();
+      const asked = [];
+      page.on("request", (request) => asked.push(request.url()));
+      await page.goto(base);
+      await page.waitForSelector(hydrated);
+      await page.waitForTimeout(1500);
+      expect(asked.filter((url) => /charts\.mjs|ljos_charts|Charts\//u.test(url)), "the home page fetched the charts").toEqual([]);
+      // The review's lists stand in the page the build wrote, the charts
+      // still to come.
+      let held = true;
+      await page.route(/charts\.mjs|ljos_charts/u, async (request) => {
+        while (held) await new Promise((done) => setTimeout(done, 50));
+        await request.continue();
+      });
+      await page.goto(route);
+      await page.waitForSelector(hydrated);
+      await expect(page.locator('[data-object-name="reviewItem"]').first()).toBeVisible();
+      await expect(page.locator('[data-object-name^="reviewDrawn"]')).toHaveCount(0);
+      await picker(page).getByRole("checkbox", { name: "Iced", exact: true }).click();
+      await expect(picker(page).getByRole("checkbox", { name: "Iced", exact: true })).toHaveAttribute("aria-checked", "true");
+      held = false;
+      await expect(page.locator('[data-object-name^="reviewDrawn"]').first()).toBeAttached({ timeout: 60_000 });
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("with less motion each chart is handed it, and without it is not", async ({ browser }) => {
+    for (const [reducedMotion, name] of [
+      ["reduce", "reviewDrawnCalm"],
+      ["no-preference", "reviewDrawn"],
+    ]) {
+      const { context, page } = await live(browser, { reducedMotion });
+      try {
+        await expect(page.locator(`[data-object-name="${name}"]`).first(), reducedMotion).toBeAttached({ timeout: 60_000 });
+        await expect(page.locator(`[data-object-name="${name === "reviewDrawn" ? "reviewDrawnCalm" : "reviewDrawn"}"]`), reducedMotion).toHaveCount(0);
+      } finally {
+        await context.close();
+      }
+    }
+  });
+
+  test("under the cold open, Ljós's load is said in the copy's words, the notes' cause quoted", async ({ browser }) => {
+    const { context, page } = await live(browser);
+    try {
+      const chart = page.getByRole("region", { name: review.metrics.find(({ id }) => id === "open").label, exact: true });
+      expect((await shownText(chart, '[data-object-name="reviewLjosLoad"]')).map(flat)).toEqual([copy.ljos_load]);
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+test.describe("the tabs", () => {
+  // A tablist's keys: the arrows, Home and End choose and focus; only
+  // the chosen tab is a Tab stop.
+  async function keys(page, list) {
+    const tabs = list.getByRole("tab");
+    const count = await tabs.count();
+    expect(count).toBeGreaterThan(1);
+    await tabs.first().click();
+    await expect(tabs.first()).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
+    await expect(tabs.nth(1)).toBeFocused();
+    await page.keyboard.press("End");
+    await expect(tabs.nth(count - 1)).toHaveAttribute("aria-selected", "true");
+    await expect(tabs.nth(count - 1)).toBeFocused();
+    await page.keyboard.press("Home");
+    await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
+    await expect(tabs.first()).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    await expect(tabs.nth(count - 1)).toHaveAttribute("aria-selected", "true");
+    const stops = await tabs.evaluateAll((all) => all.map((one) => one.getAttribute("tabindex")));
+    expect(stops.filter((one) => one === "0").length, "one Tab stop").toBe(1);
+  }
+
+  test("a Feature tablist, then an Entry tablist of the picked entries, one whole path at a time", async ({ browser }) => {
+    const { context, page } = await live(browser);
+    try {
+      const features = page.getByRole("tablist", { name: "Feature", exact: true });
+      const entries = page.getByRole("tablist", { name: "Entry", exact: true });
+      for (const feature of review.features) {
+        await features.getByRole("tab", { name: feature.label, exact: true }).click();
+        // One tab a folder: its first picked entry's, the others of it
+        // named under its path.
+        const dirOf = (id) => review.frameworks.find((one) => one.id === id).dir;
+        const withPath = inOrder(DEFAULT).filter((id, at, all) => all.findIndex((other) => dirOf(other) === dirOf(id)) === at && review.frameworks.some((other) => other.dir === dirOf(id) && feature.paths[other.id] !== undefined));
+        const tabs = await entries.getByRole("tab").evaluateAll((all) => all.map((one) => one.getAttribute("aria-label") ?? one.textContent.trim()));
+        expect(tabs, feature.id).toEqual(withPath.map(named));
+        await expect(page.locator('[data-object-name="reviewPath"]').filter({ visible: true }), feature.id).toHaveCount(withPath.length > 0 ? 1 : 0);
+        for (const id of withPath.slice(0, 2)) {
+          await entries.getByRole("tab", { name: named(id), exact: true }).click();
+          const path = page.locator('[data-object-name="reviewPath"]').filter({ visible: true });
+          const dir = review.frameworks.find((one) => one.id === id).dir;
+          const steps = feature.paths[id] ?? feature.paths[review.frameworks.find((one) => one.dir === dir && feature.paths[one.id] !== undefined).id];
+          const titles = await path.getByRole("heading", { level: 4 }).evaluateAll((all) => all.map((one) => one.textContent));
+          expect(titles.map(flat), `${feature.id} ${id}`).toEqual(steps.map((step) => flat(`${step.step} ${step.file}:${step.lines.replace("-", "–")}`)));
+          const links = await path.locator('[data-object-name="reviewWhere"] a').evaluateAll((all) => all.map((one) => one.getAttribute("href")));
+          expect(links, `${feature.id} ${id}`).toEqual(steps.map(({ href }) => href));
+        }
+      }
+      await keys(page, features);
+      await keys(page, entries);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("each picked framework's words in its own tab, its heading linking its site", async ({ browser }) => {
+    const { context, page } = await live(browser);
+    try {
+      const list = page.getByRole("tablist", { name: "Framework", exact: true });
+      for (const family of familiesOf(DEFAULT)) {
+        await list.getByRole("tab", { name: family.name, exact: true }).click();
+        const panel = page.getByRole("tabpanel", { name: family.name, exact: true });
+        await expect(panel).toBeVisible();
+        const { words } = family;
+        const text = flat((await panel.textContent()) ?? "");
+        for (const part of ["blurb", "model", "ecosystem", "building", "fits"]) expect(text, `${family.id} ${part}`).toContain(flat(words[part]));
+        for (const item of words.does_not_do) expect(text, `${family.id} does not do`).toContain(flat(item));
+        const url = review.frameworks.find(({ id }) => id === family.entries[0]).url;
+        await expect(panel.getByRole("heading", { level: 3 }).getByRole("link"), family.id).toHaveAttribute("href", url);
+        expect(text.match(/\d\s*(?:ms|MB|MiB|kB|%)/u), family.id).toBeNull();
+        expect(text.match(/qt[- ]compatib/iu), family.id).toBeNull();
+      }
+      // Ljós's words say how it reads its files, as the review's data does.
+      await list.getByRole("tab", { name: "Ljós", exact: true }).click();
+      expect(flat((await page.getByRole("tabpanel", { name: "Ljós", exact: true }).textContent()) ?? "")).toContain("files are read through FolderListModel and XMLHttpRequest on file:");
+      await keys(page, list);
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+test.describe("the pictures", () => {
+  test("each tile lists what its entry could not render, one borrows another's pictures, and one with none is named under the grid", async ({ browser }) => {
+    const { context, page } = await live(browser, { at: `${route}?compare=${ALL.join(",")}` });
+    try {
+      const tiles = await page.locator('[data-object-name="reviewShotCard"]').evaluateAll((all) =>
+        all.map((card) => ({
+          name: card.getAttribute("aria-label"),
+          cannot: [...card.querySelectorAll('[data-object-name="reviewNotRendered"]')].map((one) => one.textContent),
+          from: card.querySelector('[data-object-name="reviewShotsFrom"]')?.textContent ?? "",
+          src: card.querySelector("img")?.getAttribute("src") ?? "",
+        })),
+      );
+      const pictured = review.frameworks.filter((one) => (one.shots ?? []).length > 0 || one.shotsFrom !== undefined);
+      expect(tiles.map(({ name }) => name)).toEqual(pictured.map(({ name }) => name));
+      for (const tile of tiles) {
+        const one = review.frameworks.find(({ name }) => name === tile.name);
+        const family = review.families.find(({ entries }) => entries.includes(one.id));
+        const items = family.words?.not_rendered ?? [];
+        expect(tile.cannot.map(flat), one.id).toEqual(items.map(flat));
+      }
+      const jit = tiles.find(({ name }) => name === named("qtquick-jit"));
+      expect(jit.src).toContain("/screenshots/qtquick/");
+      expect(flat(jit.from)).toContain(review.frameworks.find(({ id }) => id === "qtquick-jit").shotsNote);
+      const none = review.frameworks.filter((one) => (one.shots ?? []).length === 0 && one.shotsFrom === undefined);
+      expect(none.map(({ id }) => id)).toContain("dioxus-native");
+      const lines = await shownText(page, '[data-object-name="reviewNoPictures"]');
+      expect(lines.map(flat)).toEqual(none.map((one) => flat(`${one.name}: ${one.noShot}`)));
+      expect((await page.locator("#app").textContent()).match(/no picture:/u)).toBeNull();
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+test.describe("the page's addresses", () => {
+  test("a section's heading, opened at its anchor, stands wholly below the header", async ({ browser }) => {
+    for (const anchor of ["the-numbers", "the-code"]) {
+      const { context, page } = await live(browser, { at: `${route}#${anchor}` });
+      try {
+        await page.waitForTimeout(800);
+        const placed = await page.evaluate((name) => {
+          const mark = document.querySelector(`a[name="${name}"]`);
+          const heading = mark?.closest('[role="heading"]');
+          const header = document.querySelector('[role="banner"]');
+          if (!heading || !header) return null;
+          return { top: heading.getBoundingClientRect().top, below: header.getBoundingClientRect().bottom, bottom: heading.getBoundingClientRect().bottom, height: innerHeight };
+        }, anchor);
+        expect(placed, anchor).not.toBeNull();
+        expect(placed.top, `${anchor} under the header`).toBeGreaterThanOrEqual(placed.below);
+        expect(placed.bottom, `${anchor} in the window`).toBeLessThanOrEqual(placed.height);
+      } finally {
+        await context.close();
+      }
+    }
+  });
+});
