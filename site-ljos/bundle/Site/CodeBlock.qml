@@ -1041,11 +1041,13 @@ Column {
                                         // items, not one whose source changes: the page's
                                         // two renders then differ only in which is shown,
                                         // and share one tree.
-                                        visible: block.isLive && stage.status !== ShellLoader.Ready && !(Theme.dark && block.live.pictureDark)
+                                        // A component card's build has no picture: it
+                                        // shows none, not a broken image.
+                                        visible: block.isLive && !!block.live.picture && stage.status !== ShellLoader.Ready && !(Theme.dark && block.live.pictureDark)
                                         x: frame.appX
                                         y: frame.appY
                                         format: Text.RichText
-                                        text: block.isLive ? stageBox.pictureOf(block.live.picture) : ""
+                                        text: block.isLive && !!block.live.picture ? stageBox.pictureOf(block.live.picture) : ""
                                     }
                                     // The dark scheme's picture, and below the words for a
                                     // window with nothing drawn yet, are made only for a

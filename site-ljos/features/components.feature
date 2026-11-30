@@ -74,6 +74,7 @@ Feature: The components page
     And the Sheet, the CommandPalette and the DropdownMenu open the same way
     When they press "Show a toast" in the Toast's card
     Then a toast says "Saved"
+    And opening a popup or showing a toast leaves the card's code as it was
     And a ComboBox's or a FileInput's card shows the control itself, with no opener
 
   Scenario: With no script, the page stands whole

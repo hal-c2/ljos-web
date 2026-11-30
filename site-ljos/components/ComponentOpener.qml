@@ -27,12 +27,21 @@ Button {
     readonly property bool popup: opener.sampled && typeof opener.sample.open === "function" && (opener.sample.visible === false || opener.sample.opened === true)
     readonly property bool toaster: opener.sampled && !opener.popup && typeof opener.sample.show === "function" && !(opener.sample.width > 0 && opener.sample.height > 0)
 
-    visible: opener.popup || opener.toaster
-    text: opener.toaster ? t`Show a toast` : t`Open ${opener.name}`
+    // What the sample is, "popup", "toaster" or "": what it is at rest,
+    // kept from the first press on. Opening it changes what it is asked
+    // (a toaster showing a toast has a size), and a card's code, which
+    // is written from this, must not change under the reader's edits.
+    property string held: ""
+    readonly property string kind: opener.held !== "" ? opener.held : opener.popup ? "popup" : opener.toaster ? "toaster" : ""
+    onSampleChanged: opener.held = ""
+
+    visible: opener.kind !== ""
+    text: opener.kind === "toaster" ? t`Show a toast` : t`Open ${opener.name}`
     variant: "outline"
     onClicked: {
+        opener.held = opener.kind;
         if (!opener.opens) opener.asked();
-        else if (opener.popup) opener.sample.open();
+        else if (opener.kind === "popup") opener.sample.open();
         else opener.sample.show(t`Saved`, t`Your changes are kept.`);
     }
 }
