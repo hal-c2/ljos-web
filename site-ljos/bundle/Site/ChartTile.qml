@@ -41,15 +41,13 @@ Panel {
     // The running chart keeps moving where its code says `playing`.
     readonly property bool moves: tile.drawn && "playing" in chart.item
 
-    function offset() {
-        var y = 0;
-        var root = tile.scroller ? tile.scroller.contentItem : null;
-        for (var item = frame; item && item !== root; item = item.parent)
-            y += item.y;
-        return y;
+    // Where its frame stands in the scroller's view. A mapping reads no
+    // property, so the binding names what moves it: the scroll, and the
+    // page's height, which changes when anything above it grows or folds.
+    function offset(contentHeight) {
+        return frame.mapToItem(tile.scroller.contentItem, 0, 0).y;
     }
-    // Whether its frame stands in the scroller's view, a part of it.
-    readonly property real viewTop: tile.scroller ? tile.offset() - tile.scroller.contentY : 0
+    readonly property real viewTop: tile.scroller ? tile.offset(tile.scroller.contentHeight) - tile.scroller.contentY : 0
     readonly property bool onScreen: !tile.scroller || (tile.viewTop < tile.scroller.height && tile.viewTop + frame.height > 0)
 
     // The code as the knobs write it, and the reader's, if they changed it.
