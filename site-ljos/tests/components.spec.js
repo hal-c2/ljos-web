@@ -145,7 +145,9 @@ test("a popup's card opens it, a toaster's shows a toast, and a control that dra
       const one = byId(id);
       const card = await reveal(page, one);
       const before = await page.getByRole("dialog").or(page.getByRole("menu")).count();
-      await card.getByRole("button", { name: `Open ${one.name}`, exact: true }).click();
+      // The file a reader runs opens it too, with the same button.
+      await expect(card.getByRole("textbox", { name: "Edit Main.qml", exact: true }), id).toContainText(`text: t\`Open ${one.name}\``);
+      await sampleOf(page, one).getByRole("button", { name: `Open ${one.name}`, exact: true }).click();
       await expect.poll(() => page.getByRole("dialog").or(page.getByRole("menu")).count(), { message: `${id} open` }).toBeGreaterThan(before);
       await page.keyboard.press("Escape");
       await expect.poll(() => page.getByRole("dialog").or(page.getByRole("menu")).count(), { message: `${id} shut` }).toBe(before);
@@ -155,7 +157,8 @@ test("a popup's card opens it, a toaster's shows a toast, and a control that dra
     // The example's own delegate gives a toast its title alone.
     const notice = page.getByRole("status", { name: "Saved", exact: true });
     await expect(notice).toHaveCount(0);
-    await card.getByRole("button", { name: "Show a toast", exact: true }).click();
+    await expect(card.getByRole("textbox", { name: "Edit Main.qml", exact: true })).toContainText("text: t`Show a toast`");
+    await sampleOf(page, toast).getByRole("button", { name: "Show a toast", exact: true }).click();
     await expect(notice).toBeVisible();
     for (const id of ["combobox", "file-input"]) {
       const one = byId(id);
@@ -205,10 +208,98 @@ test("a knob's control changes the live component and the code that makes it", a
       await choose(page, control, knob.values, value);
       await expect(control).toHaveText(value);
       // The code beside it, which the reader edits and runs, sets it too.
-      await expect(code).toContainText(`${knob.name}: "${value}"`);
+      await expect(code).toContainText(`${knob.name}: ${codeOfWord(value)}`);
       if ((await pictureOf(page, one)) !== before) redrawn = true;
     }
     expect(redrawn, "a choice redraws the sample").toBe(true);
+  } finally {
+    await context.close();
+  }
+});
+
+// The tile at the top of the page and the card are two samples of one
+// example: a knob set on the card sets it on the tile too.
+test("a knob set on a card is set on its tile in the gallery", async ({ browser }) => {
+  const isChoice = (knob) => knob.kind === "choice" && knob.how !== "look" && !knob.name.includes(".") && knob.values?.length > 1;
+  const one = sampled.find((card) => card.knobs.some(isChoice));
+  test.skip(one === undefined, "no sampled component has a choice knob");
+  const { context, page } = await open(browser);
+  try {
+    const tile = tileOf(page, one);
+    const pictureOfTile = async () => {
+      await tile.scrollIntoViewIfNeeded();
+      return (await tile.screenshot({ animations: "disabled" })).toString("base64");
+    };
+    let moved = false;
+    for (const knob of one.knobs.filter(isChoice)) {
+      const tileBefore = await pictureOfTile();
+      const before = await pictureOf(page, one);
+      const card = cardOf(page, one);
+      const control = card.getByRole("combobox", { name: knob.name, exact: true });
+      const now = (await control.textContent()).trim();
+      await choose(page, control, knob.values, knob.values.find((v) => v !== "" && v !== now));
+      if ((await pictureOf(page, one)) === before) continue;
+      expect(await pictureOfTile(), `${knob.name} redraws the tile as it does the card`).not.toEqual(tileBefore);
+      moved = true;
+      break;
+    }
+    expect(moved, "a choice redraws the sample").toBe(true);
+  } finally {
+    await context.close();
+  }
+});
+
+// An example may hold its component in another that shows it (a Button
+// with its Tooltip): the component's knob is set on the component, in
+// the code, not on what holds it.
+test("a knob of a component an example holds in another is set on the component", async ({ browser }) => {
+  const isHeld = (knob) => knob.kind === "choice" && knob.on?.length === 1 && knob.values?.length > 1;
+  const one = sampled.find((card) => !card.types.includes(card.root) && card.knobs.some(isHeld));
+  test.skip(one === undefined, "no example holds its component in another");
+  const knob = one.knobs.find(isHeld);
+  const { context, page } = await open(browser);
+  try {
+    const card = await reveal(page, one);
+    const code = card.getByRole("textbox", { name: "Edit Main.qml", exact: true });
+    const control = card.getByRole("combobox", { name: knob.name, exact: true });
+    const now = (await control.textContent()).trim();
+    const value = knob.values.find((v) => v !== "" && v !== now);
+    await choose(page, control, knob.values, value);
+    await expect(control).toHaveText(value);
+    await expect(code).toContainText(`${knob.name}: ${codeOfWord(value)}`);
+    const written = await code.textContent();
+    const at = written.indexOf(`${knob.on[0]} {`);
+    expect(at, `the code holds ${knob.on[0]}`).toBeGreaterThan(0);
+    expect(written.slice(0, at), `${knob.name} is not set on ${one.root}`).not.toContain(`${knob.name}:`);
+    expect(written.slice(at)).toContain(`${knob.name}: ${codeOfWord(value)}`);
+  } finally {
+    await context.close();
+  }
+});
+
+// A word that names an enum's key is that key in code, not a string.
+const isEnum = (word) => /^[A-Z]\w*\.[A-Z]\w*$/.test(word);
+const codeOfWord = (word) => (isEnum(word) ? word : `"${word}"`);
+
+// A choice of an enum's key (`TextInput.Password`) is set on the sample
+// as what the key names: the control reads the sample back, so it shows
+// the key only if the sample took it.
+test("a choice of an enum's key sets the key, in the code and live", async ({ browser }) => {
+  const isEnumChoice = (knob) => knob.kind === "choice" && knob.how !== "look" && knob.values?.filter(isEnum).length > 1 && !knob.name.includes(".");
+  const one = sampled.find((card) => card.knobs.some(isEnumChoice));
+  test.skip(one === undefined, "no sampled component has a choice of an enum's keys");
+  const knob = one.knobs.find(isEnumChoice);
+  const { context, page } = await open(browser);
+  try {
+    const card = await reveal(page, one);
+    const code = card.getByRole("textbox", { name: "Edit Main.qml", exact: true });
+    const control = card.getByRole("combobox", { name: knob.name, exact: true });
+    const now = (await control.textContent()).trim();
+    const value = knob.values.find((v) => isEnum(v) && v !== now);
+    await choose(page, control, knob.values, value);
+    await expect(control).toHaveText(value);
+    await expect(code).toContainText(`${knob.name}: ${value}`);
+    await expect(code).not.toContainText(`"${value}"`);
   } finally {
     await context.close();
   }

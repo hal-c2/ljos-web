@@ -9,8 +9,9 @@
 // here or on the page.
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { packGiven } from "ljos-web/codeblocks/parse";
-import { blocksOf, controlled, ownName, partIds, partOf } from "../bundle/Site/logic/components.ts";
+import { blocksOf, controlled, idIn, ownBlocks, ownName, partOf, setsIn } from "../bundle/Site/logic/components.ts";
 
 // The kinds a card turns into controls (registry.json's docstring in
 // tools/adjusting); the rest (font, icon, part, signal) are said in the
@@ -20,10 +21,12 @@ export const CONTROLLED = new Set(["color", "choice", "number", "bool", "text"])
 // The roots an example is a whole app in, not a component to place on
 // the page: its card has no sample, only its code.
 const APP_ROOTS = new Set(["Window", "ApplicationWindow"]);
+// A choice's word that names an enum's key, as components.ts reads one.
+const ENUM = /^[A-Z]\w*\.[A-Z]\w*$/;
 
 const MODULE = "Ljos/Components";
 // The page's own QML that is drawn with Ljos.Components (site-ljos/components/).
-const OWN = new URL("../components/", import.meta.url).pathname;
+const OWN = fileURLToPath(new URL("../components/", import.meta.url));
 const DRAWN_WITH_MODULE = ["ComponentsDeck.qml", "ComponentCard.qml", "ComponentKnob.qml", "ComponentTile.qml", "ComponentOpener.qml"];
 
 // A type alias of a TypeScript file, `export type X = "a" | "b"`, as its
@@ -95,7 +98,7 @@ export function lookSeeds(source) {
 // the registry's while the registry's is still the one it replaces. One
 // the package has changed since stops the build, so a fix that lands
 // there is never overridden by an old one here.
-export const EXAMPLES = new URL("../ljos-components-examples.json", import.meta.url).pathname;
+export const EXAMPLES = fileURLToPath(new URL("../ljos-components-examples.json", import.meta.url));
 
 export function withOwnExamples(registry, own) {
   const stale = [];
@@ -140,6 +143,19 @@ export function readCatalogue(dir, own = existsSync(EXAMPLES) ? JSON.parse(readF
     });
     const { body, root } = entry.example ? exampleBody(entry.example) : { body: "", root: "" };
     const singleton = singletons.find(({ file }) => qml.includes(file))?.name ?? "";
+    // An example that holds the component in another (a Button with its
+    // Tooltip, a Column of the typography's kinds): each of the
+    // component's own knobs is on the types whose blocks there set it,
+    // else on those whose file declares it, else on the first shown.
+    if (root !== "" && !types.includes(root)) {
+      const shown = types.filter((type) => blocksOf(body, type).length > 0);
+      for (const knob of knobs) {
+        if (partOf(knob) !== "") continue;
+        const setting = shown.filter((type) => blocksOf(body, type).some(([open, close]) => setsIn(body, open, close, knob.name)));
+        const declared = shown.filter((type) => new RegExp(`^\\s*(?:(?:readonly|required|default)\\s+)*property\\s+[\\w.<>]+\\s+${knob.name}\\b`, "m").test(read(`${type}.qml`)));
+        knob.on = setting.length > 0 ? setting : declared.length > 0 ? declared : shown.slice(0, 1);
+      }
+    }
     return {
       id,
       key: qmlName(id),
@@ -199,26 +215,43 @@ const indent = (text, by) =>
     .map((line) => (line === "" ? line : by + line))
     .join("\n");
 
-// An example with what the page sets on its parts: each block of a part
-// a knob names (\`Radio.mark\`) given an id if it has none, and a Binding
-// of the knob's value while the reader has set one.
+// An example with what the page sets on it, shared by every sample made
+// of it (its tile's and its card's): each block a knob is set in given
+// an id if it has none, and a Binding of the knob's value while the
+// reader has set one. A part's knob (\`Radio.mark\`) is set in the part's
+// blocks, the component's own in its blocks (ownBlocks). An example that
+// holds the component in another (a Button with its Tooltip) says what
+// the component's own knobs are now with its root's \`knobbed(name)\`.
 export function withPartBindings(one) {
-  const knobs = controlled({ knobs: one.knobs, example: one.body }).filter((knob) => partOf(knob) !== "");
+  const knobs = controlled({ knobs: one.knobs, example: one.body });
   const edits = [];
+  const ids = new Map();
   let made = 0;
-  for (const part of [...new Set(knobs.map(partOf))]) {
-    const ids = partIds(one.body, part);
-    blocksOf(one.body, part).forEach(([open, close], i) => {
-      let id = ids[i];
+  const idOf = ([open, close]) => {
+    if (!ids.has(open)) {
+      let id = idIn(one.body, open, close);
       if (id === "") {
         id = `knobPart${made++}`;
         edits.push([open + 1, `\nid: ${id}\n`]);
       }
-      for (const knob of knobs.filter((k) => partOf(k) === part)) {
-        const key = JSON.stringify(`${one.id}/${knob.name}`);
-        edits.push([close, `\nBinding { target: ${id}; property: ${JSON.stringify(ownName(knob))}; when: Cards.partIn(samples.parts, ${key}) !== undefined; value: Cards.partIn(samples.parts, ${key}) }\n`]);
-      }
-    });
+      ids.set(open, id);
+    }
+    return ids.get(open);
+  };
+  const bind = ([open, close], knob) => {
+    const key = JSON.stringify(`${one.id}/${knob.name}`);
+    edits.push([close, `\nBinding { target: ${idOf([open, close])}; property: ${JSON.stringify(ownName(knob))}; when: Cards.partIn(samples.parts, ${key}) !== undefined; value: Cards.partIn(samples.parts, ${key}) }\n`]);
+  };
+  for (const knob of knobs) {
+    const part = partOf(knob);
+    for (const block of part !== "" ? blocksOf(one.body, part) : ownBlocks(one.body, knob)) bind(block, knob);
+  }
+  const root = blocksOf(one.body, "")[0];
+  const own = knobs.filter((knob) => partOf(knob) === "");
+  const held = own.map((knob) => [knob, ownBlocks(one.body, knob)[0]]).filter(([, block]) => block !== undefined && block[0] !== root[0]);
+  if (held.length > 0) {
+    const cases = held.map(([knob, block]) => `case ${JSON.stringify(knob.name)}: return ${idOf(block)}.${knob.name}\n`).join("");
+    edits.push([root[1], `\nfunction knobbed(name: string): unknown {\nswitch (name) {\n${cases}default: return undefined\n}\n}\n`]);
   }
   let body = one.body;
   for (const [at, text] of edits.sort((a, b) => b[0] - a[0])) body = body.slice(0, at) + text + body.slice(at);
@@ -254,6 +287,32 @@ Object {
   for (const one of sampled) out.push(`        case ${JSON.stringify(one.id)}: return ${one.key}Sample\n`);
   out.push(`        default: return undefined
         }
+    }
+`);
+  // A choice that names an enum (\`TextInput.Password\`) is written in
+  // code as that word, and set live as what it names: the page itself
+  // names no component's types.
+  const enums = [...new Set(sampled.flatMap((one) => one.knobs.filter((knob) => knob.kind === "choice").flatMap((knob) => knob.values ?? [])))].filter((word) => ENUM.test(word));
+  out.push(`
+    // A choice's word as the sample's property holds it.
+    function enumOf(word: string): unknown {
+        switch (word) {
+`);
+  for (const word of enums) out.push(`        case ${JSON.stringify(word)}: return ${word}\n`);
+  out.push(`        default: return word
+        }
+    }
+
+    // What a knob holds, as its control says it: a choice's word.
+    function wordOf(knob: Cards.Knob, value: unknown): unknown {
+        if (knob.kind !== "choice")
+            return value;
+        const words: list<string> = Cards.valuesOf(knob);
+        for (const word of words) {
+            if (samples.enumOf(word) === value)
+                return word;
+        }
+        return value;
     }
 `);
   if (look) {
