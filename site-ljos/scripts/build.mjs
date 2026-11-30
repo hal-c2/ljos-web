@@ -893,6 +893,8 @@ const pages = [
     title: titles["/charts/"],
     description: "Every chart type of Ljos.Charts, running in the page: change its data, axes and legend, or edit its code and run it.",
     props: { route: "/charts/" },
+  },
+  {
     route: "/components/",
     title: titles["/components/"],
     description: "Every component of Ljos.Components, live in light and dark: one theme for all, controls for what each one lets you change, and the code that makes it.",
