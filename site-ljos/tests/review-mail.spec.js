@@ -9,7 +9,7 @@
 // on the results fixture (tests/fixtures/review-results.json) through
 // the same code (scripts/review-results.mjs, Site/logic/review.ts)
 // where it has none.
-import { readFileSync, readdirSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -648,6 +648,41 @@ test("the cause of Ljós's cold open is one line quoted from the notes, and a qu
   expect(() => metricsOf(fixture, review.frameworks, { [cause.file]: "notes that say something else" })).toThrow(/no longer says/u);
 });
 
+// COPY-3-LOAD.json's cause stands under the cold open in each pass
+// where Ljós's bar is the longest of the native ones the chart draws,
+// and in no other chart or pass.
+test("Ljós's load line stands under the cold open wherever Ljós's bar is the longest native one", async () => {
+  const R = await Review();
+  const open = fixtured.metrics.find(({ id }) => id === "open");
+  // The fixture's Ljós is not the slowest in any pass.
+  for (const pass of fixtured.passes) expect(R.ljosLoadIn(fixtured, open, pass.id), pass.id).toBe(false);
+  const slow = structuredClone(fixtured);
+  const native = slow.metrics.find(({ id }) => id === "open").groups.find(({ kind }) => kind === "native");
+  for (const pass of ["gpu", "sw-4"]) native.values[pass].ljos = { ...native.values[pass].ljos, median: 30_000, max: 31_000 };
+  const shown = slow.passes.filter((pass) => R.ljosLoadIn(slow, slow.metrics.find(({ id }) => id === "open"), pass.id)).map(({ id }) => id);
+  expect(shown).toEqual(["gpu", "sw-4"]);
+  for (const metric of slow.metrics) if (metric.id !== "open") for (const pass of slow.passes) expect(R.ljosLoadIn(slow, metric, pass.id), `${metric.id} ${pass.id}`).toBe(false);
+  // Without a bar of Ljós's there is no line.
+  delete native.values.gpu.ljos;
+  expect(R.ljosLoadIn(slow, slow.metrics.find(({ id }) => id === "open"), "gpu")).toBe(false);
+});
+
+// The line comes from its own file, word for word, and nothing builds
+// without it.
+test("review-data takes Ljós's load line from --load-copy, and stops without it", () => {
+  const empty = join(here, "test-results", "review-data-empty.json");
+  mkdirSync(dirname(empty), { recursive: true });
+  writeFileSync(empty, "{}\n");
+  const run = spawnSync(process.execPath, [join(here, "scripts/review-data.mjs"), "--ufr", here, "--copy", empty, "--metrics-copy", empty], { encoding: "utf8" });
+  expect(run.status, run.stderr).toBe(2);
+  expect(run.stderr).toContain("--load-copy");
+  test.skip(!charted, NO_RESULTS);
+  expect(typeof review.copy.ljos_load_cause).toBe("string");
+  expect(review.copy.ljos_load_cause).not.toBe("");
+  expect(review.copy.ljos_load).toBeUndefined();
+  expect(review.ljos_load_pass).toBeUndefined();
+});
+
 // The four passes in the page's order, whatever order the results
 // write them in, and each pass's web numbers from its own browser:
 // Chromium on the GPU in the GPU's pass, Chromium's software path in
@@ -802,6 +837,9 @@ test.describe("the charts on the page", () => {
     const { context, page } = await live(browser);
     try {
       const passes = page.getByRole("group", { name: "Pass", exact: true });
+      // The four passes, in the metrics copy's words, the GPU's chosen.
+      expect(review.passes.map(({ id }) => id)).toEqual(["gpu", "sw-default", "sw-4", "sw-own"]);
+      expect((await passes.getByRole("radio").evaluateAll((all) => all.map((one) => one.getAttribute("aria-label") ?? one.textContent))).map(flat)).toEqual(review.passes.map(({ label }) => flat(label)));
       await expect(passes.getByRole("radio", { name: review.passes[0].label, exact: true })).toHaveAttribute("aria-checked", "true");
       await expect(page.locator('[data-object-name="reviewChart"]')).toHaveCount(review.metrics.length);
       expect((await page.locator("#app").textContent()).match(/separate run/u)).toBeNull();

@@ -50,7 +50,7 @@ const carded = (page) => page.locator('[data-object-name="reviewCardEntry"]').ev
 
 test("the data carries the page's words from the copy file", () => {
   expect(copy, "review.copy").toBeDefined();
-  for (const key of ["intro", "picker", "noscript", "compile_footnote", "ljos_load"]) expect(typeof copy[key], key).toBe("string");
+  for (const key of ["intro", "picker", "noscript", "compile_footnote", "ljos_load_cause"]) expect(typeof copy[key], key).toBe("string");
   for (const key of ["numbers", "code_measures", "code", "mime", "renderings", "frameworks"]) expect(typeof copy.sections[key], key).toBe("string");
   for (const key of ["at_load", "at_run_time", "ahead_of_time", "build_tool", "in_the_page"]) expect(typeof copy.compile_labels[key], key).toBe("string");
   // Each entry is in one compile group, named by its label's key.
@@ -214,6 +214,13 @@ test.describe("the picker", () => {
   test("with no script, the default set stands and the picker says picking needs script", async ({ browser }) => {
     const { context, page } = await written(browser);
     try {
+      if (charted) {
+        // The default pass, the GPU's, is the one written.
+        const passes = page.getByRole("group", { name: "Pass", exact: true });
+        await expect(passes.getByRole("radio", { checked: true })).toHaveCount(1);
+        await expect(passes.getByRole("radio", { name: review.passes.find(({ id }) => id === "gpu").label, exact: true })).toHaveAttribute("aria-checked", "true");
+        expect((await shownText(page, '[data-object-name="reviewPassWhat"]')).map(flat)).toEqual([flat(review.passes.find(({ id }) => id === "gpu").what)]);
+      }
       expect(await checked(page)).toEqual(inOrder(DEFAULT).map(named));
       expect(await carded(page)).toEqual(inOrder(DEFAULT).map(named));
       const [line] = await shownText(page, '[data-object-name="reviewNoScript"]');
@@ -416,12 +423,25 @@ test.describe("the charts, drawn by Ljos.Charts", () => {
     }
   });
 
-  test("under the cold open, Ljós's load is said once, in the copy's words", async ({ browser }) => {
+  test("under the cold open, in each pass where Ljós's bar is the longest native one, its load is said once, in the load copy's words", async ({ browser }) => {
+    const R = await import("../bundle/Site/logic/review.ts");
     const { context, page } = await live(browser);
     try {
-      const chart = page.getByRole("region", { name: review.metrics.find(({ id }) => id === "open").label, exact: true });
-      expect((await shownText(chart, '[data-object-name="reviewLjosLoad"]')).map(flat)).toEqual([copy.ljos_load]);
-      expect((await shownText(page, '[data-object-name="reviewLjosLoad"]')).map(flat), "once on the page").toEqual([copy.ljos_load]);
+      const open = review.metrics.find(({ id }) => id === "open");
+      const chart = page.getByRole("region", { name: open.label, exact: true });
+      const shown = R.pickedOf(review, DEFAULT);
+      const passes = page.getByRole("group", { name: "Pass", exact: true });
+      let said = 0;
+      for (const pass of review.passes) {
+        await passes.getByRole("radio", { name: pass.label, exact: true }).click();
+        await expect(passes.getByRole("radio", { name: pass.label, exact: true })).toHaveAttribute("aria-checked", "true");
+        const want = R.ljosLoadIn(shown, open, pass.id) ? [flat(copy.ljos_load_cause)] : [];
+        if (want.length > 0) said++;
+        await expect.poll(async () => (await shownText(chart, '[data-object-name="reviewLjosLoad"]')).map(flat), pass.id).toEqual(want);
+        expect((await shownText(page, '[data-object-name="reviewLjosLoad"]')).map(flat), `${pass.id}: once on the page`).toEqual(want);
+      }
+      // Ljós's list comes last in every pass the review holds.
+      expect(said).toBe(review.passes.filter((pass) => R.shownIn(shown, open, pass.id)).length);
       // The notes' cause stands only in "How this pass was measured",
       // which is closed: nothing under the charts quotes it.
       expect(await shownText(page, '[data-object-name="reviewCause"]')).toEqual([]);
