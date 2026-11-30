@@ -455,13 +455,13 @@ const review = (() => {
 })();
 // What the review's first load leaves out, fetched once the page has come
 // to life (Site/later.js, ReviewRest.qml): every feature's code, what each
-// entry is besides its row in the entries table (how it is built, its
-// MIME library, how it draws HTML, its pictures), and each family's words.
-// The first load keeps the entries, the charts, the code measures and the
-// addresses (tests/payload.spec.js).
-const FIRST_LOAD = ["id", "name", "framework", "kind", "dir", "language", "version", "platform", "status", "compile", "url", "folder"];
+// entry is besides its card (how it is built, its MIME library, how it
+// draws HTML, its pictures), and each family's words. The first load
+// keeps the entries' cards, the page's copy and default pick, the charts
+// and the code measures (tests/payload.spec.js).
+const FIRST_LOAD = ["id", "name", "framework", "kind", "dir", "language", "version", "platform", "status", "compile", "compiled", "url", "folder", "run"];
 const reviewLater = (() => {
-  const later = { features: review.features, frameworks: {}, prose: {} };
+  const later = { features: review.features, frameworks: {}, words: {} };
   delete review.features;
   for (const one of review.frameworks) {
     const rest = {};
@@ -470,8 +470,8 @@ const reviewLater = (() => {
   }
   review.frameworks = review.frameworks.map((one) => Object.fromEntries(FIRST_LOAD.filter((key) => key in one).map((key) => [key, one[key]])));
   for (const family of review.families) {
-    if (family.prose !== undefined) later.prose[family.id] = family.prose;
-    delete family.prose;
+    if (family.words !== undefined) later.words[family.id] = family.words;
+    delete family.words;
   }
   return later;
 })();
