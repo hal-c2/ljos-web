@@ -29,7 +29,9 @@ Column {
     property list<Cards.Setting> sets: []
     readonly property list<Cards.Knob> controls: Cards.controlled(card.modelData)
     readonly property list<Cards.Knob> others: Cards.others(card.modelData)
-    readonly property string code: Cards.fileOf(card.modelData, card.sets, card.lookSets, card.singleton, Cards.WIDTH, Cards.HEIGHT)
+    // A popup's or a toaster's file has the button that shows it, as the
+    // card's sample does.
+    readonly property string code: Cards.fileOf(card.modelData, card.sets, card.lookSets, card.singleton, Cards.WIDTH, Cards.HEIGHT, opener.popup ? "popup" : opener.toaster ? "toaster" : "")
 
     spacing: Theme.m
     Accessible.role: Accessible.Section
@@ -39,13 +41,24 @@ Column {
         if (block.isLive)
             block.rewrite(0, card.code);
     }
+    // A card made once the reader picked a theme starts from the build's
+    // block, in the build's theme: its code is the card's from the start.
+    Component.onCompleted: {
+        if (block.isLive && card.live.display[0].code !== card.code)
+            block.rewrite(0, card.code);
+    }
 
-    // A knob set by its control, in the code; a part's on its parts too
-    // (the sample's own is set by the control's ComponentReach).
+    // A knob set by its control, in the code and on every sample made of
+    // the example (its tile's too), through the samples' Bindings.
     function set(knob: Cards.Knob, value: unknown): void {
-        if (Cards.partOf(knob) !== "")
-            card.samples.setPart(card.modelData.id + "/" + knob.name, value);
+        card.samples.setPart(card.modelData.id + "/" + knob.name, card.held(knob, value));
         card.sets = Cards.withSetting(card.sets, knob.name, Cards.codeOf(knob, value));
+    }
+
+    // A control's value as the sample holds it: a choice of an enum's
+    // key is what the key names.
+    function held(knob: Cards.Knob, value: unknown): unknown {
+        return knob.kind === "choice" ? card.samples.enumOf(Cards.textOf(value)) : value;
     }
 
     // Back to the example as written.
@@ -102,6 +115,7 @@ Column {
             }
             // A popup's sample, opened from here as an app opens one.
             ComponentOpener {
+                id: opener
                 anchors.centerIn: parent
                 sample: stage.item
                 name: card.modelData.name
@@ -124,12 +138,10 @@ Column {
                     // What the made sample has: its default, or what the
                     // example set. A part's knob has what the reader set,
                     // if anything: its parts can each have their own.
-                    value: Cards.partOf(modelData) !== "" ? Cards.partIn(card.samples.parts, card.modelData.id + "/" + modelData.name) : reach.value
-                    onChanged: (value: unknown) => {
-                        if (Cards.partOf(knobbed.modelData) === "")
-                            reach.write(value);
-                        card.set(knobbed.modelData, value);
-                    }
+                    // A choice of an enum's key holds what the key names,
+                    // and its control says the key.
+                    value: card.samples.wordOf(modelData, Cards.partOf(modelData) !== "" ? Cards.partIn(card.samples.parts, card.modelData.id + "/" + modelData.name) : reach.value)
+                    onChanged: (value: unknown) => card.set(knobbed.modelData, value)
 
                     ComponentReach {
                         id: reach
@@ -191,6 +203,7 @@ Column {
                     width: parent.width
                     Accessible.role: Accessible.ListItem
                     Accessible.name: `${other.modelData.name}: ${other.modelData.what}`
+                    Accessible.description: Cards.usageOf(other.modelData)
                     Text {
                         width: parent.width
                         text: `${other.modelData.name} (${other.modelData.kind}): ${other.modelData.what.replace(/`/g, "")}`

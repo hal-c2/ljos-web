@@ -220,8 +220,9 @@ function worded(
     current = told[at("selected")] === "true" ? "page" : null;
     told[at("selected")] = null;
   }
-  // ARIA asks a combo box whether it is open; one that does not say is shut.
-  if (role === "combobox") told[at("expanded")] ??= "false";
+  // ARIA asks a combo box whether it is open. One whose author does not
+  // say is open while its popup shows, and one with no popup is shut.
+  if (role === "combobox") told[at("expanded")] ??= String(Boolean((item?.popup as Dynamic | null | undefined)?.visible));
   if (role !== null && OWES_VALUE.has(role) && !value) role = null;
   if (!role && name) role = "group";
   return [role, role === "heading" ? levelOf(item) : null, current];

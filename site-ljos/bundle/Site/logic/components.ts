@@ -20,6 +20,9 @@ export interface Knob {
   readonly step?: number;
   // As docs/ADJUSTING.md says what it takes.
   readonly takes: string;
+  // In an example that holds the component in another (a Button with
+  // its Tooltip), the component's types this knob of its own is on.
+  readonly on?: readonly string[];
 }
 
 export interface Card {
@@ -252,10 +255,27 @@ export function withPart(code: string, part: string, name: string, value: string
 // The ids of a part's blocks as the code gives them, "" for one with
 // none: what the page reaches each made part by.
 export function partIds(code: string, part: string): readonly string[] {
-  return blocksOf(code, part).map(([open, close]) => {
-    const own = statementsOf(code, open + 1, close).find(([from]) => /^id\s*:/.test(code.slice(from)));
-    return own === undefined ? "" : (/^id\s*:\s*([A-Za-z_]\w*)/.exec(code.slice(own[0], own[1]))?.[1] ?? "");
-  });
+  return blocksOf(code, part).map(([open, close]) => idIn(code, open, close));
+}
+
+// A block's id as the code gives it, "" where it has none.
+export function idIn(code: string, open: number, close: number): string {
+  const own = statementsOf(code, open + 1, close).find(([from]) => /^id\s*:/.test(code.slice(from)));
+  return own === undefined ? "" : (/^id\s*:\s*([A-Za-z_]\w*)/.exec(code.slice(own[0], own[1]))?.[1] ?? "");
+}
+
+// Whether a block sets a property itself.
+export function setsIn(code: string, open: number, close: number, name: string): boolean {
+  return statementsOf(code, open + 1, close).some(([from]) => code.startsWith(name, from) && /^\s*:/.test(code.slice(from + name.length)));
+}
+
+// The blocks a component's own knob is set in: the example's root, or,
+// in an example that holds the component in another (a Button with its
+// Tooltip), the blocks of the types the knob is on (Knob's `on`).
+export function ownBlocks(code: string, knob: Knob | undefined): readonly (readonly [number, number])[] {
+  const on = knob?.on ?? [];
+  if (on.length === 0) return blocksOf(code, "").slice(0, 1);
+  return on.flatMap((type) => blocksOf(code, type)).sort((a, b) => a[0] - b[0]);
 }
 
 // The knobs a card has controls for: its own, not the look's (the page's
@@ -349,6 +369,12 @@ function templateOf(text: string): string {
   return "t`" + out + "`";
 }
 
+// Whether a choice's word names an enum's key (`Edge.Bottom`), as
+// scripts/components.mjs reads one.
+export function isEnum(word: string): boolean {
+  return /^[A-Z]\w*\.[A-Z]\w*$/.test(word);
+}
+
 // A value as the code that sets it.
 export function codeOf(knob: Knob, value: unknown): string {
   switch (knob.kind) {
@@ -360,22 +386,24 @@ export function codeOf(knob: Knob, value: unknown): string {
       return String(Math.round(numberOf(value) * 100) / 100);
     case "bool":
       return value === true ? "true" : "false";
+    case "choice":
+      // A word that names an enum's key (`TextInput.Password`) is that
+      // key in code; any other word is a string.
+      return isEnum(textOf(value)) ? textOf(value) : JSON.stringify(textOf(value));
     default:
       return JSON.stringify(textOf(value));
   }
 }
 
 // The example with each set written in: a part's knob (`Radio.mark`) in
-// the part's blocks, the component's own in its root block.
-export function withSets(body: string, sets: readonly Setting[]): string {
+// the part's blocks, the component's own in its blocks (ownBlocks, by
+// the card's knob; the root where no card is given).
+export function withSets(body: string, sets: readonly Setting[], card?: Card): string {
   let next = body;
   for (const [name, code] of sets) {
     const part = /^([A-Z]\w*)\./.exec(name)?.[1];
     if (part !== undefined) next = withPart(next, part, name.slice(part.length + 1), code);
-    else {
-      const root = blocksOf(next, "")[0];
-      if (root !== undefined) next = setIn(next, root[0], root[1], name, code);
-    }
+    else for (const [open, close] of [...ownBlocks(next, card === undefined ? undefined : knobNamed(card, name))].reverse()) next = setIn(next, open, close, name, code);
   }
   return next;
 }
@@ -395,12 +423,28 @@ const indent = (text: string, by: string): string =>
 
 // The file a card shows and runs: a window of the look's ground with the
 // component in it, the look's theme and any look knobs the page set
-// given first, then the example with the card's sets written in.
-export function fileOf(card: Card, sets: readonly Setting[], look: readonly Setting[], singleton: string, width: number, height: number): string {
+// given first, then the example with the card's sets written in. A
+// popup draws nothing until it is opened, nor a toaster until it is
+// given a notice (`shows` says which the card's sample turned out to
+// be, "" for neither): the file has the button that does it, as an app
+// that uses one has.
+export function fileOf(card: Card, sets: readonly Setting[], look: readonly Setting[], singleton: string, width: number, height: number, shows: string = ""): string {
   const lines = ["import Ljos.Core", "import Ljos.Ui", "import Ljos.Layout", "import Ljos.Components", "", "Window {", "    width: " + width, "    height: " + height, "    visible: true", "    color: " + singleton + ".base100"];
   if (look.length === 1) lines.push("    Component.onCompleted: " + singleton + "." + look[0][0] + " = " + look[0][1]);
   else if (look.length > 1) lines.push("    Component.onCompleted: {", ...look.map(([name, code]) => "        " + singleton + "." + name + " = " + code), "    }");
-  lines.push("", indent(centred(withSets(card.example, sets)), "    "), "}", "");
+  let example = withSets(card.example, sets, card);
+  const root = blocksOf(example, "")[0];
+  if ((shows === "popup" || shows === "toaster") && root !== undefined) {
+    let id = idIn(example, root[0], root[1]);
+    if (id === "") {
+      id = "shown";
+      example = setIn(example, root[0], root[1], "id", id);
+    }
+    const does = shows === "popup" ? id + ".open()" : id + ".show(t`Saved`, t`Your changes are kept.`)";
+    const says = shows === "popup" ? "t`Open " + card.name + "`" : "t`Show a toast`";
+    lines.push("", "    Button {", "        anchors.centerIn: parent", "        text: " + says, "        variant: \"outline\"", "        onClicked: " + does, "    }");
+  }
+  lines.push("", indent(centred(example), "    "), "}", "");
   return lines.join("\n");
 }
 

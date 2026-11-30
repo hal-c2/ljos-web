@@ -944,7 +944,9 @@ Column {
                             id: stagePart
                             parent: block.phone ? stageAbove : stageBelow
                             width: parent.width
-                            visible: block.pictured || block.started
+                            // Unpictured and not run, the stage still says why it
+                            // cannot run (its row of what went wrong, alone).
+                            visible: block.pictured || block.started || block.said !== ""
 
                             // The stage: a ground of the page's with the example's window
                             // on it. In the window, the picture the build drew of the
@@ -958,6 +960,7 @@ Column {
                                 // Named so a check finds the stage from its picture
                                 // at any depth: the dark scheme's is a Loader deeper.
                                 objectName: "codeStage"
+                                visible: block.pictured || block.started
                                 width: parent.width
                                 // Room around the window to see it as one, less on a phone.
                                 readonly property int pad: width < 480 ? Theme.s : Theme.l

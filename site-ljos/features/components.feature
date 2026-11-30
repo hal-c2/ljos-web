@@ -45,6 +45,23 @@ Feature: The components page
     Then the live component is drawn anew
     And the card's code sets the knob to that value
 
+  Scenario: A knob set on a card is set on its tile
+    Given a card whose component has a choice knob
+    When the reader picks another value for it
+    Then the component's tile in the gallery is drawn anew as well
+
+  Scenario: A knob of a component an example holds in another
+    Given Tooltip's example, a Button that holds the Tooltip
+    When the reader picks the side "top"
+    Then the card's code sets side on the Tooltip, not on the Button
+    And the live Tooltip takes it
+
+  Scenario: A choice of an enum's key sets the key
+    Given a card whose component has a knob of an enum's keys, as Input's echoMode is
+    When the reader picks "TextInput.Password" for it
+    Then the live component holds TextInput.Password, and its control says so
+    And the card's code writes echoMode: TextInput.Password, not a string
+
   Scenario: The theme switch redraws every component
     When the reader picks the theme "synthwave"
     Then every live component is drawn anew
@@ -53,6 +70,7 @@ Feature: The components page
     Given a reader at a desktop's width
     When they press "Open Dialog" in the Dialog's card
     Then the dialog opens, and Escape shuts it
+    And the card's code, which the reader runs, has the same "Open Dialog" button
     And the Sheet, the CommandPalette and the DropdownMenu open the same way
     When they press "Show a toast" in the Toast's card
     Then a toast says "Saved"

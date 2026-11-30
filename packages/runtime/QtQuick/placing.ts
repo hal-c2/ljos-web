@@ -122,9 +122,13 @@ export class Settling<S extends QObject, R, P = R> {
       });
     }
     if (this.places !== null && alike(places, this.places) && ++this.calm <= CALM) return true;
-    this.places = places;
     this.rounds++;
-    if (this.rounds <= ROUNDS) return true;
+    // Only a round put in place is the one a same round may follow: a
+    // refused one is never put there by its twin.
+    if (this.rounds <= ROUNDS) {
+      this.places = places;
+      return true;
+    }
     if (this.rounds === ROUNDS + 1) {
       const type = (this.self as { $type?: { typeName?: string } }).$type?.typeName ?? "an item";
       console.warn(`ljos-web: ${type} is laid out again each time it is laid out; its children's sizes follow its own, and the last layout stays`);

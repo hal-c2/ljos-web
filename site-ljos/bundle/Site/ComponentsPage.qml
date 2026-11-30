@@ -146,6 +146,30 @@ Column {
         width: page.width
         spacing: page.wide ? Theme.xxxl : Theme.xxl
 
+        // A deck that did not come (the network dropped) says so, and
+        // is asked for again from here.
+        Column {
+            visible: deck.status === Loader.Error
+            width: parent.width
+            spacing: Theme.s
+            Text {
+                width: Math.min(parent.width, Theme.measure)
+                text: t`The live components did not load. Try again, or reload the page.`
+                color: Theme.danger
+                font.family: Theme.sans
+                font.size: Theme.bodySize
+                wrap: Text.Wrap
+                Accessible.role: Accessible.AlertMessage
+            }
+            StageButton {
+                text: t`Try again`
+                onPressed: {
+                    deck.active = false;
+                    deck.active = true;
+                }
+            }
+        }
+
         ComponentWaiting {
             width: parent.width
             name: t`Look`
