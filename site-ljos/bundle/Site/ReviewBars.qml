@@ -23,6 +23,10 @@ Item {
     // under less motion, a code measure's "reviewMeasureDrawn".
     property string prefix: "review"
     property var made: null
+    // The site's face, by its one family (Review.faceOf), and the one
+    // the chart is handed once the browser has it.
+    readonly property string family: Review.faceOf(Theme.sans)
+    property string face: ""
     readonly property bool drawn: chart.status === Loader.Ready && chart.item !== null
 
     objectName: bars.drawn ? bars.prefix + (Theme.calm ? "DrawnCalm" : "Drawn") : bars.prefix + "Drawing"
@@ -33,7 +37,7 @@ Item {
     function hand(item) {
         item.dark = bind(() => Theme.dark);
         item.reducedMotion = bind(() => Theme.calm);
-        item.fontFamily = bind(() => Theme.sans);
+        item.fontFamily = bind(() => bars.face);
         item.accent = bind(() => String(Theme.accent));
         item.unit = bind(() => bars.unit);
         item.names = bind(() => bars.names);
@@ -42,11 +46,26 @@ Item {
         item.highs = bind(() => bars.highs);
     }
 
-    Component.onCompleted: Bars.bars(Review.barsCode()).then((made) => {
-        bars.made = made;
-    }, (error) => {
-        console.warn("review chart: " + error.message);
-    })
+    // A look with another face: the chart keeps the one it has until
+    // the browser has the new one.
+    onFamilyChanged: {
+        const want = bars.family;
+        Bars.face(want).then(() => {
+            if (bars.family === want) bars.face = want;
+        });
+    }
+
+    // Drawn first once both the chart and the site's face have come, so
+    // it never measures in a fallback face and paints in another.
+    Component.onCompleted: {
+        const want = bars.family;
+        Promise.all([Bars.bars(Review.barsCode()), Bars.face(want)]).then((both) => {
+            bars.face = want;
+            bars.made = both[0];
+        }, (error) => {
+            console.warn("review chart: " + error.message);
+        });
+    }
 
     Loader {
         id: chart
