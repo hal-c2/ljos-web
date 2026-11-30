@@ -282,9 +282,10 @@ export function ownBlocks(code: string, knob: Knob | undefined): readonly (reado
 }
 
 // The knobs a card has controls for: its own, not the look's (the page's
-// look panel has those), and a part's where its example makes the part.
+// look panel has those), a part's where its example makes the part, and
+// one on named types where the example shows one of them.
 export function controlled(card: Card): readonly Knob[] {
-  return card.knobs.filter((knob) => CONTROLLED.includes(knob.kind) && knob.how !== "look" && (partOf(knob) === "" || blocksOf(card.example, partOf(knob)).length > 0));
+  return card.knobs.filter((knob) => CONTROLLED.includes(knob.kind) && knob.how !== "look" && (partOf(knob) === "" || blocksOf(card.example, partOf(knob)).length > 0) && (partOf(knob) !== "" || ownBlocks(card.example, knob).length > 0));
 }
 
 // The look's knobs, for the page's look panel.
