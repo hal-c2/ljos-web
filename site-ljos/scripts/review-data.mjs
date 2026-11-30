@@ -4,7 +4,7 @@
 // commit has it, so the page shows only what that commit holds and
 // links each line to it:
 //
-//   node scripts/review-data.mjs --ufr <clone> --copy <COPY-3.json> --metrics-copy <COPY-3-METRICS.json> [--prose <PROSE-3.json>] [--results <RESULTS.json> --out <file>]
+//   node scripts/review-data.mjs --ufr <clone> --copy <COPY-3.json> --metrics-copy <COPY-3-METRICS.json> --load-copy <COPY-3-LOAD.json> [--prose <PROSE-3.json>] [--results <RESULTS.json> --out <file>]
 //
 // - ENTRIES-3.json: the entries, their facts, MIME library, HTML means,
 //   compile mode and where to find them.
@@ -23,14 +23,17 @@
 //   repository's site serves its build.
 // - --copy: every word the page says that is not data: its intro, the
 //   picker's line, each section's line, the short reasons a step has no
-//   number, each compile group's label and the footnote under them, Ljós's
-//   load line, and each family's words, { blurb, model, ecosystem,
+//   number, each compile group's label and the footnote under them, and
+//   each family's words, { blurb, model, ecosystem,
 //   building, fits, does_not_do[], not_rendered[] }, keyed by the family.
 // - --metrics-copy: the words of each chart, code measure and pass,
 //   { metrics|measures: { <id>: { title, what } }, passes: { <id>:
 //   { label, what } }, machine, source }, said verbatim: each chart's
 //   and measure's title and its line, each pass's label and its line,
 //   and one footnote of the machine and where the scripts are.
+// - --load-copy: { ljos_load_cause }, the line on why Ljós's list comes
+//   last, said under the cold open wherever Ljós's bar is the longest of
+//   the native ones.
 // - --prose: the families' keys where the copy has no words for one.
 //
 // The same commit and files give the same review.json, byte for byte.
@@ -52,7 +55,7 @@ function option(name) {
 }
 const ufr = option("--ufr");
 if (ufr === null) {
-  console.error("usage: review-data.mjs --ufr <clone> --copy <file> --metrics-copy <file> [--prose <file>] [--results <file> --out <file>]");
+  console.error("usage: review-data.mjs --ufr <clone> --copy <file> --metrics-copy <file> --load-copy <file> [--prose <file>] [--results <file> --out <file>]");
   process.exit(2);
 }
 const resultsFile = option("--results");
@@ -61,6 +64,22 @@ if (resultsFile !== null && resolve(out) === shipped) {
   console.error("--results names numbers that are not the commit's: write them with --out, never to the shipped review.json");
   process.exit(2);
 }
+
+// The words come first: without them there is no page to write, whatever
+// the clone holds.
+const COPIES = [
+  ["--copy", "the page's words (COPY-3.json)"],
+  ["--metrics-copy", "the charts', measures' and passes' words (COPY-3-METRICS.json)"],
+  ["--load-copy", "the line on why Ljós's list comes last (COPY-3-LOAD.json)"],
+];
+for (const [name, what] of COPIES) {
+  if (option(name) !== null) continue;
+  console.error(`review-data.mjs: ${name} names ${what}; the page says nothing of its own`);
+  process.exit(2);
+}
+const copied = JSON.parse(readFileSync(option("--copy"), "utf8"));
+const metricsCopied = JSON.parse(readFileSync(option("--metrics-copy"), "utf8"));
+const loadCopied = JSON.parse(readFileSync(option("--load-copy"), "utf8"));
 
 const git = (...args) => execFileSync("git", ["-C", ufr, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 1 << 28 });
 const sha = git("rev-parse", "HEAD").trim();
@@ -76,16 +95,6 @@ const entries = json("ENTRIES-3.json")?.entries;
 if (!Array.isArray(entries)) throw new Error(`${ufr} has no ENTRIES-3.json at ${sha}`);
 const results = resultsFile !== null ? JSON.parse(readFileSync(resultsFile, "utf8")) : json("RESULTS.json");
 const prose = option("--prose") !== null ? JSON.parse(readFileSync(option("--prose"), "utf8")) : {};
-if (option("--copy") === null) {
-  console.error("review-data.mjs: --copy names the page's words (COPY-3.json); the page says nothing of its own");
-  process.exit(2);
-}
-const copied = JSON.parse(readFileSync(option("--copy"), "utf8"));
-if (option("--metrics-copy") === null) {
-  console.error("review-data.mjs: --metrics-copy names the charts', measures' and passes' words (COPY-3-METRICS.json); the page says nothing of its own");
-  process.exit(2);
-}
-const metricsCopied = JSON.parse(readFileSync(option("--metrics-copy"), "utf8"));
 const warn = (line) => console.error(`review-data: ${line}`);
 
 // The lines a range names, with the indent they share taken off so a
@@ -305,7 +314,7 @@ for (const { file } of results != null ? CAUSES : []) {
 // stops: where the copy and the results disagree, the results win.
 const SECTIONS = ["numbers", "code_measures", "code", "mime", "renderings", "frameworks"];
 const REASONS = ["failed", "exited", "inside_load", "no_frames_counted", "no_frame", "wait"];
-function copyOf(copy) {
+function copyOf(copy, load) {
   const text = (key, value) => {
     if (typeof value !== "string" || value.trim() === "") throw new Error(`copy: no ${key}`);
     return value.trim();
@@ -319,38 +328,20 @@ function copyOf(copy) {
     not_recorded: group("not_recorded", REASONS),
     compile_labels: group("compile_labels", Object.keys(COMPILE)),
     compile_footnote: text("compile_footnote", copy.compile_footnote),
-    ljos_load: text("ljos_load", copy.ljos_load),
+    ljos_load_cause: text("ljos_load_cause", load.ljos_load_cause),
   };
 }
 const worded = metricWordsOf(metricsCopied, { metrics: metricsOf(results, entries, notes), measures: measuresOf(measured, entries), passes: results != null ? passesOf(results) : [] });
-const copy = { ...copyOf(copied), machine: worded.machine, source: worded.source };
+const copy = { ...copyOf(copied, loadCopied), machine: worded.machine, source: worded.source };
 const { metrics, measures, passes } = worded;
 // The copy's machine is the results': its threads, memory and kernel as
 // every pass recorded them, or the build stops.
 for (const pass of passes) {
   for (const fact of pass.machine.match(/\d+ threads|\d+ GiB|Linux \S+/gu) ?? []) if (!copy.machine.includes(fact)) throw new Error(`metrics copy machine says "${copy.machine}"; pass ${pass.id} ran on ${pass.machine} (${fact})`);
 }
-// Ljós's load line names its own time to show the list and the other
-// native entries' least and most, each as the open chart's first pass
-// has them, so the page shows the line in that pass only.
-let ljosLoadPass = "";
-{
-  const open = metrics.find((metric) => metric.id === "open")?.groups.find((group) => group.kind === "native");
-  const found = open === undefined ? undefined : Object.entries(open.values).find(([, values]) => Object.keys(values).length > 0);
-  const pass = found?.[1];
-  if (pass !== undefined && pass.ljos !== undefined) {
-    ljosLoadPass = found[0];
-    const others = Object.entries(pass).filter(([id]) => id !== "ljos").map(([, value]) => value.median);
-    const want = [pass.ljos.median, Math.min(...others), Math.max(...others)].map((one) => String(Math.round(one)));
-    const said = copy.ljos_load.match(/\d+(?:\.\d+)?/gu) ?? [];
-    if (said.slice(0, 3).join(" ") !== want.join(" ")) throw new Error(`copy ljos_load says ${said.slice(0, 3).join(", ")} ms; the results have ${want.join(", ")}`);
-  }
-}
-
 const review = {
   repo: { href: `${REPO}/tree/${sha}`, sha, pages: PAGES },
   copy,
-  ljos_load_pass: ljosLoadPass,
   picked: PICKED,
   frameworks,
   families,
