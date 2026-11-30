@@ -460,6 +460,20 @@ Column {
 }
 `;
 
+  // A site file built on a block (`BigTitle.qml`: `Title { font.pixelSize:
+  // 22 }`), given a font whole where it is used: that font is all of what
+  // the members are, as it is for one made where it is used, which the
+  // block's type says `font` is a group of.
+  test("A font given whole to a use of a file built on a block replaces the members the file gave", async ({ page }) => {
+    await opened(page);
+    expect(
+      await page.evaluate(() => {
+        const font = window.named("big").font;
+        return [font.pixelSize, font.underline];
+      }),
+    ).toEqual([9, false]);
+  });
+
   test("The site's own use has its children, properties, signals, aliases, functions and attached ones", async ({ page }) => {
     await opened(page);
     const seen = await page.evaluate(() => {

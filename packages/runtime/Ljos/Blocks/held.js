@@ -226,9 +226,14 @@ export function $held(Block, name) {
   function Held(given) {
     const root = shellRoot();
     if (making > 0 || madeOnDemand() || blocks.has(root)) return Block(given);
-    const props = given.$given ? inherit(given, given.$given) : given;
+    let props = given.$given ? inherit(given, given.$given) : given;
     const key = claim(root, `${name}#${props.$self?.$id ?? props.objectName ?? ""}`);
     const block = instanceOf(Block, key);
+    // Which names are groups (`font`) is the block's type's to say, as it is
+    // `create`'s for one made where it is used: a group given whole drops
+    // what a file on the way said of its members. Which block it is does
+    // not depend on that.
+    if (given.$given) props = inherit(given, given.$given, (key) => Boolean(block.$type?.groups[key]));
     const self = props.$self;
     if (self && self !== block) {
       Object.setPrototypeOf(self, block);

@@ -13,6 +13,7 @@ Column {
     Cards {}
     Uses {}
     Rows {}
+    Titled {}
     Note {}
     Text {
         objectName: "label"
