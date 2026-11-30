@@ -93,14 +93,42 @@ function differing(page, a, b) {
   );
 }
 
+// The page's frames since `start`: how many, and the longest wait for
+// one. The turntable steps at most a tenth of a second a frame
+// (WatchDemo.qml), so frames seconds apart make it settle in slow
+// motion: a wait that fails says whether that was so.
+const frames = {
+  start: (page) =>
+    page.evaluate(() => {
+      const meter = { frames: 0, longest: 0, since: performance.now() };
+      globalThis.__ljosFrames = meter;
+      let last = meter.since;
+      const frame = (now) => {
+        if (globalThis.__ljosFrames !== meter) return;
+        meter.frames++;
+        meter.longest = Math.max(meter.longest, now - last);
+        last = now;
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    }),
+  read: (page) =>
+    page.evaluate(() => {
+      const meter = globalThis.__ljosFrames;
+      return `${meter.frames} frames in ${Math.round(performance.now() - meter.since)} ms (longest ${Math.round(meter.longest)} ms)`;
+    }),
+};
+
 // Held, the watch settles facing the reader, three quarters on.
 const settled = async (page) => {
-  await expect
-    .poll(async () => (await turntable(page)).settling, {
-      message: "the turntable settles",
-      timeout: 20_000,
-    })
-    .toBe(false);
+  await frames.start(page);
+  await expect(async () => {
+    const { settling, spin, wanted, dragging } = await turntable(page);
+    expect(
+      settling,
+      `the turntable settles: spin ${spin}, wanted ${wanted}, dragging ${dragging}; ${await frames.read(page)}`,
+    ).toBe(false);
+  }).toPass({ timeout: 20_000 });
   // As the reader sees it: a drag's turn too (the scene's yaw is
   // -24 + spin).
   const { yaw } = await turntable(page);
