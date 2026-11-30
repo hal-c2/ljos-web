@@ -138,6 +138,15 @@ const byId = (id) => {
   return one;
 };
 const OPENERS = /^Open |^Show a toast$/;
+
+// A reader's edit at the top of a card's code, the keyboard then given back.
+async function edited(page, card) {
+  await card.getByRole("textbox", { name: "Edit Main.qml", exact: true }).click();
+  await expect(card.locator(".cm-editor.cm-focused"), "the code editor has the keyboard").toBeVisible({ timeout: 30000 });
+  await page.keyboard.press("ControlOrMeta+Home");
+  await page.keyboard.type("// as edited\n");
+  await page.keyboard.press("Escape");
+}
 test("a popup's card opens it, a toaster's shows a toast, and a control that draws itself is no opener", async ({ browser }) => {
   const { context, page } = await open(browser);
   try {
@@ -146,11 +155,14 @@ test("a popup's card opens it, a toaster's shows a toast, and a control that dra
       const card = await reveal(page, one);
       const before = await page.getByRole("dialog").or(page.getByRole("menu")).count();
       // The file a reader runs opens it too, with the same button.
-      await expect(card.getByRole("textbox", { name: "Edit Main.qml", exact: true }), id).toContainText(`text: t\`Open ${one.name}\``);
+      const editor = card.getByRole("textbox", { name: "Edit Main.qml", exact: true });
+      await expect(editor, id).toContainText(`text: t\`Open ${one.name}\``);
+      await edited(page, card);
       await sampleOf(page, one).getByRole("button", { name: `Open ${one.name}`, exact: true }).click();
       await expect.poll(() => page.getByRole("dialog").or(page.getByRole("menu")).count(), { message: `${id} open` }).toBeGreaterThan(before);
-      // Opening it leaves the code as it was, so a reader's edits stay.
-      await expect(card.getByRole("textbox", { name: "Edit Main.qml", exact: true }), `${id} code kept open`).toContainText(`text: t\`Open ${one.name}\``);
+      // Opening it leaves the code as the reader has it.
+      await expect(editor, `${id} edits kept open`).toContainText("// as edited");
+      await expect(editor, `${id} code kept open`).toContainText(`text: t\`Open ${one.name}\``);
       await page.keyboard.press("Escape");
       await expect.poll(() => page.getByRole("dialog").or(page.getByRole("menu")).count(), { message: `${id} shut` }).toBe(before);
     }
@@ -159,12 +171,15 @@ test("a popup's card opens it, a toaster's shows a toast, and a control that dra
     // The example's own delegate gives a toast its title alone.
     const notice = page.getByRole("status", { name: "Saved", exact: true });
     await expect(notice).toHaveCount(0);
-    await expect(card.getByRole("textbox", { name: "Edit Main.qml", exact: true })).toContainText("text: t`Show a toast`");
+    const editor = card.getByRole("textbox", { name: "Edit Main.qml", exact: true });
+    await expect(editor).toContainText("text: t`Show a toast`");
+    await edited(page, card);
     await sampleOf(page, toast).getByRole("button", { name: "Show a toast", exact: true }).click();
     await expect(notice).toBeVisible();
-    // A toaster with a toast showing has a size; its code keeps the button,
-    // and so does its sample.
-    await expect(card.getByRole("textbox", { name: "Edit Main.qml", exact: true }), "toast code kept").toContainText("text: t`Show a toast`");
+    // A toaster with a toast showing has a size; its code keeps the
+    // reader's edits and the button, and so does its sample.
+    await expect(editor, "toast edits kept").toContainText("// as edited");
+    await expect(editor, "toast code kept").toContainText("text: t`Show a toast`");
     await expect(sampleOf(page, toast).getByRole("button", { name: "Show a toast", exact: true })).toBeVisible();
     for (const id of ["combobox", "file-input"]) {
       const one = byId(id);
