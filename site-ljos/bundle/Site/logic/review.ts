@@ -262,6 +262,8 @@ export interface Copy {
 export interface Review {
   readonly repo: Repo;
   readonly copy: Copy;
+  // The pass whose open chart Ljós's load line was checked against.
+  readonly ljos_load_pass: string;
   readonly picked: readonly string[];
   readonly frameworks: readonly Entry[];
   readonly families: readonly Family[];
@@ -276,6 +278,7 @@ export interface Review {
 export interface Whole {
   readonly repo: Repo;
   readonly copy: Copy;
+  readonly ljos_load_pass: string;
   readonly picked: readonly string[];
   readonly frameworks: readonly Framework[];
   readonly families: readonly Family[];
@@ -287,7 +290,7 @@ export interface Whole {
 }
 
 function isReview(value: unknown): value is Review {
-  return typeof value === "object" && value !== null && "repo" in value && "copy" in value && "picked" in value && "frameworks" in value && "families" in value && "passes" in value && "metrics" in value && "measures" in value && "renders" in value;
+  return typeof value === "object" && value !== null && "repo" in value && "copy" in value && "ljos_load_pass" in value && "picked" in value && "frameworks" in value && "families" in value && "passes" in value && "metrics" in value && "measures" in value && "renders" in value;
 }
 
 // The review the build carries (ReviewBuilt.data, parsed from
@@ -1259,9 +1262,10 @@ export function barsCode(): string {
 }
 
 // Whether the copy's line on Ljós's load stands under a chart: under
-// the cold open, in a pass with a bar of Ljós's.
+// the cold open, in the pass review-data checked its numbers against,
+// with a bar of Ljós's.
 export function ljosLoadIn(review: Review, metric: Metric, pass: string): boolean {
-  if (metric.id !== "open") return false;
+  if (metric.id !== "open" || pass !== review.ljos_load_pass) return false;
   for (const group of metric.groups) for (const bar of barsIn(review, group, pass)) if (bar.id === "ljos") return true;
   return false;
 }

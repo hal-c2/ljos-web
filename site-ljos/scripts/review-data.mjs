@@ -332,11 +332,14 @@ for (const pass of passes) {
 }
 // Ljós's load line names its own time to show the list and the other
 // native entries' least and most, each as the open chart's first pass
-// has them.
+// has them, so the page shows the line in that pass only.
+let ljosLoadPass = "";
 {
   const open = metrics.find((metric) => metric.id === "open")?.groups.find((group) => group.kind === "native");
-  const pass = open === undefined ? undefined : Object.values(open.values).find((values) => Object.keys(values).length > 0);
+  const found = open === undefined ? undefined : Object.entries(open.values).find(([, values]) => Object.keys(values).length > 0);
+  const pass = found?.[1];
   if (pass !== undefined && pass.ljos !== undefined) {
+    ljosLoadPass = found[0];
     const others = Object.entries(pass).filter(([id]) => id !== "ljos").map(([, value]) => value.median);
     const want = [pass.ljos.median, Math.min(...others), Math.max(...others)].map((one) => String(Math.round(one)));
     const said = copy.ljos_load.match(/\d+(?:\.\d+)?/gu) ?? [];
@@ -347,6 +350,7 @@ for (const pass of passes) {
 const review = {
   repo: { href: `${REPO}/tree/${sha}`, sha, pages: PAGES },
   copy,
+  ljos_load_pass: ljosLoadPass,
   picked: PICKED,
   frameworks,
   families,
