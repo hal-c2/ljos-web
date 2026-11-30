@@ -40,6 +40,11 @@ const turntable = (page) =>
         yaw: view.yaw + view.dragYaw,
         light: solid.light,
         turning: solid.turning,
+        // What `turning` is made of, so a wait for it says which part
+        // was not: the reader's choice, the demo shown, and a drag.
+        wanted: solid.wanted,
+        active: solid.parent.active,
+        dragging: view.dragging,
         // A drag's turn let go is the turntable's at the next frame, and
         // it settles from there: until then it is still to settle.
         settling:
@@ -152,7 +157,19 @@ test("Rotate or Hold, from the keyboard, kept for the visit; held, a light still
   await run(page);
   await expect(key(page, "Rotate")).toHaveAttribute("aria-pressed", "true");
   await expect(key(page, "Hold")).toHaveAttribute("aria-pressed", "false");
-  await expect.poll(async () => (await turntable(page)).turning).toBe(true);
+  // The whole turntable is read, so a failure names the part of
+  // `turning` that was false. SwiftShader on a busy runner draws a frame
+  // every second or two, and each read waits for one: the same 30 s as
+  // this file's other waits on the scene, not the default 5 s.
+  await expect
+    .poll(
+      async () => {
+        const { turning, wanted, active, dragging } = await turntable(page);
+        return { turning, wanted, active, dragging };
+      },
+      { message: "it turns from the start", timeout: 30_000 },
+    )
+    .toMatchObject({ turning: true });
 
   // Tab comes to it (its ring is 2px wide) and Enter presses it.
   const ringed = (name) =>
@@ -191,6 +208,7 @@ test("Rotate or Hold, from the keyboard, kept for the visit; held, a light still
   await expect
     .poll(async () => (await turntable(page)).spin, {
       message: "it turns again",
+      timeout: 30_000,
     })
     .toBeGreaterThan(0);
 });
