@@ -44,7 +44,10 @@ Column {
     // A card made once the reader picked a theme starts from the build's
     // block, in the build's theme: its code is the card's from the start.
     Component.onCompleted: {
-        if (block.isLive && card.live.display[0].code !== card.code)
+        const live = card.live;
+        const first = typeof live === "object" && live !== null && "display" in live && Array.isArray(live.display) ? live.display[0] : undefined;
+        const built = typeof first === "object" && first !== null && "code" in first ? first.code : undefined;
+        if (block.isLive && built !== card.code)
             block.rewrite(0, card.code);
     }
 
