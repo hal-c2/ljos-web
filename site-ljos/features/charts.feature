@@ -4,8 +4,10 @@ Feature: The charts, running in the page
   the chart's knobs (its data, kind, axes, legend, tooltip, animation and
   theme), compiles in the browser and draws with the charts' Rust, built
   to WebAssembly. Each chart's code is open to edit and run. A chart of
-  many points keeps moving, and the charts' own bench stands under them
-  with its numbers as they were measured.
+  many points keeps moving while it is on the screen, until the reader
+  pauses it, on axes that hold still while the points move inside them;
+  the charts' own bench stands under them with its numbers as they were
+  measured.
 
   The charts come from hal-c2/ljos-charts at the commit
   site-ljos/ljos-charts.sha pins: the faces it builds for pages built
@@ -100,6 +102,50 @@ Feature: The charts, running in the page
     Given a reader who asks for less motion
     When they open /charts/
     Then the many points move between one and three times a second
+    And their Pause button is there to stop them
+
+  Scenario: A reader can pause the many points from the keyboard
+    Given a reader on /charts/ with the many points moving
+    When they Tab through the page to the button "Pause the Many points chart" and press Space
+    Then the points stand still and the chart says it is paused
+    And nothing in the chart is drawn again while it is paused
+    When they press Enter on the button "Play the Many points chart"
+    Then the points move again
+
+  Scenario: The many points stop while they are off the screen
+    Given a reader on /charts/ with the many points moving
+    When they scroll back to the top of the page, the many points out of view
+    Then nothing in the chart is drawn again
+    When they scroll back to the many points
+    Then the points move again
+
+  Scenario Outline: The axes of the many points stand still while the points move
+    Given a reader on /charts/ with <points> moving
+    When they read its axes, and again each second for four seconds
+    Then both axes have the same labels and lines at the same places every time
+
+    Examples:
+      | points         |
+      | 10 000 points  |
+      | 100 000 points |
+
+  Scenario: A growing line's axes grow with it and never jump back and forth
+    Given a reader on /charts/ with the streaming line moving
+    When they read its axes ten times a second for two seconds
+    Then the axes change only to widen, and never go back to what they were, until the line starts again
+
+  Scenario Outline: No chart runs past the page's edge
+    Given a reader on /charts/, <width> wide
+    When every chart is drawn
+    Then each chart's tile and its frame stand inside the page, and what it draws stays inside its frame
+    And the page does not scroll sideways
+
+    Examples:
+      | width |
+      | 390   |
+      | 768   |
+      | 1440  |
+      | 2000  |
 
   Scenario Outline: The charts follow the page's scheme
     Given a reader whose scheme is <scheme>
