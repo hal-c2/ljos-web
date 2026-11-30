@@ -643,6 +643,72 @@ test("the cause of Ljós's cold open is one line quoted from the notes, and a qu
   expect(() => metricsOf(fixture, review.frameworks, { [cause.file]: "notes that say something else" })).toThrow(/no longer says/u);
 });
 
+// The four passes in the page's order, whatever order the results
+// write them in, and each pass's web numbers from its own browser:
+// Chromium on the GPU in the GPU's pass, Chromium's software path in
+// the software passes, Firefox in none.
+test("the passes stand GPU first, then the software passes, and Firefox's runs are not charted", async () => {
+  const R = await Review();
+  const raw = structuredClone(fixture);
+  raw.native = Object.fromEntries(["sw-own", "sw-4", "gpu", "sw-default"].map((id) => [id, raw.native[id]]));
+  // Firefox's runs, a tenth of every Chromium number: never drawn.
+  for (const records of Object.values(raw.web)) {
+    const base = records.chromium ?? records["chromium-gpu"];
+    if (base != null) records.firefox = JSON.parse(JSON.stringify(base), (key, value) => (typeof value === "number" && key !== "n" ? value / 10 : value));
+  }
+  const shuffled = { ...review, passes: passesOf(raw), metrics: metricsOf(raw, review.frameworks, NOTES) };
+  expect(shuffled.passes.map(({ id }) => id)).toEqual(["gpu", "sw-default", "sw-4", "sw-own"]);
+  expect(shuffled.passes.map(({ web }) => web.browser)).toEqual(["chromium-gpu", "chromium", "chromium", "chromium"]);
+  for (const metric of shuffled.metrics) {
+    expect(metric.groups.map(({ kind }) => kind), metric.id).toEqual(["native", "web"]);
+    for (const group of metric.groups) expect(Object.keys(group.values), `${metric.id} ${group.kind}`).toEqual(["gpu", "sw-default", "sw-4", "sw-own"]);
+    const web = metric.groups.find(({ kind }) => kind === "web");
+    const want = fixtured.metrics.find(({ id }) => id === metric.id).groups.find(({ kind }) => kind === "web");
+    for (const pass of shuffled.passes) expect(R.barsIn(shuffled, web, pass.id), `${metric.id} ${pass.id}`).toEqual(R.barsIn(fixtured, want, pass.id));
+  }
+});
+
+// aggregate3 b7c8a2c: an app whose session never changed a frame has no
+// list-shown time, its still window being no list; it carries the
+// reason instead (shown_ms null, not_recorded).
+test("an app whose list could not be told shown is named with the results' reason, and the build writes the chart", async () => {
+  const R = await Review();
+  const why = fixture.native.gpu.list_shown.runtimes["dioxus-native"].not_recorded.why;
+  const still = fixtured;
+  const open = still.metrics.find(({ id }) => id === "open").groups.find(({ kind }) => kind === "native");
+  for (const pass of ["gpu", "sw-default", "sw-4"]) {
+    expect(R.barsIn(still, open, pass).map(({ id }) => id), pass).not.toContain("dioxus-native");
+    expect(R.unrecordedIn(still, open, pass), pass).toEqual([`${named("dioxus-native")}: ${why}`]);
+    expect(R.partlyUnrecordedIn(still, open, pass), pass).toEqual([]);
+    expect(R.shownIn(still, still.metrics.find(({ id }) => id === "open"), pass), pass).toBe(true);
+  }
+  expect(unnumbered(still)).toEqual([]);
+  // With neither a time nor a reason it is a hole, as before.
+  const raw = structuredClone(fixture);
+  delete raw.native.gpu.list_shown.runtimes["dioxus-native"].not_recorded;
+  const holed = { ...review, passes: passesOf(raw), metrics: metricsOf(raw, review.frameworks, NOTES) };
+  expect(unnumbered(holed)).toEqual([`open gpu: ${named("dioxus-native")} (dioxus-native) has no number`]);
+});
+
+// A chart stands in a pass where it has a bar to draw: a pass whose
+// entries of a metric all failed or went untimed draws no chart of it.
+test("a chart with no bar in a pass is not drawn for that pass", async () => {
+  const R = await Review();
+  const raw = structuredClone(fixture);
+  for (const records of Object.values(raw.web)) if (records.chromium != null) records.chromium = { ...records.chromium, cannot: "the page never loaded" };
+  const lost = { ...review, passes: passesOf(raw), metrics: metricsOf(raw, review.frameworks, NOTES) };
+  const open = lost.metrics.find(({ id }) => id === "open");
+  // sw-own: no list-shown probe, and every software web run failed.
+  const web = open.groups.find(({ kind }) => kind === "web");
+  expect(R.barsIn(lost, web, "sw-own")).toEqual([]);
+  expect(R.failedIn(lost, web, "sw-own").length).toBeGreaterThan(0);
+  expect(R.shownIn(lost, open, "sw-own")).toBe(false);
+  // sw-default still has its native bars, the web failures named under them.
+  expect(R.shownIn(lost, open, "sw-default")).toBe(true);
+  expect(R.standsIn(lost, web, "sw-default")).toBe(true);
+  for (const metric of lost.metrics) for (const pass of lost.passes) if (R.shownIn(lost, metric, pass.id)) expect(metric.groups.some((group) => R.barsIn(lost, group, pass.id).length > 0), `${metric.id} ${pass.id}`).toBe(true);
+});
+
 test("a chart is drawn in a pass only where a group of it stands", async () => {
   const R = await Review();
   const open = fixtured.metrics.find(({ id }) => id === "open");
@@ -694,7 +760,21 @@ test("the fixture's numbers are never written to the shipped data", () => {
 test("the shipped numbers: each pass has bars, and Ljós's cold open stands where its number puts it", async () => {
   test.skip(!charted, NO_RESULTS);
   const R = await Review();
-  expect(review.passes.length).toBeGreaterThan(0);
+  expect(review.passes.map(({ id }) => id)).toEqual(["gpu", "sw-default", "sw-4", "sw-own"]);
+  // Every chart a pass draws compares: each group with a bar has two at
+  // least, and Ljós's native entry has a bar or its reason in each.
+  for (const metric of review.metrics) {
+    for (const pass of review.passes) {
+      if (!R.shownIn(review, metric, pass.id)) continue;
+      for (const group of metric.groups) {
+        const bars = R.barsIn(review, group, pass.id);
+        if (bars.length > 0) expect(bars.length, `${metric.id} ${group.kind} ${pass.id}`).toBeGreaterThanOrEqual(2);
+        if (group.kind !== "native") continue;
+        const ljos = [bars.some(({ id }) => id === "ljos"), group.failed?.[pass.id]?.ljos !== undefined, group.unrecorded?.[pass.id]?.ljos !== undefined];
+        expect(ljos.some(Boolean), `${metric.id} ${pass.id}: Ljós`).toBe(true);
+      }
+    }
+  }
   expect(review.metrics.map(({ id }) => id)).toContain("idle");
   for (const pass of review.passes) expect(review.metrics.some((metric) => R.shownIn(review, metric, pass.id)), pass.id).toBe(true);
   const open = review.metrics.find(({ id }) => id === "open")?.groups.find(({ kind }) => kind === "native");
