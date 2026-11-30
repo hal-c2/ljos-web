@@ -484,13 +484,20 @@ test("each framework has its few words, with no number and Ljós never called Qt
   }
 });
 
-test("every link into the review's repository is pinned to the commit", async ({ browser }) => {
-  for (const one of review.frameworks) expect(one.folder, one.id).toBe(`https://github.com/hal-c2/ui-framework-review/tree/${review.repo.sha}/${one.dir}`);
+// The page and its tables are read at repo.sha; an entry's code, its folder
+// and its excerpts, at repo.code, the commit its numbers were measured on.
+test("every link into the review's repository is pinned: an entry's folder at its code's commit, the rest at the page's", async ({ browser }) => {
+  for (const one of review.frameworks) expect(one.folder, one.id).toBe(`https://github.com/hal-c2/ui-framework-review/tree/${review.repo.code}/${one.dir}`);
   const { context, page } = await written(browser);
   try {
     const all = await page.locator("#app a[href*='ui-framework-review']").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
     expect(all.length).toBeGreaterThan(0);
-    for (const href of all) if (href.startsWith("https://github.com/")) expect(href).toContain(review.repo.sha);
+    const folders = new Set(review.frameworks.map(({ folder }) => folder));
+    for (const href of all) {
+      if (!href.startsWith("https://github.com/")) continue;
+      if (folders.has(href) || href.includes("/blob/")) expect(href).toContain(review.repo.code);
+      else expect(href).toContain(review.repo.sha);
+    }
   } finally {
     await context.close();
   }

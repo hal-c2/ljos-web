@@ -274,7 +274,7 @@ const frameworks = entries.map((one) => ({
   mime: { library: one.mime?.library ?? "", note: one.mime?.note ?? "" },
   html: { way: one.html?.way ?? "", sanitiser: one.html?.sanitiser ?? "", renders: one.html?.renders ?? [], cannot: one.html?.does_not ?? [] },
   url: one.url,
-  folder: `${REPO}/tree/${sha}/${one.dir}`,
+  folder: `${REPO}/tree/${code}/${one.dir}`,
   ...runOf(one),
   ...shotsOf(one),
 }));

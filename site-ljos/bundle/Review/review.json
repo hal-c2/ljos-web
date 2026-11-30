@@ -91,7 +91,7 @@
     ]
    },
    "url": "https://ljos.dev",
-   "folder": "https://github.com/hal-c2/ui-framework-review/tree/6592bc5c06fb09ee972ad6b01deaa989342a1379/ljos",
+   "folder": "https://github.com/hal-c2/ui-framework-review/tree/54871badbbb2bbbef100a9c0e807ca6b14403ebd/ljos",
    "shots": [
     "newsletter-light",
     "newsletter-dark",
@@ -141,7 +141,7 @@
     ]
    },
    "url": "https://github.com/hal-c2/ljos-web",
-   "folder": "https://github.com/hal-c2/ui-framework-review/tree/6592bc5c06fb09ee972ad6b01deaa989342a1379/ljos-web",
+   "folder": "https://github.com/hal-c2/ui-framework-review/tree/54871badbbb2bbbef100a9c0e807ca6b14403ebd/ljos-web",
    "run": "https://hal-c2.github.io/ui-framework-review/run/ljos-web/",
    "shots": [
     "newsletter-light",
@@ -192,7 +192,7 @@
     ]
    },
    "url": "https://github.com/hal-c2/ljos-web",
-   "folder": "https://github.com/hal-c2/ui-framework-review/tree/6592bc5c06fb09ee972ad6b01deaa989342a1379/ljos-web",
+   "folder": "https://github.com/hal-c2/ui-framework-review/tree/54871badbbb2bbbef100a9c0e807ca6b14403ebd/ljos-web",
    "run": "https://hal-c2.github.io/ui-framework-review/run/ljos-web-wasm/",
    "shots": [
     "newsletter-light",
@@ -243,7 +243,7 @@
     ]
    },
    "url": "https://github.com/hal-c2/ljos-web",
-   "folder": "https://github.com/hal-c2/ui-framework-review/tree/6592bc5c06fb09ee972ad6b01deaa989342a1379/ljos-web",
+   "folder": "https://github.com/hal-c2/ui-framework-review/tree/54871badbbb2bbbef100a9c0e807ca6b14403ebd/ljos-web",
    "run": "https://hal-c2.github.io/ui-framework-review/run/ljos-web-compile/",
    "shots": [
     "newsletter-light",
@@ -299,7 +299,7 @@
     ]
    },
    "url": "https://www.qt.io/",
-   "folder": "https://github.com/hal-c2/ui-framework-review/tree/6592bc5c06fb09ee972ad6b01deaa989342a1379/qt",
+   "folder": "https://github.com/hal-c2/ui-framework-review/tree/54871badbbb2bbbef100a9c0e807ca6b14403ebd/qt",
    "shots": [
     "newsletter-light",
     "newsletter-dark",
@@ -354,7 +354,7 @@
     ]
    },
    "url": "https://www.qt.io/",
-   "folder": "https://github.com/hal-c2/ui-framework-review/tree/6592bc5c06fb09ee972ad6b01deaa989342a1379/qt",
+   "folder": "https://github.com/hal-c2/ui-framework-review/tree/54871badbbb2bbbef100a9c0e807ca6b14403ebd/qt",
    "shotsFrom": "qtquick",
    "shotsNote": "the same QML and C++ as qtquick, compiled when it loads instead of ahead of time (qt/NOTES.md:4), so it draws the same pictures"
   },
@@ -399,7 +399,7 @@
     ]
    },
    "url": "https://www.qt.io/",
-   "folder": "https://github.com/hal-c2/ui-framework-review/tree/6592bc5c06fb09ee972ad6b01deaa989342a1379/qt-wasm",
+   "folder": "https://github.com/hal-c2/ui-framework-review/tree/54871badbbb2bbbef100a9c0e807ca6b14403ebd/qt-wasm",
    "run": "https://hal-c2.github.io/ui-framework-review/run/qt-wasm/",
    "shots": [
     "newsletter-light",
@@ -454,7 +454,7 @@
     ]
    },
    "url": "https://kdab.github.io/cxx-qt/book/",
-   "folder": "https://github.com/hal-c2/ui-framework-review/tree/6592bc5c06fb09ee972ad6b01deaa989342a1379/cxx-qt",
+   "folder": "https://github.com/hal-c2/ui-framework-review/tree/54871badbbb2bbbef100a9c0e807ca6b14403ebd/cxx-qt",
    "shots": [
     "newsletter-light",
     "newsletter-dark",
@@ -507,7 +507,7 @@
     ]
    },
    "url": "https://doc.qt.io/qtbridges/",
-   "folder": "https://github.com/hal-c2/ui-framework-review/tree/6592bc5c06fb09ee972ad6b01deaa989342a1379/qt-bridge",
+   "folder": "https://github.com/hal-c2/ui-framework-review/tree/54871badbbb2bbbef100a9c0e807ca6b14403ebd/qt-bridge",
    "shots": [
     "newsletter-light",
     "newsletter-dark",
@@ -560,7 +560,7 @@
     ]
    },
    "url": "https://slint.dev",
-   "folder": "https://github.com/hal-c2/ui-framework-review/tree/6592bc5c06fb09ee972ad6b01deaa989342a1379/slint",
+   "folder": "https://github.com/hal-c2/ui-framework-review/tree/54871badbbb2bbbef100a9c0e807ca6b14403ebd/slint",
    "shots": [
     "newsletter-light",
     "newsletter-dark",
@@ -614,7 +614,7 @@
     ]
    },
    "url": "https://slint.dev",
-   "folder": "https://github.com/hal-c2/ui-framework-review/tree/6592bc5c06fb09ee972ad6b01deaa989342a1379/slint-wasm",
+   "folder": "https://github.com/hal-c2/ui-framework-review/tree/54871badbbb2bbbef100a9c0e807ca6b14403ebd/slint-wasm",
    "run": "https://hal-c2.github.io/ui-framework-review/run/slint-wasm/",
    "shots": [
     "newsletter-light",
@@ -670,7 +670,7 @@
     ]
    },
    "url": "https://github.com/emilk/egui",
-   "folder": "https://github.com/hal-c2/ui-framework-review/tree/6592bc5c06fb09ee972ad6b01deaa989342a1379/egui",
+   "folder": "https://github.com/hal-c2/ui-framework-review/tree/54871badbbb2bbbef100a9c0e807ca6b14403ebd/egui",
    "shots": [
     "newsletter-light",
     "newsletter-dark",
@@ -723,7 +723,7 @@
     ]
    },
    "url": "https://github.com/emilk/egui",
-   "folder": "https://github.com/hal-c2/ui-framework-review/tree/6592bc5c06fb09ee972ad6b01deaa989342a1379/egui-web",
+   "folder": "https://github.com/hal-c2/ui-framework-review/tree/54871badbbb2bbbef100a9c0e807ca6b14403ebd/egui-web",
    "run": "https://hal-c2.github.io/ui-framework-review/run/egui-web/",
    "shots": [
     "newsletter-light",
@@ -776,7 +776,7 @@
     ]
    },
    "url": "https://github.com/iced-rs/iced",
-   "folder": "https://github.com/hal-c2/ui-framework-review/tree/6592bc5c06fb09ee972ad6b01deaa989342a1379/iced",
+   "folder": "https://github.com/hal-c2/ui-framework-review/tree/54871badbbb2bbbef100a9c0e807ca6b14403ebd/iced",
    "shots": [
     "newsletter-light",
     "newsletter-dark",
@@ -830,7 +830,7 @@
     ]
    },
    "url": "https://github.com/iced-rs/iced",
-   "folder": "https://github.com/hal-c2/ui-framework-review/tree/6592bc5c06fb09ee972ad6b01deaa989342a1379/iced-web",
+   "folder": "https://github.com/hal-c2/ui-framework-review/tree/54871badbbb2bbbef100a9c0e807ca6b14403ebd/iced-web",
    "run": "https://hal-c2.github.io/ui-framework-review/run/iced-web/",
    "shots": [
     "newsletter-light",
@@ -884,7 +884,7 @@
     ]
    },
    "url": "https://github.com/zed-industries/zed/tree/main/crates/gpui",
-   "folder": "https://github.com/hal-c2/ui-framework-review/tree/6592bc5c06fb09ee972ad6b01deaa989342a1379/gpui",
+   "folder": "https://github.com/hal-c2/ui-framework-review/tree/54871badbbb2bbbef100a9c0e807ca6b14403ebd/gpui",
    "shots": [
     "newsletter-light",
     "newsletter-dark",
@@ -934,7 +934,7 @@
     ]
    },
    "url": "https://flutter.dev",
-   "folder": "https://github.com/hal-c2/ui-framework-review/tree/6592bc5c06fb09ee972ad6b01deaa989342a1379/flutter",
+   "folder": "https://github.com/hal-c2/ui-framework-review/tree/54871badbbb2bbbef100a9c0e807ca6b14403ebd/flutter",
    "shots": [
     "newsletter-light",
     "newsletter-dark",
@@ -984,7 +984,7 @@
     ]
    },
    "url": "https://flutter.dev",
-   "folder": "https://github.com/hal-c2/ui-framework-review/tree/6592bc5c06fb09ee972ad6b01deaa989342a1379/flutter-web-canvaskit",
+   "folder": "https://github.com/hal-c2/ui-framework-review/tree/54871badbbb2bbbef100a9c0e807ca6b14403ebd/flutter-web-canvaskit",
    "run": "https://hal-c2.github.io/ui-framework-review/run/flutter-web-canvaskit/",
    "shots": [
     "newsletter-light",
@@ -1035,7 +1035,7 @@
     ]
    },
    "url": "https://flutter.dev",
-   "folder": "https://github.com/hal-c2/ui-framework-review/tree/6592bc5c06fb09ee972ad6b01deaa989342a1379/flutter-web-skwasm",
+   "folder": "https://github.com/hal-c2/ui-framework-review/tree/54871badbbb2bbbef100a9c0e807ca6b14403ebd/flutter-web-skwasm",
    "run": "https://hal-c2.github.io/ui-framework-review/run/flutter-web-skwasm/",
    "shots": [
     "newsletter-light",
@@ -1086,7 +1086,7 @@
     ]
    },
    "url": "https://www.solidjs.com",
-   "folder": "https://github.com/hal-c2/ui-framework-review/tree/6592bc5c06fb09ee972ad6b01deaa989342a1379/solid",
+   "folder": "https://github.com/hal-c2/ui-framework-review/tree/54871badbbb2bbbef100a9c0e807ca6b14403ebd/solid",
    "run": "https://hal-c2.github.io/ui-framework-review/run/solid/",
    "shots": [
     "newsletter-light",
@@ -1139,7 +1139,7 @@
     ]
    },
    "url": "https://davidtemkin.github.io/declarelang/",
-   "folder": "https://github.com/hal-c2/ui-framework-review/tree/6592bc5c06fb09ee972ad6b01deaa989342a1379/declare",
+   "folder": "https://github.com/hal-c2/ui-framework-review/tree/54871badbbb2bbbef100a9c0e807ca6b14403ebd/declare",
    "run": "https://hal-c2.github.io/ui-framework-review/run/declare/",
    "shots": [
     "newsletter-light",
@@ -1194,7 +1194,7 @@
     ]
    },
    "url": "https://davidtemkin.github.io/declarelang/",
-   "folder": "https://github.com/hal-c2/ui-framework-review/tree/6592bc5c06fb09ee972ad6b01deaa989342a1379/declare-canvas",
+   "folder": "https://github.com/hal-c2/ui-framework-review/tree/54871badbbb2bbbef100a9c0e807ca6b14403ebd/declare-canvas",
    "run": "https://hal-c2.github.io/ui-framework-review/run/declare-canvas/",
    "shots": [
     "newsletter-light",
@@ -1246,7 +1246,7 @@
     ]
    },
    "url": "https://leptos.dev",
-   "folder": "https://github.com/hal-c2/ui-framework-review/tree/6592bc5c06fb09ee972ad6b01deaa989342a1379/leptos",
+   "folder": "https://github.com/hal-c2/ui-framework-review/tree/54871badbbb2bbbef100a9c0e807ca6b14403ebd/leptos",
    "run": "https://hal-c2.github.io/ui-framework-review/run/leptos/",
    "shots": [
     "newsletter-light",
@@ -1296,7 +1296,7 @@
     ]
    },
    "url": "https://dioxuslabs.com",
-   "folder": "https://github.com/hal-c2/ui-framework-review/tree/6592bc5c06fb09ee972ad6b01deaa989342a1379/dioxus",
+   "folder": "https://github.com/hal-c2/ui-framework-review/tree/54871badbbb2bbbef100a9c0e807ca6b14403ebd/dioxus",
    "run": "https://hal-c2.github.io/ui-framework-review/run/dioxus/",
    "shots": [
     "newsletter-light",
@@ -1347,7 +1347,7 @@
     ]
    },
    "url": "https://dioxuslabs.com",
-   "folder": "https://github.com/hal-c2/ui-framework-review/tree/6592bc5c06fb09ee972ad6b01deaa989342a1379/dioxus-desktop",
+   "folder": "https://github.com/hal-c2/ui-framework-review/tree/54871badbbb2bbbef100a9c0e807ca6b14403ebd/dioxus-desktop",
    "shots": [
     "newsletter-light",
     "newsletter-dark",
@@ -1393,7 +1393,7 @@
     ]
    },
    "url": "https://dioxuslabs.com",
-   "folder": "https://github.com/hal-c2/ui-framework-review/tree/6592bc5c06fb09ee972ad6b01deaa989342a1379/dioxus-native",
+   "folder": "https://github.com/hal-c2/ui-framework-review/tree/54871badbbb2bbbef100a9c0e807ca6b14403ebd/dioxus-native",
    "noShot": "in the off-screen sandbox the window never shows anything but white, on software GL and on the GPU alike (dioxus-native/NOTES.md:5, :46)"
   },
   {
@@ -1435,7 +1435,7 @@
     ]
    },
    "url": "https://sycamore.dev",
-   "folder": "https://github.com/hal-c2/ui-framework-review/tree/6592bc5c06fb09ee972ad6b01deaa989342a1379/sycamore",
+   "folder": "https://github.com/hal-c2/ui-framework-review/tree/54871badbbb2bbbef100a9c0e807ca6b14403ebd/sycamore",
    "run": "https://hal-c2.github.io/ui-framework-review/run/sycamore/",
    "shots": [
     "newsletter-light",
@@ -1485,7 +1485,7 @@
     ]
    },
    "url": "https://yew.rs",
-   "folder": "https://github.com/hal-c2/ui-framework-review/tree/6592bc5c06fb09ee972ad6b01deaa989342a1379/yew",
+   "folder": "https://github.com/hal-c2/ui-framework-review/tree/54871badbbb2bbbef100a9c0e807ca6b14403ebd/yew",
    "run": "https://hal-c2.github.io/ui-framework-review/run/yew/",
    "shots": [
     "newsletter-light",
