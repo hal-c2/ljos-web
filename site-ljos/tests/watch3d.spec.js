@@ -158,21 +158,30 @@ test("the 3D watch's screen is the flat watch: another face there is another fac
     .first();
   const shot = async () => (await canvas.screenshot()).toString("base64");
   // What a second of the watch's time changes, to hold the face's change
-  // against, read once the screen has caught up with the pause: two
-  // pictures a second apart that differ by a tick, not by a screen still
-  // being drawn.
+  // against, read once the screen has caught up with the pause: the
+  // least that pictures a second apart differ by, over three such
+  // seconds in a row, which is a tick. One pair alone can hold a frame
+  // still being drawn, and three times that is a bar the other face,
+  // small on a desk's canvas, may not clear.
   let before = await shot();
-  let ticked = 1;
-  for (let tries = 0; tries < 10 && ticked > 0.01; tries++) {
+  const ticks = [];
+  for (let tries = 0; tries < 12; tries++) {
     await page.waitForTimeout(1000);
     const now = await shot();
-    ticked = await differing(page, before, now);
+    const tick = await differing(page, before, now);
     before = now;
+    if (tick > 0.01) ticks.length = 0;
+    else if (ticks.push(tick) === 3) break;
   }
+  expect(
+    ticks.length,
+    "the screen steadies once the watch is paused, but for its tick",
+  ).toBe(3);
+  const ticked = Math.min(...ticks);
   await page.getByRole("button", { name: "Other face", exact: true }).click();
   await expect
     .poll(async () => differing(page, before, await shot()), {
-      message: `the 3D screen shows the other face too (a second's tick alone changes ${ticked})`,
+      message: `the 3D screen shows the other face too (a second's tick alone changes ${ticked}, of ${ticks.join(", ")})`,
       timeout: 30_000,
     })
     .toBeGreaterThan(Math.max(0.01, 3 * ticked));
