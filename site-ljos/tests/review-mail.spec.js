@@ -936,12 +936,14 @@ test.describe("the charts on the page", () => {
       }
       // Once for the page: no chart repeats a line of it.
       await expect(page.locator('[data-object-name="reviewConditions"]')).toHaveCount(await inside.locator('[data-object-name="reviewConditions"]').count());
-      // The machine and the source, once, under the charts, the source
-      // linking the review's repository.
+      // The machine and the source, once, under the charts, linking
+      // nothing: "Run it yourself" links the review's repository for the
+      // page.
       const machine = page.locator('[data-object-name="reviewMachine"]');
       await expect(machine).toHaveCount(1);
       expect(flat(await machine.textContent())).toBe(flat(`${review.copy.machine} ${review.copy.source}`));
-      await expect(machine.getByRole("link", { name: review.copy.source, exact: true })).toHaveAttribute("href", review.repo.href);
+      await expect(machine.getByRole("link")).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "Run it yourself", exact: true }).filter({ visible: true })).toHaveAttribute("href", review.repo.href);
       const charts = await page.locator('[data-object-name="reviewChart"]').filter({ visible: true }).last().boundingBox();
       expect((await machine.boundingBox()).y).toBeGreaterThanOrEqual(charts.y + charts.height - 1);
     } finally {

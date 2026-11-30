@@ -136,6 +136,7 @@ Feature: A totally biased review of mostly Rust UI frameworks
       When a reader opens /review/ and picks every entry
       Then within any one card or tab panel no address is linked twice
       And entries that share an address stand in one card under it
+      And outside the cards, the pictures' tiles and the tab panels, the page's content (not the site's header or footer) links no address it shows twice, nor one a card, tile or panel links
 
     Scenario: Each entry says how its code is compiled on the entry itself
       When a reader with no script opens /review/
@@ -155,7 +156,7 @@ Feature: A totally biased review of mostly Rust UI frameworks
       And no chart names the command or how the pass ran
       And the charts' labels are set in the site's face, drawn once that face has loaded
       And a group none of whose entries is picked is not drawn
-      And one line under the charts names the machine and says where the scripts and raw results are, linking the review's repository
+      And one line under the charts names the machine and says where the scripts and raw results are, linking nothing, as "Run it yourself" links the review's repository for the page
 
     Scenario: The charts never hold up the page
       When a reader opens any page

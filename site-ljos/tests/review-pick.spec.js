@@ -303,6 +303,30 @@ test.describe("the entries", () => {
     }
   });
 
+  // A card, a picture's tile or a tab panel links its own addresses once
+  // each, and may link one another links (a framework's site on its card
+  // and in its tab). Everywhere else in the page's content an address is
+  // linked once: the review's repository by "Run it yourself" alone.
+  test("outside the cards, tiles and tab panels, the page's content links each address once", async ({ browser }) => {
+    const { context, page } = await live(browser, { at: `${route}?compare=${ALL.join(",")}` });
+    try {
+      const { rest, held } = await page.getByRole("main").evaluate((main) => {
+        const shown = (one) => one.getBoundingClientRect().width > 0;
+        const holders = '[data-object-name="reviewCard"], [data-object-name="reviewShotCard"], [role="tabpanel"]';
+        const links = [...main.querySelectorAll("a[href]")].filter(shown);
+        return {
+          rest: links.filter((one) => one.closest(holders) === null).map((one) => one.getAttribute("href")),
+          held: links.filter((one) => one.closest(holders) !== null).map((one) => one.getAttribute("href")),
+        };
+      });
+      expect(rest.filter((href, at) => rest.indexOf(href) !== at), "linked twice").toEqual([]);
+      expect(rest.filter((href) => held.includes(href)), "linked again in a card, tile or panel").toEqual([]);
+      expect(rest.filter((href) => href === review.repo.href)).toEqual([review.repo.href]);
+    } finally {
+      await context.close();
+    }
+  });
+
   test("a card of one entry named as its framework says the name once", async ({ browser }) => {
     const { context, page } = await live(browser);
     try {
