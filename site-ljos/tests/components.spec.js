@@ -194,6 +194,101 @@ test("a popup's card opens it, a toaster's shows a toast, and a control that dra
   }
 });
 
+test("the page says what it is in a sentence or two, as Ljós's component library", async ({ browser }) => {
+  const { context, page } = await open(browser);
+  try {
+    await expect(page.getByRole("heading", { level: 1, name: "Components", exact: true })).toBeVisible();
+    // The words right under the heading, before the pin's line.
+    const intro = await page.evaluate(() => {
+      const words = [...document.querySelectorAll(".qq-text")].map((el) => el.textContent.trim()).filter(Boolean);
+      return words[words.indexOf("Components", words.indexOf("Components") + 1) + 1] ?? words[words.indexOf("Components") + 1] ?? "";
+    });
+    expect(intro).toContain("Ljós's component library");
+    expect(intro).not.toMatch(/QML module/i);
+    expect(intro.split(/(?<=[.!?])\s+/).filter(Boolean).length, intro).toBeLessThanOrEqual(2);
+  } finally {
+    await context.close();
+  }
+});
+
+// What a tile's sample draws, as a reader sees it: each word's height
+// with every scale over it, and each ground a quarter of the tile or
+// larger with its lightness. The tile's name, under the sample, is the
+// page's own text.
+const tileReading = (tile, name) =>
+  tile.evaluate((el, name) => {
+    const box = el.getBoundingClientRect();
+    const seen = (at) => {
+      for (let up = at; up && up !== el; up = up.parentElement) {
+        const style = getComputedStyle(up);
+        if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) < 0.1) return false;
+      }
+      const r = at.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && r.bottom > box.top && r.top < box.bottom && r.right > box.left && r.left < box.right;
+    };
+    const words = [...el.querySelectorAll(".qq-text")]
+      .filter((at) => at.textContent.trim() !== "" && seen(at) && !(at.textContent.trim() === name && at.getBoundingClientRect().bottom > box.bottom - 40))
+      .map((at) => {
+        const r = at.getBoundingClientRect();
+        const scale = at.offsetHeight > 0 ? r.height / at.offsetHeight : 1;
+        return { text: at.textContent.trim().slice(0, 24), px: parseFloat(getComputedStyle(at).fontSize) * scale };
+      });
+    const light = (colour) => {
+      const m = colour.match(/[\d.]+/g)?.map(Number);
+      if (!m || m.length < 3 || (m.length > 3 && m[3] < 0.5)) return 0;
+      const lin = (c) => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * lin(m[0]) + 0.7152 * lin(m[1]) + 0.0722 * lin(m[2]);
+    };
+    const grounds = [...el.querySelectorAll("*")]
+      .filter((at) => seen(at))
+      .map((at) => {
+        const r = at.getBoundingClientRect();
+        const area = Math.max(0, Math.min(r.right, box.right) - Math.max(r.left, box.left)) * Math.max(0, Math.min(r.bottom, box.bottom) - Math.max(r.top, box.top));
+        const fill = at instanceof SVGElement ? getComputedStyle(at).fill : getComputedStyle(at).backgroundColor;
+        return { area: area / (box.width * box.height), light: light(fill ?? "") };
+      })
+      .filter((ground) => ground.area >= 0.25);
+    return { words, grounds };
+  }, name);
+
+for (const width of [390, 1440]) {
+  test(`at ${width} in dark, every tile's words read and no tile lays a light ground`, async ({ browser }) => {
+    const { context, page } = await open(browser, { width, colorScheme: "dark" });
+    try {
+      const small = [];
+      const lit = [];
+      for (const one of live) {
+        const tile = tileOf(page, one);
+        await tile.scrollIntoViewIfNeeded();
+        await expect.poll(() => drawnIn(tile), { message: `${one.id} drawn in its tile`, timeout: 30_000 }).toBeGreaterThan(1);
+        const { words, grounds } = await tileReading(tile, one.name);
+        for (const word of words) if (word.px < 10.9) small.push(`${one.id}: "${word.text}" at ${word.px.toFixed(1)} px`);
+        if (grounds.some((ground) => ground.light > 0.5)) lit.push(one.id);
+      }
+      expect(small, "words drawn under 11 px").toEqual([]);
+      expect(lit, "tiles with a light ground in dark").toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+test("the look's table says how many themes there are, not every one", async ({ browser }) => {
+  const { context, page } = await open(browser);
+  try {
+    const own = catalogue.components.find((one) => one.id === catalogue.look.id);
+    const look = page.getByRole("table", { name: `What ${own.name} takes`, exact: true });
+    await look.scrollIntoViewIfNeeded();
+    const takes = (await look.getByRole("row", { name: "theme", exact: true }).getByRole("cell").first().textContent()).trim();
+    const named = own.knobs.find((knob) => knob.name === "theme").values.filter((value) => value !== "");
+    expect(takes).toContain(`one of ${named.length}`);
+    expect(takes.length, takes).toBeLessThanOrEqual(60);
+    expect(takes).not.toMatch(/: ,|^, /);
+  } finally {
+    await context.close();
+  }
+});
+
 test("light and dark draw a sample on its own ground", async ({ browser }) => {
   const one = sampled[0];
   const pictures = [];
