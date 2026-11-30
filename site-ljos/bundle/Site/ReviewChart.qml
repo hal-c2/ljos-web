@@ -308,13 +308,13 @@ Column {
         }
     }
 
-    // Under the cold open, in the pass Ljós's bar is in: why its load
-    // is last, in the copy's words.
+    // Under the cold open, in each pass where Ljós's bar is the longest
+    // native one: why its load is last, in the load copy's words.
     Text {
         objectName: "reviewLjosLoad"
         visible: Review.ljosLoadIn(chart.review, chart.metric, chart.pass)
         width: parent.width
-        text: chart.review.copy.ljos_load
+        text: chart.review.copy.ljos_load_cause
         format: Text.PlainText
         color: Theme.text
         font.family: Theme.sans
