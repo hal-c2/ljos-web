@@ -1,6 +1,6 @@
 // How the framework review lays itself out (features/review.feature):
-// at a phone's width, a laptop's, a wide desktop's and a very wide one,
-// light and dark, nothing runs past the window or is cut short, no word
+// from a small phone's width to a very wide desktop's, light and dark,
+// with every entry picked, nothing runs past the window or is cut short, no word
 // is broken, the intro reads at a measure, and axe finds nothing.
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -15,14 +15,19 @@ const review = JSON.parse(readFileSync(join(here, "bundle/Review/review.json"), 
 const base = (process.env.LJOS_SITE_BASE ?? "/").replace(/\/?$/, "/");
 const route = `${base}review/`;
 const hydrated = '#app[data-ljos-hydrated="true"]';
-const WIDTHS = [390, 1440, 2000, 2560];
+const WIDTHS = [320, 390, 768, 1024, 1440, 2000, 2560];
+// axe reads the page's roles, which do not change with the width between
+// these.
+const AXED = [390, 1440, 2000, 2560];
+// Every entry picked: the most a reader can ask the page to hold.
+const EVERY = `${route}?compare=${review.frameworks.map(({ id }) => id).join(",")}`;
 const SCHEMES = ["light", "dark"];
 const ZWSP = /​/gu;
 
 async function opened(browser, width, colorScheme) {
   const context = await browser.newContext({ colorScheme, viewport: { width, height: 900 }, reducedMotion: "reduce" });
   const page = await context.newPage();
-  await page.goto(route);
+  await page.goto(EVERY);
   await page.waitForSelector(hydrated);
   // The rest of the review come in: its code, MIME, pictures and words.
   await expect(page.locator('[data-object-name="reviewWaiting"]').filter({ visible: true })).toHaveCount(0, { timeout: 30_000 });
@@ -58,11 +63,11 @@ const PAST = () => {
 };
 
 // Two boxes of the same kind that cover each other: two cards of the
-// pictures' grid, two charts, two tables' rows, two entries of "Where
-// to find each one".
+// pictures' grid, two charts, two tables' rows, two cards or two entries
+// of a card.
 const OVERLAPS = () => {
   const said = [];
-  for (const name of ["reviewShotCard", "reviewChart", "reviewMeasure", "reviewFactsRow", "reviewFound", "reviewPath"]) {
+  for (const name of ["reviewShotCard", "reviewChart", "reviewMeasure", "reviewFactsRow", "reviewCard", "reviewCardEntry", "reviewPath", "reviewPickBox"]) {
     const boxes = [...document.querySelectorAll(`[data-object-name="${name}"]`)].map((element) => element.getBoundingClientRect()).filter((box) => box.width > 0 && box.height > 0);
     for (const [at, one] of boxes.entries()) {
       for (const other of boxes.slice(at + 1)) {
@@ -121,17 +126,20 @@ function midWord(lines, sources) {
 }
 
 // What the page's wrapped texts say, from the data: each pass's
-// conditions, each entry's "could not render" line, each framework's
-// words and their headings.
+// conditions, what each family did not render, each framework's words
+// and their headings.
 async function sources() {
   const Review = await import("../bundle/Site/logic/review.ts");
   const said = [];
   for (const pass of review.passes) for (const kind of ["native", "web"]) said.push(Review.conditions(review, pass.id, kind));
-  for (const one of review.frameworks) said.push(`${one.name}: ${Review.cannotOf(one)}.`);
-  for (const family of review.families) if (family.prose !== undefined) said.push(...Object.values(family.prose), "Its model", "Its ecosystem", "Building the app in it", "What it fits");
+  for (const { words } of review.families) {
+    if (words === undefined) continue;
+    said.push(words.blurb, words.model, words.ecosystem, words.building, words.fits, ...words.does_not_do, ...words.not_rendered);
+  }
+  said.push("Its model", "Its ecosystem", "Building the app in it", "What it fits", "What it does not do");
   return said.filter((one) => one !== "");
 }
-const WRAPPED = ['[data-object-name="reviewConditions"]', '[data-object-name="reviewCannot"]', '[data-object-name="reviewProse"] .qq-text'];
+const WRAPPED = ['[data-object-name="reviewConditions"]', '[data-object-name="reviewNotRendered"]', '[data-object-name="reviewProse"] .qq-text'];
 
 for (const width of WIDTHS) {
   for (const colorScheme of SCHEMES) {
@@ -164,7 +172,7 @@ for (const width of WIDTHS) {
       }
     });
 
-    test(`at ${width} wide in ${colorScheme}, the review gives a reader all axe asks`, async ({ browser }) => {
+    if (AXED.includes(width)) test(`at ${width} wide in ${colorScheme}, the review gives a reader all axe asks`, async ({ browser }) => {
       const { context, page } = await opened(browser, width, colorScheme);
       try {
         const axe = createRequire(import.meta.resolve("@axe-core/playwright"))("axe-core");
@@ -210,9 +218,9 @@ for (const width of [1440, 2560]) {
           return { size: getComputedStyle(text).fontSize, lines: [...tops.values()] };
         }), name);
       const intro = await of("reviewIntro");
-      const [body] = await of("reviewCompile");
+      const [body] = await of("reviewPickerLine");
       expect(intro.length, "the intro's paragraphs").toBe(3);
-      expect(body, "the compile paragraph").toBeTruthy();
+      expect(body, "the picker's line").toBeTruthy();
       for (const one of intro) {
         expect(one.size, "the intro's size").toBe(body.size);
         expect(Math.max(...one.lines), "the intro's longest line").toBeLessThanOrEqual(80);
@@ -224,22 +232,44 @@ for (const width of [1440, 2560]) {
   });
 }
 
-// An address's name stands inside its column on a phone: it wraps there
-// rather than running past it.
+// A card's addresses stand inside it on a phone: they wrap there rather
+// than running past it.
 for (const width of [320, 390]) {
-  test(`at ${width} wide every address of 'Where to find each one' stands inside its column`, async ({ browser }) => {
+  test(`at ${width} wide every address on a card stands inside the card`, async ({ browser }) => {
     const { context, page } = await opened(browser, width, "light");
     try {
-      const found = page.getByRole("region", { name: "Where to find each one", exact: true });
-      await found.scrollIntoViewIfNeeded();
-      const past = await found.evaluate((region) => {
-        const edge = region.getBoundingClientRect();
-        return [...region.querySelectorAll("a")]
-          .map((link) => ({ text: link.textContent, box: link.getBoundingClientRect() }))
-          .filter(({ box }) => box.width > 0 && (box.right > edge.right + 1 || box.left < edge.left - 1))
-          .map(({ text, box }) => `${text} (${Math.round(box.left)}–${Math.round(box.right)} of ${Math.round(edge.left)}–${Math.round(edge.right)})`);
-      });
-      expect(past, "an address past its column").toEqual([]);
+      const past = await page.evaluate(() =>
+        [...document.querySelectorAll('[data-object-name="reviewCard"]')].flatMap((card) => {
+          const edge = card.getBoundingClientRect();
+          return [...card.querySelectorAll("a")]
+            .map((link) => ({ text: link.textContent, box: link.getBoundingClientRect() }))
+            .filter(({ box }) => box.width > 0 && (box.right > edge.right + 1 || box.left < edge.left - 1))
+            .map(({ text, box }) => `${text} (${Math.round(box.left)}–${Math.round(box.right)} of ${Math.round(edge.left)}–${Math.round(edge.right)})`);
+        }),
+      );
+      expect(past, "an address past its card").toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+// Under the width a table's columns need, each of its rows stacks: a
+// cell under its column's name, nothing wider than the window.
+for (const width of [320, 390]) {
+  test(`at ${width} wide each table's rows stack, every cell named by its column`, async ({ browser }) => {
+    const { context, page } = await opened(browser, width, "light");
+    try {
+      const rows = await page.evaluate(() =>
+        [...document.querySelectorAll('[data-object-name="reviewFactsRow"]')]
+          .filter((row) => row.getBoundingClientRect().width > 0)
+          .map((row) => {
+            const cells = [...row.querySelectorAll('[role="cell"]')].map((cell) => cell.getBoundingClientRect()).filter((box) => box.width > 0);
+            return cells.every((box, at) => at === 0 || box.top >= cells[at - 1].bottom - 1);
+          }),
+      );
+      expect(rows.length, "the tables' rows").toBeGreaterThan(0);
+      expect(rows.filter((stacked) => !stacked).length, "a row whose cells stand side by side").toBe(0);
     } finally {
       await context.close();
     }
