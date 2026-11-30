@@ -219,6 +219,17 @@ function attached(block, props, types, owner) {
   });
 }
 
+// The `objectName` a use's levels give, as `inherit` merges them: the level
+// given last says it. Which block a use is must be known before the merge,
+// which needs the block's type, so this reads only that one name.
+function named(given) {
+  let saying;
+  for (let level = given; level; level = level.$given) {
+    if (Object.prototype.propertyIsEnumerable.call(level, "objectName")) saying = level;
+  }
+  return saying?.objectName;
+}
+
 // What a block's compiled component is for a page with a live shell. `name`
 // is the block's `Module/Name`: its function's name is only its file's, which
 // a block of another module may share.
@@ -226,14 +237,12 @@ export function $held(Block, name) {
   function Held(given) {
     const root = shellRoot();
     if (making > 0 || madeOnDemand() || blocks.has(root)) return Block(given);
-    let props = given.$given ? inherit(given, given.$given) : given;
-    const key = claim(root, `${name}#${props.$self?.$id ?? props.objectName ?? ""}`);
+    const key = claim(root, `${name}#${given.$self?.$id ?? named(given) ?? ""}`);
     const block = instanceOf(Block, key);
     // Which names are groups (`font`) is the block's type's to say, as it is
     // `create`'s for one made where it is used: a group given whole drops
-    // what a file on the way said of its members. Which block it is does
-    // not depend on that.
-    if (given.$given) props = inherit(given, given.$given, (key) => Boolean(block.$type?.groups[key]));
+    // what a file on the way said of its members.
+    const props = given.$given ? inherit(given, given.$given, (key) => Boolean(block.$type?.groups[key])) : given;
     const self = props.$self;
     if (self && self !== block) {
       Object.setPrototypeOf(self, block);
