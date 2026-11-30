@@ -401,9 +401,11 @@ export function standsIn(review: Review, group: Group, pass: string): boolean {
   return barsIn(review, group, pass).length > 0 || failedIn(review, group, pass).length > 0 || unrecordedIn(review, group, pass).length > 0;
 }
 
-// Whether a chart stands in a pass: a group of it does.
+// Whether a chart stands in a pass: a group of it has a bar to draw. A
+// pass where every entry of it failed or went untimed draws no chart,
+// only names; a chart drawn names those under its bars.
 export function shownIn(review: Review, metric: Metric, pass: string): boolean {
-  for (const group of metric.groups) if (standsIn(review, group, pass)) return true;
+  for (const group of metric.groups) if (barsIn(review, group, pass).length > 0) return true;
   return false;
 }
 

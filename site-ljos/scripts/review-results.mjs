@@ -24,6 +24,9 @@ export const METRICS = [
       command: "harness/native/shown.py, then harness/aggregate3.py",
       at: (pass, name) => pass.list_shown?.runtimes?.[name]?.shown_ms,
       holds: (pass) => Object.keys(pass.list_shown?.runtimes ?? {}),
+      // aggregate3's reason a list was not told shown: a session that
+      // never changed a frame leaves a still window, not a list.
+      unrecorded: (pass, name) => pass.list_shown?.runtimes?.[name]?.not_recorded,
     },
     web: {
       how: "From navigation to the first frame that answers input, with the store fetched and the list painted, in Playwright.",
@@ -149,6 +152,16 @@ export const CAUSES = [
   },
 ];
 
+// The passes in the order the page offers them: each app's own default
+// renderer on the GPU first, then the software passes, llvmpipe at its
+// default, on 4 threads, and each toolkit's own. A pass the results hold
+// that this does not name comes after them, in the results' order.
+export const PASS_ORDER = ["gpu", "sw-default", "sw-4", "sw-own"];
+export function passIdsOf(results) {
+  const held = Object.keys(results?.native ?? {});
+  return [...PASS_ORDER.filter((id) => held.includes(id)), ...held.filter((id) => !PASS_ORDER.includes(id))];
+}
+
 // The browser a pass's web numbers come from: the GPU's on the GPU, the
 // software path's on every software pass, as no browser has the native
 // passes' other renderers.
@@ -185,7 +198,7 @@ const loadOf = (load) => (load?.min == null || load?.max == null ? null : { min:
 // The passes, the GPU first, each with how it ran: what drew, the
 // browser its web numbers come from, the machine and the load.
 export function passesOf(results) {
-  const order = Object.keys(results.native ?? {});
+  const order = passIdsOf(results);
   return order.map((id) => {
     const pass = results.native[id];
     const browser = browserOf(id);
@@ -216,11 +229,15 @@ export function passesOf(results) {
 
 // Why a step has no number in a record, as aggregate3 says it: the
 // step's own not_recorded, or a wait step's (wait_steps), with how many
-// of the runs it holds for; none where every run timed it.
+// of the runs it holds for; none where every run timed it. A list shown
+// says it in its own not_recorded (saidOf, through a metric's
+// `unrecorded`).
 function unrecordedOf(session, step) {
-  const said = session?.steps?.[step]?.not_recorded ?? session?.wait_steps?.[step];
+  return saidOf(session?.steps?.[step]?.not_recorded ?? session?.wait_steps?.[step], session?.runs);
+}
+function saidOf(said, runs) {
   if (said == null || typeof said.why !== "string" || said.why === "") return null;
-  const of = typeof said.of === "number" ? said.of : (session?.runs ?? 0);
+  const of = typeof said.of === "number" ? said.of : (runs ?? 0);
   return { why: said.why, runs: typeof said.runs === "number" ? said.runs : of, of };
 }
 
@@ -253,7 +270,7 @@ export function metricOf(metric, results, entries, notes = {}) {
     const during = {};
     const absent = {};
     let held = false;
-    for (const pass of Object.keys(results.native ?? {})) {
+    for (const pass of passIdsOf(results)) {
       const here = (values[pass] = {});
       const lost = (failed[pass] = {});
       const untimed = (unrecorded[pass] = {});
@@ -274,7 +291,7 @@ export function metricOf(metric, results, entries, notes = {}) {
           const reasons = native.runtimes?.[name]?.failed ?? [];
           if (reasons.length > 0) lost[one.id] = reasons;
           const session = native.runtimes?.[name]?.session;
-          const why = of.step === undefined ? null : unrecordedOf(session, of.step);
+          const why = of.unrecorded !== undefined ? saidOf(of.unrecorded(native, name), session?.runs) : of.step === undefined ? null : unrecordedOf(session, of.step);
           if (why !== null) untimed[one.id] = why;
           const note = value === null ? null : duringOf(of, session, `${metric.id} ${pass} ${name}`);
           if (note !== null) loading[one.id] = note;
