@@ -221,10 +221,13 @@ export function passesOf(results) {
 function unrecordedOf(session, step) {
   return saidOf(session?.steps?.[step]?.not_recorded ?? session?.wait_steps?.[step], session?.runs);
 }
+// The reason's code, where aggregate3 gives one, keys the copy's tag for
+// it (Copy.not_recorded).
 function saidOf(said, runs) {
   if (said == null || typeof said.why !== "string" || said.why === "") return null;
   const of = typeof said.of === "number" ? said.of : (runs ?? 0);
-  return { why: said.why, runs: typeof said.runs === "number" ? said.runs : of, of };
+  const code = typeof said.code === "string" && said.code !== "" ? { code: said.code } : {};
+  return { why: said.why, ...code, runs: typeof said.runs === "number" ? said.runs : of, of };
 }
 
 // What aggregate3 says of a number measured while the store was still
