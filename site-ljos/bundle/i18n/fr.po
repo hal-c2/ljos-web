@@ -908,6 +908,10 @@ msgstr "Combien de code fait chacune"
 msgid "How much code each is, each entry's code, its MIME library, its pictures and a few words on each framework come once the page has loaded."
 msgstr "Combien de code fait chacune, le code de chaque entrée, sa bibliothèque MIME, ses images et quelques mots sur chaque framework arrivent une fois la page chargée."
 
+#: ../Site/ReviewMeasured.qml:68
+msgid "How this pass was measured"
+msgstr "Comment cette passe a été mesurée"
+
 #: ../Shells/Desktop.qml:1139 ../Shells/Workbench.qml:1055
 msgid "Hydrated in {0} ms"
 msgstr "Hydraté en {0} ms"
