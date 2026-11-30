@@ -21,6 +21,8 @@ Item {
     Text { id: slanted; text: "x"; font.italic: true }
     Text { id: written; text: "x" }
     Text { id: declared; text: "x"; font.pixelSize: 22; font.weight: Font.Black }
+    Text { id: itself; text: "x" }
+    Text { id: again; text: "x" }
 
     function bound(item) {
         return [item.font.pixelSize, item.font.bold, item.font.italic, item.font.underline].join(" ")
@@ -71,4 +73,20 @@ Item {
         said.push(members(declared))
         return said
     }
+
+    // A font assigned itself, and a font assigned again after a member of
+    // it was written: each is the font as it was given.
+    function reassigned() {
+        itself.font.pixelSize = 24
+        itself.font = itself.font
+        const plain = Qt.font({ pixelSize: 16 })
+        again.font = plain
+        again.font.underline = true
+        again.font = plain
+        return [itself.font.pixelSize, again.font.pixelSize, again.font.underline]
+    }
+
+    // For the spec, which puts a layer over a member of `layered`'s font.
+    function layered() { return again }
+    function sized(pixels) { return Qt.font({ pixelSize: pixels }) }
 }

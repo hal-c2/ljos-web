@@ -1628,7 +1628,9 @@ class Slot {
     // Over what is on top, as in Ljós: what was under it comes back as it
     // was when it is taken off.
     else if (this.layers) return this.layers.at(-1)!.put({ value }), true;
-    else if (this.assigned && Object.is(this.value, value) && !yielded) return false;
+    // The same whole font again still takes what its members were given
+    // since (`font.underline = true`) back to what it says.
+    else if (this.assigned && Object.is(this.value, value) && !yielded) return this.supersede();
     this.assigned = true;
     this.superseded = false;
     this.value = value;
@@ -1641,20 +1643,25 @@ class Slot {
   // are: what each had of its own before, written, given or bound, is
   // gone, as Qt's font assigned whole is every member of the new one. A
   // member written after it wins again. What a theme put over a member
-  // (`layers`) is not the member's own and stays.
-  private supersede(): void {
-    if (this.whole !== undefined) return;
+  // (`layers`) is not the member's own and stays over it, but what is
+  // under it is the new whole, as it is when the layer is taken off.
+  // Whether any member had something of its own that is gone now.
+  private supersede(): boolean {
+    if (this.whole !== undefined) return false;
     const members = this.self.$type?.groups[this.key];
-    if (!members) return;
+    if (!members) return false;
+    let gone = false;
     for (const member of members) {
       const part = slot(this.self, `${this.key}$${member}`);
-      if (!part || part.superseded || part.layers) continue;
+      if (!part || part.superseded) continue;
       if (!part.assigned && !part.bound && part.given === undefined) continue;
       part.assigned = false;
       part.superseded = true;
       part.value = undefined;
       part.changed();
+      gone = true;
     }
+    return gone;
   }
 
   // `x = Qt.binding(f)`: bound again, by an assignment. `this` in `f` is
