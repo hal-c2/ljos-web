@@ -31,6 +31,9 @@ Column {
     readonly property Review.Review shown: Review.pickedOf(page.review, page.picked)
     // The page runs in a browser and has come to life: a pick can be made.
     property bool live: false
+    // What nav.js gave the page for being told the address's pick when
+    // a link or a step back goes to the review with another (Nav.pickWith).
+    property int picking: 0
     // The heading a reader opened the page at (`#the-code`), landed on
     // once it stands, and where the code's heading stands in the rest.
     property string wanted: ""
@@ -91,6 +94,15 @@ Column {
         }
     }
 
+    // The pick an address names, taken only when it is not the one
+    // shown: the same ids given again would make every part of the page
+    // anew, and the page takes over what the build wrote.
+    function repick(search: string): void {
+        const asked = Review.pickOf(search, page.review);
+        if (asked.join(",") !== page.picked.join(","))
+            page.picked = asked;
+    }
+
     function pick(id: string): void {
         page.picked = Review.toggled(page.review, page.picked, id);
         Nav.pickTo(Review.addressOf(page.picked, page.review));
@@ -121,19 +133,16 @@ Column {
     spacing: page.wide ? Theme.xxxl : Theme.xxl
     topPadding: page.wide ? Theme.xl : Theme.m
 
+    Component.onDestruction: Nav.pickDone(page.picking)
     Component.onCompleted: {
         // A reader's browser or the desktop (later.native.js reads the
         // rest as a file); never the build writing the page, whose first
         // load leaves the rest out.
         if (Nav.inBrowser() || Nav.onDesktop())
             later(() => {
-                // Only a pick other than the one written: the same ids
-                // given again would make every part of the page anew,
-                // and the page takes over what the build wrote.
                 if (Nav.inBrowser()) {
-                    const asked = Review.pickOf(Nav.pickIn(), page.review);
-                    if (asked.join(",") !== page.picked.join(","))
-                        page.picked = asked;
+                    page.repick(Nav.pickIn());
+                    page.picking = Nav.pickWith("/review/", (search) => page.repick(search));
                 }
                 page.live = true;
                 page.askLater();
