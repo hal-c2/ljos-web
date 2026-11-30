@@ -743,14 +743,14 @@ export function shotUrl(review: Whole, one: Framework, shot: string, theme: stri
   return from.shots?.includes(name) === true ? `${review.repo.pages}/screenshots/${from.id}/${name}.png` : "";
 }
 
-// Whether an entry has pictures of its own or another's: one with none
-// has no tile, and is named under the grid with why.
 // Where the rest of the review puts its code, from its top; -1 until
 // the rest is made.
 export function codeAtIn(rest: unknown): number {
   return typeof rest === "object" && rest !== null && "codeAt" in rest && typeof rest.codeAt === "number" ? rest.codeAt : -1;
 }
 
+// Whether an entry has pictures of its own or another's: one with none
+// has no tile, and is named under the grid with why.
 export function pictured(one: Framework): boolean {
   return (one.shots !== undefined && one.shots.length > 0) || one.shotsFrom !== undefined;
 }
