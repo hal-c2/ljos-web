@@ -463,15 +463,7 @@ const NUMBERED = /\d\s*(?:ms|MB|MiB|kB|%)/u;
 const QT_COMPATIBLE = /qt[- ]compatib/iu;
 
 test("each framework has its few words, with no number and Ljós never called Qt-compatible", async ({ browser }) => {
-  for (const family of review.families) {
-    expect(family.entries.length, family.id).toBeGreaterThan(0);
-    for (const part of ["model", "ecosystem", "building", "fits"]) {
-      const words = family.prose?.[part];
-      if (words === undefined) continue;
-      expect(words.match(NUMBERED), `${family.id} ${part}`).toBeNull();
-      expect(words.match(QT_COMPATIBLE), `${family.id} ${part}`).toBeNull();
-    }
-  }
+  for (const family of review.families) expect(family.entries.length, family.id).toBeGreaterThan(0);
   for (const { id, words } of review.families.filter((family) => family.words !== undefined)) {
     for (const part of ["blurb", "model", "ecosystem", "building", "fits"]) {
       expect(words[part].match(NUMBERED), `${id} ${part}`).toBeNull();
