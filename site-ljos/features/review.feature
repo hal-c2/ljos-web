@@ -98,6 +98,17 @@ Feature: A totally biased review of mostly Rust UI frameworks
       When they uncheck one of them
       Then it stays picked, and the picker's line says at least two are compared
 
+    Scenario: Going to the review with another pick shows that pick
+      Given a reader on /review/ with a pick in its address
+      When they follow a link to /review/ with another pick, or none
+      Then the page shows the pick that address names
+      And going back shows the pick they left
+
+    Scenario: A shared link keeps the entries the review still has
+      When a reader opens /review/ with an address that names an entry the review lacks among ones it has
+      Then the entries it has are picked and the one it lacks is left out
+      And an address that names fewer than two the review has opens the default pick
+
     Scenario: The picker groups the entries native and web
       When a reader opens /review/
       Then a group "Frameworks to compare" holds a checkbox for every entry, the native ones and the web ones apart
