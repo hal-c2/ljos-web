@@ -4,7 +4,7 @@
 // commit has it, so the page shows only what that commit holds and
 // links each line to it:
 //
-//   node scripts/review-data.mjs --ufr <clone> [--prose <PROSE-3.json>] [--results <RESULTS.json> --out <file>]
+//   node scripts/review-data.mjs --ufr <clone> --copy <COPY-3.json> [--prose <PROSE-3.json>] [--results <RESULTS.json> --out <file>]
 //
 // - ENTRIES-3.json: the entries, their facts, MIME library, HTML means,
 //   compile mode and where to find them.
@@ -16,10 +16,17 @@
 //   another file, a test fixture say, and then writes only to --out:
 //   a fixture's numbers never reach the shipped data.
 // - screenshots/<entry>/<shot>-<light|dark>.png: the pictures the page
-//   shows from the repository's site; an entry without one says so.
-// - --prose: four short parts of words per framework, { <entry id or
-//   folder>: { model, ecosystem, building, fits } }; a framework without
-//   them shows none.
+//   shows from the repository's site; an entry ENTRIES-3.json says draws
+//   another's (screenshots_from) shows that one's, and one with none says
+//   why in ENTRIES-3.json's words (screenshots_note).
+// - builds/<entry>/ and site/site.json: a web entry's run link, where the
+//   repository's site serves its build.
+// - --copy: every word the page says that is not data: its intro, the
+//   picker's line, each section's line, the short reasons a step has no
+//   number, each compile group's label and the footnote under them, Ljós's
+//   load line, and each family's words, { blurb, model, ecosystem,
+//   building, fits, does_not_do[], not_rendered[] }, keyed by the family.
+// - --prose: the families' keys where the copy has no words for one.
 //
 // The same commit and files give the same review.json, byte for byte.
 import { execFileSync } from "node:child_process";
@@ -40,7 +47,7 @@ function option(name) {
 }
 const ufr = option("--ufr");
 if (ufr === null) {
-  console.error("usage: review-data.mjs --ufr <clone> [--prose <file>] [--results <file> --out <file>]");
+  console.error("usage: review-data.mjs --ufr <clone> --copy <file> [--prose <file>] [--results <file> --out <file>]");
   process.exit(2);
 }
 const resultsFile = option("--results");
@@ -64,6 +71,11 @@ const entries = json("ENTRIES-3.json")?.entries;
 if (!Array.isArray(entries)) throw new Error(`${ufr} has no ENTRIES-3.json at ${sha}`);
 const results = resultsFile !== null ? JSON.parse(readFileSync(resultsFile, "utf8")) : json("RESULTS.json");
 const prose = option("--prose") !== null ? JSON.parse(readFileSync(option("--prose"), "utf8")) : {};
+if (option("--copy") === null) {
+  console.error("review-data.mjs: --copy names the page's words (COPY-3.json); the page says nothing of its own");
+  process.exit(2);
+}
+const copied = JSON.parse(readFileSync(option("--copy"), "utf8"));
 const warn = (line) => console.error(`review-data: ${line}`);
 
 // The lines a range names, with the indent they share taken off so a
@@ -125,17 +137,72 @@ const features = FEATURES.map((feature) => {
 // The pictures of each entry, as the commit has them under screenshots/.
 const SHOTS = ["newsletter", "newsletter-images", "hostile", "survey"];
 const THEMES = ["light", "dark"];
+const shotsHeld = (id) => SHOTS.flatMap((shot) => THEMES.map((theme) => `${shot}-${theme}`)).filter((name) => files.has(`screenshots/${id}/${name}.png`));
+// ENTRIES-3.json's note, as a reader reads it: without the value it
+// stands for ("none: …") or what it asks the site to do ("…: show
+// qtquick's"), which the page does instead.
+const noteOf = (note) => note.replace(/^none:\s*/u, "").replace(/:\s*show \S+'s\.?$/u, "").trim();
 function shotsOf(one) {
-  const have = SHOTS.flatMap((shot) => THEMES.map((theme) => `${shot}-${theme}`)).filter((name) => files.has(`screenshots/${one.id}/${name}.png`));
+  const have = shotsHeld(one.id);
+  const note = typeof one.screenshots_note === "string" && one.screenshots_note.trim() !== "" ? noteOf(one.screenshots_note) : undefined;
   if (have.length > 0) return { shots: have };
+  if (typeof one.screenshots_from === "string") {
+    if (shotsHeld(one.screenshots_from).length === 0) throw new Error(`${one.id} draws ${one.screenshots_from}'s pictures, which ${sha} has none of`);
+    if (note === undefined) throw new Error(`${one.id} draws ${one.screenshots_from}'s pictures, and ENTRIES-3.json says nothing of why`);
+    return { shotsFrom: one.screenshots_from, shotsNote: note };
+  }
+  // An entry with no pictures leaves the grid; the line under it says
+  // why, in ENTRIES-3.json's words, or what the repository lacks.
   const any = [...files].some((file) => file.startsWith(`screenshots/${one.id}/`));
-  return { noShot: any ? `screenshots/${one.id}/ holds none of the messages shown here` : `the review's repository has no screenshots/${one.id}/ at ${sha.slice(0, 7)}` };
+  return { noShot: note ?? (any ? `screenshots/${one.id}/ holds none of the messages shown here` : `the review's repository has no screenshots/${one.id}/ at ${sha.slice(0, 7)}`) };
 }
+
+// Each entry's compile group, named by its label's key in the copy: how
+// its code gets from source to what runs, said in a few words on its
+// card, the entry's own words (compile_mode) in its facts. An entry the
+// map does not name stops the build: its label would be a guess.
+const COMPILE = {
+  at_load: ["ljos"],
+  at_run_time: ["qtquick-jit", "qt-bridge"],
+  ahead_of_time: ["ljos-web", "ljos-web-wasm", "qtquick", "qt-wasm", "cxx-qt", "slint", "slint-wasm", "declare", "declare-canvas"],
+  build_tool: ["egui", "egui-web", "iced", "iced-web", "gpui", "flutter", "flutter-web-canvaskit", "flutter-web-skwasm", "solid", "leptos", "dioxus", "dioxus-desktop", "dioxus-native", "sycamore", "yew"],
+  in_the_page: ["ljos-web-compile"],
+};
+function compiledOf(one) {
+  const found = Object.keys(COMPILE).filter((key) => COMPILE[key].includes(one.id));
+  if (found.length !== 1) throw new Error(`${one.id}: ${found.length === 0 ? "no compile group names it" : `in ${found.join(" and ")}`} (COMPILE in review-data.mjs)`);
+  return found[0];
+}
+
+// A web entry's build, served by the repository's site, unless its
+// site.json says the build there is not this round's app.
+const site = json("site/site.json")?.entries ?? {};
+const runOf = (one) => ([...files].some((file) => file.startsWith(`builds/${one.id}/`)) && site[one.id]?.run !== false ? { run: `${PAGES}/run/${one.id}/` } : {});
+
+// The pick the page opens with, and links to without a query.
+const PICKED = ["ljos", "qtquick", "egui", "slint", "flutter"];
 
 // Words with a number the charts show, or that call Ljós what it is
 // not, stop the build: the words say what the charts cannot.
 const NUMBERED = /\d\s*(?:ms|MB|MiB|kB|%)/u;
 const PARTS = ["model", "ecosystem", "building", "fits"];
+const WORDS = ["blurb", ...PARTS];
+const LISTS = ["does_not_do", "not_rendered"];
+function copiedOf(id, words) {
+  const said = (part, text) => {
+    if (typeof text !== "string" || text.trim() === "") throw new Error(`copy families.${id}: no ${part}`);
+    if (NUMBERED.test(text)) throw new Error(`copy families.${id} ${part}: a number the charts show: ${text.match(NUMBERED)[0]}`);
+    if (/qt[- ]compatib/iu.test(text)) throw new Error(`copy families.${id} ${part}: Ljós is not Qt-compatible`);
+    return text.trim();
+  };
+  const out = {};
+  for (const part of WORDS) out[part] = said(part, words[part]);
+  for (const part of LISTS) {
+    if (!Array.isArray(words[part])) throw new Error(`copy families.${id}: ${part} is not a list`);
+    out[part] = words[part].map((one, at) => said(`${part}[${at}]`, one));
+  }
+  return out;
+}
 function wordsOf(id) {
   const words = prose[id];
   if (words === undefined) return {};
@@ -159,14 +226,17 @@ const frameworks = entries.map((one) => ({
   strategy: one.strategy,
   status: one.status,
   compile: one.compile_mode,
+  compiled: compiledOf(one),
   summary: one.summary,
   missing: one.missing ?? [],
   mime: { library: one.mime?.library ?? "", note: one.mime?.note ?? "" },
   html: { way: one.html?.way ?? "", sanitiser: one.html?.sanitiser ?? "", renders: one.html?.renders ?? [], cannot: one.html?.does_not ?? [] },
   url: one.url,
   folder: `${REPO}/tree/${sha}/${one.dir}`,
+  ...runOf(one),
   ...shotsOf(one),
 }));
+for (const id of PICKED) if (!frameworks.some((one) => one.id === id)) throw new Error(`the default pick names ${id}, which ENTRIES-3.json has no entry for`);
 
 // The frameworks as the words take them: the prose is one framework's
 // (keyed by an entry's id or folder, "qt" for Qt Quick both ways), and
@@ -175,7 +245,8 @@ const frameworks = entries.map((one) => ({
 // framework whose entries all stand under one key is named as the
 // framework; one split between keys (Qt Quick, with CXX-Qt and Qt
 // Bridge apart) by the entry the key names.
-const keyed = (one) => [one.id, one.dir].find((key) => prose[key] !== undefined);
+const keys = { ...prose, ...(copied.families ?? {}) };
+const keyed = (one) => [one.id, one.dir].find((key) => keys[key] !== undefined);
 const keyOf = (one) => keyed(one) ?? keyed(entries.find((other) => other.framework === one.framework && keyed(other) !== undefined) ?? {}) ?? one.id;
 const families = [];
 for (const one of entries) {
@@ -188,9 +259,11 @@ for (const family of families) {
   const mine = entries.filter((one) => family.entries.includes(one.id));
   const whole = entries.filter((one) => one.framework === mine[0].framework).every((one) => family.entries.includes(one.id));
   family.name = whole ? mine[0].framework : (mine.find((one) => one.id === family.id || one.dir === family.id) ?? mine[0]).name;
-  Object.assign(family, wordsOf(family.id));
+  const words = copied.families?.[family.id];
+  if (words !== undefined) family.words = copiedOf(family.id, words);
+  else Object.assign(family, wordsOf(family.id));
 }
-for (const id of Object.keys(prose)) if (!families.some((family) => family.id === id)) warn(`prose for ${id}, which no entry of ENTRIES-3.json is or is built from`);
+for (const id of Object.keys(keys)) if (!families.some((family) => family.id === id)) warn(`words for ${id}, which no entry of ENTRIES-3.json is or is built from`);
 
 const measured = Object.fromEntries(folders.map((one) => [one.dir, json(`${one.dir}/code-measures.json`)]).filter(([, measures]) => measures !== undefined));
 
@@ -218,12 +291,51 @@ for (const { file } of results != null ? CAUSES : []) {
   notes[file] = text;
 }
 
+// The page's words. A number they say is the results' own, or the build
+// stops: where the copy and the results disagree, the results win.
+const SECTIONS = ["numbers", "code_measures", "code", "mime", "renderings", "frameworks"];
+const REASONS = ["failed", "exited", "inside_load", "no_frames_counted", "no_frame", "wait"];
+function copyOf(copy) {
+  const text = (key, value) => {
+    if (typeof value !== "string" || value.trim() === "") throw new Error(`copy: no ${key}`);
+    return value.trim();
+  };
+  const group = (key, names) => Object.fromEntries(names.map((name) => [name, text(`${key}.${name}`, copy[key]?.[name])]));
+  return {
+    intro: text("intro", copy.intro),
+    picker: text("picker", copy.picker),
+    noscript: text("noscript", copy.noscript),
+    sections: group("sections", SECTIONS),
+    not_recorded: group("not_recorded", REASONS),
+    compile_labels: group("compile_labels", Object.keys(COMPILE)),
+    compile_footnote: text("compile_footnote", copy.compile_footnote),
+    ljos_load: text("ljos_load", copy.ljos_load),
+  };
+}
+const copy = copyOf(copied);
+const metrics = metricsOf(results, entries, notes);
+// Ljós's load line names its own time to show the list and the other
+// native entries' least and most, each as the open chart's first pass
+// has them.
+{
+  const open = metrics.find((metric) => metric.id === "open")?.groups.find((group) => group.kind === "native");
+  const pass = open === undefined ? undefined : Object.values(open.values).find((values) => Object.keys(values).length > 0);
+  if (pass !== undefined && pass.ljos !== undefined) {
+    const others = Object.entries(pass).filter(([id]) => id !== "ljos").map(([, value]) => value.median);
+    const want = [pass.ljos.median, Math.min(...others), Math.max(...others)].map((one) => String(Math.round(one)));
+    const said = copy.ljos_load.match(/\d+(?:\.\d+)?/gu) ?? [];
+    if (said.slice(0, 3).join(" ") !== want.join(" ")) throw new Error(`copy ljos_load says ${said.slice(0, 3).join(", ")} ms; the results have ${want.join(", ")}`);
+  }
+}
+
 const review = {
   repo: { href: `${REPO}/tree/${sha}`, sha, pages: PAGES },
+  copy,
+  picked: PICKED,
   frameworks,
   families,
   passes: results != null ? passesOf(results) : [],
-  metrics: metricsOf(results, entries, notes),
+  metrics,
   measures: measuresOf(measured, entries),
   features,
   renders: { shots: SHOTS, themes: THEMES },
