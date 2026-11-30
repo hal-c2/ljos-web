@@ -465,7 +465,51 @@ test.describe("a site in many languages", () => {
       await language(page, "de");
       expect(await read(page, "open")).toBe("Open");
       body = DE_PO;
-      await page.evaluate(() => window.messages.loadCatalogs("de"));
+      const loaded = await page.evaluate(() => window.messages.loadCatalogs("de"));
+      expect(loaded, "the mended catalogue is in once loadCatalogs resolves").toBe(true);
+      expect(await read(page, "open")).toBe("Öffnen");
+    });
+
+    // Setting the language fetches the catalogue too. That fetch can still be
+    // on its way, with the file as it was, when the file is mended and the
+    // catalogues asked for again: it is held here until then, so the order
+    // is the same on every run.
+    test("a catalogue mended while a fetch of it is on its way is fetched again when asked for", async ({ page }) => {
+      const broken = 'msgid "Open"\nmsgstr "Öffnen\n';
+      let body = broken;
+      const served = [];
+      let held;
+      let hold = false;
+      let heldAsked;
+      const asked = new Promise((resolve) => (heldAsked = resolve));
+      await page.route("**/i18n/de.po", (route) => {
+        const answer = body;
+        if (hold) {
+          hold = false;
+          held = () => route.fulfill({ body: answer });
+          heldAsked();
+          return;
+        }
+        served.push(answer === broken ? "broken" : "mended");
+        return route.fulfill({ body: answer });
+      });
+      await shown(page, { "Main.qml": qml("property string open: t`Open`") });
+      await page.evaluate(async () => {
+        window.messages.catalogSources({ de: "/i18n/de.po" });
+        await window.messages.loadCatalogs("de");
+      });
+      hold = true;
+      await language(page, "de");
+      await asked;
+      body = DE_PO;
+      await page.evaluate(() => {
+        window.loaded = window.messages.loadCatalogs("de");
+      });
+      served.push("broken");
+      await held();
+      const loaded = await page.evaluate(() => window.loaded);
+      expect(served, "what each fetch of de.po was given, in order").toEqual(["broken", "broken", "mended"]);
+      expect(loaded, "the mended catalogue is in once loadCatalogs resolves").toBe(true);
       expect(await read(page, "open")).toBe("Öffnen");
     });
   });
