@@ -241,8 +241,11 @@ Column {
         deck.landed = -1;
         if (!deck.made.includes(id))
             deck.made = deck.made.concat([id]);
-        for (let i = 0; i < deck.all.length && deck.all[i].id !== id; i++)
-            deck.ask(deck.all[i].id);
+        for (const one of deck.all) {
+            if (one.id === id)
+                break;
+            deck.ask(one.id);
+        }
         placing.start();
     }
     Timer {
