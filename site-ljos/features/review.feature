@@ -75,6 +75,9 @@ Feature: A totally biased review of mostly Rust UI frameworks
     Then review.json carries its words: the intro, the picker's line, the line for a reader with no script, each section's line, the compile labels and footnote, the Ljós load line and each framework's words
     And the page shows those words and no others of its own about the entries
     And without a copy file the page keeps the words it had
+    When review-data.mjs is also given a copy file of the metrics and passes with --metrics-copy
+    Then each metric's and code measure's title and what it measures, each pass's label and what it is, the machine and where the numbers come from are that file's, word for word
+    And refreshing the data refuses a metric, code measure or pass that file does not name, naming it, and refuses a machine line that disagrees with the results' threads, memory or kernel
 
   Rule: A reader picks what to compare
 
@@ -111,6 +114,7 @@ Feature: A totally biased review of mostly Rust UI frameworks
       When a reader with no script opens /review/
       Then "The entries" holds a card for each picked framework, its picked entries in it
       And each entry names its kind, what it is written in, the version measured and where it runs
+      And each card names the framework once, an entry named again only where its name is not the framework's or the card holds more than one
       And each card links the framework's site once, and each entry its folder in the review's repository at the commit
       And a web entry the review's site serves links its run there
       And no section "Where to find each one" stands on the page
@@ -134,9 +138,11 @@ Feature: A totally biased review of mostly Rust UI frameworks
       When a reader opens /review/
       Then a chart for each metric the results hold (opening the folder cold, scrolling the list, opening the heavy HTML message, opening the message with the large attachment, searching per key, idle CPU after start and memory after the session), the picked native entries on one scale and the picked web entries on another
       And each chart is a Ljos.Charts bar chart, each bar its median with a line over the runs' range
-      And each group names its unit, says lower is better, says how it was measured and names the command
-      And under each group it says how the pass ran: the renderer, the environment, the machine, the runs and the load
+      And each chart says under its title, in one line of the copy's words, what it measures, then its unit and that lower is better
+      And no chart names the command or how the pass ran
+      And the charts' labels are set in the site's face, drawn once that face has loaded
       And a group none of whose entries is picked is not drawn
+      And one line under the charts names the machine and says where the scripts and raw results are, linking the review's repository
 
     Scenario: The charts never hold up the page
       When a reader opens any page
@@ -151,7 +157,9 @@ Feature: A totally biased review of mostly Rust UI frameworks
       Then a radio group "Pass" offers each pass the results hold, and the GPU's is chosen where it is one
       When they choose another pass, with the pointer or the arrow keys
       Then every chart shows that pass's numbers alone
-      And under each chart the pass names its load average over its runs, and says it ran on a loaded machine where the load went over 15
+      And under the radio group one line in the copy's words says what the pass is
+      And under it a closed disclosure "How this pass was measured" holds, once for the page, the pass's renderer, environment, date, runs, load average over its runs and the scripts that measured it
+      And it says the pass ran on a loaded machine where the load went over 15
       And the web entries name their browsers' own load, not the native runs'
 
     Scenario: An entry whose runs failed is named, not drawn as nothing
@@ -180,7 +188,8 @@ Feature: A totally biased review of mostly Rust UI frameworks
       When a reader opens /review/
       Then the bars of each group stand in order, the least first, Ljós among them where its number puts it
       And nothing says Ljós's number in softer words than the others'
-      And under the chart of opening the folder cold, one line quoted from the review's notes names the cause of Ljós's number, and the file it is quoted from
+      And under the chart of opening the folder cold, one line in the copy's words says why Ljós's number is what it is, and nowhere else in the charts
+      And the line the review's notes give for the cause, and the file it is quoted from, stand only in "How this pass was measured"
       And refreshing the data refuses to write that line once the notes no longer say it
 
     Scenario: No chart stands empty, and no placeholder stands in
@@ -192,7 +201,8 @@ Feature: A totally biased review of mostly Rust UI frameworks
     Scenario: Code measures instead of lines of code
       When a reader opens /review/ and the rest of it has come
       Then a Ljos.Charts bar chart each for tokens, formatted characters, gzip and files, the picked entries in them
-      And each says in a line what it counts
+      And each says under its title, in a line of the copy's words, what it counts
+      And the script that counted them is named once, for all of them
       And a line says why lines of code do not compare across languages
       And refreshing the data refuses to write an entry in them without a code-measures.json
 
