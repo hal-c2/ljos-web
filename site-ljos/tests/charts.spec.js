@@ -29,6 +29,58 @@ async function fpsOf(page) {
   const match = /(\d+) frames a second/u.exec(text);
   return match ? Number(match[1]) : -1;
 }
+// What a drawn chart's axes show, read from its picture: the chart draws
+// its labels and axis lines on a canvas, light grey on the dark page, and
+// its points and lines in colour. Each pixel is light grey, background, or
+// (where a point or the line covers it) left out. The picture stays in the
+// page; this gives back its number in `window.axesSeen`.
+const axesOf = (frame) =>
+  frame.evaluate((node) => {
+    const canvas = [...node.querySelectorAll("canvas")].sort((a, b) => b.width * b.height - a.width * a.height)[0];
+    const paper = new OffscreenCanvas(canvas.width, canvas.height).getContext("2d");
+    paper.drawImage(canvas, 0, 0);
+    const { data: rgba } = paper.getImageData(0, 0, canvas.width, canvas.height);
+    const seen = new Uint8Array(canvas.width * canvas.height);
+    for (let i = 0; i < seen.length; i += 1) {
+      const [r, g, b, a] = rgba.subarray(i * 4, i * 4 + 4);
+      const grey = Math.max(r, g, b) - Math.min(r, g, b) < 30;
+      seen[i] = a < 128 ? 1 : !grey ? 0 : Math.min(r, g, b) > 140 ? 2 : Math.max(r, g, b) < 90 ? 1 : 0;
+    }
+    window.axesSeen = window.axesSeen ?? [];
+    window.axesSeen.push(seen);
+    return window.axesSeen.length - 1;
+  });
+// How two pictures' axes differ: the pixels light grey in one and dark in
+// the other, where neither has a point on it, against how many are light.
+const axesApart = (page, a, b) =>
+  page.evaluate(([a, b]) => {
+    const [one, two] = [window.axesSeen[a], window.axesSeen[b]];
+    let [apart, light] = [0, 0];
+    for (let i = 0; i < one.length; i += 1) {
+      if (one[i] === 2) light += 1;
+      if (one[i] && two[i] && one[i] !== two[i]) apart += 1;
+    }
+    return { apart, light };
+  }, [a, b]);
+// The same axes: under 1 % of their light pixels apart, the few that a
+// point's soft edge can tip. Axes that move or change their labels are
+// hundreds of pixels apart.
+const sameAxes = ({ apart, light }) => apart <= Math.max(20, light / 100);
+// Everything the chart changes in a while: its nodes and what its canvases
+// show. A chart that ticks changes one or the other.
+async function changesOver(frame, ms) {
+  return frame.evaluate(async (node, wait) => {
+    const pixels = () => [...node.querySelectorAll("canvas")].map((c) => c.toDataURL());
+    let changed = 0;
+    const watch = new MutationObserver((records) => (changed += records.length));
+    watch.observe(node, { subtree: true, childList: true, attributes: true, characterData: true });
+    const before = pixels();
+    await new Promise((done) => setTimeout(done, wait));
+    watch.disconnect();
+    const after = pixels();
+    return changed + after.filter((p, i) => p !== before[i]).length;
+  }, ms);
+}
 // The bench as ljos-charts measured it, read from its RESULTS.md at
 // the pinned commit: the page's table, word for word.
 const bench = benchOf(readFileSync(join(chartsDir("charts.spec.js"), "bench/RESULTS.md"), "utf8"));
@@ -199,7 +251,127 @@ test("with less motion asked for, the many points move slower and never stop", a
   await expect(drawn(page, "Many points")).toHaveCount(1, { timeout: 30_000 });
   await expect.poll(() => fpsOf(page), { timeout: 15_000 }).toBeGreaterThanOrEqual(1);
   expect(await fpsOf(page)).toBeLessThanOrEqual(3);
+  await expect(section(page, "Many points").getByRole("button", { name: "Pause the Many points chart", exact: true })).toBeVisible();
 });
+
+test("the many points pause and play from the keyboard, and nothing ticks while they are paused", async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.goto(route);
+  await page.locator(hydrated).waitFor();
+  const many = section(page, "Many points");
+  await many.scrollIntoViewIfNeeded();
+  await expect(drawn(page, "Many points")).toHaveCount(1, { timeout: 30_000 });
+  await expect.poll(() => fpsOf(page), { timeout: 15_000 }).toBeGreaterThan(2);
+  expect(await changesOver(drawn(page, "Many points"), 500), "changes to the moving chart").toBeGreaterThan(0);
+  // The keyboard's stop shows as the button's ring. Tab walks the page
+  // from its top to the Pause button: it is one of the page's stops. A
+  // tile far off the screen is not in the page's tree, so the button is
+  // looked for without waiting.
+  const pause = many.getByRole("button", { name: "Pause the Many points chart", exact: true });
+  const ringed = (button) => button.evaluateAll((nodes) => nodes.some((node) => [...node.children].some((ring) => / 2px inset/u.test(ring.style.boxShadow) && ring.style.display !== "none")));
+  for (let n = 0; !(await ringed(pause)); n++) {
+    expect(n, "Tab comes to the Pause button").toBeLessThan(600);
+    await page.keyboard.press("Tab");
+  }
+  await page.keyboard.press("Space");
+  const play = many.getByRole("button", { name: "Play the Many points chart", exact: true });
+  await expect(play).toBeVisible();
+  expect(await ringed(play), "the keyboard stays on the button, now Play").toBe(true);
+  await expect(many.locator('[data-object-name="chartFps"]')).toHaveText("Paused");
+  // A frame that was on its way when the press came may still land.
+  await page.waitForTimeout(300);
+  expect(await changesOver(drawn(page, "Many points"), 2000), "changes to the paused chart").toBe(0);
+  await page.keyboard.press("Enter");
+  await expect(pause).toBeVisible();
+  await expect.poll(() => fpsOf(page), { message: "moving again", timeout: 15_000 }).toBeGreaterThan(2);
+});
+
+test("the many points stop while they are off the screen, and move again when they are back", async ({ page }) => {
+  await page.goto(route);
+  await page.locator(hydrated).waitFor();
+  const many = section(page, "Many points");
+  await many.scrollIntoViewIfNeeded();
+  await expect(drawn(page, "Many points")).toHaveCount(1, { timeout: 30_000 });
+  await expect.poll(() => fpsOf(page), { timeout: 15_000 }).toBeGreaterThan(2);
+  await section(page, "Line").scrollIntoViewIfNeeded();
+  await expect.poll(async () => (await drawn(page, "Many points").boundingBox()).y > page.viewportSize().height || (await drawn(page, "Many points").boundingBox()).y + (await drawn(page, "Many points").boundingBox()).height < 0).toBe(true);
+  await page.waitForTimeout(300);
+  expect(await changesOver(drawn(page, "Many points"), 2000), "changes to the chart off the screen").toBe(0);
+  await many.scrollIntoViewIfNeeded();
+  await expect.poll(() => fpsOf(page), { message: "moving again", timeout: 15_000 }).toBeGreaterThan(2);
+});
+
+for (const choice of ["10 000 points", "100 000 points"]) {
+  test(`the axes of ${choice} stand still while the points move`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto(route);
+    await page.locator(hydrated).waitFor();
+    await section(page, "Many points").scrollIntoViewIfNeeded();
+    await pick(page, "Many points", "Points", choice).click();
+    await expect(drawn(page, "Many points")).toHaveCount(1, { timeout: 30_000 });
+    await expect.poll(() => fpsOf(page), { timeout: 15_000 }).toBeGreaterThan(2);
+    const frame = drawn(page, "Many points");
+    const first = await axesOf(frame);
+    expect((await axesApart(page, first, first)).light, "light pixels of the axes").toBeGreaterThan(500);
+    for (let n = 0; n < 4; n += 1) {
+      await page.waitForTimeout(1000);
+      const later = await axesOf(frame);
+      expect(sameAxes(await axesApart(page, first, later)), `the axes ${n + 1} s later: ${JSON.stringify(await axesApart(page, first, later))}`).toBe(true);
+    }
+  });
+}
+
+test("a growing line's axes only widen, until the line starts again", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto(route);
+  await page.locator(hydrated).waitFor();
+  await section(page, "Many points").scrollIntoViewIfNeeded();
+  await pick(page, "Many points", "Points", "Streaming").click();
+  await expect(drawn(page, "Many points")).toHaveCount(1, { timeout: 30_000 });
+  await expect.poll(() => fpsOf(page), { timeout: 15_000 }).toBeGreaterThan(2);
+  // The line starts again only at 100 000 points, 990 frames from its
+  // first 1 000: the first seconds of it only grow. Axes that only widen
+  // never come back to what they showed before; axes worked out again
+  // each frame go back and forth (-90..120, then -100..100, then -90..120).
+  const frame = drawn(page, "Many points");
+  const seen = [await axesOf(frame)];
+  for (let n = 0; n < 20; n += 1) {
+    await page.waitForTimeout(100);
+    seen.push(await axesOf(frame));
+  }
+  // Each run of the same axes, as the first picture of it.
+  const runs = [seen[0]];
+  for (const now of seen.slice(1)) if (!sameAxes(await axesApart(page, runs.at(-1), now))) runs.push(now);
+  for (let i = 0; i < runs.length; i += 1)
+    for (let j = i + 2; j < runs.length; j += 1) expect(sameAxes(await axesApart(page, runs[i], runs[j])), `the axes went back to what they were ${j - i} changes before`).toBe(false);
+});
+
+for (const width of [390, 768, 1440, 2000]) {
+  test(`at ${width} wide, no chart runs past the page's edge`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(route);
+    await page.locator(hydrated).waitFor();
+    for (const name of ALL) {
+      const tile = section(page, name);
+      await tile.scrollIntoViewIfNeeded();
+      await expect(drawn(page, name), `${name} is drawn`).toHaveCount(1, { timeout: 30_000 });
+      for (const [what, part] of [["tile", tile], ["frame", drawn(page, name)]]) {
+        const box = await part.boundingBox();
+        expect(box.x, `${name}'s ${what} starts inside the page`).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width, `${name}'s ${what} ends inside the page`).toBeLessThanOrEqual(width);
+      }
+      // What the chart drew stays in its frame, and the frame clips it.
+      const over = await drawn(page, name).evaluate((node) => {
+        const box = node.getBoundingClientRect();
+        return [...node.children].filter((el) => el.getBoundingClientRect().right > box.right + 1).length;
+      });
+      expect(over, `${name}'s drawing past its frame`).toBe(0);
+    }
+    const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(sideways, "the page scrolls sideways").toBeLessThanOrEqual(0);
+  });
+}
 
 for (const scheme of ["light", "dark"]) {
   test(`in ${scheme}, the charts are drawn on the page's own colours`, async ({ page }) => {
