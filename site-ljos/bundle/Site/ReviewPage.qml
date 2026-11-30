@@ -108,9 +108,9 @@ Column {
             return;
         let at = -1;
         if (page.wanted === "the-numbers")
-            at = numbersHeading.mapToItem(scroller.contentItem, 0, 0).y;
+            at = Place.topOf(numbersHeading.mapToItem(scroller.contentItem, 0, 0));
         else if (page.wanted === "the-code" && page.codeAt >= 0)
-            at = page.mapToItem(scroller.contentItem, 0, page.codeAt).y;
+            at = Place.topOf(page.mapToItem(scroller.contentItem, 0, page.codeAt));
         if (at < 0)
             return;
         page.wanted = "";
@@ -501,7 +501,10 @@ Column {
             item.headingSize = bind(() => page.headingSize);
             item.headingLine = bind(() => page.headingLine);
             item.picked = bind(() => page.picked);
-            page.codeAt = bind(() => rest.y + item.codeAt);
+            page.codeAt = bind(() => {
+                const at = Review.codeAtIn(item);
+                return at < 0 ? -1 : rest.y + at;
+            });
             // A reader who opened the page at the code lands on it now.
             later(() => page.landWanted());
         }
