@@ -1,8 +1,24 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "@playwright/test";
 
 // The built site, served as static files, read as a reader reads it,
 // at the base it was built for (`LJOS_SITE_BASE`; the root unset).
 const base = process.env.LJOS_SITE_BASE ?? "/";
+
+// The specs that draw a 3D scene in software (SwiftShader, as a machine
+// without a GPU draws it): every file that launches it, so a new one
+// joins them without a list to keep. Two of them at once on a runner's
+// two cores draw a frame every two seconds, and the scenes, which step
+// at most a tenth of a second a frame (WatchDemo.qml), crawl: on main at
+// cd7a7844 the watch's turntable took minutes to settle (#250). So they
+// run one at a time, beside the rest of the suite but never beside each
+// other.
+const tests = fileURLToPath(new URL("./tests/", import.meta.url));
+const software3d = readdirSync(tests)
+  .filter((name) => name.endsWith(".spec.js"))
+  .filter((name) => /swiftshader/u.test(readFileSync(tests + name, "utf8")))
+  .map((name) => `**/tests/${name}`);
 
 export default defineConfig({
   testDir: "./tests",
@@ -11,6 +27,10 @@ export default defineConfig({
   // A failure keeps its trace, which CI uploads: the actions' times
   // and the page's console are the evidence of what went wrong.
   use: { baseURL: "http://127.0.0.1:4471", trace: "retain-on-failure" },
+  projects: [
+    { name: "site", testIgnore: software3d },
+    { name: "software-3d", testMatch: software3d, workers: 1 },
+  ],
   webServer: {
     command: "node scripts/serve.mjs dist 4471",
     url: `http://127.0.0.1:4471${base}`,
