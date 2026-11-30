@@ -42,12 +42,14 @@ Panel {
     readonly property bool moves: tile.drawn && "playing" in chart.item
 
     // Where its frame stands in the scroller's view. A mapping reads no
-    // property, so the binding names what moves it: the scroll, and the
+    // property, so the binding reads what moves it: the scroll, and the
     // page's height, which changes when anything above it grows or folds.
-    function offset(contentHeight) {
-        return frame.mapToItem(tile.scroller.contentItem, 0, 0).y;
+    readonly property real viewTop: {
+        if (!tile.scroller)
+            return 0;
+        void tile.scroller.contentHeight;
+        return frame.mapToItem(tile.scroller.contentItem, 0, 0).y - tile.scroller.contentY;
     }
-    readonly property real viewTop: tile.scroller ? tile.offset(tile.scroller.contentHeight) - tile.scroller.contentY : 0
     readonly property bool onScreen: !tile.scroller || (tile.viewTop < tile.scroller.height && tile.viewTop + frame.height > 0)
 
     // The code as the knobs write it, and the reader's, if they changed it.
