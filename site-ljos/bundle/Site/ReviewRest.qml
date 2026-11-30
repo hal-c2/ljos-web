@@ -73,6 +73,32 @@ Column {
             lineHeight: Theme.bodyLine
             wrap: Text.Wrap
         }
+        // The script that counted every measure, named once for them all.
+        Column {
+            width: parent.width
+            Text {
+                width: parent.width
+                text: t`Measured with`
+                color: Theme.textMuted
+                font.family: Theme.sans
+                font.size: Theme.captionSize
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Theme.captionLine
+                wrap: Text.Wrap
+            }
+            Text {
+                objectName: "reviewMeasuresScript"
+                width: parent.width
+                text: Review.MEASURES_COMMAND
+                format: Text.PlainText
+                color: Theme.codeFg
+                font.family: Theme.mono
+                font.size: Theme.captionSize
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Theme.captionLine
+                wrap: Text.Wrap
+            }
+        }
         Flow {
             id: measures
             width: parent.width

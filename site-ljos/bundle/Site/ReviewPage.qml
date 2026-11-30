@@ -292,6 +292,8 @@ Column {
                                 Accessible.name: entry.modelData.name
 
                                 Text {
+                                    objectName: "reviewCardEntryName"
+                                    visible: entry.modelData.titled
                                     width: parent.width
                                     text: entry.modelData.name
                                     format: Text.PlainText
@@ -405,6 +407,40 @@ Column {
             chosen: page.pass
             onChose: (id) => page.pass = id
         }
+        // What the pass shown is, in the copy's words.
+        Text {
+            objectName: "reviewPassWhat"
+            visible: text !== ""
+            x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
+            width: Math.min(parent.width, page.measure)
+            text: Review.passWhat(page.shown, page.pass)
+            format: Text.PlainText
+            color: Theme.text
+            font.family: Theme.sans
+            font.size: Theme.captionSize + 1
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Theme.captionLine
+            wrap: Text.Wrap
+        }
+        ReviewMeasured {
+            width: parent.width
+            review: page.shown
+            pass: page.pass
+        }
+        // Said once for every chart split native and web.
+        Text {
+            visible: Review.splitIn(page.shown)
+            x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
+            width: Math.min(parent.width, page.measure)
+            text: t`Native and web apps are measured differently here, so each has a scale of its own: compare within a group, not across.`
+            color: Theme.textMuted
+            font.family: Theme.sans
+            font.size: Theme.captionSize
+            font.italic: true
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Theme.captionLine
+            wrap: Text.Wrap
+        }
         // Two charts a row where the row is wide enough for two, each
         // the half of the row this Flow has, so the right one ends at its
         // edge; one a row otherwise.
@@ -425,6 +461,26 @@ Column {
                     pass: page.pass
                 }
             }
+        }
+        // The machine every pass ran on and where the numbers come from,
+        // said once under the charts, in the copy's words; the source
+        // links the review's repository.
+        Text {
+            objectName: "reviewMachine"
+            visible: (page.review.copy.machine ?? "") !== ""
+            x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
+            width: Math.min(parent.width, page.measure)
+            readonly property string source: (page.review.copy.source ?? "") === "" ? "" : Nav.anchor(page.review.repo.href, page.review.copy.source ?? "", true, Theme.link)
+            format: Text.RichText
+            text: `${Nav.escape(page.review.copy.machine ?? "")} ${source}`
+            color: Theme.textMuted
+            linkColor: Theme.link
+            font.family: Theme.sans
+            font.size: Theme.captionSize
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Theme.captionLine
+            wrap: Text.Wrap
+            onLinkActivated: (to) => Nav.go(to)
         }
     }
 
