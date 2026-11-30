@@ -12,7 +12,9 @@ import "logic/charts.ts" as Charts
 // its code, which is run as they type and when they press Run. While the
 // code is the reader's, the knobs wait: Reset gives the chart back to
 // them. The data knob moves the running chart to its other numbers, so
-// the chart eases from the ones it showed.
+// the chart eases from the ones it showed. A chart that keeps moving
+// (its code says `playing`) moves only while it is on the screen, and
+// the reader can pause it.
 Panel {
     id: tile
 
@@ -31,6 +33,24 @@ Panel {
     property var queue: null
     // Shows the chart's frames a second (`fps` of its code) under it.
     property bool counted: false
+    // The view the page scrolls in: a moving chart stops outside it.
+    property Flickable scroller: null
+    // The reader paused it: it stays paused, run again or not, until
+    // they press Play.
+    property bool paused: false
+    // The running chart keeps moving where its code says `playing`.
+    readonly property bool moves: tile.drawn && "playing" in chart.item
+
+    function offset() {
+        var y = 0;
+        var root = tile.scroller ? tile.scroller.contentItem : null;
+        for (var item = frame; item && item !== root; item = item.parent)
+            y += item.y;
+        return y;
+    }
+    // Whether its frame stands in the scroller's view, a part of it.
+    readonly property real viewTop: tile.scroller ? tile.offset() - tile.scroller.contentY : 0
+    readonly property bool onScreen: !tile.scroller || (tile.viewTop < tile.scroller.height && tile.viewTop + frame.height > 0)
 
     // The code as the knobs write it, and the reader's, if they changed it.
     readonly property string written: tile.makeCode ? tile.makeCode(tile.picked) : ""
@@ -122,6 +142,9 @@ Panel {
             item.dark = bind(() => Theme.dark);
         if ("reducedMotion" in item)
             item.reducedMotion = bind(() => Theme.calm);
+        // Nothing ticks for a chart no one sees or one the reader stopped.
+        if ("playing" in item)
+            item.playing = bind(() => !tile.paused && tile.onScreen);
     }
 
     Component.onCompleted: tile.show(tile.written)
@@ -196,7 +219,7 @@ Panel {
 
         Text {
             visible: tile.counted
-            text: chart.item && "fps" in chart.item ? t`${chart.item.fps} frames a second` : " "
+            text: tile.moves && tile.paused ? t`Paused` : chart.item && "fps" in chart.item ? t`${chart.item.fps} frames a second` : " "
             color: Theme.textMuted
             font.family: Theme.mono
             font.size: Theme.captionSize
@@ -238,6 +261,14 @@ Panel {
                 enabled: tile.runs
                 busy: tile.compiling
                 onPressed: tile.run()
+            }
+            // One button whose name says what a press does: a screen
+            // reader hears "Pause the Many points chart", then "Play".
+            StageButton {
+                visible: tile.moves
+                text: tile.paused ? t`Play` : t`Pause`
+                label: tile.paused ? t`Play the ${tile.name} chart` : t`Pause the ${tile.name} chart`
+                onPressed: tile.paused = !tile.paused
             }
             StageButton {
                 text: t`Edit`
