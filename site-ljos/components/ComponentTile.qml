@@ -6,7 +6,7 @@ import Site
 import "logic/components.ts" as Cards
 
 // A component in the page's gallery: its example, live and drawn by the
-// page's look, made small enough to fit, over its name. Its sample is the
+// page's look, at a size its words read at, over its name. Its sample is the
 // card's own (ComponentSamples), so what the card's controls set shows
 // here too, and its controls take what is pressed on them. The tile is
 // an item of the gallery's list, not a control: the sample's own
@@ -33,15 +33,33 @@ Rectangle {
     Accessible.role: Accessible.ListItem
     Accessible.name: tile.card.name
 
-    Loader {
-        id: stage
-        active: tile.made
-        x: Math.round((tile.width - stage.width * stage.scale) / 2)
-        y: tile.inset + Math.round((tile.stageHeight - stage.height * stage.scale) / 2)
-        transformOrigin: Item.TopLeft
-        // As large as it is written, or smaller where the tile is.
-        scale: stage.width > 0 && stage.height > 0 ? Math.min(1, (tile.width - 2 * tile.inset) / stage.width, tile.stageHeight / stage.height) : 1
-        component: tile.samples.of(tile.card.id)
+    // The sample's window: what does not fit is cut at its edges, not
+    // drawn under the name.
+    Item {
+        id: frame
+        x: tile.inset
+        y: tile.inset
+        width: tile.width - 2 * tile.inset
+        height: tile.stageHeight
+        clip: true
+
+        Loader {
+            id: stage
+            active: tile.made
+            // A sample is drawn as large as it is written, or smaller to
+            // fit, but never so small that its words stop being read
+            // (14 px text stays above 11 px). One larger than that is
+            // cut, and what is kept is its start, where a bar, a page or
+            // a list says what it is: its top, and the reading side.
+            readonly property real fit: stage.width > 0 && stage.height > 0 ? Math.min(1, frame.width / stage.width, frame.height / stage.height) : 1
+            readonly property real shownWidth: stage.width * stage.scale
+            readonly property real shownHeight: stage.height * stage.scale
+            x: stage.shownWidth <= frame.width ? Math.round((frame.width - stage.shownWidth) / 2) : App.layoutDirection === Direction.RightToLeft ? frame.width - stage.shownWidth : 0
+            y: stage.shownHeight <= frame.height ? Math.round((frame.height - stage.shownHeight) / 2) : 0
+            transformOrigin: Item.TopLeft
+            scale: Math.max(0.8, stage.fit)
+            component: tile.samples.of(tile.card.id)
+        }
     }
     // A popup's sample draws only once it is open, over the window: here
     // it is the button that opens it, which goes to its card.

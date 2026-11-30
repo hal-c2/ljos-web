@@ -115,8 +115,9 @@ Column {
         }
         Flow {
             id: gallery
-            // Two across on a phone, as many as fit at about 220 wide.
-            readonly property int across: Math.max(2, Math.floor((gallery.width + Theme.s) / (220 + Theme.s)))
+            // As many as fit at 260 wide, one on a phone: narrower, a
+            // sample would be cut or drawn too small to read.
+            readonly property int across: Math.max(1, Math.floor((gallery.width + Theme.s) / (260 + Theme.s)))
             readonly property real tileWidth: Math.floor((gallery.width - (gallery.across - 1) * Theme.s) / gallery.across)
             width: parent.width
             spacing: Theme.s
