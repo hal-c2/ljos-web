@@ -110,6 +110,13 @@ test("a member given beside a font bound whole through an alias wins over it", a
   ]);
 });
 
+// The same member the label declares of its own, given beside the whole
+// font, is given again and wins over the font, which has none.
+test("a member given beside a whole font as its target declares it wins over the font", async ({ page }) => {
+  await open(page, "wholefontaliasmember");
+  expect(await page.evaluate(() => window.scene.again())).toBe("16 false false true");
+});
+
 // An object property given by the instance is no group: what the type's
 // file says of the object it holds (`target.height: 7`,
 // `target.onWidthChanged`) is still said. `qml6` says it of the object the
