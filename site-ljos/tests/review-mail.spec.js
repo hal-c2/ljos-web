@@ -30,7 +30,9 @@ const NO_RESULTS = "the review's commit has no results: the chart scenarios run 
 // Text as the build laid it out, its lines joined back: a line breaks
 // at a space or just after a hyphen, and a zero-width space may stand
 // where a long word could break.
-const flat = (text) => text.replace(/​/gu, "").replace(/-\n/gu, "-").replace(/\s+/gu, " ").trim();
+// A line the page wraps after a hyphen or a slash, as in a path too
+// long for its line, reads joined again.
+const flat = (text) => text.replace(/​/gu, "").replace(/([-/])\n/gu, "$1").replace(/\s+/gu, " ").trim();
 const textOf = (page, selector) => page.locator(selector).evaluateAll((all) => all.map((one) => one.textContent));
 const named = (id) => review.frameworks.find((one) => one.id === id).name;
 

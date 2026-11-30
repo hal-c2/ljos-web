@@ -221,6 +221,7 @@ Feature: A totally biased review of mostly Rust UI frameworks
       When a reader opens /review/
       Then no chart and no group of one stands without a bar
       And a chart with no bar in a pass is not drawn for that pass
+      And a group none of whose picked entries has a bar in the pass loads no chart
       And no words stand in for a missing number
       And refreshing the data refuses to write a chart whose entry has no number and no reason, failed or not timed, naming the entry and the metric
 

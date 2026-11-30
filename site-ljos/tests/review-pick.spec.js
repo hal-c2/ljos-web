@@ -322,7 +322,9 @@ test.describe("the charts, drawn by Ljos.Charts", () => {
   test("each group is drawn once the page is up, its list of numbers kept for a screen reader", async ({ browser }) => {
     const { context, page } = await live(browser);
     try {
-      const lists = page.locator('[data-object-name="reviewChart"] [role="list"]');
+      // A group none of the picked entries has a bar in, the web group of
+      // an all-native pick say, stands hidden with nothing to draw.
+      const lists = page.locator('[data-object-name="reviewChart"] [role="list"]').filter({ visible: true });
       const count = await lists.count();
       expect(count).toBeGreaterThan(0);
       await expect(page.locator('[data-object-name^="reviewDrawn"]')).toHaveCount(count, { timeout: 60_000 });
