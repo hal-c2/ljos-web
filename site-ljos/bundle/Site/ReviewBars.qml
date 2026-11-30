@@ -55,12 +55,14 @@ Item {
         });
     }
 
-    // Drawn first once both the chart and the site's face have come, so
-    // it never measures in a fallback face and paints in another.
+    // Drawn first once both the chart and a face of the site's have come
+    // (the Loader waits on both), so it never measures in a fallback face
+    // and paints in another. A look changed meanwhile sets its own face
+    // (onFamilyChanged), which an older face coming late must not undo.
     Component.onCompleted: {
         const want = bars.family;
         Promise.all([Bars.bars(Review.barsCode()), Bars.face(want)]).then((both) => {
-            bars.face = want;
+            if (bars.family === want) bars.face = want;
             bars.made = both[0];
         }, (error) => {
             console.warn("review chart: " + error.message);
@@ -70,7 +72,7 @@ Item {
     Loader {
         id: chart
         anchors.fill: parent
-        source: bars.made
+        source: bars.face === "" ? null : bars.made
         onLoaded: bars.hand(item)
     }
 }
