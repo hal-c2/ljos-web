@@ -270,6 +270,10 @@ msgstr "ब्रेड · £{0}"
 msgid "Browse all interactive demos"
 msgstr "सभी इंटरैक्टिव डेमो ब्राउज़ करें"
 
+#: ../Site/ReviewRest.qml:336
+msgid "Building the app in it"
+msgstr "इसमें ऐप बनाना"
+
 #: ../Site/LandingCopy.qml:18
 msgid "Built for agents"
 msgstr "एजेंटों के लिए निर्मित"
@@ -588,7 +592,7 @@ msgstr "चालक {0} पर सेट"
 msgid "Driver warmer"
 msgstr "चालक की ओर गर्म करें"
 
-#: ../Site/ReviewPage.qml:184
+#: ../Site/ReviewPage.qml:190
 msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
 msgstr "हर ऐप का पूरा कोड, उसका डेटा और उसे मापने वाली स्क्रिप्ट एक ही रिपॉज़िटरी में हैं, उसी कमिट पर जिससे यह पेज बना है।"
 
@@ -596,7 +600,7 @@ msgstr "हर ऐप का पूरा कोड, उसका डेटा �
 msgid "Each demo is a complete Ljós app that passes ljos check, compiled ahead of time and mounted in this page. Once a demo runs, switch between light and dark themes in the header to watch it follow. Edit the live source on the cockpit and smartwatch pages, and rewrite a shop's shell while it runs on the {shopLink}. A demo keeps its picture and description where the browser lacks the WebAssembly or WebGL 2 it needs."
 msgstr "हर डेमो एक पूरा Ljós ऐप है जो ljos check पास करता है, पहले से कंपाइल किया गया है और इस पेज में लगाया गया है। डेमो चलने पर हेडर में लाइट और डार्क थीम बदलें और उसे साथ बदलते देखें। कॉकपिट और स्मार्टवॉच पेजों पर लाइव सोर्स बदलें, और {shopLink} पर एक दुकान का शेल चलते-चलते फिर से लिखें। जहाँ ब्राउज़र में ज़रूरी WebAssembly या WebGL 2 नहीं है, वहाँ डेमो अपनी तस्वीर और विवरण दिखाता रहता है।"
 
-#: ../Site/ReviewRest.qml:175
+#: ../Site/ReviewRest.qml:201
 msgid "Each entry's MIME handling"
 msgstr "हर प्रविष्टि का MIME संभालना"
 
@@ -608,7 +612,7 @@ msgstr "हर प्रविष्टि में इस सुविधा �
 msgid "Each entry's picture"
 msgstr "हर प्रविष्टि की तस्वीर"
 
-#: ../Site/ReviewRest.qml:229 ../Site/ReviewRest.qml:233
+#: ../Site/ReviewRest.qml:255 ../Site/ReviewRest.qml:259
 msgid "Each framework in a few words"
 msgstr "हर फ़्रेमवर्क कुछ शब्दों में"
 
@@ -685,7 +689,7 @@ msgstr "समाप्त"
 msgid "End result, not run"
 msgstr "अंतिम परिणाम, चलाया नहीं गया"
 
-#: ../Site/ReviewCode.qml:61 ../Site/ReviewRest.qml:176
+#: ../Site/ReviewCode.qml:61 ../Site/ReviewRest.qml:202
 msgid "Entry"
 msgstr "प्रविष्टि"
 
@@ -717,7 +721,7 @@ msgstr "शुक्र"
 msgid "Face"
 msgstr "वॉच फ़ेस"
 
-#: ../Site/ReviewChart.qml:207
+#: ../Site/ReviewChart.qml:199
 msgid "Failed in this run: {modelData}"
 msgstr "इस पास में विफल: {modelData}"
 
@@ -782,7 +786,7 @@ msgstr "फ़्रेम दर अभी मापी नहीं गई"
 msgid "Frame rate {0} fps"
 msgstr "फ़्रेम दर {0} fps"
 
-#: ../Site/ReviewRest.qml:258
+#: ../Site/ReviewRest.qml:284
 msgid "Framework"
 msgstr "फ़्रेमवर्क"
 
@@ -904,7 +908,7 @@ msgstr "Ljós की तुलना कैसी है? <a href=\"/review/\">�
 msgid "How much code each is"
 msgstr "हर एक कितना कोड है"
 
-#: ../Site/ReviewPage.qml:452
+#: ../Site/ReviewPage.qml:517
 msgid "How much code each is, each entry's code, its MIME library, its pictures and a few words on each framework come once the page has loaded."
 msgstr "हर एक कितना कोड है, हर प्रविष्टि का कोड, उसकी MIME लाइब्रेरी, उसकी तस्वीरें और हर फ़्रेमवर्क पर कुछ शब्द पेज लोड होने के बाद आते हैं।"
 
@@ -936,11 +940,11 @@ msgstr "{0, plural, one {# मीटर} other {# मीटर}} आगे, {1},
 msgid "In {0, plural, one {# mile} other {# miles}}, {1} onto {2}"
 msgstr "{0, plural, one {# मील} other {# मील}} आगे, {1}, {2} पर"
 
-#: ../Site/ReviewChart.qml:73
+#: ../Site/ReviewChart.qml:90
 msgid "In {0}."
 msgstr "{0} में।"
 
-#: ../Site/ReviewChart.qml:73
+#: ../Site/ReviewChart.qml:90
 msgid "In {0}; lower is better."
 msgstr "{0} में; कम बेहतर है।"
 
@@ -960,9 +964,17 @@ msgstr "इंस्पेक्टर"
 msgid "It can read what’s on screen, press buttons, type, and check that its changes worked. You choose what it’s allowed to do. <a href=\"/start/mcp/\">Connect an agent</a>."
 msgstr "यह स्क्रीन पर दिखने वाली सामग्री पढ़ सकता है, बटन दबा सकता है, टाइप कर सकता है और जाँच सकता है कि बदलाव काम किए या नहीं। आप चुनते हैं कि इसे क्या करने की अनुमति है। <a href=\"/start/mcp/\">एजेंट कनेक्ट करें</a>।"
 
+#: ../Site/ReviewRest.qml:336
+msgid "Its ecosystem"
+msgstr "इसका इकोसिस्टम"
+
 #: ../Site/ProDemoPage.qml:236
 msgid "Its files"
 msgstr "इसकी फ़ाइलें"
+
+#: ../Site/ReviewRest.qml:336
+msgid "Its model"
+msgstr "इसका मॉडल"
 
 #: ../Demos/Watch/Watch.qml:428
 msgid "JAN"
@@ -1052,7 +1064,7 @@ msgstr "लंबाई"
 msgid "Lets the watch rest on its always-on face, as it does by itself after fifteen seconds"
 msgstr "घड़ी को उसके हमेशा चालू फ़ेस पर विश्राम करने देता है, जैसे वह पंद्रह सेकंड बाद स्वयं करती है"
 
-#: ../Site/ReviewRest.qml:176
+#: ../Site/ReviewRest.qml:202
 msgid "Library and version"
 msgstr "लाइब्रेरी और संस्करण"
 
@@ -1212,7 +1224,7 @@ msgstr "लचीला सॉफ़्टवेयर, हर जगह।"
 msgid "Map: the route to {0}"
 msgstr "मानचित्र: {0} का मार्ग"
 
-#: ../Site/ReviewChart.qml:336
+#: ../Site/ReviewMeasured.qml:114 ../Site/ReviewRest.qml:81
 msgid "Measured with"
 msgstr "मापने का कमांड"
 
@@ -1268,11 +1280,11 @@ msgstr "अभी बज रहा है"
 msgid "Native"
 msgstr "नेटिव"
 
-#: ../Site/ReviewChart.qml:84
+#: ../Site/ReviewPage.qml:435
 msgid "Native and web apps are measured differently here, so each has a scale of its own: compare within a group, not across."
 msgstr "यहाँ नेटिव और वेब ऐप अलग-अलग तरीके से मापे गए हैं, इसलिए हर समूह का अपना पैमाना है: तुलना समूह के भीतर करें, समूहों के बीच नहीं।"
 
-#: ../Site/ReviewChart.qml:118
+#: ../Site/ReviewChart.qml:122
 msgid "Native apps"
 msgstr "नेटिव ऐप"
 
@@ -1300,7 +1312,7 @@ msgstr "खुली फ़ाइल में कोई कंपाइलर �
 msgid "No crew"
 msgstr "कोई टीम नहीं"
 
-#: ../Site/ReviewChart.qml:325
+#: ../Site/ReviewChart.qml:300
 msgid "Not measured in this run: {0}."
 msgstr "इस पास में नहीं मापा गया: {0}।"
 
@@ -1505,7 +1517,7 @@ msgstr "पार्किंग ब्रेक हटाया गया"
 msgid "Parking brake set"
 msgstr "पार्किंग ब्रेक लगा है"
 
-#: ../Site/ReviewPage.qml:397
+#: ../Site/ReviewPage.qml:405
 msgid "Pass"
 msgstr "पास"
 
@@ -1609,7 +1621,7 @@ msgstr "आवाज़ कम करें"
 msgid "RUN COMPLETE"
 msgstr "दौड़ पूरी हुई"
 
-#: ../Site/ReviewRest.qml:144 ../Site/ReviewRest.qml:148
+#: ../Site/ReviewRest.qml:170 ../Site/ReviewRest.qml:174
 msgid "Reading the mail: MIME"
 msgstr "मेल पढ़ना: MIME"
 
@@ -1754,7 +1766,7 @@ msgstr "फिर चलाएँ"
 msgid "Run again: {0}"
 msgstr "फिर चलाएँ: {0}"
 
-#: ../Site/ReviewPage.qml:183
+#: ../Site/ReviewPage.qml:189
 msgid "Run it yourself"
 msgstr "ख़ुद चलाकर देखें"
 
@@ -1951,7 +1963,7 @@ msgstr "फुर्तीली"
 msgid "Software you can reshape while it runs."
 msgstr "सॉफ़्टवेयर जिसे आप चलते-चलते नया रूप दे सकते हैं।"
 
-#: ../Site/ReviewChart.qml:225
+#: ../Site/ReviewChart.qml:217
 msgid "Some runs failed, the bar standing for the rest: {modelData}"
 msgstr "कुछ रन विफल रहे, बार बाक़ी रनों का है: {modelData}"
 
@@ -2158,7 +2170,7 @@ msgstr "आप जो शेल देख रहे हैं उसका QML�
 msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
 msgstr "यह पेज जिस QML से बना है। इसके चारों ओर का शेल अपनी अलग फ़ाइल है: इसे देखने के लिए शेल मेनू खोलें।"
 
-#: ../Site/ReviewPage.qml:171
+#: ../Site/ReviewPage.qml:177
 msgid "The bias is the point: the people who make Ljós wrote this review. So every chart puts Ljós where its number puts it, and where it loses, it says so in the same words as for any other."
 msgstr "पक्षपात ही बात है: यह समीक्षा Ljós बनाने वालों ने लिखी है। इसलिए हर चार्ट Ljós को वहीं रखता है जहाँ उसकी संख्या उसे रखती है, और जहाँ वह हारता है, वहाँ उन्हीं शब्दों में कहता है जैसे किसी और के लिए।"
 
@@ -2178,7 +2190,7 @@ msgstr "कार। तीर कुंजियाँ हिस्सा च�
 msgid "The docs"
 msgstr "दस्तावेज़"
 
-#: ../Site/ReviewPage.qml:214 ../Site/ReviewPage.qml:218 ../Site/ReviewPage.qml:237
+#: ../Site/ReviewPage.qml:220 ../Site/ReviewPage.qml:224 ../Site/ReviewPage.qml:243
 msgid "The entries"
 msgstr "प्रविष्टियाँ"
 
@@ -2186,11 +2198,11 @@ msgstr "प्रविष्टियाँ"
 msgid "The files of {0}"
 msgstr "{0} की फ़ाइलें"
 
-#: ../Site/ReviewPage.qml:365 ../Site/ReviewPage.qml:371
+#: ../Site/ReviewPage.qml:373 ../Site/ReviewPage.qml:379
 msgid "The numbers"
 msgstr "संख्याएँ"
 
-#: ../Site/ReviewPage.qml:452
+#: ../Site/ReviewPage.qml:517
 msgid "The rest of the review (how much code each is, each entry's code, its MIME library, its pictures and a few words on each framework) did not load. Reload the page to try again, or read it all in the repository."
 msgstr "समीक्षा का बाक़ी हिस्सा (हर एक कितना कोड है, हर प्रविष्टि का कोड, उसकी MIME लाइब्रेरी, उसकी तस्वीरें और हर फ़्रेमवर्क पर कुछ शब्द) लोड नहीं हुआ। फिर से कोशिश करने के लिए पेज रीलोड करें, या सब कुछ रिपॉज़िटरी में पढ़ें।"
 
@@ -2202,11 +2214,11 @@ msgstr "रूफ़टॉप वाली जगह आठ बजे खुल�
 msgid "The same code also builds {0}."
 msgstr "यही कोड {0} भी बनाता है।"
 
-#: ../Site/ReviewRest.qml:103 ../Site/ReviewRest.qml:108
+#: ../Site/ReviewRest.qml:129 ../Site/ReviewRest.qml:134
 msgid "The same feature in each one's code"
 msgstr "हर एक के कोड में एक ही सुविधा"
 
-#: ../Site/ReviewRest.qml:186 ../Site/ReviewRest.qml:190
+#: ../Site/ReviewRest.qml:212 ../Site/ReviewRest.qml:216
 msgid "The same messages, as each drew them"
 msgstr "वही संदेश, जैसे हर एक ने उन्हें बनाया"
 
@@ -2302,7 +2314,7 @@ msgstr "टूलबार"
 msgid "Tools built with Ljós"
 msgstr "Ljós से निर्मित उपकरण"
 
-#: ../Site/ReviewPage.qml:143
+#: ../Site/ReviewPage.qml:149
 msgid "Totally biased review of mostly Rust UI frameworks"
 msgstr "ज़्यादातर Rust UI फ़्रेमवर्क की पूरी तरह पक्षपाती समीक्षा"
 
@@ -2427,7 +2439,7 @@ msgstr "घड़ी को जगाता है, या उसके फ़�
 msgid "Web"
 msgstr "वेब"
 
-#: ../Site/ReviewChart.qml:118
+#: ../Site/ReviewChart.qml:122
 msgid "Web apps"
 msgstr "वेब ऐप"
 
@@ -2439,11 +2451,15 @@ msgstr "Ljós क्या है?"
 msgid "What it could not render"
 msgstr "जो यह नहीं दिखा सका"
 
-#: ../Site/ReviewRest.qml:176
+#: ../Site/ReviewRest.qml:336
+msgid "What it fits"
+msgstr "यह किसके लिए ठीक है"
+
+#: ../Site/ReviewRest.qml:202
 msgid "What it handled and what it did not"
 msgstr "इसने क्या संभाला और क्या नहीं"
 
-#: ../Site/ReviewRest.qml:348
+#: ../Site/ReviewRest.qml:374
 msgid "What of the spec it does not do"
 msgstr "स्पेक का जो यह नहीं करता"
 
@@ -2751,9 +2767,6 @@ msgstr "♪ {0} · {1}"
 msgid "✓ {name}"
 msgstr "✓ {name}"
 
-#~ msgid "Building the app in it"
-#~ msgstr "इसमें ऐप बनाना"
-
 #~ msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit measured here."
 #~ msgstr "हर ऐप का पूरा कोड, उसका डेटा और उसे मापने वाली स्क्रिप्ट एक ही रिपॉज़िटरी में हैं, उसी कमिट पर जो यहाँ मापा गया।"
 
@@ -2777,12 +2790,6 @@ msgstr "✓ {name}"
 
 #~ msgid "How its code is compiled"
 #~ msgstr "इसका कोड कैसे कंपाइल होता है"
-
-#~ msgid "Its ecosystem"
-#~ msgstr "इसका इकोसिस्टम"
-
-#~ msgid "Its model"
-#~ msgstr "इसका मॉडल"
 
 #~ msgid "Kind"
 #~ msgstr "प्रकार"
@@ -2849,9 +2856,6 @@ msgstr "✓ {name}"
 
 #~ msgid "What each entry parses the .eml files with, and what that handled and did not, in the entry's own words."
 #~ msgstr "हर प्रविष्टि .eml फ़ाइलों को किससे पार्स करती है, और उसने क्या संभाला और क्या नहीं, प्रविष्टि के अपने शब्दों में।"
-
-#~ msgid "What it fits"
-#~ msgstr "यह किसके लिए ठीक है"
 
 #~ msgid "What of the spec it does not do: {0}."
 #~ msgstr "स्पेक का जो यह नहीं करता: {0}।"

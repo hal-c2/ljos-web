@@ -333,7 +333,7 @@ Column {
                         wrap: Text.Wrap
                     }
                     Repeater {
-                        model: Review.partsOf(panel.words)
+                        model: Review.partsOf(panel.words, { model: t`Its model`, ecosystem: t`Its ecosystem`, building: t`Building the app in it`, fits: t`What it fits` })
                         Column {
                             id: part
                             required property Review.Part modelData

@@ -863,13 +863,22 @@ export interface Part {
   readonly text: string;
 }
 
+// The headings of a framework's words, translated where the page says
+// them (t``), so the catalogues hold them.
+export interface PartLabels {
+  readonly model: string;
+  readonly ecosystem: string;
+  readonly building: string;
+  readonly fits: string;
+}
+
 // A framework's words, each part under its heading, the copy's.
-export function partsOf(words: Words): Part[] {
+export function partsOf(words: Words, labels: PartLabels): Part[] {
   return [
-    { id: "model", label: "Its model", text: words.model },
-    { id: "ecosystem", label: "Its ecosystem", text: words.ecosystem },
-    { id: "building", label: "Building the app in it", text: words.building },
-    { id: "fits", label: "What it fits", text: words.fits },
+    { id: "model", label: labels.model, text: words.model },
+    { id: "ecosystem", label: labels.ecosystem, text: words.ecosystem },
+    { id: "building", label: labels.building, text: words.building },
+    { id: "fits", label: labels.fits, text: words.fits },
   ];
 }
 

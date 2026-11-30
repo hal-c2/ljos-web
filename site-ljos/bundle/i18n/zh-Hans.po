@@ -270,6 +270,10 @@ msgstr "面包 · £{0}"
 msgid "Browse all interactive demos"
 msgstr "浏览全部交互式演示"
 
+#: ../Site/ReviewRest.qml:336
+msgid "Building the app in it"
+msgstr "用它构建应用"
+
 #: ../Site/LandingCopy.qml:18
 msgid "Built for agents"
 msgstr "为智能体而生"
@@ -588,7 +592,7 @@ msgstr "主驾设定为 {0}"
 msgid "Driver warmer"
 msgstr "主驾调暖"
 
-#: ../Site/ReviewPage.qml:184
+#: ../Site/ReviewPage.qml:190
 msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
 msgstr "每个应用的完整代码、数据和测量它们的脚本都在同一个仓库里，位于构建本页的那次提交。"
 
@@ -596,7 +600,7 @@ msgstr "每个应用的完整代码、数据和测量它们的脚本都在同一
 msgid "Each demo is a complete Ljós app that passes ljos check, compiled ahead of time and mounted in this page. Once a demo runs, switch between light and dark themes in the header to watch it follow. Edit the live source on the cockpit and smartwatch pages, and rewrite a shop's shell while it runs on the {shopLink}. A demo keeps its picture and description where the browser lacks the WebAssembly or WebGL 2 it needs."
 msgstr "每个演示都是一个通过 ljos check 的完整 Ljós 应用，预先编译并嵌入本页。演示运行后，在页眉中切换浅色和深色主题，看它随之变化。在驾驶舱和智能手表页面上编辑实时源码，并在{shopLink}上趁商店运行时改写它的外壳。如果浏览器缺少所需的 WebAssembly 或 WebGL 2，演示会保留其图片和说明。"
 
-#: ../Site/ReviewRest.qml:175
+#: ../Site/ReviewRest.qml:201
 msgid "Each entry's MIME handling"
 msgstr "每个参评项的 MIME 处理"
 
@@ -608,7 +612,7 @@ msgstr "每个参评项中该功能的代码"
 msgid "Each entry's picture"
 msgstr "每个参评项的截图"
 
-#: ../Site/ReviewRest.qml:229 ../Site/ReviewRest.qml:233
+#: ../Site/ReviewRest.qml:255 ../Site/ReviewRest.qml:259
 msgid "Each framework in a few words"
 msgstr "一句话说每个框架"
 
@@ -685,7 +689,7 @@ msgstr "结束"
 msgid "End result, not run"
 msgstr "最终效果，未运行"
 
-#: ../Site/ReviewCode.qml:61 ../Site/ReviewRest.qml:176
+#: ../Site/ReviewCode.qml:61 ../Site/ReviewRest.qml:202
 msgid "Entry"
 msgstr "参评项"
 
@@ -717,7 +721,7 @@ msgstr "周五"
 msgid "Face"
 msgstr "表盘"
 
-#: ../Site/ReviewChart.qml:207
+#: ../Site/ReviewChart.qml:199
 msgid "Failed in this run: {modelData}"
 msgstr "本轮失败：{modelData}"
 
@@ -782,7 +786,7 @@ msgstr "帧率尚未测得"
 msgid "Frame rate {0} fps"
 msgstr "帧率 {0} fps"
 
-#: ../Site/ReviewRest.qml:258
+#: ../Site/ReviewRest.qml:284
 msgid "Framework"
 msgstr "框架"
 
@@ -904,7 +908,7 @@ msgstr "Ljós 表现如何？<a href=\"/review/\">框架评测</a>用多个 UI �
 msgid "How much code each is"
 msgstr "各自的代码量"
 
-#: ../Site/ReviewPage.qml:452
+#: ../Site/ReviewPage.qml:517
 msgid "How much code each is, each entry's code, its MIME library, its pictures and a few words on each framework come once the page has loaded."
 msgstr "各自的代码量、每个参评项的代码、其 MIME 库、截图以及对每个框架的简短介绍，会在页面加载完成后出现。"
 
@@ -936,11 +940,11 @@ msgstr "{0, plural, other {# 米}}后，{1}进入{2}"
 msgid "In {0, plural, one {# mile} other {# miles}}, {1} onto {2}"
 msgstr "{0, plural, other {# 英里}}后，{1}进入{2}"
 
-#: ../Site/ReviewChart.qml:73
+#: ../Site/ReviewChart.qml:90
 msgid "In {0}."
 msgstr "单位：{0}。"
 
-#: ../Site/ReviewChart.qml:73
+#: ../Site/ReviewChart.qml:90
 msgid "In {0}; lower is better."
 msgstr "单位：{0}；越低越好。"
 
@@ -960,9 +964,17 @@ msgstr "检查器"
 msgid "It can read what’s on screen, press buttons, type, and check that its changes worked. You choose what it’s allowed to do. <a href=\"/start/mcp/\">Connect an agent</a>."
 msgstr "它可以读取屏幕上的内容、点击按钮、输入文字，并验证修改是否生效。由你决定允许它做什么。<a href=\"/start/mcp/\">连接智能体</a>。"
 
+#: ../Site/ReviewRest.qml:336
+msgid "Its ecosystem"
+msgstr "生态"
+
 #: ../Site/ProDemoPage.qml:236
 msgid "Its files"
 msgstr "它的文件"
+
+#: ../Site/ReviewRest.qml:336
+msgid "Its model"
+msgstr "模型"
 
 #: ../Demos/Watch/Watch.qml:428
 msgid "JAN"
@@ -1052,7 +1064,7 @@ msgstr "体长"
 msgid "Lets the watch rest on its always-on face, as it does by itself after fifteen seconds"
 msgstr "让手表进入常亮表盘休眠状态，与静置十五秒后的自动行为一致"
 
-#: ../Site/ReviewRest.qml:176
+#: ../Site/ReviewRest.qml:202
 msgid "Library and version"
 msgstr "库与版本"
 
@@ -1212,7 +1224,7 @@ msgstr "可塑软件，无处不在。"
 msgid "Map: the route to {0}"
 msgstr "地图：前往 {0} 的路线"
 
-#: ../Site/ReviewChart.qml:336
+#: ../Site/ReviewMeasured.qml:114 ../Site/ReviewRest.qml:81
 msgid "Measured with"
 msgstr "测量命令"
 
@@ -1268,11 +1280,11 @@ msgstr "正在播放"
 msgid "Native"
 msgstr "原生"
 
-#: ../Site/ReviewChart.qml:84
+#: ../Site/ReviewPage.qml:435
 msgid "Native and web apps are measured differently here, so each has a scale of its own: compare within a group, not across."
 msgstr "这里原生应用和 Web 应用的测量方式不同，因此各有自己的刻度：只在组内比较，不跨组比较。"
 
-#: ../Site/ReviewChart.qml:118
+#: ../Site/ReviewChart.qml:122
 msgid "Native apps"
 msgstr "原生应用"
 
@@ -1300,7 +1312,7 @@ msgstr "当前打开的文件没有编译或代码检查诊断信息。"
 msgid "No crew"
 msgstr "暂无班组"
 
-#: ../Site/ReviewChart.qml:325
+#: ../Site/ReviewChart.qml:300
 msgid "Not measured in this run: {0}."
 msgstr "本轮未测量：{0}。"
 
@@ -1505,7 +1517,7 @@ msgstr "驻车制动已松开"
 msgid "Parking brake set"
 msgstr "驻车制动已拉起"
 
-#: ../Site/ReviewPage.qml:397
+#: ../Site/ReviewPage.qml:405
 msgid "Pass"
 msgstr "轮次"
 
@@ -1609,7 +1621,7 @@ msgstr "调小音量"
 msgid "RUN COMPLETE"
 msgstr "跑步完成"
 
-#: ../Site/ReviewRest.qml:144 ../Site/ReviewRest.qml:148
+#: ../Site/ReviewRest.qml:170 ../Site/ReviewRest.qml:174
 msgid "Reading the mail: MIME"
 msgstr "读取邮件：MIME"
 
@@ -1754,7 +1766,7 @@ msgstr "重新运行"
 msgid "Run again: {0}"
 msgstr "重新运行：{0}"
 
-#: ../Site/ReviewPage.qml:183
+#: ../Site/ReviewPage.qml:189
 msgid "Run it yourself"
 msgstr "自己运行"
 
@@ -1951,7 +1963,7 @@ msgstr "利落"
 msgid "Software you can reshape while it runs."
 msgstr "可在运行时重塑的软件。"
 
-#: ../Site/ReviewChart.qml:225
+#: ../Site/ReviewChart.qml:217
 msgid "Some runs failed, the bar standing for the rest: {modelData}"
 msgstr "部分运行失败，柱表示其余运行：{modelData}"
 
@@ -2158,7 +2170,7 @@ msgstr "你当前所见外壳的 QML。编辑后点击“应用”：页面和�
 msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
 msgstr "构成此页面的 QML。包在外面的是独立的外壳文件：打开外壳菜单即可查看。"
 
-#: ../Site/ReviewPage.qml:171
+#: ../Site/ReviewPage.qml:177
 msgid "The bias is the point: the people who make Ljós wrote this review. So every chart puts Ljós where its number puts it, and where it loses, it says so in the same words as for any other."
 msgstr "偏向正是要点：这份评测由开发 Ljós 的人撰写。所以每张图都把 Ljós 放在它的数字所在的位置，它落后的地方，也用与其他框架同样的措辞说明。"
 
@@ -2178,7 +2190,7 @@ msgstr "车辆视图。方向键选择部件；空格键打开或关闭。"
 msgid "The docs"
 msgstr "文档"
 
-#: ../Site/ReviewPage.qml:214 ../Site/ReviewPage.qml:218 ../Site/ReviewPage.qml:237
+#: ../Site/ReviewPage.qml:220 ../Site/ReviewPage.qml:224 ../Site/ReviewPage.qml:243
 msgid "The entries"
 msgstr "参评项"
 
@@ -2186,11 +2198,11 @@ msgstr "参评项"
 msgid "The files of {0}"
 msgstr "{0} 的文件"
 
-#: ../Site/ReviewPage.qml:365 ../Site/ReviewPage.qml:371
+#: ../Site/ReviewPage.qml:373 ../Site/ReviewPage.qml:379
 msgid "The numbers"
 msgstr "数字"
 
-#: ../Site/ReviewPage.qml:452
+#: ../Site/ReviewPage.qml:517
 msgid "The rest of the review (how much code each is, each entry's code, its MIME library, its pictures and a few words on each framework) did not load. Reload the page to try again, or read it all in the repository."
 msgstr "评测的其余部分（各自的代码量、每个参评项的代码、其 MIME 库、截图以及对每个框架的简短介绍）未能加载。请刷新页面重试，或在仓库中阅读全部内容。"
 
@@ -2202,11 +2214,11 @@ msgstr "天台那家店八点开门。记得带外套，上面挺冷的。"
 msgid "The same code also builds {0}."
 msgstr "同一份代码也构建 {0}。"
 
-#: ../Site/ReviewRest.qml:103 ../Site/ReviewRest.qml:108
+#: ../Site/ReviewRest.qml:129 ../Site/ReviewRest.qml:134
 msgid "The same feature in each one's code"
 msgstr "同一功能在各框架中的代码"
 
-#: ../Site/ReviewRest.qml:186 ../Site/ReviewRest.qml:190
+#: ../Site/ReviewRest.qml:212 ../Site/ReviewRest.qml:216
 msgid "The same messages, as each drew them"
 msgstr "同样的邮件，各自绘制的样子"
 
@@ -2302,7 +2314,7 @@ msgstr "工具栏"
 msgid "Tools built with Ljós"
 msgstr "使用 Ljós 构建的工具"
 
-#: ../Site/ReviewPage.qml:143
+#: ../Site/ReviewPage.qml:149
 msgid "Totally biased review of mostly Rust UI frameworks"
 msgstr "完全偏心的 UI 框架评测（大多是 Rust）"
 
@@ -2427,7 +2439,7 @@ msgstr "唤醒手表，或返回表盘"
 msgid "Web"
 msgstr "Web"
 
-#: ../Site/ReviewChart.qml:118
+#: ../Site/ReviewChart.qml:122
 msgid "Web apps"
 msgstr "Web 应用"
 
@@ -2439,11 +2451,15 @@ msgstr "什么是 Ljós？"
 msgid "What it could not render"
 msgstr "它无法渲染的内容"
 
-#: ../Site/ReviewRest.qml:176
+#: ../Site/ReviewRest.qml:336
+msgid "What it fits"
+msgstr "适合什么"
+
+#: ../Site/ReviewRest.qml:202
 msgid "What it handled and what it did not"
 msgstr "处理了什么、没处理什么"
 
-#: ../Site/ReviewRest.qml:348
+#: ../Site/ReviewRest.qml:374
 msgid "What of the spec it does not do"
 msgstr "规范中它没有做到的"
 
@@ -2751,9 +2767,6 @@ msgstr "♪ {0} · {1}"
 msgid "✓ {name}"
 msgstr "✓ {name}"
 
-#~ msgid "Building the app in it"
-#~ msgstr "用它构建应用"
-
 #~ msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit measured here."
 #~ msgstr "每个应用的完整代码、数据以及测量它的脚本都在同一个仓库里，停在这里测量时的提交。"
 
@@ -2777,12 +2790,6 @@ msgstr "✓ {name}"
 
 #~ msgid "How its code is compiled"
 #~ msgstr "代码如何编译"
-
-#~ msgid "Its ecosystem"
-#~ msgstr "生态"
-
-#~ msgid "Its model"
-#~ msgstr "模型"
 
 #~ msgid "Kind"
 #~ msgstr "类型"
@@ -2849,9 +2856,6 @@ msgstr "✓ {name}"
 
 #~ msgid "What each entry parses the .eml files with, and what that handled and did not, in the entry's own words."
 #~ msgstr "每个参评项用什么解析 .eml 文件，以及它处理了什么、没处理什么，均为参评项自己的说法。"
-
-#~ msgid "What it fits"
-#~ msgstr "适合什么"
 
 #~ msgid "What of the spec it does not do: {0}."
 #~ msgstr "规范中它没有做到的：{0}。"
