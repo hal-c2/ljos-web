@@ -270,6 +270,10 @@ msgstr "パン · £{0}"
 msgid "Browse all interactive demos"
 msgstr "すべてのインタラクティブデモを見る"
 
+#: ../Site/ReviewRest.qml:336
+msgid "Building the app in it"
+msgstr "それでアプリを作る"
+
 #: ../Site/LandingCopy.qml:18
 msgid "Built for agents"
 msgstr "エージェント向け設計"
@@ -588,7 +592,7 @@ msgstr "運転席の設定: {0}"
 msgid "Driver warmer"
 msgstr "運転席を上げる"
 
-#: ../Site/ReviewPage.qml:184
+#: ../Site/ReviewPage.qml:190
 msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
 msgstr "各アプリのコード全体、そのデータ、それを計測したスクリプトは、このページのビルド元のコミットで、ひとつのリポジトリにあります。"
 
@@ -596,7 +600,7 @@ msgstr "各アプリのコード全体、そのデータ、それを計測した
 msgid "Each demo is a complete Ljós app that passes ljos check, compiled ahead of time and mounted in this page. Once a demo runs, switch between light and dark themes in the header to watch it follow. Edit the live source on the cockpit and smartwatch pages, and rewrite a shop's shell while it runs on the {shopLink}. A demo keeps its picture and description where the browser lacks the WebAssembly or WebGL 2 it needs."
 msgstr "各デモは ljos check を通る完全な Ljós アプリで、事前にコンパイルされ、このページに組み込まれています。デモが動いたら、ヘッダーでライトとダークのテーマを切り替えて、追従する様子を見てください。コックピットとスマートウォッチのページではライブのソースを編集でき、{shopLink}ではお店のシェルを動かしたまま書き換えられます。ブラウザに必要な WebAssembly や WebGL 2 がない場合、デモは画像と説明を表示したままになります。"
 
-#: ../Site/ReviewRest.qml:175
+#: ../Site/ReviewRest.qml:201
 msgid "Each entry's MIME handling"
 msgstr "各エントリの MIME の扱い"
 
@@ -608,7 +612,7 @@ msgstr "各エントリのこの機能のコード"
 msgid "Each entry's picture"
 msgstr "各エントリの画像"
 
-#: ../Site/ReviewRest.qml:229 ../Site/ReviewRest.qml:233
+#: ../Site/ReviewRest.qml:255 ../Site/ReviewRest.qml:259
 msgid "Each framework in a few words"
 msgstr "各フレームワークをひとことで"
 
@@ -685,7 +689,7 @@ msgstr "終了"
 msgid "End result, not run"
 msgstr "最終状態（未実行）"
 
-#: ../Site/ReviewCode.qml:61 ../Site/ReviewRest.qml:176
+#: ../Site/ReviewCode.qml:61 ../Site/ReviewRest.qml:202
 msgid "Entry"
 msgstr "エントリ"
 
@@ -717,7 +721,7 @@ msgstr "金"
 msgid "Face"
 msgstr "文字盤"
 
-#: ../Site/ReviewChart.qml:207
+#: ../Site/ReviewChart.qml:199
 msgid "Failed in this run: {modelData}"
 msgstr "このパスで失敗：{modelData}"
 
@@ -782,7 +786,7 @@ msgstr "フレームレート未計測"
 msgid "Frame rate {0} fps"
 msgstr "フレームレート {0} fps"
 
-#: ../Site/ReviewRest.qml:258
+#: ../Site/ReviewRest.qml:284
 msgid "Framework"
 msgstr "フレームワーク"
 
@@ -904,7 +908,7 @@ msgstr "Ljós は他と比べてどうか。<a href=\"/review/\">フレームワ
 msgid "How much code each is"
 msgstr "それぞれのコード量"
 
-#: ../Site/ReviewPage.qml:452
+#: ../Site/ReviewPage.qml:517
 msgid "How much code each is, each entry's code, its MIME library, its pictures and a few words on each framework come once the page has loaded."
 msgstr "それぞれのコード量、各エントリのコード、その MIME ライブラリ、画像、各フレームワークのひとことは、ページの読み込みが終わると表示されます。"
 
@@ -936,11 +940,11 @@ msgstr "{0, plural, other {# メートル}}先、{1}（{2}へ）"
 msgid "In {0, plural, one {# mile} other {# miles}}, {1} onto {2}"
 msgstr "{0, plural, other {# マイル}}先、{1}（{2}へ）"
 
-#: ../Site/ReviewChart.qml:73
+#: ../Site/ReviewChart.qml:90
 msgid "In {0}."
 msgstr "単位：{0}。"
 
-#: ../Site/ReviewChart.qml:73
+#: ../Site/ReviewChart.qml:90
 msgid "In {0}; lower is better."
 msgstr "単位：{0}。低いほど優れています。"
 
@@ -960,9 +964,17 @@ msgstr "インスペクター"
 msgid "It can read what’s on screen, press buttons, type, and check that its changes worked. You choose what it’s allowed to do. <a href=\"/start/mcp/\">Connect an agent</a>."
 msgstr "画面の内容を読み取り、ボタンを押し、文字を入力し、変更が効いたか確かめられます。何を許可するかはあなたが選べます。<a href=\"/start/mcp/\">エージェントを接続</a>。"
 
+#: ../Site/ReviewRest.qml:336
+msgid "Its ecosystem"
+msgstr "エコシステム"
+
 #: ../Site/ProDemoPage.qml:236
 msgid "Its files"
 msgstr "デモのファイル"
+
+#: ../Site/ReviewRest.qml:336
+msgid "Its model"
+msgstr "モデル"
 
 #: ../Demos/Watch/Watch.qml:428
 msgid "JAN"
@@ -1052,7 +1064,7 @@ msgstr "全長"
 msgid "Lets the watch rest on its always-on face, as it does by itself after fifteen seconds"
 msgstr "15 秒経過後と同じように、ウォッチを常時表示文字盤で休止させます"
 
-#: ../Site/ReviewRest.qml:176
+#: ../Site/ReviewRest.qml:202
 msgid "Library and version"
 msgstr "ライブラリとバージョン"
 
@@ -1212,7 +1224,7 @@ msgstr "柔軟に改変できるソフトウェアを、あらゆる場所で。
 msgid "Map: the route to {0}"
 msgstr "マップ: {0} へのルート"
 
-#: ../Site/ReviewChart.qml:336
+#: ../Site/ReviewMeasured.qml:114 ../Site/ReviewRest.qml:81
 msgid "Measured with"
 msgstr "計測コマンド"
 
@@ -1268,11 +1280,11 @@ msgstr "再生中"
 msgid "Native"
 msgstr "ネイティブ"
 
-#: ../Site/ReviewChart.qml:84
+#: ../Site/ReviewPage.qml:435
 msgid "Native and web apps are measured differently here, so each has a scale of its own: compare within a group, not across."
 msgstr "ここではネイティブアプリとウェブアプリの計測方法が異なるため、それぞれに独自の目盛りがあります。比べるのはグループの中だけで、グループ同士は比べません。"
 
-#: ../Site/ReviewChart.qml:118
+#: ../Site/ReviewChart.qml:122
 msgid "Native apps"
 msgstr "ネイティブアプリ"
 
@@ -1300,7 +1312,7 @@ msgstr "開いているファイルにコンパイラーやリントの診断は
 msgid "No crew"
 msgstr "チーム未定"
 
-#: ../Site/ReviewChart.qml:325
+#: ../Site/ReviewChart.qml:300
 msgid "Not measured in this run: {0}."
 msgstr "このパスでは未計測：{0}。"
 
@@ -1505,7 +1517,7 @@ msgstr "パーキングブレーキ解除"
 msgid "Parking brake set"
 msgstr "パーキングブレーキ作動"
 
-#: ../Site/ReviewPage.qml:397
+#: ../Site/ReviewPage.qml:405
 msgid "Pass"
 msgstr "パス"
 
@@ -1609,7 +1621,7 @@ msgstr "音量を下げる"
 msgid "RUN COMPLETE"
 msgstr "ランニング完了"
 
-#: ../Site/ReviewRest.qml:144 ../Site/ReviewRest.qml:148
+#: ../Site/ReviewRest.qml:170 ../Site/ReviewRest.qml:174
 msgid "Reading the mail: MIME"
 msgstr "メールを読む：MIME"
 
@@ -1754,7 +1766,7 @@ msgstr "再実行"
 msgid "Run again: {0}"
 msgstr "再実行: {0}"
 
-#: ../Site/ReviewPage.qml:183
+#: ../Site/ReviewPage.qml:189
 msgid "Run it yourself"
 msgstr "自分で動かす"
 
@@ -1951,7 +1963,7 @@ msgstr "キビキビ"
 msgid "Software you can reshape while it runs."
 msgstr "動かしながら形を変えられるソフトウェア。"
 
-#: ../Site/ReviewChart.qml:225
+#: ../Site/ReviewChart.qml:217
 msgid "Some runs failed, the bar standing for the rest: {modelData}"
 msgstr "一部の実行が失敗し、バーは残りの実行を表します：{modelData}"
 
@@ -2158,7 +2170,7 @@ msgstr "今表示しているシェルの QML です。編集して「適用」�
 msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
 msgstr "このページを構成する QML です。外側を包むシェルは別ファイルになっています。シェルメニューから確認できます。"
 
-#: ../Site/ReviewPage.qml:171
+#: ../Site/ReviewPage.qml:177
 msgid "The bias is the point: the people who make Ljós wrote this review. So every chart puts Ljós where its number puts it, and where it loses, it says so in the same words as for any other."
 msgstr "偏りがあることが前提です。このレビューは Ljós を作っている人たちが書きました。だからどのグラフも Ljós をその数値どおりの位置に置き、負けているところは他と同じ言葉でそう書きます。"
 
@@ -2178,7 +2190,7 @@ msgstr "車両。矢印キーで部位を選び、スペースキーで開閉し
 msgid "The docs"
 msgstr "ドキュメント"
 
-#: ../Site/ReviewPage.qml:214 ../Site/ReviewPage.qml:218 ../Site/ReviewPage.qml:237
+#: ../Site/ReviewPage.qml:220 ../Site/ReviewPage.qml:224 ../Site/ReviewPage.qml:243
 msgid "The entries"
 msgstr "エントリ一覧"
 
@@ -2186,11 +2198,11 @@ msgstr "エントリ一覧"
 msgid "The files of {0}"
 msgstr "{0} のファイル"
 
-#: ../Site/ReviewPage.qml:365 ../Site/ReviewPage.qml:371
+#: ../Site/ReviewPage.qml:373 ../Site/ReviewPage.qml:379
 msgid "The numbers"
 msgstr "数値"
 
-#: ../Site/ReviewPage.qml:452
+#: ../Site/ReviewPage.qml:517
 msgid "The rest of the review (how much code each is, each entry's code, its MIME library, its pictures and a few words on each framework) did not load. Reload the page to try again, or read it all in the repository."
 msgstr "レビューの残り（それぞれのコード量、各エントリのコード、その MIME ライブラリ、画像、各フレームワークのひとこと）を読み込めませんでした。ページを再読み込みしてやり直すか、リポジトリですべてお読みください。"
 
@@ -2202,11 +2214,11 @@ msgstr "屋上の店は 8 時開店だよ。上は寒いからジャケット持
 msgid "The same code also builds {0}."
 msgstr "同じコードで {0} もビルドされます。"
 
-#: ../Site/ReviewRest.qml:103 ../Site/ReviewRest.qml:108
+#: ../Site/ReviewRest.qml:129 ../Site/ReviewRest.qml:134
 msgid "The same feature in each one's code"
 msgstr "同じ機能を各フレームワークのコードで"
 
-#: ../Site/ReviewRest.qml:186 ../Site/ReviewRest.qml:190
+#: ../Site/ReviewRest.qml:212 ../Site/ReviewRest.qml:216
 msgid "The same messages, as each drew them"
 msgstr "同じメッセージを、それぞれが描画したとおりに"
 
@@ -2302,7 +2314,7 @@ msgstr "ツールバー"
 msgid "Tools built with Ljós"
 msgstr "Ljós で構築したツール"
 
-#: ../Site/ReviewPage.qml:143
+#: ../Site/ReviewPage.qml:149
 msgid "Totally biased review of mostly Rust UI frameworks"
 msgstr "ほぼ Rust の UI フレームワークの、まったく偏ったレビュー"
 
@@ -2427,7 +2439,7 @@ msgstr "ウォッチのスリープを解除、または文字盤へ戻ります
 msgid "Web"
 msgstr "ウェブ"
 
-#: ../Site/ReviewChart.qml:118
+#: ../Site/ReviewChart.qml:122
 msgid "Web apps"
 msgstr "ウェブアプリ"
 
@@ -2439,11 +2451,15 @@ msgstr "Ljós とは？"
 msgid "What it could not render"
 msgstr "描画できなかったもの"
 
-#: ../Site/ReviewRest.qml:176
+#: ../Site/ReviewRest.qml:336
+msgid "What it fits"
+msgstr "向いている用途"
+
+#: ../Site/ReviewRest.qml:202
 msgid "What it handled and what it did not"
 msgstr "扱えたものと扱えなかったもの"
 
-#: ../Site/ReviewRest.qml:348
+#: ../Site/ReviewRest.qml:374
 msgid "What of the spec it does not do"
 msgstr "仕様のうち未対応のもの"
 
@@ -2751,9 +2767,6 @@ msgstr "♪ {0} · {1}"
 msgid "✓ {name}"
 msgstr "✓ {name}"
 
-#~ msgid "Building the app in it"
-#~ msgstr "それでアプリを作る"
-
 #~ msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit measured here."
 #~ msgstr "各アプリの全コード、そのデータ、計測したスクリプトは、ここで計測したコミットのまま 1 つのリポジトリにあります。"
 
@@ -2777,12 +2790,6 @@ msgstr "✓ {name}"
 
 #~ msgid "How its code is compiled"
 #~ msgstr "コードのコンパイル方法"
-
-#~ msgid "Its ecosystem"
-#~ msgstr "エコシステム"
-
-#~ msgid "Its model"
-#~ msgstr "モデル"
 
 #~ msgid "Kind"
 #~ msgstr "種類"
@@ -2849,9 +2856,6 @@ msgstr "✓ {name}"
 
 #~ msgid "What each entry parses the .eml files with, and what that handled and did not, in the entry's own words."
 #~ msgstr "各エントリが .eml ファイルを何で解析しているか、そしてそれが何を扱えて何を扱えなかったかを、エントリ自身の言葉で。"
-
-#~ msgid "What it fits"
-#~ msgstr "向いている用途"
 
 #~ msgid "What of the spec it does not do: {0}."
 #~ msgstr "仕様のうち未対応のもの：{0}。"
