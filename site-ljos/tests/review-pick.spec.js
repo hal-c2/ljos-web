@@ -67,6 +67,29 @@ test("the data carries the page's words from the copy file", () => {
   }
 });
 
+// Each reason an entry has no number carries the results' code for it,
+// and the tag beside it is the copy's words for that code, not a guess
+// from the reason's words.
+test("an entry with no number is tagged in the copy's words for the results' code", async () => {
+  test.skip(!charted, "the review's commit has no results");
+  const R = await import("../bundle/Site/logic/review.ts");
+  let tagged = 0;
+  for (const metric of review.metrics)
+    for (const group of metric.groups)
+      for (const pass of review.passes) {
+        const unrecorded = group.unrecorded?.[pass.id] ?? {};
+        const want = review.frameworks.filter(({ id }) => unrecorded[id] !== undefined && group.values[pass.id]?.[id] === undefined).map(({ id }) => {
+          expect(Object.keys(copy.not_recorded), `${metric.id} ${pass.id} ${id}: ${unrecorded[id].code}`).toContain(unrecorded[id].code);
+          return copy.not_recorded[unrecorded[id].code];
+        });
+        expect(R.unrecordedTagsIn(review, group, pass.id), `${metric.id} ${group.kind} ${pass.id}`).toEqual(want);
+        tagged += want.length;
+      }
+  expect(tagged).toBeGreaterThan(0);
+  const open = review.metrics.find(({ id }) => id === "open").groups.find(({ kind }) => kind === "native");
+  expect(R.unrecordedTagsIn(review, open, "gpu"), "dioxus-native's list, never shown changed").toEqual([copy.not_recorded.no_frame]);
+});
+
 test.describe("the picker", () => {
   test("five are picked to begin with, Ljós among them, and every part shows those alone", async ({ browser }) => {
     const { context, page } = await live(browser);
@@ -338,6 +361,18 @@ test.describe("the charts, drawn by Ljos.Charts", () => {
       }
       const tree = await page.locator("#app").ariaSnapshot();
       expect(tree).toContain(`listitem "${(await page.locator('[data-object-name="reviewItem"]').first().getAttribute("aria-label"))}"`);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("an entry the cold open could not time stands under it, tagged in the copy's words for its code", async ({ browser }) => {
+    const { context, page } = await live(browser, { at: `${route}?compare=${[...DEFAULT, "dioxus-native"].join(",")}` });
+    try {
+      const open = page.locator('[data-object-name="reviewChart"]').filter({ visible: true }).first();
+      const unrecorded = review.metrics.find(({ id }) => id === "open").groups.find(({ kind }) => kind === "native").unrecorded.gpu["dioxus-native"];
+      await expect(open.locator('[data-object-name="reviewNotRecorded"]').filter({ visible: true })).toHaveText([copy.not_recorded[unrecorded.code]]);
+      expect((await shownText(open, '[data-object-name="reviewUnrecorded"]')).map(flat)).toEqual([`${named("dioxus-native")}: ${unrecorded.why}`]);
     } finally {
       await context.close();
     }

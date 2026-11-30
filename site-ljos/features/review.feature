@@ -193,14 +193,14 @@ Feature: A totally biased review of mostly Rust UI frameworks
       Given a picked entry a pass could not time a step of: no frame came, the app exited, or the step fell inside the store's load
       When a reader chooses that pass
       Then the entry has no bar in that step's chart
-      And under the chart it is named with the results' own short reason
+      And under the chart it is named with the results' own reason, tagged in the copy's words for the code the results give it
       And an entry only some of whose runs could not be timed keeps its bar from the rest, with how many runs could not and why
 
     Scenario: An app whose list could not be told shown says why, not drawn as nothing
       Given a picked app whose session never changed a frame in a pass, so its still window cannot be told from a shown list
       When a reader chooses that pass
       Then the app has no bar in the chart of opening the folder cold
-      And under the chart it is named with the results' own short reason
+      And under the chart it is named with the results' own reason, tagged in the copy's words for the code the results give it
       And refreshing the data writes the chart, the app named, rather than stopping on it
 
     Scenario: A number measured during the store's load says so
