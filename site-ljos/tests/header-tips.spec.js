@@ -4,6 +4,7 @@
 // when the keyboard reaches them, inside the window, and goes on Escape.
 // A screen reader hears the same words as the control's description.
 import { expect, test } from "@playwright/test";
+import { keptShell } from "./kept.js";
 
 const HYDRATED = '#app[data-ljos-hydrated="true"]';
 const SIZES = { desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } };
@@ -25,10 +26,15 @@ async function open(browser, { shell = "elegant", colorScheme = "light", viewpor
       localStorage.setItem("ljos.dev:shell", name);
     } catch {}
   }, shell);
+  // When the pointer last moved, in the page's own time: when hover()
+  // returns can be well after that on a busy machine.
+  await context.addInitScript(() => {
+    addEventListener("pointermove", (event) => (window.ljosTestRested = event.timeStamp), { capture: true, passive: true });
+  });
   const page = await context.newPage();
   await page.goto("/");
   await page.waitForSelector(HYDRATED, { state: "attached" });
-  await page.waitForFunction(() => "ljosShellShown" in document.documentElement.dataset);
+  await keptShell(page, shell);
   if (shell !== "elegant") await expect(page.locator("html")).toHaveAttribute("data-ljos-shell-showing", shell);
   return { context, page };
 }
@@ -93,14 +99,15 @@ for (const shell of ["elegant", "cyberpunk", "workbench", "desktop"]) {
             continue;
           }
           await control.hover();
-          const rested = Date.now();
           if (!how.own) {
             // Not at once: a pointer passing over the header raises none. A
             // look that comes after the tip's 600 ms wait, as on a busy
             // machine, tells nothing, so only an earlier one is held to it.
+            // The time is the page's, from the pointer's last move to after
+            // the look, so it is never less than the tip had.
             await page.waitForTimeout(150);
             const shown = await page.getByText(words, { exact: true }).filter({ visible: true }).count();
-            const after = Date.now() - rested;
+            const after = Math.round(await page.evaluate(() => performance.now() - window.ljosTestRested));
             if (after < 500) expect(shown, `no tip ${after} ms after the pointer came to rest`).toBe(0);
           }
           await tipSays(page, words);

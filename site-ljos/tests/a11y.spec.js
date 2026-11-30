@@ -8,6 +8,7 @@
 import { createRequire } from "node:module";
 import { expect, test } from "@playwright/test";
 import { axe as checked } from "./axe.js";
+import { keptShell } from "./kept.js";
 
 // WCAG 2.2 A and AA, and axe's best practices, which Lighthouse also
 // scores (a heading's order, a landmark for every part of the page).
@@ -96,21 +97,7 @@ for (const kept of ["workbench", "desktop"]) {
           const page = await context.newPage();
           await page.goto(route);
           await page.waitForSelector('#app[data-ljos-hydrated="true"]');
-          // One the head's watchdog gave up on (a busy machine took the
-          // page over after 2500 ms) stays in Elegant and is never shown
-          // as kept: the reader then picks it, as tests/shells.spec.js's
-          // open() does, rather than the test waiting out its timeout.
-          await page.waitForFunction(() => {
-            const said = document.documentElement.dataset;
-            return "ljosShellLate" in said || ("ljosShellShown" in said && said.ljosShellShowing);
-          });
-          if (await page.evaluate(() => "ljosShellLate" in document.documentElement.dataset)) {
-            test.info().annotations.push({ type: "late", description: `${route}: the head's watchdog showed Elegant; ${kept} was then picked` });
-            await page.waitForFunction(() => !document.documentElement.dataset.ljosSwap);
-            await page.getByRole("button", { name: /^(Switch shell|Current shell: \w+)$/ }).filter({ visible: true }).first().click();
-            await page.getByRole("radio", { name: kept[0].toUpperCase() + kept.slice(1), exact: true }).click();
-          }
-          await page.waitForFunction(() => !document.documentElement.dataset.ljosSwap);
+          await keptShell(page, kept);
           // Else axe would pass on the Marketing shell it fell back to.
           await expect(page.locator("html")).toHaveAttribute("data-ljos-shell-showing", kept);
           await expect(page.locator("#app")).toHaveCSS("opacity", "1");
