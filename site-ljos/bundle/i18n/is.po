@@ -94,7 +94,7 @@ msgstr "APR"
 msgid "AUG"
 msgstr "ÁGÚ"
 
-#: ../Shells/Desktop.qml:637 ../Shells/Desktop.qml:1182
+#: ../Shells/Desktop.qml:642 ../Shells/Desktop.qml:1195
 msgid "About ljos.dev"
 msgstr "Um ljos.dev"
 
@@ -146,7 +146,7 @@ msgstr "Fulltrúi: breyttu þessu í töflu"
 msgid "All caught up"
 msgstr "Allt lesið"
 
-#: ../Shells/Desktop.qml:882
+#: ../Shells/Desktop.qml:895
 msgid "All demos"
 msgstr "Öll sýnishorn"
 
@@ -154,7 +154,7 @@ msgstr "Öll sýnishorn"
 msgid "All doors closed"
 msgstr "Allar hurðir lokaðar"
 
-#: ../Demos/Watch/QuickSettings.qml:46 ../Demos/WatchDemo.qml:218
+#: ../Demos/Watch/QuickSettings.qml:46 ../Demos/WatchDemo.qml:249
 msgid "Always on"
 msgstr "Alltaf á"
 
@@ -218,7 +218,7 @@ msgstr "RAFHL. {0} %"
 msgid "BPM"
 msgstr "BPM"
 
-#: ../Demos/Watch/NoteDetail.qml:63 ../Shells/Desktop.qml:574 ../Shells/Desktop.qml:697
+#: ../Demos/Watch/NoteDetail.qml:63 ../Shells/Desktop.qml:579 ../Shells/Desktop.qml:702
 msgid "Back"
 msgstr "Til baka"
 
@@ -238,7 +238,7 @@ msgstr "Rafhlaða í 20 %"
 msgid "Before"
 msgstr "Fyrir"
 
-#: ../Shells/Desktop.qml:728 ../Shells/Desktop.qml:865
+#: ../Shells/Desktop.qml:733 ../Shells/Desktop.qml:870 ../Site/ChartsCopy.qml:14
 msgid "Benchmarks"
 msgstr "Afkastamælingar"
 
@@ -266,13 +266,9 @@ msgstr "Fjaðrandi"
 msgid "Bread · £{0}"
 msgstr "Brauð · £{0}"
 
-#: ../Shells/Desktop.qml:722
+#: ../Shells/Desktop.qml:727
 msgid "Browse all interactive demos"
 msgstr "Skoða öll gagnvirk sýnishorn"
-
-#: ../Site/ReviewSection.qml:122
-msgid "Building the app in it"
-msgstr "Að smíða appið í honum"
 
 #: ../Site/LandingCopy.qml:18
 msgid "Built for agents"
@@ -282,7 +278,7 @@ msgstr "Byggt fyrir fulltrúa"
 msgid "Built together"
 msgstr "Byggt saman"
 
-#: ../Site/Footer.qml:129 ../Site/Landing.qml:280 ../Site/ShowcasePage.qml:30
+#: ../Site/Footer.qml:130 ../Site/Landing.qml:280 ../Site/ShowcasePage.qml:30
 msgid "Built with Ljós"
 msgstr "Byggt með Ljós"
 
@@ -290,27 +286,27 @@ msgstr "Byggt með Ljós"
 msgid "Cancel timer"
 msgstr "Hætta við tímamæli"
 
-#: ../Shells/Desktop.qml:593
+#: ../Shells/Desktop.qml:598
 msgid "Capability: agentic first"
 msgstr "Eiginleiki: fulltrúar í fyrsta sæti"
 
-#: ../Shells/Desktop.qml:592
+#: ../Shells/Desktop.qml:597
 msgid "Capability: descriptive language"
 msgstr "Eiginleiki: lýsandi mál"
 
-#: ../Shells/Desktop.qml:595
+#: ../Shells/Desktop.qml:600
 msgid "Capability: live updates"
 msgstr "Eiginleiki: lifandi uppfærslur"
 
-#: ../Shells/Desktop.qml:597
+#: ../Shells/Desktop.qml:602
 msgid "Capability: malleable"
 msgstr "Eiginleiki: sveigjanlegt"
 
-#: ../Shells/Desktop.qml:594
+#: ../Shells/Desktop.qml:599
 msgid "Capability: several renderers"
 msgstr "Eiginleiki: margir teiknarar"
 
-#: ../Shells/Desktop.qml:596
+#: ../Shells/Desktop.qml:601
 msgid "Capability: tools"
 msgstr "Eiginleiki: verkfæri"
 
@@ -370,15 +366,15 @@ msgstr "Loftslag"
 msgid "Climate off"
 msgstr "Loftslag af"
 
-#: ../Shells/Cyberpunk.qml:353 ../Shells/Cyberpunk.qml:617
+#: ../Shells/Cyberpunk.qml:354 ../Shells/Cyberpunk.qml:618
 msgid "Clock"
 msgstr "Klukka"
 
-#: ../Shells/Cyberpunk.qml:355 ../Shells/Cyberpunk.qml:619
+#: ../Shells/Cyberpunk.qml:356 ../Shells/Cyberpunk.qml:620
 msgid "Clock {0}"
 msgstr "Klukka {0}"
 
-#: ../Shells/Desktop.qml:1208
+#: ../Shells/Desktop.qml:1221
 msgid "Close"
 msgstr "Loka"
 
@@ -415,7 +411,7 @@ msgstr "Loka ritli {0}"
 msgid "Close the shader's source"
 msgstr "Loka kóða skyggisins"
 
-#: ../Shells/Desktop.qml:1022 ../Shells/Workbench.qml:744
+#: ../Shells/Desktop.qml:1035 ../Shells/Workbench.qml:744
 msgid "Close {0}"
 msgstr "Loka {0}"
 
@@ -435,9 +431,13 @@ msgstr "Kóði: {0}"
 msgid "Collapse inspector"
 msgstr "Fella saman skoðara"
 
-#: ../Site/Footer.qml:122
+#: ../Site/Footer.qml:123
 msgid "Community principles"
 msgstr "Samfélagsreglur"
+
+#: ../Site/ReviewPicker.qml:165
+msgid "Compare at least two."
+msgstr "Berðu saman að minnsta kosti tvo."
 
 #: ../Shells/Cyberpunk.qml:49
 msgid "Console"
@@ -460,11 +460,11 @@ msgstr "Afrita"
 msgid "Copy {0}"
 msgstr "Afrita {0}"
 
-#: ../Demos/WatchDemo.qml:175
+#: ../Demos/WatchDemo.qml:206
 msgid "Crown ▲"
 msgstr "Króna ▲"
 
-#: ../Demos/WatchDemo.qml:182
+#: ../Demos/WatchDemo.qml:213
 msgid "Crown ▼"
 msgstr "Króna ▼"
 
@@ -488,7 +488,7 @@ msgstr "Dans (í lykkju)"
 msgid "Dark"
 msgstr "Dökkt"
 
-#: ../Shells/Desktop.qml:513
+#: ../Shells/Desktop.qml:518
 msgid "Dark colour scheme"
 msgstr "Dökkt litakerfi"
 
@@ -496,7 +496,7 @@ msgstr "Dökkt litakerfi"
 msgid "Defrost"
 msgstr "Afþíðing"
 
-#: ../Shells/Cyberpunk.qml:50 ../Shells/Desktop.qml:721 ../Shells/Desktop.qml:877 ../Site/Footer.qml:103 ../Site/Router.qml:42 ../Site/Router.qml:51 ../Site/Router.qml:89
+#: ../Shells/Cyberpunk.qml:50 ../Shells/Desktop.qml:726 ../Shells/Desktop.qml:890 ../Site/Footer.qml:103 ../Site/Router.qml:44 ../Site/Router.qml:54 ../Site/Router.qml:94
 msgid "Demos"
 msgstr "Sýnishorn"
 
@@ -536,11 +536,11 @@ msgstr "Vegalengd"
 msgid "Do not disturb"
 msgstr "Ekki trufla"
 
-#: ../Shells/Cyberpunk.qml:56 ../Site/Footer.qml:102 ../Site/Router.qml:41
+#: ../Shells/Cyberpunk.qml:57 ../Site/Footer.qml:102 ../Site/Router.qml:43
 msgid "Docs"
 msgstr "Skjöl"
 
-#: ../Shells/Desktop.qml:971
+#: ../Shells/Desktop.qml:984
 msgid "Documents"
 msgstr "Skjölun"
 
@@ -564,7 +564,7 @@ msgstr "Dragðu til að snúa · skrunaðu eða klíptu til að þysja"
 msgid "Drag to swirl the light · tap for a ripple"
 msgstr "Dragðu til að hringsnúa ljósinu · smelltu fyrir gáru"
 
-#: ../Demos/WatchDemo.qml:342
+#: ../Demos/WatchDemo.qml:439
 msgid "Drag to turn it"
 msgstr "Dragðu til að snúa"
 
@@ -588,31 +588,27 @@ msgstr "Ökumaður stilltur á {0}"
 msgid "Driver warmer"
 msgstr "Ökumaður hlýrri"
 
-#: ../Site/ReviewPage.qml:138
+#: ../Site/ReviewPage.qml:184
 msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
 msgstr "Allur kóði hvers apps, gögn þess og skriftur sem mældu það eru í einni geymslu, á þeirri útgáfu sem þessi síða er byggð úr."
-
-#: ../Site/ReviewPage.qml:220
-msgid "Each bar is the median of its runs, the line across its end the least to the most, and the bars stand the least first. Lower is better on every chart. The native apps share a scale, the web apps another. Under each chart, the command that measured it and how the pass ran: what drew, the machine, the runs and its load. The numbers compare with each other, not with your computer."
-msgstr "Hver súla er miðgildi keyrslna hennar, línan við enda hennar nær frá því minnsta til þess mesta, og súlurnar standa frá þeirri minnstu. Lægra er betra á hverju riti. Innbyggðu öppin deila kvarða, vefforritin öðrum. Undir hverju riti er skipunin sem mældi það og hvernig umferðin gekk: hvað teiknaði, vélin, keyrslurnar og álagið. Tölurnar bera sig hver við aðra, ekki við tölvuna þína."
 
 #: ../Site/DemosPage.qml:53
 msgid "Each demo is a complete Ljós app that passes ljos check, compiled ahead of time and mounted in this page. Once a demo runs, switch between light and dark themes in the header to watch it follow. Edit the live source on the cockpit and smartwatch pages, and rewrite a shop's shell while it runs on the {shopLink}. A demo keeps its picture and description where the browser lacks the WebAssembly or WebGL 2 it needs."
 msgstr "Hver kynning er heilt Ljós-forrit sem stenst ljos check, þýtt fyrir fram og sett inn í þessa síðu. Þegar kynning keyrir geturðu skipt á milli ljóss og dökks útlits í hausnum og séð hana fylgja. Breyttu kóðanum lifandi á síðum stjórnklefans og snjallúrsins, og endurskrifaðu skel verslunar á meðan hún keyrir á {shopLink}. Kynning heldur mynd sinni og lýsingu þar sem vafrann vantar WebAssembly eða WebGL 2 sem hún þarf."
 
-#: ../Site/ReviewRest.qml:147
+#: ../Site/ReviewRest.qml:175
 msgid "Each entry's MIME handling"
 msgstr "Hvernig hver færsla fer með MIME"
 
-#: ../Site/ReviewCode.qml:61
+#: ../Site/ReviewCode.qml:36
 msgid "Each entry's code of the feature"
 msgstr "Kóði hverrar færslu fyrir eiginleikann"
 
-#: ../Site/ReviewRendering.qml:54
+#: ../Site/ReviewRendering.qml:58
 msgid "Each entry's picture"
 msgstr "Mynd hverrar færslu"
 
-#: ../Site/ReviewRest.qml:197
+#: ../Site/ReviewRest.qml:229 ../Site/ReviewRest.qml:233
 msgid "Each framework in a few words"
 msgstr "Hver rammi í fáum orðum"
 
@@ -620,7 +616,7 @@ msgstr "Hver rammi í fáum orðum"
 msgid "Each side"
 msgstr "Hvor hlið"
 
-#: ../Site/ShowcaseEngine.qml:311
+#: ../Site/ChartTile.qml:243 ../Site/ShowcaseEngine.qml:311
 msgid "Edit"
 msgstr "Breyta"
 
@@ -661,7 +657,7 @@ msgstr "Breyta {0}"
 msgid "Edit {0} of {1}"
 msgstr "Breyta {0} ({1})"
 
-#: ../Site/CodeBlock.qml:902
+#: ../Site/ChartTile.qml:264 ../Site/CodeBlock.qml:902
 msgid "Edited"
 msgstr "Breytt"
 
@@ -673,7 +669,7 @@ msgstr "Ritill"
 msgid "Editorial layout for reading, trying demos, and comparing specs."
 msgstr "Ritstýrt útlit til að lesa, prófa sýnishorn og bera saman lýsingar."
 
-#: ../Site/BuiltWith.qml:36 ../Site/Footer.qml:139
+#: ../Site/BuiltWith.qml:36 ../Site/Footer.qml:140
 msgid "Eldur"
 msgstr "Eldur"
 
@@ -689,11 +685,7 @@ msgstr "Ljúka"
 msgid "End result, not run"
 msgstr "Lokaniðurstaða, ekki keyrt"
 
-#: ../Site/ReviewCode.qml:150 ../Site/ReviewCode.qml:154
-msgid "Entries shown"
-msgstr "Færslur sýndar"
-
-#: ../Site/ReviewPage.qml:189 ../Site/ReviewRest.qml:148
+#: ../Site/ReviewCode.qml:61 ../Site/ReviewRest.qml:176
 msgid "Entry"
 msgstr "Færsla"
 
@@ -725,7 +717,7 @@ msgstr "FÖS"
 msgid "Face"
 msgstr "Skífa"
 
-#: ../Site/ReviewChart.qml:300
+#: ../Site/ReviewChart.qml:207
 msgid "Failed in this run: {modelData}"
 msgstr "Mistókst í þessari umferð: {modelData}"
 
@@ -749,7 +741,7 @@ msgstr "Blásari {0}"
 msgid "Fast, and quiet when idle"
 msgstr "Hratt, og kyrrt í bið"
 
-#: ../Site/ReviewCode.qml:71
+#: ../Site/ReviewCode.qml:40
 msgid "Feature"
 msgstr "Eiginleiki"
 
@@ -766,11 +758,11 @@ msgctxt "menu bar"
 msgid "File"
 msgstr "Skrá"
 
-#: ../Shells/Desktop.qml:519
+#: ../Shells/Desktop.qml:524
 msgid "Follow system colour scheme"
 msgstr "Fylgja kerfisþema"
 
-#: ../Shells/Desktop.qml:579 ../Shells/Desktop.qml:703
+#: ../Shells/Desktop.qml:584 ../Shells/Desktop.qml:708
 msgid "Forward"
 msgstr "Áfram"
 
@@ -778,21 +770,29 @@ msgstr "Áfram"
 msgid "Fragment shader · GLSL ES 3.0"
 msgstr "Brotaskyggir · GLSL ES 3.0"
 
-#: ../Shells/Cyberpunk.qml:365 ../Shells/Cyberpunk.qml:608
+#: ../Shells/Cyberpunk.qml:366 ../Shells/Cyberpunk.qml:609
 msgid "Frame rate"
 msgstr "Rammatíðni"
 
-#: ../Shells/Cyberpunk.qml:367 ../Shells/Cyberpunk.qml:610
+#: ../Shells/Cyberpunk.qml:368 ../Shells/Cyberpunk.qml:611
 msgid "Frame rate not measured yet"
 msgstr "Rammatíðni ótímamæld enn"
 
-#: ../Shells/Cyberpunk.qml:367 ../Shells/Cyberpunk.qml:610
+#: ../Shells/Cyberpunk.qml:368 ../Shells/Cyberpunk.qml:611
 msgid "Frame rate {0} fps"
 msgstr "Rammatíðni {0} fps"
 
-#: ../Shells/Desktop.qml:873 ../Site/Footer.qml:105 ../Site/Router.qml:51 ../Site/Router.qml:93
+#: ../Site/ReviewRest.qml:258
+msgid "Framework"
+msgstr "Rammi"
+
+#: ../Shells/Desktop.qml:878 ../Site/Footer.qml:105 ../Site/Router.qml:54 ../Site/Router.qml:98
 msgid "Framework review"
 msgstr "Samanburður ramma"
+
+#: ../Site/ReviewPicker.qml:27 ../Site/ReviewPicker.qml:31
+msgid "Frameworks to compare"
+msgstr "Rammar til að bera saman"
 
 #: ../Demos/Cockpit/CarPanel.qml:39 ../Demos/Cockpit/CarPanel.qml:226
 msgid "Frunk"
@@ -814,15 +814,15 @@ msgstr "Andi (einu sinni)"
 msgid "Get started"
 msgstr "Hefjast handa"
 
-#: ../Shells/Desktop.qml:619
+#: ../Shells/Desktop.qml:624
 msgid "Getting started guide"
 msgstr "Byrjunarleiðbeiningar"
 
-#: ../Site/Footer.qml:120
+#: ../Site/Footer.qml:121
 msgid "GitHub"
 msgstr "GitHub"
 
-#: ../Demos/WatchDemo.qml:159
+#: ../Demos/WatchDemo.qml:190
 msgid "Give the watch its other screen"
 msgstr "Skiptir úrinu yfir á hinn skjáinn"
 
@@ -830,16 +830,16 @@ msgstr "Skiptir úrinu yfir á hinn skjáinn"
 msgid "Glow"
 msgstr "Glóð"
 
-#: ../Shells/Desktop.qml:566
+#: ../Shells/Desktop.qml:571
 msgctxt "menu bar"
 msgid "Go"
 msgstr "Fara"
 
-#: ../Shells/Desktop.qml:704
+#: ../Shells/Desktop.qml:709
 msgid "Go to next route"
 msgstr "Fara á næstu leið"
 
-#: ../Shells/Desktop.qml:698
+#: ../Shells/Desktop.qml:703
 msgid "Go to previous route"
 msgstr "Fara á fyrri leið"
 
@@ -851,9 +851,13 @@ msgstr "Markmið og meginreglur"
 msgid "Grid face"
 msgstr "Rúðuskífa"
 
-#: ../Site/BuiltWith.qml:58 ../Site/Footer.qml:141
+#: ../Site/BuiltWith.qml:58 ../Site/Footer.qml:142
 msgid "HAL-C2"
 msgstr "HAL-C2"
+
+#: ../Site/BuiltWith.qml:65
+msgid "HAL-C2 with threads from several projects down the left, an agent’s reply about 17 passing tests, and the Larkspur Bakery page in a browser tab."
+msgstr "HAL-C2 með þræði úr nokkrum verkefnum vinstra megin, svar fulltrúa um 17 próf sem standast og síðu Larkspur Bakery í vafraflipa."
 
 #: ../Demos/Lottie.qml:113
 msgid "HAL-C2's dancing avatar, looping"
@@ -862,10 +866,6 @@ msgstr "Dansandi táknmynd HAL-C2, í lykkju"
 #: ../Demos/Lottie.qml:130
 msgid "HAL-C2's genie avatar, plays once"
 msgstr "Andatáknmynd HAL-C2, spilast einu sinni"
-
-#: ../Site/BuiltWith.qml:65
-msgid "HAL-C2 with threads from several projects down the left, an agent’s reply about 17 passing tests, and the Larkspur Bakery page in a browser tab."
-msgstr "HAL-C2 með þræði úr nokkrum verkefnum vinstra megin, svar fulltrúa um 17 próf sem standast og síðu Larkspur Bakery í vafraflipa."
 
 #: ../Demos/Watch/HeartPage.qml:13
 msgid "HEART"
@@ -887,36 +887,28 @@ msgstr "Hjartsláttur, síðustu {0} sekúndur"
 msgid "Heating"
 msgstr "Hitar"
 
-#: ../Shells/Desktop.qml:611
+#: ../Shells/Desktop.qml:616
 msgctxt "menu bar"
 msgid "Help"
 msgstr "Hjálp"
 
-#: ../Shells/Desktop.qml:709 ../Shells/Desktop.qml:847 ../Site/Router.qml:51 ../Site/Router.qml:87
+#: ../Shells/Desktop.qml:714 ../Shells/Desktop.qml:852 ../Site/Router.qml:54 ../Site/Router.qml:92
 msgid "Home"
 msgstr "Heim"
-
-#: ../Site/ReviewPage.qml:176
-msgid "How an entry's code is compiled moves its numbers, so each says how. Qt Quick is measured both ways: ahead of time, its QML compiled into the program by qmlcachegen, and compiled at run time, built with INBOX_NO_CACHEGEN=ON and run with QML_DISABLE_DISK_CACHE=1 so nothing is kept between runs. Both stand in the same charts. CXX-Qt's QML is compiled ahead of time, Qt Bridge's at run time, and Ljós compiles at load: ljos run compiles the QML and TypeScript to its own IR in memory as the window opens. The table quotes each entry."
-msgstr "Hvernig kóði færslu er þýddur hreyfir tölur hennar, svo hver segir hvernig. Qt Quick er mælt á báða vegu: fyrirfram, QML þess þýtt inn í forritið af qmlcachegen, og þýtt við keyrslu, byggt með INBOX_NO_CACHEGEN=ON og keyrt með QML_DISABLE_DISK_CACHE=1 svo ekkert geymist milli keyrslna. Hvort tveggja stendur í sömu ritum. QML í CXX-Qt er þýtt fyrirfram, í Qt Bridge við keyrslu, og Ljós þýðir við hleðslu: ljos run þýðir QML og TypeScript yfir í eigin IR í minni þegar glugginn opnast. Taflan vitnar í hverja færslu."
 
 #: ../Site/Landing.qml:311
 msgid "How does Ljós compare? The <a href=\"/review/\">framework review</a> builds the same app in each of several UI frameworks and measures them, rows where Ljós loses included."
 msgstr "Hvernig stendur Ljós sig? <a href=\"/review/\">Samanburður ramma</a> smíðar sama forritið í nokkrum UI-römmum og mælir þá, líka raðirnar þar sem Ljós tapar."
 
-#: ../Site/ReviewPage.qml:189
-msgid "How its code is compiled"
-msgstr "Hvernig kóðinn er þýddur"
-
-#: ../Site/ReviewRest.qml:37 ../Site/ReviewRest.qml:41
+#: ../Site/ReviewRest.qml:48 ../Site/ReviewRest.qml:52
 msgid "How much code each is"
 msgstr "Hve mikill kóði hver er"
 
-#: ../Site/ReviewPage.qml:282
+#: ../Site/ReviewPage.qml:452
 msgid "How much code each is, each entry's code, its MIME library, its pictures and a few words on each framework come once the page has loaded."
 msgstr "Hve mikill kóði hver er, kóði hverrar færslu, MIME-safn hennar, myndir hennar og fá orð um hvern ramma koma þegar síðan hefur hlaðist."
 
-#: ../Shells/Desktop.qml:1126 ../Shells/Workbench.qml:1055
+#: ../Shells/Desktop.qml:1139 ../Shells/Workbench.qml:1055
 msgid "Hydrated in {0} ms"
 msgstr "Virkjað á {0} ms"
 
@@ -940,11 +932,11 @@ msgstr "Eftir {0, plural, one {# metra} other {# metra}}, {1} inn á {2}"
 msgid "In {0, plural, one {# mile} other {# miles}}, {1} onto {2}"
 msgstr "Eftir {0, plural, one {# mílu} other {# mílur}}, {1} inn á {2}"
 
-#: ../Site/ReviewChart.qml:96
+#: ../Site/ReviewChart.qml:73
 msgid "In {0}."
 msgstr "Í {0}."
 
-#: ../Site/ReviewChart.qml:96
+#: ../Site/ReviewChart.qml:73
 msgid "In {0}; lower is better."
 msgstr "Í {0}; lægra er betra."
 
@@ -964,17 +956,9 @@ msgstr "Skoðari"
 msgid "It can read what’s on screen, press buttons, type, and check that its changes worked. You choose what it’s allowed to do. <a href=\"/start/mcp/\">Connect an agent</a>."
 msgstr "Hann getur lesið það sem er á skjánum, smellt á hnappa, skrifað og athugað hvort breytingarnar tókust. Þú ræður hvað hann má gera. <a href=\"/start/mcp/\">Tengja fulltrúa</a>."
 
-#: ../Site/ReviewSection.qml:121
-msgid "Its ecosystem"
-msgstr "Vistkerfi hans"
-
 #: ../Site/ProDemoPage.qml:236
 msgid "Its files"
 msgstr "Skrár þess"
-
-#: ../Site/ReviewSection.qml:120
-msgid "Its model"
-msgstr "Líkan hans"
 
 #: ../Demos/Watch/Watch.qml:428
 msgid "JAN"
@@ -1011,10 +995,6 @@ msgstr "KM/H"
 #: ../Demos/Cockpit/SettingsPanel.qml:86
 msgid "Kilometres"
 msgstr "Kílómetrar"
-
-#: ../Site/ReviewPage.qml:189
-msgid "Kind"
-msgstr "Tegund"
 
 #: ../Demos/Cockpit/Cluster.qml:121
 msgid "Lane assist on"
@@ -1064,11 +1044,11 @@ msgstr "Vinstri hurð"
 msgid "Length"
 msgstr "Lengd"
 
-#: ../Demos/WatchDemo.qml:203
+#: ../Demos/WatchDemo.qml:234
 msgid "Lets the watch rest on its always-on face, as it does by itself after fifteen seconds"
 msgstr "Lætur úrið hvíla á alltaf-á skífunni, eins og það gerir sjálft eftir fimmtán sekúndur"
 
-#: ../Site/ReviewRest.qml:148
+#: ../Site/ReviewRest.qml:176
 msgid "Library and version"
 msgstr "Safn og útgáfa"
 
@@ -1076,7 +1056,7 @@ msgstr "Safn og útgáfa"
 msgid "Light"
 msgstr "Ljóst"
 
-#: ../Shells/Desktop.qml:507
+#: ../Shells/Desktop.qml:512
 msgid "Light colour scheme"
 msgstr "Ljóst litakerfi"
 
@@ -1112,11 +1092,11 @@ msgstr "Lifandi keyrsluumhverfi yfir opnu tré"
 msgid "Live stage"
 msgstr "Lifandi svið"
 
-#: ../Site/Footer.qml:64 ../Site/Router.qml:51
+#: ../Site/Footer.qml:64 ../Site/Router.qml:54
 msgid "Ljós"
 msgstr "Ljós"
 
-#: ../Site/BuiltWith.qml:47 ../Site/Footer.qml:140
+#: ../Site/BuiltWith.qml:47 ../Site/Footer.qml:141
 msgid "Ljós Hof"
 msgstr "Ljós Hof"
 
@@ -1124,7 +1104,7 @@ msgstr "Ljós Hof"
 msgid "Ljós Hof with two panes side by side: git log in the focused one on the left, a directory listing on the right."
 msgstr "Ljós Hof með tveimur rúðum hlið við hlið: git log í virku rúðunni vinstra megin, möppulisti hægra megin."
 
-#: ../Site/BuiltWith.qml:25 ../Site/Footer.qml:138
+#: ../Site/BuiltWith.qml:25 ../Site/Footer.qml:139
 msgid "Ljós Studio"
 msgstr "Ljós Studio"
 
@@ -1144,7 +1124,7 @@ msgstr "Ljós á GitHub"
 msgid "Ljós strives to follow the <a href=\"https://community-software.org/\">Community Software</a> principles: we build it together, as peers, in the open.<br><br>Everyone is welcome.<br>We are peers.<br>Every contribution counts.<br>Influence grows from participation.<br>Be kind to people, rigorous with ideas.<br>“No” and “not yet” are valid answers.<br>Look after yourself and each other.<br><br>Code is one way to help. Testing, docs, design, translation and accessibility reviews count as much, and questions from newcomers are welcome."
 msgstr "Ljós leitast við að fylgja reglum <a href=\"https://community-software.org/\">Community Software</a>: við smíðum það saman, sem jafningjar, fyrir opnum tjöldum.<br><br>Allir eru velkomnir.<br>Við erum jafningjar.<br>Sérhvert framlag skiptir máli.<br>Áhrif vaxa með þátttöku.<br>Vertu vinsamlegur við fólk, nákvæmur um hugmyndir.<br>„Nei“ og „ekki enn“ eru gild svör.<br>Farðu vel með þig og hvert annað.<br><br>Kóði er ein leið til að hjálpa. Prófanir, skjölun, hönnun, þýðingar og aðgengisrýni vega alveg jafn þungt, og spurningar nýliða eru velkomnar."
 
-#: ../Shells/Desktop.qml:650
+#: ../Shells/Desktop.qml:655
 msgid "Ljós — {0}"
 msgstr "Ljós — {0}"
 
@@ -1188,7 +1168,7 @@ msgstr "MAÍ"
 msgid "MCP log"
 msgstr "MCP-skrá"
 
-#: ../Shells/Desktop.qml:623
+#: ../Shells/Desktop.qml:628
 msgid "MCP servers for agents"
 msgstr "MCP-þjónar fyrir fulltrúa"
 
@@ -1196,7 +1176,7 @@ msgstr "MCP-þjónar fyrir fulltrúa"
 msgid "MI LEFT"
 msgstr "MI EFTIR"
 
-#: ../Site/Footer.qml:123
+#: ../Site/Footer.qml:124
 msgid "MIT licence"
 msgstr "MIT-leyfi"
 
@@ -1228,7 +1208,7 @@ msgstr "Sveigjanlegur hugbúnaður, alls staðar."
 msgid "Map: the route to {0}"
 msgstr "Kort: leið til {0}"
 
-#: ../Site/ReviewChart.qml:343
+#: ../Site/ReviewChart.qml:336
 msgid "Measured with"
 msgstr "Mælt með"
 
@@ -1236,7 +1216,7 @@ msgstr "Mælt með"
 msgid "Media"
 msgstr "Miðlar"
 
-#: ../Shells/Cyberpunk.qml:631 ../Shells/Desktop.qml:1221 ../Shells/Elegant.qml:207 ../Shells/Workbench.qml:1204 ../Site/MenuButton.qml:14
+#: ../Shells/Cyberpunk.qml:632 ../Shells/Desktop.qml:1234 ../Shells/Elegant.qml:207 ../Shells/Workbench.qml:1204 ../Site/MenuButton.qml:14
 msgid "Menu"
 msgstr "Valmynd"
 
@@ -1244,11 +1224,11 @@ msgstr "Valmynd"
 msgid "Menu bar"
 msgstr "Valmyndastika"
 
-#: ../Demos/Watch/Watch.qml:417 ../Site/ReviewRendering.qml:35
+#: ../Demos/Watch/Watch.qml:417 ../Site/ReviewRendering.qml:39
 msgid "Message"
 msgstr "Skilaboð"
 
-#: ../Shells/Cyberpunk.qml:54
+#: ../Shells/Cyberpunk.qml:55
 msgid "Metrics"
 msgstr "Mælingar"
 
@@ -1280,11 +1260,15 @@ msgstr "NÓV"
 msgid "NOW PLAYING"
 msgstr "Í SPILUN"
 
-#: ../Site/ReviewChart.qml:107
+#: ../Site/ReviewPicker.qml:64 ../Site/ReviewPicker.qml:68
+msgid "Native"
+msgstr "Innbyggt"
+
+#: ../Site/ReviewChart.qml:84
 msgid "Native and web apps are measured differently here, so each has a scale of its own: compare within a group, not across."
 msgstr "Innbyggð forrit og vefforrit eru mæld á ólíkan hátt hér, svo hver hópur hefur sinn eigin kvarða: samanburður gildir innan hóps, ekki á milli hópa."
 
-#: ../Site/ReviewChart.qml:137
+#: ../Site/ReviewChart.qml:118
 msgid "Native apps"
 msgstr "Innbyggð forrit"
 
@@ -1312,15 +1296,7 @@ msgstr "Engar þýðanda- eða gæðagreiningar í opinni skrá."
 msgid "No crew"
 msgstr "Ekkert lið"
 
-#: ../Site/ReviewCode.qml:220
-msgid "No entry is shown: turn one on above to read its code."
-msgstr "Engin færsla er sýnd: kveiktu á einni hér fyrir ofan til að lesa kóðann hennar."
-
-#: ../Site/ReviewRest.qml:56
-msgid "No lines of code: a line holds a closing brace in one language and a whole expression in another, and each formatter breaks lines its own way, so the same app is a different number of lines in each. These four count what the formatter and the language's style do not move."
-msgstr "Engar kóðalínur: lína geymir lokasvigann einan í einu máli og heila segð í öðru, og hver sniðill brýtur línur á sinn hátt, svo sama appið er misjafnlega margar línur í hverju. Þessar fjórar telja það sem sniðillinn og stíll málsins hreyfa ekki."
-
-#: ../Site/ReviewChart.qml:332
+#: ../Site/ReviewChart.qml:325
 msgid "Not measured in this run: {0}."
 msgstr "Ekki mælt í þessari umferð: {0}."
 
@@ -1356,19 +1332,19 @@ msgstr "OKT"
 msgid "OUTDOOR RUN"
 msgstr "ÚTIHLAUP"
 
-#: ../Shells/Cyberpunk.qml:599
+#: ../Shells/Cyberpunk.qml:600
 msgid "Objects"
 msgstr "Hlutir"
 
-#: ../Shells/Cyberpunk.qml:359
+#: ../Shells/Cyberpunk.qml:360
 msgid "Objects alive"
 msgstr "Virkir hlutir"
 
-#: ../Shells/Cyberpunk.qml:361 ../Shells/Cyberpunk.qml:601
+#: ../Shells/Cyberpunk.qml:362 ../Shells/Cyberpunk.qml:602
 msgid "Objects alive {0}"
 msgstr "Virkir hlutir {0}"
 
-#: ../Shells/Desktop.qml:1132
+#: ../Shells/Desktop.qml:1145
 msgid "Objects alive: {0}"
 msgstr "Virkir hlutir: {0}"
 
@@ -1376,7 +1352,7 @@ msgstr "Virkir hlutir: {0}"
 msgid "Objects: {0}"
 msgstr "Hlutir: {0}"
 
-#: ../Demos/AgentView.qml:329 ../Shells/Desktop.qml:734 ../Shells/Workbench.qml:438 ../Site/HeroStage.qml:25 ../Site/ObserverDock.qml:121 ../Site/ObserverDock.qml:173
+#: ../Demos/AgentView.qml:329 ../Shells/Desktop.qml:739 ../Shells/Workbench.qml:438 ../Site/HeroStage.qml:25 ../Site/ObserverDock.qml:121 ../Site/ObserverDock.qml:173
 msgid "Observer"
 msgstr "Vaktari"
 
@@ -1393,7 +1369,7 @@ msgstr "Vaktari: Pantry"
 msgid "Observer for {0}"
 msgstr "Vaktari: {0}"
 
-#: ../Shells/Desktop.qml:627
+#: ../Shells/Desktop.qml:632
 msgid "Observer guide"
 msgstr "Leiðarvísir Vaktara"
 
@@ -1421,10 +1397,6 @@ msgstr "Á þessari síðu"
 msgid "On-call crew"
 msgstr "Vaktlið"
 
-#: ../Site/ReviewPage.qml:113
-msgid "One app, written in each framework: a mail reader over generated .eml files, with folders, threads, HTML and plain parts, attachments, ranked search and reply drafts. Every entry follows the same spec, and the same scripts measured each on the same machine."
-msgstr "Eitt app, skrifað í hverjum ramma: póstlesari yfir búnar til .eml-skrár, með möppum, þráðum, HTML- og textahlutum, viðhengjum, raðaðri leit og drögum að svörum. Hver færsla fylgir sömu forskrift, og sömu skriftur mældu hverja á sömu vél."
-
 #: ../Demos/Watch/TimerPage.qml:46
 msgid "One minute less"
 msgstr "Einni mínútu minna"
@@ -1441,7 +1413,7 @@ msgstr "Opið"
 msgid "Open a window, then change it while it runs."
 msgstr "Opnaðu glugga og breyttu honum á meðan hann keyrir."
 
-#: ../Shells/Desktop.qml:473
+#: ../Shells/Desktop.qml:478
 msgid "Open benchmarks"
 msgstr "Opna afkastamælingar"
 
@@ -1449,7 +1421,7 @@ msgstr "Opna afkastamælingar"
 msgid "Open demos"
 msgstr "Opna sýnishorn"
 
-#: ../Shells/Desktop.qml:478
+#: ../Shells/Desktop.qml:483
 msgid "Open documentation"
 msgstr "Opna skjölun"
 
@@ -1465,15 +1437,15 @@ msgstr "Opna samanburð ramma"
 msgid "Open home"
 msgstr "Opna forsíðu"
 
-#: ../Shells/Desktop.qml:710
+#: ../Shells/Desktop.qml:715
 msgid "Open landing page"
 msgstr "Opna upphafssíðu"
 
-#: ../Shells/Desktop.qml:729
+#: ../Shells/Desktop.qml:734
 msgid "Open native desktop benchmark tables"
 msgstr "Opna töflur yfir innbyggðar skjáborðsmælingar"
 
-#: ../Shells/Desktop.qml:987 ../Shells/Desktop.qml:1072
+#: ../Shells/Desktop.qml:1000 ../Shells/Desktop.qml:1085
 msgid "Open pages"
 msgstr "Opnar síður"
 
@@ -1489,7 +1461,7 @@ msgstr "Opnaðu Vaktarann til að sjá hvern hluta forritsins, hvaðan gildin ko
 msgid "Open the message from {0}"
 msgstr "Opna skilaboð frá {0}"
 
-#: ../Demos/WatchDemo.qml:189
+#: ../Demos/WatchDemo.qml:220
 msgid "Other face"
 msgstr "Hin skífan"
 
@@ -1501,7 +1473,7 @@ msgstr "Viðmiðunarpóstforritið okkar sýnir fyrsta rammann á undir 90 ms, n
 msgid "Output"
 msgstr "Úttak"
 
-#: ../Shells/Desktop.qml:842
+#: ../Shells/Desktop.qml:847
 msgid "Overview"
 msgstr "Yfirlit"
 
@@ -1509,11 +1481,11 @@ msgstr "Yfirlit"
 msgid "PAUSED"
 msgstr "Í BIÐ"
 
-#: ../Shells/Desktop.qml:1070
+#: ../Shells/Desktop.qml:1083
 msgid "Page"
 msgstr "Síða"
 
-#: ../Shells/Desktop.qml:830 ../Shells/Desktop.qml:1071 ../Site/PageTree.qml:21
+#: ../Shells/Desktop.qml:835 ../Shells/Desktop.qml:1084 ../Site/PageTree.qml:21
 msgid "Pages"
 msgstr "Síður"
 
@@ -1529,7 +1501,7 @@ msgstr "Handbremsa laus"
 msgid "Parking brake set"
 msgstr "Handbremsa á"
 
-#: ../Site/ReviewPage.qml:230
+#: ../Site/ReviewPage.qml:397
 msgid "Pass"
 msgstr "Umferð"
 
@@ -1617,7 +1589,7 @@ msgstr "Fyrra: {0}"
 msgid "Problems"
 msgstr "Vandamál"
 
-#: ../Site/Footer.qml:111
+#: ../Site/Footer.qml:112
 msgid "Project"
 msgstr "Verkefni"
 
@@ -1633,7 +1605,7 @@ msgstr "Lækka"
 msgid "RUN COMPLETE"
 msgstr "HLAUPI LOKIÐ"
 
-#: ../Site/ReviewRest.qml:117 ../Site/ReviewRest.qml:121
+#: ../Site/ReviewRest.qml:144 ../Site/ReviewRest.qml:148
 msgid "Reading the mail: MIME"
 msgstr "Að lesa póstinn: MIME"
 
@@ -1649,7 +1621,7 @@ msgstr "Upptekin endurspilun"
 msgid "Recorded running"
 msgstr "Tekið upp í keyrslu"
 
-#: ../Shells/Desktop.qml:526 ../Site/MotionToggle.qml:25
+#: ../Shells/Desktop.qml:531 ../Site/MotionToggle.qml:25
 msgid "Reduce motion"
 msgstr "Draga úr hreyfingu"
 
@@ -1665,15 +1637,15 @@ msgstr "Draga úr hreyfingu: kveikt – nota fulla hreyfingu"
 msgid "Reduced motion is on: the springs move more slowly and never swing past the ring."
 msgstr "Minni hreyfing er á: fjaðrirnar hreyfast hægar og sveiflast aldrei fram hjá hringnum."
 
-#: ../Shells/Cyberpunk.qml:372
+#: ../Shells/Cyberpunk.qml:373
 msgid "Renderer"
 msgstr "Teiknari"
 
-#: ../Shells/Cyberpunk.qml:374
+#: ../Shells/Cyberpunk.qml:375
 msgid "Renderer {0}"
 msgstr "Teiknari {0}"
 
-#: ../Shells/Desktop.qml:1148 ../Shells/Workbench.qml:1062 ../Shells/Workbench.qml:1190
+#: ../Shells/Desktop.qml:1161 ../Shells/Workbench.qml:1062 ../Shells/Workbench.qml:1190
 msgid "Renderer: {0}"
 msgstr "Teiknari: {0}"
 
@@ -1685,7 +1657,7 @@ msgstr "Sýnir endurspilunar"
 msgid "Replay · no live agent"
 msgstr "Endurspilun · enginn virkur fulltrúi"
 
-#: ../Demos/PantryDemo.qml:227 ../Demos/Shader.qml:331 ../Demos/Watch/StopwatchPage.qml:56 ../Site/CodeBlock.qml:859 ../Site/LiveSource.qml:150 ../Site/ShellSource.qml:172 ../Site/ShowcaseEngine.qml:371
+#: ../Demos/PantryDemo.qml:227 ../Demos/Shader.qml:331 ../Demos/Watch/StopwatchPage.qml:56 ../Site/ChartTile.qml:251 ../Site/CodeBlock.qml:859 ../Site/LiveSource.qml:150 ../Site/ShellSource.qml:172 ../Site/ShowcaseEngine.qml:371
 msgid "Reset"
 msgstr "Endurstilla"
 
@@ -1693,7 +1665,7 @@ msgstr "Endurstilla"
 msgid "Reset demo"
 msgstr "Endurstilla sýnishorn"
 
-#: ../Shells/Desktop.qml:489
+#: ../Shells/Desktop.qml:494
 msgid "Reset demo state"
 msgstr "Endurstilla stöðu sýnishorna"
 
@@ -1737,7 +1709,7 @@ msgstr "Halda áfram: {0}"
 msgid "Retry"
 msgstr "Reyna aftur"
 
-#: ../Shells/Cyberpunk.qml:52 ../Site/Router.qml:44
+#: ../Shells/Cyberpunk.qml:52 ../Site/Router.qml:46
 msgid "Review"
 msgstr "Samanburður"
 
@@ -1749,19 +1721,19 @@ msgstr "Hægri hurð"
 msgid "Room Hekla, with the hardware team. The prototype boards came in this morning."
 msgstr "Herbergi Hekla, með vélbúnaðarteyminu. Frumgerðarspjöldin komu í morgun."
 
-#: ../Demos/WatchDemo.qml:158
+#: ../Demos/WatchDemo.qml:189
 msgid "Round, 454"
 msgstr "Kringlótt, 454"
 
-#: ../Shells/Cyberpunk.qml:346 ../Shells/Cyberpunk.qml:590
+#: ../Shells/Cyberpunk.qml:347 ../Shells/Cyberpunk.qml:591
 msgid "Route"
 msgstr "Leið"
 
-#: ../Shells/Cyberpunk.qml:348 ../Shells/Cyberpunk.qml:592
+#: ../Shells/Cyberpunk.qml:349 ../Shells/Cyberpunk.qml:593
 msgid "Route {0}"
 msgstr "Leið {0}"
 
-#: ../Shells/Desktop.qml:1119 ../Shells/Workbench.qml:1162
+#: ../Shells/Desktop.qml:1132 ../Shells/Workbench.qml:1162
 msgid "Route: {0}"
 msgstr "Leið: {0}"
 
@@ -1778,7 +1750,7 @@ msgstr "Keyra aftur"
 msgid "Run again: {0}"
 msgstr "Keyra aftur: {0}"
 
-#: ../Site/ReviewPage.qml:137
+#: ../Site/ReviewPage.qml:183
 msgid "Run it yourself"
 msgstr "Keyrðu þetta á eigin vél"
 
@@ -1793,10 +1765,6 @@ msgstr "Keyrir"
 #: ../Site/DemosPage.qml:110 ../Site/Landing.qml:247
 msgid "Running it loads the player and two Lottie files (HAL-C2's avatars), read and drawn by Ljós with no JavaScript Lottie library. Try Pause, Again, and the speed buttons to control the looping dance and one-shot genie. Both play at half speed when reduced motion is on, pause off screen, and use no CPU while idle."
 msgstr "Þegar það er keyrt hlaðast spilarinn og tvær Lottie-skrár (táknmyndir HAL-C2), sem Ljós les og teiknar án nokkurs JavaScript Lottie-safns. Prófaðu Hlé, Aftur og hraðahnappana til að stýra dansinum í lykkju og andanum sem spilast einu sinni. Báðar spilast á hálfum hraða þegar kveikt er á minni hreyfingu, fara í hlé utan skjás og nota engan örgjörva í bið."
-
-#: ../Site/ReviewPage.qml:189
-msgid "Runs on"
-msgstr "Keyrir á"
 
 #: ../Demos/Watch/Watch.qml:424
 msgid "SAT"
@@ -1818,7 +1786,7 @@ msgstr "SUN"
 msgid "Same app, different shell. Switching keeps your route, scroll position, and running demos."
 msgstr "Sama forrit, önnur skel. Skiptin halda leiðinni þinni, skrunstöðu og keyrandi sýnishornum."
 
-#: ../Shells/Desktop.qml:795
+#: ../Shells/Desktop.qml:800
 msgid "Scheme"
 msgstr "Þema"
 
@@ -1846,7 +1814,7 @@ msgstr "Sæti af"
 msgid "Seat {0}"
 msgstr "Sæti {0}"
 
-#: ../Shells/Cyberpunk.qml:425
+#: ../Shells/Cyberpunk.qml:426
 msgid "Sections"
 msgstr "Kaflar"
 
@@ -1887,7 +1855,7 @@ msgstr "Skeljaskiptir"
 msgid "Shell.qml: edit it live"
 msgstr "Shell.qml: breyttu í beinni"
 
-#: ../Shells/Desktop.qml:1154
+#: ../Shells/Desktop.qml:1167
 msgid "Shell: Desktop"
 msgstr "Skel: Skjáborð"
 
@@ -1899,7 +1867,7 @@ msgstr "Skel: Vinnubekkur"
 msgid "Shell: {label} – choose another layout"
 msgstr "Skel: {label} – velja aðra uppsetningu"
 
-#: ../Shells/Cyberpunk.qml:57 ../Shells/Desktop.qml:898
+#: ../Shells/Cyberpunk.qml:58 ../Shells/Desktop.qml:911
 msgid "Shells"
 msgstr "Skeljar"
 
@@ -1939,15 +1907,15 @@ msgstr "Sýna minna úr {0}"
 msgid "Show the source"
 msgstr "Sýna frumkóða"
 
-#: ../Shells/Cyberpunk.qml:51 ../Site/Footer.qml:104 ../Site/Router.qml:43 ../Site/Router.qml:51 ../Site/Router.qml:91
+#: ../Shells/Cyberpunk.qml:51 ../Site/Footer.qml:104 ../Site/Router.qml:45 ../Site/Router.qml:54 ../Site/Router.qml:96
 msgid "Showcase"
 msgstr "Sýning"
 
-#: ../Demos/WatchDemo.qml:190
+#: ../Demos/WatchDemo.qml:221
 msgid "Shows the watch's other face"
 msgstr "Sýnir hina skífuna á úrinu"
 
-#: ../Demos/WatchDemo.qml:165
+#: ../Demos/WatchDemo.qml:196
 msgid "Side button"
 msgstr "Hliðarhnappur"
 
@@ -1967,7 +1935,7 @@ msgstr "Teikna upp skelina"
 msgid "Skip to content"
 msgstr "Fara beint í efni"
 
-#: ../Demos/WatchDemo.qml:202
+#: ../Demos/WatchDemo.qml:233
 msgid "Sleep"
 msgstr "Svæfa"
 
@@ -1979,11 +1947,11 @@ msgstr "Snögg"
 msgid "Software you can reshape while it runs."
 msgstr "Hugbúnaður sem þú getur endurmótað á meðan hann keyrir."
 
-#: ../Site/ReviewChart.qml:318
+#: ../Site/ReviewChart.qml:225
 msgid "Some runs failed, the bar standing for the rest: {modelData}"
 msgstr "Sumar keyrslur mistókust, súlan stendur fyrir hinar: {modelData}"
 
-#: ../Shells/Cyberpunk.qml:489 ../Site/HeroStage.qml:25
+#: ../Shells/Cyberpunk.qml:490 ../Site/HeroStage.qml:25
 msgid "Source"
 msgstr "Frumkóði"
 
@@ -2001,7 +1969,7 @@ msgstr "Frumkóði"
 msgid "Source of {0}"
 msgstr "Frumkóði {0}"
 
-#: ../Shells/Desktop.qml:631
+#: ../Shells/Desktop.qml:636
 msgid "Source on GitHub"
 msgstr "Frumkóði á GitHub"
 
@@ -2021,7 +1989,7 @@ msgstr "Fjaðrasvið. Dragðu hringinn eða færðu hann með örvatökkunum; þ
 msgid "Springs you drag"
 msgstr "Fjaðrir sem þú dregur"
 
-#: ../Demos/WatchDemo.qml:158
+#: ../Demos/WatchDemo.qml:189
 msgid "Square, 410 × 502"
 msgstr "Ferkantað, 410 × 502"
 
@@ -2033,7 +2001,7 @@ msgstr "Staða"
 msgid "Start"
 msgstr "Byrja"
 
-#: ../Shells/Desktop.qml:585 ../Shells/Desktop.qml:855
+#: ../Shells/Desktop.qml:590 ../Shells/Desktop.qml:860
 msgid "Start in a minute"
 msgstr "Byrjaðu á einni mínútu"
 
@@ -2065,7 +2033,7 @@ msgstr "Ræsi: {what}…"
 msgid "Starting…"
 msgstr "Ræsi…"
 
-#: ../Shells/Desktop.qml:1103 ../Shells/Workbench.qml:1140
+#: ../Shells/Desktop.qml:1116 ../Shells/Workbench.qml:1140
 msgid "Status bar"
 msgstr "Stöðustika"
 
@@ -2101,7 +2069,7 @@ msgstr "Skeiðklukka"
 msgid "Svala GT is a made-up car. Its model comes from a Blender script in this example; the map, the music and the streets are invented. Everything you see is drawn by Ljós."
 msgstr "Svala GT er skáldaður bíll. Líkanið kemur úr Blender-skriftu í þessu dæmi; kortið, tónlistin og göturnar eru líka skálduð. Allt sem þú sérð er teiknað af Ljós."
 
-#: ../Shells/Desktop.qml:772
+#: ../Shells/Desktop.qml:777
 msgid "Switch between Elegant, Cyberpunk, Workbench, and Desktop shells"
 msgstr "Skipta milli skeljanna Fáguð, Cyberpunk, Vinnubekkur og Skjáborð"
 
@@ -2109,19 +2077,19 @@ msgstr "Skipta milli skeljanna Fáguð, Cyberpunk, Vinnubekkur og Skjáborð"
 msgid "Switch shell"
 msgstr "Skipta um skel"
 
-#: ../Shells/Desktop.qml:549
+#: ../Shells/Desktop.qml:554
 msgid "Switch to Cyberpunk shell"
 msgstr "Skipta í skelina Cyberpunk"
 
-#: ../Shells/Desktop.qml:557
+#: ../Shells/Desktop.qml:562
 msgid "Switch to Desktop shell"
 msgstr "Skipta í skelina Skjáborð"
 
-#: ../Shells/Desktop.qml:545
+#: ../Shells/Desktop.qml:550
 msgid "Switch to Elegant shell"
 msgstr "Skipta í skelina Fáguð"
 
-#: ../Shells/Desktop.qml:553
+#: ../Shells/Desktop.qml:558
 msgid "Switch to Workbench shell"
 msgstr "Skipta í skelina Vinnubekkur"
 
@@ -2161,7 +2129,7 @@ msgstr "Verkefnalisti"
 msgid "Tea · £{0}"
 msgstr "Te · £{0}"
 
-#: ../Shells/Cyberpunk.qml:569
+#: ../Shells/Cyberpunk.qml:570
 msgid "Telemetry"
 msgstr "Fjarmæling"
 
@@ -2186,7 +2154,7 @@ msgstr "QML-kóðinn fyrir skelina sem þú horfir á. Breyttu honum og ýttu á
 msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
 msgstr "QML-kóðinn sem þessi síða er gerð úr. Skelin utan um hana er sér skrá: opnaðu skeljavalmyndina til að sjá hana."
 
-#: ../Site/ReviewPage.qml:125
+#: ../Site/ReviewPage.qml:171
 msgid "The bias is the point: the people who make Ljós wrote this review. So every chart puts Ljós where its number puts it, and where it loses, it says so in the same words as for any other."
 msgstr "Hlutdrægnin er málið: fólkið sem smíðar Ljós skrifaði þennan samanburð. Því setur hvert rit Ljós þar sem talan setur það, og þar sem það tapar segir það svo með sömu orðum og um hvern annan."
 
@@ -2206,7 +2174,7 @@ msgstr "Bíllinn. Örvatakkar velja hluta; bilslá opnar eða lokar."
 msgid "The docs"
 msgstr "Skjölunin"
 
-#: ../Site/ReviewPage.qml:157 ../Site/ReviewPage.qml:161 ../Site/ReviewPage.qml:188
+#: ../Site/ReviewPage.qml:214 ../Site/ReviewPage.qml:218 ../Site/ReviewPage.qml:237
 msgid "The entries"
 msgstr "Færslurnar"
 
@@ -2214,15 +2182,11 @@ msgstr "Færslurnar"
 msgid "The files of {0}"
 msgstr "Skrár: {0}"
 
-#: ../Site/ReviewRest.qml:176
-msgid "The newsletter before and after Load images, the hostile message and the survey's attachments, in each entry's own window at 1280 by 800. Each picture is captioned with how its entry draws HTML."
-msgstr "Fréttabréfið fyrir og eftir „Load images“, fjandsamlegu skilaboðin og viðhengi könnunarinnar, í eigin glugga hverrar færslu í 1280 sinnum 800. Undir hverri mynd stendur hvernig færslan teiknar HTML."
-
-#: ../Site/ReviewPage.qml:202 ../Site/ReviewPage.qml:206
+#: ../Site/ReviewPage.qml:365 ../Site/ReviewPage.qml:371
 msgid "The numbers"
 msgstr "Tölurnar"
 
-#: ../Site/ReviewPage.qml:282
+#: ../Site/ReviewPage.qml:452
 msgid "The rest of the review (how much code each is, each entry's code, its MIME library, its pictures and a few words on each framework) did not load. Reload the page to try again, or read it all in the repository."
 msgstr "Restin af samanburðinum (hve mikill kóði hver er, kóði hverrar færslu, MIME-safn hennar, myndir hennar og fá orð um hvern ramma) hlóðst ekki. Endurhladdu síðuna til að reyna aftur, eða lestu allt í geymslunni."
 
@@ -2230,15 +2194,15 @@ msgstr "Restin af samanburðinum (hve mikill kóði hver er, kóði hverrar fær
 msgid "The rooftop place opens at eight. Bring the jacket, it gets cold up there."
 msgstr "Þakstaðurinn opnar klukkan átta. Taktu jakkann, það er kalt þarna uppi."
 
-#: ../Site/ReviewCode.qml:264
+#: ../Site/ReviewCode.qml:104
 msgid "The same code also builds {0}."
 msgstr "Sami kóðinn byggir líka {0}."
 
-#: ../Site/ReviewRest.qml:90 ../Site/ReviewRest.qml:94
+#: ../Site/ReviewRest.qml:103 ../Site/ReviewRest.qml:108
 msgid "The same feature in each one's code"
 msgstr "Sami eiginleiki í kóða hvers og eins"
 
-#: ../Site/ReviewRest.qml:158 ../Site/ReviewRest.qml:162
+#: ../Site/ReviewRest.qml:186 ../Site/ReviewRest.qml:190
 msgid "The same messages, as each drew them"
 msgstr "Sömu skilaboðin, eins og hver teiknaði þau"
 
@@ -2246,11 +2210,11 @@ msgstr "Sömu skilaboðin, eins og hver teiknaði þau"
 msgid "The shell's QML could not be loaded: {0}"
 msgstr "Ekki tókst að hlaða QML fyrir skel: {0}"
 
-#: ../Demos/WatchDemo.qml:153
+#: ../Demos/WatchDemo.qml:184
 msgid "The watch's buttons"
 msgstr "Hnappar á úri"
 
-#: ../Site/ReviewRendering.qml:42
+#: ../Site/ReviewRendering.qml:46
 msgid "Theme"
 msgstr "Litaþema"
 
@@ -2274,7 +2238,7 @@ msgstr "Engin {0}.qml til að breyta."
 msgid "This edit has no site.source.live, where its editor is shown, so the last edit that ran stays."
 msgstr "Þessi breyting hefur ekki site.source.live þar sem ritillinn birtist, svo síðasta virka breyting helst."
 
-#: ../Site/PageView.qml:287
+#: ../Site/PageView.qml:303
 msgid "This page could not be loaded."
 msgstr "Ekki tókst að hlaða þessari síðu."
 
@@ -2282,11 +2246,11 @@ msgstr "Ekki tókst að hlaða þessari síðu."
 msgid "This panel runs in the browser. On the desktop, the ljos observe command opens the Observer on a running app."
 msgstr "Þetta spjald keyrir í vafranum. Á skjáborði opnar skipunin ljos observe Vaktarann fyrir keyrandi forrit."
 
-#: ../Site/Footer.qml:152
+#: ../Site/Footer.qml:153
 msgid "This site is itself a Ljós app, written to HTML when it’s built and live in your browser."
 msgstr "Þessi vefur er sjálfur Ljós-forrit, skrifað í HTML við smíði og keyrir í beinni í vafranum þínum."
 
-#: ../Shells/Desktop.qml:1191
+#: ../Shells/Desktop.qml:1204
 msgid "This site runs Ljós compiled to Solid DOM with ljos-web, with WebGPU and WebGL2 fallback for 3D scenes. Switch shells from the View menu or toolbar without reloading."
 msgstr "Þessi vefur keyrir Ljós þýtt í Solid DOM með ljos-web, með WebGPU og WebGL2-varaleið fyrir þrívíddarsenur. Skiptu um skel í Skoða-valmyndinni eða verkfærastikunni án endurhleðslu."
 
@@ -2310,23 +2274,23 @@ msgstr "Tíminn er liðinn"
 msgid "Timer"
 msgstr "Tímamælir"
 
-#: ../Shells/Desktop.qml:538
+#: ../Shells/Desktop.qml:543
 msgid "Toggle Observer panel"
 msgstr "Opna eða loka Vaktaraspjaldi"
 
-#: ../Shells/Desktop.qml:796
+#: ../Shells/Desktop.qml:801
 msgid "Toggle light and dark colour scheme"
 msgstr "Skipta milli ljóss og dökks þema"
 
-#: ../Shells/Desktop.qml:735
+#: ../Shells/Desktop.qml:740
 msgid "Toggle live Observer panel"
 msgstr "Opna eða loka lifandi Vaktaraspjaldi"
 
-#: ../Shells/Desktop.qml:532
+#: ../Shells/Desktop.qml:537
 msgid "Toggle sidebar"
 msgstr "Opna eða loka hliðarstiku"
 
-#: ../Shells/Desktop.qml:685
+#: ../Shells/Desktop.qml:690
 msgid "Toolbar"
 msgstr "Verkfærastika"
 
@@ -2334,7 +2298,7 @@ msgstr "Verkfærastika"
 msgid "Tools built with Ljós"
 msgstr "Verkfæri byggð með Ljós"
 
-#: ../Site/ReviewPage.qml:98
+#: ../Site/ReviewPage.qml:143
 msgid "Totally biased review of mostly Rust UI frameworks"
 msgstr "Algjörlega hlutdræg úttekt á UI-römmum, flestum í Rust"
 
@@ -2350,7 +2314,7 @@ msgstr "Prófaðu Ljós í vafranum án þess að setja neitt upp."
 msgid "Try a demo"
 msgstr "Prófa sýnishorn"
 
-#: ../Site/PageView.qml:315 ../Site/ReplayFrame.qml:104
+#: ../Site/PageView.qml:331 ../Site/ReplayFrame.qml:104
 msgid "Try again"
 msgstr "Reyna aftur"
 
@@ -2370,11 +2334,11 @@ msgstr "Snúðu krónunni til að stilla"
 msgid "Turns a static HTML, CSS and JavaScript page into a runnable QML app you can read and edit. What it can’t convert, it reports."
 msgstr "Breytir statískri HTML-, CSS- og JavaScript-síðu í keyranlegt QML-forrit sem þú getur lesið og breytt. Það greinir frá því sem ekki tekst að umbreyta."
 
-#: ../Demos/WatchDemo.qml:183
+#: ../Demos/WatchDemo.qml:214
 msgid "Turns the crown down a notch"
 msgstr "Snýr krónunni eitt smell niður"
 
-#: ../Demos/WatchDemo.qml:176
+#: ../Demos/WatchDemo.qml:207
 msgid "Turns the crown up a notch"
 msgstr "Snýr krónunni eitt smell upp"
 
@@ -2406,28 +2370,24 @@ msgstr "Nota ljóst þema"
 msgid "Values"
 msgstr "Gildi"
 
-#: ../Site/ReviewPage.qml:189
-msgid "Version"
-msgstr "Útgáfa"
-
-#: ../Shells/Desktop.qml:499
+#: ../Shells/Desktop.qml:504
 msgctxt "menu bar"
 msgid "View"
 msgstr "Skoða"
 
-#: ../Shells/Desktop.qml:801
+#: ../Shells/Desktop.qml:806
 msgid "View QML"
 msgstr "Skoða QML"
 
-#: ../Shells/Desktop.qml:484 ../Site/ShellChoices.qml:150
+#: ../Shells/Desktop.qml:489 ../Site/ShellChoices.qml:150
 msgid "View this shell's QML"
 msgstr "Skoða QML fyrir þessa skel"
 
-#: ../Shells/Desktop.qml:802
+#: ../Shells/Desktop.qml:807
 msgid "View this shell's QML source"
 msgstr "Skoða QML-frumkóða þessarar skeljar"
 
-#: ../Shells/Desktop.qml:1066 ../Shells/Workbench.qml:1097
+#: ../Shells/Desktop.qml:1079 ../Shells/Workbench.qml:1097
 msgid "Views"
 msgstr "Sýnir"
 
@@ -2451,51 +2411,43 @@ msgstr "Hljóðstyrkur {0} af 10"
 msgid "WED"
 msgstr "MIÐ"
 
-#: ../Demos/Watch/Main.qml:137 ../Demos/WatchDemo.qml:202
+#: ../Demos/Watch/Main.qml:152 ../Demos/WatchDemo.qml:233
 msgid "Wake"
 msgstr "Vekja"
 
-#: ../Demos/WatchDemo.qml:166
+#: ../Demos/WatchDemo.qml:197
 msgid "Wakes the watch, or goes back to its face"
 msgstr "Vekur úrið, eða fer aftur á skífuna"
 
-#: ../Site/ReviewChart.qml:137
+#: ../Site/ReviewPicker.qml:64 ../Site/ReviewPicker.qml:68
+msgid "Web"
+msgstr "Vefur"
+
+#: ../Site/ReviewChart.qml:118
 msgid "Web apps"
 msgstr "Vefforrit"
-
-#: ../Site/ReviewRendering.qml:132 ../Site/ReviewRendering.qml:147
-msgid "What each could not render"
-msgstr "Það sem hver gat ekki birt"
-
-#: ../Site/ReviewRest.qml:135
-msgid "What each entry parses the .eml files with, and what that handled and did not, in the entry's own words."
-msgstr "Með hverju hver færsla les .eml-skrárnar, og hvað það réð við og hvað ekki, með orðum færslunnar sjálfrar."
 
 #: ../Site/DocPage.qml:56 ../Site/Landing.qml:414
 msgid "What is Ljós?"
 msgstr "Hvað er Ljós?"
 
-#: ../Site/ReviewSection.qml:123
-msgid "What it fits"
-msgstr "Til hvers hann hentar"
+#: ../Site/ReviewRendering.qml:136
+msgid "What it could not render"
+msgstr "Það sem hún gat ekki birt"
 
-#: ../Site/ReviewRest.qml:148
+#: ../Site/ReviewRest.qml:176
 msgid "What it handled and what it did not"
 msgstr "Hvað það réð við og hvað ekki"
 
-#: ../Site/ReviewSection.qml:104
-msgid "What of the spec it does not do: {0}."
-msgstr "Það sem hún gerir ekki af forskriftinni: {0}."
+#: ../Site/ReviewRest.qml:348
+msgid "What of the spec it does not do"
+msgstr "Það sem hún gerir ekki af forskriftinni"
 
 #: ../Site/Landing.qml:443
 msgid "What we care about, and what we leave out on purpose."
 msgstr "Það sem skiptir okkur máli — og það sem við sleppum viljandi."
 
-#: ../Site/ReviewPage.qml:296 ../Site/ReviewPage.qml:300 ../Site/ReviewPage.qml:318
-msgid "Where to find each one"
-msgstr "Hvar hvern og einn er að finna"
-
-#: ../Demos/WatchDemo.qml:219
+#: ../Demos/WatchDemo.qml:250
 msgid "Whether the face stays on, dim, while the watch rests"
 msgstr "Hvort skífan helst dauft lýst á meðan úrið hvílir"
 
@@ -2535,10 +2487,6 @@ msgstr "Skrifaðu forritsrökfræði í TypeScript og gríptu villur með <code>
 msgid "Write the release notes"
 msgstr "Skrifa útgáfuskýrslu"
 
-#: ../Site/ReviewPage.qml:189
-msgid "Written in"
-msgstr "Skrifað í"
-
 #: ../Demos/Watch/Watch.qml:148
 msgid "You are 2,100 steps from your goal"
 msgstr "2.100 skref eftir í markmiðið þitt"
@@ -2555,7 +2503,7 @@ msgstr "Bíllinn þinn"
 msgid "Your edit"
 msgstr "Þín breyting"
 
-#: ../Site/Footer.qml:106 ../Site/Landing.qml:423
+#: ../Site/Footer.qml:107 ../Site/Landing.qml:423
 msgid "Your first app"
 msgstr "Fyrsta forritið þitt"
 
@@ -2598,10 +2546,6 @@ msgstr "ekkert lið"
 #: ../Site/HeroStage.qml:42
 msgid "no match"
 msgstr "engar samsvaranir"
-
-#: ../Site/ReviewRendering.qml:94
-msgid "no picture: {0}"
-msgstr "engin mynd: {0}"
 
 #: ../Demos/AgentLogRow.qml:151
 msgid "refused"
@@ -2683,13 +2627,9 @@ msgstr "{0} NÝ"
 msgid "{0} cm"
 msgstr "{0} cm"
 
-#: ../Shells/Cyberpunk.qml:366 ../Shells/Cyberpunk.qml:609
+#: ../Shells/Cyberpunk.qml:367 ../Shells/Cyberpunk.qml:610
 msgid "{0} fps"
 msgstr "{0} fps"
-
-#: ../Site/ReviewSection.qml:26
-msgid "{0} in a few words"
-msgstr "{0} í fáum orðum"
 
 #: ../Demos/PantryShell.qml:73 ../Demos/PantryShell.qml:109 ../Demos/PantryShell.qml:145
 msgid "{0} in basket"
@@ -2771,7 +2711,7 @@ msgstr "fyrir {minutes} mín."
 msgid "{modelData} colours"
 msgstr "{modelData}-litir"
 
-#: ../Site/ReviewCode.qml:335
+#: ../Site/ReviewCode.qml:165
 msgid "{modelData} has no {0} path in excerpts.json."
 msgstr "{modelData} hefur enga {0}-leið í excerpts.json."
 
@@ -2807,11 +2747,14 @@ msgstr "♪ {0} · {1}"
 msgid "✓ {name}"
 msgstr "✓ {name}"
 
-#~ msgid "Compare at least two."
-#~ msgstr "Berðu saman að minnsta kosti tvo."
+#~ msgid "Building the app in it"
+#~ msgstr "Að smíða appið í honum"
 
 #~ msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit measured here."
 #~ msgstr "Allur kóði hvers forrits, gögnin og forskriftirnar sem mældu það eru í einni geymslu, við sömu útgáfu og var mæld hér."
+
+#~ msgid "Each bar is the median of its runs, the line across its end the least to the most, and the bars stand the least first. Lower is better on every chart. The native apps share a scale, the web apps another. Under each chart, the command that measured it and how the pass ran: what drew, the machine, the runs and its load. The numbers compare with each other, not with your computer."
+#~ msgstr "Hver súla er miðgildi keyrslna hennar, línan við enda hennar nær frá því minnsta til þess mesta, og súlurnar standa frá þeirri minnstu. Lægra er betra á hverju riti. Innbyggðu öppin deila kvarða, vefforritin öðrum. Undir hverju riti er skipunin sem mældi það og hvernig umferðin gekk: hvað teiknaði, vélin, keyrslurnar og álagið. Tölurnar bera sig hver við aðra, ekki við tölvuna þína."
 
 #~ msgid "Each bar is the median of its runs, the line across its end the least to the most, and under each chart the command that measured it. Shorter is better on every chart."
 #~ msgstr "Hver súla er miðgildi keyrslna hennar, línan yfir enda hennar nær frá minnsta til mesta gildis og undir hverju grafi er skipunin sem mældi það. Styttri súla er betri á öllum gröfum."
@@ -2822,14 +2765,23 @@ msgstr "✓ {name}"
 #~ msgid "Each framework, by a fan"
 #~ msgstr "Hver rammi, frá aðdáanda"
 
-#~ msgid "Framework"
-#~ msgstr "Rammi"
+#~ msgid "Entries shown"
+#~ msgstr "Færslur sýndar"
 
-#~ msgid "Frameworks to compare"
-#~ msgstr "Rammar til að bera saman"
+#~ msgid "How an entry's code is compiled moves its numbers, so each says how. Qt Quick is measured both ways: ahead of time, its QML compiled into the program by qmlcachegen, and compiled at run time, built with INBOX_NO_CACHEGEN=ON and run with QML_DISABLE_DISK_CACHE=1 so nothing is kept between runs. Both stand in the same charts. CXX-Qt's QML is compiled ahead of time, Qt Bridge's at run time, and Ljós compiles at load: ljos run compiles the QML and TypeScript to its own IR in memory as the window opens. The table quotes each entry."
+#~ msgstr "Hvernig kóði færslu er þýddur hreyfir tölur hennar, svo hver segir hvernig. Qt Quick er mælt á báða vegu: fyrirfram, QML þess þýtt inn í forritið af qmlcachegen, og þýtt við keyrslu, byggt með INBOX_NO_CACHEGEN=ON og keyrt með QML_DISABLE_DISK_CACHE=1 svo ekkert geymist milli keyrslna. Hvort tveggja stendur í sömu ritum. QML í CXX-Qt er þýtt fyrirfram, í Qt Bridge við keyrslu, og Ljós þýðir við hleðslu: ljos run þýðir QML og TypeScript yfir í eigin IR í minni þegar glugginn opnast. Taflan vitnar í hverja færslu."
 
-#~ msgid "Native"
-#~ msgstr "Innbyggt"
+#~ msgid "How its code is compiled"
+#~ msgstr "Hvernig kóðinn er þýddur"
+
+#~ msgid "Its ecosystem"
+#~ msgstr "Vistkerfi hans"
+
+#~ msgid "Its model"
+#~ msgstr "Líkan hans"
+
+#~ msgid "Kind"
+#~ msgstr "Tegund"
 
 #~ msgid "No bar for {0}: this is measured for native apps only."
 #~ msgstr "Engin súla fyrir {0}: þetta er aðeins mælt fyrir innbyggð forrit."
@@ -2840,14 +2792,26 @@ msgstr "✓ {name}"
 #~ msgid "No chart of build times: each app's builds ran through one queue shared with other work, so its times are mostly the wait, and they do not compare."
 #~ msgstr "Ekkert graf af smíðatímum: smíðar hvers forrits fóru í gegnum eina biðröð sem var samnýtt með annarri vinnu, svo tímarnir eru að mestu biðin og ekki er hægt að bera þá saman."
 
+#~ msgid "No entry is shown: turn one on above to read its code."
+#~ msgstr "Engin færsla er sýnd: kveiktu á einni hér fyrir ofan til að lesa kóðann hennar."
+
+#~ msgid "No lines of code: a line holds a closing brace in one language and a whole expression in another, and each formatter breaks lines its own way, so the same app is a different number of lines in each. These four count what the formatter and the language's style do not move."
+#~ msgstr "Engar kóðalínur: lína geymir lokasvigann einan í einu máli og heila segð í öðru, og hver sniðill brýtur línur á sinn hátt, svo sama appið er misjafnlega margar línur í hverju. Þessar fjórar telja það sem sniðillinn og stíll málsins hreyfa ekki."
+
 #~ msgid "No number yet for {0}."
 #~ msgstr "Engin tala enn fyrir {0}."
+
+#~ msgid "One app, written in each framework: a mail reader over generated .eml files, with folders, threads, HTML and plain parts, attachments, ranked search and reply drafts. Every entry follows the same spec, and the same scripts measured each on the same machine."
+#~ msgstr "Eitt app, skrifað í hverjum ramma: póstlesari yfir búnar til .eml-skrár, með möppum, þráðum, HTML- og textahlutum, viðhengjum, raðaðri leit og drögum að svörum. Hver færsla fylgir sömu forskrift, og sömu skriftur mældu hverja á sömu vél."
 
 #~ msgid "Pick the frameworks to compare"
 #~ msgstr "Veldu rammana sem á að bera saman"
 
 #~ msgid "Placeholder data"
 #~ msgstr "Staðgengilsgögn"
+
+#~ msgid "Runs on"
+#~ msgstr "Keyrir á"
 
 #~ msgid "Show the numbers as a table"
 #~ msgstr "Sýna tölurnar sem töflu"
@@ -2861,23 +2825,50 @@ msgstr "✓ {name}"
 #~ msgid "The frameworks picked above, each in the words of someone who loves it. Pick another to read its fan."
 #~ msgstr "Rammarnir sem eru valdir hér að ofan, hver í orðum einhvers sem elskar hann. Veldu annan til að lesa aðdáanda hans."
 
+#~ msgid "The newsletter before and after Load images, the hostile message and the survey's attachments, in each entry's own window at 1280 by 800. Each picture is captioned with how its entry draws HTML."
+#~ msgstr "Fréttabréfið fyrir og eftir „Load images“, fjandsamlegu skilaboðin og viðhengi könnunarinnar, í eigin glugga hverrar færslu í 1280 sinnum 800. Undir hverri mynd stendur hvernig færslan teiknar HTML."
+
 #~ msgid "The numbers of the picked frameworks"
 #~ msgstr "Tölur valinna ramma"
 
 #~ msgid "Try moving StatusSlot below Basket, setting color: \"#241a10\", or renaming the shop. Your basket and note stay as they are."
 #~ msgstr "Prófaðu að færa StatusSlot fyrir neðan Basket, stilla color: \"#241a10\" eða endurnefna búðina. Karfan þín og skilaboðin haldast óbreytt."
 
-#~ msgid "Web"
-#~ msgstr "Vefur"
+#~ msgid "Version"
+#~ msgstr "Útgáfa"
 
 #~ msgid "What a fan shows first"
 #~ msgstr "Það sem aðdáandi sýnir fyrst"
 
+#~ msgid "What each could not render"
+#~ msgstr "Það sem hver gat ekki birt"
+
+#~ msgid "What each entry parses the .eml files with, and what that handled and did not, in the entry's own words."
+#~ msgstr "Með hverju hver færsla les .eml-skrárnar, og hvað það réð við og hvað ekki, með orðum færslunnar sjálfrar."
+
+#~ msgid "What it fits"
+#~ msgstr "Til hvers hann hentar"
+
+#~ msgid "What of the spec it does not do: {0}."
+#~ msgstr "Það sem hún gerir ekki af forskriftinni: {0}."
+
 #~ msgid "Where it is not as strong"
 #~ msgstr "Þar sem hann er ekki eins sterkur"
 
+#~ msgid "Where to find each one"
+#~ msgstr "Hvar hvern og einn er að finna"
+
+#~ msgid "Written in"
+#~ msgstr "Skrifað í"
+
+#~ msgid "no picture: {0}"
+#~ msgstr "engin mynd: {0}"
+
 #~ msgid "{0} docs"
 #~ msgstr "Skjölun fyrir {0}"
+
+#~ msgid "{0} in a few words"
+#~ msgstr "{0} í fáum orðum"
 
 #~ msgid "{0} repository"
 #~ msgstr "Kóðageymsla fyrir {0}"
