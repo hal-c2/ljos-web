@@ -8,7 +8,8 @@ import "../nav.js" as Nav
 // One metric of the framework review as a bar chart: a bar for each
 // entry it has a number of in the pass shown, the least first, the
 // median as the bar's length, the runs' range across its end and the
-// number past it, drawn by Ljos.Charts (ReviewBars) once the page has
+// number past it, and under a bar from fewer than all its entry's runs,
+// from how many and the results' code for the rest, drawn by Ljos.Charts (ReviewBars) once the page has
 // come to life. Under the chart, each group's list of entries and their
 // numbers, which a screen reader reads and the page the build writes
 // shows until the chart is drawn: the chart itself is not in the page's
@@ -110,7 +111,7 @@ Column {
             readonly property list<string> partlyUnrecorded: Review.partlyUnrecordedIn(chart.review, group.modelData, chart.pass)
             readonly property list<string> during: Review.duringIn(chart.review, group.modelData, chart.pass)
             readonly property list<string> absent: Review.absentIn(chart.review, group.modelData, chart.pass)
-            readonly property Review.Drawn drawn: Review.drawnOf(group.bars)
+            readonly property Review.Drawn drawn: Review.drawnOf(group.bars, chart.metric.unit)
 
             visible: Review.standsIn(chart.review, group.modelData, chart.pass)
             width: parent.width
@@ -158,9 +159,12 @@ Column {
                             width: list.width
                             // A long name wraps on a narrow window, never cut
                             // short: the chart over the list takes its height.
-                            height: Math.max(chart.row, implicitHeight)
+                            // A bar from fewer than all its runs takes two
+                            // rows, the chart's row under it saying from how
+                            // many (Review.drawnOf).
+                            height: Math.max(Review.runsOf(modelData.value) === "" ? chart.row : 2 * chart.row + chart.gap, implicitHeight)
                             verticalAlignment: Text.AlignVCenter
-                            text: `${modelData.name}: ${Review.tipOf(modelData.value.median, chart.metric.unit)}`
+                            text: Review.itemOf(modelData, chart.metric.unit)
                             format: Text.PlainText
                             color: Theme.text
                             font.family: Theme.sans
@@ -186,6 +190,7 @@ Column {
                         item.values = bind(() => group.drawn.values);
                         item.lows = bind(() => group.drawn.lows);
                         item.highs = bind(() => group.drawn.highs);
+                        item.labels = bind(() => group.drawn.labels);
                     }
                 }
             }

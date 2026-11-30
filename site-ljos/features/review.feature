@@ -187,6 +187,7 @@ Feature: A totally biased review of mostly Rust UI frameworks
       Then the entry has no bar in that pass's charts
       And under the chart it is named with the reason the results give
       And an entry only some of whose runs failed keeps its bar from the rest, the failure said under the chart
+      And that bar's own value label says from how many of the entry's runs its number comes, "n of N runs"
       And an entry the results do not hold for that pass is said to be not measured in this run
       And a chart none of whose picked entries the pass measured is not drawn for that pass
 
@@ -196,6 +197,15 @@ Feature: A totally biased review of mostly Rust UI frameworks
       Then the entry has no bar in that step's chart
       And under the chart it is named with the results' own reason, tagged in the copy's words for the code the results give it
       And an entry only some of whose runs could not be timed keeps its bar from the rest, with how many runs could not and why
+
+    Scenario: A bar from fewer than all its runs says so on its own label
+      Given a picked entry a pass timed in only some of its runs, so its bar's number comes from fewer than all of them
+      When a reader chooses that pass
+      Then the bar's own value label says "n of N runs" beside the number, and the results' own code for each run that gave no time, with how many
+      And the bar's accessible text says the same
+      And no bar is a bare median when some of its entry's runs gave no time
+      And the rule is the same for every entry and every pass, Ljós's open of the heavy HTML message in the software renderers' own pass among them
+      And at 390 px wide the label is not cut: the note wraps or the chart makes room for it
 
     Scenario: An app whose list could not be told shown says why, not drawn as nothing
       Given a picked app whose session never changed a frame in a pass, so its still window cannot be told from a shown list

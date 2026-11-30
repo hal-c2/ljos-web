@@ -18,6 +18,9 @@ Item {
     property var values: []
     property var lows: []
     property var highs: []
+    // Each row's label past its end: a bar's number, or from how many runs
+    // the bar over it comes (Review.drawnOf).
+    property var labels: []
     property string unit: ""
     // What the chart is named, drawn: "reviewDrawn", "reviewDrawnCalm"
     // under less motion, a code measure's "reviewMeasureDrawn".
@@ -44,6 +47,7 @@ Item {
         item.values = bind(() => bars.values);
         item.lows = bind(() => bars.lows);
         item.highs = bind(() => bars.highs);
+        item.labels = bind(() => bars.labels);
     }
 
     // A look with another face: the chart keeps the one it has until

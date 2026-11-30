@@ -404,6 +404,31 @@ test.describe("the charts, drawn by Ljos.Charts", () => {
     }
   });
 
+  test("a bar from fewer than all its runs says how many and why under its number, at every width", async ({ browser }) => {
+    const R = await import("../bundle/Site/logic/review.ts");
+    const html = review.metrics.find(({ id }) => id === "html");
+    const ljos = R.barsIn(review, html.groups.find(({ kind }) => kind === "native"), "sw-own").find(({ id }) => id === "ljos");
+    const pass = review.passes.find(({ id }) => id === "sw-own");
+    for (const width of [390, 1440]) {
+      const { context, page } = await live(browser, { viewport: { width, height: 900 } });
+      try {
+        await page.getByRole("group", { name: "Pass", exact: true }).getByRole("radio", { name: pass.label, exact: true }).click();
+        const chart = page.getByRole("region", { name: html.label, exact: true });
+        const list = chart.getByRole("list", { name: R.groupName(html.label, html.unit, "native"), exact: true });
+        const item = list.getByRole("listitem", { name: R.barName(ljos, html.unit), exact: true });
+        await expect(item, `${width}`).toHaveAttribute("aria-label", `${named("ljos")}: ${ljos.value.median} ms, 3 of 5 runs; 2 inside_load`);
+        await expect(item, `${width}`).toHaveText(R.itemOf(ljos, html.unit));
+        await expect(chart.locator('[data-object-name^="reviewDrawn"]'), `${width}`).toHaveCount(1, { timeout: 60_000 });
+        // Its row holds the note's row under the bar's: two rows and a gap.
+        expect((await item.boundingBox()).height, `${width}`).toBeGreaterThanOrEqual(2 * 24 + 6);
+        // Nothing runs past the window's edge.
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${width}`).toBe(true);
+      } finally {
+        await context.close();
+      }
+    }
+  });
+
   test("no first load carries Ljos.Charts, and the review paints before any chart is drawn", async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     try {

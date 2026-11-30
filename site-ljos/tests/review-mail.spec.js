@@ -606,6 +606,50 @@ test("a step a pass could not time is named with the results' reason, not drawn 
   expect(memory.unrecorded).toBeUndefined();
 });
 
+// A number from fewer than all its entry's runs is never a bare median:
+// its own label and its accessible text say "n of N runs" and the
+// results' code for each run that gave none, the same rule for every
+// entry and every pass.
+test("a bar from fewer than all its runs says on its own label how many of them gave it, and why the rest did not", async () => {
+  const R = await Review();
+  // The fixture's Qt Quick: one run of five gave the heavy HTML no frame.
+  const html = (whole) => whole.metrics.find(({ id }) => id === "html").groups.find(({ kind }) => kind === "native");
+  const qt = R.barsIn(fixtured, html(fixtured), "sw-default").find(({ id }) => id === "qtquick");
+  expect(R.runsOf(qt.value)).toBe("4 of 5 runs; 1 no_frame");
+  expect(R.barName(qt, "ms")).toBe(`${named("qtquick")}: ${qt.value.median} ms, 4 of 5 runs; 1 no_frame`);
+  expect(R.itemOf(qt, "ms")).toBe(`${named("qtquick")}: ${qt.value.median} ms, 4 of 5 runs; 1 no_frame`);
+  // Drawn, the note is a row of its own under the bar: no length, no
+  // range, its label where the bars start, so a narrow chart never cuts it.
+  const drawn = R.drawnOf(R.barsIn(fixtured, html(fixtured), "sw-default"), "ms");
+  const at = drawn.names.indexOf(named("qtquick"));
+  expect(drawn.labels[at]).toBe(`${qt.value.median} ms`);
+  expect([drawn.names[at + 1], drawn.values[at + 1], drawn.lows[at + 1], drawn.highs[at + 1], drawn.labels[at + 1]]).toEqual(["\u200b", 0, Number.NaN, Number.NaN, "4 of 5 runs; 1 no_frame"]);
+  // The review's own: Ljós's open of the heavy HTML in the software
+  // renderers' own pass, two runs of five falling inside the store's load.
+  if (charted) {
+    const ljos = R.barsIn(review, html(review), "sw-own").find(({ id }) => id === "ljos");
+    expect(R.runsOf(ljos.value)).toBe("3 of 5 runs; 2 inside_load");
+    expect(R.barName(ljos, "ms")).toBe(`${named("ljos")}: ${ljos.value.median} ms, 3 of 5 runs; 2 inside_load`);
+  }
+  // Every bar of every chart and pass, the fixture's and the review's:
+  // one from fewer than all its runs says so, one from all of them does not.
+  for (const whole of charted ? [fixtured, review] : [fixtured]) {
+    for (const metric of whole.metrics) {
+      for (const group of metric.groups) {
+        for (const pass of whole.passes) {
+          for (const bar of R.barsIn(whole, group, pass.id)) {
+            const where = `${metric.id} ${group.kind} ${pass.id} ${bar.id}`;
+            expect(bar.value.runs, where).toBeLessThanOrEqual(bar.value.of);
+            const partial = bar.value.runs < bar.value.of;
+            expect(R.barName(bar, metric.unit).includes(`${bar.value.runs} of ${bar.value.of} runs`), where).toBe(partial);
+            expect(R.drawnOf([bar], metric.unit).labels.length, where).toBe(partial ? 2 : 1);
+          }
+        }
+      }
+    }
+  }
+});
+
 // aggregate3's idle_cpu_note and before_list_shown: the number stands,
 // named with the results' words for when it was measured.
 test("a number measured during the store's load is named with the results' words for it", async () => {
