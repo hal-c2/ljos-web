@@ -2245,6 +2245,7 @@
       "gpu": {
        "dioxus-native": {
         "why": "no step of the session changed a frame, so its still window cannot be told from a shown list",
+        "code": "no_frame",
         "runs": 5,
         "of": 5
        }
@@ -2252,6 +2253,7 @@
       "sw-default": {
        "dioxus-native": {
         "why": "no step of the session changed a frame, so its still window cannot be told from a shown list",
+        "code": "no_frame",
         "runs": 5,
         "of": 5
        }
@@ -2259,6 +2261,7 @@
       "sw-4": {
        "dioxus-native": {
         "why": "no step of the session changed a frame, so its still window cannot be told from a shown list",
+        "code": "no_frame",
         "runs": 5,
         "of": 5
        }
@@ -2266,6 +2269,7 @@
       "sw-own": {
        "dioxus-native": {
         "why": "no step of the session changed a frame, so its still window cannot be told from a shown list",
+        "code": "no_frame",
         "runs": 5,
         "of": 5
        }
@@ -2965,6 +2969,7 @@
       "gpu": {
        "dioxus-native": {
         "why": "no frame within the settle limit: nothing changed before the next step's input",
+        "code": "no_frame",
         "runs": 5,
         "of": 5
        }
@@ -2972,6 +2977,7 @@
       "sw-default": {
        "dioxus-native": {
         "why": "no frame within the settle limit: nothing changed before the next step's input",
+        "code": "no_frame",
         "runs": 5,
         "of": 5
        }
@@ -2979,6 +2985,7 @@
       "sw-4": {
        "dioxus-native": {
         "why": "no frame within the settle limit: nothing changed before the next step's input",
+        "code": "no_frame",
         "runs": 5,
         "of": 5
        }
@@ -2986,6 +2993,7 @@
       "sw-own": {
        "dioxus-native": {
         "why": "no frame within the settle limit: nothing changed before the next step's input",
+        "code": "no_frame",
         "runs": 5,
         "of": 5
        }
@@ -3407,16 +3415,19 @@
       "gpu": {
        "ljos-web": {
         "why": "no frame within the settle limit: nothing changed before the next step's input",
+        "code": "no_frame",
         "runs": 2,
         "of": 2
        },
        "ljos-web-wasm": {
         "why": "no frame within the settle limit: nothing changed before the next step's input",
+        "code": "no_frame",
         "runs": 2,
         "of": 2
        },
        "ljos-web-compile": {
         "why": "no frame within the settle limit: nothing changed before the next step's input",
+        "code": "no_frame",
         "runs": 2,
         "of": 2
        }
@@ -3424,16 +3435,19 @@
       "sw-default": {
        "ljos-web": {
         "why": "no frame within the settle limit: nothing changed before the next step's input",
+        "code": "no_frame",
         "runs": 2,
         "of": 2
        },
        "ljos-web-wasm": {
         "why": "no frame within the settle limit: nothing changed before the next step's input",
+        "code": "no_frame",
         "runs": 2,
         "of": 2
        },
        "ljos-web-compile": {
         "why": "no frame within the settle limit: nothing changed before the next step's input",
+        "code": "no_frame",
         "runs": 2,
         "of": 2
        }
@@ -3441,16 +3455,19 @@
       "sw-4": {
        "ljos-web": {
         "why": "no frame within the settle limit: nothing changed before the next step's input",
+        "code": "no_frame",
         "runs": 2,
         "of": 2
        },
        "ljos-web-wasm": {
         "why": "no frame within the settle limit: nothing changed before the next step's input",
+        "code": "no_frame",
         "runs": 2,
         "of": 2
        },
        "ljos-web-compile": {
         "why": "no frame within the settle limit: nothing changed before the next step's input",
+        "code": "no_frame",
         "runs": 2,
         "of": 2
        }
@@ -3458,16 +3475,19 @@
       "sw-own": {
        "ljos-web": {
         "why": "no frame within the settle limit: nothing changed before the next step's input",
+        "code": "no_frame",
         "runs": 2,
         "of": 2
        },
        "ljos-web-wasm": {
         "why": "no frame within the settle limit: nothing changed before the next step's input",
+        "code": "no_frame",
         "runs": 2,
         "of": 2
        },
        "ljos-web-compile": {
         "why": "no frame within the settle limit: nothing changed before the next step's input",
+        "code": "no_frame",
         "runs": 2,
         "of": 2
        }
@@ -3763,6 +3783,7 @@
       "gpu": {
        "dioxus-native": {
         "why": "no frame within the settle limit: nothing changed before the next step's input",
+        "code": "no_frame",
         "runs": 5,
         "of": 5
        }
@@ -3770,6 +3791,7 @@
       "sw-default": {
        "dioxus-native": {
         "why": "no frame within the settle limit: nothing changed before the next step's input",
+        "code": "no_frame",
         "runs": 5,
         "of": 5
        }
@@ -3777,6 +3799,7 @@
       "sw-4": {
        "dioxus-native": {
         "why": "no frame within the settle limit: nothing changed before the next step's input",
+        "code": "no_frame",
         "runs": 5,
         "of": 5
        }
@@ -3784,11 +3807,13 @@
       "sw-own": {
        "ljos": {
         "why": "the step fell inside the store's load: it started before the list was shown",
+        "code": "inside_load",
         "runs": 2,
         "of": 5
        },
        "dioxus-native": {
         "why": "no frame within the settle limit: nothing changed before the next step's input",
+        "code": "no_frame",
         "runs": 5,
         "of": 5
        }
@@ -4493,6 +4518,7 @@
       "gpu": {
        "dioxus-native": {
         "why": "no frame within the settle limit: nothing changed before the next step's input",
+        "code": "no_frame",
         "runs": 5,
         "of": 5
        }
@@ -4500,6 +4526,7 @@
       "sw-default": {
        "dioxus-native": {
         "why": "no frame within the settle limit: nothing changed before the next step's input",
+        "code": "no_frame",
         "runs": 5,
         "of": 5
        }
@@ -4507,6 +4534,7 @@
       "sw-4": {
        "dioxus-native": {
         "why": "no frame within the settle limit: nothing changed before the next step's input",
+        "code": "no_frame",
         "runs": 5,
         "of": 5
        }
@@ -4514,6 +4542,7 @@
       "sw-own": {
        "dioxus-native": {
         "why": "no frame within the settle limit: nothing changed before the next step's input",
+        "code": "no_frame",
         "runs": 5,
         "of": 5
        }
@@ -5251,6 +5280,7 @@
       "gpu": {
        "dioxus-native": {
         "why": "no frame within the settle limit: nothing changed before the next step's input",
+        "code": "no_frame",
         "runs": 5,
         "of": 5
        }
@@ -5258,6 +5288,7 @@
       "sw-default": {
        "dioxus-native": {
         "why": "no frame within the settle limit: nothing changed before the next step's input",
+        "code": "no_frame",
         "runs": 5,
         "of": 5
        }
@@ -5265,6 +5296,7 @@
       "sw-4": {
        "dioxus-native": {
         "why": "no frame within the settle limit: nothing changed before the next step's input",
+        "code": "no_frame",
         "runs": 5,
         "of": 5
        }
@@ -5272,6 +5304,7 @@
       "sw-own": {
        "dioxus-native": {
         "why": "no frame within the settle limit: nothing changed before the next step's input",
+        "code": "no_frame",
         "runs": 5,
         "of": 5
        }
