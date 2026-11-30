@@ -35,6 +35,27 @@ Feature: The components page
       | 1440  | light  |
       | 1440  | dark   |
 
+  Scenario: The page says what it is in a sentence or two
+    When a reader opens /components/
+    Then the words under its heading are at most two sentences
+    And they name Ljós's component library, not a QML module
+
+  Scenario Outline: Every tile reads at its size, on the page's ground
+    Given a reader <width> wide in dark
+    When they open /components/
+    Then every word a tile's sample draws is at least 11 px high
+    And no tile's sample lays a light ground over the dark page
+
+    Examples:
+      | width |
+      | 390   |
+      | 1440  |
+
+  Scenario: The look's table keeps each cell short
+    When a reader comes to the Look's table
+    Then the theme's row says how many themes there are and names a few
+    And it names no empty theme
+
   Scenario: Light and dark draw a component on its own ground
     When a reader opens the page in light, then in dark
     Then a component's sample is drawn differently in each
