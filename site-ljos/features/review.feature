@@ -80,6 +80,9 @@ Feature: A totally biased review of mostly Rust UI frameworks
     Given the round's results
     When a reader opens /review/
     Then a radio group "Pass" offers each pass the results hold, and the GPU's is chosen
+    And the passes stand in the order: each app's default renderer on the GPU, software at llvmpipe's default, software on 4 threads, each toolkit's own software renderer
+    And in the GPU's pass the web entries' numbers are Chromium's on the GPU, and in each software pass Chromium's software path
+    And no chart draws Firefox's runs
     When they choose another pass, with the pointer or the arrow keys
     Then every chart shows that pass's numbers alone
     And under each chart the pass names its load average over its runs, and says it ran on a loaded machine where the load went over 15
@@ -101,6 +104,13 @@ Feature: A totally biased review of mostly Rust UI frameworks
     And under the chart it is named with the results' own short reason
     And an entry only some of whose runs could not be timed keeps its bar from the rest, with how many runs could not and why
 
+  Scenario: An app whose list could not be told shown says why, not drawn as nothing
+    Given an app whose session never changed a frame in a pass, so its still window cannot be told from a shown list
+    When a reader chooses that pass
+    Then the app has no bar in the chart of opening the folder cold
+    And under the chart it is named with the results' own short reason
+    And refreshing the data writes the chart, the app named, rather than stopping on it
+
   Scenario: A number measured during the store's load says so
     Given an entry whose store was still loading when its idle CPU or a step was measured
     When a reader chooses that pass
@@ -117,6 +127,7 @@ Feature: A totally biased review of mostly Rust UI frameworks
   Scenario: No chart stands empty, and no placeholder stands in
     When a reader opens /review/
     Then no chart and no group of one stands without a bar
+    And a chart with no bar in a pass is not drawn for that pass
     And no words stand in for a missing number
     And refreshing the data refuses to write a chart whose entry has no number and no reason, failed or not timed, naming the entry and the metric
 
