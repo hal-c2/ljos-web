@@ -755,9 +755,21 @@ async function textOf(source: CatalogSource): Promise<string> {
   return response.text();
 }
 
+// A fetch already on its way was asked for before this ask: by setting the
+// language, say, before the file was mended. Its answer is this one's too
+// only if it brings the catalogue in; if it fails (and so is no longer
+// what `loading` holds), this ask has not been put to the source yet, so it
+// is, once.
 function load(name: string): Promise<void> {
+  const pending = loading.get(name);
+  if (!pending) return fetchCatalog(name);
+  return pending.then(() => (loading.get(name) === pending ? undefined : fetchCatalog(name)));
+}
+
+function fetchCatalog(name: string): Promise<void> {
   const given = sourcesOf.get(name);
   if (!given) return Promise.resolve();
+  // Another ask that joined the same failed fetch may have started its own.
   let pending = loading.get(name);
   if (!pending) {
     pending = textOf(given.source).then(
@@ -785,7 +797,10 @@ function load(name: string): Promise<void> {
  * Fetches and installs the catalogues `language` is looked up in (its
  * fallback chain, `pt-BR` then `pt`) that {@link catalogSources} named and
  * that are not in yet. Resolves when each is in, or has failed and been said,
- * with whether `language` has a catalogue in.
+ * with whether `language` has a catalogue in. A fetch already on its way
+ * (from setting the language, say) is waited for, and if it fails the
+ * catalogue is fetched again for this call, which may come after the file
+ * was mended.
  */
 export function loadCatalogs(language: string = Qt.uiLanguage): Promise<boolean> {
   const names = fallbacks(language);
