@@ -72,12 +72,14 @@ Feature: A totally biased review of mostly Rust UI frameworks
 
   Scenario: The page's words are the data's
     When review-data.mjs is given a copy file with --copy
-    Then review.json carries its words: the intro, the picker's line, the line for a reader with no script, each section's line, the compile labels and footnote, the Ljós load line and each framework's words
+    Then review.json carries its words: the intro, the picker's line, the line for a reader with no script, each section's line, the compile labels and footnote and each framework's words
     And the page shows those words and no others of its own about the entries
     And without a copy file the page keeps the words it had
     When review-data.mjs is also given a copy file of the metrics and passes with --metrics-copy
     Then each metric's and code measure's title and what it measures, each pass's label and what it is, the machine and where the numbers come from are that file's, word for word
     And refreshing the data refuses a metric, code measure or pass that file does not name, naming it, and refuses a machine line that disagrees with the results' threads, memory or kernel
+    When review-data.mjs is also given the copy of Ljós's load with --load-copy
+    Then the line on why Ljós's list comes last is that file's cause, word for word
 
   Rule: A reader picks what to compare
 
@@ -166,12 +168,17 @@ Feature: A totally biased review of mostly Rust UI frameworks
       Given the round's results
       When a reader opens /review/
       Then a radio group "Pass" offers each pass the results hold, and the GPU's is chosen where it is one
+      And the passes stand in the order: each app's default renderer on the GPU, software at llvmpipe's default, software on 4 threads, each toolkit's own software renderer, each named in the metrics copy's words
+      And in the GPU's pass the web entries' numbers are Chromium's on the GPU, and in each software pass Chromium's software path
+      And no chart draws Firefox's runs
       When they choose another pass, with the pointer or the arrow keys
       Then every chart shows that pass's numbers alone
       And under the radio group one line in the copy's words says what the pass is
       And under it a closed disclosure "How this pass was measured" holds, once for the page, the pass's renderer, environment, date, runs, load average over its runs and the scripts that measured it
       And it says the pass ran on a loaded machine where the load went over 15
       And the web entries name their browsers' own load, not the native runs'
+      When a reader with no script opens /review/
+      Then the GPU's pass is the one chosen and shown
 
     Scenario: An entry whose runs failed is named, not drawn as nothing
       Given a picked entry whose runs failed in a pass
@@ -189,6 +196,13 @@ Feature: A totally biased review of mostly Rust UI frameworks
       And under the chart it is named with the results' own short reason
       And an entry only some of whose runs could not be timed keeps its bar from the rest, with how many runs could not and why
 
+    Scenario: An app whose list could not be told shown says why, not drawn as nothing
+      Given a picked app whose session never changed a frame in a pass, so its still window cannot be told from a shown list
+      When a reader chooses that pass
+      Then the app has no bar in the chart of opening the folder cold
+      And under the chart it is named with the results' own short reason
+      And refreshing the data writes the chart, the app named, rather than stopping on it
+
     Scenario: A number measured during the store's load says so
       Given a picked entry whose store was still loading when its idle CPU or a step was measured
       When a reader chooses that pass
@@ -199,13 +213,14 @@ Feature: A totally biased review of mostly Rust UI frameworks
       When a reader opens /review/
       Then the bars of each group stand in order, the least first, Ljós among them where its number puts it
       And nothing says Ljós's number in softer words than the others'
-      And under the chart of opening the folder cold, one line in the copy's words says why Ljós's number is what it is, and nowhere else in the charts
+      And under the chart of opening the folder cold, in every pass where Ljós's bar is the longest of the native ones, one line in the load copy's words says why, and nowhere else in the charts
       And the line the review's notes give for the cause, and the file it is quoted from, stand only in "How this pass was measured"
       And refreshing the data refuses to write that line once the notes no longer say it
 
     Scenario: No chart stands empty, and no placeholder stands in
       When a reader opens /review/
       Then no chart and no group of one stands without a bar
+      And a chart with no bar in a pass is not drawn for that pass
       And no words stand in for a missing number
       And refreshing the data refuses to write a chart whose entry has no number and no reason, failed or not timed, naming the entry and the metric
 
