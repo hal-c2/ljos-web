@@ -33,9 +33,10 @@ async function written(browser, width = 1440, at = route) {
   await page.goto(at);
   return { context, page };
 }
-async function live(browser, { at = route, ...options } = {}) {
+async function live(browser, { at = route, init, ...options } = {}) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
   const page = await context.newPage();
+  if (init !== undefined) await page.addInitScript(init);
   await page.route("https://hal-c2.github.io/**", (request) => request.fulfill({ status: 204 }));
   await page.goto(at);
   await page.waitForSelector(hydrated);
@@ -124,6 +125,15 @@ test.describe("the picker", () => {
     }
   });
 
+  test("an escaped comma, as some apps pass a link on, picks what it names", async ({ browser }) => {
+    const { context, page } = await live(browser, { at: `${route}?compare=ljos%2Cegui%2ciced` });
+    try {
+      expect(await checked(page)).toEqual(inOrder(["ljos", "egui", "iced"]).map(named));
+    } finally {
+      await context.close();
+    }
+  });
+
   test("at least two stay picked, and the picker's line says so", async ({ browser }) => {
     const { context, page } = await live(browser, { at: `${route}?compare=ljos,egui` });
     try {
@@ -140,7 +150,8 @@ test.describe("the picker", () => {
   });
 
   test("an address that picks fewer than two, or none the review has, opens the default pick", async ({ browser }) => {
-    for (const at of [`${route}?compare=ljos`, `${route}?compare=nothing,else`]) {
+    // A hand-typed "%" is no escape at all, and opens the default pick too.
+    for (const at of [`${route}?compare=ljos`, `${route}?compare=nothing,else`, `${route}?compare=%`]) {
       const { context, page } = await live(browser, { at });
       try {
         expect(await checked(page), at).toEqual(inOrder(DEFAULT).map(named));
@@ -202,6 +213,7 @@ test.describe("the entries", () => {
           links: [...card.querySelectorAll("a")].map((one) => one.getAttribute("href")),
           entries: [...card.querySelectorAll('[data-object-name="reviewCardEntry"]')].map((one) => ({
             name: one.getAttribute("aria-label"),
+            shown: [...one.querySelectorAll('[data-object-name="reviewCardEntryName"]')].filter((name) => name.getBoundingClientRect().width > 0).map((name) => name.textContent),
             facts: one.querySelector('[data-object-name="reviewFacts"]')?.textContent ?? "",
             label: one.querySelector('[data-object-name="reviewCompileLabel"]')?.textContent ?? "",
           })),
@@ -212,6 +224,9 @@ test.describe("the entries", () => {
         const family = review.families.find(({ name }) => name === card.name);
         expect(card.links.filter((href, at) => card.links.indexOf(href) !== at), `${card.name}: linked twice`).toEqual([]);
         expect(card.entries.map(({ name }) => name), card.name).toEqual(family.entries.map(named));
+        // A card of more than one entry names each; a card of one names it
+        // only where its name is not the framework's.
+        for (const entry of card.entries) expect(entry.shown.map(flat), entry.name).toEqual(card.entries.length > 1 || entry.name !== card.name ? [entry.name] : []);
         for (const entry of card.entries) {
           const one = review.frameworks.find(({ name }) => name === entry.name);
           for (const fact of [one.language, one.version, one.platform]) expect(flat(entry.facts), one.id).toContain(fact);
@@ -225,6 +240,25 @@ test.describe("the entries", () => {
       expect(review.frameworks.find(({ id }) => id === "qt-wasm").run).toBeUndefined();
       expect(review.frameworks.find(({ id }) => id === "egui-web").run).toBe(`${review.repo.pages}/run/egui-web/`);
       for (const one of review.frameworks.filter(({ kind }) => kind === "native")) expect(one.run, one.id).toBeUndefined();
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("a card of one entry named as its framework says the name once", async ({ browser }) => {
+    const { context, page } = await live(browser);
+    try {
+      const cards = await page.locator('[data-object-name="reviewCard"]').evaluateAll((all) =>
+        all.map((card) => ({
+          name: card.getAttribute("aria-label"),
+          entries: [...card.querySelectorAll('[data-object-name="reviewCardEntry"]')].map((one) => one.getAttribute("aria-label")),
+          shown: [...card.querySelectorAll('[data-object-name="reviewCardEntryName"]')].filter((name) => name.getBoundingClientRect().width > 0).length,
+        })),
+      );
+      const ljos = cards.find(({ name }) => name === named("ljos"));
+      expect(ljos.entries).toEqual([named("ljos")]);
+      expect(ljos.shown, "Ljós is said by the card alone").toBe(0);
+      for (const card of cards) if (card.entries.length === 1 && card.entries[0] === card.name) expect(card.shown, card.name).toBe(0);
     } finally {
       await context.close();
     }
@@ -304,6 +338,43 @@ test.describe("the charts, drawn by Ljos.Charts", () => {
     }
   });
 
+  // Ljos.Charts quotes the family it is handed as one name: the page hands
+  // it the site's face by itself, and only once the browser has it, so
+  // the labels are measured and painted in Inter, never in the serif a
+  // family the browser has no face of falls back to.
+  test("the charts draw in the site's face, once it has loaded", async ({ browser }) => {
+    const { context, page } = await live(browser, {
+      init: () => {
+        window.__fonts = [];
+        const own = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, "font");
+        Object.defineProperty(CanvasRenderingContext2D.prototype, "font", {
+          get() {
+            return own.get.call(this);
+          },
+          set(value) {
+            own.set.call(this, value);
+            // A chart's own canvas, not the runtime's measuring one.
+            const drawn = this.canvas.isConnected && this.canvas.closest('[data-object-name="reviewDrawn"], [data-object-name="reviewMeasureDrawn"]') !== null;
+            if (drawn) window.__fonts.push({ value: String(value), loaded: document.fonts.check(String(value), "Ljós 0123") });
+          },
+        });
+      },
+    });
+    try {
+      await expect(page.locator('[data-object-name="reviewDrawn"]').first()).toBeAttached({ timeout: 60_000 });
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      const fonts = await page.evaluate(() => window.__fonts);
+      const charts = fonts;
+      expect(charts.length, "the charts set their face").toBeGreaterThan(0);
+      for (const { value, loaded } of charts) {
+        expect(value, "one family, unquoted").toMatch(/ "Inter"$/u);
+        expect(loaded, `${value}: Inter had loaded`).toBe(true);
+      }
+    } finally {
+      await context.close();
+    }
+  });
+
   test("with less motion each chart is handed it, and without it is not", async ({ browser }) => {
     for (const [reducedMotion, name] of [
       ["reduce", "reviewDrawnCalm"],
@@ -319,11 +390,16 @@ test.describe("the charts, drawn by Ljos.Charts", () => {
     }
   });
 
-  test("under the cold open, Ljós's load is said in the copy's words, the notes' cause quoted", async ({ browser }) => {
+  test("under the cold open, Ljós's load is said once, in the copy's words", async ({ browser }) => {
     const { context, page } = await live(browser);
     try {
       const chart = page.getByRole("region", { name: review.metrics.find(({ id }) => id === "open").label, exact: true });
       expect((await shownText(chart, '[data-object-name="reviewLjosLoad"]')).map(flat)).toEqual([copy.ljos_load]);
+      expect((await shownText(page, '[data-object-name="reviewLjosLoad"]')).map(flat), "once on the page").toEqual([copy.ljos_load]);
+      // The notes' cause stands only in "How this pass was measured",
+      // which is closed: nothing under the charts quotes it.
+      expect(await shownText(page, '[data-object-name="reviewCause"]')).toEqual([]);
+      await expect(page.locator('[data-object-name="reviewChart"] [data-object-name="reviewCause"]')).toHaveCount(0);
     } finally {
       await context.close();
     }
