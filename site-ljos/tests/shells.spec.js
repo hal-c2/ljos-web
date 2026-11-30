@@ -2615,16 +2615,30 @@ test("an answer to text since changed is not shown over it", async ({ browser })
       };
       new MutationObserver(look).observe(document.body, { childList: true, subtree: true, characterData: true });
     });
-    compile();
     // Typing on, a space at a time, so the pause that asks for the
-    // mended text never comes before the broken text is answered.
+    // mended text never comes before the broken text is answered. The
+    // keys are typed by the page's own timers: each is due 100 ms after
+    // the last, before the pause that one restarted (450 ms, on the same
+    // timers), and the browser runs timers in the order they are due
+    // however long a busy machine holds it. Keys sent from here, 150 ms
+    // apart by this side's clock, reached a loaded page more than 450 ms
+    // apart.
     await source.press("ControlOrMeta+End");
-    const answered = () => page.evaluate(() => globalThis.__ljosTest.liveAnswers);
-    for (let typed = 0; (await answered()) < 1; typed++) {
-      expect(typed, "the broken text is answered while the reader types").toBeLessThan(200);
-      await page.keyboard.insertText(" ");
-      await page.waitForTimeout(150);
-    }
+    const typing = page.evaluate(
+      () =>
+        new Promise((done) => {
+          let typed = 0;
+          const key = () => {
+            if (globalThis.__ljosTest.liveAnswers >= 1 || typed >= 200) return done(typed);
+            document.execCommand("insertText", false, " ");
+            typed++;
+            setTimeout(key, 100);
+          };
+          key();
+        }),
+    );
+    compile();
+    expect(await typing, "the broken text is answered while the reader types").toBeLessThan(200);
     // Had a pause asked for newer text first, that ask alone would set the
     // broken answer aside, and this would not test the typing doing so.
     expect(await asks(), "nothing newer was asked before the broken text was answered: a pause came between two keys").toBe(1);
