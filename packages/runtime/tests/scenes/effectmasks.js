@@ -36,6 +36,12 @@
 //     Wide { id: w5; x: 250; y: 130 } Masked { id: band; source: w5; anchors.fill: w5; maskSource: fade
 //                                              maskThresholdMin: 0.3; maskSpreadAtMin: 0.2
 //                                              maskThresholdMax: 0.8; maskSpreadAtMax: 0.4; maskInverted: true }
+//
+//     Item { id: faint; x: 10; y: 190; width: 40; height: 40; opacity: 0; layer.enabled: true
+//         Rectangle { anchors.fill: parent; color: "#336699" } }
+//     Masked { id: through; source: faint; anchors.fill: faint; maskSource: pill }
+//     Rectangle { id: clear; x: 60; y: 190; width: 40; height: 40; color: "#336699"; opacity: 0 }
+//     Masked { id: unlayered; source: clear; anchors.fill: clear; maskSource: pill }
 // }
 import { $object } from "ljos-web/object";
 import { Image, Item, Rectangle } from "ljos-web/QtQuick";
@@ -109,5 +115,12 @@ export default function EffectMasks() {
         maskInverted: true,
       },
     ),
+
+    // Sources hidden by their opacity, which Qt's texture of them is without.
+    make(Item, { $self: named("faint"), width: 40, height: 40, x: 10, y: 190, opacity: 0, layer$enabled: true }, () => [
+      make(Rectangle, { anchors$fill: o.faint, color: "#336699" }),
+    ]),
+    make(MultiEffect, { $self: named("through"), source: o.faint, anchors$fill: o.faint, maskEnabled: true, maskSource: o.pill }),
+    ...masked("clear", "unlayered", block, { x: 60, y: 190 }, { maskSource: o.pill, given: { visible: true, opacity: 0 } }),
   ]);
 }
