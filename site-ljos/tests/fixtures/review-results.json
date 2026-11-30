@@ -1444,9 +1444,9 @@
     },
     "qtquick": {
      "session": {
-      "runs": 1,
+      "runs": 5,
       "pss_after_session_mib": {
-       "n": 1,
+       "n": 5,
        "median": 304.486,
        "min": 304.486,
        "max": 304.486
@@ -1454,13 +1454,13 @@
       "steps": {
        "2000 rows down": {
         "settle_ms": {
-         "n": 1,
+         "n": 5,
          "median": 6666.194,
          "min": 6666.194,
          "max": 6666.194
         },
         "frame_p95_ms": {
-         "n": 1,
+         "n": 5,
          "median": 49.664,
          "min": 49.664,
          "max": 49.664
@@ -1474,7 +1474,7 @@
        },
        "open heavy HTML": {
         "settle_ms": {
-         "n": 1,
+         "n": 4,
          "median": 75,
          "min": 75,
          "max": 75
@@ -1497,7 +1497,7 @@
        },
        "open large attachment": {
         "settle_ms": {
-         "n": 1,
+         "n": 5,
          "median": 149,
          "min": 149,
          "max": 149
@@ -1511,7 +1511,7 @@
        },
        "search": {
         "settle_ms": {
-         "n": 1,
+         "n": 5,
          "median": 1685.212,
          "min": 1685.212,
          "max": 1685.212

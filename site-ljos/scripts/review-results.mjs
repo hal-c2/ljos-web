@@ -13,7 +13,8 @@
 // What the native runs and the browser runs each measured, per metric.
 // `at` reads a runtime's record (native) or a browser's (web) and
 // returns a stat ({ median, min, max, n }) or a pooled one ({ n, p50,
-// p95, max }).
+// p95, max }). `ran`, where given, reads how many runs the number could
+// come from and why some gave none, beside a step's own not_recorded.
 export const METRICS = [
   {
     id: "open",
@@ -26,6 +27,8 @@ export const METRICS = [
       // aggregate3's reason a list was not told shown: a session that
       // never changed a frame leaves a still window, not a list.
       unrecorded: (pass, name) => pass.list_shown?.runtimes?.[name]?.not_recorded,
+      // The probe's own runs, apart from the session's.
+      ran: (pass, name) => ranOf(pass.list_shown?.runtimes?.[name]?.not_recorded, pass.list_shown?.runtimes?.[name]?.runs),
     },
     web: {
       command: "harness/web/like.sh, then harness/aggregate3.py",
@@ -160,12 +163,47 @@ export const browserOf = (pass) => BROWSER_OF[pass] ?? SOFTWARE_BROWSER;
 export const round = (value) => (Math.abs(value) >= 100 ? Math.round(value) : Math.abs(value) >= 1 ? Math.round(value * 10) / 10 : Math.round(value * 100) / 100);
 
 // A stat or a pooled stat as a bar: the median and its runs' least and
-// most, or a pooled percentile alone (`of` says which).
-export function valueOf(stat) {
+// most, or a pooled percentile alone (`stat` says which), with how many
+// of the entry's runs it comes from (`runs`) of how many ran (`of`) and,
+// where fewer, aggregate3's code for each run that gave no time, with
+// how many (`reasons`). `ran` is ranOf's. The same for every entry and
+// every pass: no bar is a bare median when some of its runs gave none.
+export function valueOf(stat, ran = null) {
   if (stat == null || typeof stat !== "object") return null;
-  if (typeof stat.p95 === "number") return { median: round(stat.p95), min: round(stat.p95), max: round(stat.p95), runs: stat.n, of: "p95" };
-  if (typeof stat.median !== "number" || !Number.isFinite(stat.median)) return null;
-  return { median: round(stat.median), min: round(stat.min ?? stat.median), max: round(stat.max ?? stat.median), runs: stat.n };
+  let value;
+  if (typeof stat.p95 === "number") {
+    // A pooled stat's n counts what it pools (each key of a search), not
+    // runs: its runs are those the step was timed in.
+    const runs = ran === null || !(ran.of > 0) ? stat.n : ran.of - ran.untimed;
+    value = { median: round(stat.p95), min: round(stat.p95), max: round(stat.p95), runs, stat: "p95" };
+  } else {
+    if (typeof stat.median !== "number" || !Number.isFinite(stat.median)) return null;
+    value = { median: round(stat.median), min: round(stat.min ?? stat.median), max: round(stat.max ?? stat.median), runs: stat.n };
+  }
+  const of = Math.max(ran?.of ?? value.runs, value.runs);
+  const reasons = value.runs < of ? (ran?.reasons ?? []) : [];
+  return { ...value, of, ...(reasons.length > 0 ? { reasons } : {}) };
+}
+
+// How many runs an entry's number could come from, how many gave it no
+// time and aggregate3's code for each, as `[{ code, runs }]`: a step's
+// own not_recorded (over every run, the failed ones among them) where it
+// has one, else the session's runs and its failed rounds, each coded as
+// aggregate3 codes a run that did not end Ok ("exited" where it exited,
+// else "failed").
+export function ranOf(said, runs, failed = []) {
+  if (said != null && typeof said.of === "number") {
+    const reasons = said.reasons != null && typeof said.reasons === "object" ? Object.entries(said.reasons).map(([code, count]) => ({ code, runs: count })) : typeof said.code === "string" && typeof said.runs === "number" ? [{ code: said.code, runs: said.runs }] : [];
+    return { of: said.of, untimed: typeof said.runs === "number" ? said.runs : 0, reasons: reasons.filter((one) => one.runs > 0) };
+  }
+  const lost = failed.filter((one) => /^session round /u.test(one)).map((one) => (/exit/iu.test(one.replace(/^session round [^:]*: /u, "")) ? "exited" : "failed"));
+  const reasons = [];
+  for (const code of lost) {
+    const known = reasons.find((one) => one.code === code);
+    if (known) known.runs += 1;
+    else reasons.push({ code, runs: 1 });
+  }
+  return { of: (runs ?? 0) + lost.length, untimed: lost.length, reasons };
 }
 
 // The machine as one line: its CPU, how many, its memory and kernel.
@@ -275,11 +313,12 @@ export function metricOf(metric, results, entries, notes = {}) {
             out.push(one.id);
             continue;
           }
-          const value = valueOf(of.at(native, name));
-          if (value !== null) here[one.id] = value;
           const reasons = native.runtimes?.[name]?.failed ?? [];
-          if (reasons.length > 0) lost[one.id] = reasons;
           const session = native.runtimes?.[name]?.session;
+          const ran = of.ran !== undefined ? of.ran(native, name) : ranOf(of.step === undefined ? null : session?.steps?.[of.step]?.not_recorded, session?.runs, reasons);
+          const value = valueOf(of.at(native, name), ran);
+          if (value !== null) here[one.id] = value;
+          if (reasons.length > 0) lost[one.id] = reasons;
           const why = of.unrecorded !== undefined ? saidOf(of.unrecorded(native, name), session?.runs) : of.step === undefined ? null : unrecordedOf(session, of.step);
           if (why !== null) untimed[one.id] = why;
           const note = value === null ? null : duringOf(of, session, `${metric.id} ${pass} ${name}`);
@@ -290,7 +329,7 @@ export function metricOf(metric, results, entries, notes = {}) {
             out.push(one.id);
             continue;
           }
-          const value = record.cannot ? null : valueOf(of.at(record));
+          const value = record.cannot ? null : valueOf(of.at(record), ranOf(of.step === undefined ? null : record.steps?.[of.step]?.not_recorded, record.runs));
           if (value !== null) here[one.id] = value;
           if (record.cannot) lost[one.id] = [String(record.cannot)];
           const why = record.cannot || of.step === undefined ? null : unrecordedOf(record, of.step);

@@ -133,14 +133,24 @@ export interface Pass {
   readonly what?: string;
 }
 
-// A number: the median of its runs, their least and most, how many, and
-// the statistic it is where it is not a median ("p95").
+// A number: the median of its runs, their least and most, how many runs
+// it comes from of how many ran, the statistic it is where it is not a
+// median ("p95"), and, where some runs gave no time, the results' code
+// for each with how many.
 export interface Value {
   readonly median: number;
   readonly min: number;
   readonly max: number;
   readonly runs: number;
-  readonly of?: string;
+  readonly of: number;
+  readonly stat?: string;
+  readonly reasons?: readonly Reason[];
+}
+
+// The results' code for runs that gave a number no time, and how many.
+export interface Reason {
+  readonly code: string;
+  readonly runs: number;
 }
 
 export type Values = Readonly<Record<string, Value>>;
@@ -501,7 +511,7 @@ export function measureGroup(review: Review, measure: Measure): Group {
   const values: Record<string, Value> = {};
   for (const one of review.frameworks) {
     const value = measure.values[one.id];
-    if (value !== undefined) values[one.id] = { median: value, min: value, max: value, runs: 1 };
+    if (value !== undefined) values[one.id] = { median: value, min: value, max: value, runs: 1, of: 1 };
   }
   return { kind: "all", command: MEASURES_COMMAND, values: { "": values } };
 }
@@ -534,10 +544,31 @@ export function said(value: number, unit: string): string {
   return unit === "%" ? `${value}%` : `${value} ${unit}`;
 }
 
-// A bar's name for a screen reader, the entry first: "Slint: 80 ms".
+// How many of its entry's runs a number comes from, where fewer than all
+// gave one: "3 of 5 runs; 2 inside_load", the results' code for each run
+// that gave none, with how many. "" where every run gave one. The same
+// for every entry: no bar is a bare median when some runs gave no time.
+export function runsOf(value: Value): string {
+  if (value.runs >= value.of) return "";
+  const why: string[] = [];
+  const reasons: readonly Reason[] = value.reasons ?? [];
+  for (const reason of reasons) why.push(`${reason.runs} ${reason.code}`);
+  return why.length > 0 ? `${value.runs} of ${value.of} runs; ${why.join(", ")}` : `${value.runs} of ${value.of} runs`;
+}
+
+// A bar's name for a screen reader, the entry first: "Slint: 80 ms",
+// "Ljós: 158 ms, 3 of 5 runs; 2 inside_load".
 export function barName(bar: Bar, unit: string): string {
-  const stat = bar.value.of === undefined ? "" : ` ${bar.value.of}`;
-  return `${bar.name}: ${said(bar.value.median, unit)}${stat}`;
+  const stat = bar.value.stat === undefined ? "" : ` ${bar.value.stat}`;
+  const runs = runsOf(bar.value);
+  return `${bar.name}: ${said(bar.value.median, unit)}${stat}${runs === "" ? "" : `, ${runs}`}`;
+}
+
+// A bar as its group's list says it before the chart is drawn: the entry,
+// its number at the tip, and from how many runs where fewer than all.
+export function itemOf(bar: Bar, unit: string): string {
+  const runs = runsOf(bar.value);
+  return `${bar.name}: ${tipOf(bar.value.median, unit)}${runs === "" ? "" : `, ${runs}`}`;
 }
 
 // The spread of a value and how many runs it is: "74–88, 5 runs".
@@ -1198,26 +1229,43 @@ export function summariesOf(review: Whole, family: Family): string[] {
   return out;
 }
 
-// One bar of a drawn chart, as its code takes it.
+// A group's rows as a drawn chart's code takes them: each bar's entry,
+// number, range and the label past its end ("80 ms"). A bar from fewer
+// than all its runs has a row of its own under it, of no length and no
+// range, whose label says from how many and why ("3 of 5 runs; 2
+// inside_load"): it starts where the bars do, so it is never cut at a
+// narrow width, and it stands under the number it is about.
 export interface Drawn {
   readonly names: readonly string[];
   readonly values: readonly number[];
   readonly lows: readonly number[];
   readonly highs: readonly number[];
+  readonly labels: readonly string[];
 }
 
-export function drawnOf(bars: readonly Bar[]): Drawn {
+export function drawnOf(bars: readonly Bar[], unit: string): Drawn {
   const names: string[] = [];
   const values: number[] = [];
   const lows: number[] = [];
   const highs: number[] = [];
+  const labels: string[] = [];
   for (const bar of bars) {
     names.push(bar.name);
     values.push(bar.value.median);
     lows.push(bar.value.min);
     highs.push(bar.value.max);
+    labels.push(tipOf(bar.value.median, unit));
+    const runs = runsOf(bar.value);
+    if (runs === "") continue;
+    // No name beside it: an empty category reads as a missing one ("-"),
+    // so the row is named with a space of no width.
+    names.push("\u200b");
+    values.push(0);
+    lows.push(Number.NaN);
+    highs.push(Number.NaN);
+    labels.push(runs);
   }
-  return { names, values, lows, highs };
+  return { names, values, lows, highs, labels };
 }
 
 // The one family a chart is drawn in: the first of the site's stack,
@@ -1250,6 +1298,7 @@ export function barsCode(): string {
     "    property var values: []",
     "    property var lows: []",
     "    property var highs: []",
+    "    property var labels: []",
     "",
     "    Chart {",
     "        anchors.fill: parent",
@@ -1267,7 +1316,8 @@ export function barsCode(): string {
     "            barWidth: \"14\"",
     "            labelVisible: true",
     "            labelPosition: \"right\"",
-    "            labelFormatter: root.unit.length <= 3 ? \"{c} \" + root.unit : \"{c}\"",
+    "            labelFormatter: \"{b}\"",
+    "            names: root.labels",
     "            values: root.values",
     "            low: root.lows",
     "            high: root.highs",
