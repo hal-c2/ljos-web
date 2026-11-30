@@ -15,6 +15,11 @@ test("a font assigned from another is a copy of it", async ({ page }) => {
   expect(await page.evaluate(() => window.scene.copied())).toBe(18);
 });
 
+test("a font assigned itself, or the same font again, is that font", async ({ page }) => {
+  await open(page, "wholefont");
+  expect(await page.evaluate(() => window.scene.reassigned())).toEqual([24, 16, false]);
+});
+
 // Size, bold, italic and underline of a Text and of a caption whose type
 // binds members of its font, bound whole to a font that changes and back.
 test("a font bound whole follows every member of what it is bound to", async ({ page }) => {
@@ -50,4 +55,22 @@ test("a member written beside a whole font wins over each font it is given", asy
     "40 true false true",
     "40 true false true",
   ]);
+});
+
+// What a theme puts over a member stays over it while a whole font is
+// written under it; taken off, the member is what that font says.
+test("a font written whole under a member's layer is what the member is when the layer is taken off", async ({ page }) => {
+  await open(page, "wholefontlayered");
+  expect(
+    await page.evaluate(() => {
+      const item = window.scene.layered();
+      item.font.pixelSize = 24;
+      const over = window.override(item, "font$pixelSize", { value: 30 });
+      item.font = window.scene.sized(12);
+      const said = [item.font.pixelSize];
+      over.remove();
+      said.push(item.font.pixelSize);
+      return said;
+    }),
+  ).toEqual([30, 12]);
 });
