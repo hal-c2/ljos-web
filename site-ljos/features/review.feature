@@ -128,7 +128,7 @@ Feature: A totally biased review of mostly Rust UI frameworks
       Then "The entries" holds a card for each picked framework, its picked entries in it
       And each entry names its kind, what it is written in, the version measured and where it runs
       And each card names the framework once, an entry named again only where its name is not the framework's or the card holds more than one
-      And each card links the framework's site once, and each entry its folder in the review's repository at the commit
+      And each card links the framework's site once, and each entry its folder in the review's repository at the commit its code is read from, the one its numbers were measured on
       And a web entry the review's site serves links its run there
       And no section "Where to find each one" stands on the page
 
