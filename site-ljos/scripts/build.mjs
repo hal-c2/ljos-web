@@ -598,6 +598,9 @@ writeFileSync(join(bundle, "Site/review-later.json"), JSON.stringify(reviewLater
 // wasm under bundle/Charts, and Site/ChartsData.qml. Written before the
 // desktop's build stops, as its page reads the data too.
 writeCharts(bundle);
+// What the light page says of its guest (bundle/Light/light.json), which
+// its page description follows too.
+const lightGuest = JSON.parse(readFileSync(join(bundle, "Light/light.json"), "utf8")).guest;
 // The light page's numbers (bundle/Light/light.json, written from one
 // measuring run in the guest), as Site/LightData.qml, so only the light
 // page's module carries them. Written fresh each build and gitignored.
@@ -922,7 +925,9 @@ const pages = [
   {
     route: "/light/",
     title: titles["/light/"],
-    description: "Ljós apps built for 64-bit Arm, each one program, with their size and memory measured in a Debian guest that runs in the browser: boot it and run them.",
+    // Promises a run only once light.json says the programs the guest's
+    // apps fetch are published, as the page itself does.
+    description: `Ljós apps built for 64-bit Arm, each one program, with their size and memory measured in a Debian guest that runs in the browser: ${lightGuest.programsHosted ? "boot it and run them" : "boot it to see where they ran"}.`,
     props: { route: "/light/" },
   },
   ...Pro.pages(Pro.demos, after),
