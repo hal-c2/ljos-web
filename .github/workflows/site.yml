@@ -618,6 +618,7 @@ jobs:
               exit 1
             fi
             dir="$RUNNER_TEMP/site-ljos-root"
+            base=/
             echo "$domain" > "$dir/CNAME"
           else
             if [ -n "$domain" ]; then
@@ -625,8 +626,18 @@ jobs:
               exit 1
             fi
             dir="$RUNNER_TEMP/site-ljos-project"
+            base="/${GITHUB_REPOSITORY#*/}/"
           fi
           echo "dir=$dir" >> "$GITHUB_OUTPUT"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+      # The guest the light page boots: unkernel's page with the Ljós apps
+      # on its desktop, its kernel and Debian image pinned
+      # (site-ljos/scripts/unkernel.mjs). Some 130 MB, so it joins only the
+      # site Pages serves: the suites' artifacts never carry it.
+      - if: ${{ env.SITE_DEPLOYS == 'true' }}
+        run: pnpm --filter ljos-site-ljos unkernel "${{ steps.pages.outputs.dir }}"
+        env:
+          LJOS_SITE_BASE: ${{ steps.pages.outputs.base }}
       # Uploaded whether or not it is still the newest site: the fresh
       # job decides that once the suites have passed, and an artifact
       # is all this costs a run that will not deploy.

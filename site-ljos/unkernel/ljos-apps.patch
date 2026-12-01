@@ -1,0 +1,319 @@
+From 23fa0fe1f73de31c6adf7328da7cfcab53bb7c82 Mon Sep 17 00:00:00 2001
+From: olafura <olafurara@gmail.com>
+Date: Tue, 1 Dec 2026 01:27:16 +0100
+Subject: [PATCH] =?UTF-8?q?web:=20Lj=C3=B3s=20apps=20on=20the=20desktop:?=
+ =?UTF-8?q?=20a=20smartwatch,=20a=20car=20cockpit,=20an=20inbox=20and=20th?=
+ =?UTF-8?q?e=20Observer=20attached=20to=20a=20running=20app?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Each is one aarch64 program with its interface compiled in, fetched
+gzipped from ljos.dev and pinned by SHA-256, with a runtime archive of
+Debian 13's Wayland, xkbcommon and Vulkan loader libraries. A build
+under a base path (vite build --base) now serves the distro images
+under that base too.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ web/src/apps/index.ts           |  3 +-
+ web/src/apps/ljos/car.ts        | 22 +++++++++++
+ web/src/apps/ljos/common.ts     | 69 +++++++++++++++++++++++++++++++++
+ web/src/apps/ljos/inbox.ts      | 28 +++++++++++++
+ web/src/apps/ljos/index.ts      | 18 +++++++++
+ web/src/apps/ljos/observer.ts   | 30 ++++++++++++++
+ web/src/apps/ljos/pins.ts       | 14 +++++++
+ web/src/apps/ljos/smartwatch.ts | 20 ++++++++++
+ web/vite.config.ts              |  6 ++-
+ 9 files changed, 208 insertions(+), 2 deletions(-)
+ create mode 100644 web/src/apps/ljos/car.ts
+ create mode 100644 web/src/apps/ljos/common.ts
+ create mode 100644 web/src/apps/ljos/inbox.ts
+ create mode 100644 web/src/apps/ljos/index.ts
+ create mode 100644 web/src/apps/ljos/observer.ts
+ create mode 100644 web/src/apps/ljos/pins.ts
+ create mode 100644 web/src/apps/ljos/smartwatch.ts
+
+diff --git a/web/src/apps/index.ts b/web/src/apps/index.ts
+index a21fddd..c434b6e 100644
+--- a/web/src/apps/index.ts
++++ b/web/src/apps/index.ts
+@@ -13,6 +13,7 @@ import desktop from "./desktop/index.ts";
+ import games from "./games/index.ts";
+ import gl from "./gl/index.ts";
+ import linux from "./linux/index.ts";
++import ljos from "./ljos/index.ts";
+ import media from "./media/index.ts";
+ import runtimes from "./runtimes/index.ts";
+ import servers from "./servers/index.ts";
+@@ -20,6 +21,6 @@ import system from "./system/index.ts";
+ import tools from "./tools/index.ts";
+ import type { App, Group } from "./types.ts";
+ 
+-export const GROUPS: Group[] = [system, agents, tools, runtimes, servers, linux, browsers, desktop, games, media, gl];
++export const GROUPS: Group[] = [system, agents, tools, runtimes, servers, linux, browsers, desktop, games, media, gl, ljos];
+ /** Every app, hidden ones too, in the groups' order. */
+ export const APPS: App[] = GROUPS.flatMap((g) => g.apps);
+diff --git a/web/src/apps/ljos/car.ts b/web/src/apps/ljos/car.ts
+new file mode 100644
+index 0000000..be81146
+--- /dev/null
++++ b/web/src/apps/ljos/car.ts
+@@ -0,0 +1,22 @@
++// SPDX-License-Identifier: MIT
++// Copyright (C) 2026 Ljós contributors
++// The Ljós car cockpit: gauges, a map and a 3D view of the car, drawn with
++// wgpu on guest Vulkan, which here is this browser's WebGPU (common.ts).
++import type { TerminalApp } from "../types.ts";
++import { DIR, downloads, files } from "./common.ts";
++
++export default {
++	id: "ljos-car-cockpit",
++	title: "Car cockpit",
++	desc: "A car's cockpit made with Ljós, a Rust UI toolkit: gauges, a map and the car in 3D, drawn with wgpu on this browser's WebGPU",
++	// Crafted: a speedometer.
++	icon: { svg: '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 17.5a8.5 8.5 0 1 1 15 0"/><path d="m12 13.5 4-5"/><circle cx="12" cy="14" r="1.2"/></g>' },
++	colors: ["#22d3ee", "#164e63"],
++	needs: { wayland: true, vk: true },
++	dir: DIR,
++	files,
++	downloads: downloads("ljos-car-cockpit"),
++	// Its road model takes several seconds of script per run on the guest's
++	// emulated processor, past ljos.sh's 2 s.
++	commands: ["LJOS_JS_SLICE_MS=10000 LJOS_PAINTER=wgpu ./ljos.sh ./ljos-car-cockpit"],
++} satisfies TerminalApp;
+diff --git a/web/src/apps/ljos/common.ts b/web/src/apps/ljos/common.ts
+new file mode 100644
+index 0000000..4818e08
+--- /dev/null
++++ b/web/src/apps/ljos/common.ts
+@@ -0,0 +1,69 @@
++// SPDX-License-Identifier: MIT
++// Copyright (C) 2026 Ljós contributors
++// What the Ljós apps share: the directory they live in, the libraries their
++// programs load, and the script that starts one.
++//
++// Ljós (https://ljos.dev) is a Rust UI toolkit. Each app here is one
++// program of its own, its interface compiled into it and no parser
++// (`mise run bundle` in ljos-ui), built for aarch64 with glibc 2.34 and
++// stripped. It draws on the processor into the Wayland desktop's shared
++// memory (LJOS_PAINTER=cpu), or with wgpu on the guest's Vulkan.
++//
++// The page fetches the programs gzipped from ljos.dev, which sends CORS
++// headers, and pins each by its SHA-256 (pins.ts). Their names carry the
++// first 12 digits of that hash, so a new build is fetched once and an old
++// one never stands in for it. Debian's image has no Wayland client,
++// xkbcommon or Vulkan loader of its own, and the page may have no network
++// to install them (an embed whose origin the Wisp relay refuses), so they
++// come as one runtime archive too: Debian 13's arm64 builds of libwayland,
++// libxkbcommon, libffi and the Vulkan loader, and xkb-data's keymaps.
++import type { AppDownload } from "../types.ts";
++import { PINS, type Pin } from "./pins.ts";
++
++/** Where the Ljós apps' files are, in the guest. */
++export const DIR = "~/.local/ljos";
++const DIST = "https://ljos.dev/unkernel/aarch64/";
++
++/** The file a pin is pushed as: its name with the start of its hash. */
++const fileOf = (name: string, p: Pin) => `${name}-${p.sha256.slice(0, 12)}${p.ext}`;
++
++/** A pinned file to fetch, unless ljos.sh already unpacked that build of it. */
++export function download(name: string): AppDownload {
++	const p = PINS[name];
++	const file = fileOf(name, p);
++	return { url: DIST + file, cors: true, sha256: p.sha256, size: p.size, path: file, unless: `test -e .unpacked/${file}` };
++}
++
++/** The runtime's libraries and keymaps, and the programs named. */
++export const downloads = (...programs: string[]): AppDownload[] => [download("runtime"), ...programs.map(download)];
++
++// A template literal would read the script's own ${...} as its own, so the
++// script is its lines.
++export const LJOS_SH = [
++	"#!/bin/sh",
++	"# Starts a Ljós program of this directory with the libraries beside it.",
++	"# Written by the unkernel launcher's Ljós apps.",
++	"#   ./ljos.sh PROGRAM [arguments]",
++	"# What the page pushed (NAME-HASH.gz, runtime-HASH.tgz) is unpacked first,",
++	"# once: NAME is that build from then on.",
++	"set -e",
++	"cd \"$(dirname \"$0\")\"",
++	"mkdir -p .unpacked",
++	"for f in runtime-*.tgz; do",
++	"\t[ -e \"$f\" ] || continue",
++	"\trm -rf lib xkb && tar xzf \"$f\" && rm \"$f\" && touch \".unpacked/$f\"",
++	"done",
++	"for f in *-????????????.gz; do",
++	"\t[ -e \"$f\" ] || continue",
++	"\tname=${f%-????????????.gz}",
++	"\tgunzip -c \"$f\" > \"$name.part\" && chmod +x \"$name.part\" && mv \"$name.part\" \"$name\" && rm \"$f\" && touch \".unpacked/$f\"",
++	"done",
++	"[ \"$1\" = unpack ] && exit 0",
++	"export LD_LIBRARY_PATH=\"$PWD/lib\" XKB_CONFIG_ROOT=\"$PWD/xkb\"",
++	"# The guest's processor is emulated: a script that finishes in time on a",
++	"# phone can take longer here than Ljós lets one run take (100 ms).",
++	"export LJOS_JS_SLICE_MS=\"${LJOS_JS_SLICE_MS:-2000}\"",
++	"exec \"$@\"",
++].join("\n") + "\n";
++
++export const files = { "ljos.sh": { content: LJOS_SH, mode: 0o755 } };
+diff --git a/web/src/apps/ljos/inbox.ts b/web/src/apps/ljos/inbox.ts
+new file mode 100644
+index 0000000..766de3f
+--- /dev/null
++++ b/web/src/apps/ljos/inbox.ts
+@@ -0,0 +1,28 @@
++// SPDX-License-Identifier: MIT
++// Copyright (C) 2026 Ljós contributors
++// A mail inbox made with Ljós, reading a small store of sample mail that
++// comes with it (common.ts). It may read the store and write only its
++// drafts: the program's --allow options are what its scripts may touch.
++import type { TerminalApp } from "../types.ts";
++import { DIR, download, downloads, files } from "./common.ts";
++
++const MAIL = "$HOME/.local/ljos/mail";
++
++export default {
++	id: "ljos-inbox",
++	title: "Inbox",
++	desc: "A mail inbox made with Ljós, a Rust UI toolkit, on a store of sample mail: its scripts may read the store and write only drafts",
++	// Crafted: an envelope.
++	icon: { svg: '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.5 7 8.5 6.5L20.5 7" stroke-linecap="round"/></g>' },
++	colors: ["#a78bfa", "#3b0764"],
++	needs: { wayland: true },
++	dir: DIR,
++	files,
++	downloads: [...downloads("ljos-inbox"), { ...download("mail"), unless: "test -d mail" }],
++	commands: [
++		"./ljos.sh unpack",
++		"[ -d mail ] || { mkdir mail && tar xzf mail-*.tgz -C mail --strip-components=1 && rm mail-*.tgz; }",
++		`mkdir -p ${MAIL}/Drafts`,
++		`LJOS_PAINTER=cpu ./ljos.sh ./ljos-inbox --allow-read=${MAIL} --allow-write=${MAIL}/Drafts -- --store ${MAIL} --drafts ${MAIL}/Drafts --save ""`,
++	],
++} satisfies TerminalApp;
+diff --git a/web/src/apps/ljos/index.ts b/web/src/apps/ljos/index.ts
+new file mode 100644
+index 0000000..237b502
+--- /dev/null
++++ b/web/src/apps/ljos/index.ts
+@@ -0,0 +1,18 @@
++// SPDX-License-Identifier: MIT
++// Copyright (C) 2026 Ljós contributors
++// The launcher's Ljós folder: apps made with Ljós (https://ljos.dev), a Rust
++// UI toolkit, each a program of its own in a window on the Wayland desktop,
++// and the observer attached to one of them (common.ts).
++// One file per app in this folder, listed below in the order it shows them.
++import { defineGroup } from "../types.ts";
++import smartwatch from "./smartwatch.ts";
++import car from "./car.ts";
++import inbox from "./inbox.ts";
++import observer from "./observer.ts";
++
++export default defineGroup({
++	id: "ljos", title: "Ljós", desc: "Apps made with Ljós, a Rust UI toolkit, and its observer",
++	// Crafted: a light, rays around a point.
++	icon: { svg: '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></g>' },
++	colors: ["#facc15", "#422006"],
++}, [smartwatch, car, inbox, observer]);
+diff --git a/web/src/apps/ljos/observer.ts b/web/src/apps/ljos/observer.ts
+new file mode 100644
+index 0000000..e74c82f
+--- /dev/null
++++ b/web/src/apps/ljos/observer.ts
+@@ -0,0 +1,30 @@
++// SPDX-License-Identifier: MIT
++// Copyright (C) 2026 Ljós contributors
++// `ljos observe` on the smartwatch: the observer's window shows the running
++// app's processes, mailboxes and objects, and edits their properties, all
++// through the MCP tools of the inspector the smartwatch is built with and
++// serves (LJOS_MCP), which an agent would call just the same.
++import type { TerminalApp } from "../types.ts";
++import { DIR, downloads, files } from "./common.ts";
++
++export default {
++	id: "ljos-observer",
++	title: "Observer",
++	desc: "Ljós's observer attached to a running app: its objects, properties and mailboxes, live, through the MCP tools an agent uses",
++	// Crafted: a magnifier over a tree.
++	icon: { svg: '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M8 8.5h5M9.5 11h4M9.5 13.5h3M8 8.5v5"/></g>' },
++	colors: ["#f59e0b", "#451a03"],
++	needs: { wayland: true },
++	dir: DIR,
++	files,
++	downloads: downloads("ljos-smartwatch-inspector", "ljos"),
++	// The observer's window is the `ljos` program's.
++	waylandIds: ["ljos", "ljos-smartwatch-inspector"],
++	commands: [
++		"./ljos.sh unpack",
++		"rm -rf observed && mkdir observed",
++		"LJOS_PAINTER=cpu LJOS_MCP=inspect,mutate LJOS_MCP_DIR=$PWD/observed ./ljos.sh ./ljos-smartwatch-inspector > observed/app.log 2>&1 &",
++		"for i in $(seq 100); do ls observed/target/ljos/mcp-*.json >/dev/null 2>&1 && break; sleep 0.3; done",
++		"LJOS_PAINTER=cpu ./ljos.sh ./ljos observe observed",
++	],
++} satisfies TerminalApp;
+diff --git a/web/src/apps/ljos/pins.ts b/web/src/apps/ljos/pins.ts
+new file mode 100644
+index 0000000..9efe327
+--- /dev/null
++++ b/web/src/apps/ljos/pins.ts
+@@ -0,0 +1,14 @@
++// SPDX-License-Identifier: MIT
++// Copyright (C) 2026 Ljós contributors
++// The files the Ljós apps fetch (common.ts), pinned: written by a script
++// from the builds of ljos-ui 6e5005912 on 2026-12-01.
++export interface Pin { sha256: string; size: number; ext: ".gz" | ".tgz" }
++export const PINS: Record<string, Pin> = {
++	"ljos-car-cockpit": { sha256: "9d9c540f71cd057625db13f9f51fb2d362c89eb35a428d68366d6eee280af315", size: 16598225, ext: ".gz" },
++	"ljos-inbox": { sha256: "5f8e8ef2eb2d99beaebb1f1b28a2a8fafd3af8bd11285ef5ff016594ca873608", size: 14918794, ext: ".gz" },
++	"ljos": { sha256: "d88ff69e1f29a55db2fc95461acfbe05aad8a97a4a2014b8ff7b8c46facf9037", size: 49524725, ext: ".gz" },
++	"ljos-smartwatch-inspector": { sha256: "6c2828fec1f9a2a14fdf1a1fe2d8b4589bbd8383ec9cdafc296d391c666ee2ea", size: 19731821, ext: ".gz" },
++	"ljos-smartwatch": { sha256: "c62f9db93884922d57bd675c9f1c85cdc55ccafa8ffd929f4ff672fbcdb0d9cb", size: 16015841, ext: ".gz" },
++	"mail": { sha256: "b3b2a3b688567314287d78254e2ceac51bebdfdd35dfafe2dfce51be88437b45", size: 3678960, ext: ".tgz" },
++	"runtime": { sha256: "f395a2dd0f99a80b1078fcafbd5da66d909e491a149d79db36c7b512babd0431", size: 1295690, ext: ".tgz" },
++};
+diff --git a/web/src/apps/ljos/smartwatch.ts b/web/src/apps/ljos/smartwatch.ts
+new file mode 100644
+index 0000000..823d4f0
+--- /dev/null
++++ b/web/src/apps/ljos/smartwatch.ts
+@@ -0,0 +1,20 @@
++// SPDX-License-Identifier: MIT
++// Copyright (C) 2026 Ljós contributors
++// The Ljós smartwatch: a watch face, its apps a swipe away, drawn on the
++// processor into the Wayland desktop's shared memory (common.ts).
++import type { TerminalApp } from "../types.ts";
++import { DIR, downloads, files } from "./common.ts";
++
++export default {
++	id: "ljos-smartwatch",
++	title: "Smartwatch",
++	desc: "A smartwatch made with Ljós, a Rust UI toolkit: one program of its own, drawn on the processor into the Wayland desktop",
++	// Crafted: a watch.
++	icon: { svg: '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6 9.6 2.5h4.8L15 6M9 18l.6 3.5h4.8L15 18M12 9.5V12l1.5 1.5"/></g>' },
++	colors: ["#38bdf8", "#0c4a6e"],
++	needs: { wayland: true },
++	dir: DIR,
++	files,
++	downloads: downloads("ljos-smartwatch"),
++	commands: ["LJOS_PAINTER=cpu ./ljos.sh ./ljos-smartwatch"],
++} satisfies TerminalApp;
+diff --git a/web/vite.config.ts b/web/vite.config.ts
+index 0f82f0b..8c8a8f4 100644
+--- a/web/vite.config.ts
++++ b/web/vite.config.ts
+@@ -280,7 +280,11 @@ export default defineConfig({
+ 					vk = `new URL(import.meta.ROLLUP_FILE_URL_${ref}, import.meta.url)`;
+ 				}
+ 				const images = dev ? await (devImages ??= rescanImages(s)) : s.distros;
+-				const distros = images.map(({ name, url, size, imageId }) => ({ name, url, size, ...(imageId ? { imageId } : {}) }));
++				// A build under a base path (vite build --base /unkernel/) serves
++				// the images under it too.
++				const base = this.environment.config.base;
++				const under = (url: string) => (!dev && url.startsWith("/") ? base + url.slice(1) : url);
++				const distros = images.map(({ name, url, size, imageId }) => ({ name, url: under(url), size, ...(imageId ? { imageId } : {}) }));
+ 				return [
+ 					`export const kernelUrl = ${up};`,
+ 					`export const kernelSmpUrl = ${smp};`,
+-- 
+2.56.0
+

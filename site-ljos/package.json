@@ -6,7 +6,8 @@
     "build": "node scripts/build.mjs",
     "serve": "node scripts/serve.mjs dist",
     "test": "playwright test",
-    "test:e2e": "playwright test -c e2e/playwright.config.js"
+    "test:e2e": "playwright test -c e2e/playwright.config.js",
+    "unkernel": "node scripts/unkernel.mjs"
   },
   "dependencies": {
     "ljos-web": "workspace:*"
