@@ -132,13 +132,20 @@ Column {
                     align: Text.AlignHCenter
                     wrap: Text.Wrap
                 }
-                StageButton {
-                    x: (parent.width - width) / 2
-                    primary: true
-                    text: t`Boot the guest`
-                    onPressed: {
-                        light.asked = true;
-                        light.booted = Light.boot("light-guest", light.data.guest.address, t`A Debian guest with the Ljós apps on its desktop`);
+                // Centred in a row of its own: a Column places its
+                // children's x itself.
+                Item {
+                    width: parent.width
+                    height: bootButton.height
+                    StageButton {
+                        id: bootButton
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        primary: true
+                        text: t`Boot the guest`
+                        onPressed: {
+                            light.asked = true;
+                            light.booted = Light.boot("light-guest", light.data.guest.address, t`A Debian guest with the Ljós apps on its desktop`);
+                        }
                     }
                 }
                 Text {
