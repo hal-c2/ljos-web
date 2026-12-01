@@ -88,9 +88,9 @@ test(`every page names its icon at ${base}, and the build wrote it`, () => {
 
 test("every docs page's reading stands beside its HTML, for a shell that shows it in place", () => {
   // The front page, the showcase, the framework review, the components, the
-  // charts and the demos, the gallery and each pro demo's own route, are
-  // the site's own pages, not docs pages with a reading.
-  const docs = pages.filter(({ at }) => at !== base && at !== `${base}showcase/` && at !== `${base}review/` && at !== `${base}components/` && at !== `${base}charts/` && !at.startsWith(`${base}demos/`));
+  // charts, the light page and the demos, the gallery and each pro demo's
+  // own route, are the site's own pages, not docs pages with a reading.
+  const docs = pages.filter(({ at }) => at !== base && at !== `${base}showcase/` && at !== `${base}review/` && at !== `${base}components/` && at !== `${base}charts/` && at !== `${base}light/` && !at.startsWith(`${base}demos/`));
   expect(docs.length).toBeGreaterThan(50);
   const unread = docs.filter(({ file, at }) => {
     const reading = join(dirname(file), "page.json");

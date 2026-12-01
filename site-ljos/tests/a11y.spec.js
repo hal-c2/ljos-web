@@ -66,7 +66,7 @@ async function unscripted(page) {
   );
 }
 
-const ROUTES = ["/", "/start/", "/demos/", "/showcase/", "/review/", "/components/", "/charts/", "/demos/cockpit/"];
+const ROUTES = ["/", "/start/", "/demos/", "/showcase/", "/review/", "/components/", "/charts/", "/light/", "/demos/cockpit/"];
 const SIZES = [
   { width: 390, height: 844 },
   { width: 1440, height: 900 },
