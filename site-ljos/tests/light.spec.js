@@ -64,6 +64,7 @@ test("the page promises no launch until the programs are published", async ({ pa
   test.skip(data.guest.programsHosted, "light.json says the programs are published");
   await open(page);
   await expect(page.getByText(/run them yourself|pick a Ljós app/)).toHaveCount(0);
+  await expect(page.locator('meta[name="description"]')).not.toHaveAttribute("content", /run them/);
   await expect(page.getByText(/their programs are not published yet/)).toBeVisible();
 });
 
