@@ -11,6 +11,7 @@ var landing = Qt.resolvedUrl("Landing.qml");
 var showcase = Qt.resolvedUrl("ShowcasePage.qml");
 var review = Qt.resolvedUrl("ReviewPage.qml");
 var charts = Qt.resolvedUrl("ChartsPage.qml");
+var light = Qt.resolvedUrl("LightPage.qml");
 var reviewRest = Qt.resolvedUrl("ReviewRest.qml");
 var reviewBars = Qt.resolvedUrl("ReviewBars.qml");
 // A JSON file the build writes beside this one, read as a file: no

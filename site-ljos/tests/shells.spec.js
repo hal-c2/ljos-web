@@ -27,6 +27,7 @@ const PAGES = [
   { route: "/review/", region: "Framework review" },
   { route: "/components/", region: "Components" },
   { route: "/charts/", region: "Charts" },
+  { route: "/light/", region: "How light" },
 ];
 
 // bundle/tokens.js, read as the build reads it: each shell's look.

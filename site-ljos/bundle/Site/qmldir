@@ -11,6 +11,8 @@ singleton ReviewBuilt 1.0 ReviewBuilt.qml
 singleton ChartsData 1.0 ChartsData.qml
 singleton ChartsBuilt 1.0 ChartsBuilt.qml
 singleton ChartsCopy 1.0 ChartsCopy.qml
+singleton LightData 1.0 LightData.qml
+singleton LightBuilt 1.0 LightBuilt.qml
 singleton ComponentsData 1.0 ComponentsData.qml
 singleton ComponentsBuilt 1.0 ComponentsBuilt.qml
 singleton ComponentsIndex 1.0 ComponentsIndex.qml
@@ -74,6 +76,7 @@ ReviewRendering 1.0 ReviewRendering.qml
 ReviewRest 1.0 ReviewRest.qml
 ReviewRestLoader 1.0 ReviewRestLoader.qml
 ChartsPage 1.0 ChartsPage.qml
+LightPage 1.0 LightPage.qml
 ChartTile 1.0 ChartTile.qml
 ChartKnob 1.0 ChartKnob.qml
 ChartsBench 1.0 ChartsBench.qml

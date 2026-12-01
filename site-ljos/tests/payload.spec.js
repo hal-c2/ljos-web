@@ -21,6 +21,7 @@ const AWAITED = {
   "/review/": ["ReviewPage-"],
   "/components/": ["ComponentsPage-"],
   "/charts/": ["ChartsPage-"],
+  "/light/": ["LightPage-"],
   "/demos/": ["DemosPage-"],
   ...Object.fromEntries(demos.map((demo) => [route(demo), ["ProDemoPage-"]])),
 };

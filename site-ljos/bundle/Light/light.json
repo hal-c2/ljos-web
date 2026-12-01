@@ -1,0 +1,139 @@
+{
+  "measured": {
+    "line": "Measured on 2026-12-01: Ljós at commit 6e5005912, in unkernel v0.3.0-261130-3ef745b's Debian 13 guest (64-bit Arm, 2 GB), each app started from the desktop's launcher in a guest of its own.",
+    "commit": "6e5005912",
+    "date": "2026-12-01",
+    "source": "https://github.com/hal-c2/ljos-ui/tree/6e5005912"
+  },
+  "apps": [
+    {
+      "name": "Smartwatch",
+      "what": "A smartwatch on its resting clock face, drawn on the processor",
+      "bytes": 36835576,
+      "download": 16015841,
+      "pssKb": 62911,
+      "peakKb": 75072
+    },
+    {
+      "name": "Car cockpit",
+      "what": "Gauges, a 3D road and a city map, drawn with wgpu on the guest's Vulkan",
+      "bytes": 37744888,
+      "download": 16598225,
+      "pssKb": 204908,
+      "peakKb": 211508
+    },
+    {
+      "name": "Inbox",
+      "what": "A mail client with 152 conversations, drawn on the processor (its mail is a 3.7 MB download of its own)",
+      "bytes": 34237512,
+      "download": 14918794,
+      "pssKb": 55968,
+      "peakKb": 62688
+    },
+    {
+      "name": "Observer",
+      "what": "ljos observe, attached live to a smartwatch built with the inspector",
+      "bytes": 129498808,
+      "download": 49524725,
+      "pssKb": 117850,
+      "peakKb": 120508
+    }
+  ],
+  "stepsIntro": "The smartwatch's program at each step from an ordinary release build, each a build of the same commit for 64-bit Arm. Nothing was left out but what a feature Ljós already has turns off.",
+  "steps": [
+    {
+      "what": "Release profile, Ljós's default features",
+      "bytes": 59137304
+    },
+    {
+      "what": "The small profile: optimised for size, symbols stripped",
+      "bytes": 38504184
+    },
+    {
+      "what": "Only the features the smartwatch uses",
+      "bytes": 36835576
+    },
+    {
+      "what": "With the inspector the Observer attaches to",
+      "bytes": 44950024
+    },
+    {
+      "what": "An empty window, the small profile: the floor",
+      "bytes": 33357160
+    }
+  ],
+  "settings": [
+    {
+      "name": "LJOS_JS_SLICE_MS=2000",
+      "why": "the guest's processor is emulated, so one run of script that a phone finishes inside Ljós's 100 ms limit can take seconds; every app was given 2000 ms"
+    },
+    {
+      "name": "LJOS_JS_SLICE_MS=10000 for the car cockpit",
+      "why": "its road model runs for several seconds at a time on the emulated processor, and under 2000 ms its navigation panel stayed empty"
+    },
+    {
+      "name": "The car cockpit needs WebGPU",
+      "why": "the guest's Vulkan is drawn through the browser's WebGPU; in a browser without it the launcher greys the car out"
+    },
+    {
+      "name": "LJOS_PAINTER=wgpu for the car cockpit",
+      "why": "it draws through wgpu on the guest's Vulkan, and its memory includes that driver's; the others draw on the processor (LJOS_PAINTER=cpu)"
+    },
+    {
+      "name": "LJOS_MCP=inspect,mutate for the observed smartwatch",
+      "why": "the Observer attaches through it; that smartwatch is the build with the inspector, 45.0 MB, and read 68.9 MiB resident in the Observer"
+    }
+  ],
+  "how": [
+    "Each program is one file built with `mise run bundle` in ljos-ui: its QML compiled in, no parser, cross-built for aarch64 against glibc 2.34 with the small profile, and stripped. Download is that file gzipped, as the guest fetches it.",
+    "The Observer is the `ljos` command-line program, a release build made before the commit measured, with every tool Ljós has in it; it is not built with the small profile.",
+    "Each app was started from the launcher of the desktop, in a guest booted for it alone, then left for a minute before its memory was read from the guest's /proc: PSS from smaps_rollup, the peak from VmHWM in status.",
+    "The guest's libraries (Wayland, xkbcommon, the Vulkan loader and keymaps) are a 1.3 MB download of their own and are counted in each app's memory as they are mapped.",
+    "The guest is the unkernel page served from ljos.dev, with the Ljós apps added to its desktop; its kernel and Debian image are unkernel's release, checked by their SHA-256."
+  ],
+  "pictures": [
+    {
+      "light": "/pictures/light-smartwatch.webp",
+      "dark": "/pictures/light-smartwatch-dark.webp",
+      "width": 1440,
+      "height": 900,
+      "alt": "The smartwatch app on the guest's desktop",
+      "caption": "The smartwatch on its resting clock face, as it was measured."
+    },
+    {
+      "light": "/pictures/light-car.webp",
+      "dark": "/pictures/light-car-dark.webp",
+      "width": 1440,
+      "height": 900,
+      "alt": "The car cockpit app on the guest's desktop, with gauges, a 3D road and a map",
+      "caption": "The car cockpit, drawn with wgpu on the guest's Vulkan."
+    },
+    {
+      "light": "/pictures/light-inbox.webp",
+      "dark": "/pictures/light-inbox-dark.webp",
+      "width": 1440,
+      "height": 900,
+      "alt": "The inbox app on the guest's desktop, listing conversations",
+      "caption": "The inbox, with 152 conversations; its reading pane runs past the window the desktop gave it."
+    },
+    {
+      "light": "/pictures/light-observer.webp",
+      "dark": "/pictures/light-observer-dark.webp",
+      "width": 1440,
+      "height": 900,
+      "alt": "The Observer attached to a running smartwatch, showing its frames, objects and memory",
+      "caption": "The Observer, attached live to the smartwatch in the same guest."
+    }
+  ],
+  "poster": {
+    "light": "/pictures/light-poster.webp",
+    "dark": "/pictures/light-poster-dark.webp",
+    "alt": "The guest's desktop with the Ljós apps' launcher open"
+  },
+  "guest": {
+    "address": "/unkernel/",
+    "download": "About 90 MB: the kernel and the Debian image, fetched once the guest boots.",
+    "kernelSource": "https://github.com/pithings/unkernel/tree/3ef745b6d1bbe3c0af1f96cb0ed5591bf7ea2d56"
+  },
+  "licence": "The guest is unkernel (MIT) running Linux, whose kernel is licensed under GPL-2.0; Debian's packages carry their own licences. The Ljós programs are under Ljós's own licence."
+}

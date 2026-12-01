@@ -47,6 +47,13 @@ function reviewBars() { return import("./ReviewBars.qml"); }
 function charts() { return import("./ChartsPage.qml"); }
 charts.awaited = true;
 
+// How light a Ljós app is, which no other page's first load carries,
+// with its numbers (LightBuilt). Chosen by the address alone, as the
+// charts are, so the page made at `/light/` waits for it. The guest it
+// boots is fetched only when the reader asks (light.js).
+function light() { return import("./LightPage.qml"); }
+light.awaited = true;
+
 // The components page, which no other page's first load carries, with
 // the package Ljos.Components it shows (ComponentsData, ComponentSamples).
 // Chosen by the address alone, as the review is, so the page made at

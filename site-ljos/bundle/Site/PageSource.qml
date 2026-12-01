@@ -15,7 +15,7 @@ Item {
     id: source
 
     property var router: null
-    readonly property string name: !router || router.route === "/" ? "Landing" : router.route === "/demos/" ? "DemosPage" : router.route === "/showcase/" ? "ShowcasePage" : router.route === "/review/" ? "ReviewPage" : router.route === "/components/" ? "ComponentsPage" : router.route === "/charts/" ? "ChartsPage" : router.pro ? "ProDemoPage" : "DocPage"
+    readonly property string name: !router || router.route === "/" ? "Landing" : router.route === "/demos/" ? "DemosPage" : router.route === "/showcase/" ? "ShowcasePage" : router.route === "/review/" ? "ReviewPage" : router.route === "/components/" ? "ComponentsPage" : router.route === "/charts/" ? "ChartsPage" : router.route === "/light/" ? "LightPage" : router.pro ? "ProDemoPage" : "DocPage"
     property var all: null
     readonly property var file: all ? all.pages[name] ?? null : null
 

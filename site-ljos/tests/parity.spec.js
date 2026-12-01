@@ -31,7 +31,7 @@ function routesUnder(dir, prefix = "") {
 // The pro demos, the showcase, the framework review, the components and
 // the charts are pages of this site alone: the Astro site, the reference
 // for the docs, has no page of theirs.
-const OWN = ["/showcase/", "/review/", "/components/", "/charts/", ...demos.map(route)];
+const OWN = ["/showcase/", "/review/", "/components/", "/charts/", "/light/", ...demos.map(route)];
 
 const SECTIONS = [
   { id: "start", label: "Start" },
