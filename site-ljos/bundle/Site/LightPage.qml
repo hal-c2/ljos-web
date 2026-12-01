@@ -2,6 +2,7 @@ import Ljos.Ui
 import Ljos.Core
 import Ljos.Layout
 import "logic/place.ts" as Place
+import "logic/light.ts" as Data
 import Site
 import "light.js" as Light
 
@@ -19,24 +20,11 @@ Column {
     // What the page scrolls in (PageView sets it once loaded).
     property Flickable scroller
 
-    readonly property var data: LightBuilt.data
-    readonly property var apps: data.apps ?? []
-    readonly property var steps: data.steps ?? []
-    readonly property var settings: data.settings ?? []
-    readonly property var measured: data.measured ?? ({})
+    readonly property Data.Light data: Data.lightOf(LightBuilt.data)
     // Whether the reader asked for the guest, and whether the page has it
     // in the stage now (false where the page cannot show one: the desktop).
     property bool asked: false
     property bool booted: false
-
-    // A program's size and a process's memory, in the units the table
-    // says: MB of 1,000,000 bytes.
-    function megabytes(bytes) {
-        return (bytes / 1000000).toFixed(1) + " MB";
-    }
-    function memory(kilobytes) {
-        return (kilobytes * 1024 / 1000000).toFixed(1) + " MB";
-    }
 
     width: parent !== null ? parent.width : 680
     spacing: light.wide ? Theme.xxl : Theme.xl
@@ -74,7 +62,7 @@ Column {
         Text {
             x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
             width: Math.min(parent.width, Theme.measure)
-            text: light.measured.line ?? ""
+            text: light.data.measured.line
             color: Theme.textMuted
             font.family: Theme.mono
             font.size: Theme.captionSize
@@ -141,11 +129,11 @@ Column {
                     font.weight: Font.DemiBold
                     lineHeightMode: Text.FixedHeight
                     lineHeight: Theme.subtitleLine
-                    horizontalAlignment: Text.AlignHCenter
+                    align: Text.AlignHCenter
                     wrap: Text.Wrap
                 }
                 StageButton {
-                    anchors.horizontalCenter: parent.horizontalCenter
+                    x: (parent.width - width) / 2
                     primary: true
                     text: t`Boot the guest`
                     onPressed: {
@@ -161,7 +149,7 @@ Column {
                     font.size: Theme.captionSize
                     lineHeightMode: Text.FixedHeight
                     lineHeight: Theme.captionLine
-                    horizontalAlignment: Text.AlignHCenter
+                    align: Text.AlignHCenter
                     wrap: Text.Wrap
                 }
             }
@@ -198,10 +186,10 @@ Column {
         }
 
         Repeater {
-            model: light.apps
+            model: light.data.apps
             Rectangle {
                 id: card
-                required property unknown modelData
+                required property Data.App modelData
                 width: light.width
                 height: cardRow.implicitHeight + 2 * Theme.m
                 radius: Theme.radius
@@ -221,15 +209,9 @@ Column {
                     rowSpacing: Theme.s
 
                     Repeater {
-                        model: [
-                            { label: card.modelData.name, value: card.modelData.what, strong: true },
-                            { label: t`Program`, value: light.megabytes(card.modelData.bytes) },
-                            { label: t`Download`, value: light.megabytes(card.modelData.download) },
-                            { label: t`Memory (PSS)`, value: light.memory(card.modelData.pssKb) },
-                            { label: t`Peak (RSS)`, value: light.memory(card.modelData.peakKb) }
-                        ]
+                        model: Data.cellsOf(card.modelData, [t`Program`, t`Download`, t`Memory (PSS)`, t`Peak (RSS)`])
                         Column {
-                            required property unknown modelData
+                            required property Data.Cell modelData
                             required property int index
                             width: light.wide ? (index === 0 ? cardRow.width - 4 * (120 + Theme.l) : 120) : (cardRow.width - Theme.l) / 2
                             spacing: Theme.xxs
@@ -277,7 +259,7 @@ Column {
     Column {
         width: parent.width
         spacing: Theme.m
-        visible: light.steps.length > 0
+        visible: light.data.steps.length > 0
 
         Text {
             width: parent.width
@@ -303,14 +285,14 @@ Column {
             wrap: Text.Wrap
         }
         Repeater {
-            model: light.steps
+            model: light.data.steps
             Item {
                 id: step
-                required property unknown modelData
+                required property Data.Step modelData
                 width: light.width
                 height: Math.max(stepWords.implicitHeight, stepSize.implicitHeight)
                 Accessible.role: Accessible.StaticText
-                Accessible.name: step.modelData.what + ": " + light.megabytes(step.modelData.bytes)
+                Accessible.name: step.modelData.what + ": " + Data.megabytes(step.modelData.bytes)
 
                 Text {
                     id: stepWords
@@ -327,13 +309,14 @@ Column {
                     id: stepSize
                     x: parent.width - width
                     width: 96
-                    text: light.megabytes(step.modelData.bytes)
+                    text: Data.megabytes(step.modelData.bytes)
+                    elide: Text.ElideRight
                     color: Theme.text
                     font.family: Theme.mono
                     font.size: Theme.bodySize
                     lineHeightMode: Text.FixedHeight
                     lineHeight: Theme.bodyLine
-                    horizontalAlignment: Text.AlignRight
+                    align: Text.AlignRight
                 }
             }
         }
@@ -364,17 +347,17 @@ Column {
             rowSpacing: Theme.l
 
             Repeater {
-                model: light.data.pictures ?? []
+                model: light.data.pictures
                 Column {
                     id: shot
-                    required property unknown modelData
+                    required property Data.Picture modelData
                     width: light.wide ? (light.width - Theme.l) / 2 : light.width
                     spacing: Theme.xs
 
                     Image {
                         width: parent.width
                         height: Math.round(width * shot.modelData.height / shot.modelData.width)
-                        source: Theme.dark && shot.modelData.dark ? shot.modelData.dark : shot.modelData.light
+                        source: Theme.dark && shot.modelData.dark !== "" ? shot.modelData.dark : shot.modelData.light
                         fillMode: Image.PreserveAspectFit
                         Accessible.role: Accessible.Graphic
                         Accessible.name: shot.modelData.alt
@@ -414,9 +397,9 @@ Column {
             Accessible.role: Accessible.Heading
         }
         Repeater {
-            model: light.data.how ?? []
+            model: light.data.how
             Text {
-                required property unknown modelData
+                required property string modelData
                 width: Math.min(light.width, Theme.measure)
                 text: modelData
                 color: Theme.text
@@ -428,9 +411,9 @@ Column {
             }
         }
         Repeater {
-            model: light.settings
+            model: light.data.settings
             Text {
-                required property unknown modelData
+                required property Data.Setting modelData
                 width: Math.min(light.width, Theme.measure)
                 text: modelData.name + ": " + modelData.why
                 color: Theme.text
@@ -444,7 +427,7 @@ Column {
         LinkButton {
             quiet: true
             label: t`The programs' source, at the commit measured`
-            href: light.measured.source
+            href: light.data.measured.source
         }
     }
 
