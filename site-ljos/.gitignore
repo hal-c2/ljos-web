@@ -8,6 +8,7 @@ bundle/Site/ShowcaseApps.qml
 bundle/Site/ReviewData.qml
 bundle/Site/review-later.json
 bundle/Site/ChartsData.qml
+bundle/Site/LightData.qml
 bundle/Charts/
 bundle/Site/ComponentsData.qml
 bundle/Site/ComponentsIndex.qml
@@ -26,3 +27,4 @@ bundle/Demos/DispatchSource.qml
 bundle/Demos/PantryProject.qml
 bundle/Demos/*-project.json
 bundle/Showcase/*-project.json
+.unkernel/
