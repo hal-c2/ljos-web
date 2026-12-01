@@ -68,6 +68,15 @@ test("the page promises no launch until the programs are published", async ({ pa
   await expect(page.getByText(/their programs are not published yet/)).toBeVisible();
 });
 
+test("once the programs are published, the page asks the reader to run them", async ({ page }) => {
+  test.skip(!data.guest.programsHosted, "light.json says the programs are not published");
+  await open(page);
+  await expect(page.getByText(/run them yourself/)).toBeVisible();
+  await expect(page.getByText(/pick a Ljós app/)).toBeVisible();
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /run them/);
+  await expect(page.getByText(/not published yet/)).toHaveCount(0);
+});
+
 test("a setting the measurement needed is said beside the numbers", async ({ page }) => {
   await open(page);
   expect(data.settings.length, "light.json says the run's settings").toBeGreaterThan(0);
