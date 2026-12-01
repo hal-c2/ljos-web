@@ -50,7 +50,10 @@ Column {
         Text {
             x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
             width: Math.min(parent.width, Theme.measure)
-            text: t`Each app below is one program for 64-bit Arm, its QML compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest and run them yourself.`
+            // Until the programs are published, the guest's desktop shows
+            // the apps but cannot start them, so the page offers the guest
+            // and not a run.
+            text: light.data.guest.programsHosted ? t`Each app below is one program for 64-bit Arm, its QML compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest and run them yourself.` : t`Each app below is one program for 64-bit Arm, its QML compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest to see where they ran.`
             color: Theme.textMuted
             font.family: Theme.sans
             font.size: Theme.subtitleSize - 1
@@ -163,7 +166,7 @@ Column {
         }
         Text {
             width: Math.min(parent.width, Theme.measure)
-            text: t`Open the launcher on the guest's desktop and pick a Ljós app. A program is fetched the first time it runs, as the sizes below say.`
+            text: light.data.guest.programsHosted ? t`Open the launcher on the guest's desktop and pick a Ljós app. A program is fetched the first time it runs, as the sizes below say.` : t`The Ljós apps are on the guest's desktop, but their programs are not published yet, so they do not start there. The pictures below show them as they ran when they were measured.`
             color: Theme.textMuted
             font.family: Theme.sans
             font.size: Theme.captionSize + 1

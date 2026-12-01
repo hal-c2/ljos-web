@@ -36,6 +36,15 @@ Feature: How light a Ljós app is, measured in a Linux guest in the page
     When the reader presses "Boot the guest"
     Then the guest's page is fetched into the stage
 
+  Scenario: The page promises no launch until the programs are published
+    The desktop's Ljós apps fetch their programs from where the site
+    publishes them. Until light.json says they are published there, the
+    page offers the guest to look at and says the apps do not start in it.
+    Given light.json says the programs are not published
+    When a reader opens "/light/"
+    Then the page does not ask the reader to run the apps
+    And it says the apps' programs are not published yet
+
   Scenario: A setting the measurement needed is said beside the numbers
     When a reader opens "/light/"
     Then each setting of light.json is said in the words of the measuring run

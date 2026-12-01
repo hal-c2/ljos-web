@@ -132,6 +132,7 @@
   },
   "guest": {
     "address": "/unkernel/",
+    "programsHosted": false,
     "download": "About 90 MB: the kernel and the Debian image, fetched once the guest boots.",
     "kernelSource": "https://github.com/pithings/unkernel/tree/3ef745b6d1bbe3c0af1f96cb0ed5591bf7ea2d56"
   },

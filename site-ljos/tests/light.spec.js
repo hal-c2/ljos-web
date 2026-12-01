@@ -60,6 +60,13 @@ test("the guest is fetched only when the reader asks", async ({ page }) => {
   await expect.poll(() => fetched.length, { message: "the guest's page is fetched" }).toBeGreaterThan(0);
 });
 
+test("the page promises no launch until the programs are published", async ({ page }) => {
+  test.skip(data.guest.programsHosted, "light.json says the programs are published");
+  await open(page);
+  await expect(page.getByText(/run them yourself|pick a Ljós app/)).toHaveCount(0);
+  await expect(page.getByText(/their programs are not published yet/)).toBeVisible();
+});
+
 test("a setting the measurement needed is said beside the numbers", async ({ page }) => {
   await open(page);
   expect(data.settings.length, "light.json says the run's settings").toBeGreaterThan(0);

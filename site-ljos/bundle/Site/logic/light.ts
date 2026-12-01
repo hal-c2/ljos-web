@@ -51,6 +51,9 @@ export interface Poster {
 // Where the guest is served, what booting it fetches, its kernel's source.
 export interface Guest {
   readonly address: string;
+  // Whether the programs the desktop's Ljós apps fetch are published where
+  // they fetch them: until they are, the page promises no launch.
+  readonly programsHosted: boolean;
   readonly download: string;
   readonly kernelSource: string;
 }
