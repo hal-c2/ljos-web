@@ -7,7 +7,9 @@ Feature: How light a Ljós app is, measured in a Linux guest in the page
   guest that runs in the browser, and the reader can boot the same guest
   on the page, with the apps on its desktop. The apps start there once
   their programs are published where the guest fetches them; until then
-  the page says they do not.
+  the page says they do not. The site's deploy publishes them at
+  unkernel/aarch64/, from a pinned ljos-ui release checked by its hashes
+  (scripts/unkernel-apps.mjs).
 
   The page is data (site-ljos/bundle/Light/light.json), written from one
   measuring run: each app's numbers, the ljos-ui commit its programs were
@@ -47,6 +49,13 @@ Feature: How light a Ljós app is, measured in a Linux guest in the page
     Then the page does not ask the reader to run the apps
     And its description does not ask the reader to run them either
     And it says the apps' programs are not published yet
+
+  Scenario: Once the programs are published, the page asks the reader to run them
+    Given light.json says the programs are published
+    When a reader opens "/light/"
+    Then the page asks the reader to boot the guest and run the apps
+    And its description asks the reader to run them too
+    And it does not say the apps' programs are not published
 
   Scenario: A setting the measurement needed is said beside the numbers
     When a reader opens "/light/"

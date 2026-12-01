@@ -638,6 +638,12 @@ jobs:
         run: pnpm --filter ljos-site-ljos unkernel "${{ steps.pages.outputs.dir }}"
         env:
           LJOS_SITE_BASE: ${{ steps.pages.outputs.base }}
+      # The programs the guest's Ljós apps fetch, at unkernel/aarch64/:
+      # ljos-ui's pinned release, checked against its pinned SHA256SUMS and
+      # the patch's pins (site-ljos/scripts/unkernel-apps.mjs). Some
+      # 120 MB, so it joins only the site Pages serves, as the guest does.
+      - if: ${{ env.SITE_DEPLOYS == 'true' }}
+        run: pnpm --filter ljos-site-ljos unkernel:apps "${{ steps.pages.outputs.dir }}"
       # Uploaded whether or not it is still the newest site: the fresh
       # job decides that once the suites have passed, and an artifact
       # is all this costs a run that will not deploy.
