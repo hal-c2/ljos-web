@@ -29,7 +29,8 @@ import "Site/later.js" as SiteLater
 //
 // Every page is written in the Elegant shell, the one a reader with no
 // script gets; another kept shell is put in once the page has been taken
-// over (shells.js, assets/head.html).
+// over (shells.js, assets/head.html), or, where the head holds the page
+// back for it, the page is made afresh in it and laid out once.
 Rectangle {
     id: main
 
@@ -92,13 +93,20 @@ Rectangle {
     readonly property int docked: dock && dock.open && !dock.sheet ? dock.panelWidth : 0
     // The shell framing the page, by name, and one the reader wrote and
     // applied (Site/ShellSource.qml), which is shown over it.
-    property string framed: "elegant"
+    property string framed: Frames.startsIn()
     property var userShell: null
     // Called once the next shell is in, to let a swap's transition go.
     property var arrived: null
     // A kept shell is put in once the page has been taken over; the page
     // the head script held back is shown once it is (shells.js `shown`).
-    property bool revealing: false
+    // A page made afresh in a kept shell (shells.js `startsIn`) is
+    // waiting for it from the start.
+    property bool revealing: Frames.startsIn() !== "elegant"
+    // And nothing stands in for it while it comes (the loader's
+    // fallback, Elegant): a page made in Elegant meanwhile would be
+    // laid out only to be thrown away, the cost this saves. Elegant is
+    // the fallback again once the kept shell is in, or given up on.
+    property bool alone: main.revealing
     readonly property bool hydrated: hydratedIn >= 0
     // Which shell is in, by its name ("elegant", "cyberpunk",
     // "workbench", "desktop"), or "yours" for one that names itself nothing: said on
@@ -320,6 +328,16 @@ Rectangle {
         Frames.whenHydrated((ms) => {
             main.hydratedIn = ms;
             var kept = Frames.picked();
+            if (main.revealing && kept === main.framed) {
+                // Made in the kept shell from the start, which is still
+                // on its way (loader.onItemChanged shows it).
+                if (Frames.late())
+                    main.late();
+                else
+                    Frames.whenLate(() => main.late());
+                later(main.count);
+                return;
+            }
             // The head's watchdog has shown the page as written already:
             // the reader is reading Elegant, which stays on this page
             // (the pick is still kept for the next).
@@ -353,6 +371,8 @@ Rectangle {
     // for that (Running.settled) may start.
     function settle() {
         Frames.shown();
+        Frames.madeFresh();
+        main.alone = false;
         Running.settled = true;
     }
 
@@ -368,7 +388,11 @@ Rectangle {
         main.framed = "elegant";
         sitePreferences.shell = "elegant";
         main.revealing = false;
+        main.alone = false;
         Running.settled = true;
+        // A page made afresh in the kept shell is now made in Elegant: the
+        // page as written stands over it until it is laid out.
+        later(() => Frames.madeFresh());
     }
 
     // Ljós's own controls draw in the site's colours (Site/ControlsLook.qml)
@@ -797,7 +821,11 @@ Rectangle {
         source: main.userShell ?? (main.framed === "cyberpunk" ? Later.cyberpunk : main.framed === "workbench" ? Later.workbench : main.framed === "desktop" ? Later.desktop : main.elegant)
         // A shell that does not work gives way to the one every page is
         // written in, and says why (Site/ShellSource.qml shows it).
-        fallback: main.elegant
+        fallback: main.alone ? null : main.elegant
+
+        // The kept shell failed with nothing to fall back on: the page
+        // is made in Elegant, as one the watchdog showed is.
+        onStatusChanged: if (main.alone && loader.status === ShellLoader.Error) main.late()
 
         onItemChanged: {
             if (!loader.item)
@@ -829,8 +857,19 @@ Rectangle {
                 fadeIn.restart();
             }
             if (main.revealing) {
-                main.revealing = false;
-                later(main.settle);
+                // Shown once its colours are in too (as a swap into it
+                // waits for them), unless the head's watchdog has shown
+                // the page meanwhile (a machine too busy to hear it said).
+                later(() => Frames.whenDressed(() => {
+                    if (!main.revealing)
+                        return;
+                    if (Frames.late()) {
+                        main.late();
+                    } else {
+                        main.revealing = false;
+                        main.settle();
+                    }
+                }));
             }
             later(main.count);
         }

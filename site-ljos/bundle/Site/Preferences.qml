@@ -20,8 +20,9 @@ Object {
     // phone's layout of its own (a narrow Workbench or Desktop is one
     // pane with a tab bar along the bottom). Every page is prerendered in
     // the Elegant shell, so `shell` is that until the page has been taken
-    // over (Main.qml). `wide` is whether the window is a desktop's.
-    property string shell: "elegant"
+    // over (Main.qml), unless the page is made afresh in the kept one
+    // (shells.js `startsIn`). `wide` is whether the window is a desktop's.
+    property string shell: Shells.startsIn()
     property bool wide: true
     readonly property string shown: shell
 
