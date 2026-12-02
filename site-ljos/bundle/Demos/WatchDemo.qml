@@ -6,15 +6,16 @@ import QtQuick3D as Q3
 // The watch's files, by their own names: its Theme is its own, so the
 // site's is reached by the module's name.
 import Site as Page
-import "Watch"
+import "examples.js" as Examples
 import "logic/live.ts" as Live
 import "logic/kestrel.ts" as Kestrel
 import "logic/browser.js" as Browser
 
-// Kestrel, a made-up smartwatch (Demos/Watch/, the ljos-ui example as it
-// is), in a page's frame: the watch's own software on the left, worn
-// with the pointer (swipe, tap, the wheel is the crown), and the watch
-// in 3D on the right, on a turntable with its light strips blooming.
+// Kestrel, a made-up smartwatch, ljos-ui's examples/smartwatch itself
+// (placed in Demos/Watch/ by the build, examples.js), in a page's frame:
+// the watch's own software on the left, worn with the pointer (swipe,
+// tap, the wheel is the crown), and the watch in 3D on the right, on a
+// turntable with its light strips blooming.
 //
 // The watch is the same program at both of its screens: the toggle only
 // gives it the other size, and each of its screens lays itself out for
@@ -121,8 +122,7 @@ Item {
                 y: (glass.side - height) / 2
                 width: demo.screenWidth
                 height: demo.screenHeight
-                made: Live.isLive(demo.live) ? undefined : own
-                module: demo.live ?? undefined
+                module: Live.isLive(demo.live) ? demo.live : Examples.watch
                 // The watch takes the keys once, as it comes, unless the
                 // reader has them elsewhere (a menu, a field: it may come
                 // late, on a page it is only part of); a watch made again
@@ -197,7 +197,7 @@ Item {
                 hint: t`Wakes the watch, or goes back to its face`
                 onPressed: {
                     demo.watch?.pressSide();
-                    scene.pressButton();
+                    push.restart();
                 }
             }
             WatchKey {
@@ -258,11 +258,6 @@ Item {
         }
     }
 
-    Component {
-        id: own
-        Main {}
-    }
-
     // The box of `w` by `h` less the rounded box inside it, as SVG.
     function outside(w: number, h: number, r: number): string {
         const e = 4;
@@ -280,16 +275,25 @@ Item {
         crownTurn.restart();
     }
 
-    // The watch in 3D.
-    Item {
+    // The watch in 3D: the example's own WatchScene (examples.js), loaded
+    // into this, which holds its turntable. Its room ends above the
+    // caption, so the caption is never drawn on it.
+    ModuleLoader {
         id: solid
         // Where it starts, read from the left; a right-to-left page
         // sets it as far from the right (LayoutMirroring).
         readonly property real startX: demo.across ? flat.width : 0
-        x: App.layoutDirection === Direction.RightToLeft ? parent.width - width - startX : startX
+        x: App.layoutDirection === Direction.RightToLeft ? demo.width - width - startX : startX
         y: demo.across ? 0 : flat.height
         width: demo.across ? demo.width - flat.width : demo.width
-        height: demo.across ? demo.height : demo.height - flat.height
+        height: (demo.across ? demo.height : demo.height - flat.height) - caption.height - Page.Theme.m - Page.Theme.xs
+        module: Examples.watchScene
+
+        // Whether the reader is turning the scene, once it has come. The
+        // scene is read where it is used (Kestrel.sceneOf), not held in a
+        // property: one of an object's type holds null, not undefined,
+        // while the scene has not come.
+        readonly property bool dragging: Kestrel.sceneOf(item)?.dragging ?? false
 
         // Seconds for one turn of the turntable, at speed.
         readonly property real turnSeconds: demo.calm ? 120 : 24
@@ -310,7 +314,7 @@ Item {
         // What a test reads as the scene's motion: the turn and the light.
         readonly property real light: spin + drift
         // Whether the turntable turns now, for a test to wait on.
-        readonly property bool turning: wanted && clock.running && !scene.dragging
+        readonly property bool turning: wanted && clock.running && !dragging
         FrameAnimation {
             id: clock
             running: demo.active
@@ -319,15 +323,16 @@ Item {
                 // than a short one would.
                 const dt = Math.min(frameTime, 0.1);
                 solid.drift += solid.driftRate * dt;
+                const scene = Kestrel.sceneOf(solid.item);
                 // A drag holds the turn where the reader has it; let go,
                 // it eases up again from still.
-                if (scene.dragging) {
+                if (solid.dragging) {
                     if (Kestrel.moving(solid.table, false))
                         solid.table = { spin: solid.table.spin, rate: 0 };
                 } else {
                     // Let go, where the reader turned it is the turntable's
                     // turn: held, it settles from there to face them.
-                    if (scene.dragYaw !== 0) {
+                    if (scene !== undefined && scene.dragYaw !== 0) {
                         solid.table = { spin: solid.table.spin + scene.dragYaw, rate: solid.table.rate };
                         scene.dragYaw = 0;
                     }
@@ -336,72 +341,60 @@ Item {
             }
         }
 
-        WatchScene {
-            id: scene
-            // Its own room above the caption, so the caption is never
-            // drawn on it. The turntable's keys share its top corner: the
-            // watch stands in the middle, its straps well clear of them.
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.bottom: caption.top
-            anchors.bottomMargin: Page.Theme.xs
-            // Near enough for the whole watch, straps and all, to fit the
-            // room it has, at any turn: it is this many millimetres tall
-            // and wide at most, as the camera sees it (fieldOfView 30,
-            // upright).
-            readonly property real tallest: 130
-            readonly property real widest: 70
-            readonly property real slope: Math.tan(15 * Math.PI / 180)
-            distance: Math.max(tallest / 2 / slope, widest / 2 / (slope * Math.max(width, 1) / Math.max(height, 1)))
-            yaw: -24 + solid.spin
-            pitch: 12
-            bloom: demo.watch?.bloom ?? true
-            dark: Page.Theme.dark
-            face: demo.pictured ? glass : dial
-            glowLevel: demo.asleep ? 0.35 : 1
-
-            // A light that drifts round the watch, so a held watch's glass
-            // and metal still catch it; it sweeps across and back.
-            Q3.DirectionalLight {
-                eulerRotation.x: -20 + 18 * Math.sin(solid.drift * Math.PI / 260)
-                eulerRotation.y: 55 * Math.sin(solid.drift * Math.PI / 180)
-                color: Page.Theme.dark ? "#cfe8ff" : "#ffffff"
-                brightness: Page.Theme.dark ? 1.1 : 0.8
-            }
-
-            function pressButton() {
-                push.restart();
-            }
-            NumberAnimation {
-                id: crownTurn
-                target: scene
-                property: "crown"
-                to: demo.crownTo
-                duration: Page.Theme.enterSmall
-                easing.type: Easing.OutCubic
-            }
-            SequentialAnimation {
-                id: push
-                NumberAnimation {
-                    target: scene
-                    property: "press"
-                    to: 1
-                    duration: 80
-                }
-                NumberAnimation {
-                    target: scene
-                    property: "press"
-                    to: 0
-                    duration: 160
-                    easing.type: Easing.OutCubic
-                }
-            }
+        // Near enough for the whole watch, straps and all, to fit the
+        // room it has, at any turn: it is this many millimetres tall and
+        // wide at most, as the camera sees it (fieldOfView 30, upright).
+        readonly property real tallest: 130
+        readonly property real widest: 70
+        readonly property real slope: Math.tan(15 * Math.PI / 180)
+        HeldBinding {
+            object: solid.item
+            property: "distance"
+            value: Math.max(solid.tallest / 2 / solid.slope, solid.widest / 2 / (solid.slope * Math.max(solid.width, 1) / Math.max(solid.height, 1)))
+        }
+        HeldBinding {
+            object: solid.item
+            property: "yaw"
+            value: -24 + solid.spin
+        }
+        HeldBinding {
+            object: solid.item
+            property: "pitch"
+            value: 12
+        }
+        HeldBinding {
+            object: solid.item
+            property: "bloom"
+            value: demo.watch?.bloom ?? true
+        }
+        HeldBinding {
+            object: solid.item
+            property: "dark"
+            value: Page.Theme.dark
+        }
+        HeldBinding {
+            object: solid.item
+            property: "face"
+            value: demo.pictured ? glass : dial
+        }
+        HeldBinding {
+            object: solid.item
+            property: "glowLevel"
+            value: demo.asleep ? 0.35 : 1
+        }
+        // A light that drifts round the watch, so a held watch's glass
+        // and metal still catch it; it sweeps across and back.
+        HeldBinding {
+            object: solid.item
+            property: "importScene"
+            value: drifting
         }
 
-        // Rotate or Hold, the one in force lit, as a pair of toggles.
+        // Rotate or Hold, the one in force lit, as a pair of toggles. Above
+        // the scene, which comes after it.
         Item {
             id: turntable
+            z: 1
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.margins: Page.Theme.m
@@ -431,16 +424,49 @@ Item {
                 onPressed: solid.choose("hold")
             }
         }
-        Text {
-            id: caption
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: Page.Theme.m
-            text: t`Drag to turn it`
-            color: Page.Theme.textMuted
-            font.family: Page.Theme.sans
-            font.size: Page.Theme.captionSize
+    }
+    Q3.Node {
+        id: drifting
+        Q3.DirectionalLight {
+            eulerRotation.x: -20 + 18 * Math.sin(solid.drift * Math.PI / 260)
+            eulerRotation.y: 55 * Math.sin(solid.drift * Math.PI / 180)
+            color: Page.Theme.dark ? "#cfe8ff" : "#ffffff"
+            brightness: Page.Theme.dark ? 1.1 : 0.8
         }
+    }
+    // The crown and the side button, as the 3D watch shows them.
+    NumberAnimation {
+        id: crownTurn
+        target: solid.item
+        property: "crown"
+        to: demo.crownTo
+        duration: Page.Theme.enterSmall
+        easing.type: Easing.OutCubic
+    }
+    SequentialAnimation {
+        id: push
+        NumberAnimation {
+            target: solid.item
+            property: "press"
+            to: 1
+            duration: 80
+        }
+        NumberAnimation {
+            target: solid.item
+            property: "press"
+            to: 0
+            duration: 160
+            easing.type: Easing.OutCubic
+        }
+    }
+    Text {
+        id: caption
+        x: solid.x + (solid.width - width) / 2
+        y: solid.y + solid.height + Page.Theme.xs
+        text: t`Drag to turn it`
+        color: Page.Theme.textMuted
+        font.family: Page.Theme.sans
+        font.size: Page.Theme.captionSize
     }
 
     // The 3D screen's picture: the watch's time as its Pulse face shows
