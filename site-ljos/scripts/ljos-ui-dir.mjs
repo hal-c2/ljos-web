@@ -80,12 +80,21 @@ export function ljosUiDir(who) {
   return dir;
 }
 
-/** The commit the demos run: LJOS_UI_DIR's own head, else the pin. */
+/**
+ * The commit the demos run: LJOS_UI_DIR's own head, else the pin. A head
+ * whose examples the demos place (each entry's `upstream.path`) have
+ * changes not committed, untracked files among them, is that head
+ * "-dirty", as `git describe --dirty` says it: the build places the files
+ * as they are on disk, which are not the commit.
+ */
 export function ljosUiRev(dir, env = process.env) {
   // Its own head, not that of a repository it happens to sit inside.
   if (env.LJOS_UI_DIR && existsSync(join(dir, ".git"))) {
+    const git = (...args) => execFileSync("git", args, { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
     try {
-      return execFileSync("git", ["rev-parse", "HEAD"], { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+      const head = git("rev-parse", "HEAD");
+      const changed = git("status", "--porcelain", "--untracked-files=all", "--", ...demos.map((demo) => demo.upstream.path));
+      return changed === "" ? head : `${head}-dirty`;
     } catch { /* not a git checkout: the pin it stands for */ }
   }
   return pinned();
