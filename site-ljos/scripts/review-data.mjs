@@ -153,7 +153,7 @@ function cut(text, [first, last], where) {
   return picked.map((line) => line.slice(indent)).join("\n").replace(/\s+$/u, "");
 }
 
-const LANGS = { qml: "qml", slint: "slint", rs: "rust", dart: "dart", declare: "declare", tsx: "tsx", ts: "ts", js: "js", mjs: "js", cpp: "cpp", h: "cpp", html: "html" };
+const LANGS = { qml: "qml", slint: "slint", rs: "rust", dart: "dart", declare: "declare", tsx: "tsx", ts: "ts", lts: "ts", js: "js", mjs: "js", cpp: "cpp", h: "cpp", html: "html" };
 
 // The features as the code tabs name them, in SPEC's order.
 const FEATURES = [
