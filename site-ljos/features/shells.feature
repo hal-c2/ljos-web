@@ -210,6 +210,13 @@ Feature: The site is shown in a shell the reader picks
     And each tab and its close button stand as far from the editor's right edge as they do from its left in English
     And the strip stays scrolled to show its first tab, as an English one does
 
+  Scenario: Workbench's open files start on the right when the page turns right-to-left in place
+    Given a reader with script at a desktop's width, in the Workbench shell, reading in English
+    And they have opened "first-app.md", "Landing.qml", "DemosPage.qml", "ShowcasePage.qml" and "ReviewPage.qml" from the explorer
+    And they have scrolled the open files along with the wheel
+    When they pick "العربية" as the page's language
+    Then "first-app.md" is the tab at the editor's right edge, as when the page was opened in Arabic
+
   Scenario: Editing Workbench's Source tab changes the running page in place
     Given a reader in the Workbench shell on "/start/first-app/" whose example has counted to 2
     When they change the status bar's "Shell: Workbench" to "Shell: Workbench, edited" in the Source tab

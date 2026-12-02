@@ -721,7 +721,12 @@ Rectangle {
                 onWidthChanged: keepEnd()
                 onMirroredChanged: {
                     fromEnd = 0;
+                    // The reset is not the reader scrolling: unguarded, it
+                    // would record the whole strip as their distance from
+                    // the right end, and keepEnd() would put it back at 0.
+                    keeping = true;
                     contentX = 0;
+                    keeping = false;
                     keepEnd();
                 }
 
