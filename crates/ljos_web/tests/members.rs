@@ -93,6 +93,32 @@ fn the_members_ljos_adds_to_accessible_and_its_controls_overlay_compile() {
 }
 
 #[test]
+fn the_switches_ljos_controls_sets_on_the_templates_compile() {
+    // `pressesOnEnter`, `fullKeyboard`, `menubarKeys` and `windowSplitter`
+    // are Ljós's own members of the templates, which Ljos.Controls' style
+    // sets; each is let in on its template and what inherits it.
+    let made = compiled(&["members/PressesOnEnter.qml"]);
+    for set in [
+        "pressesOnEnter: true",
+        "fullKeyboard: true",
+        "menubarKeys: true",
+        "windowSplitter: true",
+        "collapseDuration: 200",
+    ] {
+        assert_contains(&made, set);
+    }
+}
+
+#[test]
+fn presses_on_enter_on_what_is_no_button_is_refused() {
+    let said = refused(&["members/PressesOnEnterOnRectangle.qml"]);
+    assert_contains(
+        &said,
+        "members/PressesOnEnterOnRectangle.qml:4:5: `pressesOnEnter` is not a property of `Rectangle`",
+    );
+}
+
+#[test]
 fn a_size_on_a_type_that_is_no_font_is_refused() {
     // `font.size` is taken as the member Ljós adds to the font value
     // type; a `FontInfo` has a `pixelSize` and no `size` to take.

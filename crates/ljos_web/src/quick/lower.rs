@@ -1021,8 +1021,12 @@ impl<'a, 's> Lower<'a, 's> {
         let Some(ty) = object.kind.as_ref().and_then(|kind| front.base(kind)) else {
             return;
         };
+        // A member the runtime adds to the type (a button's
+        // `pressesOnEnter`) is there, though the type's description has it
+        // not.
         if !front.oracle.members_checked(ty)
             || !matches!(self.tree.front.lookup(front, index, name), Lookup::Missing)
+            || front.oracle.adds_member(ty, name)
         {
             return;
         }

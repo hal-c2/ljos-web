@@ -286,6 +286,9 @@ function keyed(self, event) {
 
 export const MenuBar = defineType("MenuBar", Container, {
   properties: {
+    // Ljós's own (Ljos.Controls says it): WAI-ARIA's menubar keys.
+    // Held here; the web's keys for it are hal-c2/ljos-web#283.
+    menubarKeys: false,
     delegate: null,
     menus: undefined,
     focusPolicy: 2,

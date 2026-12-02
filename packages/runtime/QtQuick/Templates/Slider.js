@@ -146,6 +146,10 @@ function move(self, x, y) {
 export const Slider = defineType("Slider", Control, {
   properties: {
     from: 0,
+    // Ljós's own (Ljos.Controls says it): Page Up, Page Down, Home and
+    // End move the value too. Held here; the web's keys for it are
+    // hal-c2/ljos-web#283.
+    fullKeyboard: false,
     to: 1,
     value: 0,
     position: 0,

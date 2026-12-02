@@ -450,6 +450,13 @@ function read(self) {
 
 export const SplitView = defineType("SplitView", Container, {
   properties: {
+    // Ljós's own (Ljos.Controls says it): each handle is a WAI-ARIA
+    // window splitter. Held here; the web's keys for it are
+    // hal-c2/ljos-web#283.
+    windowSplitter: false,
+    // How long a pane takes to fold away and back, in ms. Held, as the
+    // splitter's keys are (hal-c2/ljos-web#283).
+    collapseDuration: 0,
     orientation: Horizontal,
     resizing: false,
     handle: null,

@@ -292,9 +292,17 @@ impl TypeOracle for WebOracle {
         // table's name for it, and on no other type a `pixelSize` alone
         // would let in (a `FontInfo` has one and no `size`) — and the
         // `Accessible` object's `expandable`, `expanded` and `modal`
-        // (`QtQuick/Accessible.ts`, as `aria-expanded` and `aria-modal`).
+        // (`QtQuick/Accessible.ts`, as `aria-expanded` and `aria-modal`),
+        // and the switches Ljos.Controls' own style sets on the templates
+        // (`QtQuick/Templates/`): a button's `pressesOnEnter`, a slider's
+        // `fullKeyboard`, a menu bar's `menubarKeys` and a split view's
+        // `windowSplitter` and `collapseDuration`. Ljós's table adds each
+        // to its template alone, so it is let in on that and what inherits
+        // it.
         let runtime = match name {
             "size" => matches!(ty.0.class, "QtQuick.font" | "QFont"),
+            "pressesOnEnter" | "fullKeyboard" | "menubarKeys" | "windowSplitter"
+            | "collapseDuration" => true,
             "expandable" | "expanded" | "modal" => {
                 matches!(
                     ty.0.class,
