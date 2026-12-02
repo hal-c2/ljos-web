@@ -7,9 +7,8 @@ import { animationFrames, centre, clockOf, expect, NEEDS_WASM, open, press, runB
 
 const ROUTE = "/showcase/";
 const RUN = "Run Snail Post";
-// The example as the build placed it (ljos-play's own, at the pin),
-// which its editor shows.
-const MAIN = readFileSync(new URL("../bundle/Showcase/play/snail-post/Main.qml", import.meta.url), "utf8");
+// The commit of ljos-play the site's build places the example from.
+const PIN = readFileSync(new URL("../ljos-play.sha", import.meta.url), "utf8").trim();
 // Its lawn, and the one an edit gives it, as the page draws them.
 const LAWN = { file: '"#2f4233"', drawn: "rgb(47, 66, 51)" };
 const EDITED = { file: '"#5a2f6a"', drawn: "rgb(90, 47, 106)" };
@@ -20,6 +19,23 @@ const BEATS = 25;
 const EMPTIED = /^Main\.qml:\d+:\d+: Unexpected token$/;
 // What the world is made of, fetched only once it runs.
 const OWN = /\/(SnailPostDemo|snail-post-project)-[\w-]+\.js$/;
+
+// The example's file as the built site serves it to its editor: the
+// project module the page fetched once Edit was pressed, read in the page.
+// Read there and not from the build's tree, which the suite is not given
+// (only the built site is), and only once the page has it. The module says
+// which commit of ljos-play it was placed from, which is the pin.
+async function exampleFile(page) {
+  const { commit, main } = await page.evaluate(async () => {
+    const entry = performance.getEntriesByType("resource").find((resource) => /\/snail-post-project-[\w-]+\.js$/.test(new URL(resource.name).pathname));
+    if (!entry) return {};
+    const project = await import(entry.name);
+    return { commit: project.commit, main: project.files.find((file) => file.path === "Main.qml")?.code };
+  });
+  expect(commit, "the example the editor shows is ljos-play's, at the pin").toBe(PIN);
+  expect(main, "the project carries its Main.qml").toContain("seed: 41");
+  return main;
+}
 
 function frameOf(page) {
   return runButton(page, RUN).locator("xpath=ancestor::div[.//img[contains(@src, 'snail-post')]][1]");
@@ -201,6 +217,7 @@ test.describe("Snail Post on /showcase/", () => {
     const code = page.getByRole("textbox", { name: /^Edit .*\bMain\.qml of Snail Post$/ });
     await expect(code, "Edit shows the example's file").toBeVisible({ timeout: 30_000 });
     await expect(code).toContainText("seed: 41");
+    const MAIN = await exampleFile(page);
     await press(code);
     await expect(page.locator(".cm-editor.cm-focused"), "the code editor has the keyboard").toBeVisible({ timeout: 30_000 });
 
@@ -282,6 +299,7 @@ test.describe("Snail Post on /showcase/", () => {
     await press(page.getByRole("button", { name: "Edit Snail Post" }));
     const code = page.getByRole("textbox", { name: /^Edit .*\bMain\.qml of Snail Post$/ });
     await expect(code).toContainText("seed: 41", { timeout: 30_000 });
+    const MAIN = await exampleFile(page);
     await press(code);
     await expect(page.locator(".cm-editor.cm-focused"), "the code editor has the keyboard").toBeVisible({ timeout: 30_000 });
     await page.keyboard.press("ControlOrMeta+a");
