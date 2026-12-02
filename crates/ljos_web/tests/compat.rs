@@ -52,6 +52,21 @@ Rectangle {
 
 const PARTS: &str = "module Parts\nCard 1.0 Card.qml\n";
 
+/// A page of Qt's controls: what `import QtQuick.Controls` is depends on
+/// the style the program starts with, which the pass is told (`--style`).
+const CONTROLS_MAIN: &str = r#"import QtQuick
+import QtQuick.Controls
+
+Column {
+    id: page
+    property int taps: 0
+    spacing: 12
+    Button { text: "Tap"; onClicked: page.taps += 1 }
+    CheckBox { text: "Check" }
+    Label { text: "taps " + page.taps }
+}
+"#;
+
 fn project(files: &[(&str, &str)]) -> BTreeMap<String, String> {
     files
         .iter()
@@ -60,12 +75,7 @@ fn project(files: &[(&str, &str)]) -> BTreeMap<String, String> {
 }
 
 fn lowered(files: &BTreeMap<String, String>, entry: &str) -> compat::Lowered {
-    let memory = Memory::new(files.iter().map(|(p, t)| (p.as_str(), t.as_str())));
-    let load = Load {
-        root: Some(PathBuf::from("/")),
-        ..Load::new(&memory)
-    };
-    compat::lower(&load, &Path::new("/").join(entry), &[], None)
+    lowered_styled(files, entry, None)
 }
 
 fn page(files: &BTreeMap<String, String>, entry: &str, compat: Compat) -> Vec<(String, String)> {
@@ -114,6 +124,105 @@ fn a_lowered_page_compiles_from_the_lowered_texts() {
     assert_ne!(
         kept, lower,
         "the lowered page is compiled from the lowered texts"
+    );
+}
+
+fn lowered_styled(
+    files: &BTreeMap<String, String>,
+    entry: &str,
+    style: Option<&str>,
+) -> compat::Lowered {
+    let memory = Memory::new(files.iter().map(|(p, t)| (p.as_str(), t.as_str())));
+    let load = Load {
+        root: Some(PathBuf::from("/")),
+        ..Load::new(&memory)
+    };
+    compat::lower(&load, &Path::new("/").join(entry), &[], style)
+}
+
+fn styled_page(
+    files: &BTreeMap<String, String>,
+    compat: Compat,
+    style: Option<&str>,
+) -> Vec<(String, String)> {
+    let compiled = compile(&Request {
+        files: files.clone(),
+        entry: "Main.qml".to_string(),
+        compat,
+        style: style.map(str::to_owned),
+        ..Request::default()
+    })
+    .unwrap_or_else(|diagnostics| panic!("the page compiles: {diagnostics:?}"));
+    compiled
+        .modules
+        .into_iter()
+        .map(|module| (module.file, module.code))
+        .collect()
+}
+
+#[test]
+fn a_page_of_qt_controls_is_lowered_to_ljos_basic_controls_where_the_style_is_basic() {
+    let files = project(&[("Main.qml", CONTROLS_MAIN)]);
+    // No style named is Qt's default, Basic, as it is where none is set.
+    for style in [None, Some("Basic")] {
+        let done = lowered_styled(&files, "Main.qml", style);
+        assert!(
+            done.kept.is_empty(),
+            "{style:?}: nothing kept: {:?}",
+            done.kept
+        );
+        let text = &done.texts[Path::new("/Main.qml")];
+        assert!(
+            text.contains("import Ljos.Controls.Basic"),
+            "{style:?}: the controls are Ljós's Basic ones:\n{text}"
+        );
+        assert!(
+            !text.contains("import QtQuick.Controls"),
+            "{style:?}:\n{text}"
+        );
+        let kept = styled_page(&files, Compat::Keep, style);
+        let lower = styled_page(&files, Compat::Lower, style);
+        assert_ne!(kept, lower, "{style:?}: compiled from the lowered text");
+    }
+}
+
+#[test]
+fn a_page_of_qt_controls_in_another_style_runs_as_written() {
+    let files = project(&[("Main.qml", CONTROLS_MAIN)]);
+    let done = lowered_styled(&files, "Main.qml", Some("Material"));
+    assert!(
+        done.texts.is_empty(),
+        "nothing lowered: {:?}",
+        done.texts.keys()
+    );
+    let [(path, why)] = done.kept.as_slice() else {
+        panic!("the page is kept: {:?}", done.kept);
+    };
+    assert_eq!(path, Path::new("/Main.qml"));
+    assert!(why.contains("Material style"), "{why}");
+    assert_eq!(
+        styled_page(&files, Compat::Keep, Some("Material")),
+        styled_page(&files, Compat::Lower, Some("Material")),
+        "the page is what keep compiles"
+    );
+}
+
+#[test]
+fn qmlc_tells_the_pass_the_style_it_is_given() {
+    let dir = scratch("style");
+    std::fs::write(dir.join("Main.qml"), CONTROLS_MAIN).expect("writable");
+    let keep = qmlc(&dir, &[], "Main.qml");
+    let lower = |style: &str| qmlc(&dir, &["--compat", "lower", "--style", style], "Main.qml");
+    assert_ne!(keep, lower("Basic"), "Basic's controls are lowered");
+    assert_eq!(
+        keep,
+        lower("Material"),
+        "Material's are compiled as written"
+    );
+    assert_eq!(
+        lower("Basic"),
+        qmlc(&dir, &["--compat", "lower"], "Main.qml"),
+        "Basic is the style where none is named"
     );
 }
 

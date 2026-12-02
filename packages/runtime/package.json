@@ -15,6 +15,7 @@
     "./QtQuick/ShaderEffect.*",
     "./QtQuick3D/View3D.*",
     "./QtQuick/Controls/*/index.*",
+    "./Ljos/Controls/Basic/index.*",
     "./Ljos/Blocks/shell-worker.*",
     "./codeblocks/prerender-bundle.*",
     "./codeblocks/prerender-run.*",
