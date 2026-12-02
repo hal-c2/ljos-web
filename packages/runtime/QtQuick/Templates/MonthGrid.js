@@ -1,14 +1,18 @@
 // What a style lays a calendar out with: AbstractDayOfWeekRow, the names of
 // the days of a week; AbstractMonthGrid, the six weeks a month is shown in;
 // and AbstractWeekNumberColumn, the numbers of those weeks. Each has a
-// `source`, the model the style's Repeater makes the `delegate` for, and
-// makes the cells as big as there is room for.
+// `source`, the model its cells are made for, and makes the cells as big as
+// there is room for. A style may make them itself, with a Repeater of the
+// `delegate` in its content item (Qt's styles do); one whose content item
+// is left empty has the template make them there, as Ljós's native engine
+// does (ljos-ui's crates/ljos_controls/src/calendar.rs), and Ljós's styles
+// are written for that.
 import { onCleanup, runWithOwner } from "solid-js";
 import { defineType, derived, effect, last, settle, slot } from "../../object.ts";
 import { styleHints } from "../../QtQml/application.ts";
 import { Locale } from "../../QtQml/locale.ts";
 import { LeftButton } from "../keycodes.ts";
-import { AbstractListModel } from "../model.js";
+import { AbstractListModel, delegateOf, Rows } from "../model.js";
 import { after, cancel } from "../pointer.js";
 import { day } from "./Calendar.js";
 import { Control } from "./Control.js";
@@ -103,6 +107,81 @@ const dayOfWeek = (self, index) => ({
 // What the content item has that is a cell: a Repeater is not one.
 const cellsOf = (item) => item.children.filter((child) => !child.$siblings);
 
+// Whether the template makes the cells in the control's content item: one
+// the style gives, and not one the application declares where the control
+// is (the last of the levels that give properties is that declaration's).
+// One that has a Repeater of its own has its cells made by it.
+function takesCells(self, item) {
+  if (!item || item.children.some((child) => child.$siblings)) return false;
+  const levels = self.$props?.$levels;
+  if (!levels) return false;
+  const giver = levels.findLastIndex((level) => Object.hasOwn(level, "contentItem"));
+  return giver >= 0 && giver < levels.length - 1;
+}
+
+// Makes a cell of the `delegate` for each row of the `source`, in a content
+// item that takes them, `across` cells to a row. When the content item or
+// the delegate changes the cells are made again; the content item asks for
+// the room its cells ask for: the widest cell once per column and the
+// tallest once per row, `spacing` apart, and none when there are no cells.
+function makes(self, across, down) {
+  // Where the cells go, read as they are made: a signal written is read as
+  // it was until what depends on it is run.
+  let into = null;
+  const [host, hold] = signal(null, self.$owner);
+  const rows = new Rows({
+    self,
+    owner: self.$owner,
+    parent: () => into,
+    inserted(index, count) {
+      if (rows.ready) for (let at = index; at < index + count; at++) rows.row(at);
+    },
+    // The content item's children are the cells, in the order of their
+    // rows; the last goes first, as a Repeater's in itself do.
+    removed(index, count, gone) {
+      for (const row of gone.toReversed()) into?.$remove(row.$item);
+    },
+    moved() {},
+    created(row) {
+      into?.$add(row.$item);
+    },
+  });
+  self.$cellsIn = host;
+  effect(
+    () => {
+      const item = self.contentItem;
+      const taken = untrack(() => takesCells(self, item)) ? item : null;
+      return [taken, taken ? delegateOf(self.source, self.delegate) : undefined, taken ? self.source : undefined];
+    },
+    ([item, delegate, source]) =>
+      void untrack(() => {
+        if (item !== into) {
+          rows.set(undefined, undefined);
+          into = item;
+          hold(item);
+        }
+        rows.set(delegate ? source : undefined, delegate);
+      }),
+  );
+  effect(
+    () => {
+      const item = host();
+      if (!item) return null;
+      const cells = cellsOf(item);
+      if (cells.length === 0) return [item, 0, 0];
+      const spacing = self.spacing;
+      const most = (key) => cells.reduce((high, cell) => Math.max(high, cell[key]), 0);
+      return [item, across * most("implicitWidth") + spacing * (across - 1), down * most("implicitHeight") + spacing * (down - 1)];
+    },
+    (room) => {
+      if (!room) return;
+      const [item, wide, high] = room;
+      slot(item, "implicitWidth").provide(wide);
+      slot(item, "implicitHeight").provide(high);
+    },
+  );
+}
+
 // Every cell is as big as its share of the content item, the spacing taken
 // off. As in Qt that is done when the control's size or its padding changes
 // and not when its spacing does: the spacing is what it was by then.
@@ -118,6 +197,15 @@ function share(self, across, down) {
       if (!close(cell.width, wide)) slot(cell, "width").place(wide);
       if (!close(cell.height, high)) slot(cell, "height").place(high);
     }
+    // The cells the template made are placed by it too: nothing else in
+    // the content item lays them out.
+    if (self.$cellsIn?.() !== item) return;
+    cellsOf(item).forEach((cell, index) => {
+      const x = (index % across) * (wide + spacing);
+      const y = Math.floor(index / across) * (high + spacing);
+      if (!close(cell.x, x)) slot(cell, "x").place(x);
+      if (!close(cell.y, y)) slot(cell, "y").place(y);
+    });
   });
 }
 
@@ -144,7 +232,10 @@ function shares(self, across, down) {
     () => {
       const item = self.contentItem;
       if (!item || seen() !== item) return [item];
-      return [item, self.availableWidth, self.availableHeight, self.leftPadding, self.topPadding, ...cellsOf(item)];
+      // Cells the template places it places again at a new spacing too, as
+      // Ljós's native engine does.
+      const spacing = untrack(() => self.$cellsIn?.()) === item ? [self.spacing] : [];
+      return [item, self.availableWidth, self.availableHeight, self.leftPadding, self.topPadding, ...spacing, ...cellsOf(item)];
     },
     (next) => {
       if (next.length === 1) {
@@ -220,6 +311,7 @@ export const AbstractDayOfWeekRow = defineType("AbstractDayOfWeekRow", Control, 
     delegate: null,
   },
   setup(self) {
+    makes(self, DAYS, 1);
     shares(self, DAYS, 1);
   },
 });
@@ -233,6 +325,7 @@ export const AbstractWeekNumberColumn = defineType("AbstractWeekNumberColumn", C
   resolve: shown.resolve,
   setup(self) {
     showing(self, "AbstractWeekNumberColumn");
+    makes(self, 1, WEEKS);
     shares(self, 1, WEEKS);
   },
 });
@@ -309,6 +402,7 @@ export const AbstractMonthGrid = defineType("AbstractMonthGrid", Control, {
   setup(self) {
     const mine = (self.$grid = { pressed: null, hold: undefined });
     showing(self, "AbstractMonthGrid");
+    makes(self, DAYS, WEEKS);
     shares(self, DAYS, WEEKS);
     onCleanup(() => cancel(mine.hold));
   },
