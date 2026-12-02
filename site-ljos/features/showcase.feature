@@ -40,7 +40,7 @@ Feature: The showcase shows apps built with Ljós, recorded as they run
     Given an app whose engine has an example
     When a reader with no script opens /showcase/
     Then the section shows lines of the example's own file, coloured as code
-    And the lines are the file's at the commit the entry names, byte for byte
+    And the lines are the file's at the commit site-ljos/ljos-play.sha pins, byte for byte
     And each links to those lines at that commit
     And beside them is a capture of the example running, made off-screen
 
@@ -50,13 +50,16 @@ Feature: The showcase shows apps built with Ljós, recorded as they run
     Then the example's capture stands in a frame with a control named "Run Snail Post"
     And nothing of the example is fetched: not its QML, its engine or its files
     When the reader presses Run
-    Then the example is made in the page from the files the build copied, and the capture stays until it is drawn
+    Then the example is made in the page from the files the build placed, and the capture stays until it is drawn
     And its snails walk, fetch letters and carry them to the boxes
 
-  Scenario: The example is copied from its engine, pinned, with its licence
-    Given the example and the engine's QML it needs, copied by scripts/sync-play.mjs
-    Then each copy is the file at the commit the entry names, as the pin's hashes say
+  Scenario: The example is its engine's own, at one pinned commit, with its licence
+    Given the commit site-ljos/ljos-play.sha pins, or the checkout LJOS_PLAY_DIR names
+    When the site is built
+    Then the example and the engine's QML it needs are ljos-play's files there, byte for byte, and no copy of them is kept in the site
     And the engine's licence is beside them, and nothing else is in its folder
+    And a file ljos-play no longer has is not in the built site
+    And `ljos check` of a checkout not yet built finds no error
 
   Scenario: The example runs only while it is seen
     Given the example is running
