@@ -592,7 +592,7 @@ msgstr "चालक {0} पर सेट"
 msgid "Driver warmer"
 msgstr "चालक की ओर गर्म करें"
 
-#: ../Site/ReviewPage.qml:197
+#: ../Site/ReviewPage.qml:206
 msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
 msgstr "हर ऐप का पूरा कोड, उसका डेटा और उसे मापने वाली स्क्रिप्ट एक ही रिपॉज़िटरी में हैं, उसी कमिट पर जिससे यह पेज बना है।"
 
@@ -900,7 +900,7 @@ msgstr "Ljós की तुलना कैसी है? <a href=\"/review/\">�
 msgid "How much code each is"
 msgstr "हर एक कितना कोड है"
 
-#: ../Site/ReviewPage.qml:552
+#: ../Site/ReviewPage.qml:559
 msgid "How much code each is, each entry's code, its MIME library, its pictures and a few words on each framework come once the page has loaded."
 msgstr "हर एक कितना कोड है, हर प्रविष्टि का कोड, उसकी MIME लाइब्रेरी, उसकी तस्वीरें और हर फ़्रेमवर्क पर कुछ शब्द पेज लोड होने के बाद आते हैं।"
 
@@ -1272,7 +1272,7 @@ msgstr "अभी बज रहा है"
 msgid "Native"
 msgstr "नेटिव"
 
-#: ../Site/ReviewPage.qml:469
+#: ../Site/ReviewPage.qml:478
 msgid "Native and web apps are measured differently here, so each has a scale of its own: compare within a group, not across."
 msgstr "यहाँ नेटिव और वेब ऐप अलग-अलग तरीके से मापे गए हैं, इसलिए हर समूह का अपना पैमाना है: तुलना समूह के भीतर करें, समूहों के बीच नहीं।"
 
@@ -1509,7 +1509,7 @@ msgstr "पार्किंग ब्रेक हटाया गया"
 msgid "Parking brake set"
 msgstr "पार्किंग ब्रेक लगा है"
 
-#: ../Site/ReviewPage.qml:439
+#: ../Site/ReviewPage.qml:448
 msgid "Pass"
 msgstr "पास"
 
@@ -1758,7 +1758,7 @@ msgstr "फिर चलाएँ"
 msgid "Run again: {0}"
 msgstr "फिर चलाएँ: {0}"
 
-#: ../Site/ReviewPage.qml:196
+#: ../Site/ReviewPage.qml:205
 msgid "Run it yourself"
 msgstr "ख़ुद चलाकर देखें"
 
@@ -2162,7 +2162,7 @@ msgstr "आप जो शेल देख रहे हैं उसका QML�
 msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
 msgstr "यह पेज जिस QML से बना है। इसके चारों ओर का शेल अपनी अलग फ़ाइल है: इसे देखने के लिए शेल मेनू खोलें।"
 
-#: ../Site/ReviewPage.qml:184
+#: ../Site/ReviewPage.qml:193
 msgid "The bias is the point: the people who make Ljós wrote this review. So every chart puts Ljós where its number puts it, and where it loses, it says so in the same words as for any other."
 msgstr "पक्षपात ही बात है: यह समीक्षा Ljós बनाने वालों ने लिखी है। इसलिए हर चार्ट Ljós को वहीं रखता है जहाँ उसकी संख्या उसे रखती है, और जहाँ वह हारता है, वहाँ उन्हीं शब्दों में कहता है जैसे किसी और के लिए।"
 
@@ -2190,11 +2190,11 @@ msgstr "प्रविष्टियाँ"
 msgid "The files of {0}"
 msgstr "{0} की फ़ाइलें"
 
-#: ../Site/ReviewPage.qml:407 ../Site/ReviewPage.qml:413
+#: ../Site/ReviewPage.qml:416 ../Site/ReviewPage.qml:422
 msgid "The numbers"
 msgstr "संख्याएँ"
 
-#: ../Site/ReviewPage.qml:552
+#: ../Site/ReviewPage.qml:559
 msgid "The rest of the review (how much code each is, each entry's code, its MIME library, its pictures and a few words on each framework) did not load. Reload the page to try again, or read it all in the repository."
 msgstr "समीक्षा का बाक़ी हिस्सा (हर एक कितना कोड है, हर प्रविष्टि का कोड, उसकी MIME लाइब्रेरी, उसकी तस्वीरें और हर फ़्रेमवर्क पर कुछ शब्द) लोड नहीं हुआ। फिर से कोशिश करने के लिए पेज रीलोड करें, या सब कुछ रिपॉज़िटरी में पढ़ें।"
 
@@ -2306,7 +2306,7 @@ msgstr "टूलबार"
 msgid "Tools built with Ljós"
 msgstr "Ljós से निर्मित उपकरण"
 
-#: ../Site/ReviewPage.qml:156
+#: ../Site/ReviewPage.qml:165
 msgid "Totally biased review of mostly Rust UI frameworks"
 msgstr "ज़्यादातर Rust UI फ़्रेमवर्क की पूरी तरह पक्षपाती समीक्षा"
 

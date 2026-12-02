@@ -592,7 +592,7 @@ msgstr "運転席の設定: {0}"
 msgid "Driver warmer"
 msgstr "運転席を上げる"
 
-#: ../Site/ReviewPage.qml:197
+#: ../Site/ReviewPage.qml:206
 msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
 msgstr "各アプリのコード全体、そのデータ、それを計測したスクリプトは、このページのビルド元のコミットで、ひとつのリポジトリにあります。"
 
@@ -900,7 +900,7 @@ msgstr "Ljós は他と比べてどうか。<a href=\"/review/\">フレームワ
 msgid "How much code each is"
 msgstr "それぞれのコード量"
 
-#: ../Site/ReviewPage.qml:552
+#: ../Site/ReviewPage.qml:559
 msgid "How much code each is, each entry's code, its MIME library, its pictures and a few words on each framework come once the page has loaded."
 msgstr "それぞれのコード量、各エントリのコード、その MIME ライブラリ、画像、各フレームワークのひとことは、ページの読み込みが終わると表示されます。"
 
@@ -1272,7 +1272,7 @@ msgstr "再生中"
 msgid "Native"
 msgstr "ネイティブ"
 
-#: ../Site/ReviewPage.qml:469
+#: ../Site/ReviewPage.qml:478
 msgid "Native and web apps are measured differently here, so each has a scale of its own: compare within a group, not across."
 msgstr "ここではネイティブアプリとウェブアプリの計測方法が異なるため、それぞれに独自の目盛りがあります。比べるのはグループの中だけで、グループ同士は比べません。"
 
@@ -1509,7 +1509,7 @@ msgstr "パーキングブレーキ解除"
 msgid "Parking brake set"
 msgstr "パーキングブレーキ作動"
 
-#: ../Site/ReviewPage.qml:439
+#: ../Site/ReviewPage.qml:448
 msgid "Pass"
 msgstr "パス"
 
@@ -1758,7 +1758,7 @@ msgstr "再実行"
 msgid "Run again: {0}"
 msgstr "再実行: {0}"
 
-#: ../Site/ReviewPage.qml:196
+#: ../Site/ReviewPage.qml:205
 msgid "Run it yourself"
 msgstr "自分で動かす"
 
@@ -2162,7 +2162,7 @@ msgstr "今表示しているシェルの QML です。編集して「適用」�
 msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
 msgstr "このページを構成する QML です。外側を包むシェルは別ファイルになっています。シェルメニューから確認できます。"
 
-#: ../Site/ReviewPage.qml:184
+#: ../Site/ReviewPage.qml:193
 msgid "The bias is the point: the people who make Ljós wrote this review. So every chart puts Ljós where its number puts it, and where it loses, it says so in the same words as for any other."
 msgstr "偏りがあることが前提です。このレビューは Ljós を作っている人たちが書きました。だからどのグラフも Ljós をその数値どおりの位置に置き、負けているところは他と同じ言葉でそう書きます。"
 
@@ -2190,11 +2190,11 @@ msgstr "エントリ一覧"
 msgid "The files of {0}"
 msgstr "{0} のファイル"
 
-#: ../Site/ReviewPage.qml:407 ../Site/ReviewPage.qml:413
+#: ../Site/ReviewPage.qml:416 ../Site/ReviewPage.qml:422
 msgid "The numbers"
 msgstr "数値"
 
-#: ../Site/ReviewPage.qml:552
+#: ../Site/ReviewPage.qml:559
 msgid "The rest of the review (how much code each is, each entry's code, its MIME library, its pictures and a few words on each framework) did not load. Reload the page to try again, or read it all in the repository."
 msgstr "レビューの残り（それぞれのコード量、各エントリのコード、その MIME ライブラリ、画像、各フレームワークのひとこと）を読み込めませんでした。ページを再読み込みしてやり直すか、リポジトリですべてお読みください。"
 
@@ -2306,7 +2306,7 @@ msgstr "ツールバー"
 msgid "Tools built with Ljós"
 msgstr "Ljós で構築したツール"
 
-#: ../Site/ReviewPage.qml:156
+#: ../Site/ReviewPage.qml:165
 msgid "Totally biased review of mostly Rust UI frameworks"
 msgstr "ほぼ Rust の UI フレームワークの、まったく偏ったレビュー"
 

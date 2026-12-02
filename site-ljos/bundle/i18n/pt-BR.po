@@ -592,7 +592,7 @@ msgstr "Motorista em {0}"
 msgid "Driver warmer"
 msgstr "Motorista mais quente"
 
-#: ../Site/ReviewPage.qml:197
+#: ../Site/ReviewPage.qml:206
 msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
 msgstr "O código inteiro de cada app, seus dados e os scripts que o mediram estão em um só repositório, no commit a partir do qual esta página é gerada."
 
@@ -900,7 +900,7 @@ msgstr "Como o Ljós se compara? A <a href=\"/review/\">análise de frameworks</
 msgid "How much code each is"
 msgstr "Quanto código cada uma tem"
 
-#: ../Site/ReviewPage.qml:552
+#: ../Site/ReviewPage.qml:559
 msgid "How much code each is, each entry's code, its MIME library, its pictures and a few words on each framework come once the page has loaded."
 msgstr "Quanto código cada uma tem, o código de cada entrada, sua biblioteca MIME, suas imagens e algumas palavras sobre cada framework chegam quando a página termina de carregar."
 
@@ -1272,7 +1272,7 @@ msgstr "TOCANDO AGORA"
 msgid "Native"
 msgstr "Nativo"
 
-#: ../Site/ReviewPage.qml:469
+#: ../Site/ReviewPage.qml:478
 msgid "Native and web apps are measured differently here, so each has a scale of its own: compare within a group, not across."
 msgstr "Apps nativos e apps web são medidos de formas diferentes aqui, então cada grupo tem sua própria escala: compare dentro de um grupo, não entre grupos."
 
@@ -1509,7 +1509,7 @@ msgstr "Freio de mão solto"
 msgid "Parking brake set"
 msgstr "Freio de mão puxado"
 
-#: ../Site/ReviewPage.qml:439
+#: ../Site/ReviewPage.qml:448
 msgid "Pass"
 msgstr "Rodada"
 
@@ -1758,7 +1758,7 @@ msgstr "Executar novamente"
 msgid "Run again: {0}"
 msgstr "Executar novamente: {0}"
 
-#: ../Site/ReviewPage.qml:196
+#: ../Site/ReviewPage.qml:205
 msgid "Run it yourself"
 msgstr "Rode você mesmo"
 
@@ -2162,7 +2162,7 @@ msgstr "O QML do shell que você está vendo. Edite e clique em Aplicar: a pági
 msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
 msgstr "O QML do qual esta página é feita. O shell ao redor é um arquivo separado: abra o menu de shell para vê-lo."
 
-#: ../Site/ReviewPage.qml:184
+#: ../Site/ReviewPage.qml:193
 msgid "The bias is the point: the people who make Ljós wrote this review. So every chart puts Ljós where its number puts it, and where it loses, it says so in the same words as for any other."
 msgstr "O viés é a questão: quem faz o Ljós escreveu esta análise. Por isso cada gráfico põe o Ljós onde o número dele o põe, e onde ele perde, diz isso com as mesmas palavras que para qualquer outro."
 
@@ -2190,11 +2190,11 @@ msgstr "As entradas"
 msgid "The files of {0}"
 msgstr "Arquivos: {0}"
 
-#: ../Site/ReviewPage.qml:407 ../Site/ReviewPage.qml:413
+#: ../Site/ReviewPage.qml:416 ../Site/ReviewPage.qml:422
 msgid "The numbers"
 msgstr "Os números"
 
-#: ../Site/ReviewPage.qml:552
+#: ../Site/ReviewPage.qml:559
 msgid "The rest of the review (how much code each is, each entry's code, its MIME library, its pictures and a few words on each framework) did not load. Reload the page to try again, or read it all in the repository."
 msgstr "O resto da análise (quanto código cada uma tem, o código de cada entrada, sua biblioteca MIME, suas imagens e algumas palavras sobre cada framework) não carregou. Recarregue a página para tentar de novo, ou leia tudo no repositório."
 
@@ -2306,7 +2306,7 @@ msgstr "Barra de ferramentas"
 msgid "Tools built with Ljós"
 msgstr "Ferramentas feitas com Ljós"
 
-#: ../Site/ReviewPage.qml:156
+#: ../Site/ReviewPage.qml:165
 msgid "Totally biased review of mostly Rust UI frameworks"
 msgstr "Análise totalmente parcial de frameworks de UI, quase todos em Rust"
 

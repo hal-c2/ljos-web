@@ -592,7 +592,7 @@ msgstr "Ökumaður stilltur á {0}"
 msgid "Driver warmer"
 msgstr "Ökumaður hlýrri"
 
-#: ../Site/ReviewPage.qml:197
+#: ../Site/ReviewPage.qml:206
 msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
 msgstr "Allur kóði hvers apps, gögn þess og skriftur sem mældu það eru í einni geymslu, á þeirri útgáfu sem þessi síða er byggð úr."
 
@@ -900,7 +900,7 @@ msgstr "Hvernig stendur Ljós sig? <a href=\"/review/\">Samanburður ramma</a> s
 msgid "How much code each is"
 msgstr "Hve mikill kóði hver er"
 
-#: ../Site/ReviewPage.qml:552
+#: ../Site/ReviewPage.qml:559
 msgid "How much code each is, each entry's code, its MIME library, its pictures and a few words on each framework come once the page has loaded."
 msgstr "Hve mikill kóði hver er, kóði hverrar færslu, MIME-safn hennar, myndir hennar og fá orð um hvern ramma koma þegar síðan hefur hlaðist."
 
@@ -1272,7 +1272,7 @@ msgstr "Í SPILUN"
 msgid "Native"
 msgstr "Innbyggt"
 
-#: ../Site/ReviewPage.qml:469
+#: ../Site/ReviewPage.qml:478
 msgid "Native and web apps are measured differently here, so each has a scale of its own: compare within a group, not across."
 msgstr "Innbyggð forrit og vefforrit eru mæld á ólíkan hátt hér, svo hver hópur hefur sinn eigin kvarða: samanburður gildir innan hóps, ekki á milli hópa."
 
@@ -1509,7 +1509,7 @@ msgstr "Handbremsa laus"
 msgid "Parking brake set"
 msgstr "Handbremsa á"
 
-#: ../Site/ReviewPage.qml:439
+#: ../Site/ReviewPage.qml:448
 msgid "Pass"
 msgstr "Umferð"
 
@@ -1758,7 +1758,7 @@ msgstr "Keyra aftur"
 msgid "Run again: {0}"
 msgstr "Keyra aftur: {0}"
 
-#: ../Site/ReviewPage.qml:196
+#: ../Site/ReviewPage.qml:205
 msgid "Run it yourself"
 msgstr "Keyrðu þetta á eigin vél"
 
@@ -2162,7 +2162,7 @@ msgstr "QML-kóðinn fyrir skelina sem þú horfir á. Breyttu honum og ýttu á
 msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
 msgstr "QML-kóðinn sem þessi síða er gerð úr. Skelin utan um hana er sér skrá: opnaðu skeljavalmyndina til að sjá hana."
 
-#: ../Site/ReviewPage.qml:184
+#: ../Site/ReviewPage.qml:193
 msgid "The bias is the point: the people who make Ljós wrote this review. So every chart puts Ljós where its number puts it, and where it loses, it says so in the same words as for any other."
 msgstr "Hlutdrægnin er málið: fólkið sem smíðar Ljós skrifaði þennan samanburð. Því setur hvert rit Ljós þar sem talan setur það, og þar sem það tapar segir það svo með sömu orðum og um hvern annan."
 
@@ -2190,11 +2190,11 @@ msgstr "Færslurnar"
 msgid "The files of {0}"
 msgstr "Skrár: {0}"
 
-#: ../Site/ReviewPage.qml:407 ../Site/ReviewPage.qml:413
+#: ../Site/ReviewPage.qml:416 ../Site/ReviewPage.qml:422
 msgid "The numbers"
 msgstr "Tölurnar"
 
-#: ../Site/ReviewPage.qml:552
+#: ../Site/ReviewPage.qml:559
 msgid "The rest of the review (how much code each is, each entry's code, its MIME library, its pictures and a few words on each framework) did not load. Reload the page to try again, or read it all in the repository."
 msgstr "Restin af samanburðinum (hve mikill kóði hver er, kóði hverrar færslu, MIME-safn hennar, myndir hennar og fá orð um hvern ramma) hlóðst ekki. Endurhladdu síðuna til að reyna aftur, eða lestu allt í geymslunni."
 
@@ -2306,7 +2306,7 @@ msgstr "Verkfærastika"
 msgid "Tools built with Ljós"
 msgstr "Verkfæri byggð með Ljós"
 
-#: ../Site/ReviewPage.qml:156
+#: ../Site/ReviewPage.qml:165
 msgid "Totally biased review of mostly Rust UI frameworks"
 msgstr "Algjörlega hlutdræg úttekt á UI-römmum, flestum í Rust"
 

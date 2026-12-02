@@ -591,7 +591,7 @@ msgstr ""
 msgid "Driver warmer"
 msgstr ""
 
-#: ../Site/ReviewPage.qml:197
+#: ../Site/ReviewPage.qml:206
 msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
 msgstr ""
 
@@ -899,7 +899,7 @@ msgstr ""
 msgid "How much code each is"
 msgstr ""
 
-#: ../Site/ReviewPage.qml:552
+#: ../Site/ReviewPage.qml:559
 msgid "How much code each is, each entry's code, its MIME library, its pictures and a few words on each framework come once the page has loaded."
 msgstr ""
 
@@ -1271,7 +1271,7 @@ msgstr ""
 msgid "Native"
 msgstr ""
 
-#: ../Site/ReviewPage.qml:469
+#: ../Site/ReviewPage.qml:478
 msgid "Native and web apps are measured differently here, so each has a scale of its own: compare within a group, not across."
 msgstr ""
 
@@ -1508,7 +1508,7 @@ msgstr ""
 msgid "Parking brake set"
 msgstr ""
 
-#: ../Site/ReviewPage.qml:439
+#: ../Site/ReviewPage.qml:448
 msgid "Pass"
 msgstr ""
 
@@ -1757,7 +1757,7 @@ msgstr ""
 msgid "Run again: {0}"
 msgstr ""
 
-#: ../Site/ReviewPage.qml:196
+#: ../Site/ReviewPage.qml:205
 msgid "Run it yourself"
 msgstr ""
 
@@ -2161,7 +2161,7 @@ msgstr ""
 msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
 msgstr ""
 
-#: ../Site/ReviewPage.qml:184
+#: ../Site/ReviewPage.qml:193
 msgid "The bias is the point: the people who make Ljós wrote this review. So every chart puts Ljós where its number puts it, and where it loses, it says so in the same words as for any other."
 msgstr ""
 
@@ -2189,11 +2189,11 @@ msgstr ""
 msgid "The files of {0}"
 msgstr ""
 
-#: ../Site/ReviewPage.qml:407 ../Site/ReviewPage.qml:413
+#: ../Site/ReviewPage.qml:416 ../Site/ReviewPage.qml:422
 msgid "The numbers"
 msgstr ""
 
-#: ../Site/ReviewPage.qml:552
+#: ../Site/ReviewPage.qml:559
 msgid "The rest of the review (how much code each is, each entry's code, its MIME library, its pictures and a few words on each framework) did not load. Reload the page to try again, or read it all in the repository."
 msgstr ""
 
@@ -2305,7 +2305,7 @@ msgstr ""
 msgid "Tools built with Ljós"
 msgstr ""
 
-#: ../Site/ReviewPage.qml:156
+#: ../Site/ReviewPage.qml:165
 msgid "Totally biased review of mostly Rust UI frameworks"
 msgstr ""
 

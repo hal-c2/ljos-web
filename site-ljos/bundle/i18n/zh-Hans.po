@@ -592,7 +592,7 @@ msgstr "主驾设定为 {0}"
 msgid "Driver warmer"
 msgstr "主驾调暖"
 
-#: ../Site/ReviewPage.qml:197
+#: ../Site/ReviewPage.qml:206
 msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
 msgstr "每个应用的完整代码、数据和测量它们的脚本都在同一个仓库里，位于构建本页的那次提交。"
 
@@ -900,7 +900,7 @@ msgstr "Ljós 表现如何？<a href=\"/review/\">框架评测</a>用多个 UI �
 msgid "How much code each is"
 msgstr "各自的代码量"
 
-#: ../Site/ReviewPage.qml:552
+#: ../Site/ReviewPage.qml:559
 msgid "How much code each is, each entry's code, its MIME library, its pictures and a few words on each framework come once the page has loaded."
 msgstr "各自的代码量、每个参评项的代码、其 MIME 库、截图以及对每个框架的简短介绍，会在页面加载完成后出现。"
 
@@ -1272,7 +1272,7 @@ msgstr "正在播放"
 msgid "Native"
 msgstr "原生"
 
-#: ../Site/ReviewPage.qml:469
+#: ../Site/ReviewPage.qml:478
 msgid "Native and web apps are measured differently here, so each has a scale of its own: compare within a group, not across."
 msgstr "这里原生应用和 Web 应用的测量方式不同，因此各有自己的刻度：只在组内比较，不跨组比较。"
 
@@ -1509,7 +1509,7 @@ msgstr "驻车制动已松开"
 msgid "Parking brake set"
 msgstr "驻车制动已拉起"
 
-#: ../Site/ReviewPage.qml:439
+#: ../Site/ReviewPage.qml:448
 msgid "Pass"
 msgstr "轮次"
 
@@ -1758,7 +1758,7 @@ msgstr "重新运行"
 msgid "Run again: {0}"
 msgstr "重新运行：{0}"
 
-#: ../Site/ReviewPage.qml:196
+#: ../Site/ReviewPage.qml:205
 msgid "Run it yourself"
 msgstr "自己运行"
 
@@ -2162,7 +2162,7 @@ msgstr "你当前所见外壳的 QML。编辑后点击“应用”：页面和�
 msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
 msgstr "构成此页面的 QML。包在外面的是独立的外壳文件：打开外壳菜单即可查看。"
 
-#: ../Site/ReviewPage.qml:184
+#: ../Site/ReviewPage.qml:193
 msgid "The bias is the point: the people who make Ljós wrote this review. So every chart puts Ljós where its number puts it, and where it loses, it says so in the same words as for any other."
 msgstr "偏向正是要点：这份评测由开发 Ljós 的人撰写。所以每张图都把 Ljós 放在它的数字所在的位置，它落后的地方，也用与其他框架同样的措辞说明。"
 
@@ -2190,11 +2190,11 @@ msgstr "参评项"
 msgid "The files of {0}"
 msgstr "{0} 的文件"
 
-#: ../Site/ReviewPage.qml:407 ../Site/ReviewPage.qml:413
+#: ../Site/ReviewPage.qml:416 ../Site/ReviewPage.qml:422
 msgid "The numbers"
 msgstr "数字"
 
-#: ../Site/ReviewPage.qml:552
+#: ../Site/ReviewPage.qml:559
 msgid "The rest of the review (how much code each is, each entry's code, its MIME library, its pictures and a few words on each framework) did not load. Reload the page to try again, or read it all in the repository."
 msgstr "评测的其余部分（各自的代码量、每个参评项的代码、其 MIME 库、截图以及对每个框架的简短介绍）未能加载。请刷新页面重试，或在仓库中阅读全部内容。"
 
@@ -2306,7 +2306,7 @@ msgstr "工具栏"
 msgid "Tools built with Ljós"
 msgstr "使用 Ljós 构建的工具"
 
-#: ../Site/ReviewPage.qml:156
+#: ../Site/ReviewPage.qml:165
 msgid "Totally biased review of mostly Rust UI frameworks"
 msgstr "完全偏心的 UI 框架评测（大多是 Rust）"
 
