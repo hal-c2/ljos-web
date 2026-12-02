@@ -153,8 +153,11 @@ Column {
                     }
                 }
             }
+            // Always in its place, and pressable once a knob is set: one
+            // that came and went moved the code under it as the reader
+            // pressed it, and on their first change of a knob.
             StageButton {
-                visible: card.sets.length > 0
+                enabled: card.sets.length > 0
                 text: t`Back to the example`
                 onPressed: card.reset()
             }
