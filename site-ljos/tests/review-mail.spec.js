@@ -227,14 +227,23 @@ test("code measures stand where lines of code would, each saying what it counts"
   }
 });
 
+// The commit a folder's code is read from: the page's own, or the one
+// its numbers were measured on (review-data's --code-at, and
+// --code-at-dir for a folder measured again since).
+const codeOf = (dir) => review.repo.codes?.[dir] ?? review.repo.code;
+const dirOf = (id) => review.frameworks.find((one) => one.id === id).dir;
 // The address of a step's lines in the review's repository, at the
-// commit its code is read from: the page's own, or the one the numbers
-// were measured on (review-data's --code-at).
-const pinned = (step) => `https://github.com/hal-c2/ui-framework-review/blob/${review.repo.code}/${step.file}#L${step.lines.replace("-", "-L")}`;
+// commit its entry's folder's code is read from.
+const pinned = (id, step) => `https://github.com/hal-c2/ui-framework-review/blob/${codeOf(dirOf(id))}/${step.file}#L${step.lines.replace("-", "-L")}`;
 
 test("every step of every path links its file and lines at the commit its code is read from", () => {
   expect(review.repo.sha).toMatch(/^[0-9a-f]{40}$/u);
   expect(review.repo.code).toMatch(/^[0-9a-f]{40}$/u);
+  for (const [dir, sha] of Object.entries(review.repo.codes ?? {})) {
+    expect(review.frameworks.some((one) => one.dir === dir), dir).toBe(true);
+    expect(sha, dir).toMatch(/^[0-9a-f]{40}$/u);
+    expect(sha, `${dir} is read where the rest is`).not.toBe(review.repo.code);
+  }
   // The rest of the page, its tables among it, is the page's own commit.
   expect(review.repo.href).toBe(`https://github.com/hal-c2/ui-framework-review/tree/${review.repo.sha}`);
   expect(review.features.map(({ id }) => id)).toEqual(["list", "search", "html", "attachments", "validation"]);
@@ -245,7 +254,7 @@ test("every step of every path links its file and lines at the commit its code i
       for (const step of steps) {
         expect(step.step, `${feature.id} ${id}`).not.toBe("");
         expect(step.lines, `${feature.id} ${id} ${step.step}`).toMatch(/^\d+-\d+$/u);
-        expect(step.href, `${feature.id} ${id} ${step.step}`).toBe(pinned(step));
+        expect(step.href, `${feature.id} ${id} ${step.step}`).toBe(pinned(id, step));
         // The step's code is its lines, whole: blank lines at its end
         // aside, which the build trims.
         const [a, b] = step.lines.split("-").map(Number);
@@ -310,6 +319,9 @@ test("once the page has loaded, the first feature's every path stands, step by s
 // coloured, every line whole.
 for (const width of [390, 1440]) {
   test(`at ${width} wide, choosing each feature shows every entry's path through it, no line cut off`, async ({ browser }) => {
+    // One tab and one read per entry's path: the time this takes grows
+    // with the review's entries, so its budget does too.
+    test.setTimeout(30_000 + 1_500 * review.features.reduce((all, feature) => all + withPath(feature).length, 0));
     const { context, page } = await live(browser, { viewport: { width, height: 900 } });
     try {
       const tabs = page.getByRole("tablist", { name: "Feature", exact: true });
@@ -389,8 +401,12 @@ test("each entry's MIME library, and what it handled and did not, stand in a tab
       await expect(row.getByRole("cell", { name: one.mime.library, exact: true }), one.id).toBeAttached();
       await expect(row.getByRole("cell", { name: one.mime.note, exact: true }), one.id).toBeAttached();
     }
-    // Ljós's entries parse MIME in their own code.
-    for (const one of review.frameworks.filter(({ id }) => id.startsWith("ljos"))) expect(one.mime.library, one.id).toMatch(/^none: hand-written\b/u);
+    // Ljós's entries with their logic in TypeScript parse MIME in their
+    // own code; one with its logic in Rust may take a crate, as the
+    // review's other Rust entries do.
+    const typed = review.frameworks.filter(({ framework, language }) => framework === "Ljós" && language.includes("TypeScript"));
+    expect(typed.length).toBeGreaterThan(0);
+    for (const one of typed) expect(one.mime.library, one.id).toMatch(/^none: hand-written\b/u);
   } finally {
     await context.close();
   }
@@ -488,7 +504,7 @@ test("each framework has its few words, with no number and Ljós never called Qt
 // The page and its tables are read at repo.sha; an entry's code, its folder
 // and its excerpts, at repo.code, the commit its numbers were measured on.
 test("every link into the review's repository is pinned: an entry's folder at its code's commit, the rest at the page's", async ({ browser }) => {
-  for (const one of review.frameworks) expect(one.folder, one.id).toBe(`https://github.com/hal-c2/ui-framework-review/tree/${review.repo.code}/${one.dir}`);
+  for (const one of review.frameworks) expect(one.folder, one.id).toBe(`https://github.com/hal-c2/ui-framework-review/tree/${codeOf(one.dir)}/${one.dir}`);
   const { context, page } = await written(browser);
   try {
     const all = await page.locator("#app a[href*='ui-framework-review']").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
@@ -496,7 +512,9 @@ test("every link into the review's repository is pinned: an entry's folder at it
     const folders = new Set(review.frameworks.map(({ folder }) => folder));
     for (const href of all) {
       if (!href.startsWith("https://github.com/")) continue;
-      if (folders.has(href) || href.includes("/blob/")) expect(href).toContain(review.repo.code);
+      // A folder or an excerpt is at the commit its own folder's numbers were measured on.
+      const code = href.match(/\/(?:tree|blob)\/([0-9a-f]{40})\/([^/#]+)/u);
+      if (folders.has(href) || href.includes("/blob/")) expect(code?.[1], href).toBe(codeOf(code?.[2]));
       else expect(href).toContain(review.repo.sha);
     }
   } finally {
@@ -636,12 +654,15 @@ test("a bar from fewer than all its runs says on its own label how many of them 
   const at = drawn.names.indexOf(named("qtquick"));
   expect(drawn.labels[at]).toBe(`${qt.value.median} ms`);
   expect([drawn.names[at + 1], drawn.values[at + 1], drawn.lows[at + 1], drawn.highs[at + 1], drawn.labels[at + 1]]).toEqual(["\u200b", 0, Number.NaN, Number.NaN, "4 of 5 runs; 1 no_frame"]);
-  // The review's own: Ljós's open of the heavy HTML in the software
-  // renderers' own pass, two runs of five falling inside the store's load.
+  // The review's own: whichever of its bars came from fewer than all its
+  // runs, whatever entry it is, says it on its name the same way.
   if (charted) {
-    const ljos = R.barsIn(review, html(review), "sw-own").find(({ id }) => id === "ljos");
-    expect(R.runsOf(ljos.value)).toBe("3 of 5 runs; 2 inside_load");
-    expect(R.barName(ljos, "ms")).toBe(`${named("ljos")}: ${ljos.value.median} ms, 3 of 5 runs; 2 inside_load`);
+    const partial = review.metrics.flatMap((metric) => metric.groups.flatMap((group) => review.passes.flatMap((pass) => R.barsIn(review, group, pass.id).map((bar) => ({ metric, bar }))))).filter(({ bar }) => bar.value.runs < bar.value.of);
+    expect(partial.length).toBeGreaterThan(0);
+    for (const { metric, bar } of partial) {
+      expect(R.runsOf(bar.value)).toMatch(new RegExp(`^${bar.value.runs} of ${bar.value.of} runs\\b`, "u"));
+      expect(R.barName(bar, metric.unit)).toBe(R.barName({ ...bar, value: { ...bar.value, runs: bar.value.of } }, metric.unit) + `, ${R.runsOf(bar.value)}`);
+    }
   }
   // Every bar of every chart and pass, the fixture's and the review's:
   // one from fewer than all its runs says so, one from all of them does not.
