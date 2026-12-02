@@ -75,13 +75,18 @@ pub fn lower(load: &Load, entry: &Path, qt: &[PathBuf], style: Option<&str>) -> 
         .and_then(|root| load.files.canonicalize(&root))
         .unwrap_or_else(|| base.clone());
     // What is looked in for a module that is not the project's own: read
-    // where a file names it, never lowered.
-    let others: Vec<PathBuf> = (load.imports.iter())
-        .chain(&load.with)
+    // where a file names it, never lowered. An import directory (`-I`)
+    // inside the project is where it keeps its own modules, and stays its
+    // own; a stand-in, a dump or Qt's is never the project's, wherever it is.
+    let imports = (load.imports.iter())
+        .filter_map(|path| load.files.canonicalize(path))
+        .filter(|path| !path.starts_with(&root));
+    let others: Vec<PathBuf> = (load.with.iter())
         .chain(load.dumped.iter())
         .chain(qt)
         .filter_map(|path| load.files.canonicalize(path))
         .filter(|path| *path != root)
+        .chain(imports)
         .collect();
     let own = |path: &Path| path.starts_with(&root) && !others.iter().any(|o| path.starts_with(o));
 

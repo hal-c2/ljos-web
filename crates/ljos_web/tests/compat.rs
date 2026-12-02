@@ -249,6 +249,29 @@ fn a_group_the_pass_cannot_lower_runs_as_written() {
     );
 }
 
+/// An import directory (`-I`) inside the project is where the project keeps
+/// its own modules: their files, and an entry there, are the project's to
+/// lower. Qt's, a stand-in's or a dump's are read, never lowered.
+#[test]
+fn a_file_in_an_import_directory_of_the_project_is_lowered() {
+    let files = project(&[("src/Main.qml", MAIN), ("src/Card.qml", CARD)]);
+    let memory = Memory::new(files.iter().map(|(p, t)| (p.as_str(), t.as_str())));
+    let load = Load {
+        root: Some(PathBuf::from("/")),
+        imports: vec![PathBuf::from("/src")],
+        ..Load::new(&memory)
+    };
+    let done = compat::lower(&load, Path::new("/src/Main.qml"), &[], None);
+    assert!(done.kept.is_empty(), "nothing kept: {:?}", done.kept);
+    for file in ["/src/Main.qml", "/src/Card.qml"] {
+        let text = done
+            .texts
+            .get(Path::new(file))
+            .unwrap_or_else(|| panic!("{file} is lowered: {:?}", done.texts.keys()));
+        assert!(text.contains("import Ljos.Ui"), "{file}:\n{text}");
+    }
+}
+
 #[test]
 fn a_ljos_file_is_never_lowered() {
     let dir = scratch("ljos-file");
