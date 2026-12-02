@@ -26,5 +26,8 @@ bundle/Examples/
 bundle/Demos/DispatchSource.qml
 bundle/Demos/PantryProject.qml
 bundle/Demos/*-project.json
+# ljos-ui's examples the pro demos run, placed by the build (scripts/ljos-ui-dir.mjs).
+bundle/Demos/Cockpit/
+bundle/Demos/Watch/
 bundle/Showcase/*-project.json
 .unkernel/

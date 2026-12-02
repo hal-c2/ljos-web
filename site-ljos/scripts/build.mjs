@@ -32,6 +32,7 @@ import { giveFiles, readGiven } from "../../site/scripts/codeblock-files.mjs";
 import { keysByHash, listedEverywhere, liveOutcome, madeNews, pageOfRoute, pageRecords, readLedger, saysEverywhere } from "../../site/scripts/codeblocks-ledger.mjs";
 import { drawPictures, shipsDark, stagesOf, verdictKey } from "./pictures.mjs";
 import { componentsDir, pinned } from "./components-dir.mjs";
+import { ljosUiDir, ljosUiRev } from "./ljos-ui-dir.mjs";
 import { moduleFiles, readCatalogue, writeComponents } from "./components.mjs";
 import * as Cards from "../bundle/Site/logic/components.ts";
 
@@ -73,6 +74,14 @@ if (process.env.LJOS_COMPONENTS_DIR) {
     componentsRev = execSync("git rev-parse HEAD", { cwd: components, encoding: "utf8" }).trim();
   } catch { /* not a git checkout: the pin it stands for */ }
 }
+// The apps the pro demos run (bundle/Demos/pro.json): ljos-ui's own
+// examples, from the checkout LJOS_UI_DIR names, else the commit
+// site-ljos/ljos-ui.sha pins, fetched (scripts/ljos-ui-dir.mjs), and
+// placed into bundle/Demos/<dir> before anything reads them. Nothing of
+// them is kept in this repository.
+const ljosUi = ljosUiDir("site-ljos");
+const ljosUiCommit = ljosUiRev(ljosUi);
+Pro.placeDemos(ljosUi);
 // Each card's live block (Site/ComponentCard.qml), by component: its
 // code as first shown, checked and run here as a docs example is.
 const componentsLive = {};
@@ -725,7 +734,7 @@ Object {
 // one project for `ljos check`; tests/pro.spec.js keeps it the table's).
 // Generated; do not edit by hand.
 for (const demo of Pro.demos)
-  writeFileSync(join(bundle, `Demos/${demo.name}-project.json`), `${JSON.stringify(Pro.projectOf(Pro.targetOf(demo), (code, lang) => packRich(highlight(code, lang))))}\n`);
+  writeFileSync(join(bundle, `Demos/${demo.name}-project.json`), `${JSON.stringify(Pro.projectOf(Pro.targetOf(demo), (code, lang) => packRich(highlight(code, lang)), ljosUiCommit))}\n`);
 writeFileSync(join(bundle, "Demos/pro-later.js"), Pro.loaders(Pro.demos));
 writeFileSync(join(bundle, "Demos/pro-later.native.js"), Pro.nativeLoaders(Pro.demos));
 
