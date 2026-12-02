@@ -894,6 +894,11 @@ Rectangle {
         Row {
             id: panelTabs
             property int currentIndex: 0
+            // Where it starts, read from the left; a right-to-left page
+            // sets it as far from the right (LayoutMirroring), over the
+            // lane of the page that starts there too, as it is in English.
+            readonly property real startX: 0
+            x: App.layoutDirection === Direction.RightToLeft ? parent.width - width - startX : startX
             y: 1
             Accessible.role: Accessible.PageTabList
             Accessible.name: t`Panel`

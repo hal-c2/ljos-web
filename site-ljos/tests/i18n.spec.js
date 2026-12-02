@@ -325,6 +325,20 @@ async function inShell(page, shell, lang) {
 // What stands apart in English stands apart in Arabic: each part of the
 // page (a landmark, a group, a list, a toolbar) is mirrored with what is
 // beside it, never left where the mirrored one now is.
+// The front page's agent replay plays itself on screen, from the dispatch
+// app as one list ("Tickets") to the same app as a board of two lanes
+// ("Needs a crew", "Crew assigned"), at the pace the machine gives it. Read
+// mid-way, one language's page holds the list and the other's the board,
+// or neither while the edit swaps the app's module: other parts, more or
+// fewer, so compared one by one they are no longer the same parts (#260).
+// Both are read once it has ended, as the app the replay leaves.
+async function replayEnded(page, lang) {
+  const say = (message) => (lang === "en" ? message : translated(lang, message));
+  const what = say("the agent replay");
+  const replay = page.getByRole("button", { name: what, exact: false });
+  if ((await replay.count()) === 0) return;
+  await expect(page.getByRole("button", { name: say("Run again: {0}").replace("{0}", what), exact: true }), "the agent replay ran to its end").toBeVisible({ timeout: 60_000 });
+}
 const PARTS = '[role="main"],[role="navigation"],[role="complementary"],[role="region"],[role="group"],[role="contentinfo"],[role="toolbar"],[role="list"],[role="tablist"]';
 async function parts(browser, shell, route, lang) {
   const context = await browser.newContext({ viewport: DESKTOP });
@@ -341,6 +355,7 @@ async function parts(browser, shell, route, lang) {
     }
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(500);
+    await replayEnded(page, lang);
     return await page.evaluate((selector) =>
       [...document.querySelectorAll(selector)]
         .filter((node) => node.checkVisibility?.() ?? true)
