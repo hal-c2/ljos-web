@@ -350,10 +350,9 @@ test("a key a control acts on scrolls nothing around it, and a field still edits
   ];
   for (const [control, keys, what, then] of steps) {
     await click(control);
-    // A click on a Tumbler lands on its wheel, and one on a SpinBox's Text
-    // on the Text, neither of which takes focus: they are given it, as Tab
-    // would, and the keys are theirs.
-    if (control === "o.top" || control === "o.tumbler") {
+    // A click on a SpinBox's Text lands on the Text, which takes no focus:
+    // it is given it, as Tab would, and the keys are its.
+    if (control === "o.top") {
       await read(`${control}.forceActiveFocus()`);
       expect(await read(`${control}.activeFocus`), `${control} has the keys`).toBe(true);
     }
@@ -375,6 +374,36 @@ test("a key a control acts on scrolls nothing around it, and a field still edits
   await page.keyboard.type("all ");
   expect(await read("o.field.text")).toBe("all words here!");
   expect(await at(), "field: the view stays where it was").toEqual(still);
+});
+
+// A click on a tumbler lands on the view it turns. Qt's own tumbler takes
+// focus from Tab alone, and the click leaves the focus where it was; one
+// whose policy takes clicks takes it from the click, as a Dial does.
+test("a click on a tumbler's wheel gives it focus when its policy takes clicks", async ({ page }) => {
+  await open(page, "keystumbler");
+  const read = (expr) => page.evaluate((expr) => new Function("o", `return ${expr}`)(window.objects), expr);
+  const click = async (expr) => {
+    const { x, y, width, height } = await page.evaluate(
+      (expr) => new Function("o", `return ${expr}`)(window.objects).$node.getBoundingClientRect().toJSON(),
+      expr,
+    );
+    await page.mouse.click(x + width / 2, y + height / 2);
+  };
+  await page.evaluate(() => window.objects.field.forceActiveFocus());
+  await click("o.plain");
+  expect(await read("[o.plain.activeFocus, o.field.activeFocus]"), "a plain tumbler").toEqual([false, true]);
+  await click("o.clicked");
+  expect(await read("[o.clicked.activeFocus, o.clicked.focusReason, o.field.activeFocus]"), "one that takes clicks").toEqual([
+    true,
+    0,
+    false,
+  ]);
+  const was = await read("o.clicked.currentIndex");
+  await page.keyboard.press("ArrowDown");
+  expect(await read("o.clicked.currentIndex"), "its keys").toBe(was + 1);
+  // A click on the plain one leaves the focus with the one that has it.
+  await click("o.plain");
+  expect(await read("[o.plain.activeFocus, o.clicked.activeFocus]")).toEqual([false, true]);
 });
 
 // A popup takes every key that reaches it, as Qt's does, so nothing under
