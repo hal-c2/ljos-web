@@ -53,7 +53,8 @@ Item {
             // number is a Text, so no field under it keeps keys from the
             // browser.
             SpinBox { id: top; from: 0; to: 3; value: 3; contentItem: Text { text: top.displayText } }
-            Tumbler { id: tumbler; model: 5; height: 100 }
+            // As the dial, a click gives it focus.
+            Tumbler { id: tumbler; model: 5; height: 100; focusPolicy: Qt.StrongFocus }
         }
     }
 }

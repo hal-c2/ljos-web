@@ -3,7 +3,8 @@
 // tumbler that wraps, a ListView for one that does not. The tumbler says
 // how big the rows are and which is current, and the view says where it is.
 import { defineType, derived, effect, QtObject, settle, slot } from "../../object.ts";
-import { Key } from "../keycodes.ts";
+import { forceActiveFocus, MouseFocusReason } from "../focus.ts";
+import { Key, LeftButton } from "../keycodes.ts";
 import { ListView } from "../ListView.js";
 import { PathView } from "../PathView.js";
 import { Control, loose } from "./Control.js";
@@ -178,6 +179,17 @@ export const Tumbler = defineType("Tumbler", Control, {
   methods: {
     positionViewAtIndex(index, mode) {
       untrack(() => viewOf(this))?.positionViewAtIndex(index, mode);
+    },
+    // A press on the wheel is the view's, which takes no focus. A tumbler
+    // whose policy takes clicks is given it then, as a press beside the
+    // wheel gives it.
+    // Qt 6.11: the view takes the press and the tumbler no focus, whatever
+    // its policy says.
+    $filter(point) {
+      if (point.primary && point.button === LeftButton && untrack(() => this.focusPolicy) & 2) {
+        forceActiveFocus(this, MouseFocusReason);
+      }
+      return false;
     },
     // Up and down turn it a row. A held one turns it no further, and is
     // still kept from the browser, which would scroll the page with it.
