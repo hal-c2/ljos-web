@@ -1283,7 +1283,14 @@ const shellChunks = Object.fromEntries(
 );
 for (const file of htmlUnder(out)) {
   const html = readFileSync(file, "utf8");
-  const scripts = [...html.matchAll(/<script type="module"[^>]*\bsrc="([^"]*?)assets\/([\w.-]+\.js)"/g)];
+  // The page's entry is not a module script once it is prerendered: it is
+  // started after the first paint (ljos-web/site `startAfterPaint`), from
+  // `data-ljos-start`. The chunks the bundler wrote as module scripts of
+  // their own stay, and both are what the page loads without a shell.
+  const scripts = [
+    ...html.matchAll(/<script data-ljos-start="([^"]*?)assets\/([\w.-]+\.js)"/g),
+    ...html.matchAll(/<script type="module"[^>]*\bsrc="([^"]*?)assets\/([\w.-]+\.js)"/g),
+  ];
   // A page with no script of the app's (a redirect) has no shell to keep.
   if (scripts.length === 0) continue;
   const prefix = scripts[0][1];
