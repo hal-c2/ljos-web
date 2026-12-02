@@ -622,8 +622,18 @@ test("light and dark are the reader's", async ({ page }) => {
   await page.goto("/start/");
   await page.waitForSelector('#app[data-ljos-hydrated="true"]');
   // The header's own ground, above its controls (each 40 high in its
-  // 64), where nothing else covers it whatever the header holds.
-  const ground = () => page.evaluate(() => getComputedStyle(document.elementFromPoint(700, 4)).backgroundColor);
+  // 64). The rows that lay the controls out are as high as the header
+  // and paint nothing, and how far they reach depends on their labels
+  // (a section more, a longer language), so the ground is the first
+  // painted box under the point, from the topmost element outwards.
+  const ground = () =>
+    page.evaluate(() => {
+      for (let e = document.elementFromPoint(700, 4); e; e = e.parentElement) {
+        const color = getComputedStyle(e).backgroundColor;
+        if (color !== "rgba(0, 0, 0, 0)") return color;
+      }
+      return "rgba(0, 0, 0, 0)";
+    });
   const before = await ground();
   expect(before).not.toBe("rgba(0, 0, 0, 0)");
   await page.getByRole("button", { name: "Use the dark theme" }).click();
