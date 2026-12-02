@@ -376,6 +376,43 @@ test("a key a control acts on scrolls nothing around it, and a field still edits
   expect(await at(), "field: the view stays where it was").toEqual(still);
 });
 
+// Home and End move a field's cursor as they are pressed, as Qt's do: what
+// reads it while the key is down reads where the cursor went, not where it
+// was. Shift keeps where the selection began.
+test("Home and End move a field's cursor while they are pressed", async ({ page }) => {
+  await open(page, "keysscroll");
+  const read = (expr) => page.evaluate((expr) => new Function("o", `return ${expr}`)(window.objects), expr);
+  const where = () => read("[o.field.cursorPosition, o.field.selectionStart, o.field.selectionEnd]");
+  await page.evaluate(() => {
+    window.objects.field.forceActiveFocus();
+    window.objects.field.cursorPosition = 3;
+  });
+  await page.keyboard.down("End");
+  expect(await where(), "End, held").toEqual([10, 10, 10]);
+  await page.keyboard.up("End");
+  await page.keyboard.down("Home");
+  expect(await where(), "Home, held").toEqual([0, 0, 0]);
+  await page.keyboard.up("Home");
+  await page.evaluate(() => (window.objects.field.cursorPosition = 3));
+  await page.keyboard.down("Shift");
+  await page.keyboard.down("End");
+  expect(await where(), "Shift+End, held").toEqual([10, 3, 10]);
+  await page.keyboard.up("End");
+  await page.keyboard.down("Home");
+  expect(await where(), "Shift+Home after it").toEqual([0, 0, 3]);
+  await page.keyboard.up("Home");
+  await page.keyboard.up("Shift");
+  // The field shows what the properties say, and what is typed lands there.
+  expect(await read("[o.field.$input.selectionStart, o.field.$input.selectionEnd, o.field.$input.selectionDirection]")).toEqual([
+    0,
+    3,
+    "backward",
+  ]);
+  await page.keyboard.press("End");
+  await page.keyboard.type("!");
+  expect(await read("[o.field.text, o.field.cursorPosition]")).toEqual(["words here!", 11]);
+});
+
 // A click on a tumbler lands on the view it turns. Qt's own tumbler takes
 // focus from Tab alone, and the click leaves the focus where it was; one
 // whose policy takes clicks takes it from the click, as a Dial does.
