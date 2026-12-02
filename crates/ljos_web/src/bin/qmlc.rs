@@ -1,4 +1,4 @@
-//! `qmlc [--emit js|lowered] [--out-dir DIR] [--root DIR] [-I DIR]... [--with DIR]... [--qt DIR]... [--select NAME]... [--host MODULE] [--runtime MODULE] [--alone] FILE.qml...`
+//! `qmlc [--emit js|lowered] [--out-dir DIR] [--root DIR] [-I DIR]... [--with DIR]... [--qt DIR]... [--select NAME]... [--compat keep|lower] [--compat-report] [--style NAME] [--host MODULE] [--runtime MODULE] [--alone] FILE.qml...`
 //! `qmlc [--types FILE.json]... FILE.qml...`
 //! `qmlc --types|--qml-types URI...`
 //!
@@ -17,7 +17,15 @@
 //! QML that stands in for the types a program has in C++, where there is no
 //! C++. `--select` names a file selector, as Qt has them: the style of the
 //! controls, say. A file with one of the same name in the directory `+NAME`
-//! next to it is read from there instead, and is still the file it was. With
+//! next to it is read from there instead, and is still the file it was.
+//! `--compat lower` lowers a `.qml` file and the project's files it names to
+//! Ljós's API before compiling it, as `ljos run --compat lower` does
+//! (docs/LJOS_WEB.md A35); a group the pass cannot lower is compiled as it
+//! is written. `keep`, the default, compiles each as it is written.
+//! `--compat-report` says on stderr, as ljos-ui's does, each file the
+//! pass kept and why (`kept FILE: CAUSE`).
+//! `--style` names what `import QtQuick.Controls` is to that pass (Basic
+//! when none). With
 //! `--alone` it is compiled by itself: it takes only what it declares, and a
 //! type it does not know is taken to be a component.
 //!
@@ -49,6 +57,7 @@ use std::{
 
 use ljos_web::{
     Options,
+    compat::Compat,
     dump::Layered,
     files::{Files, Load},
     native_types, written_types,
@@ -230,6 +239,9 @@ fn main() -> ExitCode {
     let mut with = Vec::new();
     let mut qt = Vec::new();
     let mut selectors = Vec::new();
+    let mut compat = Compat::Keep;
+    let mut style = None;
+    let mut compat_report = false;
     let mut files = Vec::new();
     let (mut theme, mut theme_for, mut seed_hue) = (None, None, None);
     let mut dumps = Vec::new();
@@ -251,6 +263,13 @@ fn main() -> ExitCode {
             "--with" => with.push(PathBuf::from(value("--with"))),
             "--qt" => qt.push(PathBuf::from(value("--qt"))),
             "--select" => selectors.push(value("--select")),
+            "--compat" => {
+                compat = value("--compat")
+                    .parse()
+                    .unwrap_or_else(|error: String| panic!("{error}"))
+            }
+            "--compat-report" => compat_report = true,
+            "--style" => style = Some(value("--style")),
             "--host" => options.host_module = value("--host"),
             "--runtime" => options.runtime_module = value("--runtime"),
             "--alone" => alone = true,
@@ -356,6 +375,8 @@ fn main() -> ExitCode {
         with,
         selectors,
         dumped,
+        compat,
+        style,
     };
     // The contracts of the blocks a shell uses: what a page with a live
     // shell compiles a dropped one against. With the `Load` its compile has,
@@ -384,6 +405,20 @@ fn main() -> ExitCode {
         } else {
             ExitCode::SUCCESS
         };
+    }
+
+    if compat_report && compat == Compat::Lower {
+        for file in files.iter().filter(|file| file.ends_with(".qml")) {
+            let done = ljos_web::compat::lower(
+                &load,
+                Path::new(file),
+                &options.qt_imports,
+                load.style.as_deref(),
+            );
+            for (path, cause) in &done.kept {
+                eprintln!("kept {}: {cause}", path.display());
+            }
+        }
     }
 
     let (mut compiled, mut failed) = (0, 0);

@@ -605,6 +605,11 @@ export async function compilerRun(qmlc, args, options = {}) {
 //   that leaves out the ones the runtime cannot run: one bundle names them
 //   all, where a stopped one names one a build. Otherwise the build stops
 //   at the first, naming the file that asked.
+// - `compat`: "keep" or "lower", or a function of the file compiled that
+//   gives one (docs/LJOS_WEB.md A35). "lower" has `qmlc` lower a project's
+//   Qt QML to Ljós's API before compiling it, each file with the files it
+//   names or none of them, as `ljos run --compat lower` does; "keep", the
+//   default, compiles each as it is written. Qt's own QML is never lowered.
 // - `answers`: a Map the plugin keeps what the compiler said in, for a
 //   build that shares it with another build of the same files at the same
 //   time (a site's page and its server bundle, `buildSite`): what one has
@@ -628,6 +633,7 @@ export default function qml({
   liveShell = false,
   lacking,
   answers,
+  compat = "keep",
 } = {}) {
   let asked;
   const found = () => (asked ??= installed());
@@ -658,6 +664,7 @@ export default function qml({
   // `Default` is what the style Qt falls back on was once called.
   const styled = (importer) =>
     (typeof style === "function" ? style(importer) : style) ?? set(importer)?.Controls?.Style?.replace(/^Default$/, "Basic");
+  const lowering = (file) => (typeof compat === "function" ? compat(file) : compat) === "lower";
   const stood = (file) => (typeof standins === "function" ? standins(file) : standins) ?? [];
   const rooted = (file) => (typeof root === "function" ? root(file) : root);
   qmlc = compilerAt(qmlc);
@@ -1018,6 +1025,13 @@ export default function qml({
         const next = await this.resolve(source, importer, { ...options, skipSelf: true });
         return !next || next.id.includes("?") ? next : { ...next, id: `${next.id}?${FOR}=${carried(importer)}` };
       }
+      // The rows module the pass writes beside a lowered file
+      // (`Main.rows.ts`) is on no disk: `qmlc` compiles the one that
+      // lowering its file writes.
+      if (source.endsWith(".rows.ts") && /^\.\.?\//.test(source) && lowering(importer.split("?")[0])) {
+        const at = join(dirname(importer.split("?")[0]), source);
+        if (!existsSync(at)) return `${at}?${SCRIPT}`;
+      }
       if (!SCRIPTED.test(source) || !/^\.\.?\//.test(source)) return null;
       const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
       if (!resolved || resolved.external || resolved.id.includes("?")) return resolved;
@@ -1171,6 +1185,9 @@ export default function qml({
         ...more.flatMap((directory) => ["--with", directory]),
         ...searched.flatMap((root) => ["--qt", root]),
         ...(selector ? ["--select", selector] : []),
+        // What `import QtQuick.Controls` is, the pass is told by name: a
+        // style of the program's own (a directory) it takes to be Basic.
+        ...(!own && lowering(file) ? ["--compat", "lower", ...(/^\w+$/.test(styled(file) ?? "") ? ["--style", styled(file)] : [])] : []),
         ...inspected(file),
       ];
       // A compiled file can be larger than a pipe's default room (a

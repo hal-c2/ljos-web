@@ -8,7 +8,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use ljos_web::given::{self, Alias, Target};
+use ljos_web::{
+    compat::Compat,
+    given::{self, Alias, Target},
+};
 use serde::{Deserialize, Serialize};
 
 #[derive(Deserialize)]
@@ -27,6 +30,21 @@ struct Request {
     types: Option<Vec<String>>,
     #[serde(default)]
     inspect: bool,
+    /// `"keep"` or `"lower"`: whether the project's `.qml` files are
+    /// lowered to Ljós's API before they compile (docs/LJOS_WEB.md A35).
+    #[serde(default)]
+    compat: CompatJson,
+    /// What `import QtQuick.Controls` is to that pass: Basic when none.
+    #[serde(default)]
+    style: Option<String>,
+}
+
+#[derive(Deserialize, Default, Clone, Copy)]
+#[serde(rename_all = "lowercase")]
+enum CompatJson {
+    #[default]
+    Keep,
+    Lower,
 }
 
 #[derive(Deserialize)]
@@ -157,6 +175,11 @@ fn answer(request: Request) -> Response {
         installed: request.installed,
         types: request.types,
         inspect: request.inspect,
+        compat: match request.compat {
+            CompatJson::Keep => Compat::Keep,
+            CompatJson::Lower => Compat::Lower,
+        },
+        style: request.style,
     };
     match given::compile(&request) {
         Ok(compiled) => Response::Compiled {

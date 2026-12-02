@@ -22,6 +22,7 @@ use qml_syntax::ast::QmlImportSource;
 
 use crate::{
     Options,
+    compat::{self, Compat},
     files::{Load, Memory},
 };
 
@@ -57,6 +58,11 @@ pub struct Request {
     pub types: Option<Vec<String>>,
     /// Whether each object says where it is written, as `qmlc --inspect`.
     pub inspect: bool,
+    /// Whether the project's `.qml` files are lowered to Ljós's API before
+    /// they compile, as `qmlc --compat` (docs/LJOS_WEB.md A35).
+    pub compat: Compat,
+    /// What `import QtQuick.Controls` is to that pass, as `qmlc --style`.
+    pub style: Option<String>,
 }
 
 /// The name a type dump has, wherever in the project it is.
@@ -148,6 +154,15 @@ pub struct Compiled {
     pub warnings: Vec<String>,
 }
 
+/// The files given, as a compile reads them.
+fn memory_of(files: &BTreeMap<String, String>) -> Memory {
+    Memory::new(
+        files
+            .iter()
+            .map(|(path, text)| (path.as_str(), text.as_str())),
+    )
+}
+
 /// The project's directory, which the files are given from.
 const ROOT: &str = "/";
 
@@ -158,23 +173,12 @@ pub fn compile(request: &Request) -> Result<Compiled, Vec<Diagnostic>> {
     let (mut files, given) = aliased(&request.files, &request.aliases);
     let dumped = dumped(request, &mut files)?;
     let named = |file: &str| given.get(file).cloned().unwrap_or_else(|| file.to_string());
-    let memory = Memory::new(
-        files
-            .iter()
-            .map(|(path, text)| (path.as_str(), text.as_str())),
-    );
-    let imports = request
+    let imports: Vec<PathBuf> = request
         .imports
         .iter()
         .filter_map(|dir| normal(dir))
         .map(|dir| Path::new(ROOT).join(dir))
         .collect();
-    let load = Load {
-        root: Some(PathBuf::from(ROOT)),
-        imports,
-        dumped,
-        ..Load::new(&memory)
-    };
     let entry = normal(&request.entry)
         .filter(|entry| files.contains_key(entry))
         .ok_or_else(|| {
@@ -183,6 +187,36 @@ pub fn compile(request: &Request) -> Result<Compiled, Vec<Diagnostic>> {
                 "no such file".into(),
             )]
         })?;
+    // Lowered once for the whole page: the texts the pass writes, and the
+    // rows modules beside them, are files of the project from then on, as
+    // `ljos migrate` would leave them.
+    if request.compat == Compat::Lower && entry.ends_with(".qml") {
+        let memory = memory_of(&files);
+        let load = Load {
+            root: Some(PathBuf::from(ROOT)),
+            imports: imports.clone(),
+            dumped: dumped.clone(),
+            ..Load::new(&memory)
+        };
+        let lowered = compat::lower(
+            &load,
+            &Path::new(ROOT).join(&entry),
+            &[],
+            request.style.as_deref(),
+        );
+        for (path, text) in lowered.texts {
+            if let Ok(path) = path.strip_prefix(ROOT) {
+                files.insert(path.to_string_lossy().into_owned(), text);
+            }
+        }
+    }
+    let memory = memory_of(&files);
+    let load = Load {
+        root: Some(PathBuf::from(ROOT)),
+        imports,
+        dumped,
+        ..Load::new(&memory)
+    };
 
     let mut modules: Vec<Module> = Vec::new();
     let mut diagnostics = Vec::new();
