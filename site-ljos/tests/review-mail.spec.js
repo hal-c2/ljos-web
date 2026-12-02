@@ -477,8 +477,9 @@ test("each framework has its few words, with no number and Ljós never called Qt
   const { context, page } = await live(browser);
   try {
     expect((await page.locator("#app").textContent()).match(QT_COMPATIBLE)).toBeNull();
-    const tabs = await page.getByRole("tablist", { name: "Framework", exact: true }).getByRole("tab").evaluateAll((all) => all.map((one) => one.getAttribute("aria-label") ?? one.textContent.trim()));
-    expect(tabs).toEqual(review.families.map(({ name }) => name));
+    // Every framework's words at once, each in its card.
+    const worded = await page.locator('[data-object-name="reviewCard"]').evaluateAll((all) => all.filter((card) => card.querySelector('[data-object-name="reviewProse"]')?.getBoundingClientRect().width > 0).map((card) => card.getAttribute("aria-label")));
+    expect(worded).toEqual(review.families.map(({ name }) => name));
   } finally {
     await context.close();
   }

@@ -285,14 +285,26 @@ Feature: A totally biased review of mostly Rust UI frameworks
       And an entry with no pictures stands in no tile: one line under the grid names it and says why
       And no words stand in for a picture
 
-    Scenario: Each picked framework in a few words, in its own tab
+    Scenario: Each picked framework's card holds its entries and its words, every picked one at once
       When a reader opens /review/ and the rest of it has come
-      Then a tablist offers each framework with a picked entry, and one framework's words show at a time
-      And its panel holds its words: what it is, how it draws, what it does not do, its model, its ecosystem, what building it was like and what it fits
-      And its panel's heading links the framework's site
+      Then "The entries" holds a card for each framework with a picked entry, every one shown at once, and no tabs choose between them
+      And each card holds its picked entries' facts, compile labels and addresses, then the framework's words: what it is, its model, its ecosystem, what building it was like, what it fits and what of the spec it does not do
+      And each card's heading links the framework's site
       And no words give a number in ms, MB or %
       And nothing calls Ljós Qt-compatible
-      And Ljós's words say its files are read through FolderListModel and XMLHttpRequest on file:, as the review's data says
+      And Ljós's words say how its files are read, as the review's data says
+
+    Scenario: Checking and unchecking several frameworks shows each one picked, words and all
+      Given a reader on /review/ once the rest of it has come
+      When they check several frameworks under "Frameworks to compare" and uncheck others
+      Then there is one card for each framework a checked box names, each with its words, in the data's order
+      And the cards' entries are the checked boxes, no more and no fewer
+
+    Scenario: The cards read at a phone's width, in light and dark
+      Given a reader on /review/ at 390 pixels wide, in light or dark
+      When the rest of it has come
+      Then the cards stand one under another, each as wide as the page's column
+      And no card or line of its words reaches past the page's edge
 
     Scenario: With no script, the page says where the rest of the review is
       When a reader with no script opens /review/
