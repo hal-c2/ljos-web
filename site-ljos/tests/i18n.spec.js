@@ -426,23 +426,41 @@ test("the arrows go along Desktop's menu bar the way they point in Arabic", asyn
 // its tab's left end, as English has them from the left (#265). Five
 // files are more than the strip has room for, so it scrolls: in Arabic
 // it starts scrolled to its right end, where the first file is.
-async function openFiles(browser, lang) {
-  const say = (message) => (lang === "en" ? message : translated(lang, message));
+//
+// `from` is the language the files are opened in: another one is then
+// picked in place, after the strip has been scrolled with the wheel away
+// from where it starts, as a reader who has looked along it would.
+async function openFiles(browser, lang, { from = lang } = {}) {
+  const sayIn = (tag) => (message) => (tag === "en" ? message : translated(tag, message));
+  const say = sayIn(lang);
+  const dir = (tag) => (tag === "ar" ? "rtl" : "ltr");
   const context = await browser.newContext({ viewport: DESKTOP });
   await context.addInitScript(() => localStorage.setItem("ljos.dev:shell", "workbench"));
   const page = await context.newPage();
   try {
-    await open(page, `/start/first-app/?lang=${lang}`);
-    await expect.poll(() => language(page)).toEqual({ lang, dir: lang === "ar" ? "rtl" : "ltr" });
-    await inShell(page, "workbench", lang);
-    const explorer = visible(page.getByRole("complementary", { name: say("Explorer"), exact: true }));
-    const strip = page.getByRole("tablist", { name: say("Open files"), exact: true });
+    await open(page, `/start/first-app/?lang=${from}`);
+    await expect.poll(() => language(page)).toEqual({ lang: from, dir: dir(from) });
+    await inShell(page, "workbench", from);
+    const explorer = visible(page.getByRole("complementary", { name: sayIn(from)("Explorer"), exact: true }));
+    const opened = page.getByRole("tablist", { name: sayIn(from)("Open files"), exact: true });
     const names = ["first-app.md", "Landing.qml", "DemosPage.qml", "ShowcasePage.qml", "ReviewPage.qml"];
     for (const [n, name] of names.entries()) {
       if (n > 0) await explorer.getByRole("link", { name, exact: true }).click();
-      await expect(strip.getByRole("tab")).toHaveCount(n + 1);
-      await expect(strip.getByRole("tab").nth(n)).toHaveAttribute("aria-selected", "true");
+      await expect(opened.getByRole("tab")).toHaveCount(n + 1);
+      await expect(opened.getByRole("tab").nth(n)).toHaveAttribute("aria-selected", "true");
     }
+    if (from !== lang) {
+      const first = opened.getByRole("tab").first();
+      const before = await first.evaluate((node) => node.getBoundingClientRect().left);
+      await opened.getByRole("tab").nth(2).hover();
+      await page.mouse.wheel(400, 0);
+      await expect.poll(() => first.evaluate((node) => node.getBoundingClientRect().left), { message: "the wheel scrolls the strip" }).toBeLessThan(before - 100);
+      // Workbench keeps the language with its appearance settings.
+      await visible(page.getByRole("button", { name: sayIn(from)("Appearance settings"), exact: true })).click();
+      await pick(page, { ar: "العربية", en: "English" }[lang]);
+      await expect.poll(() => language(page)).toEqual({ lang, dir: dir(lang) });
+    }
+    const strip = page.getByRole("tablist", { name: say("Open files"), exact: true });
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     const editor = await page.getByRole("region", { name: say("Editor"), exact: true }).boundingBox();
     const box = (locator) => locator.evaluateAll((all) => all.map((node) => { const { left, right } = node.getBoundingClientRect(); return { left, right }; }));
@@ -460,10 +478,23 @@ test("Workbench's open files start on the side the page starts on, in Arabic fro
   const english = await openFiles(browser, "en");
   const arabic = await openFiles(browser, "ar");
   expect(arabic.names).toEqual(english.names);
-  expect(english.tabs[0].near, "in English the first file opened is at the editor's left edge").toBeLessThan(2);
+  expect(Math.abs(english.tabs[0].near), "in English the first file opened is at the editor's left edge").toBeLessThan(2);
   const round = ({ near, far }) => ({ near: Math.round(near), far: Math.round(far) });
   expect(arabic.tabs.map(round), "in Arabic each tab stands as far from the editor's right edge as it does from its left in English").toEqual(english.tabs.map(round));
   expect(arabic.closes.map(round), "and so does each tab's close").toEqual(english.closes.map(round));
+});
+
+// A strip scrolled along in English and then turned to Arabic in place
+// starts again from its right end, where the first file now is: what the
+// reader had scrolled past on the left is no distance from the right.
+test("Workbench's open files start on the right when the page turns to Arabic in place", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const english = await openFiles(browser, "en");
+  const turned = await openFiles(browser, "ar", { from: "en" });
+  expect(turned.names).toEqual(english.names);
+  const round = ({ near, far }) => ({ near: Math.round(near), far: Math.round(far) });
+  expect(Math.abs(turned.tabs[0].near), "the first file opened is at the editor's right edge").toBeLessThan(2);
+  expect(turned.tabs.map(round), "each tab stands as far from the editor's right edge as it does from its left in English").toEqual(english.tabs.map(round));
 });
 
 // A catalogue is fetched only when its language is: the first load of a
