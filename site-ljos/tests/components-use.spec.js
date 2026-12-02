@@ -1,5 +1,6 @@
 // The components page used as a reader uses it (features/components.feature,
-// "Rule: A reader plays with a component where it stands"): every control
+// Scenario Outline "A reader plays with every control where it stands",
+// and "A card's controls start from the look"): every control
 // of every card is changed by hand, and each change redraws the component,
 // is written into its code, and leaves the page where the reader is; "Back
 // to the example" gives the example back.
