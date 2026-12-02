@@ -163,6 +163,23 @@ export function toDiagnostics(doc, diagnostics) {
   });
 }
 
+// The editor's frame is its nearest scroll container: a pane that
+// scrolls the editor (a demo's code box) or one it fits in (a card's
+// code). Its start is brought into that frame and no further out, so a
+// Reset shows the text from its top while the page, which holds more
+// than this editor, stays where the reader put it.
+function showStartInFrame(editor) {
+  for (let frame = editor.parentElement; frame; frame = frame.parentElement) {
+    const style = getComputedStyle(frame);
+    if (!/(auto|scroll)/.test(style.overflowY + style.overflowX)) continue;
+    const at = editor.getBoundingClientRect();
+    const seen = frame.getBoundingClientRect();
+    if (at.top < seen.top) frame.scrollTop -= seen.top - at.top;
+    if (at.left < seen.left) frame.scrollLeft -= seen.left - at.left;
+    return;
+  }
+}
+
 /**
  * An editor in `parent` holding `doc`. `onChange(text)` hears every
  * edit; `label` names it to a screen reader, `description` is its hint
@@ -234,21 +251,28 @@ export function createCodeEditor(parent, { doc = "", lang = "qml", label = "Code
     // end of the reader's text would keep the editor on its last lines.
     setText(text) {
       if (text === view.state.doc.toString()) return;
+      // The new text is read from its top, but only the editor's own
+      // scroller and the frame it sits in move there: a scrollIntoView
+      // effect scrolls every scrollable ancestor, so a page whose
+      // controls rewrite this code (a component's knobs) jumped to its
+      // first line. A snapshot target moves the editor's scroller alone,
+      // and it is applied in the update's measure, after the editor
+      // would put back the line it was showing; one taken at the top
+      // holds the top.
+      view.scrollDOM.scrollTop = 0;
+      view.scrollDOM.scrollLeft = 0;
+      const top = view.scrollSnapshot();
+      showStartInFrame(view.dom);
       quiet = true;
       try {
         view.dispatch({
           changes: { from: 0, to: view.state.doc.length, insert: text },
           selection: { anchor: 0 },
+          effects: top,
         });
       } finally {
         quiet = false;
       }
-      // The new text is read from its top, but only the editor's own
-      // scroller moves there: a scrollIntoView effect scrolls every
-      // scrollable ancestor too, so a page whose controls rewrite this
-      // code (a component's knobs, Reset) jumped to its first line.
-      view.scrollDOM.scrollTop = 0;
-      view.scrollDOM.scrollLeft = 0;
     },
     // The compiler's words for this file (see `toDiagnostics`); none
     // clears them.
