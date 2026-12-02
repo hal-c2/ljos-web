@@ -40,6 +40,12 @@ export function step(world: unknown): void {
   world.tick(beat(world))
 }
 
+// Whether the frame's example is up: made, and, where it says so, done
+// with what it imports after it is made (SnailPostDemo's `ready`).
+export function readyOf(item: unknown): boolean {
+  return typeof item === "object" && item !== null && (!("ready" in item) || item.ready !== false)
+}
+
 // What the Observer is on for a frame that holds the example: the world
 // it names as its own (`observed`), else the frame.
 export function observedOf(item: unknown): unknown {

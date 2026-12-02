@@ -7,7 +7,8 @@ import { animationFrames, centre, clockOf, expect, NEEDS_WASM, open, press, runB
 
 const ROUTE = "/showcase/";
 const RUN = "Run Snail Post";
-// The example as the site copied it, which its editor shows.
+// The example as the build placed it (ljos-play's own, at the pin),
+// which its editor shows.
 const MAIN = readFileSync(new URL("../bundle/Showcase/play/snail-post/Main.qml", import.meta.url), "utf8");
 // Its lawn, and the one an edit gives it, as the page draws them.
 const LAWN = { file: '"#2f4233"', drawn: "rgb(47, 66, 51)" };

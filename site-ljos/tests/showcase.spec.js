@@ -4,11 +4,14 @@
 // plays where the reader allows motion, waits for Play where they ask
 // for less, and runs only while it is seen.
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
-import { PLAY, drifted, pinned, projectOf, sha256 } from "../scripts/play.mjs";
+import { PLAY, placePlay, projectOf } from "../scripts/play.mjs";
+import { findLjosPlayDir, ljosPlayRev, MARKERS, PIN, pinned } from "../scripts/ljos-play-dir.mjs";
 
 const here = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(here, "dist");
@@ -127,41 +130,34 @@ test("with no script, each app stands with its heading, poster, captures and lin
 });
 
 // The apps that name the engine they are built on, and each engine's
-// example as the site keeps it: a copy of the file at the commit named.
+// example as the build placed it: ljos-play's own file at the commit
+// site-ljos/ljos-play.sha pins.
 const engines = products.filter((product) => product.engine).map((product) => product.engine);
-const quoted = (example) => readFileSync(join(here, "bundle", example.copy), "utf8");
+const placedAt = (example) => (example.repository === PLAY.repository && example.path === PLAY.from.example ? `${PLAY.example}/Main.qml` : null);
+const quoted = (example) => readFileSync(join(here, "bundle", placedAt(example)), "utf8");
 // Prose as a page shows it: the phone's prerender writes its line
 // breaks into the text, after a space or a hyphen.
 const prose = (text) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+").replace(/-/g, "-\\s*")}$`);
 const cut = (example, [from, to]) => quoted(example).split("\n").slice(from - 1, to).join("\n");
-// The copy's bytes as the repository holds them: the lines it writes in
-// Ljós's dialect put back as `upstream` has each.
-const asUpstream = (example) => {
-  const lines = quoted(example).split("\n");
-  for (const [line, upstream] of Object.entries(example.upstream ?? {})) lines[Number(line) - 1] = upstream;
-  return Buffer.from(lines.join("\n"), "utf8");
+const scratch = (name) => mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), name));
+const write = (root, path, text = "1\n") => {
+  mkdirSync(join(root, path, ".."), { recursive: true });
+  writeFileSync(join(root, path), text);
 };
+// Git's own name for a file's bytes, as the repository holds it.
+const blobOf = (bytes) => createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
 
-test("the Office names ljos-play, and the copy of its example is the file at the commit named, in Ljós's dialect", () => {
+test("the Office names ljos-play, and its example is the one the build places, with no commit of its own", () => {
   const office = products.find((product) => product.id === "office");
   expect(office?.engine?.href).toBe("https://github.com/hal-c2/ljos-play");
   for (const { name, example } of engines) {
     // An engine named is shown in its own words: the build stops on one
     // without an example.
     expect(example, name).toBeTruthy();
-    // Git's own name for the file's bytes: the copy is what the
-    // repository holds at that commit, but for the lines it writes in
-    // Ljós's dialect (`upstream` has each as the repository does), and
-    // no line the page quotes is one of those.
-    const lines = quoted(example).split("\n");
-    for (const [line, upstream] of Object.entries(example.upstream ?? {})) {
-      expect(lines[Number(line) - 1], `line ${line}`).not.toBe(upstream);
-      for (const { lines: [from, to] } of example.snippets) expect(Number(line) < from || Number(line) > to, `line ${line}`).toBe(true);
-    }
-    const bytes = asUpstream(example);
-    const blob = createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
-    expect(blob).toBe(example.blob);
-    expect(example.commit).toMatch(/^[0-9a-f]{40}$/);
+    expect(placedAt(example), name).toBeTruthy();
+    // The commit is the pin's, filled in by the build; an entry that
+    // named one would be a second pin to fall behind.
+    for (const kept of ["commit", "blob", "copy", "upstream"]) expect(example[kept], `${name} names no ${kept}`).toBeUndefined();
     expect(example.snippets.length).toBeGreaterThanOrEqual(1);
     expect(example.snippets.length).toBeLessThanOrEqual(2);
     const media = join(dist, "showcase/media");
@@ -169,74 +165,106 @@ test("the Office names ljos-play, and the copy of its example is the file at the
   }
 });
 
-// ljos-play's files the showcase runs, as scripts/sync-play.mjs copied
-// them: each the file at the commit pinned, which is the commit the
-// entry names, with the engine's licence, and nothing else in its folder.
-test("the example and its engine are ljos-play's files at the commit the entry names, with its licence", () => {
-  const pin = pinned();
-  expect(pin.repository).toBe(PLAY.repository);
-  expect(pin.license).toBe("MIT");
-  expect(pin.commit).toMatch(/^[0-9a-f]{40}$/);
-  const live = engines.map(({ example }) => example).filter((example) => example.live);
-  expect(live.map((example) => example.live)).toEqual(["snail-post"]);
-  for (const example of live) {
-    expect(example.commit).toBe(pin.commit);
-    expect(example.copy).toBe(`${PLAY.example}/Main.qml`);
-  }
-  // The example is held in Ljós's dialect: its bytes are the pin's once
-  // its dialect lines are put back.
-  const held = (path) => {
-    const example = live.find((example) => example.copy === path);
-    return example ? asUpstream(example) : readFileSync(join(here, "bundle", path));
-  };
-  const changed = Object.entries(pin.files).filter(([path, { sha256: hash }]) => !existsSync(join(here, "bundle", path)) || sha256(held(path)) !== hash);
-  expect(changed.map(([path]) => path), "change hal-c2/ljos-play and run scripts/sync-play.mjs").toEqual([]);
-  // The example is pinned as the module is, its dialect copy as the sync
-  // wrote it: the build checks the same before it packs the editor's project.
-  expect(Object.keys(pin.files)).toContain(`${PLAY.example}/Main.qml`);
-  expect(drifted(), "change hal-c2/ljos-play and run scripts/sync-play.mjs").toEqual([]);
-  const module = readdirSync(join(here, "bundle", PLAY.module)).filter((name) => name !== "UPSTREAM.json").map((name) => `${PLAY.module}/${name}`);
-  expect(module.sort()).toEqual(Object.keys(pin.files).filter((path) => path.startsWith(`${PLAY.module}/`)).sort());
-  expect(module).toContain(`${PLAY.module}/LICENSE`);
-  expect(readFileSync(join(here, "bundle", PLAY.module, "LICENSE"), "utf8")).toMatch(/MIT License/);
+// One pin, read at build time: moving the showcase to a newer ljos-play
+// is changing that one line (scripts/ljos-play-dir.mjs).
+test("the showcase's ljos-play is the one commit site-ljos/ljos-play.sha pins", () => {
+  expect(readFileSync(PIN, "utf8")).toMatch(/^[0-9a-f]{40}\n?$/);
+  expect(pinned()).toMatch(/^[0-9a-f]{40}$/);
+  expect(MARKERS).toEqual([`${PLAY.from.module}/qmldir`, PLAY.from.example, "LICENSE"]);
+  // A checkout given by hand stands in for the pin when it holds them.
+  const play = scratch("play-given-");
+  for (const marker of MARKERS) write(play, marker);
+  expect(findLjosPlayDir({ LJOS_PLAY_DIR: play })).toEqual({ dir: play });
+  expect(findLjosPlayDir({ LJOS_PLAY_DIR: scratch("play-not-") }).problem).toMatch(/is not a ljos-play checkout/);
+  // Not a git checkout: the commit it stands for is the pin's.
+  expect(ljosPlayRev(play, { LJOS_PLAY_DIR: play })).toBe(pinned());
 });
 
-// The editor's project is packed from the copy only while it is the
-// pin's: a file that drifted stops the build, named, rather than going
-// out as ljos-play's.
-test("the editor's project is never packed from a copy that drifted from its pin", () => {
-  const read = (path) => readFileSync(join(here, "bundle", path));
-  expect(projectOf(() => "", read).files.map((file) => file.path)).toContain("Main.qml");
-  const engine = Object.keys(pinned().files).find((path) => path.endsWith(".qml") && path.startsWith(`${PLAY.module}/`));
-  const drifted = (path) => (path === engine ? Buffer.concat([read(path), Buffer.from("// changed here\n")]) : read(path));
-  expect(() => projectOf(() => "", drifted)).toThrow(engine);
-  const example = `${PLAY.example}/Main.qml`;
-  const edited = (path) => (path === example ? Buffer.from(read(path).toString("utf8").replace("seed: 41", "seed: 42")) : read(path));
-  expect(() => projectOf(() => "", edited)).toThrow(example);
-  // A line held in Ljós's dialect is the line the sync wrote, not any
-  // line: changing it is drift too.
-  const [line] = Object.keys(products.find((product) => product.engine?.example?.copy === example).engine.example.upstream);
-  const dialectEdited = (path) => {
-    if (path !== example) return read(path);
-    const lines = read(path).toString("utf8").split("\n");
-    lines[Number(line) - 1] += " // changed here";
-    return Buffer.from(lines.join("\n"));
-  };
-  expect(() => projectOf(() => "", dialectEdited)).toThrow(example);
-  // The example is packed only if the pin names it.
-  const unpinned = (path) => {
-    if (path !== PLAY.pin) return read(path);
-    const pin = JSON.parse(read(path).toString("utf8"));
-    delete pin.files[example];
-    return Buffer.from(JSON.stringify(pin));
-  };
-  expect(() => projectOf(() => "", unpinned)).toThrow(example);
-  // The build reads the module's folder as it stands, so a file in it the
-  // pin does not name stops the build too, before anything is built.
-  const list = (dir) => readdirSync(join(here, "bundle", dir));
-  const stray = (dir) => (dir === PLAY.module ? [...list(dir), "Stray.qml"] : list(dir));
-  expect(() => projectOf(() => "", read, stray)).toThrow(`${PLAY.module}/Stray.qml`);
-  expect(() => projectOf(() => "", read, list)).not.toThrow();
+// A checkout given by hand is its head only while what the showcase
+// places from it is that head: an edit to the module, the example or
+// the licence is placed as it is on disk, so the commit says "-dirty".
+test("a checkout with edits to what the showcase runs is its head, dirty", () => {
+  const play = scratch("play-edited-");
+  for (const marker of MARKERS) write(play, marker);
+  write(play, "README.md");
+  const git = (...args) => execFileSync("git", ["-c", "user.name=site", "-c", "user.email=site@example.invalid", ...args], { cwd: play, encoding: "utf8" }).trim();
+  git("init", "-q");
+  git("add", "-A");
+  git("commit", "-q", "-m", "play");
+  const head = git("rev-parse", "HEAD");
+  const env = { LJOS_PLAY_DIR: play };
+  expect(ljosPlayRev(play, env), "clean, it is its head").toBe(head);
+  write(play, "README.md", "edited\n");
+  write(play, "examples/other/Main.qml");
+  expect(ljosPlayRev(play, env), "edits outside what the showcase runs are not its").toBe(head);
+  write(play, PLAY.from.example, "edited\n");
+  expect(ljosPlayRev(play, env), "an edited example").toBe(`${head}-dirty`);
+  git("checkout", "-q", "--", PLAY.from.example);
+  write(play, `${PLAY.from.module}/Added.qml`);
+  expect(ljosPlayRev(play, env), "a file added to the module").toBe(`${head}-dirty`);
+});
+
+// The build places ljos-play's files fresh: its module's folder is what
+// ljos-play's has, with the licence, and nothing left from before; the
+// example is the file itself, byte for byte.
+test("the build places ljos-play's files as they are, and nothing ljos-play no longer has", () => {
+  const play = scratch("play-placed-");
+  write(play, `${PLAY.from.module}/qmldir`, "module LjosPlay\nWorld 1.0 World.qml\n");
+  write(play, `${PLAY.from.module}/World.qml`, "import QtQuick\nItem {}\n");
+  write(play, `${PLAY.from.module}/notes/skip.md`);
+  write(play, PLAY.from.example, "import QtQuick\nimport LjosPlay\nWorld {}\n");
+  write(play, "LICENSE", "MIT License\n");
+  const into = scratch("play-into-");
+  write(into, `${PLAY.module}/Gone.qml`);
+  write(into, `${PLAY.example}/Old.qml`);
+  placePlay(play, into);
+  expect(readdirSync(join(into, PLAY.module)).sort()).toEqual(["LICENSE", "World.qml", "qmldir"]);
+  expect(readdirSync(join(into, PLAY.example))).toEqual(["Main.qml"]);
+  expect(readFileSync(join(into, PLAY.example, "Main.qml"))).toEqual(readFileSync(join(play, PLAY.from.example)));
+  // Without the module or the example there is nothing to run: said, by path.
+  const empty = scratch("play-empty-");
+  write(empty, "LICENSE");
+  expect(() => placePlay(empty, scratch("play-into-"))).toThrow();
+  // The editor's project: the example first, as Main.qml, the module's
+  // files after it, and the commit they are.
+  const project = projectOf(() => "coloured", "c0ffee", into);
+  expect(project.commit).toBe("c0ffee");
+  expect(project.files.map((file) => file.path)).toEqual(["Main.qml", `${PLAY.module}/World.qml`, `${PLAY.module}/qmldir`]);
+  expect(project.files[0].rich).toBe("coloured");
+});
+
+// What this build placed: the pin's files, byte for byte (Git's name for
+// each is the one ljos-play's tree has at the pin, where the cache holds
+// it), and the licence beside the module.
+test("the placed example and engine are ljos-play's files at the pin, with its licence", () => {
+  const module = readdirSync(join(here, "bundle", PLAY.module));
+  expect(module).toContain("qmldir");
+  expect(module).toContain("LICENSE");
+  expect(readFileSync(join(here, "bundle", PLAY.module, "LICENSE"), "utf8")).toMatch(/MIT License/);
+  const { dir, problem } = findLjosPlayDir();
+  expect(problem).toBeUndefined();
+  const theirs = readdirSync(join(dir, PLAY.from.module), { withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => entry.name);
+  expect(module.filter((name) => name !== "LICENSE").sort()).toEqual(theirs.sort());
+  for (const name of theirs) expect(blobOf(readFileSync(join(here, "bundle", PLAY.module, name))), name).toBe(blobOf(readFileSync(join(dir, PLAY.from.module, name))));
+  expect(blobOf(readFileSync(join(here, "bundle", PLAY.example, "Main.qml")))).toBe(blobOf(readFileSync(join(dir, PLAY.from.example))));
+  if (!process.env.LJOS_PLAY_DIR && existsSync(join(dir, ".git"))) {
+    const tree = execFileSync("git", ["-C", dir, "rev-parse", `HEAD:${PLAY.from.example}`], { encoding: "utf8" }).trim();
+    expect(blobOf(readFileSync(join(here, "bundle", PLAY.example, "Main.qml")))).toBe(tree);
+    expect(execFileSync("git", ["-C", dir, "rev-parse", "HEAD"], { encoding: "utf8" }).trim()).toBe(pinned());
+  }
+});
+
+// No committed file names a type of the example's: a checkout not yet
+// built has none of it, and `ljos check` of it (CI's, before the build)
+// still checks everything else. The frame imports the example when it
+// asks, through play.js.
+test("the frame imports ljos-play's example when it asks, from where the build places it", () => {
+  const later = readFileSync(join(here, "bundle/Showcase/play.js"), "utf8");
+  const native = readFileSync(join(here, "bundle/Showcase/play.native.js"), "utf8");
+  expect(later).toContain('import("./play/snail-post/Main.qml")');
+  expect(native).toContain('Qt.resolvedUrl("play/snail-post/Main.qml")');
+  const ignored = readFileSync(join(here, ".gitignore"), "utf8");
+  for (const placed of [`bundle/${PLAY.module}/`, "bundle/Showcase/play/"]) expect(ignored).toContain(placed);
 });
 
 test("with no script, the engine stands in its own words: its lines coloured as code, each linked to them at the commit, its capture beside", async ({ browser }) => {
@@ -265,9 +293,11 @@ test("with no script, the engine stands in its own words: its lines coloured as 
           expect(block.tokens, `lines ${from}–${to} coloured`).toBeGreaterThan(0);
           expect(block.invalid, `lines ${from}–${to} read as QML`).toBe(0);
           await expect(page.getByText(prose(snippet.says)).filter({ visible: true })).toHaveCount(1);
-          await expect(page.getByRole("link", { name: `Lines ${from}–${to} at ${example.commit.slice(0, 7)}`, exact: true })).toHaveAttribute(
+          // At the commit the build ran: the pin's.
+          const commit = ljosPlayRev(findLjosPlayDir().dir);
+          await expect(page.getByRole("link", { name: `Lines ${from}–${to} at ${commit.slice(0, 7)}`, exact: true })).toHaveAttribute(
             "href",
-            `https://github.com/${example.repository}/blob/${example.commit}/${example.path}#L${from}-L${to}`,
+            `https://github.com/${example.repository}/blob/${commit}/${example.path}#L${from}-L${to}`,
           );
         }
         // An example that runs in the page stands as its picture in the
