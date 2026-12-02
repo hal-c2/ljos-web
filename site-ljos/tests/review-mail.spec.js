@@ -523,8 +523,8 @@ test("each framework has its few words, with no number and Ljós never called Qt
   }
 });
 
-// The page and its tables are read at repo.sha; an entry's code, its folder
-// and its excerpts, at repo.code, the commit its numbers were measured on.
+// The page and its tables are read at repo.sha; an entry's folder and its
+// excerpts at the commit that entry's numbers were measured on.
 test("every link into the review's repository is pinned: an entry's folder at its code's commit, the rest at the page's", async ({ browser }) => {
   for (const one of review.frameworks) expect(one.folder, one.id).toBe(`https://github.com/hal-c2/ui-framework-review/tree/${codeOf(one.dir)}/${one.dir}`);
   const { context, page } = await written(browser);
@@ -532,11 +532,15 @@ test("every link into the review's repository is pinned: an entry's folder at it
     const all = await page.locator("#app a[href*='ui-framework-review']").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
     expect(all.length).toBeGreaterThan(0);
     const folders = new Set(review.frameworks.map(({ folder }) => folder));
+    // An excerpt is at its entry's commit, wherever its file lives:
+    // ljos-rust's steps into cxx-qt/mailstore are read where ljos-rust is.
+    const commitsOf = new Map();
+    for (const feature of review.features) for (const [id, steps] of Object.entries(feature.paths)) for (const step of steps) commitsOf.set(step.href, [...(commitsOf.get(step.href) ?? []), codeOf(dirOf(id))]);
     for (const href of all) {
       if (!href.startsWith("https://github.com/")) continue;
-      // A folder or an excerpt is at the commit its own folder's numbers were measured on.
-      const code = href.match(/\/(?:tree|blob)\/([0-9a-f]{40})\/([^/#]+)/u);
-      if (folders.has(href) || href.includes("/blob/")) expect(code?.[1], href).toBe(codeOf(code?.[2]));
+      const code = href.match(/\/(?:tree|blob)\/([0-9a-f]{40})\//u);
+      if (folders.has(href)) expect(code?.[1], href).toBe(codeOf(href.split("/").at(-1)));
+      else if (href.includes("/blob/")) expect(commitsOf.get(href) ?? [], href).toContain(code?.[1]);
       else expect(href).toContain(review.repo.sha);
     }
   } finally {
