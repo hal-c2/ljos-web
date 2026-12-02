@@ -10,8 +10,8 @@ import "../Showcase/products.ts" as Products
 // The engine an app is built on, as its entry in Showcase/products.json
 // names it (ShowcaseApp hands its fields in): a line that says so and
 // links to it, then the engine in its own words. Those are lines of one
-// of its examples, cut by the build from a copy of the file at the
-// commit the entry names, each linked to those lines there; beside
+// of its examples, cut by the build from the file it placed from the
+// commit its pin names, each linked to those lines there; beside
 // them, that example running, drawn off-screen. An example the entry says
 // runs in a browser (`live`, its name in Showcase/later.js) stands as
 // that picture in a frame (DemoFrame) until the reader presses Run, and
@@ -43,7 +43,7 @@ Column {
     spacing: Theme.l
 
     // The editor, once the reader opens it: the example's own file as the
-    // build copied it ({ path, lang, code, rich }), what the reader made
+    // build placed it ({ path, lang, code, rich }), what the reader made
     // of it, and the world that made, as the frame's host gives it.
     readonly property string entry: "Main.qml"
     property bool editing: false
