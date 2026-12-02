@@ -376,3 +376,54 @@ test("a key a control acts on scrolls nothing around it, and a field still edits
   expect(await read("o.field.text")).toBe("all words here!");
   expect(await at(), "field: the view stays where it was").toEqual(still);
 });
+
+// A popup takes every key that reaches it, as Qt's does, so nothing under
+// it has them; of those, the ones a browser would scroll the page with are
+// kept from it. What the browser does with a modifier, it still does.
+test("a key a popup takes scrolls no page under it", async ({ page }) => {
+  await open(page, "keyspopup");
+  const read = (expr) => page.evaluate((expr) => new Function("o", `return ${expr}`)(window.objects), expr);
+  // The page the scene is on is taller than the window, and down it a little.
+  await page.evaluate(() => {
+    const below = document.createElement("div");
+    below.style.height = "3000px";
+    document.body.append(below);
+    window.scrollTo(0, 100);
+    // What the page was left to do, seen once the window has been told.
+    window.prevented = [];
+    window.addEventListener("keydown", (event) => window.prevented.push(`${event.key} ${event.defaultPrevented}`));
+  });
+  await page.evaluate(() => window.objects.popup.open());
+  await expect.poll(() => read("o.popup.opened")).toBe(true);
+  expect(await read("o.popup.activeFocus")).toBe(true);
+  // Where the page is, once a smooth scroll has stopped moving it.
+  const at = () =>
+    page.evaluate(async () => {
+      const frame = () => new Promise((done) => requestAnimationFrame(done));
+      let last = window.scrollY;
+      let since = performance.now();
+      for (const start = since; performance.now() - start < 2000; ) {
+        await frame();
+        if (window.scrollY !== last) [last, since] = [window.scrollY, performance.now()];
+        else if (performance.now() - since > 250) break;
+      }
+      return window.scrollY;
+    });
+  expect(await at()).toBe(100);
+  for (const key of ["ArrowDown", "Space", "PageDown", "End", "ArrowUp", "Shift+Space", "PageUp", "Home", "ArrowRight", "Control+End"]) {
+    await page.keyboard.press(key);
+    expect(await at(), `${key}: the page stays where it was`).toBe(100);
+  }
+  expect(await read("[o.passed, o.popup.visible]"), "no key went past the popup").toEqual([0, true]);
+  await page.evaluate(() => window.prevented.splice(0));
+  await page.keyboard.press("Control+f");
+  await page.keyboard.press("Alt+ArrowDown");
+  expect(await page.evaluate(() => window.prevented.splice(0)), "the browser's own").toEqual([
+    "Control false",
+    "f false",
+    "Alt false",
+    "ArrowDown false",
+  ]);
+  await page.keyboard.press("Escape");
+  expect(await read("o.popup.visible")).toBe(false);
+});
