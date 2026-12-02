@@ -203,6 +203,13 @@ Feature: The site is shown in a shell the reader picks
     When they press "Expand inspector"
     Then the inspector is back
 
+  Scenario: Workbench's open files start on the right on a right-to-left page
+    Given a reader with script at a desktop's width, in the Workbench shell, reading in Arabic
+    When they open "first-app.md", "Landing.qml", "DemosPage.qml", "ShowcasePage.qml" and "ReviewPage.qml" from the explorer
+    Then "first-app.md" is the tab at the editor's right edge, and each file opened after it stands to the left of the one before
+    And each tab and its close button stand as far from the editor's right edge as they do from its left in English
+    And the strip stays scrolled to show its first tab, as an English one does
+
   Scenario: Editing Workbench's Source tab changes the running page in place
     Given a reader in the Workbench shell on "/start/first-app/" whose example has counted to 2
     When they change the status bar's "Shell: Workbench" to "Shell: Workbench, edited" in the Source tab
