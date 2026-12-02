@@ -8,7 +8,9 @@ Feature: The site's links are the page's own links
   one in a new tab. With script, a plain press shows the page in the
   page already open, keeping the address and the history.
 
-  Covered by site-ljos/tests/links.spec.js, and for any item whose
+  Covered by site-ljos/tests/links.spec.js (a deploy since the tab was
+  opened, in site-ljos/tests/nav.spec.js with every header and footer link
+  in every shell), and for any item whose
   role is a link by packages/runtime/tests/links.spec.js and the
   prerender test in packages/runtime/site-tests/prerender.spec.js.
 
@@ -100,3 +102,41 @@ Feature: The site's links are the page's own links
     And that page has the header, says the page was not found, and links to the front page
     And its footer links to the community principles
     And every address on it starts at the base, whatever depth it was served at
+
+  Scenario Outline: Every header and footer link shows its page, from any page, in the <shell> shell
+    Given a reader with script in the <shell> shell
+    When they open each of the front page, a docs page, the demos and the light page
+    And from each they press every link of the header and every link of the footer to a page of the site
+    Then each press shows that page's own content, at its address
+    And no press says "This page could not be loaded."
+
+    Examples:
+      | shell     |
+      | elegant   |
+      | cyberpunk |
+      | workbench |
+      | desktop   |
+
+  Scenario: A page a deploy replaced since the tab was opened comes as the reader goes to it
+    Every deploy replaces the site whole, and the files a page fetches as
+    the reader goes to another page with it. The build names itself in
+    every page, and a tab whose page cannot be fetched asks the server
+    which build it has now.
+    Given a reader with script on the front page
+    And the site is deployed again, so the files the tab has not fetched yet are gone
+    When they press "Demos" in the header
+    Then the tab is loaded again on the demos' address, from the new build
+    And the demos page is shown, not "This page could not be loaded."
+
+  Scenario: Try again brings a page a deploy replaced
+    Given a reader with script on the front page, whose tab reloads only once for a build
+    And the site is deployed again, so the files the tab has not fetched yet are gone
+    And their press on "Demos" said "This page could not be loaded."
+    When they press "Try again"
+    Then the tab is loaded again on the demos' address, and the demos page is shown
+
+  Scenario: Try again asks again in place when the site was not deployed again
+    Given a reader with script whose connection dropped as they went to the demos
+    And the page said "This page could not be loaded."
+    When the connection is back and they press "Try again"
+    Then the demos page is shown without the tab being loaded again

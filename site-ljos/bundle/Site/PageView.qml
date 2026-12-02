@@ -4,6 +4,7 @@ import Ljos.Ui
 import Ljos.Layout
 import Site
 import "../nav.js" as Nav
+import "../fresh.js" as Fresh
 import "later.js" as Later
 
 // The page the reader is on and the footer under it, in the view that
@@ -234,11 +235,18 @@ Flickable {
                         retry();
                 }
                 // Asks for the route's page again, then binds it again
-                // to follow the route on.
+                // to follow the route on. A site deployed since this tab
+                // was opened no longer has the chunk asked for, so asking
+                // for it again would fail again: the tab is reloaded
+                // instead, on the route the reader is at (fresh.js).
                 function retry() {
                     pageLoader.byKey = again.activeFocus;
-                    setSource(page);
-                    source = bind(() => pageLoader.page);
+                    Fresh.reloadIfStale(true).then((reloaded) => {
+                        if (reloaded)
+                            return;
+                        setSource(page);
+                        source = bind(() => pageLoader.page);
+                    });
                 }
                 // What a page it loads reads as it is made (`wide`, and a
                 // pro demo's page its `demo`), so it is bound from the
@@ -254,6 +262,11 @@ Flickable {
                 onStatusChanged: {
                     if (status !== Loader.Error)
                         return;
+                    // Most often a page cannot be fetched because the
+                    // site was deployed since the tab was opened: then
+                    // the reader is brought the new site on this route
+                    // without having to press anything.
+                    Fresh.reloadIfStale(false);
                     view.waiting = -1;
                     if (pageLoader.byKey)
                         later(() => again.forceActiveFocus(FocusReason.Other));
@@ -282,10 +295,10 @@ Flickable {
                 }
             }
             // A page whose module could not be fetched (a dropped
-            // connection, a deploy that replaced its chunk) says so where
-            // it would stand, and is asked for again on the same route
-            // when the reader presses Try again: going elsewhere and back
-            // is not the only way to it.
+            // connection) says so where it would stand, and is asked for
+            // again on the same route when the reader presses Try again:
+            // going elsewhere and back is not the only way to it. One
+            // that a deploy replaced reloads the tab (retry, fresh.js).
             Column {
                 id: unfetched
                 visible: pageLoader.visible && pageLoader.status === Loader.Error

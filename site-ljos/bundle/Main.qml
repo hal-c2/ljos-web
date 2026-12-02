@@ -8,6 +8,7 @@ import Ljos.Blocks
 import "nav.js" as Nav
 import "shells.js" as Frames
 import "observing.js" as Observing
+import "fresh.js" as Fresh
 import "Shells/later.js" as Later
 import "Site/later.js" as SiteLater
 
@@ -939,6 +940,13 @@ Rectangle {
     Connections {
         target: loader
         function onErrorChanged() {
+            // A shell of the site's own that cannot be fetched, as the
+            // reader picks it, was most often replaced by a deploy since
+            // the tab was opened: the tab is reloaded into the new site,
+            // in the shell picked, instead of staying in the fallback.
+            // Not for an edit the reader made, which a reload would lose.
+            if (loader.error !== "" && main.userShell === null)
+                Fresh.reloadIfStale(false);
             var faulted = main.userShell;
             if (loader.error === "" || faulted === null || (faulted !== main.liveShell && faulted !== main.liveGood))
                 return;

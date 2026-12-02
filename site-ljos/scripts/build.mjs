@@ -1234,7 +1234,15 @@ if (built.measured) {
 writeFileSync(join(out, looksSheet.name), looksSheet.text);
 
 // Each page is told the base it stands at, in its head, before
-// anything of the page runs.
+// anything of the page runs. It is told the build it came from too:
+// every deploy replaces the site whole, and its hashed chunks with it,
+// so a tab opened before a deploy asks for chunks that are no longer
+// there as the reader goes to another page. The name of this build,
+// read from the chunks it made, is what that tab compares with the
+// page the server has now (fresh.js), to know a reload, not asking
+// again for the same missing chunk, is what brings the page.
+const chunks = existsSync(join(out, "assets")) ? readdirSync(join(out, "assets")).sort() : [];
+const buildName = createHash("sha256").update(chunks.join("\n")).digest("hex").slice(0, 16);
 const htmlUnder = (directory) =>
   readdirSync(directory, { withFileTypes: true }).flatMap((entry) =>
     entry.isDirectory() ? htmlUnder(join(directory, entry.name)) : entry.name.endsWith(".html") ? [join(directory, entry.name)] : [],
@@ -1243,7 +1251,7 @@ for (const file of htmlUnder(out)) {
   const html = readFileSync(file, "utf8");
   const at = html.indexOf("<head>");
   if (at < 0) throw new Error(`site-ljos: ${file} has no <head> to name the base in`);
-  writeFileSync(file, `${html.slice(0, at + 6)}\n    <meta name="ljos-base" content="${base}">${html.slice(at + 6)}`);
+  writeFileSync(file, `${html.slice(0, at + 6)}\n    <meta name="ljos-base" content="${base}">\n    <meta name="ljos-build" content="${buildName}">${html.slice(at + 6)}`);
 }
 
 // Each page's address on the site's home, from the pages the build
