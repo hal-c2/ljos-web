@@ -239,11 +239,16 @@ export function createCodeEditor(parent, { doc = "", lang = "qml", label = "Code
         view.dispatch({
           changes: { from: 0, to: view.state.doc.length, insert: text },
           selection: { anchor: 0 },
-          effects: EditorView.scrollIntoView(0, { y: "nearest" }),
         });
       } finally {
         quiet = false;
       }
+      // The new text is read from its top, but only the editor's own
+      // scroller moves there: a scrollIntoView effect scrolls every
+      // scrollable ancestor too, so a page whose controls rewrite this
+      // code (a component's knobs, Reset) jumped to its first line.
+      view.scrollDOM.scrollTop = 0;
+      view.scrollDOM.scrollLeft = 0;
     },
     // The compiler's words for this file (see `toDiagnostics`); none
     // clears them.
