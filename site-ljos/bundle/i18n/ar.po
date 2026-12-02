@@ -592,7 +592,7 @@ msgstr "ضبط السائق على {0}"
 msgid "Driver warmer"
 msgstr "تدفئة جهة السائق"
 
-#: ../Site/ReviewPage.qml:197
+#: ../Site/ReviewPage.qml:206
 msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
 msgstr "الشيفرة الكاملة لكل تطبيق وبياناته والسكربتات التي قاسته موجودة في مستودع واحد، عند الإيداع الذي بُنيت منه هذه الصفحة."
 
@@ -900,7 +900,7 @@ msgstr "كيف يقارَن Ljós بغيره؟ <a href=\"/review/\">مراجعة
 msgid "How much code each is"
 msgstr "حجم شيفرة كلٍّ منها"
 
-#: ../Site/ReviewPage.qml:552
+#: ../Site/ReviewPage.qml:559
 msgid "How much code each is, each entry's code, its MIME library, its pictures and a few words on each framework come once the page has loaded."
 msgstr "حجم شيفرة كلٍّ منها، وشيفرة كل مُدخل، ومكتبة MIME الخاصة به، وصوره، وكلمات قليلة عن كل إطار عمل، تأتي بعد اكتمال تحميل الصفحة."
 
@@ -1272,7 +1272,7 @@ msgstr "قيد التشغيل الآن"
 msgid "Native"
 msgstr "أصلية"
 
-#: ../Site/ReviewPage.qml:469
+#: ../Site/ReviewPage.qml:478
 msgid "Native and web apps are measured differently here, so each has a scale of its own: compare within a group, not across."
 msgstr "تُقاس التطبيقات الأصلية وتطبيقات الويب هنا بطرق مختلفة، لذا لكل مجموعة مقياسها الخاص: قارن داخل المجموعة، لا بين المجموعات."
 
@@ -1509,7 +1509,7 @@ msgstr "فرامل التوقف محررة"
 msgid "Parking brake set"
 msgstr "فرامل التوقف مفعّلة"
 
-#: ../Site/ReviewPage.qml:439
+#: ../Site/ReviewPage.qml:448
 msgid "Pass"
 msgstr "الجولة"
 
@@ -1758,7 +1758,7 @@ msgstr "تشغيل مجددًا"
 msgid "Run again: {0}"
 msgstr "تشغيل مجددًا: {0}"
 
-#: ../Site/ReviewPage.qml:196
+#: ../Site/ReviewPage.qml:205
 msgid "Run it yourself"
 msgstr "شغّلها بنفسك"
 
@@ -2162,7 +2162,7 @@ msgstr "شيفرة QML للغلاف الذي تنظر إليه. عدّلها و�
 msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
 msgstr "شيفرة QML التي بُنيت منها هذه الصفحة. أما الغلاف المحيط بها فله ملفه الخاص: افتح قائمة الغلاف للاطلاع عليه."
 
-#: ../Site/ReviewPage.qml:184
+#: ../Site/ReviewPage.qml:193
 msgid "The bias is the point: the people who make Ljós wrote this review. So every chart puts Ljós where its number puts it, and where it loses, it says so in the same words as for any other."
 msgstr "الانحياز هو المقصد: صانعو Ljós كتبوا هذه المراجعة. لذا يضع كل مخطط Ljós حيث يضعه رقمه، وحيث يخسر يقول ذلك بالكلمات نفسها كما لأي إطار آخر."
 
@@ -2190,11 +2190,11 @@ msgstr "المُدخلات"
 msgid "The files of {0}"
 msgstr "ملفات {0}"
 
-#: ../Site/ReviewPage.qml:407 ../Site/ReviewPage.qml:413
+#: ../Site/ReviewPage.qml:416 ../Site/ReviewPage.qml:422
 msgid "The numbers"
 msgstr "الأرقام"
 
-#: ../Site/ReviewPage.qml:552
+#: ../Site/ReviewPage.qml:559
 msgid "The rest of the review (how much code each is, each entry's code, its MIME library, its pictures and a few words on each framework) did not load. Reload the page to try again, or read it all in the repository."
 msgstr "لم يُحمَّل باقي المراجعة (حجم شيفرة كلٍّ منها، وشيفرة كل مُدخل، ومكتبة MIME الخاصة به، وصوره، وكلمات قليلة عن كل إطار عمل). أعد تحميل الصفحة للمحاولة مجددًا، أو اقرأ كل شيء في المستودع."
 
@@ -2306,7 +2306,7 @@ msgstr "شريط الأدوات"
 msgid "Tools built with Ljós"
 msgstr "أدوات مبنية باستخدام Ljós"
 
-#: ../Site/ReviewPage.qml:156
+#: ../Site/ReviewPage.qml:165
 msgid "Totally biased review of mostly Rust UI frameworks"
 msgstr "مراجعة منحازة تمامًا لأُطر واجهات المستخدم، ومعظمها بلغة Rust"
 
