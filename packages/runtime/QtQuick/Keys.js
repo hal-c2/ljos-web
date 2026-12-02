@@ -196,8 +196,13 @@ function filter(item, press, after) {
 
 // The window the event is being delivered in, and whether what accepted it
 // was the item itself: then what the browser does with the key is its doing.
+// `kept` is a key an item claimed without accepting it: one it would act
+// on but cannot now (a SpinBox at its end, a held arrow on a Tumbler). Qt
+// lets that key go on to the items around it, and so does this; but no Qt
+// view scrolls with an arrow, so neither does the browser's around it.
 let delivering = null;
 let own = false;
+let kept = false;
 
 // Qt's `deliverKeyEvent`. An item may take keys itself, with `$keyPressed`
 // and `$keyReleased`: a text input does.
@@ -208,6 +213,7 @@ function deliver(item, press) {
   const used = item[press ? "$keyPressed" : "$keyReleased"]?.(event);
   // One that says it used the key leaves the browser nothing to do with it.
   if (event.accepted) return void (own = used !== true);
+  if (used === true) kept = true;
   filter(item, press, true);
   if (event.accepted || !press || !item.activeFocusOnTab) return;
   tabbed(item);
@@ -312,6 +318,7 @@ function dispatch(dom, press) {
   event.accepted = false;
   delivering = window;
   own = false;
+  kept = false;
   let taken = false;
   if (press) {
     // What has focus may want the key a shortcut would take.
@@ -331,7 +338,7 @@ function dispatch(dom, press) {
     if (!event.accepted && press) tabbed(null);
   }
   delivering = null;
-  if (taken || (event.accepted && !own)) dom.preventDefault();
+  if (taken || (event.accepted ? !own : kept)) dom.preventDefault();
 }
 
 let listening = false;

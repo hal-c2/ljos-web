@@ -179,11 +179,13 @@ export const Tumbler = defineType("Tumbler", Control, {
     positionViewAtIndex(index, mode) {
       untrack(() => viewOf(this))?.positionViewAtIndex(index, mode);
     },
-    // Up and down turn it a row.
+    // Up and down turn it a row. A held one turns it no further, and is
+    // still kept from the browser, which would scroll the page with it.
     $keyPressed(event) {
       const view = untrack(() => viewOf(this));
       const up = event.key === Key.Key_Up;
-      if (!view || event.isAutoRepeat || !(up || event.key === Key.Key_Down)) return;
+      if (!view || !(up || event.key === Key.Key_Down)) return;
+      if (event.isAutoRepeat) return true;
       if (up) view.decrementCurrentIndex();
       else view.incrementCurrentIndex();
       event.accepted = true;

@@ -319,10 +319,14 @@ function box(name, kind, more) {
         if (content) forceActiveFocus(content, reason);
       },
       // An arrow steps it, and its indicator is pressed while the key is.
+      // At its end the arrow goes on to the items around it, as Qt's does
+      // (measured with qmltestrunner), and is still kept from the browser:
+      // a held arrow scrolls no page when it gets there.
       $keyPressed(event) {
         const { up, down } = this.$spin;
         const which = event.key === Key.Key_Up ? up : event.key === Key.Key_Down ? down : null;
-        if (!which || !now(now(which, "indicator"), "enabled")) return;
+        if (!which) return;
+        if (!now(now(which, "indicator"), "enabled")) return true;
         if (put(which, "pressed", true)) settle();
         step(this, which === up ? 1 : -1, true);
         event.accepted = true;

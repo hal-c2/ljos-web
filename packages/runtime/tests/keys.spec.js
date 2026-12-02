@@ -295,14 +295,33 @@ test("a Window says which of its items the keys go to", async ({ page }) => {
 });
 
 // A key a control acts on is the control's alone: the browser does not
-// scroll the view it is in with it as well. A field's keys stay the
-// browser's, which edits with them. Each control is clicked first, as a
-// reader comes to it: the view under the click is the one the browser's
-// keys would scroll.
+// scroll the view it is in with it as well, nor with a held key that has
+// nothing left to do (a SpinBox at its end, a Tumbler, which turns once
+// for a held arrow). A field's keys stay the browser's, which edits with
+// them. Each control is clicked first, as a reader comes to it: the view
+// under the click is the one the browser's keys would scroll.
 test("a key a control acts on scrolls nothing around it, and a field still edits with its keys", async ({ page }) => {
   await open(page, "keysscroll");
   const read = (expr) => page.evaluate((expr) => new Function("o", `return ${expr}`)(window.objects), expr);
-  const at = () => read("o.view.contentY");
+  // Where the view is, read off the element the browser scrolls once that
+  // has stopped moving: a browser scrolls a page smoothly, and contentY
+  // hears of it only from the scroll event after.
+  const at = () =>
+    page.evaluate(async () => {
+      const scrolls = (el) => /(auto|scroll)/.test(getComputedStyle(el).overflowY);
+      const own = window.objects.view.$node;
+      const scroller = scrolls(own) ? own : [...own.querySelectorAll("*")].find(scrolls);
+      const frame = () => new Promise((done) => requestAnimationFrame(done));
+      let last = scroller.scrollTop;
+      let since = performance.now();
+      for (const start = since; performance.now() - start < 2000; ) {
+        await frame();
+        if (scroller.scrollTop !== last) [last, since] = [scroller.scrollTop, performance.now()];
+        else if (performance.now() - since > 250) break;
+      }
+      return { scrollTop: scroller.scrollTop, contentY: window.objects.view.contentY };
+    });
+  const still = { scrollTop: 100, contentY: 100 };
   const click = async (expr) => {
     const { x, y, width, height } = await page.evaluate(
       (expr) => new Function("o", `return ${expr}`)(window.objects).$node.getBoundingClientRect().toJSON(),
@@ -310,7 +329,12 @@ test("a key a control acts on scrolls nothing around it, and a field still edits
     );
     await page.mouse.click(x + width / 2, y + height / 2);
   };
-  expect(await at()).toBe(100);
+  // A key held down: the browser repeats its press without a release.
+  const hold = async (key) => {
+    for (let i = 0; i < 4; i++) await page.keyboard.down(key);
+    await page.keyboard.up(key);
+  };
+  expect(await at()).toEqual(still);
   // What each control is, what is pressed on it, and what it then holds
   // against what it held after the click.
   const steps = [
@@ -321,14 +345,26 @@ test("a key a control acts on scrolls nothing around it, and a field still edits
     ["o.range.first.handle", ["ArrowRight"], "o.range.first.value", (was) => was + 1],
     ["o.dial", ["ArrowDown", "End"], "o.dial.value", () => 10],
     ["o.spin", ["ArrowUp", "ArrowUp", "ArrowDown"], "o.spin.value", (was) => was + 1],
+    ["o.top", [hold, "ArrowUp"], "o.top.value", (was) => was],
+    ["o.tumbler", [hold, "ArrowDown"], "o.tumbler.currentIndex", (was) => was + 1],
   ];
   for (const [control, keys, what, then] of steps) {
     await click(control);
+    // A click on a Tumbler lands on its wheel, and one on a SpinBox's Text
+    // on the Text, neither of which takes focus: they are given it, as Tab
+    // would, and the keys are theirs.
+    if (control === "o.top" || control === "o.tumbler") {
+      await read(`${control}.forceActiveFocus()`);
+      expect(await read(`${control}.activeFocus`), `${control} has the keys`).toBe(true);
+    }
     const was = await read(what);
-    expect(await at(), `${control}: a click scrolls nothing`).toBe(100);
-    for (const key of keys) await page.keyboard.press(key);
+    expect(await at(), `${control}: a click scrolls nothing`).toEqual(still);
+    if (typeof keys[0] === "function") await keys[0](keys[1]);
+    else for (const key of keys) await page.keyboard.press(key);
     expect(await read(what), control).toBe(then(was));
-    expect(await at(), `${control}: the view stays where it was`).toBe(100);
+    expect(await at(), `${control}: the view stays where it was`).toEqual(still);
+    // At its end a SpinBox hands its arrows on, as Qt's does.
+    if (control === "o.top") expect(await read("o.passedUp"), "the held arrows go on to the Flow").toBe(4);
   }
   // The field: End and Home move its caret, as a browser's field does, and
   // what is typed lands there.
@@ -338,5 +374,5 @@ test("a key a control acts on scrolls nothing around it, and a field still edits
   await page.keyboard.press("Home");
   await page.keyboard.type("all ");
   expect(await read("o.field.text")).toBe("all words here!");
-  expect(await at(), "field: the view stays where it was").toBe(100);
+  expect(await at(), "field: the view stays where it was").toEqual(still);
 });

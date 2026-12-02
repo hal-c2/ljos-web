@@ -16,8 +16,12 @@ Item {
     property alias range: range
     property alias dial: dial
     property alias spin: spin
+    property alias top: top
+    property alias tumbler: tumbler
     property alias field: field
     property int clicks: 0
+    // Up arrows no control took, which Qt hands on to the items around it.
+    property int passedUp: 0
 
     Flickable {
         id: view
@@ -30,6 +34,10 @@ Item {
         // click finds it.
         Flow {
             y: 100
+            Keys.onUpPressed: (event) => {
+                root.passedUp++
+                event.accepted = false
+            }
             width: 400
             spacing: 4
             TextField { id: field; text: "words here" }
@@ -41,6 +49,11 @@ Item {
             // focus too, as it does the others.
             Dial { id: dial; from: 0; to: 10; stepSize: 1; value: 5; width: 60; height: 60; focusPolicy: Qt.StrongFocus }
             SpinBox { id: spin; from: 0; to: 10; value: 5 }
+            // At its end: an arrow held on it has nothing left to step. Its
+            // number is a Text, so no field under it keeps keys from the
+            // browser.
+            SpinBox { id: top; from: 0; to: 3; value: 3; contentItem: Text { text: top.displayText } }
+            Tumbler { id: tumbler; model: 5; height: 100 }
         }
     }
 }
