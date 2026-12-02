@@ -1557,8 +1557,7 @@
     "ljos",
     "ljos-web",
     "ljos-web-wasm",
-    "ljos-web-compile",
-    "ljos-rust"
+    "ljos-web-compile"
    ],
    "name": "Ljós",
    "words": {
@@ -1586,6 +1585,31 @@
      "Native HTTP images without data URLs",
      "Right-to-left HTML (dir attribute) natively",
      "Elided text with search highlights"
+    ]
+   }
+  },
+  {
+   "id": "ljos-rust",
+   "entries": [
+    "ljos-rust"
+   ],
+   "name": "Ljós + Rust",
+   "words": {
+    "blurb": "Ljós + Rust keeps Ljós's QML-syntax dialect for the view alone and writes every rule of the app in Rust.",
+    "model": "The view is Ljós dialect QML compiled ahead of time into the Rust program, binding to native types and keyed list models of an Inbox module. The store, search, threading, MIME, sanitiser and composer rules are Rust, threads reach the UI only through UiHandle, and it draws through egui with the same engine as the Ljós entry.",
+    "ecosystem": "Pre-1.0 with no published release, MIT-licensed and maintained by the hal-c2 organisation, linked as a git dependency of a Cargo build. The mail work is the CXX-Qt entry's mailstore crate, used unchanged, over mail-parser, mail-builder and ammonia from crates.io.",
+    "building": "The Ljós entry's views carried over with their logic moved into Rust invokables, and Cargo built it with the QML checked at build time, so a QML error is a build error. The checker types a native method's result as unknown, so the view converts strings with template literals and reads structured data only as properties and list-model roles.",
+    "fits": "Fits Rust teams wanting a declarative, ahead-of-time-compiled view over Rust logic without C++, not apps needing full HTML/CSS mail rendering or API stability.",
+    "does_not_do": [
+     "Keep archive and read or star marks past a restart",
+     "Reflow format=flowed text",
+     "Show inline message/rfc822 headers and bodies"
+    ],
+    "not_rendered": [
+     "Style blocks and class-based styling",
+     "Padding, margin, border, border-radius and width",
+     "CSS text-align",
+     "Web fonts"
     ]
    }
   },

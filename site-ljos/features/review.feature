@@ -251,7 +251,7 @@ Feature: A totally biased review of mostly Rust UI frameworks
       Then a tablist "Feature" offers the list, search, HTML, attachments and validation
       And a tablist "Entry" offers each picked entry with a path through the chosen feature
       And one entry's whole path shows, each step titled with its name and its file and lines
-      And each file and lines link to that file in the review's repository, at the commit its code is read from
+      And each file and lines link to that file in the review's repository, at the commit its entry's code is read from, even where the file is in another entry's folder
       And that commit is the page's own, or, for each entry's folder, the one its numbers were measured on where the page's commit has since changed that code, so no excerpt shows code its numbers did not come from
       And an entry re-measured since the others shows its new code while theirs stays at the commit theirs were measured on
       And the code keeps its type and spacing, and no code line is cut off or scrolls sideways
@@ -292,6 +292,7 @@ Feature: A totally biased review of mostly Rust UI frameworks
       Then "The entries" holds a card for each framework with a picked entry, every one shown at once, and no tabs choose between them
       And each card holds its picked entries' facts, compile labels and addresses, then the framework's words: what it is, its model, its ecosystem, what building it was like, what it fits and what of the spec it does not do
       And each card's heading links the framework's site
+      And an entry the copy gives words of its own stands in its own card under its own name, so no card's words speak for an entry built another way
       And no words give a number in ms, MB or %
       And nothing calls Ljós Qt-compatible
       And Ljós's words say how its files are read, as the review's data says
