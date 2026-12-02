@@ -15,6 +15,8 @@ import Ljos.Design
 
 T.TabButton {
     id: control
+    // WAI-ARIA's button pattern: Return and Enter press it as Space does.
+    pressesOnEnter: true
 
     property string iconName: ""
     readonly property color ink: checked ? Theme.text : Theme.textMuted
@@ -43,7 +45,6 @@ T.TabButton {
     icon.width: Theme.iconSizeSmall
     icon.height: Theme.iconSizeSmall
     hoverEnabled: true
-    font.pixelSize: Theme.fontSizeSmall
     opacity: enabled ? 1 : 0.64
 
     contentItem: Component {

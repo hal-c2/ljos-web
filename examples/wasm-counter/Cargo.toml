@@ -15,4 +15,4 @@ description = "A Rust Counter as a QML type in the browser, from the same source
 web = ["ljos/web"]
 
 [dependencies]
-ljos = { git = "ssh://git@github.com/hal-c2/ljos-ui.git", rev = "7b55e3a41ce3078bc69e603089b32a1234bbc737", default-features = false }
+ljos = { git = "ssh://git@github.com/hal-c2/ljos-ui.git", rev = "86742f249cbd6b0159fd14c4d40341d965ed2a28", default-features = false }
