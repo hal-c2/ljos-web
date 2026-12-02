@@ -1,7 +1,7 @@
 // The framework review, as a reader picks what to compare
 // (features/review.feature, "A reader picks what to compare", "Each
-// entry carries its own addresses and its compile mode", the tabs and
-// the charts drawn by Ljos.Charts). Every part of the page shows the
+// entry carries its own addresses and its compile mode", each
+// framework's card with its words, and the charts drawn by Ljos.Charts). Every part of the page shows the
 // picked entries alone; the page's words are COPY-3.json's, carried in
 // review.json (review.copy).
 import { readFileSync } from "node:fs";
@@ -47,6 +47,17 @@ const picker = (page) => page.getByRole("group", { name: "Frameworks to compare"
 const checked = (page) => picker(page).getByRole("checkbox", { checked: true }).evaluateAll((all) => all.map((one) => one.getAttribute("aria-label")));
 // The entries "The entries" shows, by name, in its cards' order.
 const carded = (page) => page.locator('[data-object-name="reviewCardEntry"]').evaluateAll((all) => all.filter((one) => one.getBoundingClientRect().width > 0).map((one) => one.getAttribute("aria-label")));
+// The frameworks whose card shows its words, by name, in the cards' order.
+const worded = (page) =>
+  page.locator('[data-object-name="reviewCard"]').evaluateAll((all) =>
+    all
+      .filter((card) => card.getBoundingClientRect().width > 0)
+      .filter((card) => {
+        const prose = card.querySelector('[data-object-name="reviewProse"]')?.getBoundingClientRect();
+        return prose !== undefined && prose.width > 0 && prose.height > 0;
+      })
+      .map((card) => card.getAttribute("aria-label")),
+  );
 
 test("the data carries the page's words from the copy file", () => {
   expect(copy, "review.copy").toBeDefined();
@@ -104,8 +115,7 @@ test.describe("the picker", () => {
       }
       const shots = await page.locator('[data-object-name="reviewShotCard"]').evaluateAll((all) => all.map((one) => one.getAttribute("aria-label")));
       for (const name of shots) expect(inOrder(DEFAULT).map(named)).toContain(name);
-      const tabs = await page.getByRole("tablist", { name: "Framework", exact: true }).getByRole("tab").evaluateAll((all) => all.map((one) => one.getAttribute("aria-label") ?? one.textContent.trim()));
-      expect(tabs).toEqual(familiesOf(DEFAULT).map(({ name }) => name));
+      await expect.poll(() => worded(page)).toEqual(familiesOf(DEFAULT).map(({ name }) => name));
       const mime = await page.getByRole("table", { name: "Each entry's MIME handling", exact: true }).locator('[data-object-name="reviewFactsRow"]').evaluateAll((all) => all.filter((one) => one.getBoundingClientRect().width > 0).length);
       expect(mime).toBe(DEFAULT.length);
     } finally {
@@ -606,27 +616,65 @@ test.describe("the tabs", () => {
     }
   });
 
-  test("each picked framework's words in its own tab, its heading linking its site", async ({ browser }) => {
+});
+
+// Each framework's card: its picked entries and its words, every picked
+// framework's at once, the checkboxes deciding which.
+test.describe("each framework's card", () => {
+  test("every picked framework's card holds its words at once, its heading linking its site", async ({ browser }) => {
     const { context, page } = await live(browser);
     try {
-      const list = page.getByRole("tablist", { name: "Framework", exact: true });
+      // No tabs choose a framework: every picked one's words stand.
+      await expect(page.getByRole("tablist", { name: "Framework", exact: true })).toHaveCount(0);
+      await expect.poll(() => worded(page)).toEqual(familiesOf(DEFAULT).map(({ name }) => name));
       for (const family of familiesOf(DEFAULT)) {
-        await list.getByRole("tab", { name: family.name, exact: true }).click();
-        const panel = page.getByRole("tabpanel", { name: family.name, exact: true });
-        await expect(panel).toBeVisible();
+        const card = page.locator('[data-object-name="reviewCard"]').filter({ visible: true }).and(page.getByRole("listitem", { name: family.name, exact: true }));
+        await expect(card, family.id).toBeVisible();
         const { words } = family;
-        const text = flat((await panel.textContent()) ?? "");
+        const text = flat((await card.textContent()) ?? "");
         for (const part of ["blurb", "model", "ecosystem", "building", "fits"]) expect(text, `${family.id} ${part}`).toContain(flat(words[part]));
         for (const item of words.does_not_do) expect(text, `${family.id} does not do`).toContain(flat(item));
         const url = review.frameworks.find(({ id }) => id === family.entries[0]).url;
-        await expect(panel.getByRole("heading", { level: 3 }).getByRole("link"), family.id).toHaveAttribute("href", url);
+        await expect(card.getByRole("heading", { level: 3 }).getByRole("link"), family.id).toHaveAttribute("href", url);
         expect(text.match(/\d\s*(?:ms|MB|MiB|kB|%)/u), family.id).toBeNull();
         expect(text.match(/qt[- ]compatib/iu), family.id).toBeNull();
       }
-      // Ljós's words say how it reads its files, as the review's data does.
-      await list.getByRole("tab", { name: "Ljós", exact: true }).click();
-      expect(flat((await page.getByRole("tabpanel", { name: "Ljós", exact: true }).textContent()) ?? "")).toContain("files are read through FolderListModel and XMLHttpRequest on file:");
-      await keys(page, list);
+      // Ljós's card says how it reads its files, in the review's data's
+      // own sentence, whatever that says.
+      const files = review.frameworks.find(({ id }) => id === "ljos").summary.split(/(?<=\.)\s+/u).find((sentence) => /\bfiles?\b/u.test(sentence) && !/\d\s*(?:ms|MB|MiB|kB|%)/u.test(sentence));
+      expect(files, "the data says how Ljós reads its files").toBeDefined();
+      const card = page.locator('[data-object-name="reviewCard"]').filter({ visible: true }).and(page.getByRole("listitem", { name: "Ljós", exact: true }));
+      expect(flat((await card.textContent()) ?? "")).toContain(flat(files));
+    } finally {
+      await context.close();
+    }
+  });
+
+  // A reader checks some and unchecks others: after each, a card with its
+  // words for every framework a checked box names, and the cards' entries
+  // the checked boxes, no more and no fewer.
+  test("checking and unchecking several shows every picked framework's card and words, the counts the checked boxes", async ({ browser }) => {
+    const { context, page } = await live(browser);
+    try {
+      let picked = [...DEFAULT];
+      const toggle = async (id) => {
+        const box = picker(page).getByRole("checkbox", { name: named(id), exact: true });
+        const was = (await box.getAttribute("aria-checked")) === "true";
+        await box.click();
+        await expect(box, id).toHaveAttribute("aria-checked", was ? "false" : "true");
+        picked = was ? picked.filter((one) => one !== id) : [...picked, id];
+      };
+      const steps = ["iced", "leptos", "slint", "sycamore", "egui", "qtquick"];
+      for (const id of steps) {
+        await toggle(id);
+        const want = inOrder(picked);
+        expect(await checked(page), `after ${id}`).toEqual(want.map(named));
+        await expect.poll(() => carded(page), `entries after ${id}`).toEqual(want.map(named));
+        await expect.poll(() => worded(page), `words after ${id}`).toEqual(familiesOf(want).map(({ name }) => name));
+        const cards = await page.locator('[data-object-name="reviewCard"]').filter({ visible: true }).count();
+        expect(cards, `cards after ${id}`).toBe(familiesOf(want).length);
+      }
+      expect(picked.length, "the walk ends with several picked").toBeGreaterThan(DEFAULT.length - 2);
     } finally {
       await context.close();
     }

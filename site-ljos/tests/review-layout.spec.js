@@ -244,6 +244,41 @@ for (const width of [1440, 2560]) {
   });
 }
 
+// Every picked framework's card holds its words, all of them at once,
+// inside the card: one card a row on a phone, two side by side on a
+// wide screen, in light and dark.
+for (const width of [390, 1440]) {
+  for (const colorScheme of SCHEMES) {
+    test(`at ${width} wide in ${colorScheme} every framework's card holds its words inside it`, async ({ browser }) => {
+      const { context, page } = await opened(browser, width, colorScheme);
+      try {
+        const cards = await page.evaluate(() =>
+          [...document.querySelectorAll('[data-object-name="reviewCard"]')]
+            .filter((card) => card.getBoundingClientRect().width > 0)
+            .map((card) => {
+              const edge = card.getBoundingClientRect();
+              const prose = card.querySelector('[data-object-name="reviewProse"]');
+              const box = prose?.getBoundingClientRect();
+              const past = [...card.querySelectorAll(".qq-text")]
+                .map((text) => text.getBoundingClientRect())
+                .filter((one) => one.width > 0 && (one.right > edge.right + 1 || one.left < edge.left - 1)).length;
+              return { name: card.getAttribute("aria-label"), top: Math.round(edge.top), worded: box !== undefined && box.width > 0 && box.height > 0, past };
+            }),
+        );
+        const families = review.families.filter((family) => family.words !== undefined);
+        expect(cards.map(({ name }) => name)).toEqual(families.map(({ name }) => name));
+        expect(cards.filter(({ worded }) => !worded).map(({ name }) => name), "a card without its words").toEqual([]);
+        expect(cards.filter(({ past }) => past > 0).map(({ name }) => name), "a card with a line past its edge").toEqual([]);
+        const rows = new Set(cards.map(({ top }) => top)).size;
+        if (width < 600) expect(rows, "one card a row on a phone").toBe(cards.length);
+        else expect(rows, "cards side by side on a wide screen").toBeLessThan(cards.length);
+      } finally {
+        await context.close();
+      }
+    });
+  }
+}
+
 // A card's addresses stand inside it on a phone: they wrap there rather
 // than running past it.
 for (const width of [320, 390]) {
