@@ -10,7 +10,8 @@ Feature: The components page
   The page names no component itself: one the registry adds is on the
   page at the next build.
 
-  Covered by site-ljos/tests/components.spec.js, with the route in
+  Covered by site-ljos/tests/components.spec.js and
+  components-use.spec.js, with the route in
   parity.spec.js, hydrate.spec.js, a11y.spec.js, design.spec.js,
   shells.spec.js and payload.spec.js.
 
@@ -65,6 +66,26 @@ Feature: The components page
     When the reader picks another value for it
     Then the live component is drawn anew
     And the card's code sets the knob to that value
+
+  Scenario Outline: A reader plays with every control where it stands
+    Given a reader at a desktop's width in <scheme>
+    When they change each control of each card by hand
+    Then each change is written into the card's code
+    And the control stays where it was on the screen, the page unscrolled
+    And each card's component is drawn anew by its controls
+    When they press "Back to the example"
+    Then the card's code is its example again, and the page stays put
+
+    Examples:
+      | scheme |
+      | light  |
+      | dark   |
+
+  Scenario: A card's controls start from the look
+    Given the Carousel's card, in light and in dark
+    Then its radius control reads 12, the look's box corner, as Ljos.Controls' Theme gives it
+    And its code sets neither radius nor its dots' colours
+    And its dots and their pill are two colours of the look
 
   Scenario: A knob set on a card is set on its tile
     Given a card whose component has a choice knob
