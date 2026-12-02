@@ -71,18 +71,23 @@ function listen(page) {
 // Elegant, which is what being late must do, and the test then picks
 // the kept shell as a reader would. The report says so.
 //
-// A test about the arrival itself (`arrival`) fails instead, with when
-// the page was taken over, and is not waited on until it times out.
+// A test about the arrival itself (`arrival`) fails instead, saying
+// which stage of the arrival the watchdog came in (`arrival`), and is
+// not waited on until it times out. Such a test holds the watchdog
+// (`watchdog`) unless the watchdog's own deadline is what it tests:
+// how long a page takes to be taken over is the machine's, and a CI
+// runner sharing two cores with another browser has taken the front
+// page over only at 3.8 s (#258).
 async function open(page, route, { arrival = false } = {}) {
+  const stages = await arrivalOf(page);
   await page.goto(at(route));
   await page.waitForSelector(HYDRATED, { timeout: 40_000 });
-  const taken = await page.evaluate(() => Math.round(performance.now()));
   await page.waitForFunction(() => {
     const said = document.documentElement.dataset;
     return "ljosShellLate" in said || ("ljosShellShown" in said && said.ljosShellShowing);
   });
   const late = await page.evaluate(() => "ljosShellLate" in document.documentElement.dataset);
-  const why = `${route}: the head's watchdog (2500 ms) showed the page before the kept shell was in; it was taken over by ${taken} ms`;
+  const why = late ? `${route}: ${await stages()}` : "";
   if (late && !arrival) {
     const kept = await page.evaluate((key) => localStorage.getItem(key), KEY);
     await page.waitForFunction(() => !document.documentElement.dataset.ljosSwap);
@@ -95,6 +100,56 @@ async function open(page, route, { arrival = false } = {}) {
   // A kept shell moves into place as a swap does, and a document in a
   // view transition takes no presses: the test presses once it is in.
   await page.waitForFunction(() => !document.documentElement.dataset.ljosSwap);
+}
+
+// The stages of a kept shell's arrival on `page` from its next load on,
+// each in the page's own ms: when it was taken over, when the kept
+// shell's module was asked for and came, when the shell was shown, and
+// when the head's watchdog said the page was late. Returns what says
+// them, so a late page's failure names the stage the watchdog came in.
+async function arrivalOf(page) {
+  await page.addInitScript(() => {
+    const at = (window.__arrival = {});
+    // On the document, which is there before its root is.
+    new MutationObserver(() => {
+      const now = Math.round(performance.now());
+      const said = document.documentElement?.dataset ?? {};
+      if ("ljosShellLate" in said) at.late ??= now;
+      if ("ljosShellShown" in said) at.shown ??= now;
+      if (document.getElementById("app")?.getAttribute("data-ljos-hydrated") === "true") at.hydrated ??= now;
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ["data-ljos-shell-late", "data-ljos-shell-shown", "data-ljos-hydrated"] });
+  });
+  // A module on its way is in no performance entry yet, and its
+  // request's timing is filled in only once it has come: when it was
+  // asked for is taken as it is, on the wall clock the page's own
+  // timeOrigin is on.
+  const asked = [];
+  page.on("request", (request) => {
+    if (/\/assets\/(Cyberpunk|Workbench|Desktop)-[^/]*\.js$/.test(request.url())) asked.push({ request, at: Date.now() });
+  });
+  return async () => {
+    const { at, origin, kept, showing, swap } = await page.evaluate(() => {
+      const said = document.documentElement.dataset;
+      return { at: window.__arrival ?? {}, origin: performance.timeOrigin, kept: said.ljosShell ?? "", showing: said.ljosShellShowing ?? "", swap: said.ljosSwap ?? "" };
+    });
+    const ms = (value) => (value === undefined ? "never" : `at ${value} ms`);
+    const name = kept ? kept[0].toUpperCase() + kept.slice(1) : "";
+    // This load's: an earlier one on the same page asked before it began.
+    const module = asked.filter(({ request, at }) => request.url().includes(`/${name}-`) && at >= origin).at(-1);
+    let coming = `the ${name} module was not asked for`;
+    if (module) {
+      const start = Math.round(module.at - origin);
+      const { startTime, responseEnd } = module.request.timing();
+      coming = responseEnd < 0 ? `the ${name} module was asked for at ${start} ms and had not come` : `the ${name} module was asked for at ${start} ms and came at ${Math.round(startTime + responseEnd - origin)} ms`;
+    }
+    return [
+      `the head's watchdog (2500 ms) said the page was late ${ms(at.late)}`,
+      `the page was taken over ${ms(at.hydrated)}`,
+      coming,
+      `the ${name} shell was shown ${ms(at.shown)}`,
+      `the shell framing the page was ${showing || "none"}${swap ? `, in a ${swap} swap` : ""}`,
+    ].join("; ");
+  };
 }
 
 // A press where a finger lands: an item's own press area lies over it.
@@ -392,6 +447,16 @@ const watchdog = () => {
     else animation.pause();
     return performance.now();
   };
+  // Paused as soon as the page's root item is parsed: DOMContentLoaded
+  // waits for every module script, and a slow runner has it come after
+  // the fade's own 2500 ms delay, when the fade has started already.
+  const held = new MutationObserver(() => {
+    const app = document.getElementById("app");
+    if (!app) return;
+    held.disconnect();
+    app.getAnimations().find((animation) => animation.animationName === "ljos-shell-late")?.pause();
+  });
+  held.observe(document, { childList: true, subtree: true });
   document.addEventListener("DOMContentLoaded", () => find()?.pause());
 };
 
@@ -457,18 +522,19 @@ test("the pick is kept, and a reload puts it in before the page is seen", async 
     await open(page, "/start/first-app/");
     await pick(page, "desktop");
     await page.addInitScript(frames);
+    const stages = await arrivalOf(page);
     await page.reload();
     await page.waitForSelector(HYDRATED);
     // The head's watchdog runs on the wall clock here: a shell that comes
     // after it has shown the page is never said to be shown, so the wait
-    // ends on either and says which.
+    // ends on either and says which, and at which stage it came in.
     const outcome = await page
       .waitForFunction(() => {
         const set = document.documentElement.dataset;
         return "ljosShellShown" in set ? "shown" : "ljosShellLate" in set ? "late" : false;
       })
       .then((handle) => handle.jsonValue());
-    expect(outcome, "the kept shell came before the head's watchdog (2500 ms) showed the page without it").toBe("shown");
+    expect(outcome, `the kept shell came before the head's watchdog (2500 ms) showed the page without it: ${outcome === "shown" ? "" : await stages()}`).toBe("shown");
     expect(await showing(page)).toBe("desktop");
     expect(await page.evaluate(() => window.__atFirst), "the page as written is held back").toBe("0");
     await expect(page.locator("#app")).toHaveCSS("opacity", "1");
@@ -2174,7 +2240,11 @@ test("a phone never scrolls sideways while Cyberpunk glitches in", async ({ brow
       };
       requestAnimationFrame(frame);
     });
-    // The glitch a kept Cyberpunk comes in with is what is tested: a late page fails.
+    // The glitch a kept Cyberpunk comes in with is what is tested, not
+    // the head's deadline for it: the watchdog is held, so the page is
+    // taken over when the machine gets to it (#258), and a page still
+    // late fails.
+    await page.addInitScript(watchdog);
     await open(page, "/", { arrival: true });
     expect(await page.evaluate(() => window.__glitched), "the page glitched in").toBe(true);
     await expect
@@ -2223,7 +2293,11 @@ test("a reader who comes back to Cyberpunk sees it glitch in, unless they asked 
   const context = await reader(browser, { kept: "cyberpunk" });
   try {
     const page = await context.newPage();
-    // How a kept Cyberpunk comes in is what is tested: a late page fails.
+    // How a kept Cyberpunk comes in is what is tested, not the head's
+    // deadline for it: the watchdog is held, for the reload too, so the
+    // page is taken over when the machine gets to it (#258), and a page
+    // still late fails.
+    await page.addInitScript(watchdog);
     await open(page, "/", { arrival: true });
     const entry = await page.evaluate(() => getComputedStyle(document.getElementById("app")).animationName);
     expect(entry).toContain("ljos-glitch");
