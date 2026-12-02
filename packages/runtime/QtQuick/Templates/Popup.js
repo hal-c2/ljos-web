@@ -22,7 +22,7 @@ import {
 import { frameOf, itemToScene, sceneToItem } from "../geometry.ts";
 import { Item } from "../Item.js";
 import { Rectangle } from "../Rectangle.js";
-import { AllButtons, buttonOf, Key, RightButton, ShiftModifier } from "../keycodes.ts";
+import { AllButtons, AltModifier, buttonOf, Key, MetaModifier, RightButton, ShiftModifier } from "../keycodes.ts";
 import { drivenRoot, gone, hoverable, overhear, receive, wheels, inRoot } from "../pointer.js";
 import { windowOf } from "../Window.js";
 import { Page } from "./Pane.js";
@@ -269,6 +269,22 @@ const nothing = () => {};
 // The popup whose item is being made: the item is told as it is.
 let making = null;
 
+// The keys a browser scrolls the page with. A popup takes them, so the
+// browser is not left them; with Alt or Meta held they are the browser's
+// own, as going back is.
+const SCROLLS = new Set([
+  Key.Key_Space,
+  Key.Key_Up,
+  Key.Key_Down,
+  Key.Key_Left,
+  Key.Key_Right,
+  Key.Key_PageUp,
+  Key.Key_PageDown,
+  Key.Key_Home,
+  Key.Key_End,
+]);
+const scrolls = (event) => SCROLLS.has(event.key) && !(event.modifiers & (AltModifier | MetaModifier));
+
 // What a popup shows. It takes every press and every key that reaches it,
 // so that nothing under the popup has them, and Tab does not leave it.
 export const PopupItem = defineType("Popup", Page, {
@@ -280,7 +296,7 @@ export const PopupItem = defineType("Popup", Page, {
     $wheel: always,
     $keyPressed(event) {
       event.accepted = true;
-      return this.$popup.$key(event);
+      return this.$popup.$key(event) || scrolls(event);
     },
     $keyReleased(event) {
       event.accepted = true;
