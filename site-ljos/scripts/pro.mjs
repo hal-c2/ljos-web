@@ -5,10 +5,12 @@
 // second demo is an entry, its files and its app's frame (`app`), with
 // no change to the build, the shell or the demos page.
 //
-// An entry: `name` (its route's last part), `dir` (its copied files
-// under bundle/Demos), `app` (the file under bundle/Demos that runs
-// them in the page's frame), `entry` (the app's root file), `upstream`
-// (where the files are copied from, and what there is `leave`n out),
+// An entry: `name` (its route's last part), `dir` (where the build
+// places its app under bundle/Demos, from ljos-ui at the commit
+// site-ljos/ljos-ui.sha pins), `app` (the file under bundle/Demos that
+// runs it in the page's frame), `entry` (the app's root file),
+// `upstream` (the app's path in ljos-ui, and what there is `leave`n
+// out),
 // the words of its page and card, `needs` (what DemoFrame needs),
 // `width` and `height` (its shape), and `picture` (its pictures' name:
 // `<picture>.webp` light, `<picture>-dark.webp` dark). Optional: `use`
@@ -18,9 +20,8 @@
 // `<picture>-compact.webp` and `<picture>-compact-dark.webp`) and
 // `scheme` (dark or light, for an app with one look; without it the
 // pictures follow the site).
-import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const bundle = resolve(dirname(fileURLToPath(import.meta.url)), "../bundle");
@@ -38,43 +39,45 @@ export const picturesOf = (demo) =>
   [["", demo], ...(demo.compact ? [["-compact", demo.compact]] : [])].flatMap(([shape, { width, height }]) =>
     ["", "-dark"].map((scheme) => ({ file: `${demo.picture}${shape}${scheme}.webp`, width, height })),
   );
-export const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 // What an app runs on: its QML, its TypeScript and its assets. What
 // made them (a build script, the source of a model) is left upstream,
 // and so is anything outside those, such as a native crate's files.
 export const shippedBy = (demo) => (path) => !demo.upstream.leave.includes(path) && (/\.(qml|ts)$/.test(path) || path.startsWith("assets/"));
-// What `git ls-files -z` lists of the app at `example`, by each file's
-// path in the app. NUL-ended records hold each path as it is: git
-// quotes nothing in them.
-export const listedIn = (output, example) => output.split("\0").filter((path) => path.startsWith(`${example}/`)).map((path) => path.slice(example.length + 1));
+// The files under `root`, by their paths in it ("/" between parts), in
+// code-unit order: the order the editor lists them in.
+export const filesOf = (root, directory = root) =>
+  readdirSync(directory, { withFileTypes: true })
+    .flatMap((entry) => (entry.isDirectory() ? filesOf(root, join(directory, entry.name)) : [relative(root, join(directory, entry.name)).split(sep).join("/")]))
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 
-// What `git status --porcelain=v1 -z` says changed in the app at
-// `example`, by each file's path in the app. A rename or a copy is two
-// paths, the new one first; it changed the app if either is in it.
-export function changedIn(output, example) {
-  const records = output.split("\0");
-  const paths = [];
-  for (let at = 0; at < records.length; at++) {
-    const record = records[at];
-    if (!record) continue;
-    paths.push(record.slice(3));
-    // Either column can say so: git marks a rename staged in the index
-    // in the first and one found in the worktree in the second.
-    if (/[RC]/.test(record.slice(0, 2))) paths.push(records[++at]);
+// Places each demo's app from ljos-ui's checkout at `ljosUi`
+// (scripts/ljos-ui-dir.mjs) into bundle/Demos/<dir> (`into`), fresh: what
+// it ships of its `upstream.path` (shippedBy) and nothing else. The
+// directories are git-ignored; the app is ljos-ui's alone, and no copy
+// of it is kept here to fall behind.
+export function placeDemos(ljosUi, all = demos, into = targetOf) {
+  for (const demo of all) {
+    const from = join(ljosUi, demo.upstream.path);
+    const to = into(demo);
+    rmSync(to, { recursive: true, force: true });
+    for (const path of filesOf(from).filter(shippedBy(demo))) {
+      mkdirSync(dirname(join(to, path)), { recursive: true });
+      copyFileSync(join(from, path), join(to, path));
+    }
+    if (!existsSync(join(to, demo.entry))) throw new Error(`${from} has no ${demo.entry}, the root of ${route(demo)}`);
   }
-  return listedIn(paths.join("\0"), example);
 }
 
-// A demo's source, as data for its editor: each QML and TypeScript file
-// its UPSTREAM.json pins, with its highlighting (`colour(code, lang)`).
-const upstreamOf = (root) => JSON.parse(readFileSync(join(root, "UPSTREAM.json"), "utf8"));
 // The paths of the files the editor holds, in its order: the page lists
 // them as it is made, so the list it was written with is the list it
 // hydrates, and their code comes after.
-export const pathsOf = (root) => Object.keys(upstreamOf(root).files).filter((path) => /\.(qml|ts)$/.test(path));
-export function projectOf(root, colour) {
+export const pathsOf = (root) => filesOf(root).filter((path) => /\.(qml|ts)$/.test(path));
+// A demo's source, as data for its editor: each QML and TypeScript file
+// of its app as placed (placeDemos), with its highlighting (`colour(code,
+// lang)`), and the ljos-ui commit they are (`commit`).
+export function projectOf(root, colour, commit) {
   return {
-    commit: upstreamOf(root).commit,
+    commit,
     files: pathsOf(root).map((path) => {
       const code = readFileSync(join(root, path), "utf8");
       const lang = path.endsWith(".ts") ? "ts" : "qml";
