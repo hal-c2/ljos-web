@@ -478,6 +478,52 @@ test("the pick is kept, and a reload puts it in before the page is seen", async 
   }
 });
 
+// The kept shell's module, and the modules only it imports, are asked
+// for by the head as the page starts (assets/head.html, named by the
+// build), not by Shells/later.js once the page is taken over: on a slow
+// connection, or a machine slow to take the page over, a module asked
+// for only then is time the head's watchdog counts (#259).
+test("a kept shell's module is asked for as the page starts, not once it is taken over", async ({ browser }) => {
+  const shellModules = (page) =>
+    page.evaluate(() => {
+      const named = document.querySelector('meta[name="ljos-shell-workbench"]')?.content.split(" ").filter(Boolean) ?? [];
+      const urls = new Set(named.map((href) => new URL(href, location.href).href));
+      return {
+        named: named.length,
+        asked: performance
+          .getEntriesByType("resource")
+          .filter((entry) => urls.has(entry.name))
+          .map((entry) => ({ file: entry.name.split("/").pop(), at: Math.round(entry.startTime) })),
+      };
+    });
+  const kept = await reader(browser, { kept: "workbench" });
+  try {
+    const page = await kept.newPage();
+    await page.addInitScript(watchdog);
+    await page.goto(at("/"));
+    await page.waitForSelector(HYDRATED, { timeout: 40_000 });
+    const taken = await page.evaluate(() => Math.round(performance.now()));
+    const { named, asked } = await shellModules(page);
+    expect(named, "the build names the Workbench shell's module and those only it imports").toBeGreaterThan(0);
+    expect(asked.some(({ file }) => /^Workbench-/.test(file)), "the Workbench shell's own module is one of them").toBe(true);
+    expect(asked.map(({ file }) => file).sort(), "each named module is asked for once").toEqual([...new Set(asked.map(({ file }) => file))].sort());
+    expect(asked, "every one, before the page was taken over").toHaveLength(named);
+    const after = asked.filter(({ at }) => at >= taken);
+    expect(after, `asked for once the page was taken over at ${taken} ms`).toEqual([]);
+  } finally {
+    await kept.close();
+  }
+  const none = await reader(browser);
+  try {
+    const page = await none.newPage();
+    await page.goto(at("/"));
+    await page.waitForSelector(HYDRATED, { timeout: 40_000 });
+    expect((await shellModules(page)).asked, "a reader who kept no shell asks for none of them").toEqual([]);
+  } finally {
+    await none.close();
+  }
+});
+
 // The front page's replay starts itself, and its module is the most the
 // page asks for after it is taken over. Asked for while the kept shell is
 // still coming, it takes the time the head holds the page back for, and

@@ -1246,6 +1246,58 @@ for (const file of htmlUnder(out)) {
   writeFileSync(file, `${html.slice(0, at + 6)}\n    <meta name="ljos-base" content="${base}">${html.slice(at + 6)}`);
 }
 
+// What each shell other than Elegant needs that a page does not load
+// already: the shell's module and the modules it alone imports, named
+// in the page's head as its own scripts are. The head's script asks for
+// the kept shell's as the page starts (assets/head.html), so they come
+// while the page is being taken over, not after it: Shells/later.js then
+// finds them in. A page read in Elegant asks for none of them; they are
+// names in a meta, not links.
+const assetsDir = join(out, "assets");
+const chunks = readdirSync(assetsDir).filter((name) => name.endsWith(".js"));
+const importsOf = new Map();
+const staticImports = (name) => {
+  if (!importsOf.has(name)) {
+    const text = readFileSync(join(assetsDir, name), "utf8");
+    importsOf.set(name, [...text.matchAll(/(?:\bfrom\s*|\bimport\s*)["']\.\/([\w.-]+\.js)["']/g)].map((match) => match[1]));
+  }
+  return importsOf.get(name);
+};
+const closureOf = (roots) => {
+  const seen = new Set();
+  const visit = (name) => {
+    if (seen.has(name) || !chunks.includes(name)) return;
+    seen.add(name);
+    for (const next of staticImports(name)) visit(next);
+  };
+  for (const root of roots) visit(root);
+  return seen;
+};
+const shellChunks = Object.fromEntries(
+  ["cyberpunk", "workbench", "desktop"].map((shell) => {
+    const file = `${shell[0].toUpperCase()}${shell.slice(1)}`;
+    const chunk = chunks.find((name) => new RegExp(`^${file}-[\\w-]+\\.js$`).test(name));
+    if (!chunk) throw new Error(`site-ljos: no ${file}-*.js chunk in ${assetsDir} to name for a reader who kept ${shell}`);
+    return [shell, closureOf([chunk])];
+  }),
+);
+for (const file of htmlUnder(out)) {
+  const html = readFileSync(file, "utf8");
+  const scripts = [...html.matchAll(/<script type="module"[^>]*\bsrc="([^"]*?)assets\/([\w.-]+\.js)"/g)];
+  // A page with no script of the app's (a redirect) has no shell to keep.
+  if (scripts.length === 0) continue;
+  const prefix = scripts[0][1];
+  const loaded = closureOf(scripts.map((match) => match[2]));
+  const metas = Object.entries(shellChunks)
+    .map(([shell, closure]) => {
+      const names = [...closure].filter((name) => !loaded.has(name)).map((name) => `${prefix}assets/${name}`);
+      return `<meta name="ljos-shell-${shell}" content="${names.join(" ")}">`;
+    })
+    .join("\n    ");
+  const at = html.indexOf("<head>");
+  writeFileSync(file, `${html.slice(0, at + 6)}\n    ${metas}${html.slice(at + 6)}`);
+}
+
 // Each page's address on the site's home, from the pages the build
 // was given: in its head, and in the sitemap robots.txt names. Its icon
 // is named in its head too, at the base: a page that names none is asked

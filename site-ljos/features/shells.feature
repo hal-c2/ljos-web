@@ -97,6 +97,13 @@ Feature: The site is shown in a shell the reader picks
       | picks  |
       | kept   |
 
+  Scenario: A kept shell's module is asked for as the page starts, not once it is taken over
+    Given a reader who kept the Workbench shell
+    When they open "/"
+    Then the Workbench shell's module, and the modules only it imports, are asked for before the page is taken over
+    And they are asked for once
+    And a reader who kept no shell asks for none of them
+
   Scenario: A kept shell's page is never drawn in Elegant's colours while its own come
     Given a reader who kept the Workbench shell, on a connection where its colours come late
     When they open "/start/cli/"
