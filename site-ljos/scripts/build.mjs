@@ -33,6 +33,7 @@ import { keysByHash, listedEverywhere, liveOutcome, madeNews, pageOfRoute, pageR
 import { drawPictures, shipsDark, stagesOf, verdictKey } from "./pictures.mjs";
 import { componentsDir, pinned } from "./components-dir.mjs";
 import { ljosUiDir, ljosUiRev } from "./ljos-ui-dir.mjs";
+import { ljosPlayDir, ljosPlayRev } from "./ljos-play-dir.mjs";
 import { moduleFiles, readCatalogue, writeComponents } from "./components.mjs";
 import * as Cards from "../bundle/Site/logic/components.ts";
 
@@ -82,6 +83,14 @@ if (process.env.LJOS_COMPONENTS_DIR) {
 const ljosUi = ljosUiDir("site-ljos");
 const ljosUiCommit = ljosUiRev(ljosUi);
 Pro.placeDemos(ljosUi);
+// What the showcase's Snail Post runs on: ljos-play's module and example,
+// from the checkout LJOS_PLAY_DIR names, else the commit
+// site-ljos/ljos-play.sha pins, fetched (scripts/ljos-play-dir.mjs), and
+// placed into bundle/LjosPlay/ and bundle/Showcase/play/ before anything
+// reads them (scripts/play.mjs). Nothing of them is kept here either.
+const ljosPlay = ljosPlayDir("site-ljos");
+const ljosPlayCommit = ljosPlayRev(ljosPlay);
+Play.placePlay(ljosPlay);
 // Each card's live block (Site/ComponentCard.qml), by component: its
 // code as first shown, checked and run here as a docs example is.
 const componentsLive = {};
@@ -739,9 +748,10 @@ writeFileSync(join(bundle, "Demos/pro-later.js"), Pro.loaders(Pro.demos));
 writeFileSync(join(bundle, "Demos/pro-later.native.js"), Pro.nativeLoaders(Pro.demos));
 
 // The showcase's ljos-play example as data for its editor (scripts/play.mjs):
-// its file and the engine's beside it, imported once the reader opens the
-// editor (Showcase/later.js). Generated; do not edit by hand.
-writeFileSync(join(bundle, Play.PLAY.project), `${JSON.stringify(Play.projectOf((code, lang) => packRich(highlight(code, lang))))}\n`);
+// its file and the engine's beside it, as the build placed them, imported
+// once the reader opens the editor (Showcase/later.js). Generated; do not
+// edit by hand.
+writeFileSync(join(bundle, Play.PLAY.project), `${JSON.stringify(Play.projectOf((code, lang) => packRich(highlight(code, lang)), ljosPlayCommit))}\n`);
 
 // What the site's pages name from its root, beside them under `root`:
 // the web build's output, or the desktop's directory (LJOS_SITE_NATIVE),
@@ -951,10 +961,10 @@ function tones() {
 }
 
 // An app's engine as the showcase shows it: each snippet of its
-// example cut from the copy of the example's file kept beside the
-// entry (the file as it is at the entry's commit), coloured as code,
-// and linked to those lines at that commit. A snippet the file does not
-// have stops the build, so the page never quotes lines that are not there.
+// example cut from the example's file as the build placed it from
+// ljos-play (scripts/play.mjs), coloured as code, and linked to those
+// lines at the commit placed. A snippet the file does not have stops the
+// build, so the page never quotes lines that are not there.
 function withEngine(product) {
   if (!product.engine) return product;
   // An engine is shown in its own words or not named at all: an entry
@@ -962,7 +972,14 @@ function withEngine(product) {
   // link over nothing.
   const example = product.engine.example;
   if (!example) throw new Error(`bundle/Showcase/products.json: ${product.id}'s engine has no example`);
-  const source = readFileSync(join(bundle, example.copy), "utf8");
+  // The one example the build places is ljos-play's, and it is quoted at
+  // the commit placed: the entry names no commit of its own to fall
+  // behind the pin.
+  if (example.repository !== Play.PLAY.repository || example.path !== Play.PLAY.from.example)
+    throw new Error(`bundle/Showcase/products.json: ${product.id}'s engine example is not ${Play.PLAY.repository}'s ${Play.PLAY.from.example}, the one the build places`);
+  const commit = ljosPlayCommit;
+  const copy = `${Play.PLAY.example}/Main.qml`;
+  const source = readFileSync(join(bundle, copy), "utf8");
   const lines = source.split("\n");
   // The whole file is highlighted and its lines cut after: lines cut
   // first would be read as a file of their own, and a property's lines
@@ -970,29 +987,22 @@ function withEngine(product) {
   const coloured = highlight(source, "qml").split("\n");
   const where = `bundle/Showcase/products.json: ${product.id}'s engine example`;
   const snippets = example.snippets.map(({ lines: [from, to], says }) => {
-    if (!(from >= 1 && to >= from && to <= lines.length)) throw new Error(`${where} has no lines ${from}–${to} in ${example.copy}`);
+    if (!(from >= 1 && to >= from && to <= lines.length)) throw new Error(`${where} has no lines ${from}–${to} in ${copy}`);
     const code = lines.slice(from - 1, to).join("\n");
     const html = coloured.slice(from - 1, to).join("\n");
     // A token over a cut (a comment or a string across lines) would
     // leave its colour open, or close one the cut never opened; such a
     // cut is moved, not mended.
-    if (!whole(html) || coloured.length !== lines.length) throw new Error(`${where} cuts a token at lines ${from}–${to} of ${example.copy}`);
+    if (!whole(html) || coloured.length !== lines.length) throw new Error(`${where} cuts a token at lines ${from}–${to} of ${copy}`);
     return {
       says,
       code,
       rich: packRich(html),
-      link: `Lines ${from}–${to} at ${example.commit.slice(0, 7)}`,
-      href: `https://github.com/${example.repository}/blob/${example.commit}/${example.path}#L${from}-L${to}`,
+      link: `Lines ${from}–${to} at ${commit.slice(0, 7)}`,
+      href: `https://github.com/${example.repository}/blob/${commit}/${example.path}#L${from}-L${to}`,
     };
   });
-  // A quoted line the copy cuts must read as it does at the commit, so
-  // the link under it says what it opens: the copy's lines in Ljós's
-  // dialect (`upstream`, each line as the repository has it) stay out
-  // of every cut.
-  for (const { lines: [from, to] } of example.snippets)
-    for (const line of Object.keys(example.upstream ?? {}))
-      if (Number(line) >= from && Number(line) <= to) throw new Error(`${where} cuts line ${line}, which the copy writes in Ljós's dialect`);
-  return { ...product, engine: { ...product.engine, example: { ...example, snippets, copy: undefined, upstream: undefined } } };
+  return { ...product, engine: { ...product.engine, example: { ...example, commit, snippets } } };
 }
 
 // Whether highlighted lines close each span they open, after opening

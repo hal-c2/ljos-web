@@ -31,3 +31,6 @@ bundle/Demos/Cockpit/
 bundle/Demos/Watch/
 bundle/Showcase/*-project.json
 .unkernel/
+# ljos-play's module and example the showcase runs, placed by the build (scripts/ljos-play-dir.mjs).
+bundle/LjosPlay/
+bundle/Showcase/play/

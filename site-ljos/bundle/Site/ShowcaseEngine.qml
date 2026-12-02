@@ -434,7 +434,7 @@ Column {
             property bool active: true
             property bool calm: false
             // The frame waits on what it holds; what it holds is the world.
-            readonly property bool ready: app.item !== null && app.item !== undefined
+            readonly property bool ready: World.readyOf(app.item)
             readonly property unknown observed: World.observedOf(app.item)
             ModuleLoader {
                 id: app

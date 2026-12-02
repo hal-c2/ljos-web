@@ -1,17 +1,18 @@
 import Ljos.Ui
 import Ljos.Core
 import Demos
-import "play/snail-post" as Snail
+import "play.js" as Play
 import "../Demos/logic/live.ts" as Live
 import "logic/world.ts" as World
 
-// Snail Post, ljos-play's example (Showcase/play/snail-post/, its engine
-// beside it in LjosPlay/, both as scripts/sync-play.mjs copied them), in
-// the showcase's frame (Site/ShowcaseEngine.qml). The world's clock runs
-// only while the frame is on screen and its tab is shown (`active`); where
-// the reader asks for less motion (`calm`) the frame keeps the world's own
-// timer still and steps its clock less often, so the snails go at less
-// than their pace and never stop.
+// Snail Post, ljos-play's example itself (the build places it in
+// Showcase/play/snail-post/, its engine in LjosPlay/, from the commit
+// site-ljos/ljos-play.sha pins; play.js imports it), in the showcase's
+// frame (Site/ShowcaseEngine.qml). The world's clock runs only while the
+// frame is on screen and its tab is shown (`active`); where the reader
+// asks for less motion (`calm`) the frame keeps the world's own timer
+// still and steps its clock less often, so the snails go at less than
+// their pace and never stop.
 Item {
     id: demo
     width: 800
@@ -25,6 +26,13 @@ Item {
     property unknown live: undefined
     // How often a calm world steps, of how often its own timer does.
     readonly property real calmPace: 0.4
+
+    // The frame waits on what it holds (ShowcaseEngine's host), and the
+    // world comes as an import after this is made: until it has come, the
+    // frame keeps its picture. Once it has, an edit that makes it again
+    // keeps the frame running, as it is.
+    readonly property bool ready: came
+    property bool came: false
 
     // What the Observer is on: the world, not this frame round it.
     readonly property unknown observed: app.item
@@ -45,13 +53,9 @@ Item {
         ModuleLoader {
             id: app
             anchors.fill: parent
-            made: Live.isLive(demo.live) ? undefined : own
-            module: demo.live ?? ""
+            module: Live.isLive(demo.live) ? demo.live : Play.snailPost
+            onLoaded: demo.came = true
         }
-    }
-    Component {
-        id: own
-        Snail.Main {}
     }
 
     // The world's own clock runs while the frame is seen, unless calm.
