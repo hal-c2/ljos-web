@@ -2,6 +2,7 @@
 // each one entry of bundle/Demos/pro.json. What the site makes for one
 // is made from its entry alone, so a second demo needs its entry and
 // its files and no change to the build, the shell or the demos page.
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -97,6 +98,31 @@ test("the demos' ljos-ui is the one commit site-ljos/ljos-ui.sha pins", () => {
   expect(findLjosUiDir({ LJOS_UI_DIR: scratch("not-") }).problem).toMatch(/is not a ljos-ui checkout/);
   // Not a git checkout: the commit it stands for is the pin's.
   expect(ljosUiRev(ljosUi, { LJOS_UI_DIR: ljosUi })).toBe(pinned());
+});
+
+// A checkout given by hand is its head only while the examples the demos
+// place from it are that head: an edit to one, or a file added beside
+// them, is placed as it is on disk, so the commit the editor names says
+// "-dirty". The rest of the checkout is not the demos'.
+test("a checkout with edits to the demos' examples is its head, dirty", () => {
+  const ljosUi = scratch("edited-");
+  for (const marker of MARKERS) write(ljosUi, marker);
+  write(ljosUi, "README.md");
+  const git = (...args) => execFileSync("git", ["-c", "user.name=site", "-c", "user.email=site@example.invalid", ...args], { cwd: ljosUi, encoding: "utf8" }).trim();
+  git("init", "-q");
+  git("add", "-A");
+  git("commit", "-q", "-m", "examples");
+  const head = git("rev-parse", "HEAD");
+  const env = { LJOS_UI_DIR: ljosUi };
+  expect(ljosUiRev(ljosUi, env), "clean, it is its head").toBe(head);
+  write(ljosUi, "README.md", "edited\n");
+  write(ljosUi, "notes/scratch.txt");
+  expect(ljosUiRev(ljosUi, env), "edits outside the examples are not the demos'").toBe(head);
+  write(ljosUi, MARKERS[0], "edited\n");
+  expect(ljosUiRev(ljosUi, env), "an edited example").toBe(`${head}-dirty`);
+  git("checkout", "-q", "--", MARKERS[0]);
+  write(ljosUi, `${demos[0].upstream.path}/Added.qml`);
+  expect(ljosUiRev(ljosUi, env), "a file added beside them").toBe(`${head}-dirty`);
 });
 
 // No committed file names a type of the examples': a checkout not yet
