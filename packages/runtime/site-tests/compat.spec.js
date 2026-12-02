@@ -3,10 +3,13 @@
 // (ljos-ui's ADR 0004), draws and acts as the same site built as written,
 // on whichever kernel the run is on (`LJOS_KERNEL`). A group the pass
 // cannot lower is built as written.
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { build } from "vite";
 import { buildSite } from "../site.js";
-import { bundle, compilerFile as qmlc } from "./bundle.js";
+import qml from "../vite.js";
+import { bundle, compilerFile as qmlc, fixtures } from "./bundle.js";
 import { expect, serve, test } from "./served.js";
 
 const BUILD = 60_000;
@@ -22,10 +25,34 @@ function scripts(out) {
     .join("\n");
 }
 
-// Builds the fixture `name` with `compat`, opens it, and gives what it
-// drew before and after a tap, and its scripts. Fails on anything the page
-// logs as an error.
-async function built(page, name, compat) {
+// Taps the compat fixture's page, and gives what it drew before and after.
+async function tapped(page) {
+  await expect(page.getByText("taps 0", { exact: true })).toBeVisible();
+  await expect(page.getByText("lowered", { exact: true })).toBeVisible();
+  const before = await page.screenshot({ clip: { x: 0, y: 0, width: 320, height: 200 } });
+  await page.mouse.click(30, 30);
+  await expect(page.getByText("taps 1", { exact: true })).toBeVisible();
+  const after = await page.screenshot({ clip: { x: 0, y: 0, width: 320, height: 200 } });
+  return { before, after };
+}
+
+// Clicks the compat-controls fixture's button, and gives what it drew
+// before and after.
+async function clicked(page) {
+  await expect(page.getByText("taps 0", { exact: true })).toBeVisible();
+  const before = await page.screenshot({ clip: { x: 0, y: 0, width: 320, height: 200 } });
+  await page.getByRole("button", { name: "Tap" }).click();
+  await expect(page.getByText("taps 1", { exact: true })).toBeVisible();
+  // The pointer is moved off, so that the button is drawn as it rests.
+  await page.mouse.move(300, 190);
+  const after = await page.screenshot({ clip: { x: 0, y: 0, width: 320, height: 200 } });
+  return { before, after };
+}
+
+// Builds the fixture `name` with `compat`, opens it, and gives what `act`
+// saw it draw, and its scripts. Fails on anything the page logs as an
+// error.
+async function built(page, name, compat, act = tapped) {
   const made = bundle(name);
   try {
     await test.step(`build it with compat ${compat}`, () => buildSite({ dir: made.dir, out: made.out, qmlc, compat }), { timeout: BUILD });
@@ -35,19 +62,7 @@ async function built(page, name, compat) {
       page.on("pageerror", (error) => errors.push(error.message));
       page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
       await test.step("open the site", () => page.goto(`${server.origin}/`), { timeout: PART });
-      const drawn = await test.step(
-        "tap it",
-        async () => {
-          await expect(page.getByText("taps 0", { exact: true })).toBeVisible();
-          await expect(page.getByText("lowered", { exact: true })).toBeVisible();
-          const before = await page.screenshot({ clip: { x: 0, y: 0, width: 320, height: 200 } });
-          await page.mouse.click(30, 30);
-          await expect(page.getByText("taps 1", { exact: true })).toBeVisible();
-          const after = await page.screenshot({ clip: { x: 0, y: 0, width: 320, height: 200 } });
-          return { before, after };
-        },
-        { timeout: PART },
-      );
+      const drawn = await test.step("act on it", () => act(page), { timeout: PART });
       page.removeAllListeners("pageerror");
       page.removeAllListeners("console");
       expect(errors).toEqual([]);
@@ -66,6 +81,49 @@ test("a Qt site built under compat lower runs the same as built as written", asy
   expect(lowered.scripts, "the lowered site is compiled from the lowered QML").not.toEqual(kept.scripts);
   expect(lowered.before.equals(kept.before), "it draws the same before a tap").toBe(true);
   expect(lowered.after.equals(kept.after), "and after one").toBe(true);
+});
+
+test("a site of Qt's controls built under compat lower runs the same as built as written", async ({ page }) => {
+  const kept = await built(page, "compat-controls", "keep", clicked);
+  const lowered = await built(page, "compat-controls", "lower", clicked);
+  expect(lowered.scripts, "the lowered site is compiled from the lowered QML").not.toEqual(kept.scripts);
+  expect(lowered.before.equals(kept.before), "it draws the same before a click").toBe(true);
+  expect(lowered.after.equals(kept.after), "and after one").toBe(true);
+});
+
+// The Vite plugin tells the pass the style (`--style`): Basic's controls
+// are Ljos.Controls.Basic's, another style's are its own, and a file that
+// imports them is built as written.
+test("the Vite plugin lowers Qt's controls where the style is Basic, and builds them as written in another", async () => {
+  const stage = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "ljos-compat-style-"));
+  // No Qt: the controls are Ljós's, whichever Qt the machine has.
+  const none = join(stage, "no-qt");
+  mkdirSync(none);
+  const root = join(fixtures, "compat-controls");
+  const page = async (options) => {
+    const out = join(stage, "dist");
+    await build({
+      configFile: false,
+      root,
+      logLevel: "silent",
+      plugins: [qml({ qmlc, qt: [none], ...options })],
+      build: { outDir: out, emptyOutDir: true, target: "esnext", lib: { entry: join(root, "Shell.qml"), formats: ["es"], fileName: "page" } },
+    });
+    return readdirSync(out)
+      .sort()
+      .map((file) => readFileSync(join(out, file), "utf8"))
+      .join("\n");
+  };
+  try {
+    for (const style of ["Basic", "Material"]) {
+      const kept = await test.step(`build ${style} as written`, () => page({ style, compat: "keep" }), { timeout: BUILD });
+      const lowered = await test.step(`build ${style} lowered`, () => page({ style, compat: "lower" }), { timeout: BUILD });
+      if (style === "Basic") expect(lowered, "Basic's controls are lowered").not.toEqual(kept);
+      else expect(lowered, `${style}'s controls are built as written`).toEqual(kept);
+    }
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
 });
 
 test("a site whose group the pass cannot lower is built as written under compat lower", async ({ page }) => {
