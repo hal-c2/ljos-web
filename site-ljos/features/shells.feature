@@ -104,6 +104,19 @@ Feature: The site is shown in a shell the reader picks
     And they are asked for once
     And a reader who kept no shell asks for none of them
 
+  Scenario: A kept shell's page is made once, in that shell
+    Given a reader who kept the Workbench shell
+    When they open "/"
+    Then the page is made in the Workbench shell from the start, not taken over in Elegant and swapped
+    And it is shown in Workbench, with no frame of another shell
+    And a reader who kept no shell is shown the page as written, taken over in Elegant
+
+  Scenario: A page made in its kept shell that the head's watchdog shows first is shown as written
+    Given a reader who kept the Desktop shell, whose module comes after the head's watchdog
+    When they open "/start/first-app/"
+    Then the page shows as written, never half made
+    And it stays in Elegant once the module comes
+
   Scenario: A kept shell's page is never drawn in Elegant's colours while its own come
     Given a reader who kept the Workbench shell, on a connection where its colours come late
     When they open "/start/cli/"

@@ -1235,6 +1235,15 @@ for (const element of (shown ?? app).querySelectorAll("[data-ljos-dark]")) {
 // with no script) and of no one's reading (aria-hidden). A reader who
 // presses, scrolls or types meanwhile is shown the page they act on.
 const written = shown ?? app;
+// A page its head says will not be shown as written (\`data-ljos-fresh\`
+// on the root: it is held back unseen for something the build did not
+// write, and is made in that) is made afresh rather than taken over:
+// taking it over would make the written page only for it to be made
+// again. The page as written still stands over it, as over one taken
+// over, until the page says it is made by taking the attribute away:
+// held back too long, the page is shown, and what is shown is then the
+// page as written, not one half made.
+const fresh = "ljosFresh" in document.documentElement.dataset;
 const cover = written.cloneNode(true);
 const acts = ["pointerdown", "wheel", "touchstart", "keydown"];
 const uncover = () => {
@@ -1260,6 +1269,14 @@ const uncover = () => {
   for (const [element, top, left] of scrolled) element.scrollTo({ top, left, behavior: "instant" });
   for (const kind of acts) addEventListener(kind, uncover, { capture: true, passive: true });
 }
+if (fresh) {
+  written.replaceChildren();
+  new MutationObserver((_, watching) => {
+    if ("ljosFresh" in document.documentElement.dataset) return;
+    watching.disconnect();
+    uncover();
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-ljos-fresh"] });
+}
 if (shown) {
   shown.removeAttribute("data-ljos-render");
   shown.style.cssText = "width:100%;height:100%";
@@ -1271,7 +1288,7 @@ try {
   uncover();
   throw error;
 }
-hydrated.then(uncover, uncover);
+if (!fresh) hydrated.then(uncover, uncover);
 if (shown) hydrated.finally(() => app.setAttribute("data-ljos-hydrated", "true"));
 `.replace("FONTS_WAIT", String(FONTS_WAIT));
 

@@ -29,6 +29,35 @@ function picked() {
     }
 }
 
+// The shell the page is made in: the kept one where the page is made
+// afresh rather than taken over (the head held it back unseen for that
+// shell, `data-ljos-fresh`, so the page as written was never what the
+// reader would see, and is made once, in the shell they see), else
+// Elegant, the one every page is written in, as in the build. Asked
+// once, so all that start from it agree.
+var began = "";
+function startsIn() {
+    if (!began)
+        began = beginsIn();
+    return began;
+}
+function beginsIn() {
+    var document = globalThis.document;
+    var app = document && document.getElementById("app");
+    var agent = globalThis.navigator ? String(globalThis.navigator.userAgent) : "";
+    if (!app || agent === "" || agent.indexOf("ljos-web prerender") >= 0 || app.querySelector("[data-hk]") || late())
+        return "elegant";
+    return picked() || "elegant";
+}
+
+// Says the page made afresh is made (`startsIn`): the page as written,
+// which the runtime keeps over it until then, is taken away.
+function madeFresh() {
+    var document = globalThis.document;
+    if (document && document.documentElement)
+        delete document.documentElement.dataset.ljosFresh;
+}
+
 // Keeps the reader's pick; a browser that keeps nothing (storage off)
 // still shows it on this page.
 function keep(name) {
@@ -274,10 +303,25 @@ function shown() {
 
 // Whether the head's watchdog (assets/head.html) has shown the page
 // already, the kept shell not yet in: it says so on the root,
-// `data-ljos-shell-late`, on its timer or as its fade starts.
+// `data-ljos-shell-late`, on its timer or as its fade starts. A page
+// busy for longer than the watchdog waits (a slow machine making it)
+// hears neither until it is done, while its fade, which the browser
+// runs, has shown the page all along: so it is late too once that fade
+// shows any of the page, and says so for the head.
 function late() {
     var document = globalThis.document;
-    return !!(document && document.documentElement && "ljosShellLate" in document.documentElement.dataset);
+    var root = document && document.documentElement;
+    if (!root)
+        return false;
+    if ("ljosShellLate" in root.dataset)
+        return true;
+    if (!("ljosShell" in root.dataset) || "ljosShellShown" in root.dataset)
+        return false;
+    var app = document.getElementById("app");
+    if (!app || !globalThis.getComputedStyle || Number(globalThis.getComputedStyle(app).opacity) === 0)
+        return false;
+    root.dataset.ljosShellLate = "";
+    return true;
 }
 
 // Calls `then()` once, if the watchdog shows the page before `shown`
@@ -369,6 +413,16 @@ function dress(name) {
     sheet.href = named.content;
     dressed = come(sheet, name);
     document.head.appendChild(sheet);
+}
+
+// Calls `then()` once the colours asked for (`dress`) have come, or at
+// once if none are on their way: a page made afresh in the kept shell
+// is shown in them, as a swap into it is.
+function whenDressed(then) {
+    if (dressed)
+        dressed.then(then);
+    else
+        then();
 }
 
 // When `sheet` has come, or failed to and been asked for again. One the

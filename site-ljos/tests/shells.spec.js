@@ -460,30 +460,6 @@ const watchdog = () => {
   document.addEventListener("DOMContentLoaded", () => find()?.pause());
 };
 
-// The kept shell's swap waits for its shell, and in any case a second
-// (shells.js `swap`): that second is held back here, so a test can show
-// it is something else that lets the swap go, by order and not by the
-// clock. The swap's second resolves the view transition's promise: a
-// native resolving function, which has no name. No page script's own
-// timer passes one; one it bound is native too, but named "bound …".
-const fallback = () => {
-  const wait = window.setTimeout;
-  const resolves = (run) =>
-    typeof run === "function" && run.name === "" && /\[native code\]/.test(String(run));
-  window.setTimeout = function (run, ms, ...rest) {
-    if (
-      ms === 1000 &&
-      "ljosSwap" in document.documentElement.dataset &&
-      resolves(run) &&
-      !window.__heldFallback
-    ) {
-      window.__heldFallback = run;
-      return 0;
-    }
-    return wait.call(this, run, ms, ...rest);
-  };
-};
-
 // When the head's script runs (as near as a page's own script can be,
 // before it), when a view transition starts, and when the browser
 // shows the page again after its update: until then it holds the last
@@ -627,6 +603,59 @@ test("a kept shell's module is asked for as the page starts, not once it is take
   }
 });
 
+// A page held back for its kept shell is never seen as written, so it
+// is made once, in that shell (site.js `data-ljos-fresh`, shells.js
+// `startsIn`): not taken over in Elegant, laid out there, and laid out
+// again in the kept shell, which is the time a slow machine spends past
+// the head's watchdog (#264). The swap from Elegant into the kept shell
+// a page taken over makes is a view transition, so none is started here;
+// and the reader still never sees a frame of another shell.
+//
+// The watchdog is held (`watchdog`), as for the replay's order below: on
+// the wall clock a runner slow enough to make the page only after 2500
+// ms has it show the page before any kept shell can come.
+test("a kept shell's page is made once, in that shell, not taken over in Elegant and swapped", async ({ browser }) => {
+  const context = await reader(browser, { kept: "workbench" });
+  try {
+    const page = await context.newPage();
+    await page.addInitScript(watchdog);
+    await page.addInitScript(transitions);
+    await page.addInitScript(frames);
+    const said = listen(page);
+    await page.goto(at("/"));
+    await page.waitForSelector(HYDRATED, { timeout: 40_000 });
+    await page.waitForFunction(() => {
+      const set = document.documentElement.dataset;
+      return "ljosShellShown" in set || "ljosShellLate" in set;
+    }, null, { timeout: 30_000 });
+    expect(await page.evaluate(() => "ljosShellLate" in document.documentElement.dataset), "nothing said the page is late").toBe(false);
+    expect(await showing(page)).toBe("workbench");
+    expect(await page.evaluate(() => window.__swapAt ?? null), "no swap from another shell as the page starts").toBe(null);
+    expect(await page.evaluate(() => "ljosFresh" in document.documentElement.dataset), "the page says it is made").toBe(false);
+    await expect(page.locator("#app")).toHaveCSS("opacity", "1");
+    expect(await seenOtherThan(page, "workbench"), "frames in which another shell was seen").toEqual([]);
+    // The page as written stood over it only until then: one page, live.
+    expect(await page.locator("#app > [inert][aria-hidden=true]").count(), "the page as written is gone").toBe(0);
+    await expect(explorerOf(page), "Workbench's explorer is there to use").toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true }).first()).toBeVisible();
+    expect(said).toEqual([]);
+  } finally {
+    await context.close();
+  }
+  // A reader who kept no shell is taken over as before: the page as
+  // written is the one they see.
+  const none = await reader(browser);
+  try {
+    const page = await none.newPage();
+    await page.goto(at("/"));
+    await page.waitForSelector(HYDRATED, { timeout: 40_000 });
+    expect(await page.evaluate(() => "ljosFresh" in document.documentElement.dataset)).toBe(false);
+    expect(await showing(page)).toBe("elegant");
+  } finally {
+    await none.close();
+  }
+});
+
 // The front page's replay starts itself, and its module is the most the
 // page asks for after it is taken over. Asked for while the kept shell is
 // still coming, it takes the time the head holds the page back for, and
@@ -741,6 +770,57 @@ test("a kept shell that comes after the head's watchdog showed the page does not
   }
 });
 
+// A page made afresh in its kept shell (site.js `data-ljos-fresh`) has
+// nothing of its own to show until that shell is in: if the head's
+// watchdog shows it before then, what is shown is the page as written,
+// which stands over it, and the page is then made in Elegant under it
+// and stays there, the kept shell's module coming too late to matter.
+test("a page made in its kept shell that the head's watchdog shows first is shown as written, then stays in Elegant", async ({ browser }) => {
+  const context = await reader(browser, { kept: "desktop" });
+  let release = () => {};
+  try {
+    const page = await context.newPage();
+    await page.addInitScript(watchdog);
+    await page.addInitScript(frames);
+    const held = new Promise((done) => (release = done));
+    let asked = false;
+    await page.route("**/Desktop-*.js", async (route) => {
+      asked = true;
+      await held;
+      await route.continue().catch(() => {});
+    });
+    await page.goto(at("/start/first-app/"));
+    await page.waitForSelector(HYDRATED, { timeout: 40_000 });
+    expect(await page.evaluate(() => "ljosFresh" in document.documentElement.dataset), "the page is made afresh, its shell still to come").toBe(true);
+    // The watchdog shows the page now, its fade run through.
+    await page.evaluate(() => window.__fade(2500, true));
+    await page.waitForFunction(() => "ljosShellLate" in document.documentElement.dataset, null, { timeout: 10_000 });
+    expect(
+      await page.evaluate(() => document.querySelector("#app > [inert][aria-hidden=true]") !== null || !("ljosFresh" in document.documentElement.dataset)),
+      "as it is shown, the page as written stands over the page being made",
+    ).toBe(true);
+    await expect(page.locator("#app")).toHaveCSS("opacity", "1");
+    // What is seen is the page as written, whole, then Elegant made under it.
+    await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true }).first(), "the page's heading is seen").toBeVisible();
+    await expect.poll(() => page.evaluate(() => "ljosFresh" in document.documentElement.dataset), { message: "the page says it is made, in Elegant" }).toBe(false);
+    expect(await page.locator("#app > [inert][aria-hidden=true]").count(), "the page as written is gone").toBe(0);
+    expect(await showing(page)).toBe("elegant");
+    const sawFrom = await page.evaluate(() => window.__seen.length);
+    const came = page.waitForResponse("**/Desktop-*.js", { timeout: 40_000 });
+    release();
+    if (asked) await settled(page, await came);
+    expect(await showing(page), "the page stays in the shell the reader sees").toBe("elegant");
+    const after = await page.evaluate((from) => window.__seen.slice(from).filter(({ shell }) => shell !== "elegant"), sawFrom);
+    expect(after, "frames in which another shell came").toEqual([]);
+    // It is the reader's: the kept shell comes when they pick it.
+    await pick(page, "desktop");
+    expect(await showing(page)).toBe("desktop");
+  } finally {
+    release();
+    await context.close();
+  }
+});
+
 // A page taken over only after the head's watchdog showed it, as on a
 // busy machine: no kept shell can be put in by then, however fast its
 // module comes. The page stays in Elegant without a frame of the kept
@@ -771,53 +851,6 @@ test("a page taken over after the head's watchdog stays in Elegant, and the kept
     await pick(page, "desktop");
     expect(await showing(page)).toBe("desktop");
   } finally {
-    await context.close();
-  }
-});
-
-test("when the head's watchdog shows the page during the kept shell's swap, the page is seen at once", async ({ browser }) => {
-  const context = await reader(browser, { kept: "desktop" });
-  let release = () => {};
-  try {
-    const page = await context.newPage();
-    await page.addInitScript(frames);
-    await page.addInitScript(transitions);
-    await page.addInitScript(watchdog);
-    await page.addInitScript(fallback);
-    // The kept shell's module does not come while the test looks: the
-    // swap waits for it.
-    const released = new Promise((done) => (release = done));
-    let responded = false;
-    await page.route("**/Desktop-*.js", async (route) => {
-      await released;
-      await route.continue().catch(() => {});
-      responded = true;
-    });
-    await page.goto(at("/start/first-app/"));
-    // In order, not by the clock: the swap has started and is waiting
-    // (its own fallback held back), and nothing has said the page is
-    // late, the head's timer and fade both held.
-    await page.waitForFunction(() => typeof window.__heldFallback === "function", null, { polling: 50, timeout: 40_000 });
-    expect(await page.evaluate(() => window.__swapAt !== undefined), "the kept shell's swap has started").toBe(true);
-    expect(await page.evaluate(() => window.__letGoAt), "the swap is still holding the page").toBeUndefined();
-    expect(await page.evaluate(() => "ljosShellLate" in document.documentElement.dataset), "nothing has said the page is late").toBe(false);
-    // Now the head's watchdog: its timer says the page is late as its
-    // fade starts (assets/head.html, both at %SHELL_WAIT%).
-    await page.evaluate(() => {
-      window.__heldTimer();
-      window.__fade(2500, true);
-    });
-    // Only the watchdog can let the swap go now: its fallback never fires.
-    await page.waitForFunction(() => window.__letGoAt !== undefined, null, { polling: 50, timeout: 5_000 });
-    expect(responded, "the Desktop module is still on its way").toBe(false);
-    const letGoAt = await page.evaluate(() => window.__letGoAt);
-    await page.waitForFunction((from) => window.__seen.some(({ t, opacity }) => t > from && opacity !== "0"), letGoAt, { polling: 50, timeout: 5_000 });
-    const first = await page.evaluate((from) => window.__seen.find(({ t, opacity }) => t > from && opacity !== "0"), letGoAt);
-    expect(first.shell, "the page is seen in the shell it is written in").toBe("elegant");
-    await expect(page.locator("#app")).toHaveCSS("opacity", "1");
-    expect(await showing(page)).toBe("elegant");
-  } finally {
-    release();
     await context.close();
   }
 });
