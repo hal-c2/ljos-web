@@ -146,6 +146,11 @@ export const AbstractButton = defineType("AbstractButton", Control, {
     autoRepeat: false,
     autoRepeatDelay: 300,
     autoRepeatInterval: 100,
+    // Ljós's own (Ljos.Controls says it): Return and Enter press the
+    // button as Space does. A browser's button presses on them whatever
+    // it says, so `CLICKS` has them already; the property is held for what
+    // reads it.
+    pressesOnEnter: false,
     action: null,
     indicator: parts,
     implicitIndicatorWidth: derived((self) => self.indicator?.implicitWidth ?? 0),

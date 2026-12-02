@@ -160,6 +160,8 @@ function focused(self) {
 export const RangeSlider = defineType("RangeSlider", Control, {
   properties: {
     from: 0,
+    // Ljós's own, as a Slider's (hal-c2/ljos-web#283).
+    fullKeyboard: false,
     to: 1,
     first: null,
     second: null,
