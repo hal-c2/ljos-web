@@ -44,6 +44,9 @@ Column {
     // MIME libraries, the pictures and the words), fetched once the page has come to life.
     // Not `later`: that name is the page's call for after this frame.
     property Review.Later more: Review.notYet()
+    // The picked review whole once the rest has come, for each card's
+    // framework words.
+    readonly property Review.Whole whole: Review.pickedWhole(Review.wholeOf(page.review, page.more), page.picked)
     property bool asked: false
     property bool failed: false
 
@@ -125,7 +128,11 @@ Column {
             at = Place.topOf(page.mapToItem(scroller.contentItem, 0, page.codeAt));
         if (at < 0)
             return;
-        page.wanted = "";
+        // The numbers stand under the cards, which grow by their
+        // framework's words when the rest comes: a reader who opened the
+        // page at them is landed on them again then (rest.onLoaded).
+        if (page.wanted !== "the-numbers" || page.more.loaded)
+            page.wanted = "";
         scroller.contentY = Math.max(0, Math.min(at - Theme.l, scroller.contentHeight - scroller.height));
     }
 
@@ -219,9 +226,10 @@ Column {
         onPick: (id) => page.pick(id)
     }
 
-    // The entries picked, a card for each framework: its site, and each
-    // entry with what it is, how its code is compiled and its addresses,
-    // each linked once in the card.
+    // The entries picked, a card for each framework, every picked one at
+    // once: its site, each entry with what it is, how its code is
+    // compiled and its addresses, each linked once in the card, then the
+    // framework's words once the rest has come (ReviewWords).
     Column {
         width: parent.width
         spacing: Theme.m
@@ -241,12 +249,25 @@ Column {
             readonly property int headingLevel: 2
             Accessible.role: Accessible.Heading
         }
-        // As many cards a row as hold 300 pixels each, one on a phone.
+        Text {
+            x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
+            width: Math.min(parent.width, page.measure)
+            text: page.review.copy.sections.frameworks
+            format: Text.PlainText
+            color: Theme.text
+            font.family: Theme.sans
+            font.size: Theme.bodySize
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Theme.bodyLine
+            wrap: Text.Wrap
+        }
+        // As many cards a row as hold 480 pixels each, the framework's
+        // words read in them at a comfortable measure; one on a phone.
         Flow {
             id: cards
             width: parent.width
             spacing: Theme.m
-            readonly property int columns: Math.max(1, Math.floor((cards.width + Theme.m) / (300 + Theme.m)))
+            readonly property int columns: Math.max(1, Math.floor((cards.width + Theme.m) / (480 + Theme.m)))
             readonly property real cell: Math.floor((cards.width - (cards.columns - 1) * Theme.m) / cards.columns)
             Accessible.role: Accessible.List
             Accessible.name: t`The entries`
@@ -256,6 +277,7 @@ Column {
                     id: card
                     objectName: "reviewCard"
                     required property Review.Card modelData
+                    readonly property Review.Family family: Review.familyOf(page.whole, card.modelData.id)
                     width: cards.cell
                     height: inside.height + 2 * Theme.m
                     radius: Theme.radius
@@ -364,6 +386,18 @@ Column {
                                         href: modelData.href
                                     }
                                 }
+                            }
+                        }
+                        // Made only once the rest has come: the build's
+                        // page has no words, and what hydration takes
+                        // over must be what the build wrote.
+                        Repeater {
+                            model: page.more.loaded ? [card.family] : []
+                            ReviewWords {
+                                required property Review.Family modelData
+                                width: inside.width
+                                review: page.whole
+                                family: modelData
                             }
                         }
                     }
@@ -512,7 +546,8 @@ Column {
                 const at = Review.codeAtIn(item);
                 return at < 0 ? -1 : rest.y + at;
             });
-            // A reader who opened the page at the code lands on it now.
+            // A reader who opened the page at the code lands on it now,
+            // and one at the numbers again, under the cards' words.
             later(() => page.landWanted());
         }
     }

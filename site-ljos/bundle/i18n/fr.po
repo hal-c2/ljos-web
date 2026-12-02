@@ -612,10 +612,6 @@ msgstr "Le code de la fonction dans chaque entrée"
 msgid "Each entry's picture"
 msgstr "L’image de chaque entrée"
 
-#: ../Site/ReviewRest.qml:255 ../Site/ReviewRest.qml:259
-msgid "Each framework in a few words"
-msgstr "Chaque framework en quelques mots"
-
 #: ../Demos/Cockpit/ClimatePanel.qml:244
 msgid "Each side"
 msgstr "Séparé"
@@ -785,10 +781,6 @@ msgstr "Fréquence d’images pas encore mesurée"
 #: ../Shells/Cyberpunk.qml:368 ../Shells/Cyberpunk.qml:611
 msgid "Frame rate {0} fps"
 msgstr "Fréquence d’images {0} fps"
-
-#: ../Site/ReviewRest.qml:284
-msgid "Framework"
-msgstr "Framework"
 
 #: ../Shells/Desktop.qml:878 ../Site/Footer.qml:105 ../Site/Router.qml:54 ../Site/Router.qml:98
 msgid "Framework review"

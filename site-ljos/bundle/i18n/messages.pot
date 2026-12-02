@@ -611,10 +611,6 @@ msgstr ""
 msgid "Each entry's picture"
 msgstr ""
 
-#: ../Site/ReviewRest.qml:255 ../Site/ReviewRest.qml:259
-msgid "Each framework in a few words"
-msgstr ""
-
 #: ../Demos/Cockpit/ClimatePanel.qml:244
 msgid "Each side"
 msgstr ""
@@ -783,10 +779,6 @@ msgstr ""
 
 #: ../Shells/Cyberpunk.qml:368 ../Shells/Cyberpunk.qml:611
 msgid "Frame rate {0} fps"
-msgstr ""
-
-#: ../Site/ReviewRest.qml:284
-msgid "Framework"
 msgstr ""
 
 #: ../Shells/Desktop.qml:878 ../Site/Footer.qml:105 ../Site/Router.qml:54 ../Site/Router.qml:98

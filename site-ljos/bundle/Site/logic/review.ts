@@ -884,29 +884,19 @@ export function tipOf(value: number, unit: string): string {
   return unit.length <= 3 ? said(value, unit) : `${value}`;
 }
 
-// The Framework tabs: the picked review's families, in the data's order.
-export function familyChoices(review: Whole): Choice[] {
-  const out: Choice[] = [];
-  for (const family of review.families) out.push({ id: family.id, label: family.name });
-  return out;
-}
+const NO_FAMILY: Family = { id: "", name: "", entries: [] };
 
-// The family a reader chose, or the first where it is not picked.
-export function familyChosen(review: Whole, id: string): string {
-  return review.families.find((family) => family.id === id)?.id ?? review.families[0]?.id ?? "";
+// A framework's family in the review, by id, for its card's words: one
+// with no entries and no words where the review has none by that id
+// (the rest has not come, or the pick left it out).
+export function familyOf(review: Whole, id: string): Family {
+  return review.families.find((family) => family.id === id) ?? NO_FAMILY;
 }
 
 const NO_WORDS: Words = { blurb: "", model: "", ecosystem: "", building: "", fits: "", does_not_do: [], not_rendered: [] };
 
 export function wordsOf(family: Family): Words {
   return family.words ?? NO_WORDS;
-}
-
-// A framework's site: its first entry's address, picked or not.
-export function familySite(review: Whole, id: string): string {
-  const family = review.families.find((one) => one.id === id);
-  const first = family?.entries[0];
-  return review.frameworks.find((one) => one.id === first)?.url ?? "";
 }
 
 // A part of a framework's words, under its heading.
@@ -1222,7 +1212,7 @@ export function summaryOf(summary: string): string {
 }
 
 // The picked review's entries of a family, the summaries a framework's
-// tab shows beside its words.
+// card shows beside its words.
 export function summariesOf(review: Whole, family: Family): string[] {
   const out: string[] = [];
   for (const one of entriesOf(review, family)) {
