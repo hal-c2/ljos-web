@@ -549,42 +549,79 @@ test("the pick is kept, and a reload puts it in before the page is seen", async 
 // build), not by Shells/later.js once the page is taken over: on a slow
 // connection, or a machine slow to take the page over, a module asked
 // for only then is time the head's watchdog counts (#259).
+//
+// So the page is held before it is taken over: the module its starter
+// asks for after the first paint (`data-ljos-start`), which everything
+// Shells/later.js does waits on, is answered only once every named
+// module has been asked for. A time read after `data-ljos-hydrated`
+// cannot tell the two apart: later.js asks around hydration, before the
+// test can look.
 test("a kept shell's module is asked for as the page starts, not once it is taken over", async ({ browser }) => {
-  const shellModules = (page) =>
-    page.evaluate(() => {
-      const named = document.querySelector('meta[name="ljos-shell-workbench"]')?.content.split(" ").filter(Boolean) ?? [];
-      const urls = new Set(named.map((href) => new URL(href, location.href).href));
-      return {
-        named: named.length,
-        asked: performance
-          .getEntriesByType("resource")
-          .filter((entry) => urls.has(entry.name))
-          .map((entry) => ({ file: entry.name.split("/").pop(), at: Math.round(entry.startTime) })),
-      };
+  // What the built page names: the module it is taken over from, and the
+  // kept shell's modules.
+  const written = async (page) => {
+    const response = await page.request.get(at("/"));
+    const html = await response.text();
+    const url = (href) => new URL(href, response.url()).href;
+    const start = html.match(/data-ljos-start="([^"]+)"/)?.[1];
+    const named = html.match(/<meta name="ljos-shell-workbench" content="([^"]*)"/)?.[1].split(" ").filter(Boolean) ?? [];
+    return { start: start && url(start), named: new Set(named.map(url)) };
+  };
+  // Each named module's requests, in order, and whether the page was
+  // still held when it was made.
+  const requests = (page, named, held) => {
+    const asked = [];
+    page.on("request", (request) => {
+      if (named.has(request.url())) asked.push({ file: request.url().split("/").pop(), held: held() });
     });
+    return asked;
+  };
   const kept = await reader(browser, { kept: "workbench" });
   try {
     const page = await kept.newPage();
+    const { start, named } = await written(page);
+    expect(start, "the built page names the module it is taken over from").toEqual(expect.any(String));
+    expect(named.size, "the build names the Workbench shell's module and those only it imports").toBeGreaterThan(0);
+    expect([...named].some((href) => /\/Workbench-[^/]+\.js$/.test(href)), "the Workbench shell's own module is one of them").toBe(true);
+    let holding = true;
+    let release;
+    const held = new Promise((done) => (release = done));
+    let started = false;
+    await page.route(
+      (href) => href.href === start,
+      async (route) => {
+        started = true;
+        await held;
+        await route.continue();
+      },
+    );
+    const asked = requests(page, named, () => holding);
     await page.addInitScript(watchdog);
-    await page.goto(at("/"));
+    await page.goto(at("/"), { waitUntil: "commit" });
+    await expect.poll(() => started, { message: "the starter asks for the module the page is taken over from" }).toBe(true);
+    await expect
+      .poll(() => asked.filter((request) => request.held).length, {
+        message: "every named module is asked for while the page is held before it is taken over",
+        timeout: 10_000,
+      })
+      .toBe(named.size);
+    holding = false;
+    release();
     await page.waitForSelector(HYDRATED, { timeout: 40_000 });
-    const taken = await page.evaluate(() => Math.round(performance.now()));
-    const { named, asked } = await shellModules(page);
-    expect(named, "the build names the Workbench shell's module and those only it imports").toBeGreaterThan(0);
-    expect(asked.some(({ file }) => /^Workbench-/.test(file)), "the Workbench shell's own module is one of them").toBe(true);
-    expect(asked.map(({ file }) => file).sort(), "each named module is asked for once").toEqual([...new Set(asked.map(({ file }) => file))].sort());
-    expect(asked, "every one, before the page was taken over").toHaveLength(named);
-    const after = asked.filter(({ at }) => at >= taken);
-    expect(after, `asked for once the page was taken over at ${taken} ms`).toEqual([]);
+    const files = asked.map(({ file }) => file).sort();
+    expect(files, "each named module is asked for once").toEqual([...new Set(files)]);
+    expect(files, "and none again once the page is taken over").toHaveLength(named.size);
   } finally {
     await kept.close();
   }
   const none = await reader(browser);
   try {
     const page = await none.newPage();
+    const { named } = await written(page);
+    const asked = requests(page, named, () => false);
     await page.goto(at("/"));
     await page.waitForSelector(HYDRATED, { timeout: 40_000 });
-    expect((await shellModules(page)).asked, "a reader who kept no shell asks for none of them").toEqual([]);
+    expect(asked, "a reader who kept no shell asks for none of them").toEqual([]);
   } finally {
     await none.close();
   }
