@@ -46,6 +46,12 @@ Item {
     // The watch is seen only while its frame is: out of sight its second
     // hand and heart hold still.
     onActiveChanged: Kestrel.show(app.item, demo.active)
+    // The frame waits on what it holds (ProDemoPage's host), and the
+    // watch and its scene come as imports after this is made: until both
+    // have come, the frame keeps its picture and says it is starting.
+    // Once they have, an edit that makes the watch again keeps the frame
+    // running, as it is.
+    readonly property bool ready: app.came && solid.came
 
     // The round screen, or the rounded square.
     property bool round: true
@@ -137,7 +143,9 @@ Item {
                             return false;
                     return true;
                 }
+                property bool came: false
                 onLoaded: {
+                    came = true;
                     Kestrel.show(item, demo.active);
                     if (first && !readerElsewhere())
                         Live.focus(item);
@@ -288,6 +296,8 @@ Item {
         width: demo.across ? demo.width - flat.width : demo.width
         height: (demo.across ? demo.height : demo.height - flat.height) - caption.height - Page.Theme.m - Page.Theme.xs
         module: Examples.watchScene
+        property bool came: false
+        onLoaded: came = true
 
         // Whether the reader is turning the scene, once it has come. The
         // scene is read where it is used (Kestrel.sceneOf), not held in a

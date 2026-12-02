@@ -24,11 +24,18 @@ Item {
     // The cockpit as the reader's edits make it (Demos/pro-live.js),
     // or nothing (or null) for the one the page was built with.
     property unknown live: undefined
+    // The frame waits on what it holds (ProDemoPage's host), and the app
+    // comes as an import after this is made: until it has come, the
+    // frame keeps its picture and says it is starting. Once it has, an
+    // edit that makes it again keeps the frame running, as it is.
+    readonly property bool ready: came
+    property bool came: false
 
     ModuleLoader {
         id: app
         anchors.fill: parent
         module: Live.isLive(demo.live) ? demo.live : Examples.cockpit
+        onLoaded: demo.came = true
     }
 
     // What the app holds that is not drawn, by the names it gives them.
