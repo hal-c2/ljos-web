@@ -978,8 +978,8 @@ function withEngine(product) {
   if (example.repository !== Play.PLAY.repository || example.path !== Play.PLAY.from.example)
     throw new Error(`bundle/Showcase/products.json: ${product.id}'s engine example is not ${Play.PLAY.repository}'s ${Play.PLAY.from.example}, the one the build places`);
   const commit = ljosPlayCommit;
-  const copy = `${Play.PLAY.example}/Main.qml`;
-  const source = readFileSync(join(bundle, copy), "utf8");
+  const placed = `${Play.PLAY.example}/Main.qml`;
+  const source = readFileSync(join(bundle, placed), "utf8");
   const lines = source.split("\n");
   // The whole file is highlighted and its lines cut after: lines cut
   // first would be read as a file of their own, and a property's lines
@@ -987,13 +987,13 @@ function withEngine(product) {
   const coloured = highlight(source, "qml").split("\n");
   const where = `bundle/Showcase/products.json: ${product.id}'s engine example`;
   const snippets = example.snippets.map(({ lines: [from, to], says }) => {
-    if (!(from >= 1 && to >= from && to <= lines.length)) throw new Error(`${where} has no lines ${from}–${to} in ${copy}`);
+    if (!(from >= 1 && to >= from && to <= lines.length)) throw new Error(`${where} has no lines ${from}–${to} in ${placed}`);
     const code = lines.slice(from - 1, to).join("\n");
     const html = coloured.slice(from - 1, to).join("\n");
     // A token over a cut (a comment or a string across lines) would
     // leave its colour open, or close one the cut never opened; such a
     // cut is moved, not mended.
-    if (!whole(html) || coloured.length !== lines.length) throw new Error(`${where} cuts a token at lines ${from}–${to} of ${copy}`);
+    if (!whole(html) || coloured.length !== lines.length) throw new Error(`${where} cuts a token at lines ${from}–${to} of ${placed}`);
     return {
       says,
       code,
