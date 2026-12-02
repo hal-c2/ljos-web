@@ -69,11 +69,11 @@ Feature: The components page
 
   Scenario Outline: A reader plays with every control where it stands
     Given a reader at a desktop's width in <scheme>
-    When they change each control of each card by hand
+    When they change each control of each card by hand, one at a time from the example
     Then each change is written into the card's code
     And the control stays where it was on the screen, the page unscrolled
-    And each card's component is drawn anew by its controls
-    When they press "Back to the example"
+    And each change draws the card's component anew or changes what a screen reader hears of it, but for the knobs its sample is known not to show (hal-c2/ljos-web#270)
+    When they press "Back to the example" after each change
     Then the card's code is its example again, and the page stays put
 
     Examples:
