@@ -57,6 +57,25 @@ test("the content position scrolls the content, and scrolling sets the content p
   expect(beyond).toEqual([5000, -5000, 300, 300]);
 });
 
+// Qt measures the content position from the content's left whichever way
+// the page reads; a right-to-left document only turns what is inside round.
+test("on a right-to-left page the content position is still from the left, and the content reads right to left", async ({ page }) => {
+  await open(page, "flickable");
+  await page.evaluate(() => (document.documentElement.dir = "rtl"));
+  // Where the inner item is seen in the Flickable's window.
+  const seen = async () => {
+    const [flick, inner] = await Promise.all([rect(page, "flick"), rect(page, "inner")]);
+    return { x: inner.x - flick.x, y: inner.y - flick.y };
+  };
+  await page.evaluate(() => (window.objects.flick.contentX = 30));
+  await expect.poll(seen).toEqual({ x: -20, y: 20 });
+  expect(await page.evaluate(() => window.objects.flick.$viewport.scrollLeft)).toBe(30);
+  await page.evaluate(() => window.objects.flick.$viewport.scrollTo(100, 0));
+  await page.waitForFunction(() => window.objects.flick.contentX === 100 && !window.objects.flick.moving);
+  expect(await seen()).toEqual({ x: -90, y: 20 });
+  expect(await page.evaluate(() => getComputedStyle(window.objects.flick.contentItem.$node).direction)).toBe("rtl");
+});
+
 test("a wheel moves the content", async ({ page }) => {
   await open(page, "flickable");
   await page.mouse.move(50, 50);

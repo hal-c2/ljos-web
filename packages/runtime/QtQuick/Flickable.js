@@ -13,11 +13,17 @@ import { CancelGrabExclusive, CancelGrabPassive, canTake, receive, takeExclusive
 import { settle } from "./settle.ts";
 import { untrack } from "#kernel";
 
+// contentX is measured from the content's left on any page, as in Qt, where
+// LayoutMirroring moves items and never the content's origin. A scroller in a
+// right-to-left page scrolls from its right with negative scrollLeft and
+// cannot reach what lies past its right edge, so the element scrolls left to
+// right; its content keeps the page's direction for its text.
 const sheet = new CSSStyleSheet();
 sheet.replaceSync(`
-qq-flick { position: absolute; inset: 0; display: block; overflow: hidden; scrollbar-width: none; }
+qq-flick { position: absolute; inset: 0; display: block; overflow: hidden; scrollbar-width: none; direction: ltr; }
 qq-flick::-webkit-scrollbar { display: none; }
 .qq-extent { position: absolute; left: 0; top: 0; overflow: clip; }
+qq-flick > .qq-extent:dir(rtl) { direction: rtl; }
 qq-flick.qq-snap > .qq-extent > .qq > .qq { scroll-snap-align: start; }
 qq-flick.qq-snap-one > .qq-extent > .qq > .qq { scroll-snap-stop: always; }
 qq-flick.qq-held { scroll-snap-type: none !important; }

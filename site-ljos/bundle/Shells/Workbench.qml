@@ -692,13 +692,38 @@ Rectangle {
             Accessible.name: t`Editor`
 
             Flickable {
+                id: openTabs
+                readonly property bool mirrored: App.layoutDirection === Direction.RightToLeft
                 width: parent.width - (inspector.shown ? 0 : 44)
                 // The room it leaves is on the expand control's side, the left on a right-to-left page.
-                x: (App.layoutDirection === Direction.RightToLeft) && !inspector.shown ? 44 : 0
+                x: mirrored && !inspector.shown ? 44 : 0
                 height: parent.height
-                contentWidth: files.width
+                // At least as wide as the strip, so the tabs have a right
+                // end to start from on a right-to-left page.
+                contentWidth: Math.max(files.width, width)
                 contentHeight: height
                 clip: true
+
+                // A right-to-left strip is read from its right end, so it
+                // is scrolled from there too: as tabs come and go, and as
+                // the page turns right-to-left, what shows stays as far
+                // from that end as the reader left it, as a left-to-right
+                // strip keeps its distance from the left.
+                property real fromEnd: 0
+                property bool keeping: false
+                function keepEnd() {
+                    keeping = true;
+                    contentX = mirrored ? Math.max(0, contentWidth - width - fromEnd) : Math.min(contentX, Math.max(0, contentWidth - width));
+                    keeping = false;
+                }
+                onContentXChanged: if (!keeping && mirrored) fromEnd = Math.max(0, contentWidth - width - contentX)
+                onContentWidthChanged: keepEnd()
+                onWidthChanged: keepEnd()
+                onMirroredChanged: {
+                    fromEnd = 0;
+                    contentX = 0;
+                    keepEnd();
+                }
 
                 Item {
                     // Wide enough for the longest page's file name whole,
@@ -706,6 +731,10 @@ Rectangle {
                     // tab's name as a reader hears it.
                     id: openFiles
                     readonly property real tabWidth: 200
+                    // Where it starts, read from the left; a right-to-left page
+                    // sets it as far from the right (LayoutMirroring).
+                    readonly property real startX: 0
+                    x: openTabs.mirrored ? parent.width - width - startX : startX
                     width: files.width
                     height: parent.height
 

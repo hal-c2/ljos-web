@@ -420,6 +420,52 @@ test("the arrows go along Desktop's menu bar the way they point in Arabic", asyn
   }
 });
 
+// Workbench's open files are a strip of tabs over the page, read from
+// the side the page starts on: in Arabic the first file opened is at the
+// editor's right edge and each one after it to its left, each close at
+// its tab's left end, as English has them from the left (#265). Five
+// files are more than the strip has room for, so it scrolls: in Arabic
+// it starts scrolled to its right end, where the first file is.
+async function openFiles(browser, lang) {
+  const say = (message) => (lang === "en" ? message : translated(lang, message));
+  const context = await browser.newContext({ viewport: DESKTOP });
+  await context.addInitScript(() => localStorage.setItem("ljos.dev:shell", "workbench"));
+  const page = await context.newPage();
+  try {
+    await open(page, `/start/first-app/?lang=${lang}`);
+    await expect.poll(() => language(page)).toEqual({ lang, dir: lang === "ar" ? "rtl" : "ltr" });
+    await inShell(page, "workbench", lang);
+    const explorer = visible(page.getByRole("complementary", { name: say("Explorer"), exact: true }));
+    const strip = page.getByRole("tablist", { name: say("Open files"), exact: true });
+    const names = ["first-app.md", "Landing.qml", "DemosPage.qml", "ShowcasePage.qml", "ReviewPage.qml"];
+    for (const [n, name] of names.entries()) {
+      if (n > 0) await explorer.getByRole("link", { name, exact: true }).click();
+      await expect(strip.getByRole("tab")).toHaveCount(n + 1);
+      await expect(strip.getByRole("tab").nth(n)).toHaveAttribute("aria-selected", "true");
+    }
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const editor = await page.getByRole("region", { name: say("Editor"), exact: true }).boundingBox();
+    const box = (locator) => locator.evaluateAll((all) => all.map((node) => { const { left, right } = node.getBoundingClientRect(); return { left, right }; }));
+    const tabs = await box(strip.getByRole("tab"));
+    const closes = await box(page.getByRole("button", { name: new RegExp(`^${say("Close {0}").replace("{0}", "")}(${names.join("|").replace(/\./gu, "\\.")})$`, "u") }));
+    // Each from the editor's start, the side the page starts on.
+    const fromStart = ({ left, right }) => (lang === "ar" ? { near: editor.x + editor.width - right, far: editor.x + editor.width - left } : { near: left - editor.x, far: right - editor.x });
+    return { tabs: tabs.map(fromStart), closes: closes.map(fromStart), names: await strip.getByRole("tab").allTextContents() };
+  } finally {
+    await context.close();
+  }
+}
+test("Workbench's open files start on the side the page starts on, in Arabic from the right", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const english = await openFiles(browser, "en");
+  const arabic = await openFiles(browser, "ar");
+  expect(arabic.names).toEqual(english.names);
+  expect(english.tabs[0].near, "in English the first file opened is at the editor's left edge").toBeLessThan(2);
+  const round = ({ near, far }) => ({ near: Math.round(near), far: Math.round(far) });
+  expect(arabic.tabs.map(round), "in Arabic each tab stands as far from the editor's right edge as it does from its left in English").toEqual(english.tabs.map(round));
+  expect(arabic.closes.map(round), "and so does each tab's close").toEqual(english.closes.map(round));
+});
+
 // A catalogue is fetched only when its language is: the first load of a
 // page in English holds none.
 test("no catalogue is in an English page's first load", async ({ page }) => {
