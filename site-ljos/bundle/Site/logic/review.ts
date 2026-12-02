@@ -10,6 +10,9 @@ export interface Repo {
   // The commit the code tabs read and link each excerpt at, and each entry's folder: sha, or the
   // one the numbers were measured on (review-data's --code-at).
   readonly code: string;
+  // A folder re-measured since the others, at the commit its own numbers were measured on
+  // (review-data's --code-at-dir); every other folder reads code.
+  readonly codes?: { readonly [dir: string]: string };
   // The repository's site, where its pictures are served from.
   readonly pages: string;
 }

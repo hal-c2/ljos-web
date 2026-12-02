@@ -252,7 +252,8 @@ Feature: A totally biased review of mostly Rust UI frameworks
       And a tablist "Entry" offers each picked entry with a path through the chosen feature
       And one entry's whole path shows, each step titled with its name and its file and lines
       And each file and lines link to that file in the review's repository, at the commit its code is read from
-      And that commit is the page's own, or the one the numbers were measured on where the page's commit has since changed that code, so no excerpt shows code its numbers did not come from
+      And that commit is the page's own, or, for each entry's folder, the one its numbers were measured on where the page's commit has since changed that code, so no excerpt shows code its numbers did not come from
+      And an entry re-measured since the others shows its new code while theirs stays at the commit theirs were measured on
       And the code keeps its type and spacing, and no code line is cut off or scrolls sideways
       And a picked entry without a path through the feature is said to have none
 

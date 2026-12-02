@@ -416,18 +416,18 @@ test.describe("the charts, drawn by Ljos.Charts", () => {
 
   test("a bar from fewer than all its runs says how many and why under its number, at every width", async ({ browser }) => {
     const R = await import("../bundle/Site/logic/review.ts");
-    const html = review.metrics.find(({ id }) => id === "html");
-    const ljos = R.barsIn(review, html.groups.find(({ kind }) => kind === "native"), "sw-own").find(({ id }) => id === "ljos");
-    const pass = review.passes.find(({ id }) => id === "sw-own");
+    // The review's first bar from fewer than all its runs that says why,
+    // whatever entry, chart and pass it is in.
+    const [{ metric, group, pass, bar }] = review.metrics.flatMap((metric) => metric.groups.flatMap((group) => review.passes.flatMap((pass) => R.barsIn(review, group, pass.id).map((bar) => ({ metric, group, pass, bar }))))).filter(({ bar }) => bar.value.runs < bar.value.of && R.runsOf(bar.value).includes(";"));
     for (const width of [390, 1440]) {
       const { context, page } = await live(browser, { viewport: { width, height: 900 } });
       try {
         await page.getByRole("group", { name: "Pass", exact: true }).getByRole("radio", { name: pass.label, exact: true }).click();
-        const chart = page.getByRole("region", { name: html.label, exact: true });
-        const list = chart.getByRole("list", { name: R.groupName(html.label, html.unit, "native"), exact: true });
-        const item = list.getByRole("listitem", { name: R.barName(ljos, html.unit), exact: true });
-        await expect(item, `${width}`).toHaveAttribute("aria-label", `${named("ljos")}: ${ljos.value.median} ms, 3 of 5 runs; 2 inside_load`);
-        await expect(item, `${width}`).toHaveText(R.itemOf(ljos, html.unit));
+        const chart = page.getByRole("region", { name: metric.label, exact: true });
+        const list = chart.getByRole("list", { name: R.groupName(metric.label, metric.unit, group.kind), exact: true });
+        const item = list.getByRole("listitem", { name: R.barName(bar, metric.unit), exact: true });
+        await expect(item, `${width}`).toHaveAttribute("aria-label", `${named(bar.id)}: ${R.said(bar.value.median, metric.unit)}, ${bar.value.runs} of ${bar.value.of} runs; ${R.runsOf(bar.value).split("; ")[1]}`);
+        await expect(item, `${width}`).toHaveText(R.itemOf(bar, metric.unit));
         await expect(chart.locator('[data-object-name^="reviewDrawn"]'), `${width}`).toHaveCount(1, { timeout: 60_000 });
         // Its row holds the note's row under the bar's: two rows and a gap.
         expect((await item.boundingBox()).height, `${width}`).toBeGreaterThanOrEqual(2 * 24 + 6);
