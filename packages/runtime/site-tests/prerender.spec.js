@@ -4,7 +4,7 @@
 // than making the page again, and the page then behaves as it always
 // did. Both kernels are built the same way and must give the same page.
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { buildSite } from "../site.js";
@@ -411,6 +411,73 @@ test("the project bundle prerenders too, and hydrates in its design colour", asy
     const text = page.getByText("Stopped", { exact: true });
     await expect(text).toBeVisible();
     expect(await text.evaluate((element) => getComputedStyle(element).color)).toBe("rgb(18, 52, 86)");
+  } finally {
+    await part("stop serving it", () => server?.stop());
+    made.remove();
+  }
+});
+
+// A page its head holds back to be made afresh (\`data-ljos-fresh\`) is
+// emptied and made again under the page as written, which stands over
+// it until the page says it is made. Should the making fail before then
+// (a binding that throws, as it is made or as what that set going
+// settles), the reader is given the page as written back, uncovered:
+// not an empty page, nor a cover nothing will take away.
+test("a page made afresh that fails is the page as written again, uncovered", async ({ browser }) => {
+  // A binding of the page's own throws as the page is made, or one of a
+  // part a Loader makes later (\`asynchronous\`), as the page asks
+  // (\`__fail\`), and only in the reader's browser.
+  const made = bundle("prerender", (dir, written) => {
+    const shell = join(dir, "Shell.qml");
+    const source = readFileSync(shell, "utf8");
+    const failing = `
+    Text {
+        text: globalThis.__fail === "made" ? (() => { throw new Error("made wrong: made") })() : ""
+    }
+    Loader {
+        active: globalThis.__fail === "loaded"
+        asynchronous: true
+        source: "Failing.qml"
+    }
+`;
+    writeFileSync(shell, source.replace(/\n\}\s*$/u, `${failing}}\n`));
+    writeFileSync(join(dir, "Failing.qml"), `import QtQuick\n\nText {\n    text: (() => { throw new Error("made wrong: loaded") })()\n}\n`);
+    written.files = [...written.files.filter((file) => file.path !== "Failing.qml"), { path: "Failing.qml", bytes: 0 }];
+    for (const file of written.files) if (file.path.endsWith(".qml")) file.bytes = statSync(join(dir, file.path)).size;
+    written.files.sort((a, b) => (a.path < b.path ? -1 : 1));
+  });
+  let server;
+  try {
+    await part("build the site", () => buildSite({ dir: made.dir, out: made.out, qmlc, prerender: true }));
+    server = await part("serve it", () => serve(made.out));
+    for (const when of ["made", "loaded"]) {
+      const context = await browser.newContext();
+      try {
+        const page = await context.newPage();
+        const failed = [];
+        page.on("pageerror", (error) => failed.push(error.message));
+        await page.addInitScript((when) => {
+          window.__fail = when;
+          // As a head says it, on the root before the page's script runs.
+          new MutationObserver((_, watching) => {
+            if (!document.documentElement) return;
+            watching.disconnect();
+            document.documentElement.dataset.ljosFresh = "";
+          }).observe(document, { childList: true });
+        }, when);
+        await page.goto(`${server.origin}/`);
+        await expect.poll(() => failed.join("\n"), { message: `the making fails as it is ${when}` }).toContain(`made wrong: ${when}`);
+        await expect.poll(() => page.locator("[inert]").count(), { message: `${when}: nothing is left over the page` }).toBe(0);
+        expect(await page.evaluate(() => "ljosFresh" in document.documentElement.dataset), `${when}: the page is no longer held to be made afresh`).toBe(false);
+        const heading = page.getByText("Prerendered heading", { exact: true });
+        await expect(heading, `${when}: the page as written is there`).toHaveCount(1);
+        await expect(heading).toBeVisible();
+        const link = page.getByText("Read the docs", { exact: true });
+        expect(await link.evaluate((element) => element.closest("a")?.getAttribute("href")), `${when}: its link a link`).toBe("https://example.com/docs");
+      } finally {
+        await context.close();
+      }
+    }
   } finally {
     await part("stop serving it", () => server?.stop());
     made.remove();

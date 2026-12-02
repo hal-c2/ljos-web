@@ -1194,7 +1194,7 @@ const FONTS_WAIT = 2500;
 // is taken over — with the props its page of the site was made with,
 // where the build wrote them beside it.
 const PRERENDERED = `import "ljos-site:css";
-import { hydrate } from "ljos-site:object";
+import { hydrate, settleMaking } from "ljos-site:object";
 import Entry from "ljos-site:entry";
 
 const carried = document.getElementById("ljos-props");
@@ -1269,11 +1269,22 @@ const uncover = () => {
   for (const [element, top, left] of scrolled) element.scrollTo({ top, left, behavior: "instant" });
   for (const kind of acts) addEventListener(kind, uncover, { capture: true, passive: true });
 }
+// What a page made afresh empties out, for it to be put back should
+// the making fail.
+const asWritten = fresh ? [...written.childNodes] : [];
+// What the making set going in a promise of its own (a Loader's module
+// come, and the part it makes) fails as a promise that nobody hears
+// fail: one that does before the page says it is made is the making's.
+// What a handler throws is told of and the making goes on (\`heard\`),
+// as in Qt, so that is no failure of the page's.
+const unheard = () => unmade();
 if (fresh) {
   written.replaceChildren();
+  addEventListener("unhandledrejection", unheard);
   new MutationObserver((_, watching) => {
     if ("ljosFresh" in document.documentElement.dataset) return;
     watching.disconnect();
+    removeEventListener("unhandledrejection", unheard);
     uncover();
   }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-ljos-fresh"] });
 }
@@ -1281,14 +1292,37 @@ if (shown) {
   shown.removeAttribute("data-ljos-render");
   shown.style.cssText = "width:100%;height:100%";
 }
+// A page made afresh that fails, as it is made or as what that set
+// going settles or loads, before it said it was made, is the page as written
+// again, and uncovered: what a reader is shown and presses is then the
+// page as written (its links followed with no script), not one half
+// made, nor one held under a cover nothing will take away.
+const unmade = () => {
+  removeEventListener("unhandledrejection", unheard);
+  if (!("ljosFresh" in document.documentElement.dataset)) return;
+  written.replaceChildren(...asWritten);
+  delete document.documentElement.dataset.ljosFresh;
+  uncover();
+};
 let hydrated;
 try {
   ({ hydrated } = hydrate(Entry, written, carried ? JSON.parse(carried.textContent) : {}));
 } catch (error) {
+  if (fresh) unmade();
   uncover();
   throw error;
 }
-if (!fresh) hydrated.then(uncover, uncover);
+// Nothing written is taken over in a page made afresh, so its
+// \`hydrated\` has nothing to wait for: what the making set going is
+// settled here, at once (as a hydration settles it, before what it was
+// told of is told on its own and a failure there is no one's), and a
+// failure there is the making's.
+if (fresh)
+  settleMaking().catch((error) => {
+    unmade();
+    throw error;
+  });
+else hydrated.then(uncover, uncover);
 if (shown) hydrated.finally(() => app.setAttribute("data-ljos-hydrated", "true"));
 `.replace("FONTS_WAIT", String(FONTS_WAIT));
 
