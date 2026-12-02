@@ -53,6 +53,33 @@ Item {
         }
     }
 
-    function fields() { return { page: pageField, pageText: pageLines, pane: paneField, paneText: paneLines } }
-    function views() { return { page: page, pane: pane } }
+    // A slot too short to show the first line under the strip above its
+    // editor: the editor's start is below its bottom edge.
+    Flickable {
+        id: slot
+        objectName: "slot"
+        x: 320
+        y: 140
+        width: 300
+        height: 22
+        contentHeight: slotColumn.height
+        clip: true
+
+        Column {
+            id: slotColumn
+            width: 300
+            Item { width: 300; height: 12 }
+            Item {
+                id: slotField
+                width: 300
+                implicitHeight: slotLines.implicitHeight
+                height: implicitHeight
+                property string text: root.lines
+                Text { id: slotLines; font.family: "monospace"; font.pixelSize: 14; text: slotField.text }
+            }
+        }
+    }
+
+    function fields() { return { page: pageField, pageText: pageLines, pane: paneField, paneText: paneLines, slot: slotField, slotText: slotLines } }
+    function views() { return { page: page, pane: pane, slot: slot } }
 }
