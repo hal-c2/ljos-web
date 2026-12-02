@@ -255,6 +255,7 @@ Feature: A totally biased review of mostly Rust UI frameworks
       And that commit is the page's own, or, for each entry's folder, the one its numbers were measured on where the page's commit has since changed that code, so no excerpt shows code its numbers did not come from
       And an entry re-measured since the others shows its new code while theirs stays at the commit theirs were measured on
       And the code keeps its type and spacing, and no code line is cut off or scrolls sideways
+      And each step's code is coloured as the language its file is written in, Ljós's .lts as TypeScript
       And a picked entry without a path through the feature is said to have none
 
     Scenario: The tabs answer the keys a tablist answers

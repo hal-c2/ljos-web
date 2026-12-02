@@ -286,6 +286,28 @@ test("with no script, the page says where the rest of the review is", async ({ b
   }
 });
 
+// An excerpt is read in its file's language: Ljós's .lts logic is
+// TypeScript, never plain text.
+test("every step of every path is coloured as the language its file is written in", async ({ browser }) => {
+  for (const feature of review.features) {
+    for (const [id, steps] of Object.entries(feature.paths)) for (const step of steps) expect(step.lang, `${feature.id} ${id} ${step.file}`).not.toBe("text");
+  }
+  const [feature, id, step] = review.features.flatMap((feature) => Object.entries(feature.paths).flatMap(([id, steps]) => steps.filter(({ file }) => file.endsWith(".lts")).map((step) => [feature, id, step])))[0] ?? [];
+  if (step === undefined) return;
+  expect(step.lang).toBe("ts");
+  const { context, page } = await live(browser);
+  try {
+    await page.getByRole("tablist", { name: "Feature", exact: true }).getByRole("tab", { name: feature.label, exact: true }).click();
+    const path = await entryTab(page, id);
+    const at = feature.paths[id].indexOf(step);
+    const card = path.locator('[data-object-name="codeCard"]').nth(at);
+    await expect(card).toContainText("TypeScript");
+    await expect(card.locator(".tok-keyword").first()).toBeAttached();
+  } finally {
+    await context.close();
+  }
+});
+
 test("once the page has loaded, the first feature's every path stands, step by step, linked", async ({ browser }) => {
   const { context, page } = await live(browser);
   try {
