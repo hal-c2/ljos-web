@@ -531,7 +531,8 @@ export const ComboBox = defineType("ComboBox", Control, {
       if (!editable && PRESSES.includes(key)) {
         if (!event.isAutoRepeat) put(this, "pressed", true);
         event.accepted = true;
-        return settle();
+        settle();
+        return true;
       }
       switch (key) {
         case Key.Key_Escape:
@@ -565,6 +566,8 @@ export const ComboBox = defineType("ComboBox", Control, {
       }
       event.accepted = true;
       settle();
+      // The arrows, Home and End moved the choice: they scroll nothing.
+      return true;
     },
     $keyReleased(event) {
       const mine = this.$combo;

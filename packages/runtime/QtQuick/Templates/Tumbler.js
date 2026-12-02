@@ -188,6 +188,7 @@ export const Tumbler = defineType("Tumbler", Control, {
       else view.incrementCurrentIndex();
       event.accepted = true;
       settle();
+      return true;
     },
   },
   setup(self) {

@@ -100,6 +100,8 @@ export const ScrollView = defineType("ScrollView", Pane, {
       if (down) bar.increase();
       else bar.decrease();
       event.accepted = true;
+      // Its bar moved it: the browser moves nothing a second time.
+      return true;
     },
   },
   setup(self, props) {

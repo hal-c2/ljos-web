@@ -282,6 +282,7 @@ export const RangeSlider = defineType("RangeSlider", Control, {
       event.accepted = true;
       settle();
       if (!close(moving.$range.value, before)) moving.moved();
+      return true;
     },
     $keyReleased() {
       const { first, second } = this.$slider;

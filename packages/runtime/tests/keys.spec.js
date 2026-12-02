@@ -293,3 +293,50 @@ test("a Window says which of its items the keys go to", async ({ page }) => {
   });
   expect(got).toEqual([null, true, true]);
 });
+
+// A key a control acts on is the control's alone: the browser does not
+// scroll the view it is in with it as well. A field's keys stay the
+// browser's, which edits with them. Each control is clicked first, as a
+// reader comes to it: the view under the click is the one the browser's
+// keys would scroll.
+test("a key a control acts on scrolls nothing around it, and a field still edits with its keys", async ({ page }) => {
+  await open(page, "keysscroll");
+  const read = (expr) => page.evaluate((expr) => new Function("o", `return ${expr}`)(window.objects), expr);
+  const at = () => read("o.view.contentY");
+  const click = async (expr) => {
+    const { x, y, width, height } = await page.evaluate(
+      (expr) => new Function("o", `return ${expr}`)(window.objects).$node.getBoundingClientRect().toJSON(),
+      expr,
+    );
+    await page.mouse.click(x + width / 2, y + height / 2);
+  };
+  expect(await at()).toBe(100);
+  // What each control is, what is pressed on it, and what it then holds
+  // against what it held after the click.
+  const steps = [
+    ["o.button", ["Space"], "o.clicks", (was) => was + 1],
+    // Opened by the click: the keys go through its list, Return picks.
+    ["o.combo", ["ArrowDown", "ArrowDown", "End", "Home", "ArrowDown", "Enter"], "o.combo.currentIndex", () => 1],
+    ["o.slider", ["ArrowRight", "ArrowLeft", "ArrowLeft"], "o.slider.value", (was) => was - 1],
+    ["o.range.first.handle", ["ArrowRight"], "o.range.first.value", (was) => was + 1],
+    ["o.dial", ["ArrowDown", "End"], "o.dial.value", () => 10],
+    ["o.spin", ["ArrowUp", "ArrowUp", "ArrowDown"], "o.spin.value", (was) => was + 1],
+  ];
+  for (const [control, keys, what, then] of steps) {
+    await click(control);
+    const was = await read(what);
+    expect(await at(), `${control}: a click scrolls nothing`).toBe(100);
+    for (const key of keys) await page.keyboard.press(key);
+    expect(await read(what), control).toBe(then(was));
+    expect(await at(), `${control}: the view stays where it was`).toBe(100);
+  }
+  // The field: End and Home move its caret, as a browser's field does, and
+  // what is typed lands there.
+  await click("o.field");
+  await page.keyboard.press("End");
+  await page.keyboard.type("!");
+  await page.keyboard.press("Home");
+  await page.keyboard.type("all ");
+  expect(await read("o.field.text")).toBe("all words here!");
+  expect(await at(), "field: the view stays where it was").toBe(100);
+});

@@ -327,6 +327,7 @@ function box(name, kind, more) {
         step(this, which === up ? 1 : -1, true);
         event.accepted = true;
         settle();
+        return true;
       },
       $keyReleased(event) {
         if (now(this, "editable") && (event.key === Key.Key_Return || event.key === Key.Key_Enter)) updateValue(this);
