@@ -270,7 +270,7 @@ msgstr "Pão · £{0}"
 msgid "Browse all interactive demos"
 msgstr "Explorar todas as demos interativas"
 
-#: ../Site/ReviewRest.qml:336
+#: ../Site/ReviewWords.qml:38
 msgid "Building the app in it"
 msgstr "Construir o app com ele"
 
@@ -592,7 +592,7 @@ msgstr "Motorista em {0}"
 msgid "Driver warmer"
 msgstr "Motorista mais quente"
 
-#: ../Site/ReviewPage.qml:190
+#: ../Site/ReviewPage.qml:197
 msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
 msgstr "O código inteiro de cada app, seus dados e os scripts que o mediram estão em um só repositório, no commit a partir do qual esta página é gerada."
 
@@ -600,7 +600,7 @@ msgstr "O código inteiro de cada app, seus dados e os scripts que o mediram est
 msgid "Each demo is a complete Ljós app that passes ljos check, compiled ahead of time and mounted in this page. Once a demo runs, switch between light and dark themes in the header to watch it follow. Edit the live source on the cockpit and smartwatch pages, and rewrite a shop's shell while it runs on the {shopLink}. A demo keeps its picture and description where the browser lacks the WebAssembly or WebGL 2 it needs."
 msgstr "Cada demo é um app Ljós completo que passa no ljos check, compilado antecipadamente e montado nesta página. Quando uma demo estiver rodando, alterne entre os temas claro e escuro no cabeçalho para vê-la acompanhar. Edite o código ao vivo nas páginas do cockpit e do smartwatch, e reescreva o shell de uma loja enquanto ela roda na {shopLink}. Uma demo mantém sua imagem e descrição quando o navegador não tem o WebAssembly ou WebGL 2 de que ela precisa."
 
-#: ../Site/ReviewRest.qml:201
+#: ../Site/ReviewRest.qml:199
 msgid "Each entry's MIME handling"
 msgstr "Como cada entrada trata MIME"
 
@@ -685,7 +685,7 @@ msgstr "Finalizar"
 msgid "End result, not run"
 msgstr "Resultado final, sem rodar"
 
-#: ../Site/ReviewCode.qml:61 ../Site/ReviewRest.qml:202
+#: ../Site/ReviewCode.qml:61 ../Site/ReviewRest.qml:200
 msgid "Entry"
 msgstr "Entrada"
 
@@ -896,11 +896,11 @@ msgstr "Início"
 msgid "How does Ljós compare? The <a href=\"/review/\">framework review</a> builds the same app in each of several UI frameworks and measures them, rows where Ljós loses included."
 msgstr "Como o Ljós se compara? A <a href=\"/review/\">análise de frameworks</a> constrói o mesmo app em vários frameworks de UI e os mede, incluindo as linhas em que o Ljós perde."
 
-#: ../Site/ReviewRest.qml:48 ../Site/ReviewRest.qml:52
+#: ../Site/ReviewRest.qml:46 ../Site/ReviewRest.qml:50
 msgid "How much code each is"
 msgstr "Quanto código cada uma tem"
 
-#: ../Site/ReviewPage.qml:517
+#: ../Site/ReviewPage.qml:552
 msgid "How much code each is, each entry's code, its MIME library, its pictures and a few words on each framework come once the page has loaded."
 msgstr "Quanto código cada uma tem, o código de cada entrada, sua biblioteca MIME, suas imagens e algumas palavras sobre cada framework chegam quando a página termina de carregar."
 
@@ -956,7 +956,7 @@ msgstr "Inspetor"
 msgid "It can read what’s on screen, press buttons, type, and check that its changes worked. You choose what it’s allowed to do. <a href=\"/start/mcp/\">Connect an agent</a>."
 msgstr "Ele pode ler o que está na tela, clicar em botões, digitar e verificar se suas alterações funcionaram. Você escolhe o que ele tem permissão para fazer. <a href=\"/start/mcp/\">Conecte um agente</a>."
 
-#: ../Site/ReviewRest.qml:336
+#: ../Site/ReviewWords.qml:38
 msgid "Its ecosystem"
 msgstr "Seu ecossistema"
 
@@ -964,7 +964,7 @@ msgstr "Seu ecossistema"
 msgid "Its files"
 msgstr "Arquivos da demo"
 
-#: ../Site/ReviewRest.qml:336
+#: ../Site/ReviewWords.qml:38
 msgid "Its model"
 msgstr "Seu modelo"
 
@@ -1056,7 +1056,7 @@ msgstr "Comprimento"
 msgid "Lets the watch rest on its always-on face, as it does by itself after fifteen seconds"
 msgstr "Deixa o relógio descansar no mostrador sempre ativo, como faz sozinho após quinze segundos"
 
-#: ../Site/ReviewRest.qml:202
+#: ../Site/ReviewRest.qml:200
 msgid "Library and version"
 msgstr "Biblioteca e versão"
 
@@ -1216,7 +1216,7 @@ msgstr "Software maleável, em toda parte."
 msgid "Map: the route to {0}"
 msgstr "Mapa: rota para {0}"
 
-#: ../Site/ReviewMeasured.qml:114 ../Site/ReviewRest.qml:81
+#: ../Site/ReviewMeasured.qml:114 ../Site/ReviewRest.qml:79
 msgid "Measured with"
 msgstr "Medido com"
 
@@ -1272,7 +1272,7 @@ msgstr "TOCANDO AGORA"
 msgid "Native"
 msgstr "Nativo"
 
-#: ../Site/ReviewPage.qml:435
+#: ../Site/ReviewPage.qml:469
 msgid "Native and web apps are measured differently here, so each has a scale of its own: compare within a group, not across."
 msgstr "Apps nativos e apps web são medidos de formas diferentes aqui, então cada grupo tem sua própria escala: compare dentro de um grupo, não entre grupos."
 
@@ -1509,7 +1509,7 @@ msgstr "Freio de mão solto"
 msgid "Parking brake set"
 msgstr "Freio de mão puxado"
 
-#: ../Site/ReviewPage.qml:405
+#: ../Site/ReviewPage.qml:439
 msgid "Pass"
 msgstr "Rodada"
 
@@ -1613,7 +1613,7 @@ msgstr "Diminuir volume"
 msgid "RUN COMPLETE"
 msgstr "CORRIDA CONCLUÍDA"
 
-#: ../Site/ReviewRest.qml:170 ../Site/ReviewRest.qml:174
+#: ../Site/ReviewRest.qml:168 ../Site/ReviewRest.qml:172
 msgid "Reading the mail: MIME"
 msgstr "Lendo o e-mail: MIME"
 
@@ -1758,7 +1758,7 @@ msgstr "Executar novamente"
 msgid "Run again: {0}"
 msgstr "Executar novamente: {0}"
 
-#: ../Site/ReviewPage.qml:189
+#: ../Site/ReviewPage.qml:196
 msgid "Run it yourself"
 msgstr "Rode você mesmo"
 
@@ -2162,7 +2162,7 @@ msgstr "O QML do shell que você está vendo. Edite e clique em Aplicar: a pági
 msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
 msgstr "O QML do qual esta página é feita. O shell ao redor é um arquivo separado: abra o menu de shell para vê-lo."
 
-#: ../Site/ReviewPage.qml:177
+#: ../Site/ReviewPage.qml:184
 msgid "The bias is the point: the people who make Ljós wrote this review. So every chart puts Ljós where its number puts it, and where it loses, it says so in the same words as for any other."
 msgstr "O viés é a questão: quem faz o Ljós escreveu esta análise. Por isso cada gráfico põe o Ljós onde o número dele o põe, e onde ele perde, diz isso com as mesmas palavras que para qualquer outro."
 
@@ -2182,7 +2182,7 @@ msgstr "O carro. As setas escolhem uma parte; Espaço abre ou fecha."
 msgid "The docs"
 msgstr "A documentação"
 
-#: ../Site/ReviewPage.qml:220 ../Site/ReviewPage.qml:224 ../Site/ReviewPage.qml:243
+#: ../Site/ReviewPage.qml:237 ../Site/ReviewPage.qml:241 ../Site/ReviewPage.qml:273
 msgid "The entries"
 msgstr "As entradas"
 
@@ -2190,11 +2190,11 @@ msgstr "As entradas"
 msgid "The files of {0}"
 msgstr "Arquivos: {0}"
 
-#: ../Site/ReviewPage.qml:373 ../Site/ReviewPage.qml:379
+#: ../Site/ReviewPage.qml:407 ../Site/ReviewPage.qml:413
 msgid "The numbers"
 msgstr "Os números"
 
-#: ../Site/ReviewPage.qml:517
+#: ../Site/ReviewPage.qml:552
 msgid "The rest of the review (how much code each is, each entry's code, its MIME library, its pictures and a few words on each framework) did not load. Reload the page to try again, or read it all in the repository."
 msgstr "O resto da análise (quanto código cada uma tem, o código de cada entrada, sua biblioteca MIME, suas imagens e algumas palavras sobre cada framework) não carregou. Recarregue a página para tentar de novo, ou leia tudo no repositório."
 
@@ -2206,11 +2206,11 @@ msgstr "O lugar no terraço abre às oito. Traga a jaqueta, faz frio lá em cima
 msgid "The same code also builds {0}."
 msgstr "O mesmo código também gera {0}."
 
-#: ../Site/ReviewRest.qml:129 ../Site/ReviewRest.qml:134
+#: ../Site/ReviewRest.qml:127 ../Site/ReviewRest.qml:132
 msgid "The same feature in each one's code"
 msgstr "O mesmo recurso no código de cada um"
 
-#: ../Site/ReviewRest.qml:212 ../Site/ReviewRest.qml:216
+#: ../Site/ReviewRest.qml:210 ../Site/ReviewRest.qml:214
 msgid "The same messages, as each drew them"
 msgstr "As mesmas mensagens, como cada uma as desenhou"
 
@@ -2306,7 +2306,7 @@ msgstr "Barra de ferramentas"
 msgid "Tools built with Ljós"
 msgstr "Ferramentas feitas com Ljós"
 
-#: ../Site/ReviewPage.qml:149
+#: ../Site/ReviewPage.qml:156
 msgid "Totally biased review of mostly Rust UI frameworks"
 msgstr "Análise totalmente parcial de frameworks de UI, quase todos em Rust"
 
@@ -2443,15 +2443,15 @@ msgstr "O que é o Ljós?"
 msgid "What it could not render"
 msgstr "O que ela não conseguiu renderizar"
 
-#: ../Site/ReviewRest.qml:336
+#: ../Site/ReviewWords.qml:38
 msgid "What it fits"
 msgstr "Para o que serve"
 
-#: ../Site/ReviewRest.qml:202
+#: ../Site/ReviewRest.qml:200
 msgid "What it handled and what it did not"
 msgstr "O que resolveu e o que não"
 
-#: ../Site/ReviewRest.qml:374
+#: ../Site/ReviewWords.qml:76
 msgid "What of the spec it does not do"
 msgstr "O que ela não faz da especificação"
 
