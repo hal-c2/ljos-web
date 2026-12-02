@@ -28,3 +28,28 @@ function boot(name, address, title) {
     stage.appendChild(frame);
     return true;
 }
+
+// Whether the reader had the guest fill the page: kept, so the page they
+// come back to has the guest as they left it. Where nothing can be kept
+// (storage off, the build) it is the page's own width.
+var filledKey = "ljos.dev:light-filled";
+
+function filled() {
+    try {
+        return globalThis.localStorage ? globalThis.localStorage.getItem(filledKey) === "true" : false;
+    } catch (error) {
+        return false;
+    }
+}
+
+function keepFilled(on) {
+    try {
+        if (!globalThis.localStorage)
+            return;
+        if (on)
+            globalThis.localStorage.setItem(filledKey, "true");
+        else
+            globalThis.localStorage.removeItem(filledKey);
+    } catch (error) {
+    }
+}

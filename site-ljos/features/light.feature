@@ -22,7 +22,9 @@ Feature: How light a Ljós app is, measured in a Linux guest in the page
   reader asks to boot it, so the page keeps to every page's budget, and
   the picture of the guest as it was measured stands in its place.
 
-  Covered by site-ljos/tests/light.spec.js, with the route in
+  Covered by site-ljos/tests/light.spec.js (the guest's own desktop by
+  the same file against a site with the guest built in, as the deploy
+  builds it: scripts/unkernel.mjs), with the route in
   parity.spec.js, a11y.spec.js, design.spec.js and payload.spec.js.
 
   Background:
@@ -74,3 +76,44 @@ Feature: How light a Ljós app is, measured in a Linux guest in the page
       | scheme |
       | light  |
       | dark   |
+
+  Scenario Outline: The light page is linked from every shell
+    Given a reader in the <shell> shell
+    When they look for "How light" where the shell lists the site's pages
+    Then it is there, and pressing it shows the light page
+
+    Examples:
+      | shell     |
+      | elegant   |
+      | cyberpunk |
+      | workbench |
+      | desktop   |
+
+  Scenario: The guest can fill the page
+    A desktop needs room: the page's column is narrower than the window.
+    Given a reader on "/light/" in a window wider than the page's column
+    When they press "Fill the page"
+    Then the guest stands as wide as the page area, less a small margin, and as tall as the view
+    And the button reads as pressed
+    And the page cannot be scrolled sideways
+    When they press Esc
+    Then the guest is as wide as the page's column again, and the button reads as not pressed
+
+  Scenario: Filling the page works from the keyboard and keeps a booted guest
+    Given a reader on "/light/" who booted the guest
+    When they Tab to "Fill the page" and press Space
+    Then the guest fills the page, and it is the same guest, not booted again
+    And the keyboard is still on "Fill the page"
+    When they press Space again
+    Then the guest is as wide as the page's column again
+
+  Scenario: The guest filling the page is kept
+    Given a reader who had the guest fill the page
+    When they open "/light/" again
+    Then the guest fills the page
+
+  Scenario: The Ljós apps are icons on the guest's desktop, and stay in its launcher
+    Given the site is built with the guest, as the deploy builds it
+    When a reader boots the guest on "/light/"
+    Then the guest's desktop shows an icon for each Ljós app of its launcher
+    And the launcher's last folder, "Ljós", still holds each of them

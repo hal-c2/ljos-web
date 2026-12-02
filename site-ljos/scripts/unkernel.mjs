@@ -1,10 +1,12 @@
 // Builds the guest the light page boots (bundle/Light): unkernel's page
 // (https://github.com/pithings/unkernel, MIT; its kernel GPL-2.0) at a
-// pinned commit, with the Ljós apps on its desktop (unkernel/ljos-apps.patch,
-// a change drafted for unkernel and not yet offered there), into the
-// built site's unkernel/ (dist/, or the directory named). The kernel and the Debian image are the pinned release's,
-// checked by their SHA-256 and served from ljos.dev with the page, so what a
-// reader boots is what was measured. Run after `build`; CI runs it on the
+// pinned commit, with the Ljós apps in its launcher and as icons on its
+// desktop (unkernel/ljos-apps.patch and ljos-desktop.patch, changes
+// drafted for unkernel and not yet offered there), into the built site's
+// unkernel/ (dist/, or the directory named). The kernel and the Debian
+// image are the pinned release's, checked by their SHA-256 and served
+// from ljos.dev with the page, so what a reader boots is what was
+// measured. Run after `build`; CI runs it on the
 // site it deploys only, so the suites and their artifacts carry no guest:
 //   node scripts/unkernel.mjs [SITE]     (LJOS_SITE_BASE as build's)
 // It needs git, pnpm and the network; the clone and the release's files are
@@ -62,7 +64,9 @@ rmSync(repo, { recursive: true, force: true });
 run("git", ["init", "-q", repo], work);
 run("git", ["fetch", "-q", "--depth", "1", "https://github.com/pithings/unkernel", COMMIT], repo);
 run("git", ["checkout", "-q", "FETCH_HEAD"], repo);
-run("git", ["apply", join(here, "unkernel", "ljos-apps.patch")], repo);
+// The apps in the launcher, then the same apps as icons on its desktop,
+// in that order: the second is written on top of the first.
+for (const patch of ["ljos-apps.patch", "ljos-desktop.patch"]) run("git", ["apply", join(here, "unkernel", patch)], repo);
 run("pnpm", ["install", "--frozen-lockfile"], repo);
 run("npx", ["vite", "build", "--base", `${base}unkernel/`], join(repo, "web"), {
   KW_KERNEL: join(release, "unkernel.wasm"),

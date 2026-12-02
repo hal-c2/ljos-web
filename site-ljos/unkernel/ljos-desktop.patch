@@ -1,0 +1,126 @@
+diff --git i/web/src/apps/ljos/index.ts w/web/src/apps/ljos/index.ts
+index 237b502..6473c15 100644
+--- i/web/src/apps/ljos/index.ts
++++ w/web/src/apps/ljos/index.ts
+@@ -15,4 +15,6 @@ export default defineGroup({
+ 	// Crafted: a light, rays around a point.
+ 	icon: { svg: '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></g>' },
+ 	colors: ["#facc15", "#422006"],
++	// On the desktop too: the guest is booted to show them.
++	desktop: true,
+ }, [smartwatch, car, inbox, observer]);
+diff --git i/web/src/apps/types.ts w/web/src/apps/types.ts
+index e2a0e88..de1b409 100644
+--- i/web/src/apps/types.ts
++++ w/web/src/apps/types.ts
+@@ -199,6 +199,8 @@ export interface GroupDef {
+ 	colors?: [string, string];
+ 	/** Its apps sit at the launcher's top level, not in a folder. */
+ 	inline?: boolean;
++	/** Its apps are icons on the desktop too (components/DesktopIcons.tsx), and stay in the launcher. */
++	desktop?: boolean;
+ }
+ export interface Group extends GroupDef {
+ 	apps: App[];
+diff --git i/web/src/components/DesktopIcons.tsx w/web/src/components/DesktopIcons.tsx
+new file mode 100644
+index 0000000..849382b
+--- /dev/null
++++ w/web/src/components/DesktopIcons.tsx
+@@ -0,0 +1,42 @@
++// SPDX-License-Identifier: MIT
++// Copyright (C) 2026 Ljós contributors
++// The desktop's icons: the apps of each group that asks for them
++// (GroupDef.desktop), straight on the wallpaper down the workspace's top
++// left corner, under every window (Workspace.tsx), so a group's apps can
++// be found without opening the launcher, where they stay too. One press,
++// Enter or Space runs an app, as a Dock tile does (launcher.ts launch()); one
++// that cannot run here is dimmed and says why in its tooltip
++// (unavailable()), and is not run.
++import type { CSSProperties } from "react";
++import { GROUPS } from "../apps/index.ts";
++import { launch, unavailable } from "../launcher.ts";
++import { AppGlyph } from "./icons.tsx";
++
++const gradient = (c: [string, string]): CSSProperties => ({ backgroundImage: `linear-gradient(135deg, ${c[0]}, ${c[1]})` });
++
++export function DesktopIcons() {
++	const apps = GROUPS.filter((g) => g.desktop).flatMap((g) => g.apps.filter((a) => !a.hidden));
++	if (apps.length === 0) return null;
++	return (
++		<nav id="desk-icons" aria-label="Desktop" className="desk-icons">
++			<ul className="flex flex-col flex-wrap content-start gap-1">
++				{apps.map((app) => {
++					const why = unavailable(app);
++					return (
++						<li key={app.id}>
++							<button type="button" data-app={app.id} aria-disabled={why ? true : undefined} title={why ? `${app.title}: ${why}` : app.desc}
++								onClick={() => { if (!why) void launch(app); }}
++								className={`desk-icon group flex w-20 flex-col items-center gap-1 rounded-lg p-1.5 text-center ${why ? "opacity-60" : ""}`}>
++								<span aria-hidden="true" style={gradient(app.colors ?? ["#52525b", "#18181b"])}
++									className={`grid size-12 place-items-center rounded-[22%] text-2xl text-white shadow-[0_6px_18px_rgba(0,0,0,.45),inset_0_1px_0_rgba(255,255,255,.25)] transition-transform group-hover:scale-105 group-active:scale-95 ${why ? "grayscale" : ""}`}>
++									<AppGlyph icon={app.icon ?? app.title.slice(0, 1)} className="size-[58%] drop-shadow-[0_1px_1.5px_rgba(0,0,0,.3)]" />
++								</span>
++								<span className="desk-icon-label font-sans text-[12px] leading-[14px]">{app.title}</span>
++							</button>
++						</li>
++					);
++				})}
++			</ul>
++		</nav>
++	);
++}
+diff --git i/web/src/components/Workspace.tsx w/web/src/components/Workspace.tsx
+index 86a88f3..ec61d9b 100644
+--- i/web/src/components/Workspace.tsx
++++ w/web/src/components/Workspace.tsx
+@@ -11,7 +11,7 @@
+ // output, the workspace's size; their windows are WM windows, wayland.ts).
+ // A right click or long press on the bare workspace opens the desktop's menu
+ // (DesktopMenu.tsx, a portal into the body).
+-// Under the windows, the resource widget (Widget.tsx; in compact mode the
++// Under the windows, the desktop's icons (DesktopIcons.tsx), the resource widget (Widget.tsx; in compact mode the
+ // wallpaper photo's credit instead, Wallpaper.tsx), and the
+ // snap preview of a window being moved (SnapPreview.tsx: at that window's
+ // z-index and before it in the DOM, so just under it).
+@@ -33,6 +33,7 @@ import { configureTerminals, openConsoleWindow } from "../termtabs.ts";
+ import { isVisible, useWm, wm } from "../wm.ts";
+ import { drawn, useWmFx } from "../wmfx.ts";
+ import { WaylandOutput } from "./WaylandOutput.tsx";
++import { DesktopIcons } from "./DesktopIcons.tsx";
+ import { DesktopMenu } from "./DesktopMenu.tsx";
+ import { SnapPreview } from "./SnapPreview.tsx";
+ import { TerminalTabs } from "./TerminalTabs.tsx";
+@@ -83,6 +84,7 @@ export function Workspace() {
+ 		<div id="workspace" ref={ref} className="absolute isolate top-[calc(var(--st)+var(--tb-space,0px))] right-(--sr) bottom-0 left-(--sl)">
+ 			{s.compact && <WallpaperCredit />}
+ 			{!s.compact && <ResourcesWidget />}
++			<DesktopIcons />
+ 			<SnapPreview />
+ 			{drawn(s, fx).map(({ win: w, z, ghost }) => (
+ 				<Window key={w.id} win={w} z={z} focused={!ghost && s.focused === w.id} visible={ghost || isVisible(w, s)} closing={ghost} compact={s.compact} area={s.area} />
+diff --git i/web/src/style.css w/web/src/style.css
+index bf88957..eb43995 100644
+--- i/web/src/style.css
++++ w/web/src/style.css
+@@ -412,6 +412,20 @@
+ }
+ :root[data-wallpaper="light"] .desk-widget svg { filter: none; }
+ 
++/* The desktop's icons (components/DesktopIcons.tsx): down the workspace's top
++   left, under every window, their names readable on any wallpaper. */
++.desk-icons {
++	position: absolute; top: 8px; left: 8px; bottom: 8px; z-index: var(--z-credit);
++	--color-fg: rgb(255 255 255 / 95%);
++}
++.desk-icon { color: var(--color-fg); }
++.desk-icon:hover { background: rgb(255 255 255 / 12%); }
++.desk-icon:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 1px; }
++.desk-icon-label { text-shadow: 0 1px 3px rgb(0 0 0 / 70%); }
++:root[data-wallpaper="light"] .desk-icons { --color-fg: rgb(0 0 0 / 88%); }
++:root[data-wallpaper="light"] .desk-icon:hover { background: rgb(0 0 0 / 8%); }
++:root[data-wallpaper="light"] .desk-icon-label { text-shadow: 0 1px 3px rgb(255 255 255 / 60%); }
++
+ /* ---- the windows (components/Workspace.tsx, Window.tsx, SnapPreview.tsx; wm.ts) ----
+    A window: slightly rounded, a subtle border and shadow; the focused one a
+    little brighter. Maximized (and every window in compact mode) it is flat. */

@@ -25,6 +25,42 @@ Column {
     // in the stage now (false where the page cannot show one: the desktop).
     property bool asked: false
     property bool booted: false
+    // Whether the guest fills the page: as wide as what the page scrolls
+    // in, not the page's measure, and as tall as it, so a desktop has
+    // room to be one. Kept, so the reader comes back to it as they left.
+    property bool filled: Light.filled()
+    // How far in from what the page scrolls in the page's column stands,
+    // so a filled guest can stand out of it to the scroller's edges. The
+    // stage is never taken out of the page to fill it: the guest's page
+    // is in the stage's element, and would boot again in another.
+    readonly property real inset: light.filled && light.scroller && light.scroller.width > 0 && light.width > 0 ? light.mapToItem(light.scroller, 0, 0).x : 0
+    // The filled guest's margin to the scroller's edges.
+    readonly property real fillMargin: Theme.s
+
+    // Fills the page with the guest, or gives it back the page's width,
+    // and brings the guest into view whole: filled, its toolbar at the
+    // top of the view; given back, where the reader can find it.
+    function fill(on: bool): void {
+        light.filled = on;
+        Light.keepFilled(on);
+        later(() => {
+            const scroller = light.scroller;
+            if (!scroller)
+                return;
+            const top = breakout.mapToItem(scroller.contentItem, 0, 0).y - (on ? light.fillMargin : Theme.xl);
+            scroller.contentY = Math.max(0, Math.min(top, scroller.contentHeight - scroller.height));
+        });
+    }
+
+    // Esc gives a filled guest back the page's width, from wherever on the
+    // page the keyboard is, or none is: a pointer's press of the button
+    // leaves the keyboard where it was. Not from inside the guest: the
+    // guest's own desktop and programs read Esc, and its keys stay there.
+    Shortcut {
+        sequence: "Escape"
+        enabled: light.filled
+        onActivated: light.fill(false)
+    }
 
     width: parent !== null ? parent.width : 680
     spacing: light.wide ? Theme.xxl : Theme.xl
@@ -82,91 +118,140 @@ Column {
         width: parent.width
         spacing: Theme.s
 
-        Rectangle {
-            id: stage
-            objectName: "light-guest"
+        // The column places its children's x itself, so the breakout
+        // stands in a place of its own, where its x is its own to set.
+        Item {
             width: parent.width
-            // The poster's shape, or taller when a phone's narrow stage
-            // would crop the words standing on it.
-            height: Math.max(Math.round(width * 10 / 16), invite.height + 2 * Theme.m)
-            radius: Theme.radiusLarge
-            fill: Theme.stage
-            border.color: Theme.stageEdge
-            border.width: 1
-            clip: true
-            Accessible.role: Accessible.Section
-            Accessible.name: t`The guest`
+            height: breakout.height
 
-            Image {
-                anchors.fill: parent
-                visible: !light.booted
-                source: Theme.dark ? light.data.poster.dark : light.data.poster.light
-                fillMode: Image.PreserveAspectCrop
-                Accessible.role: Accessible.Graphic
-                Accessible.name: light.data.poster.alt
-            }
-            // The words stand on a ground of their own, not on the picture,
-            // so they read in both schemes whatever the poster shows there.
-            Rectangle {
-                id: invite
-                anchors.centerIn: parent
-                width: Math.min(parent.width - 2 * Theme.m, 560)
-                height: inviteWords.implicitHeight + 2 * Theme.l
-                radius: Theme.radius
-                fill: "#101114"
-                visible: !light.booted
-            }
-            Column {
-                id: inviteWords
-                anchors.centerIn: parent
-                width: invite.width - 2 * Theme.l
-                visible: !light.booted
-                spacing: Theme.m
+            // The stage and its toolbar, which stand out of the page's column
+            // to the scroller's edges while the guest fills the page.
+            Item {
+                id: breakout
+                x: light.filled ? light.fillMargin - light.inset : 0
+                width: light.filled && light.scroller ? light.scroller.width - 2 * light.fillMargin : parent.width
+                height: bar.height + Theme.s + stage.height
 
-                Text {
-                    width: parent.width
-                    text: light.asked ? t`The guest opens in your browser.` : t`Debian for 64-bit Arm, booted in this tab, with the apps on its desktop.`
-                    color: "#ffffff"
-                    font.family: Theme.sans
-                    font.size: Theme.subtitleSize
-                    font.weight: Font.DemiBold
-                    lineHeightMode: Text.FixedHeight
-                    lineHeight: Theme.subtitleLine
-                    align: Text.AlignHCenter
-                    wrap: Text.Wrap
-                }
-                // Centred in a row of its own: a Column places its
-                // children's x itself.
                 Item {
+                    id: bar
                     width: parent.width
-                    height: bootButton.height
+                    height: fillButton.height
+
+                    // How to go back, beside the button that stays down while
+                    // the guest fills the page.
+                    Text {
+                        visible: light.filled
+                        x: App.layoutDirection === Direction.RightToLeft ? fillButton.width + Theme.s : parent.width - fillButton.width - Theme.s - width
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: t`Esc gives the page back`
+                        color: Theme.textMuted
+                        font.family: Theme.sans
+                        font.size: Theme.captionSize
+                    }
+                    // A toggle that says so (pressed or not) and keeps its
+                    // words, so what a screen reader hears holds what is seen.
                     StageButton {
-                        id: bootButton
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        primary: true
-                        text: t`Boot the guest`
-                        onPressed: {
-                            light.asked = true;
-                            light.booted = Light.boot("light-guest", light.data.guest.address, t`A Debian guest with the Ljós apps on its desktop`);
-                        }
+                        id: fillButton
+                        // At the stage's end, where a window's own controls are.
+                        x: App.layoutDirection === Direction.RightToLeft ? 0 : parent.width - width
+                        text: t`Fill the page`
+                        label: t`Fill the page with the guest`
+                        checkable: true
+                        checked: light.filled
+                        onPressed: light.fill(!light.filled)
                     }
                 }
-                Text {
+
+                Rectangle {
+                    id: stage
+                    objectName: "light-guest"
+                    y: bar.height + Theme.s
                     width: parent.width
-                    text: light.data.guest.download
-                    color: "#ffffff"
-                    font.family: Theme.sans
-                    font.size: Theme.captionSize
-                    lineHeightMode: Text.FixedHeight
-                    lineHeight: Theme.captionLine
-                    align: Text.AlignHCenter
-                    wrap: Text.Wrap
+                    // The poster's shape, or taller when a phone's narrow stage
+                    // would crop the words standing on it. Filled, the view's
+                    // height under the toolbar, so the whole desktop shows at
+                    // once; never so short the words on it are cropped.
+                    height: light.filled && light.scroller ? Math.max(light.scroller.height - bar.height - Theme.s - 2 * light.fillMargin, invite.height + 2 * Theme.m) : Math.max(Math.round(width * 10 / 16), invite.height + 2 * Theme.m)
+                    radius: Theme.radiusLarge
+                    fill: Theme.stage
+                    border.color: Theme.stageEdge
+                    border.width: 1
+                    clip: true
+                    Accessible.role: Accessible.Section
+                    Accessible.name: t`The guest`
+
+                    Image {
+                        anchors.fill: parent
+                        visible: !light.booted
+                        source: Theme.dark ? light.data.poster.dark : light.data.poster.light
+                        fillMode: Image.PreserveAspectCrop
+                        Accessible.role: Accessible.Graphic
+                        Accessible.name: light.data.poster.alt
+                    }
+                    // The words stand on a ground of their own, not on the picture,
+                    // so they read in both schemes whatever the poster shows there.
+                    Rectangle {
+                        id: invite
+                        anchors.centerIn: parent
+                        width: Math.min(parent.width - 2 * Theme.m, 560)
+                        height: inviteWords.implicitHeight + 2 * Theme.l
+                        radius: Theme.radius
+                        fill: "#101114"
+                        visible: !light.booted
+                    }
+                    Column {
+                        id: inviteWords
+                        anchors.centerIn: parent
+                        width: invite.width - 2 * Theme.l
+                        visible: !light.booted
+                        spacing: Theme.m
+
+                        Text {
+                            width: parent.width
+                            text: light.asked ? t`The guest opens in your browser.` : t`Debian for 64-bit Arm, booted in this tab, with the apps on its desktop.`
+                            color: "#ffffff"
+                            font.family: Theme.sans
+                            font.size: Theme.subtitleSize
+                            font.weight: Font.DemiBold
+                            lineHeightMode: Text.FixedHeight
+                            lineHeight: Theme.subtitleLine
+                            align: Text.AlignHCenter
+                            wrap: Text.Wrap
+                        }
+                        // Centred in a row of its own: a Column places its
+                        // children's x itself.
+                        Item {
+                            width: parent.width
+                            height: bootButton.height
+                            StageButton {
+                                id: bootButton
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                primary: true
+                                text: t`Boot the guest`
+                                onPressed: {
+                                    light.asked = true;
+                                    light.booted = Light.boot("light-guest", light.data.guest.address, t`A Debian guest with the Ljós apps on its desktop`);
+                                }
+                            }
+                        }
+                        Text {
+                            width: parent.width
+                            text: light.data.guest.download
+                            color: "#ffffff"
+                            font.family: Theme.sans
+                            font.size: Theme.captionSize
+                            lineHeightMode: Text.FixedHeight
+                            lineHeight: Theme.captionLine
+                            align: Text.AlignHCenter
+                            wrap: Text.Wrap
+                        }
+                    }
                 }
             }
         }
         Text {
             width: Math.min(parent.width, Theme.measure)
-            text: light.data.guest.programsHosted ? t`Open the launcher on the guest's desktop and pick a Ljós app. A program is fetched the first time it runs, as the sizes below say.` : t`The Ljós apps are on the guest's desktop, but their programs are not published yet, so they do not start there. The pictures below show them as they ran when they were measured.`
+            text: light.data.guest.programsHosted ? t`Press an icon on the guest's desktop to pick a Ljós app, or find it in the last folder of its launcher. A program is fetched the first time it runs, as the sizes below say.` : t`The Ljós apps are on the guest's desktop, but their programs are not published yet, so they do not start there. The pictures below show them as they ran when they were measured.`
             color: Theme.textMuted
             font.family: Theme.sans
             font.size: Theme.captionSize + 1
