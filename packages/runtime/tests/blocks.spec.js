@@ -539,6 +539,32 @@ test.describe("A ShellLoader shows a user's shell, or the application's own when
       expect(thrown).toEqual([]);
     });
 
+    // A page may want nothing to stand in while its first shell comes
+    // (one the reader will see, not one to lay out and throw away), and
+    // the fallback back once that shell is in: the shell shown stays.
+    test("A new fallback leaves the source's own shell where it stands", async ({ page }) => {
+      await serve(page, { "Shell.qml": 'import QtQuick\nRectangle { objectName: "user-shell"; width: 50; height: 20 }\n' });
+      await opened(page, "shellsfetched");
+      await settled(page);
+      expect(await named(page, "loader/user-shell")).toBe(true);
+      // A load is a turn of the loader's (`$shell.turn`), counted as it
+      // starts: none started is none still to come.
+      const loads = await page.evaluate(() => {
+        const loader = window.named("loader");
+        window.before = loader.item;
+        const turns = loader.$shell.turn;
+        const fallback = loader.fallback;
+        loader.fallback = null;
+        window.flush();
+        loader.fallback = fallback;
+        window.flush();
+        return loader.$shell.turn - turns;
+      });
+      expect(loads, "loads the new fallbacks started").toBe(0);
+      expect(await page.evaluate(() => window.named("loader").item === window.before), "the same shell, not made again").toBe(true);
+      expect(await read(page, "loader", "status")).toBe(1);
+    });
+
     test("A shell whose binding throws later falls back, and the page runs", async ({ page }) => {
       const thrown = [];
       page.on("pageerror", (error) => thrown.push(error.message));

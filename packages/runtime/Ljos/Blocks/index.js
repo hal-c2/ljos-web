@@ -276,8 +276,13 @@ export const ShellLoader = defineType("ShellLoader", Item, {
     let first = true;
     effect(
       () => [self.source, self.fallback],
-      () => {
+      ([source], previous) => {
         if (first) return void (first = false);
+        // A new fallback alone leaves the source's own shell where it
+        // stands: it is the one had the next time one is needed. So a
+        // page can have nothing stand in while its first shell comes
+        // (one made only to be thrown away) and its fallback after.
+        if (previous && source === previous[0] && state.shown && !state.shown.fallback) return;
         untrack(() => load(self, state));
       },
     );
