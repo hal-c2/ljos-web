@@ -3609,3 +3609,114 @@ it: `Spacing.md` through a module import is the same object a `$singleton`
 gives. `site-tests/controls.spec.js` builds a page of `Ljos.Controls` and
 `Ljos.Design` (`site-tests/fixtures/ljos-controls`) where no Qt is, and
 reads the design's spacing from a control.
+
+### A35. Compat lowering: Qt's QML lowered to Ljós's API before it compiles
+
+ljos-ui runs Qt's QML in one of two ways (its
+`docs/adr/0004-compat-lowering-before-the-ir.md`): as it is written
+(`--compat keep`, the default), or lowered first to Ljós's API by
+`qml_compat`'s pass, text to text, and then compiled
+(`--compat lower`). The web has the same choice, by the same names
+and through the same pass, so the Qt surface stays in one place,
+`qml_compat` at the commit the compiler is pinned to (`86742f24`). A
+file lowers to the same text on both targets, and that is the text
+`ljos migrate` writes.
+
+**Where it runs.** In front of the compiler, over files. [`Load`]
+(`files.rs`) is the one seam every compile reads through: `qmlc` on
+the disk, and the page's compiler over texts. With `compat: Lower`, a
+compile of a `.qml` file first finds the file's project as it always
+has (`Load::project`), then hands its files to
+`qml_compat::Lowering`. It reads the texts the pass writes
+in place of the written ones (`compat::Overlay`, a `Files` over the
+`Files`). Nothing after that sees anything but a QML file in Ljós's
+API: the checker of the dialect, the Quick lowering and Solid, the
+same as for a file someone wrote in it. The page's compiler
+(`given::compile`) lowers once per page, before the first compile.
+The texts it writes, and the rows modules beside them, are the
+project's files from then on, as `ljos migrate --write` would leave
+them on a disk.
+
+**The option.** `qmlc --compat keep|lower`, `given::Request::compat`,
+and `"compat": "keep" | "lower"` in the page compiler's JSON; the Vite
+plugin's `compat` passes it on. DECISION: the names and the default
+are ljos-ui's, `keep`, because the pass only lowers what Ljós's API
+has, and a page that ran before runs the same until it asks.
+`--style NAME` (`style` in the JSON) tells the pass what
+`import QtQuick.Controls` is. The plugin gives the style the settings
+name for the file; with none it is Basic, the web's default (A20).
+`qmlc --compat-report` says on stderr, as `ljos run --compat-report`
+does, each file the pass kept and why (`kept FILE: CAUSE`); of the
+qtdoc demos, `clocks` lowers whole, and `calqlatr`, `samegame`,
+`thermostat` and `todolist` are kept, for the causes ljos-ui gives.
+
+**Which files.** By extension, as in ljos-ui. A `.qml` file is Qt's
+QML and may be lowered. A `.ljos` file is Ljós's API already and is
+compiled as it is written, whatever `compat` says. The pass is given
+only the project's own files to lower: those under the project's root
+and under no import path, stand-in directory, type dump or Qt
+directory. Those others are read so the pass can see what a file
+names (`put_read_only`), and they are never lowered. DECISION: a
+module of Qt's, of the runtime's (`Ljos.Controls`) or a mock stays as
+it is shipped, as ljos-ui keeps the files outside the project it was
+given.
+
+**Groups.** All or nothing per group, as `qml_compat::group` decides:
+files that name one another by type name in a directory, by directory
+import, or through a module of the project are lowered together or
+kept together. A kept group compiles as it is written, on the same
+runtime. `qmlc` compiles one file per run, and each run lowers the
+project of the file it compiles. The groups are a function of the
+files, not of which file asked, so a file lowers to the same text
+whichever of its project's files was compiled first. DECISION: no
+cache across runs yet. A run that lowers costs one parse and one walk
+per file of the project, as it does natively.
+
+**What the pass is told** (`compat::Around`, after
+`ljos_compiler`'s): a file's types are the files beside it, and those
+of the project's modules and the directories it imports. Only a module
+whose every file is the project's own is known whole. A module of the
+project's build with no QML is native (`ProjectModule::Native`), so a
+file importing it is kept. DECISION: the web is told of no native
+types (`Locals::natives` is none). The program's types are stand-ins
+and dumps here, whose QML the pass reads.
+
+**Rows modules.** A constant `ListModel` the pass lowers gets its row
+type in a module beside the file (`Main.rows.ts`, DIALECT.md §4.8).
+That module is on no disk. `qmlc --compat lower Main.rows.ts` compiles
+the one that lowering `Main.qml` writes, and the page's compiler holds
+it among the files.
+
+**What the runtime has to have.** A lowered file imports `Ljos.Ui`,
+`Ljos.Layout`, `Ljos.Core`, `Ljos.Models`, `Ljos.Controls` and
+`Ljos.Controls.Basic` in place of Qt's modules, uses their names
+(`fill`, `PointerArea`, `Tap`, …), and says
+`pragma Scripts: JavaScript`, so its scripts are not held to the
+dialect's types (A31). The web already has all of it (A29, A31, A34).
+A type the pass would write that the web lacks is kept by the pass,
+not lowered wrongly: it lowers only what ljos-ui's API table has. So a
+file lowered for ljos-ui that the web cannot run is a gap in A29's
+list, filed as such.
+
+**Gaps.**
+
+- The web finds `.qml` files only: a `.ljos` file beside another is
+  not a type of its directory yet, so a project half migrated does not
+  compile here. Filed as an issue.
+- A29's unmapped names (`Pointer`, `DelegateChooser`, the `Ljos`
+  module, `KeyEvent`, ListView's enter and exit, `Screen.points`)
+  break a lowered file that uses them, where ljos-ui runs it.
+- No `ljos migrate` on the web: the page's compiler lowers in memory
+  and writes nothing.
+- Kept files are not reported to the page or the Vite build yet:
+  only `qmlc --compat-report` says which groups were kept and why
+  (`compat::Lowered::kept` has it).
+
+`crates/ljos_web/tests/compat.rs` holds the scenarios on the Rust
+side: a Qt file is lowered with the files it names, a kept group
+compiles as keep compiles it, a `.ljos` file never changes, a file
+named from where `qmlc` runs is lowered as its full path is, and
+`--compat-report` names what it kept.
+`site-tests/compat.spec.js` builds a Qt site kept and lowered and
+checks that it draws the same before and after a tap, on both
+kernels, and that a site whose group is kept builds as written.
