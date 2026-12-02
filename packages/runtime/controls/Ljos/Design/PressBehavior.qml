@@ -2,8 +2,9 @@
 import QtQuick
 
 // A control giving under a press: `PressBehavior on scale {}` with
-// `scale: pressed ? Motion.pressScale : 1`. With reduced motion it is
-// there at once.
+// `scale: pressed ? Motion.pressScale : 1`. With reduced motion
+// `Motion.pressScale` is 1: nothing gives, and nothing jumps. A scale
+// of the control's own is movement, and is at its end at once.
 Behavior {
     id: root
     property int duration: 100

@@ -857,6 +857,8 @@ impl<'s> Shell<'s> {
         ir::CompiledFile {
             version: ir::IR_VERSION,
             file: "Shell".to_string(),
+            // A shell is a `.qml` file, Qt's API as it is written.
+            dialect: ir::Dialect::Qml,
             source_hash: *blake3::hash(self.source.as_bytes()).as_bytes(),
             imports,
             pragmas: Vec::new(),
