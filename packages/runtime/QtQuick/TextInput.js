@@ -10,7 +10,7 @@ import { forceActiveFocus, setFocus } from "./focus.ts";
 import { advance, capitalized, describe, dress, font, fonts, metrics, overhang } from "./font.ts";
 import { Item } from "./Item.js";
 import { alignment } from "./LayoutMirroring.ts";
-import { AltModifier, ControlModifier, Key, MetaModifier } from "./keycodes.ts";
+import { AltModifier, ControlModifier, Key, MetaModifier, ShiftModifier } from "./keycodes.ts";
 import { pressTaken } from "./pointer.js";
 import { arrange } from "./Text.js";
 import { untrack } from "#kernel";
@@ -61,6 +61,15 @@ function editor(self, field, { changed, home, finished }) {
   };
   const settle = () => void (sync() && flush());
   state.sync = sync;
+  // A key that moves the cursor here and now, as Qt's do, rather than
+  // after the press as the browser would. With `extend` the selection
+  // still begins where it began.
+  state.move = (cursor, extend) => {
+    const backward = field.selectionDirection === "backward";
+    const anchor = extend ? (backward ? field.selectionEnd : field.selectionStart) : cursor;
+    field.setSelectionRange(Math.min(anchor, cursor), Math.max(anchor, cursor), cursor < anchor ? "backward" : "forward");
+    settle();
+  };
   // A change the program makes to the text and to the selection at once.
   state.put = (text, start, end, backward) => {
     field.value = text;
@@ -381,6 +390,14 @@ export const TextInput = defineType("TextInput", Item, {
       if (key === Key.Key_Left || key === Key.Key_Right) {
         const { selectionStart, selectionEnd, value } = this.$edit.field;
         if (selectionStart === selectionEnd && selectionEnd === (key === Key.Key_Left ? 0 : value.length)) return;
+      }
+      // Home and End move the cursor as they are pressed: the browser's
+      // would move it only after the press, and some systems' not at all.
+      if ((key === Key.Key_Home || key === Key.Key_End) && !(event.modifiers & (AltModifier | MetaModifier))) {
+        const { field } = this.$edit;
+        this.$edit.move(key === Key.Key_Home ? 0 : field.value.length, (event.modifiers & ShiftModifier) !== 0);
+        event.accepted = true;
+        return true;
       }
       event.accepted = edits(this, event, false);
     },
