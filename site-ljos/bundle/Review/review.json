@@ -8404,7 +8404,7 @@
       "step": "read a file: fetch on a file: URL, a typed answer (read, missing, other status, refused, aborted)",
       "file": "ljos/source/files.lts",
       "lines": "63-73",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/source/files.lts#L63-L73",
       "code": "export async function read(url: string, signal?: AbortSignal): Promise<Read> {\n    try {\n        const reply = await (signal !== undefined ? fetch(url, { signal: signal }) : fetch(url))\n        if (!reply.ok) {\n            return { kind: \"failed\", failure: answered(url, reply.status) }\n        }\n        return { kind: \"read\", text: await reply.text() }\n    } catch (error) {\n        return { kind: \"failed\", failure: thrown(url, error, signal) }\n    }\n}"
      },
@@ -8420,7 +8420,7 @@
       "step": "parse the RFC 5322 / MIME structure (own TS parser)",
       "file": "ljos/logic/mime.lts",
       "lines": "110-137",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/mime.lts#L110-L137",
       "code": "function entity(raw: string, from: number, to: number, parentType: string): Part {\n    const split = headEnd(raw, from, to)\n    const head = headers(raw, from, split)\n    const sep = raw.startsWith(\"\\r\\n\\r\\n\", split) ? 4 : 2\n    const start = Math.min(split + sep, to)\n    // A part with no Content-Type is text/plain, or message/rfc822 inside a\n    // multipart/digest.\n    const ct = params(head.get(\"content-type\") ?? (parentType === \"multipart/digest\" ? \"message/rfc822\" : \"text/plain\"))\n    const cd = params(head.get(\"content-disposition\") ?? \"\")\n    const type = param(ct, \"\")\n    const boundary = param(ct, \"boundary\")\n    const filename = words(param(cd, \"filename\") || param(ct, \"name\"))\n    const cid = (head.get(\"content-id\") ?? \"\").trim().replace(/^</, \"\").replace(/>$/, \"\")\n    const none: Part[] = []\n    const parts = type.startsWith(\"multipart/\") && boundary !== \"\" ? children(raw, start, to, boundary, type) : none\n    return {\n        type,\n        charset: param(ct, \"charset\").toLowerCase() || \"us-ascii\",\n        boundary,\n        disposition: param(cd, \"\"),\n        filename,\n        cid,\n        encoding: encodingOf(head.get(\"content-transfer-encoding\") ?? \"\"),\n        start,\n        end: to,\n        parts,\n    }\n}"
      },
@@ -8428,7 +8428,7 @@
       "step": "add a message: summary, thread key, search words",
       "file": "ljos/logic/mail.lts",
       "lines": "370-421",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/mail.lts#L370-L421",
       "code": "// Reads one message into the store and the index. `flags` is its entry in\n// flags.json; `keep` keeps the text (a draft made in this run, or a web\n// build's message, which has no file to read again).\nexport function add(b: Box, folder: Folder, file: string, raw: string, flags: readonly string[], keep: boolean): void {\n    const m = Mime.parse(raw)\n    const mid = (m.headers.get(\"message-id\") ?? \"\").trim()\n    const refs = (m.headers.get(\"references\") ?? \"\").split(/\\s+/).filter((r: string): boolean => r !== \"\")\n    const irt = (m.headers.get(\"in-reply-to\") ?? \"\").trim()\n    const root = refs[0] ?? (irt !== \"\" ? irt : mid)\n    const from = Mime.address(Mime.header(m, \"from\"))\n    const subject = Mime.header(m, \"subject\")\n    const content = body(m)\n    const msg: Msg = {\n        file,\n        folder,\n        mid,\n        root,\n        subject,\n        name: from.name,\n        addr: from.addr,\n        date: Mime.date(m.headers.get(\"date\") ?? \"\"),\n        seen: flags.indexOf(\"seen\") >= 0,\n        flagged: flags.indexOf(\"flagged\") >= 0,\n        snippet: snippet(content.text),\n        attachments: content.attachments.length,\n        raw: keep ? raw : \"\",\n    }\n    const index = b.msgs.length\n    b.msgs.push(msg)\n    const thread = b.threads.get(root)\n    if (thread === undefined) {\n        b.threads.set(root, [index])\n    } else {\n        thread.push(index)\n    }\n    const order: string[] = []\n    const local: Local = { weight: new Map<string, number>(), order }\n    note(local, subject, 4)\n    note(local, `${from.name} ${from.addr}`, 2)\n    note(local, content.text, 1)\n    for (const w of order) {\n        const list = b.postings[wordId(b, w)]\n        if (list !== undefined) {\n            list.push(index * 8 + (local.weight.get(w) ?? 1))\n        }\n    }\n    if (folder === \"Drafts\") {\n        b.drafts += 1\n    }\n    b.lists.clear()\n    b.byId.clear()\n}"
      },
@@ -8436,7 +8436,7 @@
       "step": "group a folder into conversations, newest first",
       "file": "ljos/logic/mail.lts",
       "lines": "450-491",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/mail.lts#L450-L491",
       "code": "export function conversations(b: Box, folder: Folder): Conv[] {\n    const cached = b.lists.get(folder)\n    if (cached !== undefined) {\n        return cached\n    }\n    const here = new Map<string, number[]>()\n    const ids: string[] = []\n    for (let i = 0; i < b.msgs.length; i += 1) {\n        const m = at(b, i)\n        if (m.folder === folder) {\n            const list = here.get(m.root)\n            if (list === undefined) {\n                here.set(m.root, [i])\n                ids.push(m.root)\n            } else {\n                list.push(i)\n            }\n        }\n    }\n    const out: Conv[] = []\n    for (const id of ids) {\n        const list = here.get(id) ?? NO_LIST\n        let newest = list[0] ?? 0\n        for (const i of list) {\n            if (newer(b, i, newest)) {\n                newest = i\n            }\n        }\n        out.push({ id, here: list, newest })\n    }\n    out.sort((x: Conv, y: Conv): number => {\n        const d = at(b, y.newest).date - at(b, x.newest).date\n        return d !== 0 ? d : x.id < y.id ? -1 : x.id > y.id ? 1 : 0\n    })\n    const byId = new Map<string, Conv>()\n    for (const c of out) {\n        byId.set(c.id, c)\n    }\n    b.lists.set(folder, out)\n    b.byId.set(folder, byId)\n    return out\n}"
      },
@@ -8486,7 +8486,7 @@
       "step": "parse the RFC 5322 / MIME structure (own TS parser)",
       "file": "ljos/logic/mime.lts",
       "lines": "110-137",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/mime.lts#L110-L137",
       "code": "function entity(raw: string, from: number, to: number, parentType: string): Part {\n    const split = headEnd(raw, from, to)\n    const head = headers(raw, from, split)\n    const sep = raw.startsWith(\"\\r\\n\\r\\n\", split) ? 4 : 2\n    const start = Math.min(split + sep, to)\n    // A part with no Content-Type is text/plain, or message/rfc822 inside a\n    // multipart/digest.\n    const ct = params(head.get(\"content-type\") ?? (parentType === \"multipart/digest\" ? \"message/rfc822\" : \"text/plain\"))\n    const cd = params(head.get(\"content-disposition\") ?? \"\")\n    const type = param(ct, \"\")\n    const boundary = param(ct, \"boundary\")\n    const filename = words(param(cd, \"filename\") || param(ct, \"name\"))\n    const cid = (head.get(\"content-id\") ?? \"\").trim().replace(/^</, \"\").replace(/>$/, \"\")\n    const none: Part[] = []\n    const parts = type.startsWith(\"multipart/\") && boundary !== \"\" ? children(raw, start, to, boundary, type) : none\n    return {\n        type,\n        charset: param(ct, \"charset\").toLowerCase() || \"us-ascii\",\n        boundary,\n        disposition: param(cd, \"\"),\n        filename,\n        cid,\n        encoding: encodingOf(head.get(\"content-transfer-encoding\") ?? \"\"),\n        start,\n        end: to,\n        parts,\n    }\n}"
      },
@@ -8494,7 +8494,7 @@
       "step": "add a message: summary, thread key, search words",
       "file": "ljos/logic/mail.lts",
       "lines": "370-421",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/mail.lts#L370-L421",
       "code": "// Reads one message into the store and the index. `flags` is its entry in\n// flags.json; `keep` keeps the text (a draft made in this run, or a web\n// build's message, which has no file to read again).\nexport function add(b: Box, folder: Folder, file: string, raw: string, flags: readonly string[], keep: boolean): void {\n    const m = Mime.parse(raw)\n    const mid = (m.headers.get(\"message-id\") ?? \"\").trim()\n    const refs = (m.headers.get(\"references\") ?? \"\").split(/\\s+/).filter((r: string): boolean => r !== \"\")\n    const irt = (m.headers.get(\"in-reply-to\") ?? \"\").trim()\n    const root = refs[0] ?? (irt !== \"\" ? irt : mid)\n    const from = Mime.address(Mime.header(m, \"from\"))\n    const subject = Mime.header(m, \"subject\")\n    const content = body(m)\n    const msg: Msg = {\n        file,\n        folder,\n        mid,\n        root,\n        subject,\n        name: from.name,\n        addr: from.addr,\n        date: Mime.date(m.headers.get(\"date\") ?? \"\"),\n        seen: flags.indexOf(\"seen\") >= 0,\n        flagged: flags.indexOf(\"flagged\") >= 0,\n        snippet: snippet(content.text),\n        attachments: content.attachments.length,\n        raw: keep ? raw : \"\",\n    }\n    const index = b.msgs.length\n    b.msgs.push(msg)\n    const thread = b.threads.get(root)\n    if (thread === undefined) {\n        b.threads.set(root, [index])\n    } else {\n        thread.push(index)\n    }\n    const order: string[] = []\n    const local: Local = { weight: new Map<string, number>(), order }\n    note(local, subject, 4)\n    note(local, `${from.name} ${from.addr}`, 2)\n    note(local, content.text, 1)\n    for (const w of order) {\n        const list = b.postings[wordId(b, w)]\n        if (list !== undefined) {\n            list.push(index * 8 + (local.weight.get(w) ?? 1))\n        }\n    }\n    if (folder === \"Drafts\") {\n        b.drafts += 1\n    }\n    b.lists.clear()\n    b.byId.clear()\n}"
      },
@@ -8502,7 +8502,7 @@
       "step": "group a folder into conversations, newest first",
       "file": "ljos/logic/mail.lts",
       "lines": "450-491",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/mail.lts#L450-L491",
       "code": "export function conversations(b: Box, folder: Folder): Conv[] {\n    const cached = b.lists.get(folder)\n    if (cached !== undefined) {\n        return cached\n    }\n    const here = new Map<string, number[]>()\n    const ids: string[] = []\n    for (let i = 0; i < b.msgs.length; i += 1) {\n        const m = at(b, i)\n        if (m.folder === folder) {\n            const list = here.get(m.root)\n            if (list === undefined) {\n                here.set(m.root, [i])\n                ids.push(m.root)\n            } else {\n                list.push(i)\n            }\n        }\n    }\n    const out: Conv[] = []\n    for (const id of ids) {\n        const list = here.get(id) ?? NO_LIST\n        let newest = list[0] ?? 0\n        for (const i of list) {\n            if (newer(b, i, newest)) {\n                newest = i\n            }\n        }\n        out.push({ id, here: list, newest })\n    }\n    out.sort((x: Conv, y: Conv): number => {\n        const d = at(b, y.newest).date - at(b, x.newest).date\n        return d !== 0 ? d : x.id < y.id ? -1 : x.id > y.id ? 1 : 0\n    })\n    const byId = new Map<string, Conv>()\n    for (const c of out) {\n        byId.set(c.id, c)\n    }\n    b.lists.set(folder, out)\n    b.byId.set(folder, byId)\n    return out\n}"
      },
@@ -10008,7 +10008,7 @@
       "step": "index words while adding (subject, sender, body, weights)",
       "file": "ljos/logic/mail.lts",
       "lines": "329-339",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/mail.lts#L329-L339",
       "code": "function note(local: Local, text: string, weight: number): void {\n    for (const w of words(text)) {\n        const had = local.weight.get(w)\n        if (had === undefined) {\n            local.order.push(w)\n        }\n        if ((had ?? 0) < weight) {\n            local.weight.set(w, weight)\n        }\n    }\n}"
      },
@@ -10016,7 +10016,7 @@
       "step": "prefix / CJK substring match against the word table",
       "file": "ljos/logic/mail.lts",
       "lines": "497-502",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/mail.lts#L497-L502",
       "code": "export function matches(q: string, w: string, last: boolean): boolean {\n    if (isCjk(q)) {\n        return w.includes(q)\n    }\n    return last ? w.startsWith(q) : w === q\n}"
      },
@@ -10024,7 +10024,7 @@
       "step": "candidates for a query word from the index",
       "file": "ljos/logic/mail.lts",
       "lines": "511-525",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/mail.lts#L511-L525",
       "code": "function candidates(b: Box, q: string, last: boolean): readonly number[] {\n    if (isCjk(q)) {\n        return b.cjk.filter((id: number): boolean => spelled(b, id).includes(q))\n    }\n    if (!last) {\n        const id = b.vocab.get(q)\n        return id === undefined ? NONE : [id]\n    }\n    const cps = chars(q)\n    if (cps.length === 1) {\n        return b.first.get(q) ?? NONE\n    }\n    const pool = b.two.get((cps[0] ?? \"\") + (cps[1] ?? \"\")) ?? NONE\n    return pool.filter((id: number): boolean => spelled(b, id).startsWith(q))\n}"
      },
@@ -10032,7 +10032,7 @@
       "step": "score every candidate message",
       "file": "ljos/logic/mail.lts",
       "lines": "537-560",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/mail.lts#L537-L560",
       "code": "// Each message's score for the query, 0 where some word misses (SPEC §3).\nfunction scores(b: Box, q: readonly string[]): number[] {\n    const n = b.msgs.length\n    const total = zeros(n)\n    const best = zeros(n)\n    for (let i = 0; i < q.length; i += 1) {\n        best.fill(0)\n        for (const id of candidates(b, q[i] ?? \"\", i === q.length - 1)) {\n            for (const p of b.postings[id] ?? NONE) {\n                const m = Math.floor(p / 8)\n                const w = p % 8\n                if ((best[m] ?? 0) < w) {\n                    best[m] = w\n                }\n            }\n        }\n        for (let m = 0; m < n; m += 1) {\n            const t = total[m] ?? 0\n            const s = best[m] ?? 0\n            total[m] = i === 0 || t > 0 ? (s > 0 ? t + s : 0) : 0\n        }\n    }\n    return total\n}"
      },
@@ -10040,7 +10040,7 @@
       "step": "rank conversations by score, then date",
       "file": "ljos/logic/mail.lts",
       "lines": "562-587",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/mail.lts#L562-L587",
       "code": "// The rows a folder shows for a query: all of its conversations newest\n// first, or those that match, best first, ties newest first.\nexport function search(b: Box, folder: Folder, query: string): readonly Key[] {\n    const list = conversations(b, folder)\n    const q = words(query)\n    if (q.length === 0) {\n        return list.map((c: Conv): Key => ({ id: c.id, score: 0 }))\n    }\n    const total = scores(b, q)\n    const hits: Key[] = []\n    for (const c of list) {\n        let s = 0\n        for (const i of c.here) {\n            const t = total[i] ?? 0\n            if (t > s) {\n                s = t\n            }\n        }\n        if (s > 0) {\n            hits.push({ id: c.id, score: s })\n        }\n    }\n    // Array.prototype.sort is stable: equal scores keep the newest-first order.\n    hits.sort((x: Key, y: Key): number => y.score - x.score)\n    return hits\n}"
      },
@@ -10048,7 +10048,7 @@
       "step": "the ranges to mark in a text",
       "file": "ljos/logic/mail.lts",
       "lines": "618-649",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/mail.lts#L618-L649",
       "code": "// [start, end) ranges of `text` to highlight, in UTF-16 units: the whole\n// word, or the typed prefix of the last query word, or a Japanese word\n// where it sits inside a longer run.\nexport function marks(text: string, query: string): number[][] {\n    const q = words(query)\n    const out: number[][] = []\n    if (q.length === 0) {\n        return out\n    }\n    WORD.lastIndex = 0\n    let m = WORD.exec(text)\n    while (m !== null) {\n        const start = m.index\n        const end = start + m[0].length\n        const w = m[0].toLowerCase()\n        for (let i = 0; i < q.length; i += 1) {\n            const last = i === q.length - 1\n            const word = q[i] ?? \"\"\n            if (matches(word, w, last)) {\n                if (isCjk(word)) {\n                    const k = w.indexOf(word)\n                    out.push([start + k, start + k + word.length])\n                } else {\n                    out.push(last ? [start, start + word.length] : [start, end])\n                }\n                break\n            }\n        }\n        m = WORD.exec(text)\n    }\n    return out\n}"
      },
@@ -10056,7 +10056,7 @@
       "step": "mark them as rich text in the row",
       "file": "ljos/logic/view.lts",
       "lines": "527-532",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/view.lts#L527-L532",
       "code": "// `text` with the words of `query` marked, as rich text, or \"\" when none\n// is there.\nexport function highlight(text: string, query: string, background: string): string {\n    const ranges = Mail.marks(text, query)\n    return ranges.length > 0 ? marked(text, ranges, background) : \"\"\n}"
      }
@@ -10082,7 +10082,7 @@
       "step": "index words while adding (subject, sender, body, weights)",
       "file": "ljos/logic/mail.lts",
       "lines": "329-339",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/mail.lts#L329-L339",
       "code": "function note(local: Local, text: string, weight: number): void {\n    for (const w of words(text)) {\n        const had = local.weight.get(w)\n        if (had === undefined) {\n            local.order.push(w)\n        }\n        if ((had ?? 0) < weight) {\n            local.weight.set(w, weight)\n        }\n    }\n}"
      },
@@ -10090,7 +10090,7 @@
       "step": "prefix / CJK substring match against the word table",
       "file": "ljos/logic/mail.lts",
       "lines": "497-502",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/mail.lts#L497-L502",
       "code": "export function matches(q: string, w: string, last: boolean): boolean {\n    if (isCjk(q)) {\n        return w.includes(q)\n    }\n    return last ? w.startsWith(q) : w === q\n}"
      },
@@ -10098,7 +10098,7 @@
       "step": "candidates for a query word from the index",
       "file": "ljos/logic/mail.lts",
       "lines": "511-525",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/mail.lts#L511-L525",
       "code": "function candidates(b: Box, q: string, last: boolean): readonly number[] {\n    if (isCjk(q)) {\n        return b.cjk.filter((id: number): boolean => spelled(b, id).includes(q))\n    }\n    if (!last) {\n        const id = b.vocab.get(q)\n        return id === undefined ? NONE : [id]\n    }\n    const cps = chars(q)\n    if (cps.length === 1) {\n        return b.first.get(q) ?? NONE\n    }\n    const pool = b.two.get((cps[0] ?? \"\") + (cps[1] ?? \"\")) ?? NONE\n    return pool.filter((id: number): boolean => spelled(b, id).startsWith(q))\n}"
      },
@@ -10106,7 +10106,7 @@
       "step": "score every candidate message",
       "file": "ljos/logic/mail.lts",
       "lines": "537-560",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/mail.lts#L537-L560",
       "code": "// Each message's score for the query, 0 where some word misses (SPEC §3).\nfunction scores(b: Box, q: readonly string[]): number[] {\n    const n = b.msgs.length\n    const total = zeros(n)\n    const best = zeros(n)\n    for (let i = 0; i < q.length; i += 1) {\n        best.fill(0)\n        for (const id of candidates(b, q[i] ?? \"\", i === q.length - 1)) {\n            for (const p of b.postings[id] ?? NONE) {\n                const m = Math.floor(p / 8)\n                const w = p % 8\n                if ((best[m] ?? 0) < w) {\n                    best[m] = w\n                }\n            }\n        }\n        for (let m = 0; m < n; m += 1) {\n            const t = total[m] ?? 0\n            const s = best[m] ?? 0\n            total[m] = i === 0 || t > 0 ? (s > 0 ? t + s : 0) : 0\n        }\n    }\n    return total\n}"
      },
@@ -10114,7 +10114,7 @@
       "step": "rank conversations by score, then date",
       "file": "ljos/logic/mail.lts",
       "lines": "562-587",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/mail.lts#L562-L587",
       "code": "// The rows a folder shows for a query: all of its conversations newest\n// first, or those that match, best first, ties newest first.\nexport function search(b: Box, folder: Folder, query: string): readonly Key[] {\n    const list = conversations(b, folder)\n    const q = words(query)\n    if (q.length === 0) {\n        return list.map((c: Conv): Key => ({ id: c.id, score: 0 }))\n    }\n    const total = scores(b, q)\n    const hits: Key[] = []\n    for (const c of list) {\n        let s = 0\n        for (const i of c.here) {\n            const t = total[i] ?? 0\n            if (t > s) {\n                s = t\n            }\n        }\n        if (s > 0) {\n            hits.push({ id: c.id, score: s })\n        }\n    }\n    // Array.prototype.sort is stable: equal scores keep the newest-first order.\n    hits.sort((x: Key, y: Key): number => y.score - x.score)\n    return hits\n}"
      },
@@ -10122,7 +10122,7 @@
       "step": "the ranges to mark in a text",
       "file": "ljos/logic/mail.lts",
       "lines": "618-649",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/mail.lts#L618-L649",
       "code": "// [start, end) ranges of `text` to highlight, in UTF-16 units: the whole\n// word, or the typed prefix of the last query word, or a Japanese word\n// where it sits inside a longer run.\nexport function marks(text: string, query: string): number[][] {\n    const q = words(query)\n    const out: number[][] = []\n    if (q.length === 0) {\n        return out\n    }\n    WORD.lastIndex = 0\n    let m = WORD.exec(text)\n    while (m !== null) {\n        const start = m.index\n        const end = start + m[0].length\n        const w = m[0].toLowerCase()\n        for (let i = 0; i < q.length; i += 1) {\n            const last = i === q.length - 1\n            const word = q[i] ?? \"\"\n            if (matches(word, w, last)) {\n                if (isCjk(word)) {\n                    const k = w.indexOf(word)\n                    out.push([start + k, start + k + word.length])\n                } else {\n                    out.push(last ? [start, start + word.length] : [start, end])\n                }\n                break\n            }\n        }\n        m = WORD.exec(text)\n    }\n    return out\n}"
      },
@@ -10130,7 +10130,7 @@
       "step": "mark them as rich text in the row",
       "file": "ljos/logic/view.lts",
       "lines": "527-532",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/view.lts#L527-L532",
       "code": "// `text` with the words of `query` marked, as rich text, or \"\" when none\n// is there.\nexport function highlight(text: string, query: string, background: string): string {\n    const ranges = Mail.marks(text, query)\n    return ranges.length > 0 ? marked(text, ranges, background) : \"\"\n}"
      }
@@ -11396,7 +11396,7 @@
       "step": "what the pane shows of a message: html or text, cards, remote images",
       "file": "ljos/logic/view.lts",
       "lines": "361-414",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/view.lts#L361-L414",
       "code": "export function show(file: string, raw: string): Shown {\n    const m = Mime.parse(raw)\n    const content = Mail.body(m)\n    const parts = Mime.walk(m.root, [])\n    const cids = new Map<string, string>()\n    for (const p of parts) {\n        if (p.cid !== \"\" && p.type.startsWith(\"image/\") && p.encoding === \"base64\") {\n            cids.set(p.cid, `data:${p.type};base64,${Mime.base64(m, p)}`)\n        }\n    }\n    const noPieces: string[] = []\n    const noRemote: Remote[] = []\n    const cleaned = content.html !== undefined ? clean(Mime.text(m, content.html), cids) : { pieces: noPieces, remote: noRemote }\n    const cards: Card[] = []\n    for (const p of content.attachments) {\n        const image = SHOWN_IMAGES.includes(p.type) && p.encoding === \"base64\"\n        cards.push({\n            name: p.filename !== \"\" ? p.filename : \"attachment\",\n            type: p.type,\n            size: Mime.size(m, p),\n            image,\n            url: image ? `data:${p.type};base64,${Mime.base64(m, p)}` : \"\",\n            icon: iconOf(p.type, p.filename),\n            part: parts.indexOf(p),\n        })\n    }\n    const from = Mime.address(Mime.header(m, \"from\"))\n    const to = names(Mime.header(m, \"to\"))\n    const cc = names(Mime.header(m, \"cc\"))\n    const toShown = fit(to)\n    const ccShown = fit(cc)\n    const mid = (m.headers.get(\"message-id\") ?? \"\").trim()\n    const refs = (m.headers.get(\"references\") ?? \"\").trim()\n    return {\n        file,\n        mid,\n        references: refs !== \"\" ? `${refs} ${mid}` : mid,\n        subject: Mime.header(m, \"subject\"),\n        name: from.name,\n        addr: from.addr,\n        to: toShown.join(\", \"),\n        toMore: to.length - toShown.length,\n        cc: ccShown.join(\", \"),\n        ccMore: cc.length - ccShown.length,\n        date: Mime.date(m.headers.get(\"date\") ?? \"\"),\n        snippet: Mail.snippet(content.text),\n        text: content.text,\n        hasHtml: content.html !== undefined,\n        pieces: cleaned.pieces,\n        remote: cleaned.remote,\n        paras: paragraphs(content.text),\n        cards,\n    }\n}"
      },
@@ -11404,7 +11404,7 @@
       "step": "sanitise: allow-listed tags and attributes, safe links and CSS, cid: inlined, remote images blocked",
       "file": "ljos/logic/view.lts",
       "lines": "141-226",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/view.lts#L141-L226",
       "code": "// The HTML with only what the allowlists keep. A cid: image becomes the\n// data: URL of its part (`cids`); a remote one is cut out and listed, to\n// be drawn as an empty box until it is loaded.\nexport function clean(html: string, cids: Map<string, string>): Cleaned {\n    const pieces: string[] = []\n    const remote: Remote[] = []\n    let out: string[] = []\n    let drop = 0\n    let sheet = false\n    Mail.scan(html, (t: string): void => {\n        if (drop === 0) {\n            out.push(sheet ? safeSheet(t) : t)\n        }\n    }, (tag: Mail.Tag): void => {\n        const name = tag.name\n        if (DROP.includes(name)) {\n            if (!tag.closing && !tag.selfClosing) {\n                drop += 1\n            } else if (tag.closing && drop > 0) {\n                drop -= 1\n            }\n            return\n        }\n        if (drop > 0 || !KEEP.includes(name)) {\n            return\n        }\n        if (name === \"style\") {\n            sheet = !tag.closing\n        }\n        if (tag.closing) {\n            out.push(`</${name}>`)\n            return\n        }\n        const kept: string[] = []\n        // An image's own attributes, the last of each name winning.\n        const image = new Map<string, string>()\n        ATTR.lastIndex = 0\n        let m = ATTR.exec(tag.rest)\n        while (m !== null) {\n            const key = (m[1] ?? \"\").toLowerCase()\n            const value = unquote(m[2] ?? \"\")\n            const keeps = match ({ key, element: name }) {\n                when { key: \"href\", element: \"a\" }: safeHref(value);\n                when { key: \"src\", element: \"img\" }: false;\n                when { key: \"style\" }: !UNSAFE_CSS.test(Mail.unescapeHtml(value));\n                default: ATTRS.includes(key);\n            }\n            if (keeps) {\n                kept.push(attr(key, value))\n            }\n            if (name === \"img\") {\n                image.set(key, value)\n            }\n            m = ATTR.exec(tag.rest)\n        }\n        if (name === \"img\") {\n            const src = Mail.unescapeHtml(image.get(\"src\") ?? \"\").trim()\n            const lower = src.toLowerCase()\n            if (lower is /^https?:/) {\n                const width = Number.parseInt(image.get(\"width\") ?? \"\", 10)\n                const height = Number.parseInt(image.get(\"height\") ?? \"\", 10)\n                pieces.push(out.join(\"\"))\n                out = []\n                remote.push({\n                    url: src,\n                    width: Number.isFinite(width) && width > 0 ? width : 100,\n                    height: Number.isFinite(height) && height > 0 ? height : 100,\n                    alt: Mail.unescapeHtml(image.get(\"alt\") ?? \"\"),\n                })\n                return\n            }\n            const shown = match (lower) {\n                when /^cid:/: cids.get(src.slice(4)) ?? \"\";\n                when /^data:image\\//: src;\n                default: \"\";\n            }\n            if (shown !== \"\") {\n                out.push(`<img src=\"${shown}\"${kept.join(\"\")}>`)\n            }\n            return\n        }\n        out.push(`<${name}${kept.join(\"\")}>`)\n    })\n    pieces.push(out.join(\"\"))\n    return { pieces, remote }\n}"
      },
@@ -11412,7 +11412,7 @@
       "step": "the document with loaded images swapped in",
       "file": "ljos/logic/view.lts",
       "lines": "234-247",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/view.lts#L234-L247",
       "code": "// The document the rich text shows: the pieces, each remote image either\n// loaded or its box.\nexport function html(s: Shown, images: Images): string {\n    const out: string[] = []\n    for (let i = 0; i < s.pieces.length; i += 1) {\n        out.push(s.pieces[i] ?? \"\")\n        const r = s.remote[i]\n        if (r !== undefined) {\n            const src = images.map.get(r.url) ?? box(r.width, r.height)\n            out.push(`<img src=\"${src}\" width=\"${r.width}\" height=\"${r.height}\" alt=\"${r.alt.replace(/\"/g, \"&quot;\")}\">`)\n        }\n    }\n    return out.join(\"\")\n}"
      },
@@ -11446,7 +11446,7 @@
       "step": "what the pane shows of a message: html or text, cards, remote images",
       "file": "ljos/logic/view.lts",
       "lines": "361-414",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/view.lts#L361-L414",
       "code": "export function show(file: string, raw: string): Shown {\n    const m = Mime.parse(raw)\n    const content = Mail.body(m)\n    const parts = Mime.walk(m.root, [])\n    const cids = new Map<string, string>()\n    for (const p of parts) {\n        if (p.cid !== \"\" && p.type.startsWith(\"image/\") && p.encoding === \"base64\") {\n            cids.set(p.cid, `data:${p.type};base64,${Mime.base64(m, p)}`)\n        }\n    }\n    const noPieces: string[] = []\n    const noRemote: Remote[] = []\n    const cleaned = content.html !== undefined ? clean(Mime.text(m, content.html), cids) : { pieces: noPieces, remote: noRemote }\n    const cards: Card[] = []\n    for (const p of content.attachments) {\n        const image = SHOWN_IMAGES.includes(p.type) && p.encoding === \"base64\"\n        cards.push({\n            name: p.filename !== \"\" ? p.filename : \"attachment\",\n            type: p.type,\n            size: Mime.size(m, p),\n            image,\n            url: image ? `data:${p.type};base64,${Mime.base64(m, p)}` : \"\",\n            icon: iconOf(p.type, p.filename),\n            part: parts.indexOf(p),\n        })\n    }\n    const from = Mime.address(Mime.header(m, \"from\"))\n    const to = names(Mime.header(m, \"to\"))\n    const cc = names(Mime.header(m, \"cc\"))\n    const toShown = fit(to)\n    const ccShown = fit(cc)\n    const mid = (m.headers.get(\"message-id\") ?? \"\").trim()\n    const refs = (m.headers.get(\"references\") ?? \"\").trim()\n    return {\n        file,\n        mid,\n        references: refs !== \"\" ? `${refs} ${mid}` : mid,\n        subject: Mime.header(m, \"subject\"),\n        name: from.name,\n        addr: from.addr,\n        to: toShown.join(\", \"),\n        toMore: to.length - toShown.length,\n        cc: ccShown.join(\", \"),\n        ccMore: cc.length - ccShown.length,\n        date: Mime.date(m.headers.get(\"date\") ?? \"\"),\n        snippet: Mail.snippet(content.text),\n        text: content.text,\n        hasHtml: content.html !== undefined,\n        pieces: cleaned.pieces,\n        remote: cleaned.remote,\n        paras: paragraphs(content.text),\n        cards,\n    }\n}"
      },
@@ -11454,7 +11454,7 @@
       "step": "sanitise: allow-listed tags and attributes, safe links and CSS, cid: inlined, remote images blocked",
       "file": "ljos/logic/view.lts",
       "lines": "141-226",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/view.lts#L141-L226",
       "code": "// The HTML with only what the allowlists keep. A cid: image becomes the\n// data: URL of its part (`cids`); a remote one is cut out and listed, to\n// be drawn as an empty box until it is loaded.\nexport function clean(html: string, cids: Map<string, string>): Cleaned {\n    const pieces: string[] = []\n    const remote: Remote[] = []\n    let out: string[] = []\n    let drop = 0\n    let sheet = false\n    Mail.scan(html, (t: string): void => {\n        if (drop === 0) {\n            out.push(sheet ? safeSheet(t) : t)\n        }\n    }, (tag: Mail.Tag): void => {\n        const name = tag.name\n        if (DROP.includes(name)) {\n            if (!tag.closing && !tag.selfClosing) {\n                drop += 1\n            } else if (tag.closing && drop > 0) {\n                drop -= 1\n            }\n            return\n        }\n        if (drop > 0 || !KEEP.includes(name)) {\n            return\n        }\n        if (name === \"style\") {\n            sheet = !tag.closing\n        }\n        if (tag.closing) {\n            out.push(`</${name}>`)\n            return\n        }\n        const kept: string[] = []\n        // An image's own attributes, the last of each name winning.\n        const image = new Map<string, string>()\n        ATTR.lastIndex = 0\n        let m = ATTR.exec(tag.rest)\n        while (m !== null) {\n            const key = (m[1] ?? \"\").toLowerCase()\n            const value = unquote(m[2] ?? \"\")\n            const keeps = match ({ key, element: name }) {\n                when { key: \"href\", element: \"a\" }: safeHref(value);\n                when { key: \"src\", element: \"img\" }: false;\n                when { key: \"style\" }: !UNSAFE_CSS.test(Mail.unescapeHtml(value));\n                default: ATTRS.includes(key);\n            }\n            if (keeps) {\n                kept.push(attr(key, value))\n            }\n            if (name === \"img\") {\n                image.set(key, value)\n            }\n            m = ATTR.exec(tag.rest)\n        }\n        if (name === \"img\") {\n            const src = Mail.unescapeHtml(image.get(\"src\") ?? \"\").trim()\n            const lower = src.toLowerCase()\n            if (lower is /^https?:/) {\n                const width = Number.parseInt(image.get(\"width\") ?? \"\", 10)\n                const height = Number.parseInt(image.get(\"height\") ?? \"\", 10)\n                pieces.push(out.join(\"\"))\n                out = []\n                remote.push({\n                    url: src,\n                    width: Number.isFinite(width) && width > 0 ? width : 100,\n                    height: Number.isFinite(height) && height > 0 ? height : 100,\n                    alt: Mail.unescapeHtml(image.get(\"alt\") ?? \"\"),\n                })\n                return\n            }\n            const shown = match (lower) {\n                when /^cid:/: cids.get(src.slice(4)) ?? \"\";\n                when /^data:image\\//: src;\n                default: \"\";\n            }\n            if (shown !== \"\") {\n                out.push(`<img src=\"${shown}\"${kept.join(\"\")}>`)\n            }\n            return\n        }\n        out.push(`<${name}${kept.join(\"\")}>`)\n    })\n    pieces.push(out.join(\"\"))\n    return { pieces, remote }\n}"
      },
@@ -11462,7 +11462,7 @@
       "step": "the document with loaded images swapped in",
       "file": "ljos/logic/view.lts",
       "lines": "234-247",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/view.lts#L234-L247",
       "code": "// The document the rich text shows: the pieces, each remote image either\n// loaded or its box.\nexport function html(s: Shown, images: Images): string {\n    const out: string[] = []\n    for (let i = 0; i < s.pieces.length; i += 1) {\n        out.push(s.pieces[i] ?? \"\")\n        const r = s.remote[i]\n        if (r !== undefined) {\n            const src = images.map.get(r.url) ?? box(r.width, r.height)\n            out.push(`<img src=\"${src}\" width=\"${r.width}\" height=\"${r.height}\" alt=\"${r.alt.replace(/\"/g, \"&quot;\")}\">`)\n        }\n    }\n    return out.join(\"\")\n}"
      },
@@ -12720,7 +12720,7 @@
       "step": "which parts are attachments",
       "file": "ljos/logic/mime.lts",
       "lines": "187-189",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/mime.lts#L187-L189",
       "code": "export function isAttachment(p: Part): boolean {\n    return p.disposition === \"attachment\"\n}"
      },
@@ -12728,7 +12728,7 @@
       "step": "a card per attachment, with a thumbnail for images",
       "file": "ljos/logic/view.lts",
       "lines": "361-414",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/view.lts#L361-L414",
       "code": "export function show(file: string, raw: string): Shown {\n    const m = Mime.parse(raw)\n    const content = Mail.body(m)\n    const parts = Mime.walk(m.root, [])\n    const cids = new Map<string, string>()\n    for (const p of parts) {\n        if (p.cid !== \"\" && p.type.startsWith(\"image/\") && p.encoding === \"base64\") {\n            cids.set(p.cid, `data:${p.type};base64,${Mime.base64(m, p)}`)\n        }\n    }\n    const noPieces: string[] = []\n    const noRemote: Remote[] = []\n    const cleaned = content.html !== undefined ? clean(Mime.text(m, content.html), cids) : { pieces: noPieces, remote: noRemote }\n    const cards: Card[] = []\n    for (const p of content.attachments) {\n        const image = SHOWN_IMAGES.includes(p.type) && p.encoding === \"base64\"\n        cards.push({\n            name: p.filename !== \"\" ? p.filename : \"attachment\",\n            type: p.type,\n            size: Mime.size(m, p),\n            image,\n            url: image ? `data:${p.type};base64,${Mime.base64(m, p)}` : \"\",\n            icon: iconOf(p.type, p.filename),\n            part: parts.indexOf(p),\n        })\n    }\n    const from = Mime.address(Mime.header(m, \"from\"))\n    const to = names(Mime.header(m, \"to\"))\n    const cc = names(Mime.header(m, \"cc\"))\n    const toShown = fit(to)\n    const ccShown = fit(cc)\n    const mid = (m.headers.get(\"message-id\") ?? \"\").trim()\n    const refs = (m.headers.get(\"references\") ?? \"\").trim()\n    return {\n        file,\n        mid,\n        references: refs !== \"\" ? `${refs} ${mid}` : mid,\n        subject: Mime.header(m, \"subject\"),\n        name: from.name,\n        addr: from.addr,\n        to: toShown.join(\", \"),\n        toMore: to.length - toShown.length,\n        cc: ccShown.join(\", \"),\n        ccMore: cc.length - ccShown.length,\n        date: Mime.date(m.headers.get(\"date\") ?? \"\"),\n        snippet: Mail.snippet(content.text),\n        text: content.text,\n        hasHtml: content.html !== undefined,\n        pieces: cleaned.pieces,\n        remote: cleaned.remote,\n        paras: paragraphs(content.text),\n        cards,\n    }\n}"
      },
@@ -12762,7 +12762,7 @@
       "step": "which parts are attachments",
       "file": "ljos/logic/mime.lts",
       "lines": "187-189",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/mime.lts#L187-L189",
       "code": "export function isAttachment(p: Part): boolean {\n    return p.disposition === \"attachment\"\n}"
      },
@@ -12770,7 +12770,7 @@
       "step": "a card per attachment, with a thumbnail for images",
       "file": "ljos/logic/view.lts",
       "lines": "361-414",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/view.lts#L361-L414",
       "code": "export function show(file: string, raw: string): Shown {\n    const m = Mime.parse(raw)\n    const content = Mail.body(m)\n    const parts = Mime.walk(m.root, [])\n    const cids = new Map<string, string>()\n    for (const p of parts) {\n        if (p.cid !== \"\" && p.type.startsWith(\"image/\") && p.encoding === \"base64\") {\n            cids.set(p.cid, `data:${p.type};base64,${Mime.base64(m, p)}`)\n        }\n    }\n    const noPieces: string[] = []\n    const noRemote: Remote[] = []\n    const cleaned = content.html !== undefined ? clean(Mime.text(m, content.html), cids) : { pieces: noPieces, remote: noRemote }\n    const cards: Card[] = []\n    for (const p of content.attachments) {\n        const image = SHOWN_IMAGES.includes(p.type) && p.encoding === \"base64\"\n        cards.push({\n            name: p.filename !== \"\" ? p.filename : \"attachment\",\n            type: p.type,\n            size: Mime.size(m, p),\n            image,\n            url: image ? `data:${p.type};base64,${Mime.base64(m, p)}` : \"\",\n            icon: iconOf(p.type, p.filename),\n            part: parts.indexOf(p),\n        })\n    }\n    const from = Mime.address(Mime.header(m, \"from\"))\n    const to = names(Mime.header(m, \"to\"))\n    const cc = names(Mime.header(m, \"cc\"))\n    const toShown = fit(to)\n    const ccShown = fit(cc)\n    const mid = (m.headers.get(\"message-id\") ?? \"\").trim()\n    const refs = (m.headers.get(\"references\") ?? \"\").trim()\n    return {\n        file,\n        mid,\n        references: refs !== \"\" ? `${refs} ${mid}` : mid,\n        subject: Mime.header(m, \"subject\"),\n        name: from.name,\n        addr: from.addr,\n        to: toShown.join(\", \"),\n        toMore: to.length - toShown.length,\n        cc: ccShown.join(\", \"),\n        ccMore: cc.length - ccShown.length,\n        date: Mime.date(m.headers.get(\"date\") ?? \"\"),\n        snippet: Mail.snippet(content.text),\n        text: content.text,\n        hasHtml: content.html !== undefined,\n        pieces: cleaned.pieces,\n        remote: cleaned.remote,\n        paras: paragraphs(content.text),\n        cards,\n    }\n}"
      },
@@ -13828,7 +13828,7 @@
       "step": "an address is valid",
       "file": "ljos/logic/compose.lts",
       "lines": "51-57",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/compose.lts#L51-L57",
       "code": "// Whether one comma-separated entry is `name <local@domain>` or\n// `local@domain`, with a dot in the domain.\nexport function validAddress(entry: string): boolean {\n    const e = entry.trim()\n    const m = /^(.*)<([^<>]*)>$/.exec(e)\n    return m !== null ? ADDRESS.test((m[2] ?? \"\").trim()) : ADDRESS.test(e)\n}"
      },
@@ -13836,7 +13836,7 @@
       "step": "the draft's problems, per field",
       "file": "ljos/logic/compose.lts",
       "lines": "59-70",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/compose.lts#L59-L70",
       "code": "export function problems(d: Draft): Problems {\n    return {\n        to: match (d.to.trim()) {\n            when \"\": \"required\";\n            when if (!allValid(d.to)): \"address\";\n            default: \"\";\n        },\n        cc: d.cc.trim() !== \"\" && !allValid(d.cc) ? \"address\" : \"\",\n        subject: d.subject.length > MAX_SUBJECT ? \"long\" : \"\",\n        body: d.body.length > MAX_BODY ? \"long\" : \"\",\n    }\n}"
      },
@@ -13868,7 +13868,7 @@
       "step": "build the RFC 5322 message (encoded words, quoted-printable)",
       "file": "ljos/logic/compose.lts",
       "lines": "178-193",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/compose.lts#L178-L193",
       "code": "export function message(d: Draft, n: number): string {\n    const head: string[] = [\n        `From: ${Mail.ME.name} <${Mail.ME.addr}>`,\n        `To: ${recipients(d.to)}`,\n        ...(d.cc.trim() !== \"\" ? [`Cc: ${recipients(d.cc)}`] : []),\n        `Subject: ${encodedWord(d.subject)}`,\n        `Date: ${rfcDate(Mail.NOW)}`,\n        `Message-ID: <draft-${Mail.NOW}-${n}@mail.example.com>`,\n    ]\n    if (d.inReplyTo !== \"\") {\n        head.push(`In-Reply-To: ${d.inReplyTo}`)\n        head.push(`References: ${d.references !== \"\" ? d.references : d.inReplyTo}`)\n    }\n    head.push(\"MIME-Version: 1.0\", \"Content-Type: text/plain; charset=UTF-8\", \"Content-Transfer-Encoding: quoted-printable\")\n    return `${head.join(\"\\r\\n\")}\\r\\n\\r\\n${quotedPrintable(d.body)}\\r\\n`\n}"
      }
@@ -13878,7 +13878,7 @@
       "step": "an address is valid",
       "file": "ljos/logic/compose.lts",
       "lines": "51-57",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/compose.lts#L51-L57",
       "code": "// Whether one comma-separated entry is `name <local@domain>` or\n// `local@domain`, with a dot in the domain.\nexport function validAddress(entry: string): boolean {\n    const e = entry.trim()\n    const m = /^(.*)<([^<>]*)>$/.exec(e)\n    return m !== null ? ADDRESS.test((m[2] ?? \"\").trim()) : ADDRESS.test(e)\n}"
      },
@@ -13886,7 +13886,7 @@
       "step": "the draft's problems, per field",
       "file": "ljos/logic/compose.lts",
       "lines": "59-70",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/compose.lts#L59-L70",
       "code": "export function problems(d: Draft): Problems {\n    return {\n        to: match (d.to.trim()) {\n            when \"\": \"required\";\n            when if (!allValid(d.to)): \"address\";\n            default: \"\";\n        },\n        cc: d.cc.trim() !== \"\" && !allValid(d.cc) ? \"address\" : \"\",\n        subject: d.subject.length > MAX_SUBJECT ? \"long\" : \"\",\n        body: d.body.length > MAX_BODY ? \"long\" : \"\",\n    }\n}"
      },
@@ -13918,7 +13918,7 @@
       "step": "build the RFC 5322 message (encoded words, quoted-printable)",
       "file": "ljos/logic/compose.lts",
       "lines": "178-193",
-      "lang": "text",
+      "lang": "ts",
       "href": "https://github.com/hal-c2/ui-framework-review/blob/aff200e1af9285ac73c43bf24255fa20edd99a6f/ljos/logic/compose.lts#L178-L193",
       "code": "export function message(d: Draft, n: number): string {\n    const head: string[] = [\n        `From: ${Mail.ME.name} <${Mail.ME.addr}>`,\n        `To: ${recipients(d.to)}`,\n        ...(d.cc.trim() !== \"\" ? [`Cc: ${recipients(d.cc)}`] : []),\n        `Subject: ${encodedWord(d.subject)}`,\n        `Date: ${rfcDate(Mail.NOW)}`,\n        `Message-ID: <draft-${Mail.NOW}-${n}@mail.example.com>`,\n    ]\n    if (d.inReplyTo !== \"\") {\n        head.push(`In-Reply-To: ${d.inReplyTo}`)\n        head.push(`References: ${d.references !== \"\" ? d.references : d.inReplyTo}`)\n    }\n    head.push(\"MIME-Version: 1.0\", \"Content-Type: text/plain; charset=UTF-8\", \"Content-Transfer-Encoding: quoted-printable\")\n    return `${head.join(\"\\r\\n\")}\\r\\n\\r\\n${quotedPrintable(d.body)}\\r\\n`\n}"
      }
