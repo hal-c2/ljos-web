@@ -27,7 +27,11 @@ and is built and tested, never deployed.
   the commit `ljos-ui.sha` pins, fetched as the build runs
   (`scripts/ljos-ui-dir.mjs`; `LJOS_UI_DIR` names a checkout
   instead) and placed under `bundle/Demos/` (gitignored): no
-  copy of them is kept here.
+  copy of them is kept here. The showcase's Snail Post is
+  hal-c2/ljos-play's own example and engine, the same way: the
+  commit `ljos-play.sha` pins (`scripts/ljos-play-dir.mjs`;
+  `LJOS_PLAY_DIR` names a checkout), placed under
+  `bundle/LjosPlay/` and `bundle/Showcase/play/` (gitignored).
 - `tests/` — the landing page's word, a docs page read with
   JavaScript off, navigation and light/dark with it on, and
   parity: the built routes are the docs' routes (and the Astro
