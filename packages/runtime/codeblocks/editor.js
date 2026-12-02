@@ -171,10 +171,10 @@ export function toDiagnostics(doc, diagnostics) {
 // has no pane of its own) is the page, which stays where the reader put
 // it; so does an axis the frame does not scroll. In its own frame the
 // editor's start is brought in and no further, so a Reset shows the text
-// from its top.
+// from its top: from above the frame's top edge, and from below its
+// bottom, where an edge would show none of its first line.
 function showStartInFrame(view) {
   const editor = view.dom;
-  const line = view.defaultLineHeight;
   for (let frame = editor.parentElement; frame; frame = frame.parentElement) {
     const style = getComputedStyle(frame);
     const down = /(auto|scroll)/.test(style.overflowY);
@@ -182,8 +182,13 @@ function showStartInFrame(view) {
     if (!down && !across) continue;
     const at = editor.getBoundingClientRect();
     const seen = frame.getBoundingClientRect();
-    if (down && frame.scrollHeight - at.height < line && at.top < seen.top) frame.scrollTop -= seen.top - at.top;
-    if (across && frame.scrollWidth - at.width < line && at.left < seen.left) frame.scrollLeft -= seen.left - at.left;
+    const top = seen.top + frame.clientTop;
+    const left = seen.left + frame.clientLeft;
+    const line = view.defaultLineHeight;
+    const glyph = view.defaultCharacterWidth;
+    const hidden = (start, edge, size, unit) => start < edge || start + unit > edge + size;
+    if (down && frame.scrollHeight - at.height < line && hidden(at.top, top, frame.clientHeight, line)) frame.scrollTop += at.top - top;
+    if (across && frame.scrollWidth - at.width < line && hidden(at.left, left, frame.clientWidth, glyph)) frame.scrollLeft += at.left - left;
     return;
   }
 }

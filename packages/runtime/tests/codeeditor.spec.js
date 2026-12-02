@@ -46,6 +46,43 @@ test("the code editor follows the look of the Text it took the place of", async 
 // but the editor (a demo's code) is brought back to it, and a page that
 // holds more than the editor (a component's card among others) stays
 // where the reader put it, even with the editor's top out of sight.
+// The start can lie below a pane's bottom edge too: a pane shorter than
+// what stands above its editor and a line. A reset scrolls the pane down
+// to the editor's first line, no further, and nothing around it.
+test("a reset editor brings its start up from below its pane's bottom edge", async ({ page }) => {
+  await open(page, "editorframe");
+  const attach = await attachIn(page);
+  await page.evaluate((attach) => {
+    const fields = window.scene.fields();
+    window.inSlot = attach.attachCodeEditor(fields.slot, { like: fields.slotText, label: "In a slot" });
+  }, attach);
+  await expect(page.locator(".cm-editor")).toHaveCount(1);
+  const read = () =>
+    page.evaluate(() => {
+      const scrolls = (el) => /(auto|scroll)/.test(getComputedStyle(el).overflowY);
+      const own = window.scene.views().slot.$node;
+      const slot = scrolls(own) ? own : [...own.querySelectorAll("*")].find(scrolls);
+      const editor = window.inSlot.view;
+      const top = slot.getBoundingClientRect().top + slot.clientTop;
+      const start = editor.dom.getBoundingClientRect().top;
+      return {
+        scrollTop: slot.scrollTop,
+        firstLineShown: start >= top - 0.5 && start + editor.defaultLineHeight <= top + slot.clientHeight + 0.5,
+        startAtTop: Math.abs(start - top) < 0.5,
+        window: document.scrollingElement.scrollTop,
+      };
+    });
+  const before = await read();
+  expect(before.scrollTop).toBe(0);
+  expect(before.firstLineShown, "the slot shows its strip, the first line below it").toBe(false);
+  await page.evaluate(() => window.inSlot.setText(Array.from({ length: 30 }, (_, i) => `// again ${i + 1}`).join("\n")));
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 100)))));
+  const after = await read();
+  expect(after.firstLineShown, "the slot shows the editor's first line").toBe(true);
+  expect(after.startAtTop, "brought in to the slot's top edge, no further").toBe(true);
+  expect(after.window, "nothing around the slot moved").toBe(before.window);
+});
+
 test("a reset editor shows its start in its own pane and never scrolls the page around it", async ({ page }) => {
   await open(page, "editorframe");
   const attach = await attachIn(page);
