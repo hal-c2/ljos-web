@@ -22,7 +22,12 @@ and is built and tested, never deployed.
   cached under `.codeblock-prerenders/`), writes the reading into
   the bundle as `Site/Content.qml` (generated, gitignored), and
   builds every route prerendered into `dist/`, with each page's
-  canonical address, `sitemap.xml` and `robots.txt`.
+  canonical address, `sitemap.xml` and `robots.txt`. The pro
+  demos (`bundle/Demos/pro.json`) are ljos-ui's own examples at
+  the commit `ljos-ui.sha` pins, fetched as the build runs
+  (`scripts/ljos-ui-dir.mjs`; `LJOS_UI_DIR` names a checkout
+  instead) and placed under `bundle/Demos/` (gitignored): no
+  copy of them is kept here.
 - `tests/` — the landing page's word, a docs page read with
   JavaScript off, navigation and light/dark with it on, and
   parity: the built routes are the docs' routes (and the Astro

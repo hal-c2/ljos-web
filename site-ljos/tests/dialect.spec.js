@@ -4,9 +4,10 @@
 // keeps it there, so the list is the record of what Ljós does not cover
 // yet, and a file that moves on drops off it.
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
+import { demos, targetOf } from "../scripts/pro.mjs";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 // What a visitor sees or remixes: the site's own QML, the Astro reference's
@@ -20,8 +21,15 @@ const walk = (dir) =>
     return statSync(path).isDirectory() ? walk(path) : [path];
   });
 
+// ljos-ui's examples the pro demos run, placed by the build from the
+// commit site-ljos/ljos-ui.sha pins (scripts/ljos-ui-dir.mjs): ljos-ui's
+// files, held to its dialect there, and not in a checkout that has not
+// been built.
+const placed = demos.map((demo) => targetOf(demo) + sep);
+
 const files = roots
   .flatMap((root) => walk(join(repo, root)))
+  .filter((path) => !placed.some((dir) => path.startsWith(dir)))
   .filter(qml)
   .map((path) => ({ file: relative(repo, path), text: readFileSync(path, "utf8") }));
 
@@ -30,9 +38,6 @@ const files = roots
 // whole, about 23 kB gzip a docs page does not load yet (payload.spec.js
 // holds every page to 405 kB). The chrome moves over in a change of its own.
 const firstLoad = "on every page's first load, where Ljos.Ui and Ljos.Layout add about 23 kB gzip to a docs page; it moves over on its own";
-// A copy of hal-c2/ljos-ui's examples, pinned to the commit it names
-// (pro.spec.js): it changes there and comes over by scripts/sync-demo.mjs.
-const synced = "a copy of hal-c2/ljos-ui's examples: it moves there";
 // A copy of hal-c2/ljos-play, its engine and the showcase's example,
 // pinned to the commit it names (showcase.spec.js): it changes there and
 // comes over by scripts/sync-play.mjs.
@@ -47,7 +52,6 @@ const qtQuick = {
   // makes: the window that holds what an example opens.
   ...site(["Site/CodeBlock"], "Ljos.Ui has no WindowContainer"),
   ...site(["Activity", "Actor", "Art", "Crowd", "Pose", "Sheet", "Spot", "Talks", "Thing", "Touchable", "World"].map((name) => `LjosPlay/${name}`), played),
-  ...site(["Cockpit/CarModel", "Cockpit/CarScene", "Cockpit/ChaseView", "Cockpit/Strip", "Cockpit/WallClock", "Watch/Strip", "Watch/WallClock", "Watch/WatchScene"].map((name) => `Demos/${name}`), synced),
   // By name only (`import QtQuick as Q`), for the types Ljos.Ui lacks.
   ...site(["Demos/Lottie"], "Ljos.Ui has no Item.TopLeft for the transformOrigin its avatars scale about"),
   ...site(["Demos/Shader"], "Ljos.Ui has no ShaderEffect"),
@@ -73,9 +77,7 @@ const qtQuickModules = {
     ...site(["Site/ControlsHost"], "it builds the page with Qt Quick Controls, which readers' in-page compiles import"),
     "site/src/islands/ControlsHost.qml": "it builds the Astro reference's page with Qt Quick Controls, which readers' in-page compiles import",
   },
-  "QtQuick.Effects": {
-    ...site(["Demos/Cockpit/Neon", "Demos/Watch/Neon"], synced),
-  },
+  "QtQuick.Effects": {},
 };
 
 // `import QtQuick`, with a version, a qualifier or a comment after it.
