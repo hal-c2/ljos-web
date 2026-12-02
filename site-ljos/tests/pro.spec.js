@@ -2,15 +2,18 @@
 // each one entry of bundle/Demos/pro.json. What the site makes for one
 // is made from its entry alone, so a second demo needs its entry and
 // its files and no change to the build, the shell or the demos page.
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { changedIn, demos, listedIn, loaders, nativeLoaders, pages, picturesOf, projectOf, route, sha256, shippedBy, sourceAt, targetOf, titles } from "../scripts/pro.mjs";
-import { execFileSync } from "node:child_process";
+import { demos, filesOf, loaders, nativeLoaders, pages, picturesOf, placeDemos, projectOf, route, shippedBy, sourceAt, titles } from "../scripts/pro.mjs";
+import { findLjosUiDir, ljosUiRev, MARKERS, PIN, pinned } from "../scripts/ljos-ui-dir.mjs";
 
-const walk = (root, directory = root) =>
-  readdirSync(directory, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? walk(root, join(directory, entry.name)) : [relative(root, join(directory, entry.name))]));
+const scratch = (name) => mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), name));
+const write = (root, path, text = "1\n") => {
+  mkdirSync(join(root, path, ".."), { recursive: true });
+  writeFileSync(join(root, path), text);
+};
 
 const second = {
   name: "harbour",
@@ -46,13 +49,12 @@ test("the committed loaders are the ones the table makes", () => {
   expect(readFileSync(new URL("../bundle/Demos/pro-later.native.js", import.meta.url), "utf8")).toBe(nativeLoaders(demos));
 });
 
-test("a demo's editor holds its QML and TypeScript, as the pin names them", () => {
-  const root = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "pro-"));
-  mkdirSync(join(root, "logic"));
-  writeFileSync(join(root, "Main.qml"), "import QtQuick\nItem {}\n");
-  writeFileSync(join(root, "logic/sea.ts"), "export const tide = 1;\n");
-  writeFileSync(join(root, "UPSTREAM.json"), JSON.stringify({ commit: "c0ffee", files: { "Main.qml": "", "logic/sea.ts": "", "assets/ship.glb": "" } }));
-  const project = projectOf(root, (code, lang) => [{ code, lang }]);
+test("a demo's editor holds its QML and TypeScript, at the commit it is given", () => {
+  const root = scratch("pro-");
+  write(root, "Main.qml", "import QtQuick\nItem {}\n");
+  write(root, "logic/sea.ts", "export const tide = 1;\n");
+  write(root, "assets/ship.glb");
+  const project = projectOf(root, (code, lang) => [{ code, lang }], "c0ffee");
   expect(project.commit).toBe("c0ffee");
   expect(project.files.map(({ path, lang }) => [path, lang])).toEqual([
     ["Main.qml", "qml"],
@@ -66,52 +68,49 @@ test("a demo ships its QML, TypeScript and assets, and leaves what made them", (
   expect(["assets/raw.blend", "README.md", "Cargo.toml", "src/lib.rs"].some(shipped)).toBe(false);
 });
 
-// sync-demo.mjs reads the checkout through git: a path with a space, a
-// quote or a letter outside ASCII is the file's own name, and a file
-// renamed into or out of the app is changed on both sides.
-test("a checkout's files are read by their own names, renames on both sides", () => {
-  const root = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "sync-"));
-  const git = (...args) => execFileSync("git", ["-C", root, ...args], { encoding: "utf8" });
-  git("init", "-q");
-  git("config", "user.email", "sync@example.invalid");
-  git("config", "user.name", "sync");
-  mkdirSync(join(root, "app/logic"), { recursive: true });
-  mkdirSync(join(root, "app/assets"));
-  for (const path of ["app/logic/door controls.ts", "app/assets/hjól.glb", "app/Main.qml", "app/Old.qml"]) writeFileSync(join(root, path), "1\n");
-  git("add", "-A");
-  git("commit", "-qm", "app");
-  expect(listedIn(git("ls-files", "-z", "--", "app"), "app").sort()).toEqual(["Main.qml", "Old.qml", "assets/hjól.glb", "logic/door controls.ts"]);
-  writeFileSync(join(root, "app/logic/door controls.ts"), "2\n");
-  git("mv", "app/Old.qml", "New.qml");
-  expect(changedIn(git("status", "--porcelain=v1", "-z", "--", "app", "New.qml"), "app").sort()).toEqual(["Old.qml", "logic/door controls.ts"]);
+// The demos are ljos-ui's examples themselves: the build places what an
+// app ships from a checkout of ljos-ui, fresh each time, so a file gone
+// there is gone here and nothing kept here can fall behind.
+test("a demo is placed from ljos-ui's checkout: what it ships, and nothing it left or had before", () => {
+  const ljosUi = scratch("ljos-ui-");
+  for (const path of ["Main.qml", "logic/door controls.ts", "assets/hjól.glb", "assets/raw.blend", "README.md", "Cargo.toml", "src/lib.rs"]) write(ljosUi, `harbour/${path}`);
+  const site = scratch("site-");
+  const into = (demo) => join(site, demo.dir);
+  const demo = { ...second, upstream: { ...second.upstream, path: "harbour" } };
+  write(site, "Harbour/Gone.qml");
+  placeDemos(ljosUi, [demo], into);
+  expect(filesOf(join(site, "Harbour"))).toEqual(["Main.qml", "assets/hjól.glb", "logic/door controls.ts"]);
+  // A checkout without the app's root file is not the app.
+  expect(() => placeDemos(scratch("empty-"), [{ ...demo, upstream: { ...demo.upstream, path: "." } }], into)).toThrow(/has no Main\.qml/);
 });
 
-// A rename git found in the worktree carries its R in the second column.
-test("a rename marked in the worktree column is changed on both sides", () => {
-  expect(changedIn(" R notes.txt\0app/Old.qml\0", "app")).toEqual(["Old.qml"]);
-  // The source of a copy is a path, not a record: none of it is cut away.
-  expect(changedIn(" C app/Copy.qml\0bigapp/Main.qml\0", "app")).toEqual(["Copy.qml"]);
+// One pin, read at build time: moving the demos to a newer ljos-ui is
+// changing that one line (scripts/ljos-ui-dir.mjs).
+test("the demos' ljos-ui is the one commit site-ljos/ljos-ui.sha pins", () => {
+  expect(readFileSync(PIN, "utf8")).toMatch(/^[0-9a-f]{40}\n?$/);
+  expect(pinned()).toMatch(/^[0-9a-f]{40}$/);
+  expect(MARKERS).toEqual(demos.map((demo) => `${demo.upstream.path}/${demo.entry}`));
+  // A checkout given by hand stands in for the pin when it holds the apps.
+  const ljosUi = scratch("given-");
+  for (const marker of MARKERS) write(ljosUi, marker);
+  expect(findLjosUiDir({ LJOS_UI_DIR: ljosUi })).toEqual({ dir: ljosUi });
+  expect(findLjosUiDir({ LJOS_UI_DIR: scratch("not-") }).problem).toMatch(/is not a ljos-ui checkout/);
+  // Not a git checkout: the commit it stands for is the pin's.
+  expect(ljosUiRev(ljosUi, { LJOS_UI_DIR: ljosUi })).toBe(pinned());
 });
 
-for (const demo of demos) {
-  const target = targetOf(demo);
-  const upstream = JSON.parse(readFileSync(join(target, "UPSTREAM.json"), "utf8"));
-
-  test(`${route(demo)}'s files are those of the commit they name`, () => {
-    expect(upstream.repository).toBe(demo.upstream.repository);
-    expect(upstream.path).toBe(demo.upstream.path);
-    expect(upstream.commit).toMatch(/^[0-9a-f]{40}$/);
-    const changed = Object.entries(upstream.files).filter(([path, hash]) => !existsSync(join(target, path)) || sha256(readFileSync(join(target, path))) !== hash);
-    expect(changed.map(([path]) => path), `change ${demo.upstream.repository}'s ${demo.upstream.path} and run scripts/sync-demo.mjs ${demo.name}`).toEqual([]);
-  });
-
-  test(`${route(demo)}'s copy holds what the app runs on and nothing else`, () => {
-    const here = walk(target).filter((path) => path !== "UPSTREAM.json").sort();
-    expect(here).toEqual(Object.keys(upstream.files).sort());
-    expect(here.every(shippedBy(demo))).toBe(true);
-    expect(here).toContain(demo.entry);
-  });
-}
+// No committed file names a type of the examples': a checkout not yet
+// built has none of them, and `ljos check` of it (CI's, before the
+// build) still checks everything else. Each frame imports its app when
+// it asks, through examples.js, which names each demo's root file.
+test("each demo's app is imported when its frame asks, from where the build places it", () => {
+  const later = readFileSync(new URL("../bundle/Demos/examples.js", import.meta.url), "utf8");
+  const native = readFileSync(new URL("../bundle/Demos/examples.native.js", import.meta.url), "utf8");
+  for (const demo of demos) {
+    expect(later).toContain(`import("./${demo.dir}/${demo.entry}")`);
+    expect(native).toContain(`Qt.resolvedUrl("${demo.dir}/${demo.entry}")`);
+  }
+});
 
 // A WebP's size, from its header: lossy (VP8), lossless (VP8L) or
 // extended (VP8X).

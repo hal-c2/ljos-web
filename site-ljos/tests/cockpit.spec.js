@@ -1,12 +1,11 @@
-// The cockpit demo, ljos-ui's examples/car-cockpit: that its copy is
-// the commit it names is tests/pro.spec.js's, as for every pro demo;
-// these drive the cockpit itself.
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+// The cockpit demo, ljos-ui's examples/car-cockpit itself, at the
+// commit site-ljos/ljos-ui.sha pins (tests/pro.spec.js); these drive the
+// cockpit. Its files are read as the built site serves them, so a run
+// on a checkout that only holds the built site reads the same files.
 import { expect, test } from "@playwright/test";
-import { demos, targetOf } from "../scripts/pro.mjs";
+import { demos, sourceAt } from "../scripts/pro.mjs";
 
-const target = targetOf(demos.find((demo) => demo.name === "cockpit"));
+const source = `/${sourceAt(demos.find((demo) => demo.name === "cockpit"))}`;
 
 const shown = (locator) => locator.filter({ visible: true });
 
@@ -57,7 +56,7 @@ test("with WebGPU the cockpit runs, opens a door, and is made again from an edit
     await door.click();
     await expect(door).toHaveAttribute("aria-pressed", "true");
 
-    const cockpit = readFileSync(join(target, "Cockpit.qml"), "utf8");
+    const cockpit = await (await page.request.get(`${source}/Cockpit.qml`)).text();
     expect(cockpit).toContain("t`Climate`");
     await page.getByRole("tab", { name: "Cockpit.qml", exact: true }).click();
     await page.getByRole("textbox", { name: "Edit Cockpit.qml of the cockpit" }).first().click();

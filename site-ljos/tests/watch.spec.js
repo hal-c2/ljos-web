@@ -1,12 +1,11 @@
-// The watch is a pro demo (bundle/Demos/pro.json): pro.spec.js checks
-// its copy against the ljos-ui commit it names. Here, the watch the
-// page runs is the one the reader's edits make.
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+// The watch is a pro demo (bundle/Demos/pro.json): ljos-ui's
+// examples/smartwatch itself, at the commit site-ljos/ljos-ui.sha pins.
+// Here, the watch the page runs is the one the reader's edits make. Its
+// files are read as the built site serves them.
 import { expect, test } from "@playwright/test";
-import { demos, targetOf } from "../scripts/pro.mjs";
+import { demos, sourceAt } from "../scripts/pro.mjs";
 
-const target = targetOf(demos.find((demo) => demo.name === "watch"));
+const source = `/${sourceAt(demos.find((demo) => demo.name === "watch"))}`;
 // The page's compiler, fetched by its first compile (ljos-web/compiler's
 // link.js), and no other wasm the page loads.
 const COMPILER = /\/ljos_web_compiler[^/]*\.wasm(\?|$)/;
@@ -33,7 +32,7 @@ test("an edit to the watch's files is the watch the page runs", async ({ page })
   const editor = page.locator(`.cm-content[aria-label="${name}"]`).first();
   await expect(editor).toBeFocused({ timeout: 30_000 });
   // The line that names the steps, its last word chosen and written over.
-  const line = readFileSync(join(target, "FacePulse.qml"), "utf8").split("\n").findIndex((text) => text.includes(" steps`"));
+  const line = (await (await page.request.get(`${source}/FacePulse.qml`)).text()).split("\n").findIndex((text) => text.includes(" steps`"));
   expect(line).toBeGreaterThan(0);
   await page.keyboard.press("Control+Home");
   for (let i = 0; i < line; i++) await page.keyboard.press("ArrowDown");
