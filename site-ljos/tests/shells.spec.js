@@ -2666,6 +2666,10 @@ test("an answer to text since changed is not shown over it", async ({ browser })
   const broken = `${shipped}\n}}`;
   const mended = shipped.replace("t`Shell: Workbench`", "t`Shell: Workbench, mended`");
   const context = await reader(browser, { kept: "workbench" });
+  // The page's timers are the test's to hold: they run as the wall
+  // clock does until the reader types, and then only as the test moves
+  // them (below).
+  await context.clock.install();
   // What is asked of the compiler, and answered, is counted (bundle/shells.js).
   await context.addInitScript(() => {
     globalThis.__ljosTest = { liveAnswers: 0, liveAsks: 0 };
@@ -2692,14 +2696,15 @@ test("an answer to text since changed is not shown over it", async ({ browser })
     await source.press("ControlOrMeta+a");
     // Typing on, a space at a time, so the pause that asks for the
     // mended text never comes before the broken text is answered. The
-    // page types the keys on its own timers, the first set by the mended
-    // text arriving (a mutation of the editor's content, in the task that
-    // put it there) and each due 100 ms after the last: before the pause
-    // that text or key restarted (450 ms, on the same timers). The
-    // browser runs timers in the order they are due however long a busy
-    // machine holds it. Keys sent from here reached a loaded page more
-    // than 450 ms apart, as could a typer started from here after the
-    // mended text.
+    // pause (450 ms, Site/LiveSource.qml) is on the animations' clock,
+    // which a frame moves on by however long the page was held: on a
+    // busy runner a key that took the page long to take in, or a frame
+    // drawn before the next key's timer ran, let the pause come between
+    // two keys. So the page's time stands still from here, and moves on
+    // only a key at a time, 100 ms of it after each key: the pause never
+    // falls due, however slow the machine, while the compiler answers in
+    // its own time.
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
     // Whether what broke is ever drawn, at any moment from here on, too.
     await page.evaluate(() => {
       window.__brokeShown = false;
@@ -2708,29 +2713,29 @@ test("an answer to text since changed is not shown over it", async ({ browser })
         while (walk.nextNode()) if (walk.currentNode.data === "Diagnostics: 1") window.__brokeShown = true;
       };
       new MutationObserver(look).observe(document.body, { childList: true, subtree: true, characterData: true });
-      const content = document.querySelector(`.cm-content[aria-label="Edit the running shell's QML"]`);
-      globalThis.__typing = new Promise((done) => {
-        let typed = 0;
-        const key = () => {
-          if (globalThis.__ljosTest.liveAnswers >= 1 || typed >= 200) return done(typed);
-          document.execCommand("insertText", false, " ");
-          typed++;
-          setTimeout(key, 100);
-        };
-        const arrived = new MutationObserver(() => {
-          arrived.disconnect();
-          setTimeout(key, 100);
-        });
-        arrived.observe(content, { childList: true, subtree: true, characterData: true });
-      });
     });
     await page.keyboard.insertText(mended);
-    const typing = page.evaluate(() => globalThis.__typing);
     compile();
-    expect(await typing, "the broken text is answered while the reader types").toBeLessThan(200);
+    const answered = () => page.evaluate(() => globalThis.__ljosTest.liveAnswers);
+    let typed = 0;
+    await expect
+      .poll(
+        async () => {
+          if ((await answered()) >= 1) return true;
+          await page.keyboard.insertText(" ");
+          typed++;
+          await page.clock.runFor(100);
+          return (await answered()) >= 1;
+        },
+        { message: "the broken text is answered while the reader types", timeout: 30_000 },
+      )
+      .toBe(true);
     // Had a pause asked for newer text first, that ask alone would set the
     // broken answer aside, and this would not test the typing doing so.
-    expect(await asks(), "nothing newer was asked before the broken text was answered: a pause came between two keys").toBe(1);
+    expect(await asks(), `nothing newer was asked before the broken text was answered, ${typed} keys in`).toBe(1);
+    // Time moves on again: two frames for the broken answer to have been
+    // drawn had it been, then the pause that runs what they typed.
+    await page.clock.resume();
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     const status = statusBar(page);
     expect(await page.evaluate(() => window.__brokeShown), "what broke in text since changed is never shown").toBe(false);
