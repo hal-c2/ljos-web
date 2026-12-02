@@ -1,6 +1,7 @@
 // What the Kestrel demo (WatchDemo.qml) reads of the watch it frames
-// (Demos/Watch/Watch.qml, the state its Pages hold), what its 3D screen's
-// canvas draws with, and where its row of keys stands.
+// (Demos/Watch/Watch.qml, the state its Pages hold) and of the watch in
+// 3D (Demos/Watch/WatchScene.qml), what its 3D screen's canvas draws
+// with, and where its row of keys stands.
 
 // The watch's state and the hardware it answers to, as far as the frame
 // reads and drives it.
@@ -29,6 +30,25 @@ export function watchOf(pages: unknown): MaybeWatch {
     if (typeof pages !== "object" || pages === null || !("watch" in pages)) return undefined
     const watch = pages.watch
     return isWatch(watch) ? watch : undefined
+}
+
+// The watch in 3D, as far as its turntable reads it: whether the reader
+// drags it, and the turn the drag has given it, which the turntable
+// takes over once they let go.
+export interface Scene {
+    readonly dragging: boolean
+    dragYaw: number
+}
+// No scene until it has loaded.
+export type MaybeScene = Scene | undefined
+
+function isScene(value: unknown): value is Scene {
+    return typeof value === "object" && value !== null && "dragging" in value && "dragYaw" in value
+}
+
+// The watch's scene the frame loaded, or nothing.
+export function sceneOf(item: unknown): MaybeScene {
+    return isScene(item) ? item : undefined
 }
 
 // Tells the app (the watch's Main) whether anyone sees it. An app made

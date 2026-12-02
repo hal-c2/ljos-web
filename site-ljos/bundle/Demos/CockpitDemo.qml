@@ -1,17 +1,18 @@
 import Ljos.Ui
 import Ljos.Core
 import Site
-import "Cockpit" as Svala
+import "examples.js" as Examples
 import "logic/live.ts" as Live
 
-// Svala GT's cockpit (Demos/Cockpit/, the ljos-ui example as it is),
-// in a page's frame. It is dark unless the reader picked light for the
-// site: a night cabin is how it was drawn, and the site's own toggle is
-// the reader saying otherwise. The car's drive and its player are held
-// while the frame is paused or off screen; the reader's calm reaches the
-// app as it reaches any page (motion.js marks it), and its Ljós
-// animations calm as Ljós's do (the runtime's Ljos/Ui/motion.js), so
-// nothing here changes how anything moves.
+// Svala GT's cockpit, ljos-ui's examples/car-cockpit itself (placed in
+// Demos/Cockpit/ by the build, examples.js), in a page's frame. It is
+// dark unless the reader picked light for the site: a night cabin is how
+// it was drawn, and the site's own toggle is the reader saying otherwise.
+// The car's drive and its player are held while the frame is paused or
+// off screen; the reader's calm reaches the app as it reaches any page
+// (motion.js marks it), and its Ljós animations calm as Ljós's do (the
+// runtime's Ljos/Ui/motion.js), so nothing here changes how anything
+// moves.
 Item {
     id: demo
     width: 1600
@@ -27,12 +28,7 @@ Item {
     ModuleLoader {
         id: app
         anchors.fill: parent
-        made: Live.isLive(demo.live) ? undefined : own
-        module: demo.live ?? undefined
-    }
-    Component {
-        id: own
-        Svala.Main {}
+        module: Live.isLive(demo.live) ? demo.live : Examples.cockpit
     }
 
     // What the app holds that is not drawn, by the names it gives them.
