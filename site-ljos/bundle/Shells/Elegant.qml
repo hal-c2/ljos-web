@@ -73,6 +73,7 @@ Rectangle {
         // the row is the header's height so each part centres on it,
         // whatever height the other has.
         Row {
+            id: lead
             // Where it starts, read from the left; a right-to-left page
             // sets it as far from the right (LayoutMirroring).
             readonly property real startX: shell.inset
@@ -98,23 +99,29 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 12
 
+            // As wide as it may be, and narrower when the sections need the
+            // room: the field takes what the brand, the sections and the
+            // controls beside it leave, so no section stands under it.
             Item {
                 visible: shell.wide
-                width: 280
+                width: Math.max(160, Math.min(280, header.width - 2 * shell.inset - lead.width - 32 - github.width - switcher.width - preferences.width - 3 * 12))
                 height: 40
                 Slot { name: "site.search" }
             }
             Row {
+                id: github
                 visible: shell.wide
                 Layout.alignment: Align.VCenter
                 Slot { name: "site.github" }
             }
             Row {
+                id: switcher
                 visible: shell.wide
                 Layout.alignment: Align.VCenter
                 Slot { name: "site.switcher" }
             }
             Row {
+                id: preferences
                 visible: shell.wide
                 Layout.alignment: Align.VCenter
                 Slot { name: "site.preferences" }

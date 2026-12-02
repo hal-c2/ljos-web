@@ -49,7 +49,8 @@ Object {
         { label: t`Showcase`, to: "/showcase/", current: showcaseRoute },
         { label: t`Review`, to: "/review/", current: reviewRoute },
         { label: t`Components`, to: "/components/", current: componentsRoute },
-        { label: t`Charts`, to: "/charts/", current: chartsRoute }
+        { label: t`Charts`, to: "/charts/", current: chartsRoute },
+        { label: t`How light`, to: "/light/", current: lightRoute }
     ]
     readonly property string github: "https://github.com/hal-c2/ljos-ui"
 
