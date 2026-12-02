@@ -80,28 +80,51 @@ test("with WebGPU the cockpit runs, opens a door, and is made again from an edit
 });
 
 // The frame is told ready by the app it holds, not by the page around
-// it: with the app's module slow to come, Run turns to Pause only once
-// the app is there, its own buttons with it.
+// it: the cockpit comes as an import CockpitDemo makes once it is made
+// (examples.js), and while that import is held, the frame keeps its
+// picture and Run does not turn to Pause. Let through, Pause comes with
+// the app's own buttons.
 test("the cockpit's frame is ready only once its app is", async ({ playwright, baseURL }) => {
   const browser = await playwright.chromium.launch({ args: ["--enable-unsafe-webgpu", "--use-webgpu-adapter=swiftshader", "--enable-unsafe-swiftshader"] });
   try {
     const context = await browser.newContext({ baseURL, viewport: { width: 1440, height: 900 }, reducedMotion: "no-preference" });
     const page = await context.newPage();
-    await page.route(/\/CockpitDemo-[^/]*\.js$/, async (route) => {
-      await new Promise((done) => setTimeout(done, 2000));
-      await route.continue();
-    });
     await page.goto("/demos/cockpit/");
     await page.waitForSelector('#app[data-ljos-hydrated="true"]');
+    const held = holdApp(page);
     const run = page.getByRole("button", { name: "Run the cockpit" });
     await run.scrollIntoViewIfNeeded();
     await run.click();
-    await expect(page.getByRole("button", { name: "Pause the cockpit" })).toBeVisible({ timeout: 60_000 });
+    await held.asked;
+    // Asked for by CockpitDemo, so it is made: a frame that took it as
+    // ready would turn Run to Pause now.
+    await page.waitForTimeout(1500);
+    const pause = page.getByRole("button", { name: "Pause the cockpit" });
+    expect(await pause.count(), "no Pause while the app is still coming").toBe(0);
+    held.release();
+    await expect(pause).toBeVisible({ timeout: 60_000 });
     expect(await page.getByRole("button", { name: "Car", exact: true }).count(), "the app is there when its frame says ready").toBe(1);
   } finally {
     await browser.close();
   }
 });
+
+// Holds the app's own module, the chunk examples.js imports (Main.qml,
+// built as Main-<hash>.js), until `release()`; `asked` settles once the
+// page has asked for it. Set after the page has hydrated, so only the
+// demo's import is held.
+function holdApp(page) {
+  let release;
+  let asked;
+  const gate = new Promise((done) => { release = done; });
+  const seen = new Promise((done) => { asked = done; });
+  page.route(/\/Main-[^/]*\.js$/, async (route) => {
+    asked();
+    await gate;
+    await route.continue();
+  });
+  return { asked: seen, release };
+}
 
 // Paused, the cockpit holds still: its song keeps its place and is still
 // the one playing when the reader runs it again.

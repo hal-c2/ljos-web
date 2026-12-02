@@ -57,6 +57,34 @@ test("an edit to the watch's files is the watch the page runs", async ({ page })
   expect(errors).toEqual([]);
 });
 
+// The frame is told ready by what it holds: the watch and its 3D scene
+// come as imports WatchDemo makes once it is made (examples.js). While
+// the scene is held, the watch beside it already standing, the frame
+// keeps its picture and Run does not turn to Pause; let through, Pause
+// comes.
+test("the watch's frame is ready only once the watch and its scene are", async ({ page }) => {
+  await page.goto("/demos/watch/");
+  await page.waitForSelector('#app[data-ljos-hydrated="true"]');
+  let release;
+  let asked;
+  const gate = new Promise((done) => { release = done; });
+  const seen = new Promise((done) => { asked = done; });
+  await page.route(/\/WatchScene-[^/]*\.js$/, async (route) => {
+    asked();
+    await gate;
+    await route.continue();
+  });
+  await page.getByRole("button", { name: "Run the watch" }).click();
+  await seen;
+  const pause = page.getByRole("button", { name: "Pause the watch" });
+  // Asked for by WatchDemo, so it is made: a frame that took it as ready
+  // would turn Run to Pause now.
+  await page.waitForTimeout(1500);
+  expect(await pause.count(), "no Pause while the scene is still coming").toBe(0);
+  release();
+  await expect(pause).toBeVisible({ timeout: 60_000 });
+});
+
 // A compile still on its way when Reset is pressed lands on files that
 // are no longer the reader's: what it says is dropped, so switching
 // files after it has landed brings back no squiggles.
