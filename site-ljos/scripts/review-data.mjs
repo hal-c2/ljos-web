@@ -4,7 +4,7 @@
 // commit has it, so the page shows only what that commit holds and
 // links each line to it:
 //
-//   node scripts/review-data.mjs --ufr <clone> --copy <COPY-3.json> --metrics-copy <COPY-3-METRICS.json> --load-copy <COPY-3-LOAD.json> [--code-at <rev>] [--prose <PROSE-3.json>] [--results <RESULTS.json> --out <file>]
+//   node scripts/review-data.mjs --ufr <clone> --copy <COPY-3.json> --metrics-copy <COPY-3-METRICS.json> --load-copy <COPY-3-LOAD.json> [--code-at <rev>] [--code-at-dir <dir>=<rev> ...] [--prose <PROSE-3.json>] [--results <RESULTS.json> --out <file>]
 //
 // --code-at reads the code (each entry's excerpts.json, the lines it
 // names and its code-measures.json) at an earlier commit than the
@@ -12,6 +12,11 @@
 // commit has since changed that code but not measured it again. The
 // excerpts then show, and link, the code the numbers come from; the
 // rest is the clone's commit.
+//
+// --code-at-dir <dir>=<rev>, once for each folder that needs it, reads
+// that folder's code at its own commit instead: an entry measured again
+// since the others shows the code its new numbers come from, while
+// theirs stay at --code-at's. Each is the clone's commit or one before.
 //
 // - ENTRIES-3.json: the entries, their facts, MIME library, HTML means,
 //   compile mode and where to find them.
@@ -62,7 +67,7 @@ function option(name) {
 }
 const ufr = option("--ufr");
 if (ufr === null) {
-  console.error("usage: review-data.mjs --ufr <clone> --copy <file> --metrics-copy <file> --load-copy <file> [--code-at <rev>] [--prose <file>] [--results <file> --out <file>]");
+  console.error("usage: review-data.mjs --ufr <clone> --copy <file> --metrics-copy <file> --load-copy <file> [--code-at <rev>] [--code-at-dir <dir>=<rev> ...] [--prose <file>] [--results <file> --out <file>]");
   process.exit(2);
 }
 const resultsFile = option("--results");
@@ -97,20 +102,38 @@ const json = (file) => {
   const text = at(file);
   return text === undefined ? undefined : JSON.parse(text);
 };
-// The commit the code is read at: the clone's, or --code-at's, which
-// must be the clone's commit or one before it.
-const code = option("--code-at") === null ? sha : git("rev-parse", `${option("--code-at")}^{commit}`).trim();
-if (code !== sha) {
+// A commit code is read at: the clone's, or one before it.
+function commitOf(rev, flag) {
+  const commit = git("rev-parse", `${rev}^{commit}`).trim();
+  if (commit === sha) return commit;
   try {
-    git("merge-base", "--is-ancestor", code, sha);
+    git("merge-base", "--is-ancestor", commit, sha);
   } catch {
-    throw new Error(`--code-at ${code} is not ${sha} or a commit before it`);
+    throw new Error(`${flag} ${commit} is not ${sha} or a commit before it`);
   }
+  return commit;
 }
-const codeFiles = code === sha ? files : new Set(git("ls-tree", "-r", "--name-only", code).split("\n").filter(Boolean));
-const codeAt = (file) => (codeFiles.has(file) ? git("show", `${code}:${file}`) : undefined);
-const codeJson = (file) => {
-  const text = codeAt(file);
+const code = option("--code-at") === null ? sha : commitOf(option("--code-at"), "--code-at");
+// The folders read at a commit of their own, where it is not --code-at's.
+const codes = {};
+process.argv.forEach((arg, at) => {
+  if (arg !== "--code-at-dir") return;
+  const [dir, rev] = (process.argv[at + 1] ?? "").split("=");
+  if (!dir || !rev) throw new Error(`--code-at-dir takes <dir>=<rev>, not ${process.argv[at + 1]}`);
+  const commit = commitOf(rev, `--code-at-dir ${dir}=`);
+  if (commit !== code) codes[dir] = commit;
+});
+const codeOf = (dir) => codes[dir] ?? code;
+const filesAt = new Map([[sha, files]]);
+const codeFilesOf = (commit) => {
+  if (!filesAt.has(commit)) filesAt.set(commit, new Set(git("ls-tree", "-r", "--name-only", commit).split("\n").filter(Boolean)));
+  return filesAt.get(commit);
+};
+// A folder's file, or another file its excerpts name, as the folder's
+// code commit has it.
+const codeAt = (dir, file) => (codeFilesOf(codeOf(dir)).has(file) ? git("show", `${codeOf(dir)}:${file}`) : undefined);
+const codeJson = (dir, file) => {
+  const text = codeAt(dir, file);
   return text === undefined ? undefined : JSON.parse(text);
 };
 
@@ -154,21 +177,21 @@ const features = FEATURES.map((feature) => {
   const paths = {};
   const without = [];
   for (const one of folders) {
-    const steps = codeJson(`${one.dir}/excerpts.json`)?.[feature.id];
+    const steps = codeJson(one.dir, `${one.dir}/excerpts.json`)?.[feature.id];
     if (!Array.isArray(steps) || steps.length === 0) {
       without.push(one.id);
       continue;
     }
     paths[one.id] = steps.map((step) => {
-      const text = codeAt(step.file);
-      if (text === undefined) throw new Error(`${one.dir}/excerpts.json ${feature.id}: ${step.file} is not in ${code}`);
+      const text = codeAt(one.dir, step.file);
+      if (text === undefined) throw new Error(`${one.dir}/excerpts.json ${feature.id}: ${step.file} is not in ${codeOf(one.dir)}`);
       const [a, b] = step.lines;
       return {
         step: step.step,
         file: step.file,
         lines: `${a}-${b}`,
         lang: LANGS[step.file.split(".").pop()] ?? "text",
-        href: `${REPO}/blob/${code}/${step.file}#L${a}-L${b}`,
+        href: `${REPO}/blob/${codeOf(one.dir)}/${step.file}#L${a}-L${b}`,
         code: cut(text, step.lines, `${one.dir} ${feature.id} ${step.file}`),
       };
     });
@@ -206,7 +229,7 @@ function shotsOf(one) {
 const COMPILE = {
   at_load: ["ljos"],
   at_run_time: ["qtquick-jit", "qt-bridge"],
-  ahead_of_time: ["ljos-web", "ljos-web-wasm", "qtquick", "qt-wasm", "cxx-qt", "slint", "slint-wasm", "declare", "declare-canvas"],
+  ahead_of_time: ["ljos-rust", "ljos-web", "ljos-web-wasm", "qtquick", "qt-wasm", "cxx-qt", "slint", "slint-wasm", "declare", "declare-canvas"],
   build_tool: ["egui", "egui-web", "iced", "iced-web", "gpui", "flutter", "flutter-web-canvaskit", "flutter-web-skwasm", "solid", "leptos", "dioxus", "dioxus-desktop", "dioxus-native", "sycamore", "yew"],
   in_the_page: ["ljos-web-compile"],
 };
@@ -274,7 +297,7 @@ const frameworks = entries.map((one) => ({
   mime: { library: one.mime?.library ?? "", note: one.mime?.note ?? "" },
   html: { way: one.html?.way ?? "", sanitiser: one.html?.sanitiser ?? "", renders: one.html?.renders ?? [], cannot: one.html?.does_not ?? [] },
   url: one.url,
-  folder: `${REPO}/tree/${code}/${one.dir}`,
+  folder: `${REPO}/tree/${codeOf(one.dir)}/${one.dir}`,
   ...runOf(one),
   ...shotsOf(one),
 }));
@@ -305,9 +328,10 @@ for (const family of families) {
   if (words !== undefined) family.words = copiedOf(family.id, words);
   else Object.assign(family, wordsOf(family.id));
 }
+for (const dir of Object.keys(codes)) if (!folders.some((one) => one.dir === dir)) throw new Error(`--code-at-dir ${dir}: no entry of ENTRIES-3.json is built from that folder`);
 for (const id of Object.keys(keys)) if (!families.some((family) => family.id === id)) warn(`words for ${id}, which no entry of ENTRIES-3.json is or is built from`);
 
-const measured = Object.fromEntries(folders.map((one) => [one.dir, codeJson(`${one.dir}/code-measures.json`)]).filter(([, measures]) => measures !== undefined));
+const measured = Object.fromEntries(folders.map((one) => [one.dir, codeJson(one.dir, `${one.dir}/code-measures.json`)]).filter(([, measures]) => measures !== undefined));
 
 // What the review's repository holds that no entry names: the lead adds
 // it to ENTRIES-3.json, or it stays off the page.
@@ -363,7 +387,7 @@ for (const pass of passes) {
   for (const fact of pass.machine.match(/\d+ threads|\d+ GiB|Linux \S+/gu) ?? []) if (!copy.machine.includes(fact)) throw new Error(`metrics copy machine says "${copy.machine}"; pass ${pass.id} ran on ${pass.machine} (${fact})`);
 }
 const review = {
-  repo: { href: `${REPO}/tree/${sha}`, sha, code, pages: PAGES },
+  repo: { href: `${REPO}/tree/${sha}`, sha, code, ...(Object.keys(codes).length > 0 ? { codes } : {}), pages: PAGES },
   copy,
   picked: PICKED,
   frameworks,
@@ -381,4 +405,4 @@ if (problems.length > 0) {
   process.exit(1);
 }
 writeFileSync(out, `${JSON.stringify(review, null, 1)}\n`);
-console.log(`review-data: ${out} from ${sha}${code !== sha ? `, its code at ${code}` : ""}${resultsFile ? ` with ${resultsFile}` : ""}: ${frameworks.length} entries, ${review.metrics.length} charts, ${review.measures.length} code measures`);
+console.log(`review-data: ${out} from ${sha}${code !== sha ? `, its code at ${code}` : ""}${Object.entries(codes).map(([dir, commit]) => `, ${dir}/ at ${commit}`).join("")}${resultsFile ? ` with ${resultsFile}` : ""}: ${frameworks.length} entries, ${review.metrics.length} charts, ${review.measures.length} code measures`);
