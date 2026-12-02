@@ -232,6 +232,7 @@ export const Slider = defineType("Slider", Control, {
       event.accepted = true;
       settle();
       if (!close(mine.value, before)) this.moved();
+      return true;
     },
     // Any key let go: the slider is pressed no longer.
     $keyReleased() {

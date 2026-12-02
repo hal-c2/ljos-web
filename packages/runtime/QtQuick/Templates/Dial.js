@@ -237,6 +237,7 @@ export const Dial = defineType("Dial", Control, {
       event.accepted = true;
       settle();
       if (!close(mine.value, before)) this.moved();
+      return true;
     },
     // Any key let go: the dial is pressed no longer.
     $keyReleased() {

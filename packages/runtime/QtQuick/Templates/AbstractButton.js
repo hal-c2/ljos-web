@@ -323,13 +323,15 @@ export const AbstractButton = defineType("AbstractButton", Control, {
       if (!CLICKS.includes(event.key)) return;
       event.accepted = true;
       // A key that is held is one press here: a browser repeats the press
-      // without a release between.
-      if (event.isAutoRepeat) return;
+      // without a release between. Either way it is the button's: Space
+      // scrolls no page.
+      if (event.isAutoRepeat) return true;
       pressAt(this, Math.round(now(this, "width") / 2), Math.round(now(this, "height") / 2));
       press(this, true);
       if (now(this, "autoRepeat")) startRepeatDelay(this);
       settle();
       this.$pressed();
+      return true;
     },
     $keyReleased(event) {
       if (!CLICKS.includes(event.key) || !now(this, "pressed")) return;
