@@ -163,19 +163,27 @@ export function toDiagnostics(doc, diagnostics) {
   });
 }
 
-// The editor's frame is its nearest scroll container: a pane that
-// scrolls the editor (a demo's code box) or one it fits in (a card's
-// code). Its start is brought into that frame and no further out, so a
-// Reset shows the text from its top while the page, which holds more
-// than this editor, stays where the reader put it.
-function showStartInFrame(editor) {
+// The editor's frame is its nearest scroll container, and the walk ends
+// there whatever it finds. That container is the editor's own only where
+// it scrolls nothing but the editor: a pane that scrolls a demo's code,
+// whose content is the editor's lines. One that scrolls more than a line
+// besides (the page a component's card stands on, when the card's code
+// has no pane of its own) is the page, which stays where the reader put
+// it; so does an axis the frame does not scroll. In its own frame the
+// editor's start is brought in and no further, so a Reset shows the text
+// from its top.
+function showStartInFrame(view) {
+  const editor = view.dom;
+  const line = view.defaultLineHeight;
   for (let frame = editor.parentElement; frame; frame = frame.parentElement) {
     const style = getComputedStyle(frame);
-    if (!/(auto|scroll)/.test(style.overflowY + style.overflowX)) continue;
+    const down = /(auto|scroll)/.test(style.overflowY);
+    const across = /(auto|scroll)/.test(style.overflowX);
+    if (!down && !across) continue;
     const at = editor.getBoundingClientRect();
     const seen = frame.getBoundingClientRect();
-    if (at.top < seen.top) frame.scrollTop -= seen.top - at.top;
-    if (at.left < seen.left) frame.scrollLeft -= seen.left - at.left;
+    if (down && frame.scrollHeight - at.height < line && at.top < seen.top) frame.scrollTop -= seen.top - at.top;
+    if (across && frame.scrollWidth - at.width < line && at.left < seen.left) frame.scrollLeft -= seen.left - at.left;
     return;
   }
 }
@@ -262,7 +270,7 @@ export function createCodeEditor(parent, { doc = "", lang = "qml", label = "Code
       view.scrollDOM.scrollTop = 0;
       view.scrollDOM.scrollLeft = 0;
       const top = view.scrollSnapshot();
-      showStartInFrame(view.dom);
+      showStartInFrame(view);
       quiet = true;
       try {
         view.dispatch({
