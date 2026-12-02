@@ -664,7 +664,19 @@ export default function qml({
   // `Default` is what the style Qt falls back on was once called.
   const styled = (importer) =>
     (typeof style === "function" ? style(importer) : style) ?? set(importer)?.Controls?.Style?.replace(/^Default$/, "Basic");
-  const lowering = (file) => (typeof compat === "function" ? compat(file) : compat) === "lower";
+  // A rows module the pass writes beside a lowered file (`Main.rows.ts`) is
+  // on no disk, and is lowered or not with the file that writes it: asked
+  // of by its own name, a function of the file would keep it while its QML
+  // is lowered, and `qmlc` would look for it on the disk.
+  const writer = (file) => {
+    if (!file.endsWith(".rows.ts") || existsSync(file)) return file;
+    const qmlFile = `${file.slice(0, -".rows.ts".length)}.qml`;
+    return existsSync(qmlFile) ? qmlFile : file;
+  };
+  const lowering = (file) => {
+    const by = writer(file);
+    return (typeof compat === "function" ? compat(by) : compat) === "lower";
+  };
   const stood = (file) => (typeof standins === "function" ? standins(file) : standins) ?? [];
   const rooted = (file) => (typeof root === "function" ? root(file) : root);
   qmlc = compilerAt(qmlc);
@@ -1187,7 +1199,7 @@ export default function qml({
         ...(selector ? ["--select", selector] : []),
         // What `import QtQuick.Controls` is, the pass is told by name: a
         // style of the program's own (a directory) it takes to be Basic.
-        ...(!own && lowering(file) ? ["--compat", "lower", ...(/^\w+$/.test(styled(file) ?? "") ? ["--style", styled(file)] : [])] : []),
+        ...(!own && lowering(file) ? ["--compat", "lower", ...(/^\w+$/.test(styled(writer(file)) ?? "") ? ["--style", styled(writer(file))] : [])] : []),
         ...inspected(file),
       ];
       // A compiled file can be larger than a pipe's default room (a

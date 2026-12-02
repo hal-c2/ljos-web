@@ -126,6 +126,46 @@ test("the Vite plugin lowers Qt's controls where the style is Basic, and builds 
   }
 });
 
+// A function of the file (`compat: (file) => …`) is asked of a QML file:
+// the rows module lowering it writes (`Shell.rows.ts`) is on no disk, and
+// is lowered with it, whatever the function says of the module's own name.
+// Compiled QML imports the module for its types alone today, so the page is
+// made to import it as a value import of it would.
+test("the Vite plugin lowers a file's rows module with the file, whatever a function of the file says of its name", async () => {
+  const stage = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "ljos-compat-rows-"));
+  const none = join(stage, "no-qt");
+  mkdirSync(none);
+  const root = join(fixtures, "compat-rows");
+  const asked = [];
+  const compat = (file) => {
+    asked.push(file);
+    return file.endsWith(".qml") ? "lower" : "keep";
+  };
+  const importsRows = {
+    name: "imports-rows",
+    enforce: "post",
+    transform(code, id) {
+      if (id.split("?")[0].endsWith("Shell.qml")) return { code: `import "./Shell.rows.ts";\n${code}`, map: null };
+    },
+  };
+  try {
+    const out = join(stage, "dist");
+    await test.step("build it with a function of the file", () =>
+      build({
+        configFile: false,
+        root,
+        logLevel: "silent",
+        plugins: [qml({ qmlc, qt: [none], compat }), importsRows],
+        build: { outDir: out, emptyOutDir: true, target: "esnext", lib: { entry: join(root, "Shell.qml"), formats: ["es"], fileName: "page" } },
+      }),
+      { timeout: BUILD },
+    );
+    expect(asked.filter((file) => file.endsWith(".rows.ts")), "the rows module is asked of by its QML file").toEqual([]);
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+});
+
 test("a site whose group the pass cannot lower is built as written under compat lower", async ({ page }) => {
   const kept = await built(page, "compat-named", "keep");
   const lowered = await built(page, "compat-named", "lower");
