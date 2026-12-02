@@ -12,6 +12,7 @@
 //! and Solid's transform runs on them unchanged.
 
 mod build;
+pub mod compat;
 mod dialects;
 pub mod dump;
 pub mod files;

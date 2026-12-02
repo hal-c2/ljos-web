@@ -14,7 +14,11 @@ use std::{
 
 use qml_front::{QtTypeOracle, TypeOracle, discover};
 
-use crate::{Error, Options, Output, Project, compile, compile_script, lowered_source};
+use crate::{
+    Error, Options, Output, Project,
+    compat::{self, Compat, Overlay},
+    compile, compile_script, lowered_source,
+};
 
 /// What a compile may read. Paths are absolute; one that is not there reads
 /// as nothing.
@@ -90,7 +94,7 @@ impl Files for Memory {
 
 /// An absolute path with `.` and `..` taken out; none for one that leaves
 /// the root.
-fn normalized(path: &Path) -> Option<PathBuf> {
+pub(crate) fn normalized(path: &Path) -> Option<PathBuf> {
     // Not `is_absolute`: on a target with no OS (wasm32-unknown-unknown) no
     // path is, as there `/` alone is no prefix.
     if !path.has_root() {
@@ -128,6 +132,12 @@ pub struct Load<'f> {
     /// dump's only where nothing else of the project has it, so a mock of
     /// the module, or its QML, is what is run.
     pub dumped: Option<PathBuf>,
+    /// Whether a `.qml` file is compiled as it is written or lowered to
+    /// Ljós's API first (`--compat`).
+    pub compat: Compat,
+    /// What `import QtQuick.Controls` is to the pass that lowers it
+    /// (`--style`): Basic when none is named.
+    pub style: Option<String>,
 }
 
 /// Where a compile of a file looks for its modules: one answer, whichever
@@ -174,20 +184,30 @@ impl<'f> Load<'f> {
             with: Vec::new(),
             selectors: Vec::new(),
             dumped: None,
+            compat: Compat::Keep,
+            style: None,
         }
     }
 
     /// What `file` says: what the one a selector puts in its place says,
     /// when there is one.
     pub fn read(&self, file: &Path) -> Option<String> {
-        let chosen = self.selectors.iter().find_map(|selector| {
-            let chosen = file
-                .parent()?
-                .join(format!("+{selector}"))
-                .join(file.file_name()?);
-            self.files.is_file(&chosen).then_some(chosen)
-        });
-        self.files.read(chosen.as_deref().unwrap_or(file))
+        self.files.read(&self.chosen(file))
+    }
+
+    /// The file read for `file`: the one a selector puts in its place, when
+    /// there is one.
+    pub(crate) fn chosen(&self, file: &Path) -> PathBuf {
+        self.selectors
+            .iter()
+            .find_map(|selector| {
+                let chosen = file
+                    .parent()?
+                    .join(format!("+{selector}"))
+                    .join(file.file_name()?);
+                self.files.is_file(&chosen).then_some(chosen)
+            })
+            .unwrap_or_else(|| file.to_path_buf())
     }
 
     /// Compiles `path` as `qmlc` does: a `.js` file as the script a QML file
@@ -200,6 +220,9 @@ impl<'f> Load<'f> {
         alone: bool,
         lowered: bool,
     ) -> Option<Compiled> {
+        if self.compat == Compat::Lower && !alone {
+            return self.compile_lowered(path, options, lowered);
+        }
         let source = self.read(path)?;
         let mut warnings = Vec::new();
         let stem = path
@@ -258,8 +281,49 @@ impl<'f> Load<'f> {
         })
     }
 
+    /// [`compile`](Self::compile) over the project lowered to Ljós's API
+    /// (`--compat lower`). A `.qml` file is lowered with its project; a rows
+    /// module the pass writes beside one (`Main.rows.ts`) is not on any
+    /// disk, and is the one lowering `Main.qml` writes. A `.ljos` file is
+    /// Ljós's already, and a script is the project's: each compiles as it
+    /// is.
+    fn compile_lowered(
+        &self,
+        path: &Path,
+        options: &mut Options,
+        lowered: bool,
+    ) -> Option<Compiled> {
+        let name = path.file_name()?.to_str()?;
+        let entry = match name.strip_suffix(".rows.ts") {
+            Some(stem) if !self.files.is_file(path) => path.with_file_name(format!("{stem}.qml")),
+            _ if name.ends_with(".qml") => path.to_path_buf(),
+            _ => return self.as_written().compile(path, options, false, lowered),
+        };
+        let done = compat::lower(self, &entry, &options.qt_imports, self.style.as_deref());
+        let overlay = Overlay::new(self.files, done);
+        Load {
+            files: &overlay,
+            ..self.as_written()
+        }
+        .compile(path, options, false, lowered)
+    }
+
+    /// This load, with each file compiled as it is written.
+    fn as_written(&self) -> Load<'f> {
+        Load {
+            files: self.files,
+            root: self.root.clone(),
+            imports: self.imports.clone(),
+            with: self.with.clone(),
+            selectors: self.selectors.clone(),
+            dumped: self.dumped.clone(),
+            compat: Compat::Keep,
+            style: self.style.clone(),
+        }
+    }
+
     /// The directory the project `path` is in starts at.
-    fn project_root(&self, path: &Path) -> PathBuf {
+    pub(crate) fn project_root(&self, path: &Path) -> PathBuf {
         let directory = path.parent().unwrap_or(Path::new("/"));
         directory
             .ancestors()
@@ -754,7 +818,7 @@ impl<'f> Load<'f> {
 }
 
 /// The directory a file named by `path` is in.
-fn directory(path: &Path) -> &Path {
+pub(crate) fn directory(path: &Path) -> &Path {
     match path.parent() {
         Some(parent) if !parent.as_os_str().is_empty() => parent,
         _ => Path::new("."),

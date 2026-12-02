@@ -311,6 +311,9 @@ export function replaceSite(from, out, rename = renameSync) {
 // (or `{ site }`, the name a visitor's shell is kept under) for a site whose
 // visitors may drop a shell of their own over its blocks (docs/LJOS_WEB.md
 // A9); its compiler is written beside the page and fetched only on a drop.
+// `compat`: "keep" (the default) compiles the bundle's QML as written;
+// "lower" lowers its Qt QML to Ljós's API first, each file with the files
+// it names or none of them (docs/LJOS_WEB.md A35).
 // `prerender`: true (or `{ width, height }`, the page size it is made at)
 // writes the page's HTML at build time — its text, links and structure in
 // `index.html`, for a reader or a crawler with no script — and the page's
@@ -755,7 +758,7 @@ export function mendOf(made, { again = false } = {}) {
   throw new Error(`the site's files import \`site-*\` back through ${back.map(told).join("; ")}`);
 }
 
-export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", qt, styles = "ljos", with: standins = [], liveShell = false, prerender = false, css = [], head = "", logLevel = "warn", jobs, inspect, timings = {}, languages = {} } = {}) {
+export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", qt, styles = "ljos", with: standins = [], liveShell = false, compat = "keep", prerender = false, css = [], head = "", logLevel = "warn", jobs, inspect, timings = {}, languages = {} } = {}) {
   if (!dir) throw new SiteError("which bundle? buildSite({ dir })");
   if (languages === null || typeof languages !== "object" || Object.entries(languages).some(([name, value]) => !["source", "key"].includes(name) || typeof value !== "string" || !value)) {
     throw new SiteError(`languages is { source, key }: the language the bundle is written in and where a reader's pick is kept, not ${JSON.stringify(languages)}`);
@@ -815,6 +818,8 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
   const { manifest, needs } = timed("check", () => check(dir, qmlc));
   const theme = timed("theme", () => themeOf(dir, manifest, qmlc));
 
+  // ADR 0004's `--compat`, as the qml plugin takes it (docs/LJOS_WEB.md A35).
+  if (compat !== "keep" && compat !== "lower") throw new SiteError(`compat is "keep" or "lower", not ${JSON.stringify(compat)}`);
   if (styles !== "ljos" && styles !== "qt") throw new SiteError(`styles is "ljos" or "qt", not ${JSON.stringify(styles)}`);
   for (const { module, needs: wanted } of needs) {
     const ofQt = wanted.includes("qt") || (styles === "qt" && (module === "QtQuick.Controls" || module.startsWith("QtQuick.Controls.")));
@@ -932,7 +937,7 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
         for (const id of entry) if (!later.has(id)) firstOnly.add(id);
       },
     };
-    const plugin = () => qml({ qmlc, args: ["--root", dir], qt, styles, standins, theme: theme ? join(dir, theme) : false, liveShell, answers, inspect: placed });
+    const plugin = () => qml({ qmlc, args: ["--root", dir], qt, styles, compat, standins, theme: theme ? join(dir, theme) : false, liveShell, answers, inspect: placed });
     // The page's build and, for a prerender, the server bundle of the same
     // entry, at once: neither reads what the other writes, and each has a
     // plugin of its own. A file's compile runs beside the others

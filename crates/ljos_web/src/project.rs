@@ -278,6 +278,11 @@ impl Project {
         self.front.stand_in(file);
     }
 
+    /// The keys of the files added that parsed.
+    pub(crate) fn keys(&self) -> impl Iterator<Item = &String> {
+        self.extras.keys()
+    }
+
     /// Whether the file was added, and parsed.
     pub fn has(&self, file: &str) -> bool {
         self.front.has(file)
