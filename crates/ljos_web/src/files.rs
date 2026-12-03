@@ -734,6 +734,10 @@ impl<'f> Load<'f> {
         // A file's key is its path from the compiled file's directory,
         // without the extension: `Clock`, `content/Clock`.
         let mut loaded = HashSet::new();
+        // The keys a walk chose a file for, whether or not it parsed: a
+        // `.ljos` file that does not is still the one of its name, and the
+        // `.qml` file it was chosen over stays out in every pass.
+        let mut chosen: HashSet<String> = HashSet::new();
         let mut pending = vec![String::new()];
         while let Some(directory) = pending.pop() {
             if !loaded.insert(directory.clone()) {
@@ -774,6 +778,7 @@ impl<'f> Load<'f> {
                     continue;
                 };
                 read_here.insert(stem, name);
+                chosen.insert(ljos_ir::files::stem(&file).to_string());
                 let _ = project.add_file(&file, &source);
             }
             pending.extend(project.directories());
@@ -793,15 +798,32 @@ impl<'f> Load<'f> {
                 split(file).map(|(key, dialect)| (key, dialect != Dialect::Ljos))
             }
             found.sort_by(|a, b| order(a).cmp(&order(b)));
-            for file in found {
-                let Some((key, _)) = split(&file) else {
+            // What this walk chose, by key: a clash in a directory only it
+            // reaches is said here, as the walk by directory says its own.
+            let mut read_here: HashMap<&str, &str> = HashMap::new();
+            for file in &found {
+                let Some((key, _)) = split(file) else {
                     continue;
                 };
-                if !project.has(key)
-                    && let Some(source) = self.read(&base.join(&file))
-                {
-                    let _ = project.add_file(&file, &source);
+                if let Some(read) = read_here.get(key) {
+                    let name = Path::new(read).file_name().unwrap_or_default();
+                    warnings.push(format!(
+                        "{} is left out: `{}` is read in its place",
+                        base.join(file).display(),
+                        name.display()
+                    ));
+                    continue;
                 }
+                // A module's file of the name, or one the walk by directory
+                // chose, stays, and that walk said its own clashes.
+                if chosen.contains(key) || project.has(key) {
+                    continue;
+                }
+                let Some(source) = self.read(&base.join(file)) else {
+                    continue;
+                };
+                read_here.insert(key, file);
+                let _ = project.add_file(file, &source);
             }
         }
         // A part of the project may import a module of Qt's own QML that
