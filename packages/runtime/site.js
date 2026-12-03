@@ -606,9 +606,11 @@ const STARTER =
 // the `site` group, so no file of the build is marked as it: the start is
 // the one module script none of the others imports, read from the build's
 // files (`made`), and every other one is asked for with the preloads. A
-// page whose scripts are not so is refused, as a script the start does
-// not import would run before the paint, or never.
-function startAfterPaint(html, made) {
+// page whose scripts are not so is refused: more than one start, as a
+// script the start does not import would run before the paint, or a
+// start that does not import every other one, however far down, as
+// those it does not would never run.
+export function startAfterPaint(html, made) {
   const chunks = [made].flat().flatMap((output) => output.output ?? []).filter((file) => file.type === "chunk");
   const named = new Map(chunks.map((chunk) => [chunk.fileName, chunk]));
   const reach = (from) => {
@@ -629,12 +631,15 @@ function startAfterPaint(html, made) {
   if (roots.length !== 1) throw new SiteError(`the built page's module scripts ${scripts.map(([, src]) => src).join(", ")} have ${roots.length} that none of the others imports; one is started once it is painted`);
   const [script] = roots;
   const others = scripts.filter((other) => other !== script);
+  const started = reach(script[1]);
+  const unstarted = others.filter(([, src]) => !started.has(src));
+  if (unstarted.length) throw new SiteError(`the built page's module script ${script[1]} does not import ${unstarted.map(([, src]) => src).join(", ")}; started once it is painted, it would leave them never run`);
   const preloads = [...html.matchAll(/[ \t]*<link rel="modulepreload" crossorigin href="\.\/([^"]+)">\n?/g)];
   const from = posix.dirname(script[1]);
-  let started = html;
-  for (const [whole] of [...scripts, ...preloads]) started = started.replace(whole, "");
+  let page = html;
+  for (const [whole] of [...scripts, ...preloads]) page = page.replace(whole, "");
   const names = [...new Set([...others, ...preloads].map(([, href]) => posix.relative(from, href)))].join(" ");
-  return started.replace("</body>", () => `  <script data-ljos-start="./${script[1]}" data-ljos-preload="${names}">${STARTER}</script>\n  </body>`);
+  return page.replace("</body>", () => `  <script data-ljos-start="./${script[1]}" data-ljos-preload="${names}">${STARTER}</script>\n  </body>`);
 }
 
 // The most one render was seen to hold (ljos.dev's, 2026-11: under
