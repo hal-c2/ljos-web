@@ -8,7 +8,7 @@
 //! project's `.qml` files are lowered around it.
 
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
     process::Command,
 };
@@ -16,7 +16,7 @@ use std::{
 use ljos_web::{
     Project,
     compat::{self, Compat},
-    files::{Load, Memory},
+    files::{Files, Load, Memory},
     given::{Compiled, Request, Target, compile},
 };
 
@@ -187,13 +187,152 @@ fn a_ljos_file_is_read_in_place_of_the_qml_file_of_its_name() {
     );
 }
 
+#[test]
+fn a_qmldir_entry_naming_a_qml_file_reads_the_ljos_file_of_its_name() {
+    let main = r#"import QtQuick
+import Controls
+
+Item {
+    Tool { id: tool }
+    Plain { id: plain }
+    property int count: tool.count + plain.count
+}
+"#;
+    let files = project(&[
+        ("Main.qml", main),
+        (
+            "Controls/qmldir",
+            "module Controls\nTool 1.0 Badge.qml\nPlain 1.0 Plain.qml\n",
+        ),
+        ("Controls/Badge.ljos", BADGE),
+        (
+            "Controls/Badge.qml",
+            "import QtQuick\nItem { property int count: 1 }\n",
+        ),
+        (
+            "Controls/Plain.qml",
+            "import QtQuick\nItem { property int count: 2 }\n",
+        ),
+    ]);
+    let page = compiled(&files, "Main.qml", Compat::Keep);
+    assert!(
+        links_to(&page, "Main.qml", "Controls/Badge.ljos"),
+        "the type the entry declares is the `.ljos` file's: {:?}",
+        names(&page)
+    );
+    assert!(
+        !names(&page).contains(&"Controls/Badge.qml"),
+        "{:?}",
+        names(&page)
+    );
+    assert!(
+        links_to(&page, "Main.qml", "Controls/Plain.qml"),
+        "an entry with no `.ljos` file of its name keeps its `.qml` one: {:?}",
+        names(&page)
+    );
+    assert_eq!(
+        said_left_out(&page.warnings, "Controls/Badge.qml", "Badge.ljos").len(),
+        1,
+        "the `.qml` file left out is said once: {:?}",
+        page.warnings
+    );
+}
+
+/// Files of which some are listed but cannot be read, as one removed
+/// after its directory was listed.
+struct Unreadable {
+    memory: Memory,
+    unreadable: BTreeSet<PathBuf>,
+}
+
+impl Files for Unreadable {
+    fn read(&self, path: &Path) -> Option<String> {
+        if self.unreadable.contains(path) {
+            return None;
+        }
+        self.memory.read(path)
+    }
+
+    fn entries(&self, directory: &Path) -> Vec<(String, bool)> {
+        self.memory.entries(directory)
+    }
+
+    fn is_file(&self, path: &Path) -> bool {
+        self.memory.is_file(path)
+    }
+
+    fn canonicalize(&self, path: &Path) -> Option<PathBuf> {
+        self.memory.canonicalize(path)
+    }
+}
+
+#[test]
+fn a_ljos_file_that_cannot_be_read_still_keeps_out_the_qml_file_of_its_name() {
+    const QML: &str = "import QtQuick\nItem { property int count: 1 }\n";
+    let main = r#"import QtQuick
+import Controls
+
+Item {
+    Badge { id: badge }
+    Tool { id: tool }
+    property int count: badge.count + tool.count
+}
+"#;
+    let files = Unreadable {
+        memory: Memory::new([
+            ("Main.qml", main),
+            ("Badge.ljos", BADGE),
+            ("Badge.qml", QML),
+            // Only the walk of the whole program reaches `Parts`.
+            ("Parts/Pill.ljos", BADGE),
+            ("Parts/Pill.qml", QML),
+            ("Controls/qmldir", "module Controls\nTool 1.0 Tool.qml\n"),
+            ("Controls/Tool.ljos", BADGE),
+            ("Controls/Tool.qml", QML),
+        ]),
+        unreadable: ["/Badge.ljos", "/Parts/Pill.ljos", "/Controls/Tool.ljos"]
+            .into_iter()
+            .map(PathBuf::from)
+            .collect(),
+    };
+    let (project, warnings) = walked_in(&files, "Main.qml");
+    for (key, qml, ljos) in [
+        ("Badge", "Badge.qml", "Badge.ljos"),
+        ("Parts/Pill", "Parts/Pill.qml", "Pill.ljos"),
+        ("Controls/Tool", "Controls/Tool.qml", "Tool.ljos"),
+    ] {
+        assert!(
+            !project.has(key),
+            "`{ljos}` is the file of its name, so `{qml}` is not read in its place"
+        );
+        let unread = format!("`{ljos}` is the file of its name, and it cannot be read");
+        assert_eq!(
+            warnings
+                .iter()
+                .filter(|warning| warning.contains(qml) && warning.contains(&unread))
+                .count(),
+            1,
+            "the `.qml` file left out is said once, with why: {warnings:?}"
+        );
+    }
+    assert!(
+        !warnings
+            .iter()
+            .any(|warning| warning.contains("is read in its place")),
+        "no `.ljos` file was read: {warnings:?}"
+    );
+}
+
 /// The project `entry` is compiled with, as the files' walks find it, and
 /// what they said on the way.
 fn walked(files: &[(&str, &str)], entry: &str) -> (Project, Vec<String>) {
-    let memory = Memory::new(files.iter().copied());
+    walked_in(&Memory::new(files.iter().copied()), entry)
+}
+
+fn walked_in(files: &dyn Files, entry: &str) -> (Project, Vec<String>) {
     let load = Load {
         root: Some(PathBuf::from("/")),
-        ..Load::new(&memory)
+        ..Load::new(files)
     };
     let mut warnings = Vec::new();
     let project = load.project(&Path::new("/").join(entry), &[], &mut warnings);
