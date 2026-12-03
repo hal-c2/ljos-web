@@ -362,7 +362,8 @@ test("no page's first load holds the Binding type", () => {
 // names each shell's files in its head and starts the kept one at once
 // rather than after the default one (+0.9 kB on /: 0.2 kB of HTML, the
 // rest the shell code that chooses), and keys that type and close
-// popups as Qt's do (+0.2 kB). / then loaded 405.0 kB of 405.
+// popups as Qt's do (+0.2 kB). / then loaded 405.0 kB, right at the old 405 kB
+// ceiling, so the ceiling rose to 407.
 const CEILING_KB = 407;
 
 test(`no page's first load is over ${CEILING_KB} kB gzip`, () => {
