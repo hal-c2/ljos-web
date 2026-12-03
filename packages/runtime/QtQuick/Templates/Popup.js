@@ -224,6 +224,16 @@ export const Overlay = defineType("Overlay", Item, {
     },
   },
   setup(self) {
+    // Drawn as a picture of its own over the page's, while it is seen:
+    // painted into the page's, every popup opening, fading and going
+    // had the browser draw again the part of the page under it, only
+    // that part, and curves crossing its edge (a rounded field under a
+    // toast) came back a shade off what they were (hal-c2/ljos-web#293).
+    // It also spares redrawing the page under a fade at every frame.
+    self.$node.style.willChange = "transform";
+    // Found so by a test or a tool asking whether anything is drawn over
+    // the page.
+    self.$node.dataset.ljosOverlay = "";
     self.$heard = new Set();
     // The modal popup the press that is being delivered stops at.
     self.$barrier = null;
