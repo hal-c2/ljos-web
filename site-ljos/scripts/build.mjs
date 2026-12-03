@@ -765,6 +765,12 @@ function writeShared(root) {
   cpSync(join(bundle, "assets/ljos.svg"), join(root, "ljos.svg"));
   // The site's own faces, with their licence (the head's @font-face).
   cpSync(join(bundle, "assets/fonts"), join(root, "fonts"), { recursive: true });
+  // ljos-play's licence (MIT), which asks to go with every copy of its
+  // files: the showcase's chunks carry its engine and example compiled and
+  // as the editor's text, under hashed names, so the notice stands at the
+  // path the bundle places it (scripts/play.mjs), beside those chunks.
+  mkdirSync(join(root, Play.PLAY.module), { recursive: true });
+  cpSync(join(bundle, Play.PLAY.module, "LICENSE"), join(root, Play.PLAY.module, "LICENSE"));
   for (const name of ["apple-touch-icon.png", "og-image.png"]) cpSync(join(bundle, "assets", name), join(root, name));
   // The pictures a demo's frame shows until the demo runs, or instead of
   // it where it cannot: named by the pages as strings, like a live block's.

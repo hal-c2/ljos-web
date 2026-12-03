@@ -58,6 +58,7 @@ Feature: The showcase shows apps built with Ljós, recorded as they run
     When the site is built
     Then the example and the engine's QML it needs are ljos-play's files there, byte for byte, and no copy of them is kept in the site
     And the engine's licence is beside them, and nothing else is in its folder
+    And the built site publishes the engine's licence with its files, at LjosPlay/LICENSE
     And a file ljos-play no longer has is not in the built site
     And `ljos check` of a checkout not yet built finds no error
 
