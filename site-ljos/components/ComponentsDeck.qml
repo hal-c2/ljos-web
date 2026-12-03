@@ -76,6 +76,8 @@ Column {
     // Every component, live, under the theme they share: the page's
     // first screen shows them, and each goes to its card.
     Column {
+        // The page's head draws it only near the screen (head.html).
+        objectName: "componentGallery"
         width: parent.width
         spacing: Theme.m
         Accessible.role: Accessible.Section

@@ -30,6 +30,12 @@ export default defineConfig({
   testDir: "./tests",
   reporter: "list",
   timeout: 60_000,
+  // The whole suite ran in under an hour before the components page's
+  // cards each kept repainting the page (components.spec.js, "far down
+  // the page"), and then in two: a page that never idles makes every
+  // action wait, and nothing failed until the end. Past this the run
+  // stops, and the tests still running are named as cut off.
+  globalTimeout: 75 * 60_000,
   // A failure keeps its trace, which CI uploads: the actions' times
   // and the page's console are the evidence of what went wrong.
   use: { baseURL: "http://127.0.0.1:4471", trace: "retain-on-failure" },

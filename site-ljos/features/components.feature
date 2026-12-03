@@ -108,6 +108,11 @@ Feature: The components page
     When the reader picks the theme "synthwave"
     Then every live component is drawn anew
 
+  Scenario: Far down the page, what is off the screen costs no frame
+    Given a reader at the last card, every card above it made, its samples running
+    When they only read
+    Then the page's main thread is busy less than a third of the time
+
   Scenario: A popup's card opens it, a toaster's shows a toast
     Given a reader at a desktop's width
     When they press "Open Dialog" in the Dialog's card

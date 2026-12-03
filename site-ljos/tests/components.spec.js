@@ -474,6 +474,41 @@ test("the theme switch redraws the components", async ({ browser }) => {
   }
 });
 
+// A reader far down the page, every card above made and its samples
+// running (a spinner, a pulse, rotating text never stop): what is off the
+// screen costs no frame. When every frame repainted them, laying out the
+// layers of the whole page took ~23 ms of each 16 ms frame, the page never
+// idled, and every input waited behind it: components-use.spec.js ran two
+// hours on CI (the site workflow's astro job, from 2026-12-02). Chromium
+// alone says how long its main thread was busy.
+test("far down the page, what is off the screen costs no frame", async ({ browser, browserName }) => {
+  test.skip(browserName !== "chromium", "the main thread's busy time is Chromium's to say");
+  const { context, page } = await open(browser);
+  try {
+    // Not the page's heading for it, which the deck hides once it is in.
+    await expect(page.locator('[data-object-name="componentGallery"]')).toBeAttached({ timeout: 60_000 });
+    const last = sampled.at(-1);
+    const card = cardOf(page, last);
+    await card.scrollIntoViewIfNeeded();
+    await expect(card.getByRole("table", { name: `What ${last.name} takes`, exact: true }), last.id).toBeAttached({ timeout: 120_000 });
+    const made = await page.locator('[data-object-name^="componentCard-"]').count();
+    expect(made, "the cards above the last were made on the way down").toBeGreaterThan(sampled.length / 2);
+    // Settled first: what making the last card started is not the page's
+    // resting cost.
+    await page.waitForTimeout(2_000);
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Performance.enable");
+    const busy = async () => (await cdp.send("Performance.getMetrics")).metrics.find((one) => one.name === "TaskDuration").value;
+    const from = await busy();
+    const started = Date.now();
+    await page.waitForTimeout(2_000);
+    const share = (await busy() - from) / ((Date.now() - started) / 1000);
+    expect(share, `the main thread was busy ${Math.round(share * 100)} % of the time while the reader only read, with ${made} cards made: an animation off the screen is being drawn`).toBeLessThan(0.3);
+  } finally {
+    await context.close();
+  }
+});
+
 test("with no script, the page stands whole", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 900 } });
   try {

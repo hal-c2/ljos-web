@@ -33,6 +33,8 @@ Column {
     // card's sample does.
     readonly property string code: Cards.fileOf(card.modelData, card.sets, card.lookSets, card.singleton, Cards.WIDTH, Cards.HEIGHT, opener.kind)
 
+    // The page's head draws a card only near the screen (head.html).
+    objectName: `componentCard-${card.modelData.id}`
     spacing: Theme.m
     Accessible.role: Accessible.Section
     Accessible.name: card.modelData.name
