@@ -24,7 +24,8 @@ const OWN = /\/(SnailPostDemo|snail-post-project)-[\w-]+\.js$/;
 // project module the page fetched once Edit was pressed, read in the page.
 // Read there and not from the build's tree, which the suite is not given
 // (only the built site is), and only once the page has it. The module says
-// which commit of ljos-play it was placed from, which is the pin.
+// which commit of ljos-play it was placed from, which is the pin unless
+// the build was given a checkout of its own.
 async function exampleFile(page) {
   const { commit, main } = await page.evaluate(async () => {
     const entry = performance.getEntriesByType("resource").find((resource) => /\/snail-post-project-[\w-]+\.js$/.test(new URL(resource.name).pathname));
@@ -36,7 +37,11 @@ async function exampleFile(page) {
     const project = module.default ?? module;
     return { commit: project.commit, main: project.files.find((file) => file.path === "Main.qml")?.code };
   });
-  expect(commit, "the example the editor shows is ljos-play's, at the pin").toBe(PIN);
+  // A build given its own checkout (LJOS_PLAY_DIR) places that checkout's
+  // head, or the head "-dirty" when what it places has edits, not the pin;
+  // tests/showcase.spec.js leaves the pin out for it the same way.
+  if (process.env.LJOS_PLAY_DIR) expect(commit, "the example the editor shows names the commit it was placed from").toMatch(/^[0-9a-f]{40}(-dirty)?$/);
+  else expect(commit, "the example the editor shows is ljos-play's, at the pin").toBe(PIN);
   expect(main, "the project carries its Main.qml").toContain("seed: 41");
   return main;
 }
