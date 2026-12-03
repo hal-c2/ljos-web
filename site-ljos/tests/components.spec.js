@@ -357,31 +357,41 @@ test("a knob's control changes the live component and the code that makes it", a
 
 // A field the reader typed in shows what the knob holds once they are
 // out of it, as its swatch does: Back to the example takes back the
-// text too, and the same colour typed again is a change again.
-test("back to the example takes back what was typed in a knob", async ({ browser }) => {
-  const one = sampled.find((card) => card.knobs.some((knob) => knob.kind === "color"));
-  test.skip(one === undefined, "no sampled component has a colour knob");
-  const knob = one.knobs.find((each) => each.kind === "color");
-  const { context, page } = await open(browser);
-  try {
-    const card = await reveal(page, one);
-    const code = card.getByRole("textbox", { name: "Edit Main.qml", exact: true });
-    const field = card.getByRole("group", { name: `Set ${one.name}`, exact: true }).getByRole("textbox", { name: knob.name, exact: true });
-    const example = await field.inputValue();
-    const typed = example.toLowerCase() === "#d1307a" ? "#2a7fd4" : "#d1307a";
-    const back = card.getByRole("button", { name: "Back to the example", exact: true });
-    for (const time of ["first", "again"]) {
-      await field.click();
-      await field.fill(typed);
-      await expect(code, `typed the ${time} time`).toContainText(`${knob.name}: "${typed}"`);
-      await back.click();
-      await expect(code).not.toContainText(`${knob.name}: "${typed}"`);
-      await expect(field).toHaveValue(example);
+// text too, and the same value typed again is a change again. A colour
+// and a text knob each keep their field (ComponentKnob.qml).
+const typedFor = {
+  color: (example) => (example.toLowerCase() === "#d1307a" ? "#2a7fd4" : "#d1307a"),
+  text: (example) => (example === "Typed by the reader" ? "Typed again" : "Typed by the reader"),
+};
+const codeOfTyped = { color: (typed) => `"${typed}"`, text: (typed) => `t\`${typed}\`` };
+for (const [kind, named] of [["color", "colour"], ["text", "text"]]) {
+  const isKind = (knob) => knob.kind === kind && !knob.name.includes(".");
+  test(`back to the example takes back what was typed in a ${named} knob`, async ({ browser }) => {
+    const one = sampled.find((card) => card.knobs.some(isKind));
+    test.skip(one === undefined, `no sampled component has a ${named} knob`);
+    const knob = one.knobs.find(isKind);
+    const { context, page } = await open(browser);
+    try {
+      const card = await reveal(page, one);
+      const code = card.getByRole("textbox", { name: "Edit Main.qml", exact: true });
+      const field = card.getByRole("group", { name: `Set ${one.name}`, exact: true }).getByRole("textbox", { name: knob.name, exact: true });
+      const example = await field.inputValue();
+      const typed = typedFor[kind](example);
+      const written = `${knob.name}: ${codeOfTyped[kind](typed)}`;
+      const back = card.getByRole("button", { name: "Back to the example", exact: true });
+      for (const time of ["first", "again"]) {
+        await field.click();
+        await field.fill(typed);
+        await expect(code, `typed the ${time} time`).toContainText(written);
+        await back.click();
+        await expect(code).not.toContainText(written);
+        await expect(field, `${one.name}'s ${knob.name} reads the example's after Back`).toHaveValue(example);
+      }
+    } finally {
+      await context.close();
     }
-  } finally {
-    await context.close();
-  }
-});
+  });
+}
 
 // The tile at the top of the page and the card are two samples of one
 // example: a knob set on the card sets it on the tile too.
