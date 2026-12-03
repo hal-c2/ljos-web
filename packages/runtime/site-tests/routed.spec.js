@@ -1,0 +1,102 @@
+// A site whose pages are the routes of Ljós's router: each page is
+// prerendered showing its route with links of its own (relative, so the
+// site works wherever it is served from, script or not), and once its
+// script runs, going somewhere is the router's, the browser's address
+// follows it, and Back and Forward go where the router was.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { buildSite } from "../site.js";
+import { bundle, qmlc } from "./bundle.js";
+import { expect, part, serve, shared, test } from "./served.js";
+
+const pages = [{ route: "/" }, { route: "/docs/" }, { route: "/docs/guide/" }];
+const hrefs = (html) => Object.fromEntries([...html.matchAll(/<a [^>]*?href="([^"]*)"[^>]*?aria-label="([^"]*)"|<a [^>]*?aria-label="([^"]*)"[^>]*?href="([^"]*)"/g)].map((m) => (m[1] !== undefined ? [m[2], m[1]] : [m[3], m[4]])));
+
+test.describe("a site whose pages are a router's", () => {
+  test.describe.configure({ mode: "serial" });
+  let made;
+  let server;
+  let origin;
+
+  test.beforeAll(shared("build the site and serve it below /site/", async () => {
+    made = bundle("routed");
+    await part("build the site", () => buildSite({ dir: made.dir, out: made.out, qmlc, prerender: { pages } }));
+    server = await part("serve it", () => serve(made.out, { below: "/site/" }));
+    origin = `${server.origin}/site`;
+  }));
+  test.afterAll(shared("stop serving it and remove the bundle", async () => {
+    await part("stop serving it", () => server?.stop());
+    made?.remove();
+  }));
+
+  test("each page is prerendered at its route, with relative links", () => {
+    const read = (route) => readFileSync(join(made.out, route.slice(1), "index.html"), "utf8");
+    const home = read("/");
+    const docs = read("/docs/");
+    const guide = read("/docs/guide/");
+    expect(home).toContain('<div id="app" data-ljos-route="/">');
+    expect(home).toContain("Home page words");
+    expect(home).not.toContain("Docs layout");
+    expect(docs).toContain('data-ljos-route="/docs/"');
+    expect(docs).toContain("Docs layout");
+    expect(docs).toContain("Docs index words");
+    expect(guide).toContain("Topic guide");
+    expect(guide).not.toContain("Docs index words");
+    expect(hrefs(home)).toEqual({ Home: "./", Docs: "docs/", Guide: "docs/guide/", FAQ: "docs/faq/?q=a+b" });
+    expect(hrefs(guide)).toEqual({ Home: "../../", Docs: "../", Guide: "./", FAQ: "../faq/?q=a+b" });
+  });
+
+  test("its links are followed with no script", async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    try {
+      const page = await context.newPage();
+      await page.goto(`${origin}/docs/guide/`);
+      await expect(page.getByText("Topic guide", { exact: true })).toBeVisible();
+      await page.getByRole("link", { name: "Docs" }).click();
+      await expect(page).toHaveURL(`${origin}/docs/`);
+      await expect(page.getByText("Docs index words", { exact: true })).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("once hydrated, a link goes through the router and the address follows", async ({ page }) => {
+    const problems = [];
+    page.on("pageerror", (error) => problems.push(error.message));
+    page.on("console", (message) => ["error", "warning"].includes(message.type()) && problems.push(message.text()));
+    await page.goto(`${origin}/docs/guide/`);
+    await page.waitForSelector('#app[data-ljos-hydrated="true"]');
+    await expect(page.getByText("Topic guide", { exact: true })).toBeVisible();
+    // No page is loaded again: what the window holds stays.
+    await page.evaluate(() => (window.stayed = true));
+    await page.getByRole("link", { name: "Home" }).click();
+    await expect(page).toHaveURL(`${origin}/`);
+    await expect(page.getByText("Home page words", { exact: true })).toBeVisible();
+    await expect(page.getByText("Topic guide", { exact: true })).toHaveCount(0);
+    // The links are the new page's: relative to where it is now.
+    await expect(page.getByRole("link", { name: "Guide" })).toHaveAttribute("href", "docs/guide/");
+    await page.getByRole("link", { name: "FAQ" }).click();
+    await expect(page).toHaveURL(`${origin}/docs/faq/?q=a+b`);
+    await expect(page.getByText("Topic faq for a b", { exact: true })).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(`${origin}/`);
+    await expect(page.getByText("Home page words", { exact: true })).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(`${origin}/docs/guide/`);
+    await expect(page.getByText("Topic guide", { exact: true })).toBeVisible();
+    await page.goForward();
+    await expect(page.getByText("Home page words", { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => window.stayed)).toBe(true);
+    expect(problems).toEqual([]);
+  });
+
+  test("the router's back is the browser's", async ({ page }) => {
+    await page.goto(`${origin}/`);
+    await page.waitForSelector('#app[data-ljos-hydrated="true"]');
+    await page.getByRole("link", { name: "Docs" }).click();
+    await expect(page).toHaveURL(`${origin}/docs/`);
+    await page.getByRole("button", { name: "Back" }).click();
+    await expect(page).toHaveURL(`${origin}/`);
+    await expect(page.getByText("Home page words", { exact: true })).toBeVisible();
+  });
+});

@@ -1090,6 +1090,9 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
                 ...(height !== undefined ? { height } : {}),
                 ...(scheme !== undefined ? { scheme } : {}),
                 ...(page.props ? { props: page.props } : {}),
+                // A site that lists its pages has a page per route: a
+                // router on it shows the route the page is at.
+                ...(pages ? { route: page.route } : {}),
                 ...(measuring ? { measures: answers, misses: missed } : {}),
               };
             // On stdin, not as an argument: a page's props are as large as
@@ -1173,7 +1176,10 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
           const carried = JSON.stringify(page.props).replaceAll("<", "\\u003c");
           html = html.replace('<div id="app"></div>', () => `<script type="application/json" id="ljos-props">${carried}</script>\n    <div id="app"></div>`);
         }
-        html = html.replace('<div id="app"></div>', () => `<div id="app">${written}</div>`);
+        // The route it is at, for a router on it to start there and
+        // to know the site's address from the page's.
+        const routed = pages ? ` data-ljos-route="${escapeAttribute(page.route)}"` : "";
+        html = html.replace('<div id="app"></div>', () => `<div id="app"${routed}>${written}</div>`);
         const at = join(site, page.route.slice(1), "index.html");
         mkdirSync(dirname(at), { recursive: true });
         writeFileSync(at, html);

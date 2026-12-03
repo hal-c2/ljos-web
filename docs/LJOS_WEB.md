@@ -2358,9 +2358,10 @@ check, live when the docs are read at a revision that has it.
 Not mapped, and said so rather than papered over: `Pointer` (the face
 of Qt's `PointHandler`, which the runtime has not in `QtQuick`
 either — a file that names it fails at its import), `DelegateChooser`
-(the runtime has none yet, in `QtQml.Models` either), the `Ljos`
-module (`ErrorBoundary`, `SelectionScope`, `SystemMenu`: a file that
-imports it fails at that import, with that said) and `KeyEvent` as a
+(the runtime has none yet, in `QtQml.Models` either), two of the `Ljos`
+module's types (`ErrorBoundary`, `SelectionScope`: a file that names
+one fails where it does, with that said; its `Router`, `Route`,
+`Outlet` and `Link` are the web's, A36) and `KeyEvent` as a
 named type (a key event here is the object a handler is given, in
 either API; nothing is made of the name); a `ListView`'s
 `enter` and `exit` (the runtime's views have no `add`/`remove`
@@ -3752,3 +3753,41 @@ named from where `qmlc` runs is lowered as its full path is, and
 `site-tests/compat.spec.js` builds a Qt site kept and lowered and
 checks that it draws the same before and after a tap, on both
 kernels, and that a site whose group is kept builds as written.
+
+
+### A36. Ljós's router on the web: a site's pages are its routes
+
+`Router`, `Route`, `Outlet` and `Link` (`import Ljos`) are ljos-ui's
+(`ljos_quick/src/router.rs`, `features/navigation/router*.feature`):
+`Ljos/route.js` is `ljos_route` line for line (patterns, locations,
+the history, the most specific match, `resolve`), and `Ljos/router.js`
+goes, guards, loads, shows and refuses as `go_from`, `commit` and
+`render` do, with their words. A page is given its own route's
+parameters, `search`, `loaderData` and `location` as its data (its
+required properties, and context names); a page kept for the next
+location reads them anew. A layout's page shows the one below it in its
+`Outlet`.
+
+What the web adds is the address, and only on a site's page:
+
+- A site that lists its pages (`prerender.pages`) prerenders each at its
+  route (`renderToString`'s `route`) and writes the route on `#app`
+  (`data-ljos-route`). The first router on such a page starts there, so
+  the HTML is the route's page, and hydration makes the same.
+- From the page's address and its route the router knows where the site
+  is served from. Where it goes is pushed to (or replaces) the browser's
+  history at that base, a route `/docs/guide` at `docs/guide/` as the
+  site lists it; Back and Forward (`popstate`) go where the address says,
+  and the router's `back()` is the browser's.
+- A `Link` is an `a`. Its `href` is relative to the page it is on
+  (`../faq/?q=a+b`), so the prerendered page links to the others with no
+  script, wherever the site is served from, and the page a link opens
+  with no script is that route's prerendered page. A click with script
+  goes through the router: no page loads again.
+- A router on any other page (a scene, an app, a second router) starts at
+  `initial` and keeps its history to itself; its links have no `href`.
+
+Not the same as natively, and said so: a page with a `required`
+property its route does not give is made without it, as the compiler
+keeps no word of which properties are required
+(`tests/router.spec.js`'s `fixme`).

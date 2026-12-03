@@ -473,7 +473,7 @@ export const Item = defineType("Item", QtObject, {
     },
   },
   setup(self, props) {
-    const node = document.createElement(tagOf(props));
+    const node = document.createElement(tagOf(props, self));
     node.className = "qq";
     self.$node = node;
     self.$static = EMPTY;
