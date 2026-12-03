@@ -3654,12 +3654,23 @@ qtdoc demos, `clocks` lowers whole, and `calqlatr`, `samegame`,
 QML and may be lowered. A `.ljos` file is Ljós's API already and is
 compiled as it is written, whatever `compat` says. The pass is given
 only the project's own files to lower: those under the project's root
-and under no import path, stand-in directory, type dump or Qt
-directory. Those others are read so the pass can see what a file
-names (`put_read_only`), and they are never lowered. DECISION: a
-module of Qt's, of the runtime's (`Ljos.Controls`) or a mock stays as
-it is shipped, as ljos-ui keeps the files outside the project it was
-given.
+and under no stand-in directory (`--with`), type dump (`--types`) or
+Qt directory (`--qt`), and no import directory (`-I`) outside the
+root. An import directory inside the root is where the project keeps
+its own modules, so its files are the project's and are lowered with
+it. A stand-in, a dump or Qt's directory is never the project's,
+even inside the root; one that is the root itself is passed over, as
+it would leave nothing to lower. The files that are not the
+project's are read so the pass can see what a file names
+(`put_read_only`), and they are never lowered. DECISION: a module of
+Qt's, of the runtime's (`Ljos.Controls`) or a mock stays as it is
+shipped, as ljos-ui keeps the files outside the project it was given.
+
+A rows module the pass writes beside a lowered file (`Main.rows.ts`)
+is on no disk. The Vite plugin lowers or keeps it with the `.qml` file
+beside it, with that file's style, whatever a `compat` function says
+of the module's own name. A `.rows.ts` file that is on the disk is the
+project's own script and is asked about by its own name.
 
 **Groups.** All or nothing per group, as `qml_compat::group` decides:
 files that name one another by type name in a directory, by directory
