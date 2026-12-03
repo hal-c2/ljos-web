@@ -216,9 +216,9 @@ test("a snippet's link names a dirty head and goes to the commit under it", () =
 
 // A repository of the test's own to fetch ljos-play from, with no
 // network, and its head.
-function playRemote() {
+function playRemote(markers = MARKERS) {
   const remote = scratch("play-remote-");
-  for (const marker of MARKERS) write(remote, marker);
+  for (const marker of markers) write(remote, marker);
   const git = (...args) => execFileSync("git", ["-c", "user.name=site", "-c", "user.email=site@example.invalid", ...args], { cwd: remote, encoding: "utf8" }).trim();
   git("init", "-q");
   git("add", "-A");
@@ -245,6 +245,25 @@ test("a part-made ljos-play cache is fetched again, not left to fail every build
   expect(MARKERS.filter((marker) => existsSync(join(partial, marker))), "the part-made one is left as it was").toEqual([`${PLAY.from.module}/qmldir`]);
   expect(findLjosPlayDir({ ...env, LJOS_PLAY_REMOTE: "file:///nowhere" }, head), "a later build finds it, fetching nothing").toEqual({ dir });
   expect(readdirSync(cache).sort(), "no fetch left behind").toEqual([head, basename(dir)].sort());
+});
+
+// A commit that lacks a file the showcase runs (a pin set to the wrong
+// commit, a mirror that is behind) is reported, naming what is missing,
+// and nothing is published: a fetch that is not whole would never be
+// found again, so every later build would fetch and keep another copy.
+test("a fetch that lacks what the showcase runs is reported, and leaves nothing in the cache", () => {
+  const missing = PLAY.from.example;
+  const { remote, head } = playRemote(MARKERS.filter((marker) => marker !== missing));
+  const target = scratch("play-target-");
+  const cache = join(target, "ljos-play");
+  const env = { CARGO_TARGET_DIR: target, LJOS_PLAY_REMOTE: `file://${remote}` };
+  for (const build of ["first", "second"]) {
+    const { dir, problem } = findLjosPlayDir(env, head);
+    expect(dir, `${build} build`).toBeUndefined();
+    expect(problem, `${build} build`).toContain(missing);
+    expect(problem, `${build} build`).toContain("LJOS_PLAY_DIR");
+    expect(existsSync(cache) ? readdirSync(cache) : [], `${build} build leaves no cache entry`).toEqual([]);
+  }
 });
 
 // Builds sharing a target, started together on a part-made cache: each
