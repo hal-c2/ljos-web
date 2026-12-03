@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { build } from "vite";
 import { buildSite } from "../site.js";
-import qml from "../vite.js";
+import qml, { kernelNamed } from "../vite.js";
 import { bundle, qmlc } from "./bundle.js";
 import { expect, part, serve, shared, test } from "./served.js";
 
@@ -26,6 +26,12 @@ Column {
     Text { text: "Mine " + basket.count }
 }
 `;
+
+// The wasm kernel's own graph (`kernel/load.js`): a page on that kernel
+// asks for it, and is given it, whether or not it may drop a shell. It
+// is no compiler. A page on Solid's has no wasm at all.
+const KERNEL = /(^|\/)ljos_web_kernel-[\w-]+\.wasm$/;
+const kernels = kernelNamed() === "wasm" ? 1 : 0;
 
 const all = (directory, prefix = "") =>
   readdirSync(directory, { withFileTypes: true }).flatMap((entry) =>
@@ -53,9 +59,12 @@ test.describe("a site built without a live shell", () => {
     await expect(page.getByText("Default 0", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Open a shell…" })).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Shell" })).toHaveCount(0);
-    expect(asked.filter((url) => /\.wasm$|shell-worker|compiler/.test(url))).toEqual([]);
+    expect(asked.filter((url) => /\.wasm$|shell-worker|compiler/.test(url) && !KERNEL.test(url))).toEqual([]);
+    expect(asked.filter((url) => KERNEL.test(url))).toHaveLength(kernels);
     // Nor is any of it written beside the page.
-    expect(all(made.out).filter((path) => /\.wasm$|shell-worker/.test(path))).toEqual([]);
+    const written = all(made.out);
+    expect(written.filter((path) => /\.wasm$|shell-worker/.test(path) && !KERNEL.test(path))).toEqual([]);
+    expect(written.filter((path) => KERNEL.test(path))).toHaveLength(kernels);
   });
 });
 
