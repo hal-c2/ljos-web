@@ -21,6 +21,7 @@ use qml_compat::{Held, Lowering, ProjectScript};
 use crate::{
     Project,
     files::{Files, Load, directory, normalized},
+    project::Dialect,
 };
 
 /// Whether a `.qml` file runs as it is written or lowered to Ljós's API
@@ -94,15 +95,21 @@ pub fn lower(load: &Load, entry: &Path, qt: &[PathBuf], style: Option<&str>) -> 
     let mut sources = HashMap::new();
     let mut paths = HashMap::new();
     let mut lowered = BTreeSet::new();
+    let mut owned = BTreeSet::new();
     for key in project.keys() {
-        let Some(path) = normalized(&base.join(format!("{key}.qml"))) else {
+        let Some(path) = normalized(&base.join(project.file_name(key))) else {
             continue;
         };
         let path = load.chosen(&path);
         let Some(text) = load.files.read(&path) else {
             continue;
         };
+        // A `.ljos` file is Ljós's API already: the pass reads it for what
+        // the files around it name, and never writes it.
         if own(&path) {
+            owned.insert(key.clone());
+        }
+        if own(&path) && project.dialect(key) == Dialect::Qml {
             lowering.put(key, text.clone());
             lowered.insert(key.clone());
         } else {
@@ -127,7 +134,7 @@ pub fn lower(load: &Load, entry: &Path, qt: &[PathBuf], style: Option<&str>) -> 
         base: &base,
         sources: &sources,
         scripts: &scripts,
-        lowered: &lowered,
+        owned: &owned,
         style: style.unwrap_or(qml_compat::CONTROLS_STYLE),
     };
 
@@ -233,8 +240,9 @@ struct Around<'p> {
     base: &'p Path,
     sources: &'p HashMap<String, String>,
     scripts: &'p HashMap<String, String>,
-    /// The files the pass may lower: the project's own.
-    lowered: &'p BTreeSet<String>,
+    /// The project's own files: its `.qml` ones, which the pass may
+    /// lower, and its `.ljos` ones, which are Ljós's API already.
+    owned: &'p BTreeSet<String>,
     style: &'p str,
 }
 
@@ -248,7 +256,7 @@ impl Around<'_> {
         if let Some(text) = self.sources.get(file) {
             return qml_compat::root(text);
         }
-        let path = normalized(&self.base.join(format!("{file}.qml")))?;
+        let path = normalized(&self.base.join(self.project.file_name(file)))?;
         qml_compat::root(&self.load.read(&path)?)
     }
 
@@ -265,7 +273,7 @@ impl Around<'_> {
     /// the pass may read as written in the project.
     fn is_own_module(&self, uri: &str) -> bool {
         let mut files = self.project.front().module_files(uri).peekable();
-        files.peek().is_some() && files.all(|file| self.lowered.contains(file))
+        files.peek().is_some() && files.all(|file| self.owned.contains(file))
     }
 }
 

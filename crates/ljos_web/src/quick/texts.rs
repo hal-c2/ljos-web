@@ -165,7 +165,7 @@ pub(crate) fn declare<'a>(
     }
     // `Date.qml`'s, whose component is bound as `$Date`.
     let file = options.name.rsplit('/').next().unwrap_or(&options.name);
-    let file = format!("./{file}.qml");
+    let file = format!("./{}", options.dialect.file_name(file));
     // A document of its own, next to the file: it imports what it says, and
     // the directory.
     let mut project = project.clone();

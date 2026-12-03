@@ -28,12 +28,14 @@ mod scope;
 pub mod shell;
 pub mod theme;
 
+use std::borrow::Cow;
+
 use oxc_allocator::Allocator;
 use oxc_ast::ast::Program;
 use oxc_diagnostics::Diagnostics;
 use oxc_span::Span;
 
-pub use project::Project;
+pub use project::{Dialect, Project};
 pub use qt_types::{native_types, written_types};
 pub use solidjs_compiler::CompileOptions as SolidOptions;
 
@@ -51,7 +53,13 @@ pub struct Options {
     /// `ljos-web/QtQuick/Controls`, and the object model `ljos-web/object`.
     pub qt_module: String,
     /// Extension put on the import of a sibling component (`./Name.qml`).
+    /// A `.ljos` component's import has `.ljos` in the place of its `.qml`
+    /// (`./Name.ljos`, `./Name.ljos.js`), as its file is named: see
+    /// [`Options::extension`].
     pub component_extension: String,
+    /// Which API the file is written in, as its extension says: a `.ljos`
+    /// file is Ljós's, and its own name ends in `.ljos`.
+    pub dialect: Dialect,
     /// The files the component is compiled with: what their instances of it
     /// set decides what it takes from outside, and a type none of them is, is
     /// an error. Without a project the file is compiled alone: it takes only
@@ -88,6 +96,20 @@ pub struct Options {
     pub solid: SolidOptions,
 }
 
+impl Options {
+    /// What the import of a component file written in `dialect` ends with:
+    /// [`component_extension`](Self::component_extension) for a `.qml`
+    /// file, and for a `.ljos` one the same with `.ljos` in the place of
+    /// its `.qml`, since the two files of a type name are two modules. An
+    /// extension that does not start with `.qml` is every file's.
+    pub fn extension(&self, dialect: Dialect) -> Cow<'_, str> {
+        match (dialect, self.component_extension.strip_prefix(".qml")) {
+            (Dialect::Ljos, Some(rest)) => Cow::Owned(format!(".ljos{rest}")),
+            _ => Cow::Borrowed(&self.component_extension),
+        }
+    }
+}
+
 impl Default for Options {
     fn default() -> Self {
         Self {
@@ -96,6 +118,7 @@ impl Default for Options {
             runtime_module: "ljos-web/runtime".to_string(),
             qt_module: "ljos-web".to_string(),
             component_extension: ".qml".to_string(),
+            dialect: Dialect::Qml,
             project: None,
             files: None,
             pictures: None,
@@ -328,6 +351,7 @@ fn lower<'a>(
     let open = options.project.is_none();
     let mut project = options.project.clone().unwrap_or_default();
     project.insert_document(&options.name, &parsed.document);
+    project.set_dialect(&options.name, options.dialect);
     let types = Types::of(&parsed.document.imports);
     let b = B::new(allocator);
     if !types.has_dialect() {
@@ -370,7 +394,10 @@ fn lower<'a>(
         ));
     }
     for component in &lower.components {
-        let source = format!("./{component}{}", options.component_extension);
+        let source = format!(
+            "./{component}{}",
+            options.extension(project.dialect(component))
+        );
         imports.push(b.import_default(component, &source));
     }
     for (index, import) in imports.into_iter().enumerate() {

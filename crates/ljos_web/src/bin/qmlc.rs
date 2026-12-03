@@ -408,7 +408,10 @@ fn main() -> ExitCode {
     }
 
     if compat_report && compat == Compat::Lower {
-        for file in files.iter().filter(|file| file.ends_with(".qml")) {
+        for file in files
+            .iter()
+            .filter(|file| ljos_ir::files::is_component_file(file))
+        {
             let done = ljos_web::compat::lower(
                 &load,
                 Path::new(file),
@@ -450,14 +453,12 @@ fn main() -> ExitCode {
                 compiled += 1;
                 match &out_dir {
                     Some(dir) => {
-                        // `size.lts.js`, as `Main.qml.js`: a server gives
-                        // it as JavaScript, which it is.
-                        let name = if ljos_web::is_module(file_name) {
+                        // `size.lts.js`, as `Main.qml.js` and `Badge.ljos.js`:
+                        // a server gives it as JavaScript, which it is.
+                        let name = if ljos_web::is_module(file_name) || !is_script {
                             format!("{file_name}.js")
-                        } else if is_script {
-                            format!("{stem}.js")
                         } else {
-                            format!("{stem}.qml.js")
+                            format!("{stem}.js")
                         };
                         let target = Path::new(dir).join(name);
                         std::fs::create_dir_all(dir).expect("output directory");

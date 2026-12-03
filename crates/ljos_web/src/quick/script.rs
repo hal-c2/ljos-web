@@ -236,7 +236,7 @@ pub(crate) fn compile(source: &str, options: &Options) -> Result<String, Vec<Err
 
     let prefix = &options.qt_module;
     let mut head = Vec::new();
-    let (files, tables) = paths.statements(b, &options.component_extension);
+    let (files, tables) = paths.statements(b, options);
     if !kernel.is_empty() {
         head.push(b.import_named(kernel.iter().copied(), &format!("{prefix}/object")));
     }
