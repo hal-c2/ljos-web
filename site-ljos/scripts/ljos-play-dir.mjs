@@ -14,7 +14,7 @@
 // that one line. Only what the showcase runs is fetched: the module, the
 // example and the licence.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { moduleFiles, PLAY } from "./play.mjs";
@@ -101,10 +101,18 @@ export function findLjosPlayDir(env = process.env, commit = undefined) {
   try {
     console.error(`site-ljos: fetching ljos-play at ${sha}`);
     git("init", "-q");
+    // The checkout writes the commit's bytes, whatever the user's own
+    // settings say (core.autocrlf, core.eol, a smudge filter in their
+    // attributes): the entry must be the pin's tree, which placesCommit
+    // reads raw, or no later build could use it. info/attributes outranks
+    // every other attributes file.
+    // A user's init.templateDir may leave out info/.
+    mkdirSync(join(scratch, ".git", "info"), { recursive: true });
+    writeFileSync(join(scratch, ".git", "info", "attributes"), "* -text -eol -filter -ident -working-tree-encoding\n");
     git("remote", "add", "origin", env.LJOS_PLAY_REMOTE ?? URL);
     git("sparse-checkout", "set", "--no-cone", `/${PLAY.from.module}/`, `/${PLAY.from.example}`, "/LICENSE");
     git("fetch", "-q", "--depth", "1", "--filter=blob:none", "origin", sha);
-    git("-c", "advice.detachedHead=false", "checkout", "-q", "FETCH_HEAD");
+    git("-c", "advice.detachedHead=false", "-c", "core.autocrlf=false", "-c", "core.eol=lf", "checkout", "-q", "FETCH_HEAD");
   } catch {
     rmSync(scratch, { recursive: true, force: true });
     return { problem: `could not fetch ljos-play at ${sha} from ${env.LJOS_PLAY_REMOTE ?? URL}; check the network, or set LJOS_PLAY_DIR to a checkout` };
@@ -118,6 +126,12 @@ export function findLjosPlayDir(env = process.env, commit = undefined) {
     return {
       problem: `ljos-play at ${sha} from ${env.LJOS_PLAY_REMOTE ?? URL} has no ${missing.join(" or ")}; set ${PIN} to a ljos-play commit that has them, or set LJOS_PLAY_DIR to a checkout`,
     };
+  }
+  // Nor is a checkout that is not the commit's tree: no later build would
+  // use it either.
+  if (!placesCommit(scratch, sha)) {
+    rmSync(scratch, { recursive: true, force: true });
+    return { problem: `ljos-play at ${sha} from ${env.LJOS_PLAY_REMOTE ?? URL} was not checked out as that commit's files; set LJOS_PLAY_DIR to a checkout` };
   }
   // The rename fails when the name is taken: by another build's fetch,
   // which this one gives way to, or by a part-made or changed directory.

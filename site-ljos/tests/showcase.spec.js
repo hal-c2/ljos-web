@@ -325,6 +325,33 @@ test("an edited ljos-play cache entry is not published under the pin", () => {
   expect(findLjosPlayDir({ ...env, LJOS_PLAY_REMOTE: "file:///nowhere" }, head).problem, "an entry with a file added is not used either").toMatch(/could not fetch/);
 });
 
+// A user's own Git settings (core.autocrlf=true, a smudge filter named
+// in their attributes) do not reach the fetched files: the cache holds
+// the commit's bytes, so the entry is the pin's tree and later builds
+// find it with no network, instead of an offline build failing and an
+// online one fetching again every time.
+test("a user's line-ending and filter settings do not change the fetched ljos-play", () => {
+  const { remote, head } = playRemote();
+  const target = scratch("play-target-");
+  const cache = join(target, "ljos-play");
+  const env = { CARGO_TARGET_DIR: target, LJOS_PLAY_REMOTE: `file://${remote}` };
+  const home = scratch("play-gitconfig-");
+  write(home, "attributes", "* filter=spoil\n");
+  write(home, "config", `[core]\n\tautocrlf = true\n\teol = crlf\n\tattributesFile = ${join(home, "attributes")}\n[filter "spoil"]\n\tsmudge = sed s/^/spoilt/\n`);
+  const saved = process.env.GIT_CONFIG_GLOBAL;
+  process.env.GIT_CONFIG_GLOBAL = join(home, "config");
+  try {
+    const first = findLjosPlayDir(env, head);
+    expect(first).toEqual({ dir: join(cache, head) });
+    for (const marker of MARKERS) expect(readFileSync(join(first.dir, marker), "utf8"), marker).toBe("1\n");
+    expect(findLjosPlayDir({ ...env, LJOS_PLAY_REMOTE: "file:///nowhere" }, head), "a later build finds it, fetching nothing").toEqual(first);
+    expect(readdirSync(cache), "no second copy").toEqual([head]);
+  } finally {
+    if (saved === undefined) delete process.env.GIT_CONFIG_GLOBAL;
+    else process.env.GIT_CONFIG_GLOBAL = saved;
+  }
+});
+
 // Builds sharing a target, started together on a part-made cache: each
 // is given a whole checkout, and each one handed out stays whole after
 // every build is done (none was moved or removed under its reader).
