@@ -14,8 +14,8 @@
 // that one line. Only what the showcase runs is fetched: the module, the
 // example and the licence.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync } from "node:fs";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PLAY } from "./play.mjs";
 
@@ -48,7 +48,15 @@ export function findLjosPlayDir(env = process.env, commit = undefined) {
   const target = env.CARGO_TARGET_DIR ? (isAbsolute(env.CARGO_TARGET_DIR) ? env.CARGO_TARGET_DIR : join(repo, env.CARGO_TARGET_DIR)) : join(repo, "target");
   const cache = join(target, "ljos-play");
   const dir = join(cache, sha);
-  if (whole(dir)) return { dir };
+  // A checkout is published by renaming a whole fetch in, and nothing here
+  // ever moves or removes one: a build may be reading any of them. So a
+  // name left part-made (a file deleted by hand, an older build's) is left
+  // as it is, and a fetch goes in beside it under a name of its own,
+  // "<sha>.<suffix>". Clearing it instead would race: a build that saw it
+  // part-made could clear the whole one another build had just put there.
+  const published = () => [sha, ...(existsSync(cache) ? readdirSync(cache).filter((name) => name.startsWith(`${sha}.`)).sort() : [])].map((name) => join(cache, name)).find(whole);
+  const found = published();
+  if (found) return { dir: found };
   mkdirSync(cache, { recursive: true });
   // The one commit and only what the showcase runs: no history, and no
   // blob of the other examples or the tests.
@@ -65,26 +73,20 @@ export function findLjosPlayDir(env = process.env, commit = undefined) {
     rmSync(scratch, { recursive: true, force: true });
     return { problem: `could not fetch ljos-play at ${sha} from ${env.LJOS_PLAY_REMOTE ?? URL}; check the network, or set LJOS_PLAY_DIR to a checkout` };
   }
-  // A directory left part-made (a fetch killed while it was moved in, a
-  // file deleted by hand) would refuse every later rename, so every later
-  // build would fail on it. It is moved aside first, never removed in
-  // place: a whole one is never taken from a build reading it, and a
-  // rename aside is atomic, so two builds clearing it race harmlessly.
-  if (existsSync(dir) && !whole(dir)) {
-    const aside = mkdtempSync(join(cache, ".partial."));
-    try {
-      renameSync(dir, join(aside, sha));
-    } catch { /* another build moved it first */ }
-    rmSync(aside, { recursive: true, force: true });
-  }
-  // Two builds sharing a target may both fetch: the second keeps the
-  // first's, which may be being read.
+  // The rename fails when the name is taken: by another build's fetch,
+  // which this one gives way to, or by a part-made directory.
   try {
     renameSync(scratch, dir);
-  } catch {
+    return { dir };
+  } catch { /* taken */ }
+  const theirs = published();
+  if (theirs) {
     rmSync(scratch, { recursive: true, force: true });
+    return { dir: theirs };
   }
-  return whole(dir) ? { dir } : { problem: `${dir} is not a whole checkout of ljos-play (no ${MARKERS.join(" or ")} in it); delete it and build again, or set LJOS_PLAY_DIR to a checkout` };
+  const own = join(cache, `${sha}.${basename(scratch).slice(".fetch.".length)}`);
+  renameSync(scratch, own);
+  return { dir: own };
 }
 
 /** The checkout's directory, or exits saying what to set. */

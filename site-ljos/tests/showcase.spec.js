@@ -4,10 +4,10 @@
 // plays where the reader allows motion, waits for Play where they ask
 // for less, and runs only while it is seen.
 import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 import { PLAY, placePlay, projectOf } from "../scripts/play.mjs";
@@ -214,25 +214,61 @@ test("a snippet's link names a dirty head and goes to the commit under it", () =
   expect(at(`${head}-dirty`)).toEqual({ link: "Lines 3–9 at 0123456-dirty", href: blob });
 });
 
-// A cache directory left part-made (a fetch killed mid-move, a file
-// deleted by hand) is fetched over, not kept: a rename onto it would
-// fail on every later build. Fetched from a repository of the test's
-// own, with no network.
-test("a part-made ljos-play cache is fetched again, not left to fail every build", () => {
+// A repository of the test's own to fetch ljos-play from, with no
+// network, and its head.
+function playRemote() {
   const remote = scratch("play-remote-");
   for (const marker of MARKERS) write(remote, marker);
   const git = (...args) => execFileSync("git", ["-c", "user.name=site", "-c", "user.email=site@example.invalid", ...args], { cwd: remote, encoding: "utf8" }).trim();
   git("init", "-q");
   git("add", "-A");
   git("commit", "-q", "-m", "play");
-  const head = git("rev-parse", "HEAD");
+  return { remote, head: git("rev-parse", "HEAD") };
+}
+
+// A cache directory left part-made (a file deleted by hand) does not
+// fail every later build: the fetch goes in beside it, under a name of
+// its own, and later builds find that one. The part-made one is left as
+// it is, since no build ever moves or removes a cache entry another
+// build may be reading.
+test("a part-made ljos-play cache is fetched again, not left to fail every build", () => {
+  const { remote, head } = playRemote();
+  const target = scratch("play-target-");
+  const cache = join(target, "ljos-play");
+  const partial = join(cache, head);
+  write(partial, `${PLAY.from.module}/qmldir`);
+  const env = { CARGO_TARGET_DIR: target, LJOS_PLAY_REMOTE: `file://${remote}` };
+  const { dir, problem } = findLjosPlayDir(env, head);
+  expect(problem).toBeUndefined();
+  expect(dir.startsWith(join(cache, `${head}.`)), dir).toBe(true);
+  for (const marker of MARKERS) expect(existsSync(join(dir, marker)), marker).toBe(true);
+  expect(MARKERS.filter((marker) => existsSync(join(partial, marker))), "the part-made one is left as it was").toEqual([`${PLAY.from.module}/qmldir`]);
+  expect(findLjosPlayDir({ ...env, LJOS_PLAY_REMOTE: "file:///nowhere" }, head), "a later build finds it, fetching nothing").toEqual({ dir });
+  expect(readdirSync(cache).sort(), "no fetch left behind").toEqual([head, basename(dir)].sort());
+});
+
+// Builds sharing a target, started together on a part-made cache: each
+// is given a whole checkout, and each one handed out stays whole after
+// every build is done (none was moved or removed under its reader).
+test("builds sharing a part-made ljos-play cache each get a checkout no other takes away", async () => {
+  const { remote, head } = playRemote();
   const target = scratch("play-target-");
   const partial = join(target, "ljos-play", head);
   write(partial, `${PLAY.from.module}/qmldir`);
-  const env = { CARGO_TARGET_DIR: target, LJOS_PLAY_REMOTE: `file://${remote}` };
-  expect(findLjosPlayDir(env, head)).toEqual({ dir: partial });
-  for (const marker of MARKERS) expect(existsSync(join(partial, marker)), marker).toBe(true);
-  expect(readdirSync(join(target, "ljos-play")), "nothing left beside it").toEqual([head]);
+  const env = { ...process.env, CARGO_TARGET_DIR: target, LJOS_PLAY_REMOTE: `file://${remote}` };
+  delete env.LJOS_PLAY_DIR;
+  const module = new URL("../scripts/ljos-play-dir.mjs", import.meta.url).href;
+  const script = `const { findLjosPlayDir } = await import(${JSON.stringify(module)}); console.log(JSON.stringify(findLjosPlayDir(process.env, ${JSON.stringify(head)})));`;
+  const build = () =>
+    new Promise((done, failed) =>
+      execFile(process.execPath, ["--input-type=module", "-e", script], { env }, (error, stdout, stderr) => (error ? failed(new Error(`${error.message}\n${stderr}`)) : done(JSON.parse(stdout)))),
+    );
+  const results = await Promise.all(Array.from({ length: 4 }, build));
+  for (const { dir, problem } of results) {
+    expect(problem).toBeUndefined();
+    for (const marker of MARKERS) expect(existsSync(join(dir, marker)), `${dir}: ${marker}`).toBe(true);
+  }
+  expect(MARKERS.filter((marker) => existsSync(join(partial, marker))), "the part-made one is left as it was").toEqual([`${PLAY.from.module}/qmldir`]);
 });
 
 // The build places ljos-play's files fresh: its module's folder is what
