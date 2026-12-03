@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { basename, delimiter, dirname, join, relative, resolve } from "node:path";
 import { build } from "vite";
-import { buildSite, builtWith, mendOf, replaceSite, STAMP } from "../site.js";
+import { buildSite, builtWith, mendOf, replaceSite, STAMP, startAfterPaint } from "../site.js";
 import qml from "../vite.js";
 import { bundle, compilerFile, design, qmlc } from "./bundle.js";
 import { runnable } from "./compiler-check.js";
@@ -153,6 +153,35 @@ test.describe("a build's files that import `site-*` back", () => {
       chunk("site-b.js", { imports: ["index-a.js"] }),
     );
     expect(() => mendOf(made, { again: true })).toThrow("index-a.js (/entry.js, /m0.ts, /m1.ts, /m2.ts, /m3.ts, and 25 more)");
+  });
+});
+
+// A built page with its module scripts in the order the bundler wrote them.
+const page = (...srcs) => `<!doctype html>\n<html>\n  <head>\n${srcs.map((src) => `    <script type="module" crossorigin src="./${src}"></script>\n`).join("")}  </head>\n  <body>\n  </body>\n</html>\n`;
+
+test.describe("a prerendered page's module scripts, started once it is painted", () => {
+  test("start the one none of the others imports, and preload the rest", () => {
+    const started = startAfterPaint(page("solid-b.js", "kernel-c.js", "index-a.js"), files(
+      chunk("index-a.js", { isEntry: true, imports: ["solid-b.js", "kernel-c.js"] }),
+      chunk("solid-b.js"),
+      chunk("kernel-c.js", { imports: ["solid-b.js"] }),
+    ));
+    expect(started).not.toContain('<script type="module"');
+    expect(started).toContain('data-ljos-start="./index-a.js" data-ljos-preload="solid-b.js kernel-c.js"');
+  });
+
+  test("are refused when the start does not import them all, as those it does not would never run", () => {
+    const made = files(
+      chunk("index-a.js", { isEntry: true }),
+      chunk("solid-b.js", { imports: ["kernel-c.js"] }),
+      chunk("kernel-c.js", { imports: ["solid-b.js"] }),
+    );
+    expect(() => startAfterPaint(page("solid-b.js", "kernel-c.js", "index-a.js"), made)).toThrow("module script index-a.js does not import solid-b.js, kernel-c.js");
+  });
+
+  test("are refused when more than one is imported by none of the others", () => {
+    const made = files(chunk("index-a.js", { isEntry: true }), chunk("solid-b.js"));
+    expect(() => startAfterPaint(page("solid-b.js", "index-a.js"), made)).toThrow("have 2 that none of the others imports");
   });
 });
 
