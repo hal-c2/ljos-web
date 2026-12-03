@@ -11,12 +11,17 @@ import qml from "../vite.js";
 
 const qmlc = process.env.QMLC ?? join(import.meta.dirname, "../../../target/debug/qmlc");
 
-test("a saved QML file of a Qt root is compiled again, with what is beside it and what imports it, and nothing else", async () => {
+// A Qt root whose `Mine.Shapes` has `Box` written as `box` names
+// (`Box.qml`, or `Box.ljos` in Ljós's API: ljos-ui's docs/DIALECT.md
+// §4.23), saved: Box, what is beside it and what imports it are compiled
+// again, and nothing else.
+async function savedAgain(box) {
   const dir = mkdtempSync(join(tmpdir(), "ljos-web-hot-"));
   const own = join(dir, "own");
+  const boxText = box.endsWith(".ljos") ? "import Ljos.Ui\n\nItem { width: 1234 }\n" : "import QtQuick\n\nItem { width: 1234 }\n";
   const files = {
-    "Mine/Shapes/qmldir": "module Mine.Shapes\nBox 1.0 Box.qml\nFrame 1.0 Frame.qml\n",
-    "Mine/Shapes/Box.qml": "import QtQuick\n\nItem { width: 1234 }\n",
+    "Mine/Shapes/qmldir": `module Mine.Shapes\nBox 1.0 ${box}\nFrame 1.0 Frame.qml\n`,
+    [`Mine/Shapes/${box}`]: boxText,
     "Mine/Shapes/Frame.qml": "import QtQuick\n\nItem { height: 5 }\n",
     "Mine/Use/qmldir": "module Mine.Use\nUse 1.0 Use.qml\n",
     "Mine/Use/Use.qml": "import QtQuick\nimport Mine.Shapes\n\nBox {}\n",
@@ -31,7 +36,7 @@ test("a saved QML file of a Qt root is compiled again, with what is beside it an
   // about modules too, which is no compile).
   const log = join(dir, "compiled.log");
   const counting = join(dir, "qmlc");
-  writeFileSync(counting, `#!/bin/sh\nfor last; do :; done\ncase "$last" in *.qml) echo "\${last##*/}" >> "${log}";; esac\nexec "${qmlc}" "$@"\n`);
+  writeFileSync(counting, `#!/bin/sh\nfor last; do :; done\ncase "$last" in *.qml|*.ljos) echo "\${last##*/}" >> "${log}";; esac\nexec "${qmlc}" "$@"\n`);
   chmodSync(counting, 0o755);
   const runs = () => readFileSync(log, "utf8").trim().split("\n");
   let told;
@@ -50,23 +55,32 @@ test("a saved QML file of a Qt root is compiled again, with what is beside it an
   try {
     const client = (name) => server.environments.client.transformRequest(`/own/Mine/${name}`);
     const ssr = (name) => server.environments.ssr.transformRequest(`/own/Mine/${name}`);
-    for (const name of ["Shapes/Box.qml", "Shapes/Frame.qml", "Use/Use.qml", "Far/Far.qml"]) await client(name);
-    expect(runs()).toEqual(["Box.qml", "Frame.qml", "Use.qml", "Far.qml"]);
+    const all = [`Shapes/${box}`, "Shapes/Frame.qml", "Use/Use.qml", "Far/Far.qml"];
+    for (const name of all) await client(name);
+    expect(runs()).toEqual([box, "Frame.qml", "Use.qml", "Far.qml"]);
 
-    const box = join(own, "Mine/Shapes/Box.qml");
-    writeFileSync(box, files["Mine/Shapes/Box.qml"].replace("1234", "5678"));
-    server.watcher.emit("change", box);
+    const saved = join(own, `Mine/Shapes/${box}`);
+    writeFileSync(saved, boxText.replace("1234", "5678"));
+    server.watcher.emit("change", saved);
     await hot;
 
-    expect((await client("Shapes/Box.qml")).code).toContain("5678");
+    expect((await client(`Shapes/${box}`)).code).toContain("5678");
     for (const name of ["Shapes/Frame.qml", "Use/Use.qml"]) await client(name);
     // Another environment asks for them all: what the save touched is
     // compiled again, once, and the rest is what was kept.
-    for (const name of ["Shapes/Box.qml", "Shapes/Frame.qml", "Use/Use.qml", "Far/Far.qml"]) await ssr(name);
-    expect(runs().slice(4).sort()).toEqual(["Box.qml", "Frame.qml", "Use.qml"]);
-    expect((await ssr("Shapes/Box.qml")).code).toContain("5678");
+    for (const name of all) await ssr(name);
+    expect(runs().slice(4).sort()).toEqual([box, "Frame.qml", "Use.qml"].sort());
+    expect((await ssr(`Shapes/${box}`)).code).toContain("5678");
   } finally {
     await server.close();
     rmSync(dir, { recursive: true, force: true });
   }
+}
+
+test("a saved QML file of a Qt root is compiled again, with what is beside it and what imports it, and nothing else", async () => {
+  await savedAgain("Box.qml");
+});
+
+test("a saved `.ljos` file of a Qt root is compiled again, with what is beside it and what imports it, and nothing else", async () => {
+  await savedAgain("Box.ljos");
 });
