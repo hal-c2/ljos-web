@@ -89,6 +89,20 @@ const pictureOf = async (page, one, how = "rest") => {
   return seen;
 };
 
+// Whether the sample at rest differs from `rest` within `time` of being
+// looked at. The time is the page's: a picture started in it is waited
+// for, as one picture of a busy page (four tests side by side) can take
+// longer than the time itself, and a deadline that ran out while the
+// camera worked would say the page had not redrawn when it had.
+async function redrawnWithin(page, one, rest, time) {
+  const until = Date.now() + time;
+  for (let wait = 100; ; wait = Math.min(wait * 2, 500)) {
+    if ((await pictureOf(page, one)) !== rest) return true;
+    if (Date.now() >= until) return false;
+    await page.waitForTimeout(Math.min(wait, Math.max(0, until - Date.now())));
+  }
+}
+
 // A knob's control, by what it is: each knob's row holds one control of
 // its kind shown, the others hidden.
 // How a sample is seen, in the order it is looked at: a change most
@@ -347,7 +361,7 @@ for (const [colorScheme, shown] of runs) {
           // A redraw can follow the code by a frame or a loaded picture: the
           // rest picture is given a moment to differ before it is pressed.
           let redrawn = (await sampleOf(page, one).ariaSnapshot()) !== said;
-          if (!redrawn) redrawn = await expect.poll(() => pictureOf(page, one), { timeout: 2_000 }).not.toBe(example.rest).then(() => true, () => false);
+          if (!redrawn) redrawn = await redrawnWithin(page, one, example.rest, 2_000);
           for (const how of HOWS.slice(1)) if (!redrawn && (redrawn = (await pictureOf(page, one, how)) !== example[how])) break;
           if (!redrawn && !STILL.has(`${one.id} ${knob.name}`)) unchanged.push(`${one.id} ${knob.name}`);
           await back.scrollIntoViewIfNeeded();
