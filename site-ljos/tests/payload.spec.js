@@ -357,8 +357,13 @@ test("no page's first load holds the Binding type", () => {
 // compress less together (1.6 kB on /data/models/), and the runtime
 // keeps a reader's focus in a part that moves (1.1 kB). A plain card
 // now writes none of a live one's parts, nor a fold its code is too
-// short for: /start/cli/ came down from 403 kB to 374 kB.
-const CEILING_KB = 405;
+// short for: /start/cli/ came down from 403 kB to 374 kB. It went up
+// again, from 405 kB, for a reader who kept another shell: every page
+// names each shell's files in its head and starts the kept one at once
+// rather than after the default one (+0.9 kB on /: 0.2 kB of HTML, the
+// rest the shell code that chooses), and keys that type and close
+// popups as Qt's do (+0.2 kB). / then loaded 405.0 kB of 405.
+const CEILING_KB = 407;
 
 test(`no page's first load is over ${CEILING_KB} kB gzip`, () => {
   const over = report.filter(({ first }) => first.total.gzip > CEILING_KB * 1024).map(({ route, first }) => `${route}: ${kB(first.total.gzip)} kB`);
