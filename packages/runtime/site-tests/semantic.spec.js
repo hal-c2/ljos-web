@@ -30,7 +30,8 @@ test.describe("a prerendered page of landmarks, headings, a list and a button", 
     for (const tag of ["header", "nav", "main", "h1", "h2", "ul", "li", "footer"]) expect(html, `a <${tag}>`).toMatch(new RegExp(`<${tag}[ >]`));
     expect(html).toMatch(/<button [^>]*type="button"/);
     expect(html).toMatch(/<a [^>]*href="\/docs\/"/);
-    expect(html).toMatch(/<h1 [^>]*>[^<]*A page's title/);
+    // The heading's words are in its text's own element, inside the h1.
+    expect(html).toMatch(/<h1 [^>]*>(?:<[^>]*>)*A page's title/);
   });
 
   test("a reader with no script reads the page's structure", async ({ browser }) => {
