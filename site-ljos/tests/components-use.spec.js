@@ -193,11 +193,16 @@ async function change(page, card, knob) {
 // The knobs whose change the sample does not show (hal-c2/ljos-web#270):
 // an empty field's ink, a ticked box's unticked fill, motion that reduced
 // motion stops, a time a still picture cannot catch, a radius a bar's
-// height already rounds, a row's knob bound on its list, and those not
-// looked at yet. One that starts to show is struck from here; one that
-// stops showing fails the test.
+// height already rounds, a row's knob bound on its list, a group's knob
+// on a lone one (an Avatar's max and spacing are its AvatarGroup's, its
+// line the ring's it has none of), and those not looked at yet. One that
+// starts to show is struck from here; one that stops showing fails the
+// test.
 const STILL = new Set([
+  "avatar line",
+  "avatar max",
   "avatar source",
+  "avatar spacing",
   "badge line",
   "breadcrumb maxItems",
   "button wide",
@@ -308,8 +313,11 @@ test.use({ actionTimeout: 15_000 });
 test.use({ trace: { mode: "retain-on-failure", snapshots: false } });
 
 // Light goes through every card, a few cards a test so the tests run side
-// by side; dark through the first few, as the page is the same page.
-const CHUNK = 4;
+// by side; dark through the first few, as the page is the same page. Two
+// cards a test: each knob is changed, pictured three ways and taken back,
+// and four cards (Menu to NavigationMenu, Dock to Carousel) ran to 14.3
+// and 14.1 of a test's 15 minutes on CI.
+const CHUNK = 2;
 const runs = [];
 for (let at = 0; at < sampled.length; at += CHUNK) runs.push(["light", sampled.slice(at, at + CHUNK)]);
 runs.push(["dark", sampled.slice(0, 6)]);
