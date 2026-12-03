@@ -599,15 +599,42 @@ const escapeAttribute = (text) => escapeText(text).replaceAll('"', "&quot;");
 const STARTER =
   '{const s=document.currentScript,main=new URL(s.dataset.ljosStart,document.baseURI);requestAnimationFrame(()=>setTimeout(()=>{for(const name of s.dataset.ljosPreload.split(" ").filter(Boolean)){const link=document.createElement("link");link.rel="modulepreload";link.crossOrigin="";link.href=new URL(name,main).href;document.head.append(link)}import(main.href)}))}';
 
-function startAfterPaint(html) {
-  const script = /[ \t]*<script type="module" crossorigin src="(\.\/[^"]+)"><\/script>\n?/.exec(html);
-  if (!script) throw new SiteError("the built page has no module script to start once it is painted");
-  const preloads = [...html.matchAll(/[ \t]*<link rel="modulepreload" crossorigin href="(\.\/[^"]+)">\n?/g)];
+// The bundler may write the chunks the entry imports as module scripts of
+// their own, before the entry's: it does on the wasm kernel, for Solid's
+// chunk and the kernel's loader. Left there, the parser would run each,
+// and so the entry, before the page is painted. The entry is merged into
+// the `site` group, so no file of the build is marked as it: the start is
+// the one module script none of the others imports, read from the build's
+// files (`made`), and every other one is asked for with the preloads. A
+// page whose scripts are not so is refused, as a script the start does
+// not import would run before the paint, or never.
+function startAfterPaint(html, made) {
+  const chunks = [made].flat().flatMap((output) => output.output ?? []).filter((file) => file.type === "chunk");
+  const named = new Map(chunks.map((chunk) => [chunk.fileName, chunk]));
+  const reach = (from) => {
+    const seen = new Set();
+    const stack = [...(named.get(from)?.imports ?? [])];
+    while (stack.length) {
+      const name = stack.pop();
+      if (seen.has(name)) continue;
+      seen.add(name);
+      stack.push(...(named.get(name)?.imports ?? []));
+    }
+    return seen;
+  };
+  const scripts = [...html.matchAll(/[ \t]*<script type="module" crossorigin src="\.\/([^"]+)"><\/script>\n?/g)];
+  if (!scripts.length) throw new SiteError("the built page has no module script to start once it is painted");
+  const imported = new Set(scripts.flatMap(([, src]) => [...reach(src)]));
+  const roots = scripts.filter(([, src]) => !imported.has(src));
+  if (roots.length !== 1) throw new SiteError(`the built page's module scripts ${scripts.map(([, src]) => src).join(", ")} have ${roots.length} that none of the others imports; one is started once it is painted`);
+  const [script] = roots;
+  const others = scripts.filter((other) => other !== script);
+  const preloads = [...html.matchAll(/[ \t]*<link rel="modulepreload" crossorigin href="\.\/([^"]+)">\n?/g)];
   const from = posix.dirname(script[1]);
-  let started = html.replace(script[0], "");
-  for (const [whole] of preloads) started = started.replace(whole, "");
-  const names = preloads.map(([, href]) => posix.relative(from, href)).join(" ");
-  return started.replace("</body>", () => `  <script data-ljos-start="${script[1]}" data-ljos-preload="${names}">${STARTER}</script>\n  </body>`);
+  let started = html;
+  for (const [whole] of [...scripts, ...preloads]) started = started.replace(whole, "");
+  const names = [...new Set([...others, ...preloads].map(([, href]) => posix.relative(from, href)))].join(" ");
+  return started.replace("</body>", () => `  <script data-ljos-start="./${script[1]}" data-ljos-preload="${names}">${STARTER}</script>\n  </body>`);
 }
 
 // The most one render was seen to hold (ljos.dev's, 2026-11: under
@@ -1002,8 +1029,10 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
       : null;
     // Both ended before either's failure is thrown: the stage they write
     // into is removed once this throws.
-    const [failed] = (await Promise.allSettled([client, server])).filter((settled) => settled.status === "rejected");
+    const settled = await Promise.allSettled([client, server]);
+    const [failed] = settled.filter(({ status }) => status === "rejected");
     if (failed) throw failed.reason;
+    const clientMade = settled[0].value;
     const site = join(stage, "dist");
     // What the site gives every page's head (its icon, its colours, what a
     // link to it shows) names files the site puts beside its pages, as it
@@ -1018,7 +1047,7 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
       // with no props at `/`, as it always was.
       let shell = readFileSync(join(site, "index.html"), "utf8");
       if (!shell.includes('<div id="app"></div>')) throw new SiteError("the built page has no empty #app to prerender into");
-      shell = startAfterPaint(shell);
+      shell = startAfterPaint(shell, clientMade);
       // Every size in every scheme, narrowest first and light before dark.
       const made = sizes.flatMap((_, size) => schemes.map((scheme) => ({ size, scheme })));
       const listed = pages ?? [{ route: "/" }];
