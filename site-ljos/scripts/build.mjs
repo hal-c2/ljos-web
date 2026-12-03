@@ -1294,8 +1294,10 @@ for (const file of htmlUnder(out)) {
   const html = readFileSync(file, "utf8");
   // The page's entry is not a module script once it is prerendered: it is
   // started after the first paint (ljos-web/site `startAfterPaint`), from
-  // `data-ljos-start`. The chunks the bundler wrote as module scripts of
-  // their own stay, and both are what the page loads without a shell.
+  // `data-ljos-start`; the chunks the bundler wrote as module scripts of
+  // their own are its imports, and preloads beside it. A page that is not
+  // prerendered keeps its module scripts. Either is what the page loads
+  // without a shell.
   const scripts = [
     ...html.matchAll(/<script data-ljos-start="([^"]*?)assets\/([\w.-]+\.js)"/g),
     ...html.matchAll(/<script type="module"[^>]*\bsrc="([^"]*?)assets\/([\w.-]+\.js)"/g),
