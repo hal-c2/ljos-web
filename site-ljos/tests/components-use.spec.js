@@ -21,11 +21,18 @@ const sampleOf = (page, one) => page.locator(`[data-object-name="componentSample
 const codeOf = (card) => card.getByRole("textbox", { name: "Edit Main.qml", exact: true });
 const controlsOf = (card, one) => card.getByRole("group", { name: `Set ${one.name}`, exact: true });
 
+// The cards are a module the page fetches once it runs: until it is in,
+// each card is a heading of the page as written, which the deck then
+// hides. A card found before then is that heading, hidden for good, and
+// an action on it waits on "element is not visible" until it times out.
+const deckIn = (page) => expect(page.locator('[data-object-name="componentGallery"]'), "the components deck, fetched once the page runs").toBeAttached({ timeout: 60_000 });
+
 async function open(browser, colorScheme) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme, reducedMotion: "reduce" });
   const page = await context.newPage();
   await page.goto(route);
   await page.waitForSelector('#app[data-ljos-hydrated="true"]');
+  await deckIn(page);
   return { context, page };
 }
 
@@ -256,6 +263,14 @@ const STILL = new Set([
   "textarea ink",
   "textarea readOnly",
   "text-rotate fontSize",
+  // Its words turn on a timer whatever is set: a picture after either
+  // shows another word or the same one by when it is taken, which a
+  // page that keeps up decides one way and a busy one the other.
+  "text-rotate interval",
+  "text-rotate running",
+  // A ghost Select, as the example is, draws neither border nor ground
+  // at rest, and its colour only on the ring it has focused or open.
+  "theme-controller color",
   "theme-controller systemText",
   "timeline color",
   "timeline ink",
@@ -271,6 +286,12 @@ test.describe.configure({ mode: "parallel", timeout: 900_000 });
 // A control a reader cannot reach is said as such, not waited on until the
 // test runs out of time.
 test.use({ actionTimeout: 15_000 });
+// A failure's trace keeps the actions' times and the page's console, but
+// no copy of the page at each action: with every card made the page is
+// over a hundred thousand elements, and copying them took half a second
+// an action, as long as the action itself (a run of every card took two
+// hours on CI).
+test.use({ trace: { mode: "retain-on-failure", snapshots: false } });
 
 // Light goes through every card, a few cards a test so the tests run side
 // by side; dark through the first few, as the page is the same page.

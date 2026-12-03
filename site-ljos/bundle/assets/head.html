@@ -88,6 +88,16 @@
   .tok-meta { color: var(--ljos-code-meta); }
   .tok-invalid { color: var(--ljos-code-invalid); }
   .tok-topic { color: var(--ljos-code-topic); }
+  /* The components page runs samples that never stop (a spinner, a
+     pulse, rotating text), in the gallery and in cards a reader has
+     scrolled past. Each of their frames repaints, and a repaint lays out
+     the layers of the whole page: with every card made, that is ~23 ms
+     of each 16 ms frame, and the page never idles (an input waits
+     seconds behind it). Away from the screen the browser skips drawing
+     them. Every item has its own size, so nothing moves when one is
+     skipped, and popups are drawn in the window's overlay, outside. */
+  #app [data-object-name="componentGallery"],
+  #app [data-object-name^="componentCard-"] { content-visibility: auto; }
   /* The kept shell's page, held back until it is in (above). */
   :root[data-ljos-shell]:not([data-ljos-shell-shown]) #app { opacity: 0; animation: ljos-shell-late 160ms ease-out %SHELL_WAIT%ms forwards; }
   :root[data-ljos-shell][data-ljos-shell-shown] #app { animation: ljos-shell-in 160ms ease-out; }
