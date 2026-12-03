@@ -339,6 +339,12 @@ export function hexOf(value: unknown): string {
   return isHex(text) ? text.toLowerCase() : text;
 }
 
+// What a text or a colour knob's field reads of a value: a colour as
+// its hex in small letters, a text as it is.
+export function fieldTextOf(kind: string, value: unknown): string {
+  return kind === "color" ? hexOf(value) : textOf(value);
+}
+
 // Whether a text is a colour as the code writes one.
 export function isHex(text: string): boolean {
   return /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(text);
