@@ -8,7 +8,7 @@ import { execFile, execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { expect, test } from "@playwright/test";
 import { PLAY, placePlay, projectOf } from "../scripts/play.mjs";
 import { exampleLink, findLjosPlayDir, ljosPlayRev, MARKERS, PIN, pinned } from "../scripts/ljos-play-dir.mjs";
@@ -134,11 +134,30 @@ test("with no script, each app stands with its heading, poster, captures and lin
 // site-ljos/ljos-play.sha pins.
 const engines = products.filter((product) => product.engine).map((product) => product.engine);
 const placedAt = (example) => (example.repository === PLAY.repository && example.path === PLAY.from.example ? `${PLAY.example}/Main.qml` : null);
-const quoted = (example) => readFileSync(join(here, "bundle", placedAt(example)), "utf8");
+// What the build placed, as the built site carries it: the project its
+// editor compiles (scripts/play.mjs's projectOf), a module of its own in
+// dist/assets/, with the commit it was placed from. Read there and not
+// from bundle/, where only a build places it: the suite is given the
+// built site (CI's test job downloads dist/ and builds nothing), not the
+// tree that built it. e2e/showcase-play.spec.js reads the same module.
+async function published() {
+  const assets = join(dist, "assets");
+  const modules = readdirSync(assets).filter((name) => /^snail-post-project-[\w-]+\.js$/.test(name));
+  expect(modules, "the built site carries the editor's project once").toHaveLength(1);
+  const module = await import(pathToFileURL(join(assets, modules[0])).href);
+  // A JSON module Vite emits as `export default JSON.parse(…)` has only
+  // its default; one it emits as an object has both.
+  return module.default ?? module;
+}
+const quoted = async () => {
+  const main = (await published()).files.find((file) => file.path === "Main.qml");
+  expect(main, "the project carries its Main.qml").toBeTruthy();
+  return main.code;
+};
 // Prose as a page shows it: the phone's prerender writes its line
 // breaks into the text, after a space or a hyphen.
 const prose = (text) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+").replace(/-/g, "-\\s*")}$`);
-const cut = (example, [from, to]) => quoted(example).split("\n").slice(from - 1, to).join("\n");
+const cut = (code, [from, to]) => code.split("\n").slice(from - 1, to).join("\n");
 const scratch = (name) => mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), name));
 const write = (root, path, text = "1\n") => {
   mkdirSync(join(root, path, ".."), { recursive: true });
@@ -319,24 +338,31 @@ test("the build places ljos-play's files as they are, and nothing ljos-play no l
   expect(project.files[0].rich).toBe("coloured");
 });
 
-// What this build placed: the pin's files, byte for byte (Git's name for
-// each is the one ljos-play's tree has at the pin, where the cache holds
-// it), and the licence beside the module.
-test("the placed example and engine are ljos-play's files at the pin, with its licence", () => {
-  const module = readdirSync(join(here, "bundle", PLAY.module));
-  expect(module).toContain("qmldir");
-  expect(module).toContain("LICENSE");
-  expect(readFileSync(join(here, "bundle", PLAY.module, "LICENSE"), "utf8")).toMatch(/MIT License/);
+// What this build placed, as the built site carries it: the pin's files,
+// byte for byte (Git's name for each is the one ljos-play's tree has at
+// the pin, where the cache holds it), named as the commit they are, from
+// a checkout under ljos-play's licence. That the build places the licence
+// beside the module is the placing test's, above.
+test("the placed example and engine are ljos-play's files at the pin, with its licence", async () => {
+  const { commit, files } = await published();
   const { dir, problem } = findLjosPlayDir();
   expect(problem).toBeUndefined();
-  const theirs = readdirSync(join(dir, PLAY.from.module), { withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => entry.name);
-  expect(module.filter((name) => name !== "LICENSE").sort()).toEqual(theirs.sort());
-  for (const name of theirs) expect(blobOf(readFileSync(join(here, "bundle", PLAY.module, name))), name).toBe(blobOf(readFileSync(join(dir, PLAY.from.module, name))));
-  expect(blobOf(readFileSync(join(here, "bundle", PLAY.example, "Main.qml")))).toBe(blobOf(readFileSync(join(dir, PLAY.from.example))));
+  expect(readFileSync(join(dir, "LICENSE"), "utf8")).toMatch(/MIT License/);
+  expect(commit, "the commit the build placed from").toBe(ljosPlayRev(dir));
+  // The editor compiles the module's QML and its qmldir, beside the example.
+  const theirs = readdirSync(join(dir, PLAY.from.module), { withFileTypes: true })
+    .filter((entry) => entry.isFile() && (entry.name.endsWith(".qml") || entry.name === "qmldir"))
+    .map((entry) => entry.name)
+    .sort();
+  expect(theirs).toContain("qmldir");
+  expect(files.map((file) => file.path)).toEqual(["Main.qml", ...theirs.map((name) => `${PLAY.module}/${name}`)]);
+  const from = (path) => (path === "Main.qml" ? PLAY.from.example : join(PLAY.from.module, basename(path)));
+  for (const file of files) expect(blobOf(Buffer.from(file.code, "utf8")), file.path).toBe(blobOf(readFileSync(join(dir, from(file.path)))));
   if (!process.env.LJOS_PLAY_DIR && existsSync(join(dir, ".git"))) {
     const tree = execFileSync("git", ["-C", dir, "rev-parse", `HEAD:${PLAY.from.example}`], { encoding: "utf8" }).trim();
-    expect(blobOf(readFileSync(join(here, "bundle", PLAY.example, "Main.qml")))).toBe(tree);
+    expect(blobOf(Buffer.from(files[0].code, "utf8"))).toBe(tree);
     expect(execFileSync("git", ["-C", dir, "rev-parse", "HEAD"], { encoding: "utf8" }).trim()).toBe(pinned());
+    expect(commit).toBe(pinned());
   }
 });
 
@@ -355,6 +381,7 @@ test("the frame imports ljos-play's example when it asks, from where the build p
 
 test("with no script, the engine stands in its own words: its lines coloured as code, each linked to them at the commit, its capture beside", async ({ browser }) => {
   expect(engines.length).toBeGreaterThan(0);
+  const code = await quoted();
   for (const width of [390, 1440]) {
     const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width, height: 900 } });
     try {
@@ -374,7 +401,7 @@ test("with no script, the engine stands in its own words: its lines coloured as 
         );
         for (const snippet of example.snippets) {
           const [from, to] = snippet.lines;
-          const block = blocks.find((one) => one.text === cut(example, snippet.lines));
+          const block = blocks.find((one) => one.text === cut(code, snippet.lines));
           expect(block, `lines ${from}–${to} as written`).toBeTruthy();
           expect(block.tokens, `lines ${from}–${to} coloured`).toBeGreaterThan(0);
           expect(block.invalid, `lines ${from}–${to} read as QML`).toBe(0);
