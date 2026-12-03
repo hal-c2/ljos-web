@@ -25,8 +25,9 @@ test("an item that is a link is an a, with its address and its name", async ({ p
   expect(await elements(page)).toEqual({
     held: { tag: "a", href: "/start/", role: "link", name: "Start here" },
     bare: { tag: "a", href: "#bare", role: "link", name: "Bare" },
-    // A button that has an `href` property is still a button.
-    button: { tag: "div", href: null, role: "button", name: "Press" },
+    // A button that has an `href` property is still a button, and an
+    // element that is one (tags.js).
+    button: { tag: "button", href: null, role: "button", name: "Press" },
     // What would run a script is no address.
     script: { tag: "a", href: null, role: "link", name: "Script" },
     // A link that is not enabled has no address until it is.

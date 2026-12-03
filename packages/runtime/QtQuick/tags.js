@@ -1,0 +1,136 @@
+// The element an item is: HTML's own for what its role says, where HTML
+// has one, and a `div` where it has none. A heading is an `h2`, a button
+// a `button`, a window's client area `main`, a list `ul` and its items
+// `li`: what reads the page (a screen reader, a crawler, the browser's
+// reader view, a page with no script at all) reads them as it reads any
+// page's, and nothing wraps them in a `div` to say so.
+//
+// The tag is chosen as the item is made, from its role as written then
+// or as its type gives it: a page prerendered and the same page hydrated
+// choose alike, which is what lets hydration take the prerendered
+// element over (`hydrate` in `../object.ts`, which checks the tag). A
+// role that changes later is said with ARIA on the element made first
+// (Accessible.ts), which still names it right.
+//
+// What HTML's parser does not let stand is never chosen: the prerendered
+// page is parsed as HTML before any script runs, and an element the
+// parser moves or closes is not where hydration looks for it. So no
+// `button` or `a` is made inside another of either, no heading inside a
+// heading, no `form` inside a `form`, and an `li` only where its nearest
+// list or list item is a list; each of those is a `div` with its role.
+// A table stays a `div` too: its parser moves whatever is not a row or
+// a cell out of it, and an item's children are anything. So does a
+// paragraph: any `div` in a `p` closes it.
+import { untrack } from "#kernel";
+import { currentParent } from "../object.ts";
+import { Role, roleOf } from "./Accessible.ts";
+
+const INTERACTIVE = new Set(["a", "button"]);
+const HEADINGS = new Set(["h1", "h2", "h3", "h4", "h5", "h6"]);
+const LISTS = new Set(["ul", "ol", "li"]);
+const FORMS = new Set(["form"]);
+
+// The tag for each role that has one of HTML's own, by role; a heading's
+// and a list's depend on the item too (`level`, `ordered`). A dialog,
+// a menu, a tab and the like have no element HTML's parser takes as an
+// item's: a `dialog` is hidden until a script opens it, a `menu` is a
+// list. They stay `div`s, said with ARIA.
+const TAGS = new Map([
+  [Role.Link, () => "a"],
+  [Role.Button, () => "button"],
+  [Role.ButtonDropDown, () => "button"],
+  [Role.ButtonMenu, () => "button"],
+  [Role.Heading, (props) => `h${level(props)}`],
+  [Role.Client, () => "main"],
+  [Role.Main, () => "main"],
+  [Role.Banner, () => "header"],
+  [Role.Navigation, () => "nav"],
+  [Role.Footer, () => "footer"],
+  [Role.ContentInfo, () => "footer"],
+  [Role.List, (props) => (read(props, "ordered") === true ? "ol" : "ul")],
+  [Role.ListItem, () => "li"],
+  [Role.Form, () => "form"],
+  [Role.Section, () => "section"],
+  [Role.ComplementaryContent, () => "aside"],
+  [Role.BlockQuote, () => "blockquote"],
+]);
+
+// A heading's level, as Accessible.ts reads it: the item's own
+// `headingLevel`, from 1 to 6, and 2 when it says none. A level past 6
+// is ARIA's to say on an `h6`.
+function level(props) {
+  const level = Number(read(props, "headingLevel"));
+  return Number.isInteger(level) && level >= 1 ? Math.min(level, 6) : 2;
+}
+
+// What the item is given for `name`, as written: a binding to what is
+// not made yet is nothing yet.
+function read(props, name) {
+  try {
+    return untrack(() => props[name]);
+  } catch {
+    return undefined;
+  }
+}
+
+// The role as written, else as the item's type gives it (a `Button`'s,
+// an `ItemDelegate`'s).
+function roleAt(self, props) {
+  const written = read(props, "Accessible$role");
+  if (written !== undefined && written !== null) return Number(written);
+  try {
+    return Number(untrack(() => roleOf(self)));
+  } catch {
+    return Role.NoRole;
+  }
+}
+
+// The nearest element of `tags` the item's element will be inside: up
+// the elements of what it is made in, and of what that is made in, for
+// an element not placed yet.
+function nearest(tags) {
+  return untrack(() => {
+    const seen = new Set();
+    for (let at = currentParent(); at; at = at.$parent ?? at.$declaredIn) {
+      for (let up = at.$node; up && !seen.has(up); up = up.parentNode) {
+        seen.add(up);
+        if (tags.has(up.localName)) return up.localName;
+      }
+    }
+    return null;
+  });
+}
+
+// Whether HTML's parser keeps `tag` where the item is made.
+function stands(tag) {
+  if (INTERACTIVE.has(tag)) return nearest(INTERACTIVE) === null;
+  if (HEADINGS.has(tag)) return nearest(HEADINGS) === null;
+  if (FORMS.has(tag)) return nearest(FORMS) === null;
+  if (tag === "li") {
+    const list = nearest(LISTS);
+    return list === "ul" || list === "ol";
+  }
+  return true;
+}
+
+export function tagOf(self, props) {
+  const tag = TAGS.get(roleAt(self, props))?.(props) ?? labelOf(props);
+  return tag === "div" || stands(tag) ? tag : "div";
+}
+
+// An item with no element of its own that is the label of another
+// (`Accessible.labelFor`) is a `label`: a press on it is a press on the
+// field it labels, as on any page's (Accessible.ts points it there).
+function labelOf(props) {
+  try {
+    return "Accessible$labelFor" in props ? "label" : "div";
+  } catch {
+    return "div";
+  }
+}
+
+// A button is one that does nothing of the browser's: inside a form it
+// would send the form.
+export function made(node) {
+  if (node.localName === "button") node.setAttribute("type", "button");
+}

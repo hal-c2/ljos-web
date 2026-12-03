@@ -18,7 +18,6 @@ import { untrack, signal } from "#kernel";
 import { awaitedLoad, whenAwaited, connect, contents, defineType, derived, effect, instantiate, native, QtObject, settle, slot, whenComplete } from "../object.ts";
 import { speaks } from "../QtQuick/Accessible.ts";
 import { Item } from "../QtQuick/Item.js";
-import { linkType } from "../QtQuick/link.js";
 import { MouseArea } from "../QtQuick/MouseArea.js";
 import { prerenderedAt } from "./address.js";
 import { History, Location, Pattern, relative, resolve, Table } from "./route.js";
@@ -1019,5 +1018,5 @@ export const Link = defineType("Link", MouseArea, {
     });
   },
 });
+// Its role is a link's, so its element is an `a` (QtQuick/tags.js).
 speaks(Link, "Link");
-linkType(Link);
