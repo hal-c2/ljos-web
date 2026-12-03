@@ -321,12 +321,18 @@ function entered(event: FocusEvent): void {
   }
   // A window that holds the one focus is in is not left for it, nor is one
   // not on the page: it has not been shown yet.
+  // Focus moving about the page's own chrome, away from every scene
+  // already left, changes nothing here: the scheduler is not flushed.
+  let touched = false;
   for (const window of windows) {
     if (window === inner || window.nowhere || parentOf(window.top) || !window.top.$node?.isConnected) continue;
     if (inner && window.top.$node.contains(inner.top.$node!)) continue;
+    if (window.away) continue;
     deactivate(window);
+    touched = true;
   }
   if (inner) {
+    touched = true;
     inner.holds = true;
     current = inner;
     untrack(() => {
@@ -336,7 +342,7 @@ function entered(event: FocusEvent): void {
       else if (inner.away) restore(inner, OtherFocusReason);
     });
   }
-  settle();
+  if (touched) settle();
 }
 
 // A press in the window that lands on nothing the browser can focus
