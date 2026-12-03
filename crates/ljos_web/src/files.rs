@@ -630,8 +630,16 @@ impl<'f> Load<'f> {
     }
 
     /// Adds the modules `found`, their files by the path from `base`: the
-    /// directory of the file being compiled.
-    fn modules(&self, project: &mut Project, found: Vec<Found>, base: &Path) {
+    /// directory of the file being compiled. Each key it chooses a file for
+    /// goes in `chosen`, whether or not that file is read.
+    fn modules(
+        &self,
+        project: &mut Project,
+        found: Vec<Found>,
+        base: &Path,
+        chosen: &mut HashSet<String>,
+        warnings: &mut Vec<String>,
+    ) {
         let dumped = self
             .dumped
             .as_ref()
@@ -654,21 +662,42 @@ impl<'f> Load<'f> {
                 let Some(file) = self.files.canonicalize(&directory.join(&ty.path)) else {
                     continue;
                 };
-                let path = relative(base, &file);
-                let Some((key, _)) = split(&path) else {
+                let Some(key) = split(&relative(base, &file)).map(|(key, _)| key.to_string())
+                else {
                     continue;
                 };
-                if !project.has(key) {
-                    let Some(source) = self.read(&file) else {
+                if !project.has(&key) {
+                    // Chosen already, and not read or not parsed.
+                    if !chosen.insert(key.clone()) {
+                        continue;
+                    }
+                    // Of two files of one name the `.ljos` one is read,
+                    // whichever the entry names, as the walks read them
+                    // (ljos-ui docs/DIALECT.md §4.23); the type keeps the
+                    // name the entry declares.
+                    let ljos = file.with_extension("ljos");
+                    let qml = file.with_extension("qml");
+                    let clash = self.files.is_file(&ljos) && self.files.is_file(&qml);
+                    let file = if self.files.is_file(&ljos) {
+                        ljos
+                    } else {
+                        file
+                    };
+                    let read = self.read(&file);
+                    if clash {
+                        let name = file.file_name().unwrap_or_default().to_string_lossy();
+                        warnings.push(left_out(&qml, &name, read.is_some()));
+                    }
+                    let Some(source) = read else {
                         continue;
                     };
-                    if project.add_file(&path, &source).is_err() {
+                    if project.add_file(&relative(base, &file), &source).is_err() {
                         continue;
                     }
                 }
-                project.add_type(&module.uri, &ty.name, key);
+                project.add_type(&module.uri, &ty.name, &key);
                 if standing {
-                    project.stand_in(key);
+                    project.stand_in(&key);
                 }
             }
         }
@@ -716,6 +745,11 @@ impl<'f> Load<'f> {
         let root = directory(path);
         let canonical = (self.files.canonicalize(root), self.files.canonicalize(path));
         let places = self.places(path, qt);
+        // The keys a module or a walk chose a file for, whether or not it
+        // was read or parsed: a `.ljos` file that is not is still the one of
+        // its name, and the `.qml` file it was chosen over stays out in
+        // every pass.
+        let mut chosen: HashSet<String> = HashSet::new();
         if let Some(places) = &places {
             let found = self.found(
                 &places.paths,
@@ -725,7 +759,7 @@ impl<'f> Load<'f> {
                 true,
                 warnings,
             );
-            self.modules(&mut project, found, &places.base);
+            self.modules(&mut project, found, &places.base, &mut chosen, warnings);
             if let Some(project_root) = &places.root {
                 // A program's files are one lot, whichever part names one.
                 self.kept(&mut project, self.program_root(project_root), &places.base);
@@ -734,10 +768,6 @@ impl<'f> Load<'f> {
         // A file's key is its path from the compiled file's directory,
         // without the extension: `Clock`, `content/Clock`.
         let mut loaded = HashSet::new();
-        // The keys a walk chose a file for, whether or not it parsed: a
-        // `.ljos` file that does not is still the one of its name, and the
-        // `.qml` file it was chosen over stays out in every pass.
-        let mut chosen: HashSet<String> = HashSet::new();
         let mut pending = vec![String::new()];
         while let Some(directory) = pending.pop() {
             if !loaded.insert(directory.clone()) {
@@ -756,13 +786,11 @@ impl<'f> Load<'f> {
             // `.ljos` first: of two files of one name it is the one read,
             // as `ljos run` reads them (ljos-ui docs/DIALECT.md §4.23).
             names.sort_by_key(|(_, dialect, _)| *dialect != Dialect::Ljos);
-            let mut read_here: HashMap<&str, &String> = HashMap::new();
+            // The file chosen for each name here, and whether it was read.
+            let mut read_here: HashMap<&str, (&String, bool)> = HashMap::new();
             for (stem, _, name) in names {
-                if let Some(read) = read_here.get(stem) {
-                    warnings.push(format!(
-                        "{} is left out: `{read}` is read in its place",
-                        here.join(name).display()
-                    ));
+                if let Some((read, readable)) = read_here.get(stem) {
+                    warnings.push(left_out(&here.join(name), read, *readable));
                     continue;
                 }
                 let file = if directory.is_empty() {
@@ -770,15 +798,18 @@ impl<'f> Load<'f> {
                 } else {
                     format!("{directory}/{name}")
                 };
-                // A module's file of the name was added first, and stays.
-                if project.has(ljos_ir::files::stem(&file)) {
+                let key = ljos_ir::files::stem(&file);
+                // A module's file of the name was chosen first, and stays,
+                // and the module said its own clash.
+                if project.has(key) || chosen.contains(key) {
                     continue;
                 }
-                let Some(source) = self.read(&here.join(name)) else {
+                let source = self.read(&here.join(name));
+                read_here.insert(stem, (name, source.is_some()));
+                chosen.insert(key.to_string());
+                let Some(source) = source else {
                     continue;
                 };
-                read_here.insert(stem, name);
-                chosen.insert(ljos_ir::files::stem(&file).to_string());
                 let _ = project.add_file(&file, &source);
             }
             pending.extend(project.directories());
@@ -800,17 +831,17 @@ impl<'f> Load<'f> {
             found.sort_by(|a, b| order(a).cmp(&order(b)));
             // What this walk chose, by key: a clash in a directory only it
             // reaches is said here, as the walk by directory says its own.
-            let mut read_here: HashMap<&str, &str> = HashMap::new();
+            let mut read_here: HashMap<&str, (&str, bool)> = HashMap::new();
             for file in &found {
                 let Some((key, _)) = split(file) else {
                     continue;
                 };
-                if let Some(read) = read_here.get(key) {
+                if let Some((read, readable)) = read_here.get(key) {
                     let name = Path::new(read).file_name().unwrap_or_default();
-                    warnings.push(format!(
-                        "{} is left out: `{}` is read in its place",
-                        base.join(file).display(),
-                        name.display()
+                    warnings.push(left_out(
+                        &base.join(file),
+                        &name.to_string_lossy(),
+                        *readable,
                     ));
                     continue;
                 }
@@ -819,10 +850,11 @@ impl<'f> Load<'f> {
                 if chosen.contains(key) || project.has(key) {
                     continue;
                 }
-                let Some(source) = self.read(&base.join(file)) else {
+                let source = self.read(&base.join(file));
+                read_here.insert(key, (file, source.is_some()));
+                let Some(source) = source else {
                     continue;
                 };
-                read_here.insert(key, file);
                 let _ = project.add_file(file, &source);
             }
         }
@@ -847,10 +879,26 @@ impl<'f> Load<'f> {
                 }
                 // Only those modules: the build's file was read with the rest.
                 let found = self.found(&[], &[], &places.qt, &more, false, warnings);
-                self.modules(&mut project, found, &places.base);
+                self.modules(&mut project, found, &places.base, &mut chosen, warnings);
             }
         }
         project
+    }
+}
+
+/// What is said of `file`, left out for `read`, the file of its name read in
+/// its place: or, when `read` could not be read, chosen all the same.
+fn left_out(file: &Path, read: &str, readable: bool) -> String {
+    if readable {
+        format!(
+            "{} is left out: `{read}` is read in its place",
+            file.display()
+        )
+    } else {
+        format!(
+            "{} is left out: `{read}` is the file of its name, and it cannot be read",
+            file.display()
+        )
     }
 }
 
