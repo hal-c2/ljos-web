@@ -345,16 +345,21 @@ fn dump_diagnostic(error: crate::dump::DumpError) -> Diagnostic {
     }
 }
 
-/// What does not parse among the QML files of the project.
+/// What does not parse among the QML files of the project: those it
+/// reads, so not a `.qml` file the `.ljos` file of its name is read in
+/// place of.
 fn syntax_errors(
     files: &BTreeMap<String, String>,
     named: &dyn Fn(&str) -> String,
 ) -> Vec<Diagnostic> {
+    use ljos_ir::files::Dialect;
+    let read = |file: &str| match ljos_ir::files::split(file) {
+        Some((key, Dialect::Qml)) => !files.contains_key(&format!("{key}.ljos")),
+        Some((_, Dialect::Ljos)) => true,
+        None => false,
+    };
     let mut found = Vec::new();
-    for (file, source) in files
-        .iter()
-        .filter(|(file, _)| ljos_ir::files::is_component_file(file))
-    {
+    for (file, source) in files.iter().filter(|(file, _)| read(file)) {
         let allocator = Allocator::default();
         for error in qml_syntax::parse(&allocator, source).diagnostics {
             found.push(Diagnostic::of(named(file), source, error.into()));

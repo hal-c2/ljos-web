@@ -14,6 +14,7 @@ use std::{
 };
 
 use ljos_web::{
+    Project,
     compat::{self, Compat},
     files::{Load, Memory},
     given::{Compiled, Request, Target, compile},
@@ -184,6 +185,113 @@ fn a_ljos_file_is_read_in_place_of_the_qml_file_of_its_name() {
         "the `.qml` file left out is said: {:?}",
         page.warnings
     );
+}
+
+/// The project `entry` is compiled with, as the files' walks find it, and
+/// what they said on the way.
+fn walked(files: &[(&str, &str)], entry: &str) -> (Project, Vec<String>) {
+    let memory = Memory::new(files.iter().copied());
+    let load = Load {
+        root: Some(PathBuf::from("/")),
+        ..Load::new(&memory)
+    };
+    let mut warnings = Vec::new();
+    let project = load.project(&Path::new("/").join(entry), &[], &mut warnings);
+    (project, warnings)
+}
+
+fn said_left_out<'w>(warnings: &'w [String], file: &str, read: &str) -> Vec<&'w String> {
+    let in_place = format!("`{read}` is read in its place");
+    warnings
+        .iter()
+        .filter(|warning| warning.contains(file) && warning.contains(&in_place))
+        .collect()
+}
+
+#[test]
+fn a_clash_only_the_walk_of_the_whole_program_finds_is_said() {
+    // `Parts` is imported by nothing, so only the walk of the whole program
+    // reaches it.
+    let (project, warnings) = walked(
+        &[
+            ("Main.qml", QT_MAIN),
+            ("Badge.ljos", BADGE),
+            ("Parts/Pill.ljos", BADGE),
+            (
+                "Parts/Pill.qml",
+                "import QtQuick\nItem { property int count: 1 }\n",
+            ),
+        ],
+        "Main.qml",
+    );
+    assert!(project.has("Parts/Pill"));
+    assert_eq!(
+        said_left_out(&warnings, "Parts/Pill.qml", "Pill.ljos").len(),
+        1,
+        "the `.qml` file left out is said once: {warnings:?}"
+    );
+    assert!(
+        !warnings.iter().any(|warning| warning.contains("Badge")),
+        "a file with no other of its name is not said: {warnings:?}"
+    );
+}
+
+#[test]
+fn a_ljos_file_that_does_not_parse_still_keeps_out_the_qml_file_of_its_name() {
+    const QML: &str = "import QtQuick\nItem { property int count: 1 }\n";
+    let (project, warnings) = walked(
+        &[
+            ("Main.qml", QT_MAIN),
+            ("Badge.ljos", "import Ljos.Ui\nItem {\n"),
+            ("Badge.qml", QML),
+            ("Parts/Pill.ljos", "import Ljos.Ui\nItem {\n"),
+            ("Parts/Pill.qml", QML),
+        ],
+        "Main.qml",
+    );
+    assert!(
+        !project.has("Badge"),
+        "the walk by directory chose `Badge.ljos`, and no later walk reads `Badge.qml` instead"
+    );
+    assert!(
+        !project.has("Parts/Pill"),
+        "the walk of the whole program chose `Parts/Pill.ljos`"
+    );
+    assert_eq!(
+        said_left_out(&warnings, "Badge.qml", "Badge.ljos").len(),
+        1,
+        "{warnings:?}"
+    );
+    assert_eq!(
+        said_left_out(&warnings, "Parts/Pill.qml", "Pill.ljos").len(),
+        1,
+        "{warnings:?}"
+    );
+}
+
+#[test]
+fn a_qml_file_left_out_is_not_said_to_be_broken() {
+    // `Badge.ljos` does not parse, so Main.qml's compile fails and the
+    // syntax errors of the project's files are said with it: of those the
+    // compile reads, so not `Badge.qml`'s, which it never reads.
+    let files = project(&[
+        ("Main.qml", QT_MAIN),
+        ("Badge.ljos", "import Ljos.Ui\nItem {\n"),
+        ("Badge.qml", "import QtQuick\nItem {\n"),
+    ]);
+    let diagnostics = compile(&Request {
+        files,
+        entry: "Main.qml".to_string(),
+        ..Request::default()
+    })
+    .expect_err("a page whose Badge does not parse does not compile");
+    let said = |file: &str| {
+        diagnostics
+            .iter()
+            .any(|diagnostic| diagnostic.file.as_deref() == Some(file))
+    };
+    assert!(said("Badge.ljos"), "{diagnostics:?}");
+    assert!(!said("Badge.qml"), "{diagnostics:?}");
 }
 
 #[test]
