@@ -17,7 +17,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { PLAY } from "./play.mjs";
+import { moduleFiles, PLAY } from "./play.mjs";
 
 const here = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repo = resolve(here, "..");
@@ -26,6 +26,37 @@ const URL = `https://github.com/${PLAY.repository}`;
 // What makes a directory ljos-play: the module's qmldir and the example.
 export const MARKERS = [`${PLAY.from.module}/qmldir`, PLAY.from.example, "LICENSE"];
 const whole = (dir) => MARKERS.every((marker) => existsSync(join(dir, marker)));
+
+/**
+ * Whether what placePlay copies from the git checkout at `dir` (the
+ * module's files, the example, the licence) is `commit`'s tree exactly:
+ * the same paths, byte for byte, none edited, gone or added. An added
+ * file counts whether Git tracks it, ignores it or neither, since the
+ * build copies it all the same; a file the build does not copy (one in
+ * a folder under the module, a README) does not count. Read from Git's
+ * objects alone, with no network. False when `dir` is no git checkout
+ * or has no such commit.
+ */
+export function placesCommit(dir, commit) {
+  try {
+    const git = (...args) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    const tree = new Map();
+    for (const entry of git("ls-tree", "-z", commit, "--", `${PLAY.from.module}/`, PLAY.from.example, "LICENSE").split("\0")) {
+      if (!entry) continue;
+      const [meta, path] = entry.split("\t");
+      const [, type, blob] = meta.split(" ");
+      if (type === "blob") tree.set(path, blob);
+    }
+    const placed = [...moduleFiles(dir).map((name) => `${PLAY.from.module}/${name}`), PLAY.from.example, "LICENSE"];
+    if (placed.length !== tree.size || !placed.every((path) => tree.has(path))) return false;
+    // Raw bytes, as the build copies them: no filter or line-ending
+    // conversion between the file and its name.
+    const blobs = git("hash-object", "--no-filters", "--", ...placed).trim().split("\n");
+    return placed.every((path, at) => blobs[at] === tree.get(path));
+  } catch {
+    return false;
+  }
+}
 
 /** The pinned commit. */
 export function pinned() {
@@ -50,11 +81,16 @@ export function findLjosPlayDir(env = process.env, commit = undefined) {
   const dir = join(cache, sha);
   // A checkout is published by renaming a whole fetch in, and nothing here
   // ever moves or removes one: a build may be reading any of them. So a
-  // name left part-made (a file deleted by hand, an older build's) is left
-  // as it is, and a fetch goes in beside it under a name of its own,
-  // "<sha>.<suffix>". Clearing it instead would race: a build that saw it
-  // part-made could clear the whole one another build had just put there.
-  const published = () => [sha, ...(existsSync(cache) ? readdirSync(cache).filter((name) => name.startsWith(`${sha}.`)).sort() : [])].map((name) => join(cache, name)).find(whole);
+  // name left part-made or changed (a file deleted or edited by hand, an
+  // older build's) is left as it is, and a fetch goes in beside it under a
+  // name of its own, "<sha>.<suffix>". Clearing it instead would race: a
+  // build that saw it spoilt could clear the whole one another build had
+  // just put there. An entry is used only while what the build places
+  // from it is the pin's tree, so the site never publishes an edit under
+  // the pin; that check reads the entry's own Git objects, so an intact
+  // cache needs no network.
+  const intact = (at) => whole(at) && placesCommit(at, sha);
+  const published = () => [sha, ...(existsSync(cache) ? readdirSync(cache).filter((name) => name.startsWith(`${sha}.`)).sort() : [])].map((name) => join(cache, name)).find(intact);
   const found = published();
   if (found) return { dir: found };
   mkdirSync(cache, { recursive: true });
@@ -84,7 +120,7 @@ export function findLjosPlayDir(env = process.env, commit = undefined) {
     };
   }
   // The rename fails when the name is taken: by another build's fetch,
-  // which this one gives way to, or by a part-made directory.
+  // which this one gives way to, or by a part-made or changed directory.
   try {
     renameSync(scratch, dir);
     return { dir };
@@ -110,31 +146,37 @@ export function ljosPlayDir(who) {
 }
 
 /**
- * The commit the showcase runs: LJOS_PLAY_DIR's own head, else the pin. A
- * head whose placed files (the module, the example, the licence) have
- * changes not committed, untracked files among them, is that head
- * "-dirty", as `git describe --dirty` says it: the build places the files
- * as they are on disk, which are not the commit.
+ * The commit the showcase runs: the pin for a cache entry (which
+ * findLjosPlayDir uses only while it is the pin's tree), else
+ * LJOS_PLAY_DIR's own head. A head whose placed files (the module, the
+ * example, the licence) are not its tree (an edit, a file added, ignored
+ * ones too) is that head "-dirty", as `git describe --dirty` says it: the
+ * build places the files as they are on disk, which are not the commit.
+ * A given directory whose commit cannot be read (a source archive, no
+ * git) is null, an unknown commit: its files may be any revision's, so
+ * no commit is claimed for them.
  */
 export function ljosPlayRev(dir, env = process.env) {
+  if (!env.LJOS_PLAY_DIR) return pinned();
   // Its own head, not that of a repository it happens to sit inside.
-  if (env.LJOS_PLAY_DIR && existsSync(join(dir, ".git"))) {
-    const git = (...args) => execFileSync("git", args, { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
-    try {
-      const head = git("rev-parse", "HEAD");
-      const changed = git("status", "--porcelain", "--untracked-files=all", "--", PLAY.from.module, PLAY.from.example, "LICENSE");
-      return changed === "" ? head : `${head}-dirty`;
-    } catch { /* not a git checkout: the pin it stands for */ }
+  if (!existsSync(join(dir, ".git"))) return null;
+  try {
+    const head = execFileSync("git", ["-C", dir, "rev-parse", "HEAD"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    return placesCommit(dir, head) ? head : `${head}-dirty`;
+  } catch {
+    return null;
   }
-  return pinned();
 }
 
 /**
  * A snippet's link to its lines at `commit`. A dirty head ("<sha>-dirty")
  * is no ref GitHub has: its label says it is dirty, and it links to the
  * lines at the head the edits were made on, the nearest source there is.
+ * An unknown commit (null) has no lines to link to: no link, rather than
+ * one to lines at a commit the files may not be.
  */
 export function exampleLink(commit, repository, path, from, to) {
+  if (commit === null) return { link: "", href: "" };
   const clean = commit.replace(/-dirty$/, "");
   const dirty = clean !== commit ? "-dirty" : "";
   return {

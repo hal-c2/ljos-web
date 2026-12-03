@@ -5,7 +5,7 @@
 // for less, and runs only while it is seen.
 import { createHash } from "node:crypto";
 import { execFile, execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -195,8 +195,9 @@ test("the showcase's ljos-play is the one commit site-ljos/ljos-play.sha pins", 
   for (const marker of MARKERS) write(play, marker);
   expect(findLjosPlayDir({ LJOS_PLAY_DIR: play })).toEqual({ dir: play });
   expect(findLjosPlayDir({ LJOS_PLAY_DIR: scratch("play-not-") }).problem).toMatch(/is not a ljos-play checkout/);
-  // Not a git checkout: the commit it stands for is the pin's.
-  expect(ljosPlayRev(play, { LJOS_PLAY_DIR: play })).toBe(pinned());
+  // Not a git checkout (a source archive, say): its files may be any
+  // revision's, so it claims no commit, the pin's least of all.
+  expect(ljosPlayRev(play, { LJOS_PLAY_DIR: play })).toBeNull();
 });
 
 // A checkout given by hand is its head only while what the showcase
@@ -221,6 +222,16 @@ test("a checkout with edits to what the showcase runs is its head, dirty", () =>
   git("checkout", "-q", "--", PLAY.from.example);
   write(play, `${PLAY.from.module}/Added.qml`);
   expect(ljosPlayRev(play, env), "a file added to the module").toBe(`${head}-dirty`);
+  // Git ignoring a file the build copies does not hide it: the build
+  // places it all the same. One the build does not copy stays out.
+  write(play, ".git/info/exclude", "Added.qml\nnotes/\n");
+  expect(git("status", "--porcelain", "--untracked-files=all", "--", PLAY.from.module), "Git itself lists the ignored file as nothing").toBe("");
+  expect(ljosPlayRev(play, env), "an ignored file added to the module").toBe(`${head}-dirty`);
+  rmSync(join(play, PLAY.from.module, "Added.qml"));
+  write(play, `${PLAY.from.module}/notes/skip.md`);
+  expect(ljosPlayRev(play, env), "an ignored file in a folder the build does not copy").toBe(head);
+  rmSync(join(play, "LICENSE"));
+  expect(ljosPlayRev(play, env), "a placed file gone").toBe(`${head}-dirty`);
 });
 
 // A dirty head is no commit GitHub has: a snippet built from one says
@@ -231,6 +242,8 @@ test("a snippet's link names a dirty head and goes to the commit under it", () =
   const blob = `https://github.com/hal-c2/ljos-play/blob/${head}/examples/snail-post/Main.qml#L3-L9`;
   expect(at(head)).toEqual({ link: "Lines 3–9 at 0123456", href: blob });
   expect(at(`${head}-dirty`)).toEqual({ link: "Lines 3–9 at 0123456-dirty", href: blob });
+  // Files whose commit the build could not read link nowhere.
+  expect(at(null)).toEqual({ link: "", href: "" });
 });
 
 // A repository of the test's own to fetch ljos-play from, with no
@@ -283,6 +296,33 @@ test("a fetch that lacks what the showcase runs is reported, and leaves nothing 
     expect(problem, `${build} build`).toContain("LJOS_PLAY_DIR");
     expect(existsSync(cache) ? readdirSync(cache) : [], `${build} build leaves no cache entry`).toEqual([]);
   }
+});
+
+// A warm cache entry someone edited (the example changed by hand) still
+// holds every marker, but what the build would place from it is not the
+// pin's tree: it is not used, so no edit is published under the pin. A
+// fetch goes in beside it, and the edited entry is left as it is, since
+// a build may be reading it. The whole entry then serves later builds
+// with no network.
+test("an edited ljos-play cache entry is not published under the pin", () => {
+  const { remote, head } = playRemote();
+  const target = scratch("play-target-");
+  const cache = join(target, "ljos-play");
+  const env = { CARGO_TARGET_DIR: target, LJOS_PLAY_REMOTE: `file://${remote}` };
+  const first = findLjosPlayDir(env, head);
+  expect(first).toEqual({ dir: join(cache, head) });
+  const original = readFileSync(join(first.dir, PLAY.from.example));
+  write(first.dir, PLAY.from.example, "edited\n");
+  for (const marker of MARKERS) expect(existsSync(join(first.dir, marker)), marker).toBe(true);
+  const { dir, problem } = findLjosPlayDir(env, head);
+  expect(problem).toBeUndefined();
+  expect(dir.startsWith(join(cache, `${head}.`)), dir).toBe(true);
+  expect(readFileSync(join(dir, PLAY.from.example))).toEqual(original);
+  expect(readFileSync(join(first.dir, PLAY.from.example), "utf8"), "the edited entry is left as it was").toBe("edited\n");
+  expect(findLjosPlayDir({ ...env, LJOS_PLAY_REMOTE: "file:///nowhere" }, head), "a later build finds the whole one, fetching nothing").toEqual({ dir });
+  // A file added beside the module's, ignored or not, is placed too.
+  write(dir, `${PLAY.from.module}/Added.qml`);
+  expect(findLjosPlayDir({ ...env, LJOS_PLAY_REMOTE: "file:///nowhere" }, head).problem, "an entry with a file added is not used either").toMatch(/could not fetch/);
 });
 
 // Builds sharing a target, started together on a part-made cache: each
@@ -342,11 +382,16 @@ test("the build places ljos-play's files as they are, and nothing ljos-play no l
 // byte for byte (Git's name for each is the one ljos-play's tree has at
 // the pin, where the cache holds it), named as the commit they are, from
 // a checkout under ljos-play's licence. That the build places the licence
-// beside the module is the placing test's, above.
+// beside the module is the placing test's, above. The source is the
+// build's own where this machine has it (LJOS_PLAY_DIR, or the cache
+// entry for the pin), else fetched as a build fetches it; a machine with
+// neither (offline, a fresh cache) cannot compare and says why. The build
+// itself already refuses files that are not the pin's tree
+// (scripts/ljos-play-dir.mjs), and the other tests here read only dist/.
 test("the placed example and engine are ljos-play's files at the pin, with its licence", async () => {
   const { commit, files } = await published();
   const { dir, problem } = findLjosPlayDir();
-  expect(problem).toBeUndefined();
+  test.skip(problem !== undefined, `no ljos-play source to compare dist/ with: ${problem}`);
   expect(readFileSync(join(dir, "LICENSE"), "utf8")).toMatch(/MIT License/);
   expect(commit, "the commit the build placed from").toBe(ljosPlayRev(dir));
   // The editor compiles the module's QML and its qmldir, beside the example.
@@ -382,6 +427,8 @@ test("the frame imports ljos-play's example when it asks, from where the build p
 test("with no script, the engine stands in its own words: its lines coloured as code, each linked to them at the commit, its capture beside", async ({ browser }) => {
   expect(engines.length).toBeGreaterThan(0);
   const code = await quoted();
+  const { commit } = await published();
+  if (!process.env.LJOS_PLAY_DIR) expect(commit, "a build from the cache places the pin").toBe(pinned());
   for (const width of [390, 1440]) {
     const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width, height: 900 } });
     try {
@@ -406,14 +453,18 @@ test("with no script, the engine stands in its own words: its lines coloured as 
           expect(block.tokens, `lines ${from}–${to} coloured`).toBeGreaterThan(0);
           expect(block.invalid, `lines ${from}–${to} read as QML`).toBe(0);
           await expect(page.getByText(prose(snippet.says)).filter({ visible: true })).toHaveCount(1);
-          // At the commit the build ran: the pin's, or a given checkout's
-          // head (its clean commit in the href when it is dirty).
-          const commit = ljosPlayRev(findLjosPlayDir().dir);
-          const clean = commit.replace(/-dirty$/, "");
-          await expect(page.getByRole("link", { name: `Lines ${from}–${to} at ${clean.slice(0, 7)}${clean === commit ? "" : "-dirty"}`, exact: true })).toHaveAttribute(
-            "href",
-            `https://github.com/${example.repository}/blob/${clean}/${example.path}#L${from}-L${to}`,
-          );
+          // At the commit the build ran, as the built site carries it
+          // (no checkout read here): the pin's, or a given checkout's head
+          // (its clean commit in the href when it is dirty), or none.
+          const lines = page.getByRole("link", { name: new RegExp(`^Lines ${from}–${to} at `) });
+          if (commit === null) await expect(lines, "no commit, no link").toHaveCount(0);
+          else {
+            const clean = commit.replace(/-dirty$/, "");
+            await expect(page.getByRole("link", { name: `Lines ${from}–${to} at ${clean.slice(0, 7)}${clean === commit ? "" : "-dirty"}`, exact: true })).toHaveAttribute(
+              "href",
+              `https://github.com/${example.repository}/blob/${clean}/${example.path}#L${from}-L${to}`,
+            );
+          }
         }
         // An example that runs in the page stands as its picture in the
         // frame it will run in (DemoFrame); one that does not, as its set.
