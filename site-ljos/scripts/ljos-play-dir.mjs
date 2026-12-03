@@ -2,7 +2,8 @@
 // Post: the checkout LJOS_PLAY_DIR names, or else the commit
 // site-ljos/ljos-play.sha pins, fetched once into a cache under the
 // target directory, as scripts/ljos-ui-dir.mjs fetches ljos-ui's
-// examples. The showcase runs ljos-play's own files, never a copy kept
+// examples. LJOS_PLAY_REMOTE names a mirror to fetch it from instead of
+// GitHub (a test fetches from a repository of its own, with no network). The showcase runs ljos-play's own files, never a copy kept
 // here: the build places them into bundle/LjosPlay/ and
 // bundle/Showcase/play/ (git-ignored, written fresh; scripts/play.mjs),
 // so a build run straight from pnpm (as CI runs it) runs the same commit
@@ -33,14 +34,17 @@ export function pinned() {
   return sha;
 }
 
-/** The checkout's directory as `{ dir }`, or `{ problem }` saying why there is none. */
-export function findLjosPlayDir(env = process.env) {
+/**
+ * The checkout's directory as `{ dir }`, or `{ problem }` saying why there
+ * is none. `commit` is the pin unless a test names another.
+ */
+export function findLjosPlayDir(env = process.env, commit = undefined) {
   const given = env.LJOS_PLAY_DIR;
   if (given) {
     const dir = resolve(given);
     return whole(dir) ? { dir } : { problem: `LJOS_PLAY_DIR=${given} is not a ljos-play checkout (no ${MARKERS.join(" or ")} in it)` };
   }
-  const sha = pinned();
+  const sha = commit ?? pinned();
   const target = env.CARGO_TARGET_DIR ? (isAbsolute(env.CARGO_TARGET_DIR) ? env.CARGO_TARGET_DIR : join(repo, env.CARGO_TARGET_DIR)) : join(repo, "target");
   const cache = join(target, "ljos-play");
   const dir = join(cache, sha);
@@ -53,13 +57,25 @@ export function findLjosPlayDir(env = process.env) {
   try {
     console.error(`site-ljos: fetching ljos-play at ${sha}`);
     git("init", "-q");
-    git("remote", "add", "origin", URL);
+    git("remote", "add", "origin", env.LJOS_PLAY_REMOTE ?? URL);
     git("sparse-checkout", "set", "--no-cone", `/${PLAY.from.module}/`, `/${PLAY.from.example}`, "/LICENSE");
     git("fetch", "-q", "--depth", "1", "--filter=blob:none", "origin", sha);
     git("-c", "advice.detachedHead=false", "checkout", "-q", "FETCH_HEAD");
   } catch {
     rmSync(scratch, { recursive: true, force: true });
-    return { problem: `could not fetch ljos-play at ${sha} from ${URL}; check the network, or set LJOS_PLAY_DIR to a checkout` };
+    return { problem: `could not fetch ljos-play at ${sha} from ${env.LJOS_PLAY_REMOTE ?? URL}; check the network, or set LJOS_PLAY_DIR to a checkout` };
+  }
+  // A directory left part-made (a fetch killed while it was moved in, a
+  // file deleted by hand) would refuse every later rename, so every later
+  // build would fail on it. It is moved aside first, never removed in
+  // place: a whole one is never taken from a build reading it, and a
+  // rename aside is atomic, so two builds clearing it race harmlessly.
+  if (existsSync(dir) && !whole(dir)) {
+    const aside = mkdtempSync(join(cache, ".partial."));
+    try {
+      renameSync(dir, join(aside, sha));
+    } catch { /* another build moved it first */ }
+    rmSync(aside, { recursive: true, force: true });
   }
   // Two builds sharing a target may both fetch: the second keeps the
   // first's, which may be being read.
@@ -68,7 +84,7 @@ export function findLjosPlayDir(env = process.env) {
   } catch {
     rmSync(scratch, { recursive: true, force: true });
   }
-  return whole(dir) ? { dir } : { problem: `${dir} is not a whole checkout of ljos-play` };
+  return whole(dir) ? { dir } : { problem: `${dir} is not a whole checkout of ljos-play (no ${MARKERS.join(" or ")} in it); delete it and build again, or set LJOS_PLAY_DIR to a checkout` };
 }
 
 /** The checkout's directory, or exits saying what to set. */
