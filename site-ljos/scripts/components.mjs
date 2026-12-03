@@ -11,6 +11,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, write
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { packGiven } from "ljos-web/codeblocks/parse";
+import { readFiles } from "./read-files.mjs";
 import { blocksOf, controlled, idIn, ownBlocks, ownName, partOf, setsIn } from "../bundle/Site/logic/components.ts";
 
 // The kinds a card turns into controls (registry.json's docstring in
@@ -111,7 +112,9 @@ export function readCatalogue(dir) {
   // Select), whose types its own files need not import: an alias the
   // module gives one script throughout names that one.
   const moduleAliases = {};
-  for (const file of readdirSync(moduleDir).filter((name) => COMPONENT.test(name))) {
+  // Only the files read: a `.qml` file the `.ljos` file of its name is
+  // read in place of gives the module none of its aliases.
+  for (const file of readFiles(readdirSync(moduleDir).filter((name) => COMPONENT.test(name)))) {
     for (const [alias, script] of Object.entries(scriptAliases(read(file)))) (moduleAliases[alias] ??= new Set()).add(script);
   }
   const shared = Object.fromEntries(Object.entries(moduleAliases).filter(([, scripts]) => scripts.size === 1).map(([alias, scripts]) => [alias, [...scripts][0]]));
@@ -200,8 +203,8 @@ export function takesOf(knob) {
 export function moduleFiles(dir) {
   const given = {};
   const moduleDir = join(dir, MODULE);
-  for (const name of readdirSync(moduleDir).sort()) {
-    if (/\.(qml|ts|js)$|^qmldir$/.test(name)) given[`${MODULE}/${name}`] = readFileSync(join(moduleDir, name), "utf8");
+  for (const name of readFiles(readdirSync(moduleDir).sort())) {
+    if (/\.(qml|ljos|ts|js)$|^qmldir$/.test(name)) given[`${MODULE}/${name}`] = readFileSync(join(moduleDir, name), "utf8");
   }
   return given;
 }

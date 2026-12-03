@@ -23,6 +23,7 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readFiles } from "./read-files.mjs";
 
 const bundle = resolve(dirname(fileURLToPath(import.meta.url)), "../bundle");
 export const demos = JSON.parse(readFileSync(join(bundle, "Demos/pro.json"), "utf8"));
@@ -39,10 +40,11 @@ export const picturesOf = (demo) =>
   [["", demo], ...(demo.compact ? [["-compact", demo.compact]] : [])].flatMap(([shape, { width, height }]) =>
     ["", "-dark"].map((scheme) => ({ file: `${demo.picture}${shape}${scheme}.webp`, width, height })),
   );
-// What an app runs on: its QML, its TypeScript and its assets. What
-// made them (a build script, the source of a model) is left upstream,
-// and so is anything outside those, such as a native crate's files.
-export const shippedBy = (demo) => (path) => !demo.upstream.leave.includes(path) && (/\.(qml|ts)$/.test(path) || path.startsWith("assets/"));
+// What an app runs on: its QML (`.qml` and `.ljos`), its TypeScript and
+// its assets. What made them (a build script, the source of a model) is
+// left upstream, and so is anything outside those, such as a native
+// crate's files.
+export const shippedBy = (demo) => (path) => !demo.upstream.leave.includes(path) && (/\.(qml|ljos|ts)$/.test(path) || path.startsWith("assets/"));
 // The files under `root`, by their paths in it ("/" between parts), in
 // code-unit order: the order the editor lists them in.
 export const filesOf = (root, directory = root) =>
@@ -71,7 +73,7 @@ export function placeDemos(ljosUi, all = demos, into = targetOf) {
 // The paths of the files the editor holds, in its order: the page lists
 // them as it is made, so the list it was written with is the list it
 // hydrates, and their code comes after.
-export const pathsOf = (root) => filesOf(root).filter((path) => /\.(qml|ts)$/.test(path));
+export const pathsOf = (root) => readFiles(filesOf(root).filter((path) => /\.(qml|ljos|ts)$/.test(path)));
 // A demo's source, as data for its editor: each QML and TypeScript file
 // of its app as placed (placeDemos), with its highlighting (`colour(code,
 // lang)`), and the ljos-ui commit they are (`commit`).
