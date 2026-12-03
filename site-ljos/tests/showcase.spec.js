@@ -440,15 +440,18 @@ test("the placed example and engine are ljos-play's files at the pin, with its l
 
 // MIT asks for ljos-play's notice to go with copies of its files, and
 // the built site carries them (its engine and example, compiled and as
-// the editor's text): its licence is published beside them, the one the
-// build placed from ljos-play.
+// the editor's text): its licence is published beside them, ljos-play's
+// own. CI's test job gets dist/ without building, so the ignored bundle
+// is not there: the published file is compared with ljos-play's source
+// when that is at hand, as the source comparison above does.
 test("the built site carries ljos-play's licence with its files", () => {
   const published = join(dist, PLAY.module, "LICENSE");
   expect(existsSync(published), published).toBe(true);
   const text = readFileSync(published, "utf8");
   expect(text).toMatch(/MIT License/);
   expect(text).toMatch(/Copyright/);
-  expect(readFileSync(published)).toEqual(readFileSync(join(here, "bundle", PLAY.module, "LICENSE")));
+  const { dir, problem } = findLjosPlayDir();
+  if (problem === undefined) expect(readFileSync(published)).toEqual(readFileSync(join(dir, "LICENSE")));
 });
 
 // No committed file names a type of the example's: a checkout not yet
