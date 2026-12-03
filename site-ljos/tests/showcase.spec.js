@@ -214,6 +214,27 @@ test("a snippet's link names a dirty head and goes to the commit under it", () =
   expect(at(`${head}-dirty`)).toEqual({ link: "Lines 3–9 at 0123456-dirty", href: blob });
 });
 
+// A cache directory left part-made (a fetch killed mid-move, a file
+// deleted by hand) is fetched over, not kept: a rename onto it would
+// fail on every later build. Fetched from a repository of the test's
+// own, with no network.
+test("a part-made ljos-play cache is fetched again, not left to fail every build", () => {
+  const remote = scratch("play-remote-");
+  for (const marker of MARKERS) write(remote, marker);
+  const git = (...args) => execFileSync("git", ["-c", "user.name=site", "-c", "user.email=site@example.invalid", ...args], { cwd: remote, encoding: "utf8" }).trim();
+  git("init", "-q");
+  git("add", "-A");
+  git("commit", "-q", "-m", "play");
+  const head = git("rev-parse", "HEAD");
+  const target = scratch("play-target-");
+  const partial = join(target, "ljos-play", head);
+  write(partial, `${PLAY.from.module}/qmldir`);
+  const env = { CARGO_TARGET_DIR: target, LJOS_PLAY_REMOTE: `file://${remote}` };
+  expect(findLjosPlayDir(env, head)).toEqual({ dir: partial });
+  for (const marker of MARKERS) expect(existsSync(join(partial, marker)), marker).toBe(true);
+  expect(readdirSync(join(target, "ljos-play")), "nothing left beside it").toEqual([head]);
+});
+
 // The build places ljos-play's files fresh: its module's folder is what
 // ljos-play's has, with the licence, and nothing left from before; the
 // example is the file itself, byte for byte.
