@@ -1,0 +1,38 @@
+import QtQuick
+import Ljos
+
+// A site whose pages are a router's routes: each page is prerendered at
+// its route, its links are the page's own, and once its script runs the
+// router and the browser's address are one.
+Column {
+    width: 400
+
+    Row {
+        Link { to: "/"; width: 100; height: 24; Accessible.name: "Home"; Text { text: "Home" } }
+        Link { to: "/docs"; width: 100; height: 24; Accessible.name: "Docs"; Text { text: "Docs" } }
+        Link { to: "/docs/guide"; width: 100; height: 24; Accessible.name: "Guide"; Text { text: "Guide" } }
+        Rectangle {
+            width: 60; height: 24; color: "silver"
+            Accessible.role: Accessible.Button; Accessible.name: "Back"
+            Text { text: "Back" }
+            MouseArea { anchors.fill: parent; onClicked: router.back() }
+        }
+        Link { to: "/docs/:topic"; params: ({ topic: "faq" }); search: ({ q: "a b" }); width: 100; height: 24; Accessible.name: "FAQ"; Text { text: "FAQ" } }
+    }
+
+    Router {
+        id: router
+        width: 400
+        height: 200
+        Route { path: "/"; component: Text { text: "Home page words" } }
+        Route {
+            path: "/docs"
+            component: Column {
+                Text { text: "Docs layout" }
+                Outlet {}
+            }
+            Route { path: ""; component: Text { text: "Docs index words" } }
+            Route { path: ":topic"; component: Text { required property string topic; text: "Topic " + topic + (search.q ? " for " + search.q : "") } }
+        }
+    }
+}

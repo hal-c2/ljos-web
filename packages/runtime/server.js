@@ -24,6 +24,7 @@
 // and puts `html` in the element its page hydrates.
 import { createRenderEffect, createRoot, createSignal, flush } from "solid-js";
 import { mount, settleMaking } from "./object.ts";
+import { prerenderAt } from "./Ljos/address.js";
 import { installPrerenderGlobals, renumber, serialize } from "./server/dom.js";
 
 export { installPrerenderGlobals };
@@ -38,7 +39,11 @@ export { installPrerenderGlobals };
 // a model fetching — is in the state it starts in; a page whose words
 // come from the network prerenders without them and has them when it
 // hydrates, as it would on a first load anywhere.
-export async function renderToString(Component, { props = {}, width = 1280, height = 720 } = {}) {
+//
+// `route` is the route a site lists the page at (`prerender.pages`): a
+// router of Ljós's on it shows that route, as it does in the browser
+// at that page's address.
+export async function renderToString(Component, { props = {}, width = 1280, height = 720, route = null } = {}) {
   const document = globalThis.document?.createElement ? globalThis.document : installPrerenderGlobals({ width, height });
   const host = document.createElement("div");
   host._width = width;
@@ -48,7 +53,13 @@ export async function renderToString(Component, { props = {}, width = 1280, heig
   // parser made: what the component makes is numbered from here, as
   // the client's hydration counts it.
   renumber(document);
-  const root = mount(Component, host, props);
+  prerenderAt(route);
+  let root;
+  try {
+    root = mount(Component, host, props);
+  } finally {
+    prerenderAt(undefined);
+  }
   // What completion set going settles in microtasks: let it, in the
   // rounds `hydrate` takes the page over in.
   await settleMaking();

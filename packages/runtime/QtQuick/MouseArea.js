@@ -145,7 +145,7 @@ function setPressed(self, button, pressed) {
   const mouse = event(self, isClick, mine.longPress);
   self.released(mouse);
   if (isClick && !mine.longPress && !mine.doubleClick) {
-    mouse.accepted = "onClicked" in self.$props;
+    mouse.accepted = "onClicked" in self.$props || Boolean(self.$follows);
     self.clicked(mouse);
     if (!mouse.accepted) propagate(self, mouse, "clicked");
   }
@@ -508,7 +508,8 @@ export const MouseArea = defineType("MouseArea", Item, {
     const style = self.$node.style;
     effect(
       () => ({
-        cursor: slot(self, "cursorShape").explicit() ? cursorOf(self.cursorShape) : "",
+        // A type with a cursor of its own (a `Link`'s hand) shows it too.
+        cursor: slot(self, "cursorShape").explicit() || self.cursorShape !== 0 ? cursorOf(self.cursorShape) : "",
         // A finger on the area presses it, and scrolls nothing.
         touch: scrolled(self) && !self.preventStealing && !self.drag.target ? "" : "none",
         hovers: Boolean(self.hoverEnabled),

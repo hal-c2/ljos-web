@@ -21,3 +21,7 @@ export const SystemMenu = defineType("SystemMenu", QtObject, {
 // the web has neither yet, and says so where one is used.
 export const ErrorBoundary = /* @__PURE__ */ absent("Ljos", "ErrorBoundary");
 export const SelectionScope = /* @__PURE__ */ absent("Ljos", "SelectionScope");
+
+// A tree of routes, the page each shows, and links between them
+// (router.js).
+export { Link, Outlet, Route, Router } from "./router.js";
