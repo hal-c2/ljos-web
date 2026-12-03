@@ -29,7 +29,11 @@ async function exampleFile(page) {
   const { commit, main } = await page.evaluate(async () => {
     const entry = performance.getEntriesByType("resource").find((resource) => /\/snail-post-project-[\w-]+\.js$/.test(new URL(resource.name).pathname));
     if (!entry) return {};
-    const project = await import(entry.name);
+    // A JSON module Vite emits as `export default JSON.parse(…)` (its
+    // json.stringify "auto" turns named exports off for a large one) has
+    // only its default; one it emits as an object has both.
+    const module = await import(entry.name);
+    const project = module.default ?? module;
     return { commit: project.commit, main: project.files.find((file) => file.path === "Main.qml")?.code };
   });
   expect(commit, "the example the editor shows is ljos-play's, at the pin").toBe(PIN);
