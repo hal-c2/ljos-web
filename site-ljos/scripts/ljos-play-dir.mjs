@@ -100,3 +100,17 @@ export function ljosPlayRev(dir, env = process.env) {
   }
   return pinned();
 }
+
+/**
+ * A snippet's link to its lines at `commit`. A dirty head ("<sha>-dirty")
+ * is no ref GitHub has: its label says it is dirty, and it links to the
+ * lines at the head the edits were made on, the nearest source there is.
+ */
+export function exampleLink(commit, repository, path, from, to) {
+  const clean = commit.replace(/-dirty$/, "");
+  const dirty = clean !== commit ? "-dirty" : "";
+  return {
+    link: `Lines ${from}–${to} at ${clean.slice(0, 7)}${dirty}`,
+    href: `https://github.com/${repository}/blob/${clean}/${path}#L${from}-L${to}`,
+  };
+}

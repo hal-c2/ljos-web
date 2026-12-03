@@ -33,7 +33,7 @@ import { keysByHash, listedEverywhere, liveOutcome, madeNews, pageOfRoute, pageR
 import { drawPictures, shipsDark, stagesOf, verdictKey } from "./pictures.mjs";
 import { componentsDir, pinned } from "./components-dir.mjs";
 import { ljosUiDir, ljosUiRev } from "./ljos-ui-dir.mjs";
-import { ljosPlayDir, ljosPlayRev } from "./ljos-play-dir.mjs";
+import { exampleLink, ljosPlayDir, ljosPlayRev } from "./ljos-play-dir.mjs";
 import { moduleFiles, readCatalogue, writeComponents } from "./components.mjs";
 import * as Cards from "../bundle/Site/logic/components.ts";
 
@@ -998,8 +998,7 @@ function withEngine(product) {
       says,
       code,
       rich: packRich(html),
-      link: `Lines ${from}–${to} at ${commit.slice(0, 7)}`,
-      href: `https://github.com/${example.repository}/blob/${commit}/${example.path}#L${from}-L${to}`,
+      ...exampleLink(commit, example.repository, example.path, from, to),
     };
   });
   return { ...product, engine: { ...product.engine, example: { ...example, commit, snippets } } };
