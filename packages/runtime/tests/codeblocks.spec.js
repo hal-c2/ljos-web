@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { test as plain } from "@playwright/test";
 import { Text } from "@codemirror/state";
 import { assemble, displayPosition, exampleFiles, extractBlocks, parseInfo, spliceHarness } from "../codeblocks/parse.js";
-import { checkExamples, checkExamplesAll, hashExample, loadPrerenders, prerenderSize, prerenderStamp, pruneCache, renderCode, renderPrerenders, renderStatic } from "../codeblocks/build.js";
+import { checkExamples, checkExamplesAll, hashExample, loadHarnesses, loadPrerenders, prerenderSize, prerenderStamp, pruneCache, renderCode, renderPrerenders, renderStatic } from "../codeblocks/build.js";
 import { toDiagnostics } from "../codeblocks/editor.js";
 import { PACKED, packRich, unpackRich } from "../codeblocks/rich.js";
 import { highlight } from "../markdown.js";
@@ -979,6 +979,23 @@ plain("a prerender's stamp answers for the compiler's bytes now and the 3D rende
 });
 
 plain.describe("the build-time check and static HTML", () => {
+  // Of two harnesses of one name the `.ljos` one is read, as `ljos run`
+  // reads them (ljos-ui's docs/DIALECT.md §4.23): the `.qml` one is not
+  // read, so not held to its marker either, whichever order they list in.
+  plain("a harness's `.ljos` file is read in place of the `.qml` file of its name", () => {
+    const dir = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "ljos-harness-"));
+    try {
+      const ljos = "import Ljos.Ui\n\nItem {\n    //! snippet\n}\n";
+      const card = "import QtQuick\n\nItem {\n    //! snippet\n}\n";
+      writeFileSync(join(dir, "window.ljos"), ljos);
+      writeFileSync(join(dir, "window.qml"), "import QtQuick\n\nItem {\n    //! snippet\n    //! snippet\n}\n");
+      writeFileSync(join(dir, "card.qml"), card);
+      expect(loadHarnesses(dir)).toEqual({ card, window: ljos });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   plain("qmlc passes the fixture examples and names a broken one", () => {
     const { examples } = assemble(extractBlocks(DOC), { harnesses: { window: WINDOW } });
     expect(checkExamples(examples, { qmlc })).toEqual([]);

@@ -46,15 +46,22 @@ export function hashExample(example) {
 }
 
 // Each harness of a directory by its file's stem, held to having its
-// one snippet marker. A directory that is not there has none.
+// one snippet marker. A directory that is not there has none. Of two
+// files of one stem the `.ljos` one is the harness, as `ljos run` reads
+// them (ljos-ui's docs/DIALECT.md §4.23), and the `.qml` one is not read.
 export function loadHarnesses(dir) {
   if (!dir || !existsSync(dir)) return {};
+  const chosen = {};
+  for (const file of readdirSync(dir).filter((f) => /\.(?:qml|ljos)$/.test(f))) {
+    const stem = file.replace(/\.(?:qml|ljos)$/, "");
+    if (!chosen[stem] || file.endsWith(".ljos")) chosen[stem] = file;
+  }
   const harnesses = {};
-  for (const file of readdirSync(dir).filter((f) => /\.(?:qml|ljos)$/.test(f)).sort()) {
+  for (const [stem, file] of Object.entries(chosen).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
     const text = readFileSync(join(dir, file), "utf8");
     const markers = text.split("\n").filter((line) => line.trim() === "//! snippet").length;
     if (markers !== 1) throw new Error(`${join(dir, file)}: a harness needs exactly one "//! snippet" line, this one has ${markers}`);
-    harnesses[file.replace(/\.(?:qml|ljos)$/, "")] = text;
+    harnesses[stem] = text;
   }
   return harnesses;
 }
