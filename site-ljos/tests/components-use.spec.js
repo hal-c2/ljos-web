@@ -363,15 +363,21 @@ for (const [colorScheme, shown] of runs) {
           const now = await topOf(control);
           if (Math.abs(now - at) > 1) moved.push(`${one.id} ${knob.name}: ${at} → ${now}`);
           // This knob redrew the sample: at rest, or else pointed at, or
-          // else pressed, it is not the example.
-          await sampleOf(page, one).scrollIntoViewIfNeeded();
-          await settled(page);
-          // A redraw can follow the code by a frame or a loaded picture: the
-          // rest picture is given a moment to differ before it is pressed.
-          let redrawn = (await sampleOf(page, one).ariaSnapshot()) !== said;
-          if (!redrawn) redrawn = await redrawnWithin(page, one, example.rest, 2_000);
-          for (const how of HOWS.slice(1)) if (!redrawn && (redrawn = (await pictureOf(page, one, how)) !== example[how])) break;
-          if (!redrawn && !STILL.has(`${one.id} ${knob.name}`)) unchanged.push(`${one.id} ${knob.name}`);
+          // else pressed, it is not the example. A knob in STILL is not
+          // looked at: nothing is asked of its picture, and looking took
+          // a seventh of this file's time (#294), the most of it waiting
+          // out the whole moment and both presses of a knob that shows
+          // nothing.
+          if (!STILL.has(`${one.id} ${knob.name}`)) {
+            await sampleOf(page, one).scrollIntoViewIfNeeded();
+            await settled(page);
+            // A redraw can follow the code by a frame or a loaded picture: the
+            // rest picture is given a moment to differ before it is pressed.
+            let redrawn = (await sampleOf(page, one).ariaSnapshot()) !== said;
+            if (!redrawn) redrawn = await redrawnWithin(page, one, example.rest, 2_000);
+            for (const how of HOWS.slice(1)) if (!redrawn && (redrawn = (await pictureOf(page, one, how)) !== example[how])) break;
+            if (!redrawn) unchanged.push(`${one.id} ${knob.name}`);
+          }
           await back.scrollIntoViewIfNeeded();
           await settled(page);
           // The button goes once the code is the example again: where the

@@ -26,6 +26,18 @@ const software3d = readdirSync(tests)
   .filter((name) => /swiftshader/u.test(readFileSync(tests + name, "utf8")))
   .map((name) => `**/tests/${name}`);
 
+// components-use.spec.js mostly waits: on a frame, on a tooltip's delay,
+// on a redraw that may follow a change, on a toast's time. Its 37 tests
+// came to 47 minutes of the suite's 116 on CI, and in CI's two workers
+// beside the rest they took the suite from 45 minutes to the ceiling
+// (#294), the runner's other two cores idle. So on CI it gets a third
+// worker of its own, while the rest keep the two they had. It is listed
+// first so it takes that worker from the start, and the software 3D
+// specs next so they keep theirs until they are done. Off CI, each
+// machine gives its own share.
+const waiting = ["**/tests/components-use.spec.js"];
+const ci = Boolean(process.env.CI);
+
 export default defineConfig({
   testDir: "./tests",
   reporter: "list",
@@ -36,12 +48,14 @@ export default defineConfig({
   // action wait, and nothing failed until the end. Past this the run
   // stops, and the tests still running are named as cut off.
   globalTimeout: 75 * 60_000,
+  workers: ci ? 3 : undefined,
   // A failure keeps its trace, which CI uploads: the actions' times
   // and the page's console are the evidence of what went wrong.
   use: { baseURL: "http://127.0.0.1:4471", trace: "retain-on-failure" },
   projects: [
-    { name: "site", testIgnore: software3d },
+    { name: "components-use", testMatch: waiting, ...(ci ? { workers: 1 } : {}) },
     { name: "software-3d", testMatch: software3d, workers: 1 },
+    { name: "site", testIgnore: [...software3d, ...waiting], ...(ci ? { workers: 2 } : {}) },
   ],
   webServer: {
     command: "node scripts/serve.mjs dist 4471",
