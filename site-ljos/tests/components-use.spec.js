@@ -99,7 +99,12 @@ const pictureOf = async (page, one, how = "rest") => {
   // last first, so the ones before it keep their places.
   if (how === "pressed") {
     const closers = await page.getByRole("status").getByRole("button", { name: "Close", exact: true }).filter({ visible: true }).all();
-    for (const closer of closers.reverse()) await closer.click();
+    // A short toast can go by itself between the look and the press:
+    // gone is what the press asks for, so only one still there fails.
+    for (const closer of closers.reverse())
+      await closer.click({ timeout: 2000 }).catch(async (error) => {
+        if (await closer.isVisible()) throw error;
+      });
     // What was pressed keeps the focus, and with it what it shows while
     // focused (a tooltip's note): the reader goes back to the code, as
     // the next knob would take them, with the page left where it is.
