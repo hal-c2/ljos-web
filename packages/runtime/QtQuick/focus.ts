@@ -36,6 +36,13 @@ export interface FocusWindow {
   $subFocus: Focusable | null;
   active: Focusable | null;
   nowhere?: boolean;
+  // The page's focus went to something else on the page: the window keeps
+  // which item has focus, and none has the keys, as a window that is not
+  // the active one in Qt (#298).
+  away?: boolean;
+  // The page's focus has been in the window since it last came: when the
+  // element it was on goes, focus moved here still takes it.
+  holds?: boolean;
   readonly $focusScope?: undefined;
   readonly $active?: undefined;
 }
@@ -72,6 +79,7 @@ export function windowOf(item: Focusable): FocusWindow {
   const window: FocusWindow = { top, $subFocus: null, active: null };
   top.$focusWindow = window;
   windows.add(window);
+  listen();
   opened?.();
   runWithOwner(top.$owner, () =>
     onCleanup(() => {
@@ -118,7 +126,7 @@ const enabled = (item: Focusable): boolean => untrack(() => item.enabled) !== fa
 // keys: they stay with its scope.
 function give(window: FocusWindow, scope: Scope, item: Focusable, changed: Changed): void {
   let active: Scope | null = null;
-  if (scope === window ? !window.nowhere : scope.$active) {
+  if (scope === window ? awake(window) : scope.$active) {
     active = enabled(item) ? item : scope;
     while (active.$focusScope && active.$subFocus && enabled(active.$subFocus)) active = active.$subFocus;
     leave(window, scope, changed);
@@ -205,9 +213,9 @@ function tell(window: FocusWindow, changed: Changed, reason: number = OtherFocus
 // The page's focus follows the keys. A screen reader says what the page's
 // focus is on, not what a style draws a ring around: a stop reached with
 // Tab is the page's focused element too, with the role and name its
-// `Accessible` gave it. Focus moved any other way (by code, by a press)
-// takes the page's focus only from inside this window: a reader who is
-// somewhere else on the page is not pulled away. One change can move
+// `Accessible` gave it, and so is a control a press focused. Focus moved
+// by code takes the page's focus only from inside this window: a reader
+// who is somewhere else on the page is not pulled away. One change can move
 // focus through several scopes, so where it ends is what is focused.
 // Where the page's focus was is read as focus moves: a field that loses
 // the keys lets go of the page's focus before this looks again.
@@ -216,9 +224,11 @@ let ringless = false;
 
 function follow(window: FocusWindow, reason: number): void {
   if (typeof document === "undefined" || window.nowhere) return;
-  const keyed = reason === TabFocusReason || reason === BacktabFocusReason;
+  // A key or a press is the reader's own: it takes the page's focus from
+  // wherever it was, as a press on a page's button does.
+  const keyed = reason === TabFocusReason || reason === BacktabFocusReason || reason === MouseFocusReason;
   const had = document.activeElement;
-  const within = Boolean(had && had !== document.body && window.top.$node?.contains(had));
+  const within = Boolean(had && had !== document.body && window.top.$node?.contains(had)) || Boolean(window.holds && had === document.body);
   if (following) {
     following.window = window;
     following.keyed ||= keyed;
@@ -250,6 +260,124 @@ function follow(window: FocusWindow, reason: number): void {
     node.dataset.qqFocus = "visualFocus" in (item as object) ? "styled" : "";
     node.focus({ preventScroll: true });
   });
+}
+
+// The other way round: the page's focus is where the keys go. Put on an
+// item's element (by a screen reader, by the page's code, by the browser
+// giving it back), that item has active focus; gone elsewhere on the page,
+// no item here has, until the reader comes back (`away`).
+const isWindowOf = (window: FocusWindow, target: Node): boolean =>
+  !window.nowhere && !parentOf(window.top) && Boolean(window.top.$node?.isConnected && window.top.$node.contains(target));
+
+// Whether the window's items can have active focus, as `nowhere`'s cannot:
+// one left for elsewhere on the page has it back once the page's focus is
+// in it again, whoever put it there.
+function awake(window: FocusWindow): boolean {
+  if (window.nowhere) return false;
+  if (!window.away) return true;
+  const has = typeof document === "undefined" ? null : document.activeElement;
+  if (!has || has === document.body || !isWindowOf(window, has)) return false;
+  window.away = false;
+  return true;
+}
+
+function deactivate(window: FocusWindow): void {
+  if (window.away) return;
+  window.away = true;
+  window.holds = false;
+  const changed: Changed = [];
+  leave(window, window, changed);
+  tell(window, changed);
+}
+
+// What had focus in the window when it was left has the keys again.
+function restore(window: FocusWindow, reason: number): void {
+  window.away = false;
+  const item = window.$subFocus;
+  if (window.active || !item) return;
+  const changed: Changed = [];
+  give(window, window, item, changed);
+  tell(window, changed, reason);
+}
+
+// The item whose element `target` is, in the window, if it is one focus
+// can be on: a tab stop, a control that takes focus, or one the page's
+// focus was on before. The window's own element is the window's.
+function itemAt(window: FocusWindow, target: Node): Focusable | null {
+  const all: Focusable[] = [];
+  walk(window.top, all);
+  const item = all.find((item) => item.$node === target);
+  if (!item || item === window.top || !item.visible || !item.enabled) return null;
+  const takes = item.activeFocusOnTab || Number((item as { focusPolicy?: unknown }).focusPolicy ?? 0) !== 0;
+  return takes || (target as Element).hasAttribute("tabindex") ? item : null;
+}
+
+function entered(event: FocusEvent): void {
+  const target = event.target as Node;
+  let inner: FocusWindow | null = null;
+  for (const window of windows) {
+    if (!isWindowOf(window, target)) continue;
+    if (!inner || inner.top.$node!.contains(window.top.$node!)) inner = window;
+  }
+  // A window that holds the one focus is in is not left for it, nor is one
+  // not on the page: it has not been shown yet.
+  for (const window of windows) {
+    if (window === inner || window.nowhere || parentOf(window.top) || !window.top.$node?.isConnected) continue;
+    if (inner && window.top.$node.contains(inner.top.$node!)) continue;
+    deactivate(window);
+  }
+  if (inner) {
+    inner.holds = true;
+    current = inner;
+    untrack(() => {
+      if (activeItem(inner)?.$node?.contains(target)) return;
+      const item = itemAt(inner, target);
+      if (item) forceActiveFocus(item);
+      else if (inner.away) restore(inner, OtherFocusReason);
+    });
+  }
+  settle();
+}
+
+// A press in the window that lands on nothing the browser can focus
+// moves the page's focus to the body: the press is on the window, which
+// keeps its focus, as Qt's does. The browser does so as the press's
+// mouse button goes down, after the press was told.
+let pressedOn: Node | null = null;
+
+function left(event: FocusEvent): void {
+  if (event.relatedTarget) return;
+  const from = event.target as HTMLElement;
+  const pressed = pressedOn;
+  queueMicrotask(() => {
+    // The reader is in another program for now, or the page's focus went
+    // on somewhere this hears of.
+    if (!document.hasFocus() || (document.activeElement && document.activeElement !== document.body)) return;
+    // An element that went, or was hidden, did not take the reader with
+    // it: what has the keys now is the runtime's to say.
+    if (!from.isConnected || !from.getClientRects().length) return;
+    // A text box's field lets go of its item's focus itself.
+    if (from.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(from.tagName)) return;
+    let window: FocusWindow | null = null;
+    for (const each of windows) {
+      if (isWindowOf(each, from) && (!window || window.top.$node!.contains(each.top.$node!))) window = each;
+    }
+    if (!window) return;
+    if (pressed && isWindowOf(window, pressed)) return void from.focus({ preventScroll: true });
+    deactivate(window);
+    settle();
+  });
+}
+
+let listening = false;
+
+function listen(): void {
+  if (listening || typeof document === "undefined") return;
+  listening = true;
+  document.addEventListener("focusin", entered);
+  document.addEventListener("focusout", left);
+  document.addEventListener("mousedown", (event) => void (pressedOn = event.target as Node), true);
+  document.addEventListener("mouseup", () => void (pressedOn = null), true);
 }
 
 // `item.focus = value`, without settling what depends on it.
@@ -299,6 +427,11 @@ export function arrived(item: Focusable): void {
 // Focus for the item and for every scope around it, so that it is the one
 // the keys go to.
 export function forceActiveFocus(item: Focusable, reason?: number): void {
+  // A key or a press in a window the reader had left brings them back.
+  if (reason === MouseFocusReason || reason === TabFocusReason || reason === BacktabFocusReason) {
+    const window = windowOf(item);
+    if (window.away) window.away = false;
+  }
   setFocus(item, true, reason);
   // One that kept its `focus` when it left the scope it was in, as a block
   // does between shells, is no scope's focus item here until it is given.
@@ -353,6 +486,11 @@ export const reachable = (self: Focusable) => whenComplete(() => void windowOf(s
 // A press in a window makes it the one the keys go to.
 export function activate(item: Focusable): void {
   current = windowOf(item);
+  // As a press on a window activates it in Qt: what had focus in it has the
+  // keys again, and the page's focus with them.
+  if (!current.away) return;
+  restore(current, MouseFocusReason);
+  settle();
 }
 
 // The window a key event is for: the one the page's focus is in, else the
