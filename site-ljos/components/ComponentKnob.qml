@@ -22,6 +22,17 @@ Item {
     readonly property string kind: control.knob.kind
     readonly property list<string> values: Cards.valuesOf(control.knob)
 
+    // What the knob holds can change from elsewhere (Back to the example)
+    // while the reader is still in its field, whose text their typing
+    // took over from the knob's: the field then reads what it holds.
+    onValueChanged: {
+        if (control.kind === "text" || control.kind === "color") {
+            const now = Cards.fieldTextOf(control.kind, control.value);
+            if (Cards.fieldTextOf(control.kind, input.text) !== now)
+                input.text = now;
+        }
+    }
+
     implicitHeight: choice.visible ? choice.implicitHeight : ranged.visible ? ranged.implicitHeight : toggle.visible ? toggle.implicitHeight : field.implicitHeight
     height: implicitHeight
 
@@ -115,10 +126,12 @@ Item {
             size: "sm"
             label: control.knob.name
             hint: control.knob.what
-            text: control.kind === "color" ? Cards.hexOf(control.value) : Cards.textOf(control.value)
+            text: Cards.fieldTextOf(control.kind, control.value)
             // A colour is taken once it is one; a text as it is typed.
             onTextChanged: {
-                if (!input.field.activeFocus)
+                // Text that reads as the knob already does is no change:
+                // the reader's own, or what the knob was given.
+                if (!input.field.activeFocus || Cards.fieldTextOf(control.kind, input.text) === Cards.fieldTextOf(control.kind, control.value))
                     return;
                 if (control.kind === "text" || Cards.isHex(input.text))
                     control.changed(input.text);

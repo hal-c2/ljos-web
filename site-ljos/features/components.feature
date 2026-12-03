@@ -81,6 +81,13 @@ Feature: The components page
       | light  |
       | dark   |
 
+  Scenario: Back to the example takes back what was typed in a knob
+    Given a card whose component has a colour knob
+    When the reader types another colour into it
+    And presses "Back to the example"
+    Then the knob's field reads the example's colour again, as its swatch shows it
+    And typing the colour again sets it again
+
   Scenario: A card's controls start from the look
     Given the Carousel's card, in light and in dark
     Then its radius control reads 12, the look's box corner, as Ljos.Controls' Theme gives it
