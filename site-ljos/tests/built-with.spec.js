@@ -52,16 +52,18 @@ test("the build wrote each capture, as WebP and PNG", () => {
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // The markup of each footer landmark (a page is written once per width),
-// from its <div role="contentinfo"> to the </div> that closes it.
+// from the element that says role="contentinfo" (a <footer>, or a <div>
+// where HTML would not nest one) to the tag that closes it.
 function footersIn(html) {
   const footers = [];
   for (let at = html.indexOf('role="contentinfo"'); at >= 0; at = html.indexOf('role="contentinfo"', at + 1)) {
-    const start = html.lastIndexOf("<div", at);
-    const tags = /<div\b|<\/div>/g;
+    const start = html.lastIndexOf("<", at);
+    const name = /^<([a-z][a-z0-9]*)/.exec(html.slice(start))[1];
+    const tags = new RegExp(`<${name}\\b|</${name}>`, "g");
     tags.lastIndex = start;
     let depth = 0;
     for (let tag; (tag = tags.exec(html)); ) {
-      depth += tag[0] === "</div>" ? -1 : 1;
+      depth += tag[0] === `</${name}>` ? -1 : 1;
       if (depth === 0) {
         footers.push(html.slice(start, tags.lastIndex));
         break;
