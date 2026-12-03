@@ -996,6 +996,25 @@ plain.describe("the build-time check and static HTML", () => {
     }
   });
 
+  // A stem is a name, not a key of every object: `constructor` and
+  // `toString` are harnesses like any other, `.ljos` or `.qml`.
+  plain("a harness named as an object's own key is read", () => {
+    const dir = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "ljos-harness-"));
+    try {
+      const qml = "import QtQuick\n\nItem {\n    //! snippet\n}\n";
+      const ljos = "import Ljos.Ui\n\nItem {\n    //! snippet\n}\n";
+      writeFileSync(join(dir, "constructor.qml"), qml);
+      writeFileSync(join(dir, "toString.qml"), "import QtQuick\n\nItem {\n    //! snippet\n    //! snippet\n}\n");
+      writeFileSync(join(dir, "toString.ljos"), ljos);
+      const harnesses = loadHarnesses(dir);
+      expect(Object.keys(harnesses).sort()).toEqual(["constructor", "toString"]);
+      expect(harnesses.constructor).toBe(qml);
+      expect(harnesses.toString).toBe(ljos);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   plain("qmlc passes the fixture examples and names a broken one", () => {
     const { examples } = assemble(extractBlocks(DOC), { harnesses: { window: WINDOW } });
     expect(checkExamples(examples, { qmlc })).toEqual([]);
