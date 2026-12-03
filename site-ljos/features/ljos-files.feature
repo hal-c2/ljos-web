@@ -1,0 +1,63 @@
+Feature: A project's `.ljos` files are read beside its `.qml` files
+  A file of Ljós's API ends in `.ljos` (ljos-ui's docs/DIALECT.md
+  §4.23), and a project migrates to it a file at a time. So the web
+  finds a `.ljos` file everywhere it finds a `.qml` one: in a
+  directory, in a directory imported by path, in a qmldir, and in what
+  qmlc, the page's compiler, the Vite plugin and the site builder
+  take. A file's type is its name without the extension, and of two
+  files of one name the `.ljos` one is read, as `ljos run` reads them.
+
+  Covered by crates/ljos_web/tests/ljos_files.rs, and for the site's
+  build and its pages by packages/runtime/site-tests/ljos-files.spec.js.
+
+  Scenario: A `.qml` file uses a `.ljos` file beside it by name
+    Given a project with Main.qml and Badge.ljos
+    When Main.qml is compiled
+    Then the page is made of Main.qml and Badge.ljos
+    And Main.qml imports Badge by its file, "./Badge.ljos"
+
+  Scenario: A `.ljos` file uses a `.qml` file beside it by name
+    Given a project with Main.ljos and Card.qml
+    When Main.ljos is compiled
+    Then the page is made of Main.ljos and Card.qml
+
+  Scenario: A qmldir entry names a `.ljos` file
+    Given a module whose qmldir says "ToolButton 1.0 ToolButton.ljos"
+    When a file that imports the module uses ToolButton
+    Then the page links that file to ToolButton.ljos
+
+  Scenario: The `.ljos` file of a name is read in place of the `.qml` one
+    Given a directory with Badge.ljos and Badge.qml
+    When a file beside them uses Badge
+    Then Badge.ljos is compiled and Badge.qml is not
+    And a warning says Badge.qml is left out because Badge.ljos is read in its place
+
+  Scenario: A mixed project kept and lowered
+    Given a project with Main.qml on QtQuick, Badge.ljos and Card.qml
+    When it is compiled with compat keep and with compat lower
+    Then the same files make the page
+    And Badge.ljos compiles the same both times
+    And Main.qml is lowered to Ljós's API
+
+  Scenario: A `.ljos` root under compat lower
+    Given a project with Main.ljos and the Card.qml it uses
+    When Main.ljos is compiled with compat lower
+    Then Main.ljos compiles as it is written
+    And Card.qml is lowered
+
+  Scenario: A module of `.ljos` files is the project's own under compat lower
+    Given Main.qml on QtQuick imports Parts, whose qmldir names only Tool.ljos
+    When Main.qml is lowered
+    Then nothing is kept
+    And Main.qml is lowered to Ljós's API
+
+  Scenario: qmlc writes a `.ljos` file's output named as its file is
+    Given Main.qml and Badge.ljos compiled into an out directory with the component extension ".qml.js"
+    Then Badge.ljos.js is written
+    And Main.qml.js imports "./Badge.ljos.js"
+
+  Scenario: A site with a `.ljos` component builds and draws it
+    Given a site bundle whose module's qmldir names a `.ljos` file
+    When the site is built
+    Then the build succeeds
+    And the page draws what the `.ljos` file says
