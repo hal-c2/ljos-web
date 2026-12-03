@@ -5,6 +5,7 @@
 // each change redraws the component, is written into its code, and leaves
 // the page where the reader is; "Back to the example" gives the example
 // back before the next.
+import { writeFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { findComponentsDir } from "../scripts/components-dir.mjs";
 import { readCatalogue } from "../scripts/components.mjs";
@@ -62,12 +63,24 @@ const pictureOf = async (page, one, how = "rest") => {
   if ((await button.count()) === 0 || !(await button.isVisible())) return "";
   await sample.evaluate((el) => el.scrollIntoView({ block: "center" }));
   await settled(page);
-  // Seen before the press as after it: the pointer at the sample's corner.
-  const resting = await sample.boundingBox();
-  await page.mouse.move(resting.x + 2, resting.y + 2);
-  await settled(page);
-  const masked = cardOf(page, one);
-  const before = (await page.screenshot({ animations: "disabled", mask: [controlsOf(masked, one), codeOf(masked), masked.getByRole("button", { name: "Back to the example", exact: true })] })).toString("base64");
+  // Seen before the press as after it: the pointer at the card's corner,
+  // where nothing takes it (a sample's own corner can be its button's,
+  // and a tooltip would show there).
+  const rest = async () => {
+    const corner = await cardOf(page, one).boundingBox();
+    await page.mouse.move(corner.x + 2, corner.y + 2);
+    await settled(page);
+  };
+  await rest();
+  // The window above the card: what a press opened draws there too (a
+  // toast at the top, a dialog's shade everywhere), and what it leaves,
+  // while the sample may keep what the press did (a toggle stays on, a
+  // page stays turned, a section stays open and moves what is under it).
+  const above = async () => {
+    const top = await topOf(cardOf(page, one));
+    return top <= 0 ? "" : (await page.screenshot({ animations: "disabled", clip: { x: 0, y: 0, width: page.viewportSize().width, height: top } })).toString("base64");
+  };
+  const beforeAbove = how === "pressed" ? await above() : "";
   const box = await button.boundingBox();
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
   if (how === "pressed") await page.mouse.click(x, y);
@@ -79,14 +92,58 @@ const pictureOf = async (page, one, how = "rest") => {
   const mask = [controlsOf(card, one), codeOf(card), card.getByRole("button", { name: "Back to the example", exact: true })];
   const seen = (await page.screenshot({ animations: "disabled", mask })).toString("base64");
   await page.keyboard.press("Escape");
-  const corner = await sample.boundingBox();
-  await page.mouse.move(corner.x + 2, corner.y + 2);
-  await settled(page);
-  // What a press opened is gone before the next look: a toast stays its
-  // time whatever Escape does, and one left over would be in the next
-  // picture as a change of the knob's.
-  if (how === "pressed") await expect.poll(async () => (await page.screenshot({ animations: "disabled", mask })).toString("base64"), { timeout: 10_000, intervals: [250] }).toBe(before).catch(() => {});
+  // A toast stays its time whatever Escape does, and a knob can make
+  // that time longer than any wait here, or for good: a reader closes
+  // one with its own button.
+  // Each once: a closed one stays to fade out before it goes, and the
+  // last first, so the ones before it keep their places.
+  if (how === "pressed") {
+    const closers = await page.getByRole("status").getByRole("button", { name: "Close", exact: true }).filter({ visible: true }).all();
+    for (const closer of closers.reverse()) await closer.click();
+    // What was pressed keeps the focus, and with it what it shows while
+    // focused (a tooltip's note): the reader goes back to the code, as
+    // the next knob would take them, with the page left where it is.
+    await codeOf(cardOf(page, one)).evaluate((el) => el.focus({ preventScroll: true }));
+    await settled(page);
+  }
+  await rest();
+  // What a press opened is gone before the next look, and the window
+  // above the card is drawn as it was before the press: one left over
+  // would be in the next picture as a change of the knob's.
+  if (how === "pressed") {
+    const gone = async () => (await page.locator("[data-ljos-overlay]").filter({ visible: true }).count()) === 0 && (await above()) === beforeAbove;
+    const back = await expect
+      .poll(gone, { timeout: 10_000, intervals: [250] })
+      .toBe(true)
+      .then(
+        () => true,
+        () => false,
+      );
+    if (!back) {
+      for (const [name, picture] of [["before", beforeAbove], ["after", await above()]]) {
+        const path = test.info().outputPath(`${one.id}-above-${name}.png`);
+        await writeFile(path, Buffer.from(picture, "base64"));
+        await test.info().attach(`${one.id} above the card ${name} the press`, { path, contentType: "image/png" });
+      }
+      throw new Error(`${one.id}: 10 s after its press was closed, the overlay is not empty or the window above the card is not as it was before it; over the page then: ${await overPage(page)}`);
+    }
+  }
   return seen;
+};
+
+// What draws over the page, as a screen reader names it: what a press
+// may have left open.
+const overPage = async (page) => {
+  const over = await page
+    .locator('[role="status"], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"]')
+    .filter({ visible: true })
+    .evaluateAll((all) => all.map((el) => `${el.getAttribute("role")} ${JSON.stringify(el.getAttribute("aria-label") ?? el.textContent.trim().slice(0, 60))}`));
+  const shown = (await page.locator("[data-ljos-overlay]").filter({ visible: true }).count()) > 0 ? "the overlay is shown" : "the overlay is empty";
+  const focused = await page.evaluate(() => {
+    const el = document.activeElement;
+    return el === null || el === document.body ? "nothing" : `${el.getAttribute("role") ?? el.tagName.toLowerCase()} ${JSON.stringify(el.getAttribute("aria-label") ?? el.textContent.trim().slice(0, 40))}`;
+  });
+  return `${shown}; focus on ${focused}; ${over.length > 0 ? over.join(", ") : "nothing a screen reader names (the difference is in what the page draws)"}`;
 };
 
 // Whether the sample at rest differs from `rest` within `time` of being
@@ -220,6 +277,12 @@ const STILL = new Set([
   "combobox value",
   "command-palette empty",
   "countdown fontSize",
+  // The example picks no date: pattern writes the picked one, and the
+  // chosen colours paint the picked day. Some runs saw them change from
+  // something other than the knob (#293).
+  "date-picker chosenGround",
+  "date-picker chosenInk",
+  "date-picker pattern",
   "dialog alert",
   "dropdown-menu DropdownItem.litGround",
   "dropdown-menu DropdownItem.radius",
@@ -297,6 +360,11 @@ const STILL = new Set([
   "toast duration",
   "toast hotkey",
   "toast limit",
+  // The example's notices take only their title (its Toast has no
+  // noticeText, so the line under the title is not there), and faint
+  // is that line's ink. It was seen to change only while a toast left
+  // the page drawn a shade off where it had been (#293).
+  "toast Toast.faint",
   "typography muted",
   "typography radius",
 ]);
