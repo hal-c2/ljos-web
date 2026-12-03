@@ -51,13 +51,14 @@ export function hashExample(example) {
 // them (ljos-ui's docs/DIALECT.md §4.23), and the `.qml` one is not read.
 export function loadHarnesses(dir) {
   if (!dir || !existsSync(dir)) return {};
-  const chosen = {};
+  // A Map, as a stem is any name: `constructor` is no object's key here.
+  const chosen = new Map();
   for (const file of readdirSync(dir).filter((f) => /\.(?:qml|ljos)$/.test(f))) {
     const stem = file.replace(/\.(?:qml|ljos)$/, "");
-    if (!chosen[stem] || file.endsWith(".ljos")) chosen[stem] = file;
+    if (!chosen.has(stem) || file.endsWith(".ljos")) chosen.set(stem, file);
   }
   const harnesses = {};
-  for (const [stem, file] of Object.entries(chosen).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+  for (const [stem, file] of [...chosen].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
     const text = readFileSync(join(dir, file), "utf8");
     const markers = text.split("\n").filter((line) => line.trim() === "//! snippet").length;
     if (markers !== 1) throw new Error(`${join(dir, file)}: a harness needs exactly one "//! snippet" line, this one has ${markers}`);
