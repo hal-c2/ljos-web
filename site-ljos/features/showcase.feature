@@ -61,6 +61,13 @@ Feature: The showcase shows apps built with Ljós, recorded as they run
     And a file ljos-play no longer has is not in the built site
     And `ljos check` of a checkout not yet built finds no error
 
+  Scenario: Files that are not a commit are never named as it
+    Given ljos-play's files as the build would place them
+    When they are not the commit's tree: a file edited, gone, or added, even one Git ignores
+    Then a cached copy of the pin is not used, and the pin is fetched again beside it, with the changed copy left as it is
+    And a checkout LJOS_PLAY_DIR names is its head "-dirty"
+    And files whose commit cannot be read, a source archive's, name no commit and link to no lines
+
   Scenario: The example runs only while it is seen
     Given the example is running
     When the reader scrolls it out of view, or hides its tab

@@ -11,7 +11,8 @@ import "../Showcase/products.ts" as Products
 // names it (ShowcaseApp hands its fields in): a line that says so and
 // links to it, then the engine in its own words. Those are lines of one
 // of its examples, cut by the build from the file it placed from the
-// commit its pin names, each linked to those lines there; beside
+// commit its pin names, each linked to those lines there (no link when
+// the build was given files whose commit it could not read); beside
 // them, that example running, drawn off-screen. An example the entry says
 // runs in a browser (`live`, its name in Showcase/later.js) stands as
 // that picture in a frame (DemoFrame) until the reader presses Run, and
@@ -264,6 +265,7 @@ Column {
                         rich: snippet.rich
                     }
                     LinkButton {
+                        visible: snippet.href !== ""
                         quiet: true
                         label: snippet.link
                         href: snippet.href

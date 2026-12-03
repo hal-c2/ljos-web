@@ -38,9 +38,10 @@ async function exampleFile(page) {
     return { commit: project.commit, main: project.files.find((file) => file.path === "Main.qml")?.code };
   });
   // A build given its own checkout (LJOS_PLAY_DIR) places that checkout's
-  // head, or the head "-dirty" when what it places has edits, not the pin;
+  // head, or the head "-dirty" when what it places has edits, or no commit
+  // (null) when it could not read one (a source archive), not the pin;
   // tests/showcase.spec.js leaves the pin out for it the same way.
-  if (process.env.LJOS_PLAY_DIR) expect(commit, "the example the editor shows names the commit it was placed from").toMatch(/^[0-9a-f]{40}(-dirty)?$/);
+  if (process.env.LJOS_PLAY_DIR) expect(commit === null || /^[0-9a-f]{40}(-dirty)?$/.test(commit), `the example the editor shows names the commit it was placed from, or none: ${commit}`).toBe(true);
   else expect(commit, "the example the editor shows is ljos-play's, at the pin").toBe(PIN);
   expect(main, "the project carries its Main.qml").toContain("seed: 41");
   return main;

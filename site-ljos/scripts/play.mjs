@@ -23,8 +23,9 @@ export const PLAY = {
 };
 
 // The module's files in ljos-play's checkout at `dir`, by name: each
-// file straight in its folder.
-const moduleFiles = (dir) =>
+// file straight in its folder. What placePlay copies, and so what
+// scripts/ljos-play-dir.mjs holds against the commit.
+export const moduleFiles = (dir) =>
   readdirSync(join(dir, PLAY.from.module), { withFileTypes: true })
     .filter((entry) => entry.isFile())
     .map((entry) => entry.name)
