@@ -30,6 +30,14 @@ Feature: A project's `.ljos` files are read beside its `.qml` files
     When a file that imports the module uses ToolButton
     Then the page links that file to ToolButton.ljos
 
+  Scenario: A qmldir entry naming a `.qml` file reads the `.ljos` file of its name
+    Given a module whose qmldir says "Tool 1.0 Badge.qml"
+    And Badge.ljos beside Badge.qml in the module
+    When a file that imports the module uses Tool
+    Then the page links that file to Badge.ljos and Badge.qml is not compiled
+    And a warning says once that Badge.qml is left out because Badge.ljos is read in its place
+    And an entry of the module with no `.ljos` file of its name still uses its `.qml` file
+
   Scenario: The `.ljos` file of a name is read in place of the `.qml` one
     Given a directory with Badge.ljos and Badge.qml
     When a file beside them uses Badge
@@ -48,6 +56,13 @@ Feature: A project's `.ljos` files are read beside its `.qml` files
     Then Badge.ljos is said to be broken and Badge.qml is not
     And Badge.qml is not read in its place
 
+  Scenario: A `.ljos` file that cannot be read still keeps the `.qml` one out
+    Given a directory, a directory nothing imports and a module whose qmldir names Tool.qml
+    And in each a `.ljos` file that is listed but cannot be read, beside the `.qml` file of its name
+    When the project is compiled
+    Then none of the `.qml` files is read in place of its `.ljos` file
+    And a warning says once for each that the `.qml` file is left out because the `.ljos` file of its name cannot be read
+
   Scenario: Only the files read give a module what its knobs name
     Given a module whose ThemeController.ljos is read in place of a ThemeController.qml
     And the ThemeController.qml imports a script by a name another file gives another script
@@ -64,6 +79,11 @@ Feature: A project's `.ljos` files are read beside its `.qml` files
     Given the harnesses window.ljos and window.qml
     When the code blocks are built
     Then window.ljos is the window harness and window.qml is not read
+
+  Scenario: A harness may be named as an object's own key
+    Given the harnesses constructor.qml, toString.ljos and toString.qml
+    When the code blocks are built
+    Then constructor.qml is the constructor harness and toString.ljos the toString one
 
   Scenario: A saved `.ljos` file is compiled again in the dev server
     Given a dev server on a Qt root whose module's qmldir names Box.ljos
