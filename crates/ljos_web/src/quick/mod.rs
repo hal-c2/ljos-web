@@ -314,7 +314,7 @@ fn lower_from<'a>(
     lower.uses.paths.pictures.clone_from(&options.pictures);
     lower.uses.paths.first = *files;
     let file = options.name.rsplit('/').next().unwrap_or(&options.name);
-    lower.uses.paths.own = Some(format!("{file}.qml"));
+    lower.uses.paths.own = Some(options.dialect.file_name(file));
     if text {
         // What a text names and does not have is looked for where it is
         // written, whatever it is.
@@ -441,7 +441,7 @@ fn lower_from<'a>(
         let path = types::relative(&options.name, file);
         imports.push(b.import_default(
             &names::local(name),
-            &format!("{path}{}", options.component_extension),
+            &format!("{path}{}", options.extension(project.dialect(file))),
         ));
     }
     // Every module of the project's own is made by the one `$namespace`:
@@ -461,9 +461,8 @@ fn lower_from<'a>(
             for (member, file) in &own.files {
                 let local = format!("{bound}${member}");
                 let path = types::relative(&options.name, file);
-                imports.push(
-                    b.import_default(&local, &format!("{path}{}", options.component_extension)),
-                );
+                let extension = options.extension(project.dialect(file));
+                imports.push(b.import_default(&local, &format!("{path}{extension}")));
                 members.push((b.str(member).as_str(), b.arrow(&[], b.id(&local))));
             }
             if !namespace {
@@ -498,7 +497,7 @@ fn lower_from<'a>(
         return Err(errors);
     }
     *files += uses.paths.count();
-    let (named, tables) = uses.paths.statements(b, &options.component_extension);
+    let (named, tables) = uses.paths.statements(b, options);
     imports.extend(named);
     // What makes the object of a text comes after everything it names.
     let mut made = Vec::new();

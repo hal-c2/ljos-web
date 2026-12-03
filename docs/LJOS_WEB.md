@@ -3666,6 +3666,30 @@ project's are read so the pass can see what a file names
 Qt's, of the runtime's (`Ljos.Controls`) or a mock stays as it is
 shipped, as ljos-ui keeps the files outside the project it was given.
 
+**`.ljos` files beside `.qml` ones** (ljos-ui's DIALECT.md §4.23).
+The web finds a project's `.ljos` files wherever it finds its `.qml`
+ones: as types of their directory, in a directory imported by path,
+in a `qmldir` entry that names one (`ToolButton 1.0 ToolButton.ljos`),
+and in the files qmlc, the page's compiler, the Vite plugin (its
+transform and hot reload), the site builder and a live shell take.
+A file's type is its name without the extension, so `.qml` and
+`.ljos` files use one another by name. Which API a file has is still
+what it imports, not its extension. A compiled file imports another by
+its file's name: `./Badge.ljos`, and with qmlc's
+`--component-extension .qml.js` the `.ljos` file's output is
+`Badge.ljos.js`, as a `.qml` file's is `Badge.qml.js`. DECISION: of
+two files of one name in a directory the `.ljos` one is read and the
+`.qml` one left out with a warning (`` `Badge.ljos` is read in its
+place ``), because that is what `ljos run` does (its check calls the
+pair a `file-clash`); issue #279 said the `.qml` file wins, but the
+web follows ljos-ui. A `.ljos` root under `--compat lower` compiles as
+it is written and the `.qml` files of its project are lowered around
+it, so a project migrated a file at a time lowers the rest as a whole
+Qt project would. A module of the project whose files are all `.ljos`
+is the project's own, as one of `.qml` files is, so what imports it is
+lowered rather than kept for it. `crates/ljos_web/tests/ljos_files.rs`
+holds the scenarios.
+
 A rows module the pass writes beside a lowered file (`Main.rows.ts`)
 is on no disk. The Vite plugin lowers or keeps it with the `.qml` file
 beside it, with that file's style, whatever a `compat` function says
@@ -3711,9 +3735,6 @@ list, filed as such.
 
 **Gaps.**
 
-- The web finds `.qml` files only: a `.ljos` file beside another is
-  not a type of its directory yet, so a project half migrated does not
-  compile here. Filed as an issue.
 - A29's unmapped names (`Pointer`, `DelegateChooser`, the `Ljos`
   module, `KeyEvent`, ListView's enter and exit, `Screen.points`)
   break a lowered file that uses them, where ljos-ui runs it.

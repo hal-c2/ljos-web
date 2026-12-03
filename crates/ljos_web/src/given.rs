@@ -189,8 +189,9 @@ pub fn compile(request: &Request) -> Result<Compiled, Vec<Diagnostic>> {
         })?;
     // Lowered once for the whole page: the texts the pass writes, and the
     // rows modules beside them, are files of the project from then on, as
-    // `ljos migrate` would leave them.
-    if request.compat == Compat::Lower && entry.ends_with(".qml") {
+    // `ljos migrate` would leave them. A `.ljos` entry is read as written,
+    // and the `.qml` files of its project are lowered around it.
+    if request.compat == Compat::Lower && ljos_ir::files::is_component_file(&entry) {
         let memory = memory_of(&files);
         let load = Load {
             root: Some(PathBuf::from(ROOT)),
@@ -350,7 +351,10 @@ fn syntax_errors(
     named: &dyn Fn(&str) -> String,
 ) -> Vec<Diagnostic> {
     let mut found = Vec::new();
-    for (file, source) in files.iter().filter(|(file, _)| file.ends_with(".qml")) {
+    for (file, source) in files
+        .iter()
+        .filter(|(file, _)| ljos_ir::files::is_component_file(file))
+    {
         let allocator = Allocator::default();
         for error in qml_syntax::parse(&allocator, source).diagnostics {
             found.push(Diagnostic::of(named(file), source, error.into()));

@@ -347,15 +347,15 @@ fn block_line(line: &str) -> Option<BlockLine> {
     };
     let mut words = words.split_whitespace();
     let (name, version, file) = (words.next()?, words.next()?, words.next()?);
-    (name.starts_with(|first: char| first.is_ascii_uppercase()) && file.ends_with(".qml")).then(
-        || BlockLine {
-            name: name.to_string(),
-            version: version.to_string(),
-            file: file.to_string(),
-            category: words.next().map(str::to_string),
-            summary,
-        },
-    )
+    (name.starts_with(|first: char| first.is_ascii_uppercase())
+        && ljos_ir::files::is_component_file(file))
+    .then(|| BlockLine {
+        name: name.to_string(),
+        version: version.to_string(),
+        file: file.to_string(),
+        category: words.next().map(str::to_string),
+        summary,
+    })
 }
 
 fn contract_of(

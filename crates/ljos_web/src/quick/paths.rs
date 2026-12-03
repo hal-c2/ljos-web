@@ -27,11 +27,12 @@
 
 use std::collections::BTreeSet;
 
+use ljos_ir::files::{Dialect, is_component_file, split};
 use oxc_ast::ast::*;
 use oxc_span::{GetSpan, SPAN};
 use oxc_syntax::operator::BinaryOperator;
 
-use crate::build::B;
+use crate::{Options, build::B};
 
 /// The QML files a module names by path, and the ones it could.
 #[derive(Default)]
@@ -260,7 +261,8 @@ impl Paths {
                 if !expression.span().is_empty() =>
             {
                 let (prefix, suffix) = ends(expression);
-                if !suffix.ends_with(".qml") {
+                // `".qml"` alone names no file, but ends the names of some.
+                if !suffix.ends_with(".qml") && !suffix.ends_with(".ljos") {
                     return false;
                 }
                 let among = self.among(&prefix, &suffix);
@@ -282,12 +284,12 @@ impl Paths {
     }
 
     /// What the module imports and declares for the paths it names: the
-    /// imports, then the tables. `extension` is what a QML file is imported
-    /// with.
+    /// imports, then the tables, each file imported with the extension
+    /// `options` gives its dialect.
     pub(crate) fn statements<'a>(
         &mut self,
         b: B<'a>,
-        extension: &str,
+        options: &Options,
     ) -> (Vec<Statement<'a>>, Vec<Statement<'a>>) {
         let tables: Vec<Statement<'a>> = std::mem::take(&mut self.tables)
             .into_iter()
@@ -311,7 +313,7 @@ impl Paths {
             .iter()
             .enumerate()
             .map(|(index, path)| {
-                let stem = path.strip_suffix(".qml").unwrap_or(path);
+                let (stem, dialect) = split(path).unwrap_or((path, Dialect::Qml));
                 let source = if stem.starts_with("../") {
                     stem.to_string()
                 } else {
@@ -319,7 +321,7 @@ impl Paths {
                 };
                 b.import_default(
                     &format!("$file{}", self.first + index + 1),
-                    &format!("{source}{extension}"),
+                    &format!("{source}{}", options.extension(dialect)),
                 )
             })
             .collect();
@@ -348,7 +350,7 @@ pub(crate) fn qt_method<'a>(call: &CallExpression<'a>) -> Option<&'a str> {
 /// The path of a QML file next to the module or under its directory, as the
 /// table has it; None for anything else.
 fn relative(value: &str) -> Option<&str> {
-    if !value.ends_with(".qml") || is_absolute(value) {
+    if !is_component_file(value) || is_absolute(value) {
         return None;
     }
     let mut path = value;

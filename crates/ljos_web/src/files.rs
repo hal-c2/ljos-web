@@ -12,6 +12,7 @@ use std::{
     path::{Component, Path, PathBuf},
 };
 
+use ljos_ir::files::{Dialect, is_component_file, split};
 use qml_front::{QtTypeOracle, TypeOracle, discover};
 
 use crate::{
@@ -236,17 +237,13 @@ impl<'f> Load<'f> {
         let is_module = crate::is_module(file_name);
         let is_script = is_module || path.extension().is_some_and(|extension| extension == "js");
         options.name = stem.to_string();
+        options.dialect = Dialect::of(file_name).unwrap_or_default();
         options.project =
             (!alone && !is_script).then(|| self.project(path, &options.qt_imports, &mut warnings));
         let directory = directory(path);
         options.files = (!alone).then(|| {
             let mut files = Vec::new();
-            self.walk(
-                directory,
-                directory,
-                &|name| name.ends_with(".qml"),
-                &mut files,
-            );
+            self.walk(directory, directory, &is_component_file, &mut files);
             files.sort();
             files
         });
@@ -255,7 +252,7 @@ impl<'f> Load<'f> {
             self.walk(
                 directory,
                 directory,
-                &|name| !name.ends_with(".qml"),
+                &|name| !is_component_file(name),
                 &mut pictures,
             );
             pictures
@@ -285,8 +282,9 @@ impl<'f> Load<'f> {
     /// (`--compat lower`). A `.qml` file is lowered with its project; a rows
     /// module the pass writes beside one (`Main.rows.ts`) is not on any
     /// disk, and is the one lowering `Main.qml` writes. A `.ljos` file is
-    /// Ljós's already, and a script is the project's: each compiles as it
-    /// is.
+    /// Ljós's already and compiles as it is, but the `.qml` files of its
+    /// project it names are lowered around it. A script is the project's
+    /// and compiles as it is.
     fn compile_lowered(
         &self,
         path: &Path,
@@ -296,7 +294,7 @@ impl<'f> Load<'f> {
         let name = path.file_name()?.to_str()?;
         let entry = match name.strip_suffix(".rows.ts") {
             Some(stem) if !self.files.is_file(path) => path.with_file_name(format!("{stem}.qml")),
-            _ if name.ends_with(".qml") => path.to_path_buf(),
+            _ if is_component_file(name) => path.to_path_buf(),
             _ => return self.as_written().compile(path, options, false, lowered),
         };
         let done = compat::lower(self, &entry, &options.qt_imports, self.style.as_deref());
@@ -657,14 +655,14 @@ impl<'f> Load<'f> {
                     continue;
                 };
                 let path = relative(base, &file);
-                let Some(key) = path.strip_suffix(".qml") else {
+                let Some((key, _)) = split(&path) else {
                     continue;
                 };
                 if !project.has(key) {
                     let Some(source) = self.read(&file) else {
                         continue;
                     };
-                    if project.add(key, &source).is_err() {
+                    if project.add_file(&path, &source).is_err() {
                         continue;
                     }
                 }
@@ -744,21 +742,39 @@ impl<'f> Load<'f> {
             let Some(here) = self.files.canonicalize(&root.join(&directory)) else {
                 continue;
             };
-            for (name, is_directory) in self.files.entries(&here) {
-                let Some(stem) = name.strip_suffix(".qml").filter(|_| !is_directory) else {
-                    continue;
-                };
-                let Some(source) = self.read(&here.join(&name)) else {
-                    continue;
-                };
-                let key = if directory.is_empty() {
-                    stem.to_string()
-                } else {
-                    format!("{directory}/{stem}")
-                };
-                if !project.has(&key) {
-                    let _ = project.add(&key, &source);
+            let mut names: Vec<(&str, Dialect, &String)> = Vec::new();
+            let entries = self.files.entries(&here);
+            for (name, is_directory) in &entries {
+                if let Some((stem, dialect)) = split(name).filter(|_| !is_directory) {
+                    names.push((stem, dialect, name));
                 }
+            }
+            // `.ljos` first: of two files of one name it is the one read,
+            // as `ljos run` reads them (ljos-ui docs/DIALECT.md §4.23).
+            names.sort_by_key(|(_, dialect, _)| *dialect != Dialect::Ljos);
+            let mut read_here: HashMap<&str, &String> = HashMap::new();
+            for (stem, _, name) in names {
+                if let Some(read) = read_here.get(stem) {
+                    warnings.push(format!(
+                        "{} is left out: `{read}` is read in its place",
+                        here.join(name).display()
+                    ));
+                    continue;
+                }
+                let file = if directory.is_empty() {
+                    name.to_string()
+                } else {
+                    format!("{directory}/{name}")
+                };
+                // A module's file of the name was added first, and stays.
+                if project.has(ljos_ir::files::stem(&file)) {
+                    continue;
+                }
+                let Some(source) = self.read(&here.join(name)) else {
+                    continue;
+                };
+                read_here.insert(stem, name);
+                let _ = project.add_file(&file, &source);
             }
             pending.extend(project.directories());
         }
@@ -771,21 +787,20 @@ impl<'f> Load<'f> {
                 .clone()
                 .unwrap_or_else(|| self.project_root(&path));
             let mut found = Vec::new();
-            self.walk(
-                &project_root,
-                &base,
-                &|name| name.ends_with(".qml"),
-                &mut found,
-            );
-            found.sort();
+            self.walk(&project_root, &base, &is_component_file, &mut found);
+            // `.ljos` before the `.qml` file of its name, which is left out.
+            fn order(file: &str) -> Option<(&str, bool)> {
+                split(file).map(|(key, dialect)| (key, dialect != Dialect::Ljos))
+            }
+            found.sort_by(|a, b| order(a).cmp(&order(b)));
             for file in found {
-                let Some(key) = file.strip_suffix(".qml") else {
+                let Some((key, _)) = split(&file) else {
                     continue;
                 };
                 if !project.has(key)
                     && let Some(source) = self.read(&base.join(&file))
                 {
-                    let _ = project.add(key, &source);
+                    let _ = project.add_file(&file, &source);
                 }
             }
         }
@@ -876,7 +891,7 @@ fn qmldir(text: &str) -> Option<discover::Module> {
         let is_type_name = name.starts_with(|first: char| first.is_ascii_uppercase());
         // A plain line may say so too, for Qt, and is the same type.
         if is_type_name
-            && path.ends_with(".qml")
+            && is_component_file(path)
             && !module
                 .types
                 .iter()

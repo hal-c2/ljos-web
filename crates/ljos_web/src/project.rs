@@ -26,6 +26,7 @@ use crate::{
     scope::{Own, alias_target, classify, object_id},
 };
 
+pub use ljos_ir::files::Dialect;
 pub(crate) use qml_front::project::{Key, Source, Summary, summarize};
 pub(crate) use qml_front::scope::is_group;
 
@@ -41,6 +42,9 @@ pub struct Project {
     modules: HashSet<String>,
     /// The types of each module the project has files of, by name.
     module_types: BTreeMap<String, BTreeMap<String, String>>,
+    /// The keys of the `.ljos` files: what imports one names its file, and
+    /// the file is never lowered.
+    ljos: HashSet<String>,
 }
 
 /// What one file asks of the components it uses, and what its own
@@ -146,9 +150,29 @@ impl Project {
         &self.front
     }
 
-    /// Adds the file of the component `name`. A file that does not parse is
-    /// left out, and its errors returned.
+    /// Adds the `.qml` file of the component `name`. A file that does not
+    /// parse is left out, and its errors returned.
     pub fn add(&mut self, name: &str, source: &str) -> Result<(), Vec<Error>> {
+        self.add_as(name, source, Dialect::Qml)
+    }
+
+    /// Adds the `.ljos` file of the component `name`, as [`add`](Self::add)
+    /// adds a `.qml` one.
+    pub fn add_ljos(&mut self, name: &str, source: &str) -> Result<(), Vec<Error>> {
+        self.add_as(name, source, Dialect::Ljos)
+    }
+
+    /// Adds the file `file_name`, by its path without the extension; one
+    /// that is not a component file is not added.
+    pub fn add_file(&mut self, file_name: &str, source: &str) -> Result<(), Vec<Error>> {
+        match ljos_ir::files::split(file_name) {
+            Some((key, dialect)) => self.add_as(key, source, dialect),
+            None => Ok(()),
+        }
+    }
+
+    fn add_as(&mut self, name: &str, source: &str, dialect: Dialect) -> Result<(), Vec<Error>> {
+        self.ljos.remove(name);
         let allocator = Allocator::default();
         let parsed = qml_syntax::parse(&allocator, source);
         if !parsed.diagnostics.is_empty() {
@@ -157,6 +181,9 @@ impl Project {
             return Err(parsed.diagnostics.into_iter().map(Error::from).collect());
         }
         self.insert_document(name, &parsed.document);
+        if dialect == Dialect::Ljos {
+            self.ljos.insert(name.to_string());
+        }
         Ok(())
     }
 
@@ -281,6 +308,30 @@ impl Project {
     /// The keys of the files added that parsed.
     pub(crate) fn keys(&self) -> impl Iterator<Item = &String> {
         self.extras.keys()
+    }
+
+    /// Which API the file `file` (a key) is written in, as its extension
+    /// says.
+    pub fn dialect(&self, file: &str) -> Dialect {
+        if self.ljos.contains(file) {
+            Dialect::Ljos
+        } else {
+            Dialect::Qml
+        }
+    }
+
+    /// Says the file `file` (a key) is written in `dialect`: the file being
+    /// compiled, which is its project's whatever was read beside it.
+    pub(crate) fn set_dialect(&mut self, file: &str, dialect: Dialect) {
+        match dialect {
+            Dialect::Ljos => self.ljos.insert(file.to_string()),
+            Dialect::Qml => self.ljos.remove(file),
+        };
+    }
+
+    /// The file `file` (a key) is, by its path: `parts/Badge.ljos`.
+    pub fn file_name(&self, file: &str) -> String {
+        self.dialect(file).file_name(file)
     }
 
     /// Whether the file was added, and parsed.
