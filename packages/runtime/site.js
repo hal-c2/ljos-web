@@ -339,6 +339,18 @@ export function replaceSite(from, out, rename = renameSync) {
 // has been painted. `css`: stylesheets the page carries after the
 // runtime's own (`ljos-web/codeblock.css`, whose `tok-*` rules colour the
 // code a site's rich text holds through its `--ljos-code-*` theme).
+// `metadata` (`{ origin, name, image, imageAlt, locale, twitter }`) is
+// what a site says of itself to a search engine and to a link's preview,
+// written into each page's HTML (prerendered or not) rather than by a
+// script: with `origin` (`https://example.org`, the site's home, which a
+// preview of it at another address names too), each page's canonical
+// address and `og:url` (origin + route), a `sitemap.xml` of every page
+// and a `robots.txt` that names it; with or without, each page's Open
+// Graph title, description, type and image, the Twitter card, and a
+// JSON-LD `WebPage`. A page of `prerender.pages` may say its own `image`,
+// `imageAlt`, `type` (`"article"`) and `jsonLd` (what is written in place
+// of the `WebPage`, or false for none). A `robots.txt` or `sitemap.xml`
+// the bundle carries is the site's own, and is kept.
 // `inspect`: a function of a file's path in the bundle (`Pantry/Basket.qml`),
 // true for each file compiled with where its objects are written, for a site
 // whose readers look into one of its apps (an Observer on it); its places
@@ -366,6 +378,13 @@ function pagesOf(prerender) {
     if (page.title !== undefined && typeof page.title !== "string") throw new SiteError(`the route ${page.route}'s title is not a string`);
     if (page.props !== undefined && (typeof page.props !== "object" || page.props === null || Array.isArray(page.props))) throw new SiteError(`the route ${page.route}'s props are not an object`);
     if (page.description !== undefined && typeof page.description !== "string") throw new SiteError(`the route ${page.route}'s description is not a string`);
+    for (const key of ["image", "imageAlt", "type"]) {
+      if (page[key] !== undefined && (typeof page[key] !== "string" || !page[key])) throw new SiteError(`the route ${page.route}'s ${key} is a string that says something, not ${JSON.stringify(page[key])}`);
+    }
+    if (page.type !== undefined && !/^[a-z][a-z0-9._:-]*$/.test(page.type)) throw new SiteError(`the route ${page.route}'s type is an Open Graph type such as "article", not ${JSON.stringify(page.type)}`);
+    if (page.jsonLd !== undefined && page.jsonLd !== false && (typeof page.jsonLd !== "object" || page.jsonLd === null)) {
+      throw new SiteError(`the route ${page.route}'s jsonLd is the JSON-LD written for it (an object or a list of them), or false for none, not ${JSON.stringify(page.jsonLd)}`);
+    }
     if (page.centred !== undefined && page.centred !== false) throw new SiteError(`the route ${page.route}'s centred is false (a page that fills its window at every size) or not said, not ${JSON.stringify(page.centred)}`);
   }
   return pages;
@@ -594,6 +613,96 @@ function schemesSheet(named) {
 const escapeText = (text) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const escapeAttribute = (text) => escapeText(text).replaceAll('"', "&quot;");
 
+// What `metadata` may say, held to its shape before anything is built.
+// An origin is a scheme and a host, with no path: a page's address is
+// the origin and its route, whatever base the site is served below, so
+// a preview of it at another address still names its one home.
+const METADATA = ["origin", "name", "image", "imageAlt", "locale", "twitter"];
+const ORIGIN = /^https?:\/\/[A-Za-z0-9.-]+(?::\d+)?$/;
+function metadataOf(metadata) {
+  if (metadata === undefined || metadata === null) return null;
+  if (typeof metadata !== "object" || Array.isArray(metadata)) throw new SiteError(`metadata is { ${METADATA.join(", ")} }, not ${JSON.stringify(metadata)}`);
+  for (const [key, value] of Object.entries(metadata)) {
+    if (!METADATA.includes(key)) throw new SiteError(`metadata has no ${key}: it is { ${METADATA.join(", ")} }`);
+    if (value !== undefined && (typeof value !== "string" || !value)) throw new SiteError(`metadata.${key} is a string that says something, not ${JSON.stringify(value)}`);
+  }
+  if (metadata.origin !== undefined && !ORIGIN.test(metadata.origin)) {
+    throw new SiteError(`metadata.origin is a scheme and host with no path or trailing "/" (such as "https://example.org"), not ${JSON.stringify(metadata.origin)}`);
+  }
+  if (metadata.locale !== undefined && !/^[a-z]{2,3}(?:_[A-Z]{2})?$/.test(metadata.locale)) throw new SiteError(`metadata.locale is as Open Graph writes one ("en_US"), not ${JSON.stringify(metadata.locale)}`);
+  if (metadata.twitter !== undefined && !/^@\w{1,15}$/.test(metadata.twitter)) throw new SiteError(`metadata.twitter is the site's account, "@name", not ${JSON.stringify(metadata.twitter)}`);
+  return metadata;
+}
+
+// An image's address as a preview asks for it: from wherever the link
+// is shared, so a whole address. A path from the site's root is at its
+// origin; one with none to stand at is refused, as is a relative one,
+// which a preview has no page to read it from.
+function imageAddress(image, origin, where) {
+  if (/^https?:\/\//.test(image)) return image;
+  if (!image.startsWith("/")) throw new SiteError(`${where} is a whole address or a path from the site's root ("/og.png"), not ${JSON.stringify(image)}`);
+  if (!origin) throw new SiteError(`${where} ${JSON.stringify(image)} is a path, and a preview asks for it from anywhere: give metadata.origin, or a whole address`);
+  return `${origin}${image}`;
+}
+
+// The head a page is given by `metadata`, one element a line, after the
+// site's own head: its address, what a link to it shows (Open Graph, and
+// the Twitter card, which reads Open Graph's title, description and
+// image where it has none of its own), and what it is (JSON-LD).
+function metadataHead(metadata, page) {
+  const { origin, name, locale, twitter } = metadata;
+  const address = origin ? `${origin}${page.route}` : null;
+  const image = page.image ?? metadata.image;
+  const imageAlt = page.image !== undefined ? page.imageAlt : (page.imageAlt ?? metadata.imageAlt);
+  const where = page.image !== undefined ? `the route ${page.route}'s image` : "metadata.image";
+  const shown = image ? imageAddress(image, origin, where) : null;
+  const meta = (attribute, key, value) => (value ? [`<meta ${attribute}="${key}" content="${escapeAttribute(value)}" />`] : []);
+  const lines = [
+    ...(address ? [`<link rel="canonical" href="${escapeAttribute(address)}" />`] : []),
+    ...meta("property", "og:url", address),
+    ...meta("property", "og:type", page.type ?? "website"),
+    ...meta("property", "og:title", page.title),
+    ...meta("property", "og:description", page.description),
+    ...meta("property", "og:site_name", name),
+    ...meta("property", "og:locale", locale),
+    ...meta("property", "og:image", shown),
+    ...meta("property", "og:image:alt", shown && imageAlt),
+    ...meta("name", "twitter:card", shown ? "summary_large_image" : "summary"),
+    ...meta("name", "twitter:site", twitter),
+    ...meta("name", "twitter:image:alt", shown && imageAlt),
+  ];
+  const described =
+    page.jsonLd === false
+      ? null
+      : (page.jsonLd ?? {
+          "@context": "https://schema.org",
+          "@type": "WebPage",
+          ...(address ? { url: address } : {}),
+          ...(page.title ? { name: page.title } : {}),
+          ...(page.description ? { description: page.description } : {}),
+          ...(name || origin ? { isPartOf: { "@type": "WebSite", ...(name ? { name } : {}), ...(origin ? { url: `${origin}/` } : {}) } } : {}),
+        });
+  // Every `<` escaped, as the props are, so no text in it ends the element.
+  if (described) lines.push(`<script type="application/ld+json">${JSON.stringify(described).replaceAll("<", "\\u003c")}</script>`);
+  return lines.map((line) => `    ${line}\n`).join("");
+}
+
+// What a crawler reads at the site's root: every page's address, and
+// that it may read them all. The sitemap's addresses are XML's text,
+// escaped as XML's.
+const escapeXml = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+function writeCrawled(site, origin, routes) {
+  const map = join(site, "sitemap.xml");
+  if (!existsSync(map)) {
+    writeFileSync(
+      map,
+      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${routes.map((route) => `  <url><loc>${escapeXml(`${origin}${route}`)}</loc></url>\n`).join("")}</urlset>\n`,
+    );
+  }
+  const robots = join(site, "robots.txt");
+  if (!existsSync(robots)) writeFileSync(robots, `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`);
+}
+
 // The page a reader is shown first is the prerendered one: its script is
 // asked for once that has been painted, so that nothing the page will run
 // stands before what the reader came to read, and the module graph's
@@ -758,7 +867,7 @@ export function mendOf(made, { again = false } = {}) {
   throw new Error(`the site's files import \`site-*\` back through ${back.map(told).join("; ")}`);
 }
 
-export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", qt, styles = "ljos", with: standins = [], liveShell = false, compat = "keep", prerender = false, css = [], head = "", logLevel = "warn", jobs, inspect, timings = {}, languages = {} } = {}) {
+export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", qt, styles = "ljos", with: standins = [], liveShell = false, compat = "keep", prerender = false, css = [], head = "", metadata: given = undefined, logLevel = "warn", jobs, inspect, timings = {}, languages = {} } = {}) {
   if (!dir) throw new SiteError("which bundle? buildSite({ dir })");
   if (languages === null || typeof languages !== "object" || Object.entries(languages).some(([name, value]) => !["source", "key"].includes(name) || typeof value !== "string" || !value)) {
     throw new SiteError(`languages is { source, key }: the language the bundle is written in and where a reader's pick is kept, not ${JSON.stringify(languages)}`);
@@ -768,6 +877,7 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
   }
   if (prerender && liveShell) throw new SiteError("a site with a live shell is not prerendered: its page is the shell host's to make (choose one of prerender and liveShell)");
   if (typeof head !== "string") throw new SiteError("head is the HTML every page's head is given, a string");
+  const metadata = metadataOf(given);
   if (inspect !== undefined && typeof inspect !== "function") {
     throw new SiteError(`inspect is a function of a file's path in the bundle, true for those compiled with their places, not ${JSON.stringify(inspect)}`);
   }
@@ -810,6 +920,9 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
     return made.finally(took);
   };
   const pages = prerender ? pagesOf(prerender) : null;
+  // Each page's metadata made once before anything is built, so an image
+  // it cannot give a whole address is refused before the build, not after.
+  if (metadata) for (const page of pages ?? [{ route: "/" }]) metadataHead(metadata, page);
   const sizes = prerender ? sizesOf(prerender) : null;
   const schemes = prerender ? schemesOf(prerender) : null;
   dir = resolve(dir);
@@ -1051,6 +1164,11 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
       const page = join(site, "index.html");
       writeFileSync(page, readFileSync(page, "utf8").replace("  </head>", () => `    ${head.trim()}\n  </head>`));
     }
+    // A page made by its script alone is the site's one page, at `/`.
+    if (metadata && !prerender) {
+      const page = join(site, "index.html");
+      writeFileSync(page, readFileSync(page, "utf8").replace("  </head>", () => `${metadataHead(metadata, { route: "/" })}  </head>`));
+    }
     if (prerender) {
       // One render per page, each in a process of its own, as a render
       // takes the globals over. A site of one page is the entry made
@@ -1167,6 +1285,7 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
         if (depth > 0) html = html.replace(/(=["'])\.\//g, `$1${"../".repeat(depth)}`);
         if (page.title !== undefined) html = html.replace("<title>Ljós site</title>", () => `<title>${escapeText(page.title)}</title>`);
         if (page.description !== undefined) html = html.replace(/(<title>[^<]*<\/title>)/, (title) => `${title}\n    <meta name="description" content="${escapeAttribute(page.description)}" />`);
+        if (metadata) html = html.replace("  </head>", () => `${metadataHead(metadata, page)}  </head>`);
         if (page.props) {
           // Every `<` escaped, so no text in the props (`</script`, a
           // `<!--` before a `<script`) ends or reopens the element.
@@ -1179,6 +1298,7 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
         writeFileSync(at, html);
       }
     }
+    if (metadata?.origin) writeCrawled(site, metadata.origin, (pages ?? [{ route: "/" }]).map(({ route }) => route));
     // Carried as it is too, for whatever reads it beside the page.
     if (theme) {
       mkdirSync(dirname(join(site, theme)), { recursive: true });

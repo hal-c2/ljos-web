@@ -1212,6 +1212,12 @@ try {
     qt: [],
     css: [codeCss],
     head: siteHead(),
+    // What every page says of itself to a search engine and a link's
+    // preview: its address at the site's home (canonical, og:url), the
+    // sitemap and robots.txt that list them, its Open Graph and Twitter
+    // tags, and its JSON-LD. ljos-web writes them (site.js `metadata`),
+    // as it does for any site; this build gives what is the site's own.
+    metadata: { origin, name: "Ljós", image: "/og-image.png" },
     // DECISION (SITE-I18N): the site is written in English and read in
     // the languages bundle/i18n has a catalogue for; the reader's pick is
     // kept beside their scheme's (scheme.js).
@@ -1332,29 +1338,20 @@ for (const file of htmlUnder(out)) {
   writeFileSync(file, `${html.slice(0, at + 6)}\n    ${metas}${html.slice(at + 6)}`);
 }
 
-// Each page's address on the site's home, from the pages the build
-// was given: in its head, and in the sitemap robots.txt names. Its icon
-// is named in its head too, at the base: a page that names none is asked
-// `/favicon.ico` of the address's root, which below a project's base is
-// not the site's, and is not there.
+// Each page's icon is named in its head, at the base: a page that names
+// none is asked `/favicon.ico` of the address's root, which below a
+// project's base is not the site's, and is not there. (Its address, the
+// sitemap and robots.txt are ljos-web's, from `metadata` above.)
 const icons = `<link rel="icon" href="${base}favicon.svg" type="image/svg+xml">\n    <link rel="apple-touch-icon" href="${base}apple-touch-icon.png">`;
-const escapeXml = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
-const addressOf = (route) => `${origin}${route}`;
 for (const { route } of pages) {
   const file = join(out, route.slice(1), "index.html");
   const html = readFileSync(file, "utf8");
   // At the head's end, after the charset: nothing reads them while
   // the page loads.
   const at = html.indexOf("</head>");
-  if (at < 0) throw new Error(`site-ljos: ${file} has no </head> to name its address in`);
-  const address = escapeXml(addressOf(route));
-  writeFileSync(file, `${html.slice(0, at)}  ${icons}\n    <link rel="canonical" href="${address}">\n    <meta property="og:url" content="${address}">\n  ${html.slice(at)}`);
+  if (at < 0) throw new Error(`site-ljos: ${file} has no </head> to name its icon in`);
+  writeFileSync(file, `${html.slice(0, at)}  ${icons}\n  ${html.slice(at)}`);
 }
-writeFileSync(
-  join(out, "sitemap.xml"),
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map(({ route }) => `  <url><loc>${escapeXml(addressOf(route))}</loc></url>\n`).join("")}</urlset>\n`,
-);
-writeFileSync(join(out, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`);
 
 // The page for an address the site has no page for. Pages serves the
 // one `404.html` at the site's root for a missing address at any depth

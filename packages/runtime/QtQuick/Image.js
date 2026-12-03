@@ -9,10 +9,12 @@ import { awaited, defineType, derived, effect, flush, group, located } from "../
 import { given, lazy, rules, sized } from "./compute.ts";
 import { Rect } from "../QtQml/values.ts";
 import { Item } from "./Item.js";
+import { Accessible, writes } from "./Accessible.ts";
 
 rules(`
 .qq-image { position: absolute; left: 0; top: 0; box-sizing: border-box; overflow: hidden; background-repeat: no-repeat; }
 .qq-image > canvas { position: absolute; left: 0; top: 0; }
+.qq-image > img.qq-picture { position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
 `);
 
 const NULL = 0;
@@ -370,6 +372,60 @@ function face(self) {
   return (self.$face = element);
 }
 
+// A picture its author names (`Accessible.name`) is an `<img>` as well as
+// what is painted: its name is the element's `alt` and its size, as it is
+// loaded, the element's `width` and `height`, so a reader with no script,
+// a search engine and a page's preview find the picture and what it shows
+// in the HTML. What is painted is still the face's background, which tiles,
+// cuts, mirrors and fills as Qt does; the `<img>` lies over it unseen and
+// takes no pointer. A reader is told of the picture once: by the item's
+// element, which is an image to ARIA (below), not again by the `<img>`.
+// A picture nobody names is decoration, and is given none: an `alt` of
+// nothing says no more, and each one is an element more.
+// The element a prerender wrote is taken over, not made again beside it:
+// an `<img>` is no making in hydration's count (object.ts `UNNUMBERED`).
+const pictureOf = (face) => [...(face.childNodes ?? [])].find((child) => child.localName === "img" && child.className === "qq-picture") ?? null;
+function pictured(self) {
+  const face = self.$face;
+  const found = pictureOf(face);
+  if (found) return found;
+  const element = document.createElement("img");
+  element.className = "qq-picture";
+  element.setAttribute("aria-hidden", "true");
+  element.setAttribute("draggable", "false");
+  element.setAttribute("decoding", "async");
+  face.append(element);
+  return element;
+}
+
+function named(self) {
+  // Made now, which completing the item would do a little later (its
+  // `Accessible$name` asks for it): the name is then there to read.
+  const attached = Accessible.attached?.(self);
+  effect(
+    () => {
+      const name = String(attached?.name ?? "");
+      if (!name) return null;
+      const record = self.$image.record();
+      const to = record ? allowedUrl(record.url) : "";
+      if (!to) return null;
+      // As it is loaded (`sourceSize`), before a cut: the picture the
+      // address gives is the whole of it.
+      const { width, height } = self.$image.whole();
+      return { name, to, width: width > 0 ? String(width) : null, height: height > 0 ? String(height) : null };
+    },
+    (next) => {
+      if (!next) return void pictureOf(self.$face)?.remove();
+      const element = pictured(self);
+      const set = (attribute, value) => (value === null ? element.removeAttribute(attribute) : element.setAttribute(attribute, value));
+      set("src", next.to);
+      set("alt", next.name);
+      set("width", next.width);
+      set("height", next.height);
+    },
+  );
+}
+
 export const Image = defineType("Image", ImageBase, {
   properties: {
     fillMode: 0,
@@ -410,9 +466,12 @@ export const Image = defineType("Image", ImageBase, {
       return this.fillMode === FIT || this.fillMode === CROP;
     },
   },
-  setup(self) {
+  setup(self, props) {
     const style = face(self).style;
     self.$image.painted = lazy(self, () => painted(self), NONE);
+    // Only an item its author names has the `<img>` (`named`); asking for
+    // the `Accessible` object of every other would make one for each.
+    if (props && "Accessible$name" in props) named(self);
     effect(
       () => {
         const record = self.$image.record();
@@ -452,6 +511,12 @@ export const Image = defineType("Image", ImageBase, {
     );
   },
 });
+
+// A named picture is an image to ARIA, as an `<img>` with an `alt` is,
+// rather than the named group an item of no role is (Accessible.ts
+// `worded`). Said only once its `Accessible` object is asked for, so a
+// picture nobody names says nothing, as before.
+writes(Image, "img");
 
 const REPEATS = ["stretch", "repeat", "round"];
 
