@@ -32,7 +32,7 @@ type Attributes = readonly [
 type Value = [now: string, min: string, max: string];
 
 // prettier-ignore
-const Role = {
+export const Role = {
   NoRole: 0, TitleBar: 1, MenuBar: 2, ScrollBar: 3, Grip: 4, Sound: 5, Cursor: 6, Caret: 7, AlertMessage: 8,
   Window: 9, Client: 10, PopupMenu: 11, MenuItem: 12, ToolTip: 13, Application: 14, Document: 15, Pane: 16,
   Chart: 17, Dialog: 18, Border: 19, Grouping: 20, Separator: 21, ToolBar: 22, StatusBar: 23, Table: 24,
@@ -44,6 +44,9 @@ const Role = {
   Splitter: 62, LayeredPane: 128, Terminal: 129, Desktop: 130, Paragraph: 131, WebDocument: 132, Section: 133,
   Notification: 134, Switch: 135, ColorChooser: 1028, Footer: 1038, Form: 1040, Heading: 1044, Note: 1051,
   ComplementaryContent: 1068, BlockQuote: 1073, UserRole: 65535,
+  // Ljós's own, which Qt's Accessible has not, at the numbers native Ljós
+  // gives them (ljos_a11y): a page's landmarks, and a dialog that alerts.
+  AlertDialog: 0xf000, Banner: 0xf001, Main: 0xf002, Navigation: 0xf003, ContentInfo: 0xf004, Search: 0xf005,
 };
 
 // The roles ARIA has a word for. One it has none for is left unsaid: what
@@ -70,6 +73,8 @@ const ARIA: Record<number, string | undefined> = {
   // header and its footer: what the window is for, which is ARIA's
   // main. A page has one, as a window has one client area.
   [Role.Client]: "main",
+  [Role.AlertDialog]: "alertdialog", [Role.Banner]: "banner", [Role.Main]: "main", [Role.Navigation]: "navigation",
+  [Role.ContentInfo]: "contentinfo", [Role.Search]: "search",
 };
 
 const Polite = 0;
@@ -391,10 +396,19 @@ const AccessibleAttached = defineType("AccessibleAttached", QtObject, {
       () => aria(self as unknown as Dynamic, attachee!),
       shower(attachee!),
     );
-    // What an item is the label for is labelled by it.
+    // What an item is the label for is labelled by it. A label that is a
+    // `label` (tags.js) is the label of the field it labels, when that
+    // has one: a press on the label puts the reader in the field.
     effect(
       () => self.labelFor?.$node ?? null,
-      (labelled) => labelled?.setAttribute("aria-labelledby", named(attachee)!),
+      (labelled) => {
+        labelled?.setAttribute("aria-labelledby", named(attachee)!);
+        if (node.localName !== "label") return;
+        const field = (self.labelFor as Dynamic | null)?.$input as Element | null | undefined;
+        const input = field ?? labelled?.querySelector?.("input.qq-edit, textarea.qq-edit") ?? null;
+        if (input) node.setAttribute("for", (input.id ||= `qq-accessible-${++count}`));
+        else node.removeAttribute("for");
+      },
     );
   },
 });

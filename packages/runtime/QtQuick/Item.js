@@ -12,11 +12,12 @@ import { declared, forceActiveFocus, nextItemInFocusChain, reachable, setFocus, 
 import { methods as geometry } from "./geometry.ts";
 import { navigable } from "./Keys.js";
 import { layer, layered } from "./layer.ts";
-import { addressed, tagOf } from "./link.js";
+import { addressed } from "./link.js";
 import { mirrored } from "./LayoutMirroring.ts";
 import { paletteOf } from "./Palette.ts";
 import { stateful } from "./states.js";
 import "./style.ts";
+import { made, tagOf } from "./tags.js";
 import { signal } from "#kernel";
 
 const EMPTY = Object.freeze([]);
@@ -473,7 +474,8 @@ export const Item = defineType("Item", QtObject, {
     },
   },
   setup(self, props) {
-    const node = document.createElement(tagOf(props, self));
+    const node = document.createElement(tagOf(self, props));
+    made(node);
     node.className = "qq";
     self.$node = node;
     self.$static = EMPTY;

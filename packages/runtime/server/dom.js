@@ -179,7 +179,9 @@ function fontOf(element) {
       return [...lead, rest].join(" ");
     }
     size ??= ownSizeOf(at);
-    if (at.localName === "b" || at.localName === "strong" || /^h[1-6]$/.test(at.localName ?? "")) bold = true;
+    // An item that is a heading is not bold for being one (`style.ts`):
+    // rich text's headings are.
+    if (at.localName === "b" || at.localName === "strong" || (/^h[1-6]$/.test(at.localName ?? "") && !at.classList?.contains("qq"))) bold = true;
     if (at.localName === "i" || at.localName === "em") italic = true;
   }
   return null;
