@@ -55,13 +55,13 @@ export function placePlay(dir, into = bundle) {
 // are (`commit`). Only the example is the reader's to change; the engine
 // is compiled beside it as it is.
 export function projectOf(colour, commit, into = bundle) {
-  const names = readdirSync(join(into, PLAY.module)).filter((name) => name.endsWith(".qml") || name === "qmldir").sort();
+  const names = readdirSync(join(into, PLAY.module)).filter((name) => /\.(?:qml|ljos)$/.test(name) || name === "qmldir").sort();
   const paths = [`${PLAY.example}/Main.qml`, ...names.map((name) => `${PLAY.module}/${name}`)];
   return {
     commit,
     files: paths.map((path, at) => {
       const code = readFileSync(join(into, path), "utf8");
-      return { path: at === 0 ? "Main.qml" : path, lang: path.endsWith(".qml") ? "qml" : "text", code, rich: at === 0 ? colour(code, "qml") : "" };
+      return { path: at === 0 ? "Main.qml" : path, lang: /\.(?:qml|ljos)$/.test(path) ? "qml" : "text", code, rich: at === 0 ? colour(code, "qml") : "" };
     }),
   };
 }

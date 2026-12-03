@@ -858,7 +858,7 @@ function files(directory, prefix = "") {
 }
 const paths = files(bundle).filter((path) => path !== "ljos-site.json").sort();
 const imports = new Set();
-for (const path of paths.filter((path) => path.endsWith(".qml"))) {
+for (const path of paths.filter((path) => /\.(?:qml|ljos)$/.test(path))) {
   for (const [, uri] of readFileSync(join(bundle, path), "utf8").matchAll(/^\s*import\s+([A-Za-z_][\w.]*)/gm)) {
     if (!["Site", "Shells", "Demos", "Pantry", "LjosPlay", "Ljos.Components"].includes(uri)) imports.add(uri);
   }

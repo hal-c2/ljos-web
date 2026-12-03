@@ -121,8 +121,25 @@ function walk(directory, found = []) {
   return found;
 }
 
+// A component file, Qt's QML or Ljós's API (`.ljos`, ljos-ui's
+// docs/DIALECT.md §4.23), and the type it is: its name without the
+// extension.
+const COMPONENT = /\.(?:qml|ljos)$/;
+const isComponent = (file) => COMPONENT.test(file);
+const typeOf = (name) => name.replace(COMPONENT, "");
+
+// The files of a directory by the type each is. Of two files of one name
+// the `.ljos` one is the type, as `ljos run` reads them.
+const byType = (names) => {
+  const types = new Map();
+  for (const name of names) {
+    if (!types.has(typeOf(name)) || name.endsWith(".ljos")) types.set(typeOf(name), name);
+  }
+  return types;
+};
+
 // Whether a file of a checkout is one `controls/` takes.
-const taken = (file) => file.endsWith(".qml") && (file.startsWith(`${STYLES}/`) || file.startsWith("Ljos/"));
+const taken = (file) => isComponent(file) && (file.startsWith(`${STYLES}/`) || file.startsWith("Ljos/"));
 
 // The `qmldir` of each module, by its directory, from the QML files there
 // are (`read(file)` is a file's text: whether it is a singleton): a module
@@ -133,11 +150,12 @@ const taken = (file) => file.endsWith(".qml") && (file.startsWith(`${STYLES}/`) 
 export function qmldirs(files, read = () => "") {
   const modules = new Map(NATIVE.map((directory) => [directory, []]));
   for (const file of files) {
-    if (!file.endsWith(".qml")) continue;
+    if (!isComponent(file)) continue;
     const directory = posix(dirname(file));
     if (!modules.has(directory)) modules.set(directory, []);
     modules.get(directory).push(posix(file).split("/").at(-1));
   }
+  for (const [directory, names] of modules) modules.set(directory, [...byType(names).values()]);
   const styles = [...modules.keys()]
     .filter((directory) => dirname(directory) === STYLES)
     .map((directory) => directory.split("/").at(-1))
@@ -148,14 +166,14 @@ export function qmldirs(files, read = () => "") {
   // A type of the module in `directory`, from the file `at` names (its own,
   // or Basic's), versioned as the module is: Ljós's 1.0, Qt's 6.0.
   const entry = (directory, name, at = name) =>
-    `${SINGLETON.test(read(posix(join(directory, at)))) ? "singleton " : ""}${name.slice(0, -4)} ${directory.startsWith("Ljos/") ? "1.0" : "6.0"} ${at}`;
+    `${SINGLETON.test(read(posix(join(directory, at)))) ? "singleton " : ""}${typeOf(name)} ${directory.startsWith("Ljos/") ? "1.0" : "6.0"} ${at}`;
   written.set(STYLES, [
     header,
     `module ${uri(STYLES)}`,
     ...styles.filter((style) => style !== DEFAULT).sort().map((style) => `optional import ${uri(STYLES)}.${style} auto`),
     `default import ${uri(STYLES)}.${DEFAULT}`,
   ]);
-  const basic = new Set(modules.get(BASIC) ?? []);
+  const basic = byType(modules.get(BASIC) ?? []);
   // Basic's file of a control, named from a module of Ljós's.
   const borrowed = (directory, name) => `${relative(directory, BASIC).split(sep).join("/")}/${name}`;
   for (const [directory, names] of modules) {
@@ -163,12 +181,14 @@ export function qmldirs(files, read = () => "") {
     const lines = [header, `module ${uri(directory)}`];
     for (const name of names.sort()) lines.push(entry(directory, name));
     if (directory === OWN) {
-      for (const name of DRAWN.map((name) => `${name}.qml`)) {
-        if (!names.includes(name) && basic.has(name)) lines.push(entry(OWN, name, borrowed(OWN, name)));
+      const own = new Set(names.map(typeOf));
+      for (const type of DRAWN) {
+        const name = basic.get(type);
+        if (!own.has(type) && name) lines.push(entry(OWN, name, borrowed(OWN, name)));
       }
     }
     // From `controls/<directory>` to the runtime's `<directory>`.
-    for (const name of WEB_OWN[directory] ?? []) lines.push(`${name.slice(0, -4)} 1.0 ${"../".repeat(directory.split("/").length + 1)}${directory}/${name}`);
+    for (const name of WEB_OWN[directory] ?? []) lines.push(`${typeOf(name)} 1.0 ${"../".repeat(directory.split("/").length + 1)}${directory}/${name}`);
     const style = dirname(directory) === STYLES ? directory.split("/").at(-1) : null;
     if (styles.includes(style) && style !== DEFAULT) lines.push(`import ${uri(STYLES)}.${DEFAULT} auto`);
     // What no style draws (`Action`, `AbstractButton`) is Templates', and is
@@ -179,10 +199,13 @@ export function qmldirs(files, read = () => "") {
   // `Ljos.Controls.Basic`: Basic's controls of Ljós's API, each that Ljós's
   // own Basic look has none of under that name.
   if (modules.has(OWN_BASIC) || modules.has(OWN)) {
-    const own = new Set(modules.get(OWN_BASIC) ?? []);
+    const own = byType(modules.get(OWN_BASIC) ?? []);
     const lines = [header, `module ${uri(OWN_BASIC)}`];
-    const all = [...DRAWN.map((name) => `${name}.qml`).filter((name) => basic.has(name) && !own.has(name)), ...own].sort();
-    for (const name of all) lines.push(entry(OWN_BASIC, name, own.has(name) ? name : borrowed(OWN_BASIC, name)));
+    const all = [...DRAWN.filter((type) => basic.has(type) && !own.has(type)), ...own.keys()].sort();
+    for (const type of all) {
+      const name = own.get(type) ?? basic.get(type);
+      lines.push(entry(OWN_BASIC, name, own.has(type) ? name : borrowed(OWN_BASIC, name)));
+    }
     written.set(OWN_BASIC, lines);
   }
   return new Map([...written].map(([directory, lines]) => [`${directory}/qmldir`, lines.join("\n") + "\n"]));
@@ -235,7 +258,7 @@ export function write(from, rev, root = CONTROLS, design, observe) {
       .map((file) => [file, join(directory, file)]);
   const copied = [
     ...listed(from, (file) => taken(file) && !file.startsWith(`${DESIGN}/`)),
-    ...(design ? listed(design, (file) => file.startsWith(`${DESIGN}/`) && file.endsWith(".qml")) : []),
+    ...(design ? listed(design, (file) => file.startsWith(`${DESIGN}/`) && isComponent(file)) : []),
     ...(observe ? OBSERVED.map((file) => [`${OBSERVER}/${file}`, join(observe, file)]) : []),
   ].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   mkdirSync(dirname(root), { recursive: true });

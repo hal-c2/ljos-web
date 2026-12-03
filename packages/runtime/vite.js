@@ -31,6 +31,11 @@ const isScript = (id) => {
   return SCRIPTED.test(file) && new URLSearchParams(query).has(SCRIPT);
 };
 
+// A component file: Qt's QML (`.qml`) or Ljós's API (`.ljos`, ljos-ui's
+// docs/DIALECT.md §4.23), each the type its name is without the extension.
+const COMPONENT = /\.(?:qml|ljos)$/;
+export const isComponentFile = (path) => COMPONENT.test(path);
+
 // The modules the runtime has, by what they are imported as.
 const runtime = import.meta.dirname;
 const natives = () => JSON.parse(readFileSync(join(runtime, "package.json"), "utf8")).exports;
@@ -83,9 +88,16 @@ const bespoke = (style) => (style && isAbsolute(style) ? style : null);
 function tailored(directory) {
   const about = described(directory);
   if (about) return [...about.types].map(([name, file]) => [name, join(directory, file)]);
-  return readdirSync(directory)
-    .filter((name) => /^[A-Z]\w*\.qml$/.test(name))
-    .map((name) => [name.slice(0, -4), join(directory, name)]);
+  // `.ljos` first: of two files of one name it is the one read.
+  const files = readdirSync(directory)
+    .filter((name) => /^[A-Z]\w*\.(?:qml|ljos)$/.test(name))
+    .sort((a, b) => b.endsWith(".ljos") - a.endsWith(".ljos"));
+  const types = new Map();
+  for (const name of files) {
+    const type = name.replace(COMPONENT, "");
+    if (!types.has(type)) types.set(type, join(directory, name));
+  }
+  return [...types];
 }
 // What a style is called where only a name will do: a file selector.
 const called = (style) => (bespoke(style) ? basename(style) : style);
@@ -341,7 +353,7 @@ function described(directory) {
     if (words[0] === "import" && words[1]) imports.push(words[1]);
     else if (words[0] === "optional" && words[1] === "import") optional = true;
     else if (words[0] === "default" && words[1] === "import" && words[2]) defaults.push(words[2]);
-    else if (/^[A-Z]/.test(words[0] ?? "") && words.at(-1).endsWith(".qml") && words.length <= 3) {
+    else if (/^[A-Z]/.test(words[0] ?? "") && isComponentFile(words.at(-1)) && words.length <= 3) {
       types.set(words[0], words.at(-1));
       if (singleton) singletons.add(words[0]);
     }
@@ -982,8 +994,8 @@ export default function qml({
         return face ?? dumped;
       }
       // An entry: the page's QML, which reads the page's theme.
-      const fromQml = importer && (importer.split("?")[0].endsWith(".qml") || isScript(importer));
-      if (!fromQml && !source.startsWith("\0") && source.split("?")[0].endsWith(".qml")) {
+      const fromQml = importer && (isComponentFile(importer.split("?")[0]) || isScript(importer));
+      if (!fromQml && !source.startsWith("\0") && isComponentFile(source.split("?")[0])) {
         const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
         if (resolved && !resolved.external) entries.add(resolved.id.split("?")[0]);
         return resolved;
@@ -1008,7 +1020,7 @@ export default function qml({
       // The page that imports it is told when it does.
       // Ljós's modules of the runtime's alone (`Ljos/Ui`) are resolved as any.
       if (module && /^Qt/.test(module) && options?.scan) return { id: source, external: true };
-      if (!importer || (!importer.split("?")[0].endsWith(".qml") && !isScript(importer))) return null;
+      if (!importer || (!isComponentFile(importer.split("?")[0]) && !isScript(importer))) return null;
       // A baked shader is made here, whether or not the file is there.
       if (source.endsWith(BAKED) && /^\.\.?\//.test(source)) return join(dirname(importer.split("?")[0]), source);
       // What compiled QML imports is the runtime's to find, wherever the QML
@@ -1033,7 +1045,7 @@ export default function qml({
         return fallback ?? lacked("nothing resolves it");
       }
       // What Qt's own QML has next to it is of the same program.
-      if (source.endsWith(".qml") && /^\.\.?\//.test(source) && carried(importer)) {
+      if (isComponentFile(source) && /^\.\.?\//.test(source) && carried(importer)) {
         const next = await this.resolve(source, importer, { ...options, skipSelf: true });
         return !next || next.id.includes("?") ? next : { ...next, id: `${next.id}?${FOR}=${carried(importer)}` };
       }
@@ -1142,14 +1154,14 @@ export default function qml({
         const text = baked(this, file);
         return { code: `export default ${JSON.stringify(text)};\n`, map: null };
       }
-      if (!file.endsWith(".qml") && !isScript(id)) return null;
+      if (!isComponentFile(file) && !isScript(id)) return null;
       // A component is compiled with the files next to it: what they set on
       // its instances decides what it takes. A build that watches rebuilds
       // it when any of them changes.
       const directory = dirname(file);
       // A stand-in a dump makes has no directory on the disk.
       for (const sibling of existsSync(directory) ? readdirSync(directory) : []) {
-        if (sibling.endsWith(".qml")) this.addWatchFile(join(directory, sibling));
+        if (isComponentFile(sibling)) this.addWatchFile(join(directory, sibling));
       }
       // The style of the controls is a file selector, as it is in Qt: a
       // file with one of the same name in `+Material` is that one there.
@@ -1157,7 +1169,7 @@ export default function qml({
       const selected = selector ? join(directory, `+${selector}`) : null;
       if (selected && existsSync(selected)) {
         for (const variant of readdirSync(selected)) {
-          if (variant.endsWith(".qml")) this.addWatchFile(join(selected, variant));
+          if (isComponentFile(variant)) this.addWatchFile(join(selected, variant));
         }
       }
       // What stands in for a type decides what it takes likewise.
@@ -1165,7 +1177,7 @@ export default function qml({
       for (const directory of more) {
         if (!existsSync(directory)) continue;
         for (const name of readdirSync(directory, { recursive: true })) {
-          if (name.endsWith(".qml") || name.endsWith("qmldir")) this.addWatchFile(join(directory, name));
+          if (isComponentFile(name) || name.endsWith("qmldir")) this.addWatchFile(join(directory, name));
         }
       }
       // Qt's own is compiled once, whichever programs come to it.
@@ -1275,7 +1287,7 @@ export default function qml({
       // A file no module imports, saved, made or removed: what the page reads
       // of it at run time (a JsonListModel's `source`) is read again
       // (`ljos-web/files`), where it is served from. Nothing is reloaded.
-      if (modules.length === 0 && !/\.(qml|html)$/.test(file) && this.environment.name === "client") {
+      if (modules.length === 0 && !/\.(qml|ljos|html)$/.test(file) && this.environment.name === "client") {
         const paths = [`${server.config.base}@fs${file.startsWith("/") ? "" : "/"}${file.split(sep).join("/")}`];
         for (const root of [base, server.config.publicDir].filter(Boolean)) {
           const inside = relative(root, file);
@@ -1285,10 +1297,10 @@ export default function qml({
         told(file, () => hot.send({ type: "custom", event: "ljos-web:file", data: { paths } }));
         return;
       }
-      if (!file.endsWith(".qml")) return;
+      if (!isComponentFile(file)) return;
       const graph = this.environment.moduleGraph;
       const directory = dirname(file);
-      const isQml = (module) => module.file?.endsWith(".qml");
+      const isQml = (module) => module.file && isComponentFile(module.file);
       const affected = new Set(modules);
       for (const module of graph.idToModuleMap.values()) {
         if (isQml(module) && dirname(module.file) === directory) affected.add(module);

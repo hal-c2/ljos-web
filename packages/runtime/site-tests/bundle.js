@@ -39,7 +39,7 @@ export function manifest(dir, entry = "Shell.qml") {
   }
   const own = new Set(modules.map(({ module }) => module));
   const imports = new Set();
-  for (const path of paths.filter((path) => path.endsWith(".qml"))) {
+  for (const path of paths.filter((path) => /\.(?:qml|ljos)$/.test(path))) {
     for (const [, uri] of readFileSync(join(dir, path), "utf8").matchAll(/^\s*import\s+([A-Za-z_][\w.]*)/gm)) {
       if (!own.has(uri)) imports.add(uri);
     }

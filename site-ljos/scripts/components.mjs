@@ -25,6 +25,8 @@ const APP_ROOTS = new Set(["Window", "ApplicationWindow"]);
 const ENUM = /^[A-Z]\w*\.[A-Z]\w*$/;
 
 const MODULE = "Ljos/Components";
+// A component file: Qt's QML or Ljós's API (`.ljos`).
+const COMPONENT = /\.(?:qml|ljos)$/;
 // The page's own QML that is drawn with Ljos.Components (site-ljos/components/).
 const OWN = fileURLToPath(new URL("../components/", import.meta.url));
 const DRAWN_WITH_MODULE = ["ComponentsDeck.qml", "ComponentCard.qml", "ComponentKnob.qml", "ComponentTile.qml", "ComponentOpener.qml"];
@@ -99,20 +101,23 @@ export function readCatalogue(dir) {
   const registry = JSON.parse(readFileSync(join(dir, "registry.json"), "utf8"));
   const moduleDir = join(dir, MODULE);
   const read = (file) => readFileSync(join(moduleDir, file), "utf8");
+  // A type's file: `.ljos` (Ljós's API, ljos-ui's docs/DIALECT.md §4.23)
+  // where the module has one, as `ljos run` reads it, else `.qml`.
+  const fileOf = (type) => (existsSync(join(moduleDir, `${type}.ljos`)) ? `${type}.ljos` : `${type}.qml`);
   const scripts = {};
   const typesOf = (file) => (scripts[file] ??= existsSync(join(moduleDir, file)) ? unionTypes(read(file)) : {});
-  const singletons = [...read("qmldir").matchAll(/^singleton\s+(\w+)\s+[\d.]+\s+(\S+\.qml)$/gm)].map(([, name, file]) => ({ name, file }));
+  const singletons = [...read("qmldir").matchAll(/^singleton\s+(\w+)\s+[\d.]+\s+(\S+\.(?:qml|ljos))$/gm)].map(([, name, file]) => ({ name, file }));
   // A component built on another takes its knobs (ThemeController is a
   // Select), whose types its own files need not import: an alias the
   // module gives one script throughout names that one.
   const moduleAliases = {};
-  for (const file of readdirSync(moduleDir).filter((name) => name.endsWith(".qml"))) {
+  for (const file of readdirSync(moduleDir).filter((name) => COMPONENT.test(name))) {
     for (const [alias, script] of Object.entries(scriptAliases(read(file)))) (moduleAliases[alias] ??= new Set()).add(script);
   }
   const shared = Object.fromEntries(Object.entries(moduleAliases).filter(([, scripts]) => scripts.size === 1).map(([alias, scripts]) => [alias, [...scripts][0]]));
   const components = Object.entries(registry.components).map(([id, entry]) => {
-    const qml = entry.files.filter((file) => file.endsWith(".qml"));
-    const types = qml.map((file) => file.slice(0, -4));
+    const qml = entry.files.filter((file) => COMPONENT.test(file));
+    const types = qml.map((file) => file.replace(COMPONENT, ""));
     const aliases = Object.assign({}, shared, ...qml.map((file) => scriptAliases(read(file))));
     const knobs = (entry.knobs ?? []).map((knob) => {
       if (knob.values || !knob.type) return { ...knob };
@@ -132,7 +137,7 @@ export function readCatalogue(dir) {
     // shown.
     if (root !== "" && !types.includes(root)) {
       const shown = types.filter((type) => blocksOf(body, type).length > 0);
-      const declares = (type, name) => new RegExp(`^\\s*(?:(?:readonly|required|default)\\s+)*property\\s+[\\w.<>]+\\s+${name}\\b`, "m").test(read(`${type}.qml`));
+      const declares = (type, name) => new RegExp(`^\\s*(?:(?:readonly|required|default)\\s+)*property\\s+[\\w.<>]+\\s+${name}\\b`, "m").test(read(fileOf(type)));
       for (const knob of knobs) {
         if (partOf(knob) !== "") continue;
         const setting = shown.filter((type) => blocksOf(body, type).some(([open, close]) => setsIn(body, open, close, knob.name)));
@@ -158,7 +163,7 @@ export function readCatalogue(dir) {
     };
   });
   const look = components.find((one) => one.knobs.some((knob) => knob.how === "look") && one.singleton);
-  const lookSource = look ? read(`${look.singleton}.qml`) : "";
+  const lookSource = look ? read(fileOf(look.singleton)) : "";
   const lookNames = look ? look.knobs.filter((knob) => knob.how === "look" && knob.kind !== "choice").map((knob) => knob.name) : [];
   return {
     about: registry.about ?? "",

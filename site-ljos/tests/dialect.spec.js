@@ -12,9 +12,10 @@ import { PLAY } from "../scripts/play.mjs";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 // What a visitor sees or remixes: the site's own QML, the Astro reference's
-// and the showcase's, and the text of a QML file shown as a `.qml.txt`.
+// and the showcase's, and the text of a QML file shown as a `.qml.txt`;
+// a `.ljos` file (ljos-ui's docs/DIALECT.md §4.23) is one of them too.
 const roots = ["site-ljos/bundle", "site/src"];
-const qml = (path) => path.endsWith(".qml") || path.endsWith(".qml.txt");
+const qml = (path) => /\.(?:qml|ljos)(?:\.txt)?$/.test(path);
 
 const walk = (dir) =>
   readdirSync(dir).flatMap((name) => {

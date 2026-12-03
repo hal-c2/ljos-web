@@ -194,11 +194,13 @@ const spelled = (name) =>
 
 const inside = (name) => name !== "" && !name.startsWith("/") && !name.split("/").includes("..");
 
-// The entry is `Main.qml` when an example has one, else its first QML
-// file as written.
+// The entry is `Main.ljos` or `Main.qml` when an example has one (the
+// `.ljos` one where it has both, as `ljos run` reads them), else its first
+// QML file as written.
 function finish(example) {
   const qml = example.display.filter((file) => file.lang === "qml");
-  example.entry = qml.find((file) => file.name === "Main.qml")?.name ?? qml[0]?.name ?? "Main.qml";
+  const main = (name) => qml.find((file) => file.name === name)?.name;
+  example.entry = main("Main.ljos") ?? main("Main.qml") ?? qml[0]?.name ?? "Main.qml";
 }
 
 // What compiles, from what an editor shows: the files by name, with the
