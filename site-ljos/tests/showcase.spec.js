@@ -11,7 +11,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 import { PLAY, placePlay, projectOf } from "../scripts/play.mjs";
-import { findLjosPlayDir, ljosPlayRev, MARKERS, PIN, pinned } from "../scripts/ljos-play-dir.mjs";
+import { exampleLink, findLjosPlayDir, ljosPlayRev, MARKERS, PIN, pinned } from "../scripts/ljos-play-dir.mjs";
 
 const here = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(here, "dist");
@@ -204,6 +204,16 @@ test("a checkout with edits to what the showcase runs is its head, dirty", () =>
   expect(ljosPlayRev(play, env), "a file added to the module").toBe(`${head}-dirty`);
 });
 
+// A dirty head is no commit GitHub has: a snippet built from one says
+// so, and links to its lines at the head the edits were made on.
+test("a snippet's link names a dirty head and goes to the commit under it", () => {
+  const head = "0123456789abcdef0123456789abcdef01234567";
+  const at = (commit) => exampleLink(commit, "hal-c2/ljos-play", "examples/snail-post/Main.qml", 3, 9);
+  const blob = `https://github.com/hal-c2/ljos-play/blob/${head}/examples/snail-post/Main.qml#L3-L9`;
+  expect(at(head)).toEqual({ link: "Lines 3–9 at 0123456", href: blob });
+  expect(at(`${head}-dirty`)).toEqual({ link: "Lines 3–9 at 0123456-dirty", href: blob });
+});
+
 // The build places ljos-play's files fresh: its module's folder is what
 // ljos-play's has, with the licence, and nothing left from before; the
 // example is the file itself, byte for byte.
@@ -293,11 +303,13 @@ test("with no script, the engine stands in its own words: its lines coloured as 
           expect(block.tokens, `lines ${from}–${to} coloured`).toBeGreaterThan(0);
           expect(block.invalid, `lines ${from}–${to} read as QML`).toBe(0);
           await expect(page.getByText(prose(snippet.says)).filter({ visible: true })).toHaveCount(1);
-          // At the commit the build ran: the pin's.
+          // At the commit the build ran: the pin's, or a given checkout's
+          // head (its clean commit in the href when it is dirty).
           const commit = ljosPlayRev(findLjosPlayDir().dir);
-          await expect(page.getByRole("link", { name: `Lines ${from}–${to} at ${commit.slice(0, 7)}`, exact: true })).toHaveAttribute(
+          const clean = commit.replace(/-dirty$/, "");
+          await expect(page.getByRole("link", { name: `Lines ${from}–${to} at ${clean.slice(0, 7)}${clean === commit ? "" : "-dirty"}`, exact: true })).toHaveAttribute(
             "href",
-            `https://github.com/${example.repository}/blob/${commit}/${example.path}#L${from}-L${to}`,
+            `https://github.com/${example.repository}/blob/${clean}/${example.path}#L${from}-L${to}`,
           );
         }
         // An example that runs in the page stands as its picture in the
