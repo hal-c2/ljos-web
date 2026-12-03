@@ -50,11 +50,11 @@ export function hashExample(example) {
 export function loadHarnesses(dir) {
   if (!dir || !existsSync(dir)) return {};
   const harnesses = {};
-  for (const file of readdirSync(dir).filter((f) => f.endsWith(".qml")).sort()) {
+  for (const file of readdirSync(dir).filter((f) => /\.(?:qml|ljos)$/.test(f)).sort()) {
     const text = readFileSync(join(dir, file), "utf8");
     const markers = text.split("\n").filter((line) => line.trim() === "//! snippet").length;
     if (markers !== 1) throw new Error(`${join(dir, file)}: a harness needs exactly one "//! snippet" line, this one has ${markers}`);
-    harnesses[file.slice(0, -4)] = text;
+    harnesses[file.replace(/\.(?:qml|ljos)$/, "")] = text;
   }
   return harnesses;
 }

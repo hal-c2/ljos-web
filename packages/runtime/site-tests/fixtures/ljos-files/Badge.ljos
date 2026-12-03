@@ -1,0 +1,6 @@
+import Ljos.Ui
+
+// Ljós's API, made of the `.qml` file beside it by its name.
+Card {
+    tint: "#f0c040"
+}

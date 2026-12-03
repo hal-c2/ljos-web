@@ -423,7 +423,7 @@ test("the placed example and engine are ljos-play's files at the pin, with its l
   expect(commit, "the commit the build placed from").toBe(ljosPlayRev(dir));
   // The editor compiles the module's QML and its qmldir, beside the example.
   const theirs = readdirSync(join(dir, PLAY.from.module), { withFileTypes: true })
-    .filter((entry) => entry.isFile() && (entry.name.endsWith(".qml") || entry.name === "qmldir"))
+    .filter((entry) => entry.isFile() && (/\.(?:qml|ljos)$/.test(entry.name) || entry.name === "qmldir"))
     .map((entry) => entry.name)
     .sort();
   expect(theirs).toContain("qmldir");

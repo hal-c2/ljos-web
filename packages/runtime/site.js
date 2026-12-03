@@ -110,12 +110,12 @@ function qmldir(text) {
   const files = [];
   for (const line of text.split("\n")) {
     // A comment to Qt, a type of the module to the compiler: its file counts.
-    const block = line.match(/^\s*#\s*block\s+[A-Z]\S*\s+\S+\s+(\S+\.qml)(\s|$)/);
+    const block = line.match(/^\s*#\s*block\s+[A-Z]\S*\s+\S+\s+(\S+\.(?:qml|ljos))(\s|$)/);
     if (block) files.push(block[1]);
     const words = line.split("#")[0].trim().split(/\s+/);
     if (words[0] === "module" && words[1]) module ??= words[1];
     if (words[0] === "singleton" || words[0] === "internal") words.shift();
-    if (/^[A-Z]/.test(words[0] ?? "") && /\.(qml|js)$/.test(words.at(-1))) files.push(words.at(-1));
+    if (/^[A-Z]/.test(words[0] ?? "") && /\.(qml|ljos|js)$/.test(words.at(-1))) files.push(words.at(-1));
   }
   return { module, files };
 }
@@ -175,7 +175,7 @@ export function check(dir, qmlc = process.env.QMLC ?? "qmlc") {
   for (const path of present(dir)) {
     if (path !== MANIFEST && !listed.has(path)) throw new SiteError(`${path} is in the bundle but not in its manifest`);
   }
-  if (!entry.endsWith(".qml") || !listed.has(entry)) throw new SiteError(`the entry ${entry} is not a listed document`);
+  if (!/\.(?:qml|ljos)$/.test(entry) || !listed.has(entry)) throw new SiteError(`the entry ${entry} is not a listed document`);
   if (theme !== undefined && !listed.has(theme)) throw new SiteError(`the theme ${theme} is not a listed file`);
 
   // The project's own modules, each once and each where its qmldir says.
