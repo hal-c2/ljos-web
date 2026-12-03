@@ -126,6 +126,11 @@ const pictureOf = async (page, one, how = "rest") => {
       );
     if (!back) {
       for (const [name, picture] of [["before", beforeAbove], ["after", await above()]]) {
+        // A card at the window's top has nothing above it to picture.
+        if (picture === "") {
+          await test.info().attach(`${one.id} above the card ${name} the press`, { body: "the card is at the window's top: nothing above it was pictured", contentType: "text/plain" });
+          continue;
+        }
         const path = test.info().outputPath(`${one.id}-above-${name}.png`);
         await writeFile(path, Buffer.from(picture, "base64"));
         await test.info().attach(`${one.id} above the card ${name} the press`, { path, contentType: "image/png" });
