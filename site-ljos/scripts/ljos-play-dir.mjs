@@ -73,6 +73,16 @@ export function findLjosPlayDir(env = process.env, commit = undefined) {
     rmSync(scratch, { recursive: true, force: true });
     return { problem: `could not fetch ljos-play at ${sha} from ${env.LJOS_PLAY_REMOTE ?? URL}; check the network, or set LJOS_PLAY_DIR to a checkout` };
   }
+  // A commit without what the showcase runs is never published: no later
+  // build would find it whole, so each would fetch and keep another copy.
+  // Only this build's own scratch is removed; no published entry is touched.
+  const missing = MARKERS.filter((marker) => !existsSync(join(scratch, marker)));
+  if (missing.length > 0) {
+    rmSync(scratch, { recursive: true, force: true });
+    return {
+      problem: `ljos-play at ${sha} from ${env.LJOS_PLAY_REMOTE ?? URL} has no ${missing.join(" or ")}; set ${PIN} to a ljos-play commit that has them, or set LJOS_PLAY_DIR to a checkout`,
+    };
+  }
   // The rename fails when the name is taken: by another build's fetch,
   // which this one gives way to, or by a part-made directory.
   try {
