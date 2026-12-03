@@ -8,6 +8,7 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readFiles } from "./read-files.mjs";
 
 export const bundle = resolve(dirname(fileURLToPath(import.meta.url)), "../bundle");
 export const PLAY = {
@@ -55,7 +56,7 @@ export function placePlay(dir, into = bundle) {
 // are (`commit`). Only the example is the reader's to change; the engine
 // is compiled beside it as it is.
 export function projectOf(colour, commit, into = bundle) {
-  const names = readdirSync(join(into, PLAY.module)).filter((name) => /\.(?:qml|ljos)$/.test(name) || name === "qmldir").sort();
+  const names = readFiles(readdirSync(join(into, PLAY.module)).filter((name) => /\.(?:qml|ljos)$/.test(name) || name === "qmldir").sort());
   const paths = [`${PLAY.example}/Main.qml`, ...names.map((name) => `${PLAY.module}/${name}`)];
   return {
     commit,
