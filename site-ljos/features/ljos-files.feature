@@ -7,8 +7,12 @@ Feature: A project's `.ljos` files are read beside its `.qml` files
   take. A file's type is its name without the extension, and of two
   files of one name the `.ljos` one is read, as `ljos run` reads them.
 
-  Covered by crates/ljos_web/tests/ljos_files.rs, and for the site's
-  build and its pages by packages/runtime/site-tests/ljos-files.spec.js.
+  Covered by crates/ljos_web/tests/ljos_files.rs, for the dev server by
+  packages/runtime/tests/hotupdate.spec.js, for the live code blocks'
+  harnesses by packages/runtime/tests/codeblocks.spec.js, for the
+  site's builders by site-ljos/tests/ljos-files.spec.js, and for the
+  site's build and its pages by
+  packages/runtime/site-tests/ljos-files.spec.js.
 
   Scenario: A `.qml` file uses a `.ljos` file beside it by name
     Given a project with Main.qml and Badge.ljos
@@ -31,6 +35,40 @@ Feature: A project's `.ljos` files are read beside its `.qml` files
     When a file beside them uses Badge
     Then Badge.ljos is compiled and Badge.qml is not
     And a warning says Badge.qml is left out because Badge.ljos is read in its place
+
+  Scenario: A clash in a directory nothing imports is still said
+    Given a directory Parts with Pill.ljos and Pill.qml that no file imports
+    When the whole program is compiled
+    Then Pill.ljos is read and Pill.qml is not
+    And a warning says once that Pill.qml is left out because Pill.ljos is read in its place
+
+  Scenario: A `.ljos` file that does not parse still keeps the `.qml` one out
+    Given a directory with Badge.qml and a Badge.ljos that does not parse
+    When the project is compiled
+    Then Badge.ljos is said to be broken and Badge.qml is not
+    And Badge.qml is not read in its place
+
+  Scenario: Only the files read give a module what its knobs name
+    Given a module whose ThemeController.ljos is read in place of a ThemeController.qml
+    And the ThemeController.qml imports a script by a name another file gives another script
+    When the components' catalogue is read
+    Then the name stands for the one script the files read give it
+    And a reader's example is given ThemeController.ljos and not ThemeController.qml
+
+  Scenario: An editor holds the files read
+    Given an app whose Main.ljos is beside a Main.qml
+    When its editor's project is made
+    Then the project holds Main.ljos and not Main.qml
+
+  Scenario: A live code block's harness written in `.ljos`
+    Given the harnesses window.ljos and window.qml
+    When the code blocks are built
+    Then window.ljos is the window harness and window.qml is not read
+
+  Scenario: A saved `.ljos` file is compiled again in the dev server
+    Given a dev server on a Qt root whose module's qmldir names Box.ljos
+    When Box.ljos is saved
+    Then Box.ljos, what is beside it and what imports it are compiled again, and nothing else
 
   Scenario: A mixed project kept and lowered
     Given a project with Main.qml on QtQuick, Badge.ljos and Card.qml
