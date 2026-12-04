@@ -404,6 +404,157 @@ fn report(dir: &Path, file: &str) -> String {
     String::from_utf8(output.stderr).expect("UTF-8 output")
 }
 
+/// A page whose entry is Ljós's API, of Qt QML files: a badge the pass
+/// lowers alone, and a panel that names a module of the project under a
+/// name, which the pass keeps with that module.
+const LJOS_MAIN: &str = r#"import QtQuick
+
+Rectangle {
+    width: 200
+    height: 120
+    Column {
+        Badge { label: "lowered" }
+        Panel { }
+    }
+}
+"#;
+
+const PANEL: &str = r#"import QtQuick
+import Parts as P
+
+Rectangle {
+    width: 120
+    height: 40
+    P.Card { label: "kept" }
+}
+"#;
+
+fn ljos_entry_project() -> BTreeMap<String, String> {
+    project(&[
+        ("Main.ljos", LJOS_MAIN),
+        ("Badge.qml", CARD),
+        ("Panel.qml", PANEL),
+        ("Parts/qmldir", PARTS),
+        ("Parts/Card.qml", CARD),
+    ])
+}
+
+/// A `.ljos` entry is compiled as it is written, but the `.qml` files of
+/// its project are lowered around it, and what the pass kept of them is
+/// said, on a page as `qmlc` says it on a disk.
+#[test]
+fn a_ljos_entry_has_its_qt_files_lowered_and_says_which_were_kept() {
+    let files = ljos_entry_project();
+    let request = |compat| Request {
+        files: files.clone(),
+        entry: "Main.ljos".to_string(),
+        compat,
+        ..Request::default()
+    };
+    let lower = compile(&request(Compat::Lower)).expect("the page compiles");
+    let kept: Vec<&str> = lower.kept.iter().map(|(file, _)| file.as_str()).collect();
+    assert_eq!(kept, ["Panel.qml", "Parts/Card.qml"]);
+    assert!(lower.kept.iter().all(|(_, cause)| !cause.is_empty()));
+    assert!(
+        lower.kept.iter().all(|(_, cause)| !cause.contains("Main")),
+        "the entry is no file of Qt's that keeps what it uses: {:?}",
+        lower.kept
+    );
+    let keep = compile(&request(Compat::Keep)).expect("the page compiles");
+    assert!(keep.kept.is_empty(), "keep keeps nothing for a cause");
+    let code = |compiled: &ljos_web::given::Compiled, file: &str| {
+        compiled
+            .modules
+            .iter()
+            .find(|module| module.file == file)
+            .unwrap_or_else(|| panic!("{file} is a module of the page"))
+            .code
+            .clone()
+    };
+    assert_eq!(
+        code(&keep, "Main.ljos"),
+        code(&lower, "Main.ljos"),
+        "the `.ljos` entry is compiled as it is written"
+    );
+    assert_ne!(
+        code(&keep, "Badge.qml"),
+        code(&lower, "Badge.qml"),
+        "the badge it names is lowered"
+    );
+    assert_eq!(
+        code(&keep, "Panel.qml"),
+        code(&lower, "Panel.qml"),
+        "the panel is kept as it is written"
+    );
+
+    let dir = scratch("ljos-entry");
+    for (path, text) in &files {
+        let path = dir.join(path);
+        std::fs::create_dir_all(path.parent().expect("in the project")).expect("writable");
+        std::fs::write(path, text).expect("writable");
+    }
+    let said = report(&dir, "Main.ljos");
+    let home = dir.canonicalize().expect("there");
+    let reported: Vec<&str> = said
+        .lines()
+        .filter(|line| line.starts_with("kept "))
+        .collect();
+    assert_eq!(reported.len(), 2, "{said}");
+    for file in ["Panel.qml", "Parts/Card.qml"] {
+        let line = format!("kept {}: ", home.join(file).display());
+        assert!(
+            reported.iter().any(|said| said.starts_with(&line)),
+            "{said}"
+        );
+    }
+}
+
+/// What the pass kept, for a program to read: one JSON object a line, so a
+/// path with `: ` in it is read whole, as the human line could not be.
+#[test]
+fn qmlc_reports_what_it_kept_as_json_for_a_program() {
+    let dir = scratch("demo: old");
+    std::fs::create_dir_all(dir.join("Parts")).expect("writable");
+    std::fs::write(dir.join("Main.qml"), NAMED_MAIN).expect("writable");
+    std::fs::write(dir.join("Parts/qmldir"), PARTS).expect("writable");
+    std::fs::write(dir.join("Parts/Card.qml"), CARD).expect("writable");
+    let output = Command::new(env!("CARGO_BIN_EXE_qmlc"))
+        .arg("--root")
+        .arg(&dir)
+        .args(["--compat", "lower", "--compat-report-json"])
+        .arg(dir.join("Main.qml"))
+        .env_remove("QML_IMPORT_PATH")
+        .env("QT_INSTALL_QML", dir.join("no-qt-here"))
+        .output()
+        .expect("qmlc runs");
+    let said = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{said}");
+    let records: Vec<serde_json::Value> = said
+        .lines()
+        .filter(|line| line.starts_with('{'))
+        .map(|line| serde_json::from_str(line).unwrap_or_else(|e| panic!("{line}: {e}")))
+        .collect();
+    let home = dir.canonicalize().expect("there");
+    let files: Vec<&str> = records
+        .iter()
+        .map(|record| record["kept"].as_str().expect("a path"))
+        .collect();
+    let expected: Vec<String> = ["Main.qml", "Parts/Card.qml"]
+        .iter()
+        .map(|file| home.join(file).display().to_string())
+        .collect();
+    assert_eq!(files, expected, "{said}");
+    assert!(
+        records
+            .iter()
+            .all(|record| !record["cause"].as_str().expect("a cause").is_empty())
+    );
+    assert!(
+        !said.lines().any(|line| line.starts_with("kept ")),
+        "the human line is for a person, asked with --compat-report:\n{said}"
+    );
+}
+
 #[test]
 fn compat_is_keep_or_lower() {
     assert_eq!("keep".parse::<Compat>(), Ok(Compat::Keep));

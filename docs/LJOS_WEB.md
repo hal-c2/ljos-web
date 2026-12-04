@@ -3647,7 +3647,10 @@ has, and a page that ran before runs the same until it asks.
 `import QtQuick.Controls` is. The plugin gives the style the settings
 name for the file; with none it is Basic, the web's default (A20).
 `qmlc --compat-report` says on stderr, as `ljos run --compat-report`
-does, each file the pass kept and why (`kept FILE: CAUSE`); of the
+does, each file the pass kept and why (`kept FILE: CAUSE`), and
+`--compat-report-json` the same for a program, a line of JSON a file
+(`{"kept":"FILE","cause":"CAUSE"}`), which the Vite plugin reads: a
+project directory with `: ` in its name is read whole. Of the
 qtdoc demos, `clocks` lowers whole, and `calqlatr`, `samegame`,
 `thermostat` and `todolist` are kept, for the causes ljos-ui gives.
 qmlc says it from the lowering its compile does, once a file however
@@ -3758,7 +3761,9 @@ list, filed as such.
 side: a Qt file is lowered with the files it names, a kept group
 compiles as keep compiles it, a `.ljos` file never changes, a file
 named from where `qmlc` runs is lowered as its full path is, and
-`--compat-report` names what it kept.
+`--compat-report` names what it kept, `--compat-report-json` as
+records whose paths may hold `: `, and a `.ljos` entry has the `.qml`
+files of its project lowered and reported around it.
 `site-tests/compat.spec.js` builds a Qt site kept and lowered and
 checks that it draws the same before and after a tap, on both
 kernels, that a site whose group is kept builds as written, and that

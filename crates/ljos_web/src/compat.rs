@@ -104,16 +104,19 @@ pub fn lower(load: &Load, entry: &Path, qt: &[PathBuf], style: Option<&str>) -> 
         let Some(text) = load.files.read(&path) else {
             continue;
         };
-        // A `.ljos` file is Ljós's API already: the pass reads it for what
-        // the files around it name, and never writes it.
         if own(&path) {
             owned.insert(key.clone());
         }
-        if own(&path) && project.dialect(key) == Dialect::Qml {
-            lowering.put(key, text.clone());
-            lowered.insert(key.clone());
-        } else {
-            lowering.put_read_only(key, text.clone());
+        // A `.ljos` file is Ljós's API already: the pass never sees it, as
+        // ljos-ui's never does. Held read-only it would be a file that
+        // stays Qt's, and every `.qml` file it uses would be kept to match.
+        match project.dialect(key) {
+            Dialect::Ljos => {}
+            Dialect::Qml if own(&path) => {
+                lowering.put(key, text.clone());
+                lowered.insert(key.clone());
+            }
+            Dialect::Qml => lowering.put_read_only(key, text.clone()),
         }
         sources.insert(key.clone(), text);
         paths.insert(key.clone(), path);
