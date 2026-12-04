@@ -123,6 +123,17 @@ Feature: The components page
     Then the card's code sets side on the Tooltip, not on the Button
     And the live Tooltip takes it
 
+  Scenario: A knob of the rows a list holds is set on its rows
+    Given Item's example, an ItemList that holds ListRows
+    When the reader picks another variant, size or ink for it
+    Then the card's code sets it on the first ListRow, not on the ItemList
+    And that row is drawn anew
+
+  Scenario: A dashed card draws its line in dashes
+    Given Card's card
+    When the reader turns on dashed
+    Then the sample's line is drawn in dashes and gaps, not solid
+
   Scenario: A choice of an enum's key sets the key
     Given a card whose component has a knob of an enum's keys, as Input's echoMode is
     When the reader picks "TextInput.Password" for it

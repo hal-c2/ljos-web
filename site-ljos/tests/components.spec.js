@@ -511,6 +511,59 @@ test("a knob of a component an example holds in another is set on the component"
   }
 });
 
+// A list's example holds its rows (an ItemList of ListRows): a row's
+// knob is set on the first row, which draws it, not on the list, which
+// has no such property and would take it as nothing (hal-c2/ljos-web#270).
+test("a knob of the rows a list holds is set on its first row and redraws it", async ({ browser }) => {
+  const one = sampled.find((card) => card.id === "item");
+  test.skip(one === undefined, "no Item card");
+  const isRow = (knob) => knob.kind === "choice" && knob.on?.[0] === "ListRow" && knob.values?.length > 1;
+  const knob = one.knobs.find((each) => isRow(each) && each.name === "variant") ?? one.knobs.find(isRow);
+  expect(knob, "Item's variant is the row's").toBeDefined();
+  const { context, page } = await open(browser);
+  try {
+    const card = await reveal(page, one);
+    const code = card.getByRole("textbox", { name: "Edit Main.qml", exact: true });
+    const before = await pictureOf(page, one);
+    const control = card.getByRole("combobox", { name: knob.name, exact: true });
+    const now = (await control.textContent()).trim();
+    const value = knob.values.findLast((v) => v !== "" && v !== now);
+    await choose(page, control, knob.values, value);
+    await expect(code).toContainText(`${knob.name}: ${codeOfWord(value)}`);
+    const written = await code.textContent();
+    const at = written.indexOf("ListRow {");
+    expect(at, "the code holds a ListRow").toBeGreaterThan(0);
+    expect(written.slice(0, at), `${knob.name} is not set on the ItemList`).not.toContain(`${knob.name}:`);
+    expect(written.slice(at)).toContain(`${knob.name}: ${codeOfWord(value)}`);
+    await expect.poll(() => pictureOf(page, one), { message: "the row is drawn anew", timeout: 10_000 }).not.toEqual(before);
+  } finally {
+    await context.close();
+  }
+});
+
+// Card's `dashed` draws its line in dashes (Rectangle's `border.dash`):
+// a card is bordered unless told not to be, so a solid line in place of
+// the dashes would leave the picture as it was.
+test("a dashed card draws its line in dashes", async ({ browser }) => {
+  const one = sampled.find((card) => card.id === "card");
+  test.skip(one === undefined, "no Card card");
+  expect(one.knobs.some((knob) => knob.name === "dashed" && knob.kind === "bool"), "Card has a dashed switch").toBe(true);
+  const { context, page } = await open(browser);
+  try {
+    const card = await reveal(page, one);
+    const code = card.getByRole("textbox", { name: "Edit Main.qml", exact: true });
+    const before = await pictureOf(page, one);
+    const control = card.getByRole("switch", { name: "dashed", exact: true });
+    await expect(control).toHaveAttribute("aria-checked", "false");
+    await control.click();
+    await expect(code).toContainText("dashed: true");
+    await expect(sampleOf(page, one).locator("svg.qq-dash path[stroke-dasharray]").first(), "the line is dashes").toBeAttached({ timeout: 10_000 });
+    await expect.poll(() => pictureOf(page, one), { message: "the line is drawn in dashes", timeout: 10_000 }).not.toEqual(before);
+  } finally {
+    await context.close();
+  }
+});
+
 // A word that names an enum's key is that key in code, not a string.
 const isEnum = (word) => /^[A-Z]\w*\.[A-Z]\w*$/.test(word);
 const codeOfWord = (word) => (isEnum(word) ? word : `"${word}"`);
