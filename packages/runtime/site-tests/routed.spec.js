@@ -161,6 +161,26 @@ test.describe("a site whose pages are a router's", () => {
     await expect(page.getByText("Docs index words", { exact: true })).toBeVisible();
   });
 
+  test("Forward through more entries than the router keeps keeps only its newest", async ({ page }) => {
+    await page.goto(`${origin}/`);
+    await page.waitForSelector('#app[data-ljos-hydrated="true"]');
+    // The browser goes to an entry from after the router's last (its
+    // history starts anew there), then forward through 256 more of them.
+    const pop = (mark) => page.evaluate(async (mark) => {
+      history.replaceState({ ljosRouter: mark }, "", mark % 2 ? "/site/docs/" : "/site/");
+      dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
+      await new Promise((done) => setTimeout(done));
+    }, mark);
+    await pop(1000);
+    for (let mark = 1001; mark <= 1256; mark++) await pop(mark);
+    await expect(page.getByText("Home page words", { exact: true })).toBeVisible();
+    await expect(page.getByText("Can go back", { exact: true })).toBeVisible();
+    // The oldest the router keeps is 1001; at it, there is no going back.
+    await pop(1001);
+    await expect(page.getByText("Docs index words", { exact: true })).toBeVisible();
+    await expect(page.getByText("Cannot go back", { exact: true })).toBeVisible();
+  });
+
   test("Back to an entry another script wrote, where the router can't go, says where the router is", async ({ page }) => {
     const warnings = [];
     page.on("console", (message) => message.type() === "warning" && warnings.push(message.text()));
