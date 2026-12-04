@@ -43,6 +43,11 @@ const kept = (model, index) => nested(index) || keeps(model, index);
 // The cell of the same row in another column.
 const across = (model, cell, column) => (kept(model, cell) ? own(model, model.index(cell.row, column, cell.parent)) : modelIndex(model, cell.row, column));
 
+// The cell of the same column in another row under the same parent, and how
+// many rows that parent has.
+const down = (model, cell, row) => (kept(model, cell) ? own(model, model.index(row, cell.column, cell.parent)) : modelIndex(model, row, cell.column));
+const rowsBeside = (model, cell) => (kept(model, cell) ? untrack(() => model.rowCount(cell.parent)) : rowsOf(model));
+
 // A model that tells of its rows with signals, as a QAbstractItemModel does,
 // tells the observer. Gives what stops it.
 function listen(model, observer) {
@@ -162,9 +167,8 @@ export const ItemSelectionModel = defineType("ItemSelectionModel", QtObject, {
         cells = rows.flatMap((first) => Array.from({ length: columns }, (_, column) => across(model, first, column))).filter((cell) => cell.valid);
       }
       if (command & COLUMNS) {
-        const rows = rowsOf(model);
-        const columns = [...new Set(cells.map((cell) => cell.column))];
-        cells = columns.flatMap((column) => Array.from({ length: rows }, (_, row) => modelIndex(model, row, column)));
+        const columns = [...new Set(cells.map((cell) => down(model, cell, 0)))];
+        cells = columns.flatMap((first) => Array.from({ length: rowsBeside(model, first) }, (_, row) => down(model, first, row))).filter((cell) => cell.valid);
       }
       const before = selection(this);
       if (command & CLEAR) {

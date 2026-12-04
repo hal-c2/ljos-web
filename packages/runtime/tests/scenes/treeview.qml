@@ -41,6 +41,14 @@ Item {
         function report() { return [roots, rootIndex.valid, rows].join(" ") }
     }
 
+    // A column picked in a tree model is that column of the rows under the
+    // same parent, as QItemSelectionModel's Columns spans them: data@row/parent row.
+    ItemSelectionModel { id: picks; model: tm }
+    function pickColumn(path, column) {
+        picks.select(tm.index(path, column), ItemSelectionModel.ClearAndSelect | ItemSelectionModel.Columns)
+        return picks.selectedIndexes.map(i => tm.data(i) + "@" + i.row + "/" + i.parent.row).join(" ")
+    }
+
     // A delegate that requires nothing still sees its cell and its roles,
     // and not what the tree says of its row.
     TreeView {
