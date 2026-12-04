@@ -253,7 +253,6 @@ test.describe("a site whose pages are a router's", () => {
     // The other script's entry is as it wrote it.
     await page.goBack();
     await expect(page).toHaveURL(`${origin}/docs/guide/`);
-    await page.waitForTimeout(500); console.log("DEBUG", JSON.stringify(warnings), await page.locator("#app").innerText(), JSON.stringify(await page.evaluate(() => history.state)));
     await expect(page.getByText("Topic guide", { exact: true })).toBeVisible();
     expect(await page.evaluate(() => history.state)).toEqual({ theirs: true });
   });
