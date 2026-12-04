@@ -560,8 +560,11 @@ test("far down the page, what is off the screen costs no frame", async ({ browse
     const spent = (name) => (to[name] - from[name]) / seconds;
     const share = spent("TaskDuration") - spent("DevToolsCommandDuration");
     const percent = (value) => `${Math.round(value * 100)} %`;
+    // V8CompileDuration is its own part: the headline counts it, and the
+    // parts add up to the headline.
     const parts = [
-      `script ${percent(spent("ScriptDuration"))}`,
+      `script ${percent(spent("ScriptDuration"))}, of which the test's watcher ${percent(moved.watching / 1000 / seconds)}`,
+      `compiling script ${percent(spent("V8CompileDuration"))}`,
       `style ${percent(spent("RecalcStyleDuration"))}`,
       `layout ${percent(spent("LayoutDuration"))}`,
       `the rest (frames, paint, layers) ${percent(spent("TaskOtherDuration"))}`,
@@ -581,7 +584,10 @@ test("far down the page, what is off the screen costs no frame", async ({ browse
 
 // Run in the page: from now on, count what is written, by the part the
 // page's head draws only near the screen (head.html) and the named item
-// inside it. Nothing here lays the page out, so watching costs no frame.
+// inside it. Nothing here lays the page out, so watching costs no frame,
+// but the counting is script the page's main thread runs in the measured
+// window: it only adds to the share, never takes from it, and it times
+// itself so the failure says how much of the script part is its own.
 function watchWrites() {
   const held = '[data-object-name="componentGallery"], [data-object-name^="componentCard-"]';
   const counts = new Map();
@@ -596,15 +602,21 @@ function watchWrites() {
       counts.set(key, (counts.get(key) ?? 0) + 1);
     }
   };
-  const watcher = new MutationObserver(count);
-  watcher.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
-  window.__restingWrites = { watcher, count, counts, frames: clock?.frames ?? 0, held };
+  const state = { count, counts, frames: clock?.frames ?? 0, held, watching: 0 };
+  state.watcher = new MutationObserver((records) => {
+    const started = performance.now();
+    count(records);
+    state.watching += performance.now() - started;
+  });
+  state.watcher.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+  window.__restingWrites = state;
 }
 
 // Run in the page: what `watchWrites` counted, most written first, each
 // part said to be on or off the screen, and the browser's own animations.
 function writesSeen() {
-  const { watcher, count, counts, frames, held } = window.__restingWrites;
+  const { watcher, count, counts, frames, held, watching } = window.__restingWrites;
+  // Counted after the window closed, so not in `watching`.
   count(watcher.takeRecords());
   watcher.disconnect();
   const where = (element) => {
@@ -632,7 +644,7 @@ function writesSeen() {
       return `${one.constructor.name} ${name} on ${target?.closest?.("[data-object-name]")?.getAttribute("data-object-name") ?? target?.tagName ?? "?"} in ${part?.getAttribute("data-object-name") ?? "the page"}${where(part)}`;
     });
   const clock = globalThis[Symbol.for("ljos-web/clock")];
-  return { writes, animations, frames: (clock?.frames ?? 0) - frames };
+  return { writes, animations, frames: (clock?.frames ?? 0) - frames, watching };
 }
 
 test("with no script, the page stands whole", async ({ browser }) => {
