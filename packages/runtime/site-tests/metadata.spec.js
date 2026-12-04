@@ -4,11 +4,11 @@
 // JSON-LD, and a sitemap and robots.txt that list every page. ljos.dev's
 // own build gives only what is its own (site-ljos/scripts/build.mjs).
 // The scenarios are site-ljos/features/metadata.feature.
-import { existsSync, readFileSync } from "node:fs";
+import { copyFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildSite } from "../site.js";
 import { bundle, qmlc } from "./bundle.js";
-import { expect, part, shared, test } from "./served.js";
+import { expect, part, serve, shared, test } from "./served.js";
 
 const ORIGIN = "https://example.org";
 
@@ -162,3 +162,29 @@ for (const [what, options, refusal] of REFUSED) {
     }
   });
 }
+
+// A named picture whose address comes from the page as it runs, from the
+// site's root: the page's HTML loads it from the site, as the painted
+// picture does, and not from wherever the prerender read its program.
+test("a named picture from the site's root loads from the page's HTML", async ({ page }) => {
+  const made = bundle("pictured");
+  let server;
+  try {
+    await part("build the site", () => buildSite({ dir: made.dir, out: made.out, qmlc, prerender: { pages: [{ route: "/" }] } }));
+    copyFileSync(join(import.meta.dirname, "../tests/scenes/pictures/flag.png"), join(made.out, "flag.png"));
+    const html = readFileSync(join(made.out, "index.html"), "utf8");
+    expect([...html.matchAll(/<img [^>]*src="([^"]*)"/g)].map(([, src]) => src)).toEqual(["/flag.png"]);
+    server = await part("serve it", () => serve(made.out));
+    const said = [];
+    page.on("console", (message) => message.type() === "error" && said.push(message.text()));
+    page.on("pageerror", (error) => said.push(error.message));
+    await page.goto(`${server.origin}/`);
+    const picture = page.locator("img.qq-picture[alt='A red and blue flag']");
+    await expect(picture).toHaveCount(1);
+    await expect.poll(() => picture.evaluate((img) => img.complete && img.naturalWidth)).toBe(40);
+    expect(said).toEqual([]);
+  } finally {
+    await server?.stop();
+    made.remove();
+  }
+});
