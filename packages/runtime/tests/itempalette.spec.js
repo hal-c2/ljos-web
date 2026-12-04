@@ -32,6 +32,8 @@ test("in a dark scheme a plain item's palette is Basic's dark one", async ({ pag
   expect(await ask(page, "roles", ["highlight", "highlightedText", "window", "windowText"])).toBe(
     "highlight:#0d69f2 highlightedText:#fdfdfd window:#000000 windowText:#d4d6d8",
   );
+  // A `ColorGroup {}` nobody gave a colour follows the scheme as well.
+  expect(await ask(page, "groupRoles", ["highlight", "window"])).toBe("highlight:#0d69f2 window:#000000");
 });
 
 test("with Fusion imported, a plain item's palette is Fusion's, and so is a button's", async ({ page }) => {
@@ -39,5 +41,9 @@ test("with Fusion imported, a plain item's palette is Fusion's, and so is a butt
   expect(await ask(page, "roles", ROLES)).toBe(FUSION);
   expect(await ask(page, "buttonRoles", ["button", "buttonText", "highlight", "window"])).toBe(
     "button:#efefef buttonText:#000000 highlight:#308cc6 window:#efefef",
+  );
+  // A `ColorGroup {}` and a `Palette {}` nobody gave a colour are the style's too.
+  expect(await ask(page, "bareRoles", ["button", "highlight", "window"])).toBe(
+    "button:#efefef/#efefef highlight:#308cc6/#308cc6 window:#efefef/#efefef",
   );
 });
