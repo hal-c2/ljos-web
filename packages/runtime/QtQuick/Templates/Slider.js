@@ -87,6 +87,40 @@ export function along(self, handle, x, y) {
 // What a step is when the slider has none.
 export const step = (self) => (nothing(now(self, "stepSize")) ? 0.1 : now(self, "stepSize"));
 
+// Where a key of WAI-ARIA's slider pattern takes `value` (`fullKeyboard`):
+// Right and Up a step towards `to`, Left and Down back, Left and Right the
+// other way round when the slider reads from the right, whatever way it
+// lies; Page Up and Page Down a tenth of the way in whole steps; Home and
+// End to the ends, which the caller fits to what the value may be.
+// Undefined for a key that is none of them.
+export function fullKey(self, key, value) {
+  const from = now(self, "from");
+  const to = now(self, "to");
+  const by = step(self);
+  const toward = to >= from ? 1 : -1;
+  const mirrored = now(self, "mirrored") && now(self, "orientation") === Horizontal;
+  const page = () => Math.max(Math.max(Math.round(Math.abs(to - from) / 10 / by), 1) * by, by);
+  switch (key) {
+    case Key.Key_Right:
+      return value + toward * (mirrored ? -by : by);
+    case Key.Key_Left:
+      return value + toward * (mirrored ? by : -by);
+    case Key.Key_Up:
+      return value + toward * by;
+    case Key.Key_Down:
+      return value - toward * by;
+    case Key.Key_PageUp:
+      return value + toward * page();
+    case Key.Key_PageDown:
+      return value - toward * page();
+    case Key.Key_Home:
+      return from;
+    case Key.Key_End:
+      return to;
+  }
+  return undefined;
+}
+
 // How far the wheel turned, in notches.
 export const notches = (turn) =>
   (Math.abs(turn.angleY) < Math.abs(turn.angleX) ? turn.angleX : turn.inverted ? -turn.angleY : turn.angleY) / 120;
@@ -146,9 +180,8 @@ function move(self, x, y) {
 export const Slider = defineType("Slider", Control, {
   properties: {
     from: 0,
-    // Ljós's own (Ljos.Controls says it): Page Up, Page Down, Home and
-    // End move the value too. Held here; the web's keys for it are
-    // hal-c2/ljos-web#283.
+    // Ljós's own (Ljos.Controls says it): the keys of WAI-ARIA's slider
+    // pattern (`fullKey`) where Qt's styles take only the arrows along it.
     fullKeyboard: false,
     to: 1,
     value: 0,
@@ -227,12 +260,19 @@ export const Slider = defineType("Slider", Control, {
     $keyPressed(event) {
       const mine = this.$slider;
       const before = mine.value;
-      const horizontal = now(this, "orientation") === Horizontal;
-      const up = horizontal ? (now(this, "mirrored") ? Key.Key_Left : Key.Key_Right) : Key.Key_Up;
-      const down = horizontal ? (now(this, "mirrored") ? Key.Key_Right : Key.Key_Left) : Key.Key_Down;
-      if (event.key !== up && event.key !== down) return;
+      let next;
+      if (now(this, "fullKeyboard")) {
+        next = fullKey(this, event.key, mine.value);
+        if (next === undefined) return;
+      } else {
+        const horizontal = now(this, "orientation") === Horizontal;
+        const up = horizontal ? (now(this, "mirrored") ? Key.Key_Left : Key.Key_Right) : Key.Key_Up;
+        const down = horizontal ? (now(this, "mirrored") ? Key.Key_Right : Key.Key_Left) : Key.Key_Down;
+        if (event.key !== up && event.key !== down) return;
+        next = mine.value + (event.key === up ? step(this) : -step(this));
+      }
       if (put(this, "pressed", true)) settle();
-      setValue(this, mine.value + (event.key === up ? step(this) : -step(this)));
+      setValue(this, next);
       event.accepted = true;
       settle();
       if (!close(mine.value, before)) this.moved();

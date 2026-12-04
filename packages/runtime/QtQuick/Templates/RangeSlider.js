@@ -6,7 +6,7 @@ import { parts } from "./parts.js";
 import { forceActiveFocus, MouseFocusReason, windowOf } from "../focus.ts";
 import { Key, LeftButton } from "../keycodes.ts";
 import { Control, keeps, loose, put } from "./Control.js";
-import { along, clamp, close, dragged, Horizontal, keep, nothing, now, round, scaled, SnapMode, snapPosition, step, Vertical } from "./Slider.js";
+import { along, clamp, close, dragged, fullKey, Horizontal, keep, nothing, now, round, scaled, SnapMode, snapPosition, step, Vertical } from "./Slider.js";
 import { untrack } from "#kernel";
 import { speaks } from "../Accessible.ts";
 
@@ -160,7 +160,8 @@ function focused(self) {
 export const RangeSlider = defineType("RangeSlider", Control, {
   properties: {
     from: 0,
-    // Ljós's own, as a Slider's (hal-c2/ljos-web#283).
+    // Ljós's own, as a Slider's: the keys of WAI-ARIA's slider pattern,
+    // for the handle with focus.
     fullKeyboard: false,
     to: 1,
     first: null,
@@ -275,12 +276,21 @@ export const RangeSlider = defineType("RangeSlider", Control, {
       const moving = focused(this);
       if (!moving) return;
       const before = moving.$range.value;
-      const horizontal = now(this, "orientation") === Horizontal;
-      const up = horizontal ? (now(this, "mirrored") ? Key.Key_Left : Key.Key_Right) : Key.Key_Up;
-      const down = horizontal ? (now(this, "mirrored") ? Key.Key_Right : Key.Key_Left) : Key.Key_Down;
-      if (event.key !== up && event.key !== down) return;
+      let next;
+      // Home and End go as far as the other handle lets this one: `fit`
+      // holds it there.
+      if (now(this, "fullKeyboard")) {
+        next = fullKey(this, event.key, before);
+        if (next === undefined) return;
+      } else {
+        const horizontal = now(this, "orientation") === Horizontal;
+        const up = horizontal ? (now(this, "mirrored") ? Key.Key_Left : Key.Key_Right) : Key.Key_Up;
+        const down = horizontal ? (now(this, "mirrored") ? Key.Key_Right : Key.Key_Left) : Key.Key_Down;
+        if (event.key !== up && event.key !== down) return;
+        next = before + (event.key === up ? step(this) : -step(this));
+      }
       if (put(moving, "pressed", true)) settle();
-      setValue(moving, before + (event.key === up ? step(this) : -step(this)));
+      setValue(moving, next);
       event.accepted = true;
       settle();
       if (!close(moving.$range.value, before)) moving.moved();

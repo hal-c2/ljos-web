@@ -3610,6 +3610,38 @@ gives. `site-tests/controls.spec.js` builds a page of `Ljos.Controls` and
 `Ljos.Design` (`site-tests/fixtures/ljos-controls`) where no Qt is, and
 reads the design's spacing from a control.
 
+**The keyboard switches.** Ljós's style sets five switches on the
+templates, and the runtime does what ljos-ui's engine does with each
+(`QtQuick/Templates/`, `tests/ljoscontrolkeys.spec.js`). A control
+whose QML does not set one keeps what Qt's own styles do: Qt's
+`QtQuick.Controls.Basic` under a Ljós page is unchanged.
+
+- `pressesOnEnter` (`AbstractButton`): Return and Enter press a button
+  as Space does, and the release of the key that pressed it clicks.
+  Off, Return goes on to the items the button is in. `CheckBox`,
+  `Switch` and `RadioButton` keep Space alone; a menu's rows take
+  Return whatever the switch says.
+- `fullKeyboard` (`Slider`, `RangeSlider`): the WAI-ARIA slider keys,
+  Home and End to the ends, Page Up and Down by a tenth, the arrows the
+  way the slider reads (mirrored too).
+- `menubarKeys` (`MenuBar`): the WAI-ARIA menu bar keys. Left and Right
+  go round the shown titles (the other way when the bar reads from the
+  right) and keep a menu open if one was; Down, Return, Enter and Space
+  open one at its first row, Up at its last; Home and End go to the
+  ends. With a modifier they are the application's shortcut and go on
+  to what is around the bar.
+- `windowSplitter` (`SplitView`): each handle is a tab stop and a
+  `separator` to a screen reader, with `aria-valuenow`, `-valuemin` and
+  `-valuemax` as shares of the view, also on the handle's
+  `T.SplitHandle` (`value`, `minimumValue`, `maximumValue`, `stepSize`,
+  `collapsed`), which the compiler reads from the attached object as it
+  does `pressed`. The arrows move a handle by 16 pixels the way the view
+  reads, Home and End to how far it goes, and Enter folds the pane it
+  resizes to its least and opens it again.
+- `collapseDuration` (`SplitView`): how long that fold takes. Under
+  reduced motion the size is at its end at once, and the style's fade of
+  the handle still shows it.
+
 ### A35. Compat lowering: Qt's QML lowered to Ljós's API before it compiles
 
 ljos-ui runs Qt's QML in one of two ways (its

@@ -5,11 +5,11 @@
 // items are, and what the bar's delegate makes for each Menu declared in it.
 import { defineType, effect, inside, instantiate, settle, slot } from "../../object.ts";
 import { forceActiveFocus, OtherFocusReason, setFocus } from "../focus.ts";
-import { Key, LeftButton } from "../keycodes.ts";
+import { AltModifier, ControlModifier, Key, LeftButton, MetaModifier } from "../keycodes.ts";
 import { Shortcut } from "../Keys.js";
 import { AbstractButton } from "./AbstractButton.js";
 import { Container } from "./Container.js";
-import { Menu, mnemonic } from "./Menu.js";
+import { Menu, MenuItem, mnemonic } from "./Menu.js";
 import { untrack } from "#kernel";
 import { speaks } from "../Accessible.ts";
 
@@ -19,6 +19,21 @@ const POLICY = 26;
 
 // The keys whose release is the bar's.
 const USED = [Key.Key_Up, Key.Key_Down, Key.Key_Left, Key.Key_Right, Key.Key_Escape];
+
+// WAI-ARIA's menubar keys (`menubarKeys`), and the modifiers that make a
+// key no longer one of them: an application's own shortcut.
+const MENUBAR = [
+  Key.Key_Left,
+  Key.Key_Right,
+  Key.Key_Home,
+  Key.Key_End,
+  Key.Key_Up,
+  Key.Key_Down,
+  Key.Key_Return,
+  Key.Key_Enter,
+  Key.Key_Space,
+];
+const SHORTCUT = ControlModifier | AltModifier | MetaModifier;
 
 const isa = (item, Type) => item?.$type?.chain.includes(Type) === true;
 
@@ -127,6 +142,7 @@ function activate(self, item) {
   }
   state.current = item;
   if (!item) return;
+  state.last = item;
   slot(item, "highlighted").write(true);
   settle();
   if (stay) open(self);
@@ -180,6 +196,10 @@ function join(self, item) {
       const current = state.current;
       if (state.closing || !current || current.menu !== menu) return;
       state.open = false;
+      const keyboard = state.keyboard;
+      state.keyboard = false;
+      // The keyboard comes back to the bar, and to the item it opened.
+      if (keyboard && now(self, "menubarKeys")) return;
       if (current.highlighted && !current.hovered) activate(self, null);
     });
   item.hoveredChanged.connect(hovered);
@@ -261,6 +281,53 @@ function remake(self, delegate) {
   }
 }
 
+// The items the menubar keys go to: those that are shown and enabled.
+const keyable = (self) =>
+  self.$model.$objects.filter((item) => isa(item, MenuBarItem) && now(item, "visible") && now(item, "enabled"));
+
+// The keys put the menu that opens on its first item that can be chosen,
+// or its last.
+function enter(item, last) {
+  const menu = item ? now(item, "menu") : null;
+  if (!menu) return;
+  const objects = menu.$menu.model.$objects;
+  const choosable = (row) => isa(row, MenuItem) && now(row, "visible") && now(row, "enabled");
+  const index = last ? objects.findLastIndex(choosable) : objects.findIndex(choosable);
+  if (index >= 0) menu.currentIndex = index;
+}
+
+// WAI-ARIA's menubar pattern: Left and Right go from item to item, round
+// the ends and the other way when the bar reads from the right, Home and
+// End to the first and the last; Down, Return, Enter and Space open the
+// item's menu on its first row, Up on its last. With a menu open only
+// Left and Right are the bar's here, the others the menu's or Qt's. Whether
+// the key was one of them.
+function menubarKeyed(self, event) {
+  const state = self.$menus;
+  const key = event.key;
+  if (!MENUBAR.includes(key) || event.modifiers & SHORTCUT) return false;
+  const items = keyable(self);
+  if (!items.length) return false;
+  const at = items.indexOf(state.current);
+  const sideways = key === Key.Key_Left || key === Key.Key_Right;
+  if (state.open && !sideways) return false;
+  if (sideways) {
+    const next = self.mirrored === (key === Key.Key_Left);
+    const index = at < 0 ? (next ? 0 : items.length - 1) : (at + (next ? 1 : -1) + items.length) % items.length;
+    const open = state.open;
+    activate(self, items[index]);
+    if (open) enter(items[index], false);
+  } else if (key === Key.Key_Home) activate(self, items[0]);
+  else if (key === Key.Key_End) activate(self, items[items.length - 1]);
+  else {
+    if (at < 0) activate(self, items[0]);
+    state.keyboard = true;
+    open(self);
+    enter(state.current, key === Key.Key_Up);
+  }
+  return true;
+}
+
 function keyed(self, event) {
   const state = self.$menus;
   const key = event.key;
@@ -286,8 +353,9 @@ function keyed(self, event) {
 
 export const MenuBar = defineType("MenuBar", Container, {
   properties: {
-    // Ljós's own (Ljos.Controls says it): WAI-ARIA's menubar keys.
-    // Held here; the web's keys for it are hal-c2/ljos-web#283.
+    // Ljós's own (Ljos.Controls says it): WAI-ARIA's menubar keys
+    // (`menubarKeyed`). The bar is one stop of the tab chain and, while it
+    // has the keyboard, has one of its items highlighted.
     menubarKeys: false,
     delegate: null,
     menus: undefined,
@@ -358,11 +426,22 @@ export const MenuBar = defineType("MenuBar", Container, {
     // The keys of its items and of its menus come to the bar. Qt leaves
     // them to whatever is around it as well.
     $keyPressed(event) {
+      if (now(this, "menubarKeys")) {
+        if (untrack(() => menubarKeyed(this, event))) {
+          event.accepted = true;
+          settle();
+          return true;
+        }
+        // One of them with a modifier is the application's shortcut, not
+        // Qt's arrows either: it goes on to what is around the bar.
+        if (MENUBAR.includes(event.key) && event.modifiers & SHORTCUT) return;
+      }
       untrack(() => keyed(this, event));
       settle();
     },
     $keyReleased(event) {
       if (USED.includes(event.key)) event.accepted = true;
+      else if (now(this, "menubarKeys") && MENUBAR.includes(event.key) && !(event.modifiers & SHORTCUT)) event.accepted = true;
     },
   },
   setup(self, props) {
@@ -379,6 +458,10 @@ export const MenuBar = defineType("MenuBar", Container, {
       made: new Map(),
       // The items it listens to, and how it stops.
       heard: new Map(),
+      // The item it highlighted last, which the keyboard comes back to, and
+      // whether the keyboard opened the menu that is open.
+      last: null,
+      keyboard: false,
     });
     effect(
       () => self.contentChildren,
@@ -388,10 +471,11 @@ export const MenuBar = defineType("MenuBar", Container, {
       },
     );
     // The mouse that leaves the bar leaves no item current, unless a menu
-    // is open.
+    // is open or the keyboard is on the bar.
     self.hoveredChanged.connect(() =>
       untrack(() => {
         if (self.hovered || state.open || !state.current) return;
+        if (self.menubarKeys && self.activeFocus) return;
         activate(self, null);
         settle();
       }),
@@ -399,6 +483,22 @@ export const MenuBar = defineType("MenuBar", Container, {
     effect(
       () => self.delegate,
       (delegate) => untrack(() => remake(self, delegate)),
+    );
+    // With the menubar keys the bar that the keyboard comes to highlights
+    // the item it had last, or its first, and the one it leaves none, but
+    // for a menu it opened.
+    effect(
+      () => self.activeFocus === true && self.menubarKeys === true,
+      (keyed) =>
+        untrack(() => {
+          if (!self.menubarKeys || state.open) return;
+          if (keyed) {
+            if (state.current) return;
+            const items = keyable(self);
+            activate(self, items.includes(state.last) ? state.last : (items[0] ?? null));
+          } else if (state.current) activate(self, null);
+          settle();
+        }),
     );
     // Menus given as `menus` are added as those declared in it are.
     if ("menus" in props) {
