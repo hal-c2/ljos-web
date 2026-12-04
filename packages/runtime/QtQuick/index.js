@@ -21,6 +21,7 @@ export {
   PinchHandler,
   PointerDevice,
   PointerHandler,
+  PointHandler,
   TapHandler,
   WheelHandler,
 } from "./handlers.js";
