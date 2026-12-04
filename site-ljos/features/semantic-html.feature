@@ -34,11 +34,14 @@ Feature: An item is the HTML element its role names
   is made is the one a prerender writes, and hydration takes that
   heading over as it is: it swaps nothing while it takes the page over,
   and once it is done the heading is the element of the level it
-  settled at.
+  settled at. Only a heading of the page being taken over waits: a page
+  already live beside it changes its headings' levels at once.
 
   Covered by packages/runtime/tests/semantic.spec.js, by
-  packages/runtime/tests/links.spec.js for a button with an `href`, and
-  for the prerendered page by packages/runtime/site-tests/semantic.spec.js.
+  packages/runtime/tests/hydrate.spec.js for a live page beside one
+  being taken over, by packages/runtime/tests/links.spec.js for a button
+  with an `href`, and for the prerendered page by
+  packages/runtime/site-tests/semantic.spec.js.
 
   Scenario: A Heading of level 2 is an h2
     Given a Text whose role is Heading and whose headingLevel is 2
@@ -194,3 +197,9 @@ Feature: An item is the HTML element its role names
     And hydration takes that h3 over and swaps it for nothing, so the page's headings are the prerendered ones, each with its words
     When the level changes once the page is taken over
     Then the heading is the element of its new level
+
+  Scenario: A live page's heading takes its new level while another page is taken over
+    Given a page mounted live with a heading of level 3
+    And another page of the same document being hydrated, waiting on a part it loads
+    When the live page's heading is given level 4
+    Then the live page's heading is an h4 before the other page is taken over

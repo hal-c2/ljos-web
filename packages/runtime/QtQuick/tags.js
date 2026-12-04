@@ -163,7 +163,7 @@ export function made(node) {
 // A level that settles after the heading is made (bound to what a
 // completion sets) is the one a prerender writes, and a hydration takes
 // that element over whatever level the heading is made at (`hydrate` in
-// `../object.ts`). So while a hydration takes the page over, the heading
+// `../object.ts`). So while a hydration takes its page over, the heading
 // keeps the element it was given, and once it is done it is the element
 // of the level it settled at: the prerender's, swapped for nothing.
 export function leveled(self) {
@@ -171,7 +171,7 @@ export function leveled(self) {
   const tagNow = () => `h${elementLevel(self.headingLevel)}`;
   // Read again when it runs: what a hydration held back is the level
   // the heading has once it is done, not the one it had when asked.
-  effect(tagNow, () => whenTakenOver(self.$node.ownerDocument, () => retag(self, untrack(tagNow))));
+  effect(tagNow, () => whenTakenOver(self.$node, () => retag(self, untrack(tagNow))));
 }
 
 // An item HTML's parser places by what it is in is judged again wherever
