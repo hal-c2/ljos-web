@@ -212,7 +212,9 @@ plugin compiles Ljós's own style instead (Basic, Fusion, Material, Universal),
 ljos-ui's `crates/ljos_controls/qml` copied into `packages/runtime/controls/`
 at the commit `ljos_design` is pinned at (`mise run controls` copies it again;
 the option `styles: "ljos"` or `"qt"` says which a build takes, and
-`docs/LJOS_WEB.md` A20 why). Qt's are not rewritten here. The
+`docs/LJOS_WEB.md` A20 why). The keyboard switches Ljós's style sets
+(`pressesOnEnter`, `fullKeyboard`, `menubarKeys`, `windowSplitter`,
+`collapseDuration`) do what they do in ljos-ui (A34). Qt's are not rewritten here. The
 plugin puts a module of Qt's together from what the runtime has of it (the
 types Qt has in C++) and the QML files of the Qt that is installed, which it
 compiles as it does the project's. `qt` is where that Qt keeps its QML modules,

@@ -55,6 +55,13 @@ export const MenuItem = defineType("MenuItem", AbstractButton, {
     textPadding: derived((self) => padding(self.menu)),
   },
   signals: ["triggered"],
+  methods: {
+    // A menu is driven by Return and Enter whatever its style says of
+    // buttons: Qt's rows take them with `pressesOnEnter` false.
+    $takesReturn() {
+      return true;
+    },
+  },
   setup(self) {
     keeps(self, () => [self.arrow]);
     self.clicked.connect(() => self.triggered());

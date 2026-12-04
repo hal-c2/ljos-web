@@ -6,8 +6,12 @@
 // step: where a handle stops is not something to work out anew.
 import { onCleanup } from "solid-js";
 import { defineType, derived, effect, inside, instantiate, QtObject, slot } from "../../object.ts";
+import { lessMotion } from "../../QtQml/application.ts";
+import { Accessible } from "../Accessible.ts";
+import { windowOf } from "../focus.ts";
+import { Job, RUNNING } from "../animation/jobs.js";
 import { Item } from "../Item.js";
-import { LeftButton } from "../keycodes.ts";
+import { Key, LeftButton } from "../keycodes.ts";
 import { CancelGrabExclusive, cursorOf, gone, hoverable, receive, UngrabExclusive } from "../pointer.js";
 import { settle } from "../settle.ts";
 import { containerOf, Container } from "./Container.js";
@@ -119,8 +123,11 @@ for (const name of SIZES) {
   });
 }
 
+// Of a window splitter (`windowSplitter`) also where it is and how far it
+// goes, as shares of the view in percent, and whether Enter folded the pane
+// it resizes: what a style hands a screen reader, as a slider's handle does.
 const SplitHandleAttached = defineType("SplitHandleAttached", QtObject, {
-  properties: { hovered: false, pressed: false },
+  properties: { hovered: false, pressed: false, value: 0, minimumValue: 0, maximumValue: 0, stepSize: 0, collapsed: false },
 });
 
 // `SplitHandle.hovered` and `SplitHandle.pressed`: what a handle's QML shows
@@ -135,14 +142,14 @@ const handling = {
   $press(point) {
     if (!point.primary || point.button !== LeftButton) return false;
     const view = views.get(this);
-    const taken = untrack(() => press(view, this, point.in(view)));
+    const taken = untrack(() => press(view, this, along(view, point.in(view))));
     settle();
     return taken;
   },
   $move(point) {
     if (point.exclusive !== this) return;
     const view = views.get(this);
-    untrack(() => move(view, point.in(view)));
+    untrack(() => move(view, along(view, point.in(view))));
     settle();
   },
   $release(point) {
@@ -166,6 +173,15 @@ const handling = {
     slot(SplitHandle.attached(this), "hovered").write(over);
     settle();
   },
+  // A window splitter's keys are taken on the handle that has them: Qt's
+  // handles take none.
+  $keyPressed(event) {
+    const taken = untrack(() => keyed(views.get(this), this, event));
+    if (!taken) return;
+    event.accepted = true;
+    settle();
+    return true;
+  },
 };
 
 function make(self, component) {
@@ -177,6 +193,9 @@ function make(self, component) {
     return false;
   }
   views.set(handle, self);
+  // Made before anything reads it, so that what reads where a splitter is
+  // (Accessible) finds it there.
+  SplitHandle.attached(handle);
   Object.assign(handle, handling);
   receive(handle);
   hoverable(1);
@@ -192,6 +211,7 @@ function make(self, component) {
 function discard(self) {
   const state = self.$split;
   const handle = state.handles.pop();
+  state.folded.delete(handle);
   const dispose = state.made.pop();
   state.at.pop();
   gone(handle);
@@ -206,6 +226,8 @@ function handles(self) {
   const count = component ? Math.max(0, self.$model.$objects.length - 1) : 0;
   const all = state.handles;
   if (component === state.component && all.length === count) return;
+  // A fold running ends where it was going: the handle it is of may go.
+  stopFold(self);
   // No handle that goes is held any more.
   if (component !== state.component || all.length > count) release(self);
   if (component !== state.component) while (all.length) discard(self);
@@ -271,6 +293,7 @@ function layout(self) {
   const across = self.orientation === Horizontal;
   const { width, height } = self;
   const size = across ? width : height;
+  const flip = fromRight(self);
 
   // The fill item is the first shown that says it is, or the last shown.
   let last = -1;
@@ -346,15 +369,16 @@ function layout(self) {
     }
     slot(item, "width").place(across ? sizes[index] : width);
     slot(item, "height").place(across ? height : sizes[index]);
-    slot(item, "x").place(across ? offset : 0);
+    slot(item, "x").place(across ? (flip ? width - offset - sizes[index] : offset) : 0);
     slot(item, "y").place(across ? 0 : offset);
     offset += sizes[index];
     if (index >= all.length) continue;
     at[index] = offset;
-    slot(all[index], "x").place(across ? offset : 0);
+    slot(all[index], "x").place(across ? (flip ? width - offset - thick[index] : offset) : 0);
     slot(all[index], "y").place(across ? 0 : offset);
     offset += thick[index];
   }
+  if (self.windowSplitter) for (let index = 0; index < all.length; index++) if (shown[index]) tellReach(self, index, size);
 }
 
 function press(self, handle, point) {
@@ -390,6 +414,205 @@ function release(self) {
   slot(self, "resizing").write(false);
 }
 
+// Where a pointer is along the view, from where the view reads from.
+function along(self, point) {
+  return fromRight(self) ? { x: self.width - point.x, y: point.y } : point;
+}
+
+// ---- The window splitter (`windowSplitter`): WAI-ARIA's, as ljos-ui's
+// Ljos.Controls have it. Each handle is a tab stop a screen reader reads as
+// a separator, the arrow keys move it, Home and End take it as far as it
+// goes and Enter folds the pane it resizes up and opens it again.
+
+// How far a key moves a handle, in pixels.
+const KEY_STEP = 16;
+
+// A row reads from the right only to a window splitter: Qt's views do not
+// mirror.
+const fromRight = (self) => Boolean(self.windowSplitter && self.orientation === Horizontal && self.mirrored);
+
+// How far the handle after item `index` can go, as the item it resizes and
+// the one that fills let it, along the view from where it reads from: the
+// item it resizes is the one on its side away from the fill item, past any
+// hidden ones, with `sign` +1 when that is before it. Null for a handle that
+// resizes nothing.
+function reach(self, index) {
+  const state = self.$split;
+  const items = self.$model.$objects;
+  const across = self.orientation === Horizontal;
+  if (!items[index]?.visible || index >= state.at.length) return null;
+  const fill = state.fill;
+  let item = index;
+  let sign = 1;
+  if (index >= fill) {
+    item = -1;
+    sign = -1;
+    for (let next = index + 1; next < items.length && item < 0; next++) if (items[next].visible) item = next;
+    if (item < 0) return null;
+  }
+  const size = state.sizes[item];
+  let lo = minimum(items[item], across);
+  let hi = maximum(items[item], across);
+  const filler = items[fill];
+  // The fill item gives what it has over its least, and takes what it can
+  // under its most.
+  if (filler?.visible && fill !== item) {
+    const room = state.sizes[fill];
+    hi = Math.min(hi, size + room - minimum(filler, across));
+    lo = Math.max(lo, size - (maximum(filler, across) - room));
+  }
+  lo = Math.min(lo, size);
+  hi = Math.max(hi, size);
+  const at = state.at[index];
+  const [least, most] = sign > 0 ? [at - (size - lo), at + (hi - size)] : [at - (hi - size), at + (size - lo)];
+  return { item, sign, at, size, lo, hi, least, most, sizeFor: (to) => bound(lo, size + sign * (to - at), hi) };
+}
+
+// Where the handle is and how far it goes, on its `SplitHandle`, as shares
+// of the view.
+function tellReach(self, index, room) {
+  const r = reach(self, index);
+  if (!r) return;
+  const share = (px) => (room > 0 ? (100 * px) / room : 0);
+  const attached = SplitHandle.attached(self.$split.handles[index]);
+  for (const [name, px] of [
+    ["value", r.at],
+    ["minimumValue", r.least],
+    ["maximumValue", r.most],
+    ["stepSize", KEY_STEP],
+  ]) {
+    const value = share(px);
+    if (attached[name] !== value) slot(attached, name).write(value);
+  }
+}
+
+// Makes each handle a window splitter, or takes it back: a tab stop, a
+// splitter to a screen reader. What the author's handle says itself wins.
+function expose(self) {
+  const on = Boolean(self.windowSplitter);
+  for (const handle of self.$split.handles) {
+    slot(handle, "activeFocusOnTab").provide(on ? true : undefined);
+    // Tab finds it when nothing in the window has focus yet.
+    if (on) windowOf(handle);
+    if (!on && !handle.$attached?.Accessible) continue;
+    const accessible = Accessible.attached(handle);
+    slot(accessible, "role").provide(on ? Accessible.Splitter : undefined);
+    slot(accessible, "focusable").provide(on ? true : undefined);
+  }
+}
+
+function keyed(self, handle, event) {
+  if (!self?.windowSplitter || !self.enabled) return false;
+  const index = self.$split.handles.indexOf(handle);
+  if (index < 0) return false;
+  const across = self.orientation === Horizontal;
+  // Towards the end of the row on the screen is towards where it reads to,
+  // unless it reads from the right.
+  const ahead = fromRight(self) ? -KEY_STEP : KEY_STEP;
+  switch (event.key) {
+    case Key.Key_Right:
+      return across && moveHandle(self, index, (r) => r.at + ahead);
+    case Key.Key_Left:
+      return across && moveHandle(self, index, (r) => r.at - ahead);
+    case Key.Key_Down:
+      return !across && moveHandle(self, index, (r) => r.at + KEY_STEP);
+    case Key.Key_Up:
+      return !across && moveHandle(self, index, (r) => r.at - KEY_STEP);
+    case Key.Key_Home:
+      return moveHandle(self, index, (r) => r.least);
+    case Key.Key_End:
+      return moveHandle(self, index, (r) => r.most);
+    case Key.Key_Return:
+    case Key.Key_Enter:
+      fold(self, index);
+      return true;
+  }
+  return false;
+}
+
+// What the keys made of an item is what it prefers from now on, as a drag's
+// is.
+function setSize(item, across, size) {
+  drive(SplitView.attached(item), across ? "preferredWidth" : "preferredHeight", size);
+}
+
+// Moves the handle after item `index` to where `to` puts it, from where a
+// fold running ends: a moved pane is folded no more.
+function moveHandle(self, index, to) {
+  if (stopFold(self)) settle();
+  const r = reach(self, index);
+  if (!r) return true;
+  unfold(self, self.$split.handles[index]);
+  setSize(self.$model.$objects[r.item], self.orientation === Horizontal, r.sizeFor(to(r)));
+  return true;
+}
+
+function unfold(self, handle) {
+  if (!self.$split.folded.delete(handle)) return;
+  slot(SplitHandle.attached(handle), "collapsed").write(false);
+}
+
+// Enter folds the pane the handle after item `index` resizes up to its
+// least, or opens it again to how long it was; a pane already at its least
+// opens to what it would be.
+function fold(self, index) {
+  const state = self.$split;
+  // Whatever fold is running ends first: Enter again opens what it folded
+  // from where it folded it to.
+  if (stopFold(self)) settle();
+  const r = reach(self, index);
+  const handle = state.handles[index];
+  if (!r || !handle) return;
+  const item = self.$model.$objects[r.item];
+  const across = self.orientation === Horizontal;
+  let to;
+  if (state.folded.has(handle)) {
+    to = bound(r.lo, state.folded.get(handle), r.hi);
+    unfold(self, handle);
+  } else {
+    const back = r.size > r.lo ? r.size : bound(minimum(item, across), across ? item.implicitWidth : item.implicitHeight, maximum(item, across));
+    if (back <= r.lo) return;
+    state.folded.set(handle, back);
+    slot(SplitHandle.attached(handle), "collapsed").write(true);
+    to = r.lo;
+  }
+  // Over the view's `collapseDuration`, as a NumberAnimation of the
+  // preferred size would; under reduced motion the size is at its end at
+  // once, and only what the style fades shows the fold.
+  const ms = Math.round(Number(self.collapseDuration));
+  if (!(ms >= 1) || r.size === to || lessMotion()) return setSize(item, across, to);
+  state.fold = new FoldJob(ms, item, across, r.size, to);
+  state.fold.start();
+}
+
+// A fold running is put where it was going, as though it had run out.
+// Whether there was one: a key then lays the view out again before it
+// reads where the handles are, from where the fold ended and not from its
+// last frame.
+function stopFold(self) {
+  const job = self.$split.fold;
+  self.$split.fold = null;
+  if (!job || job.state !== RUNNING) return false;
+  job.stop();
+  setSize(job.item, job.across, job.to);
+  return true;
+}
+
+class FoldJob extends Job {
+  constructor(length, item, across, from, to) {
+    super();
+    Object.assign(this, { length, item, across, from, to });
+  }
+
+  duration() {
+    return this.length;
+  }
+
+  updateTime(time) {
+    setSize(this.item, this.across, this.from + ((this.to - this.from) * time) / this.length);
+  }
+}
+
 // Whether what the layout goes by is what it went by last: `seen` is that,
 // in the order it is read.
 function note(state, index, value) {
@@ -419,6 +642,8 @@ function read(self) {
   note(state, index++, across);
   note(state, index++, self.width);
   note(state, index++, self.height);
+  note(state, index++, Boolean(self.windowSplitter));
+  note(state, index++, fromRight(self));
   for (const item of model.$objects) {
     note(state, index++, item);
     note(state, index++, item.visible);
@@ -451,11 +676,10 @@ function read(self) {
 export const SplitView = defineType("SplitView", Container, {
   properties: {
     // Ljós's own (Ljos.Controls says it): each handle is a WAI-ARIA
-    // window splitter. Held here; the web's keys for it are
-    // hal-c2/ljos-web#283.
+    // window splitter (`keyed`), and a row that reads from the right is
+    // laid out from the right.
     windowSplitter: false,
-    // How long a pane takes to fold away and back, in ms. Held, as the
-    // splitter's keys are (hal-c2/ljos-web#283).
+    // How long Enter takes to fold a pane up and open it again, in ms.
     collapseDuration: 0,
     orientation: Horizontal,
     resizing: false,
@@ -537,11 +761,16 @@ export const SplitView = defineType("SplitView", Container, {
       seen: [],
       stale: false,
       stamp: 0,
+      // What Enter folded up, by handle: how long its pane was. The fold
+      // running, if one is.
+      folded: new Map(),
+      fold: null,
     });
     // The items are in a content item, the handles are the view's own
     // children over it.
     if (!("contentItem" in props)) slot(self, "contentItem").provide(inside(self, () => Item({})));
     onCleanup(() => {
+      state.fold?.stop();
       for (const handle of state.handles) {
         gone(handle);
         hoverable(-1);
@@ -555,6 +784,7 @@ export const SplitView = defineType("SplitView", Container, {
         done = stamp;
         untrack(() => {
           handles(self);
+          expose(self);
           layout(self);
         });
       },

@@ -16,9 +16,12 @@ import { Control, keeps, loose, put, within } from "./Control.js";
 import { untrack } from "#kernel";
 import { speaks, unmarked } from "../Accessible.ts";
 
-// The keys that click the button with focus. Qt asks the platform: Space and
-// Select everywhere, Return and Enter too on the desktops, as in a browser.
-const CLICKS = [Key.Key_Space, Key.Key_Select, Key.Key_Return, Key.Key_Enter];
+// The keys that click the button with focus: Space and Select. Qt's styles
+// leave Return and Enter to the items the button is in (a dialog's default
+// button takes them there); a button that says `pressesOnEnter`, as
+// Ljos.Controls' do, takes them too, as WAI-ARIA's button pattern has it.
+const CLICKS = [Key.Key_Space, Key.Key_Select];
+const ENTERS = [Key.Key_Return, Key.Key_Enter];
 
 // How long `animateClick` keeps the button down.
 const ANIMATE = 100;
@@ -147,9 +150,7 @@ export const AbstractButton = defineType("AbstractButton", Control, {
     autoRepeatDelay: 300,
     autoRepeatInterval: 100,
     // Ljós's own (Ljos.Controls says it): Return and Enter press the
-    // button as Space does. A browser's button presses on them whatever
-    // it says, so `CLICKS` has them already; the property is held for what
-    // reads it.
+    // button as Space does.
     pressesOnEnter: false,
     action: null,
     indicator: parts,
@@ -307,6 +308,7 @@ export const AbstractButton = defineType("AbstractButton", Control, {
       mine.double = false;
     },
     $handleUngrab() {
+      this.$button.key = null;
       if (!now(this, "pressed")) return;
       press(this, false);
       stopPressRepeat(this);
@@ -324,13 +326,21 @@ export const AbstractButton = defineType("AbstractButton", Control, {
       mine.active = this.$active === true;
       if (had && !mine.active) this.$handleUngrab();
     },
+    // Whether Return and Enter press it. A menu's row says so whatever its
+    // style says of buttons: the menu is driven by them.
+    $takesReturn() {
+      return now(this, "pressesOnEnter") === true;
+    },
     $keyPressed(event) {
-      if (!CLICKS.includes(event.key)) return;
+      if (!CLICKS.includes(event.key) && !(ENTERS.includes(event.key) && this.$takesReturn())) return;
       event.accepted = true;
+      const mine = this.$button;
       // A key that is held is one press here: a browser repeats the press
       // without a release between. Either way it is the button's: Space
-      // scrolls no page.
-      if (event.isAutoRepeat) return true;
+      // scrolls no page. Another of its keys going down while one holds it
+      // presses it no more: the one that went down lets it go.
+      if (event.isAutoRepeat || mine.key !== null) return true;
+      mine.key = event.key;
       pressAt(this, Math.round(now(this, "width") / 2), Math.round(now(this, "height") / 2));
       press(this, true);
       if (now(this, "autoRepeat")) startRepeatDelay(this);
@@ -338,8 +348,13 @@ export const AbstractButton = defineType("AbstractButton", Control, {
       this.$pressed();
       return true;
     },
+    // Only the key that pressed it lets it go, though the button may have
+    // stopped taking that key since.
     $keyReleased(event) {
-      if (!CLICKS.includes(event.key) || !now(this, "pressed")) return;
+      const mine = this.$button;
+      if (event.key !== mine.key) return;
+      mine.key = null;
+      if (!now(this, "pressed")) return;
       event.accepted = true;
       press(this, false);
       this.$nextCheckState();
@@ -351,6 +366,8 @@ export const AbstractButton = defineType("AbstractButton", Control, {
   },
   setup(self, props) {
     const mine = (self.$button = {
+      // The key that holds the button down, if one does.
+      key: null,
       // `checked` and the action's, as last heard.
       checked: false,
       followed: undefined,

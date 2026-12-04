@@ -63,6 +63,9 @@ const ARIA: Record<number, string | undefined> = {
   [Role.Paragraph]: "paragraph", [Role.WebDocument]: "document", [Role.Notification]: "status", [Role.Switch]: "switch",
   [Role.Footer]: "contentinfo", [Role.Form]: "form", [Role.Heading]: "heading", [Role.Note]: "note",
   [Role.ComplementaryContent]: "complementary", [Role.BlockQuote]: "blockquote",
+  // A splitter is what ARIA calls a focusable separator: one that moves,
+  // and says where it is between its ends (a window splitter).
+  [Role.Splitter]: "separator",
   // A section is a part of the page, as ARIA's region is: a named one is a
   // landmark a reader can go to, as Core-AAM maps it.
   [Role.Section]: "region",
@@ -186,10 +189,20 @@ function levelOf(item: Dynamic | null): string {
   const level = Number(item?.headingLevel);
   return Number.isInteger(level) && level >= 1 ? String(level) : HEADING_LEVEL;
 }
-const VALUED = new Set(["slider", "spinbutton", "progressbar", "scrollbar"]);
+const VALUED = new Set(["slider", "spinbutton", "progressbar", "scrollbar", "separator"]);
 const OWES_VALUE = new Set(["slider", "scrollbar"]);
+// A splitter says where it is as a slider's handle does, by its own
+// `value`, `minimumValue` and `maximumValue`, or by its view's
+// `SplitHandle`; a separator that does not move says nothing.
+function splitterValue(item: Dynamic): Value | null {
+  const handle = item.$attached?.SplitHandle as Dynamic | undefined;
+  const of = (name: string) => Number(name in item ? item[name] : handle?.[name]);
+  const [now, min, max] = [of("value"), of("minimumValue"), of("maximumValue")];
+  return [now, min, max].every(Number.isFinite) ? [String(now), String(min), String(max)] : null;
+}
 function valueOf(item: Dynamic | null, role: string | null): Value | null {
   if (role === null || !VALUED.has(role) || !item) return null;
+  if (role === "separator") return splitterValue(item);
   if (role === "progressbar" && item.indeterminate) return null;
   const [now, min, max] = [Number(item.value), Number(item.from), Number(item.to)];
   if ([now, min, max].every(Number.isFinite)) return [String(now), String(Math.min(min, max)), String(Math.max(min, max))];
