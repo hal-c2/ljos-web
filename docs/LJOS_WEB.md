@@ -3847,3 +3847,48 @@ Not the same as natively, and said so: a page with a `required`
 property its route does not give is made without it, as the compiler
 keeps no word of which properties are required
 (`tests/router.spec.js`'s `fixme`).
+
+### A37. Animations where nobody sees them
+
+A page can let the browser skip drawing a part of it while that part is
+off the screen (`content-visibility: auto`; the site's head does it for
+the components page's gallery and cards). An animation there still ran a
+frame at a time before: nothing it wrote was drawn, but the page never
+idled (#310). Now the clock gives it no frame while it is skipped.
+
+**What counts as skipped.** The browser says when a part starts or
+stops being skipped (`contentvisibilityautostatechange`), and
+`QtQuick/animation/unseen.js` keeps the parts it was told of. An
+animation is unseen when every item it writes to is inside one of them.
+An animation on anything else (an item outside such a part, an object
+with no element) runs as before, and so does a page with no such part.
+
+**What it costs and what it keeps.** A job answers the clock's
+`idle()`. An unseen one answers with the time until its end, and for
+ever when it loops for ever. A group made only of unseen animations and
+pauses does the same. A group with anything else in it (a ScriptAction,
+a PropertyAction, a spring) asks for a frame where its current child
+ends, so that what comes next is reached on time. Its time goes on
+meanwhile: it finishes, says `finished` and stops `running` when it
+would have, and a script in a sequence runs where it is reached. A
+Timer is told of each time it runs out, as always. Once the part is
+shown, the browser says so, the clock is woken, and its next frame
+steps the animation to where its time says.
+
+**A frame asked for by another job.** The clock steps every job on
+each frame it takes. An unseen job is not stepped on a frame another
+job asked for: the clock keeps the time it owes it (`owed`, counted in
+its `left()`) and hands it all over at the frame where it ends, where
+it is shown, or when it is paused or stopped, which leaves it where
+its time says. So an endless spinner far up the page writes nothing
+while a timer elsewhere fires.
+
+- DECISION: a property an unseen animation writes, read while it is
+  skipped, has the last value written, not where its time is. Qt has
+  no part to skip and steps it all. Only the page's author asks for
+  skipping (`content-visibility`), and what is in a skipped part is off
+  the screen. ljos-ui's ARCHITECTURE §8.2 goes further for what is
+  hidden: a value read elsewhere is caught up to its time without
+  painting. The web does not do that yet; a binding that reads such a
+  value from outside the skipped part sees it stand still until the
+  part is shown.

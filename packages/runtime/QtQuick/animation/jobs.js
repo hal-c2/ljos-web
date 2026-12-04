@@ -9,6 +9,7 @@
 import { draw, drawing } from "../drawn.ts";
 import { clock } from "./clock.js";
 import { mix, rgba } from "./property.js";
+import { unseen } from "./unseen.js";
 
 export const STOPPED = 0;
 export const PAUSED = 1;
@@ -24,6 +25,8 @@ export class Job {
     this.total = 0;
     this.time = 0;
     this.loop = 0;
+    // Time the clock holds back from it while it is silent (clock.js).
+    this.owed = 0;
     // For a job with no set length: when it turned out to end, once it has.
     this.finishTime = -1;
     this.loopStart = 0;
@@ -49,12 +52,35 @@ export class Job {
     return 0;
   }
 
+  // Whether, until it ends, all the job does is write what nobody sees
+  // (unseen.js): then it needs no frame before its end (`left`).
+  silent() {
+    return false;
+  }
+
+  // How long until the job ends: for ever when it loops for ever, and
+  // nothing to wait for when its length is not known.
+  // What the clock holds back while it is silent counts as gone.
+  left() {
+    if (this.loops < 0) return Infinity;
+    const total = this.totalDuration();
+    return total < 0 ? 0 : Math.max(0, total - this.total - this.owed);
+  }
+
   advance(delta) {
     this.setCurrentTime(this.total + delta);
   }
 
   setState(state) {
     if (this.state === state || this.loops === 0) return;
+    // Paused or stopped where its time says, not where the clock last
+    // stepped it: what it held back is less than what is left, so this
+    // does not end it.
+    if (this.owed > 0) {
+      const owed = this.owed;
+      this.owed = 0;
+      this.setCurrentTime(this.total + owed);
+    }
     const old = this.state;
     const oldTime = this.time;
     const oldLoop = this.loop;
@@ -175,6 +201,12 @@ export class PauseJob extends Job {
   idle() {
     return this.length - this.time;
   }
+
+  // In a group it is a pause and no more; on its own (a Timer) it is told
+  // of each time it runs out.
+  silent() {
+    return this.group !== null;
+  }
 }
 
 // ScriptAction, PropertyAction: no time, something done when it is reached.
@@ -236,6 +268,14 @@ export class AnimatorJob extends Job {
 
   duration() {
     return this.length;
+  }
+
+  silent() {
+    return unseen(this);
+  }
+
+  idle() {
+    return this.silent() ? this.left() : 0;
   }
 
   updateTime(time) {
@@ -342,6 +382,10 @@ class GroupJob extends Job {
   loopStarted() {
     for (const child of this.children) child.startLoop();
   }
+
+  silent() {
+    return this.children.length > 0 && this.children.every((child) => child.silent());
+  }
 }
 
 // How long a child takes: what it says, or what it turned out to take.
@@ -380,8 +424,11 @@ export class SequentialJob extends GroupJob {
     return sum;
   }
 
+  // All of it silent, nothing in it needs a frame before it ends; else
+  // the child it is in says, so that what comes after is reached on time.
   idle() {
-    return this.current < 0 ? 0 : this.children[this.current].idle();
+    if (this.current < 0) return 0;
+    return this.silent() ? this.left() : this.children[this.current].idle();
   }
 
   // The child the group's time falls in, and when that child starts.
@@ -519,13 +566,16 @@ export class ParallelJob extends GroupJob {
   }
 
   idle() {
+    if (this.silent()) return this.left();
     let wait = Infinity;
+    let running = false;
     for (const child of this.children) {
       if (child.state !== RUNNING) continue;
+      running = true;
       const idle = child.idle();
       if (idle < wait) wait = idle;
     }
-    return wait === Infinity ? 0 : wait;
+    return running ? wait : 0;
   }
 
   updateTime() {
