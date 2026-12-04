@@ -26,6 +26,10 @@ msgstr "可旋转的 3D 场景"
 msgid "<b>Try it on this shop.</b> Add something to the basket, then move <code>StatusSlot</code> in the code below. The layout changes and the basket keeps its items. Make a typo and the shop keeps working while you fix it."
 msgstr "<b>在这家商店里试试看。</b>往购物篮里加点东西，然后在下面的代码中移动 <code>StatusSlot</code>。布局会随之变化，购物篮里的商品仍然保留。就算写错了拼写，商店也会继续运行，方便你修复。"
 
+#: ../Site/LightPage.qml:150
+msgid "A Debian guest with the Ljós apps on its desktop"
+msgstr "桌面上放着 Ljós 应用的 Debian 客户机"
+
 #: ../Site/DemosPage.qml:160
 msgid "A GLSL fragment shader whose uniforms are the effect's own properties. Once it runs, move or drag across it to swirl the light, tap to send out a ripple, and pick its colours. Press Edit shader to rewrite it: each edit is drawn as you type, and if one does not compile, the error is shown where it broke while the last version that compiled keeps running."
 msgstr "一个 GLSL 片段着色器，它的 uniform 就是效果自身的属性。运行后，在上面移动或拖动指针让光旋转，点按发出波纹，并挑选配色。按“编辑着色器”即可改写它：每次修改都会随输入立即绘制；如果某次修改无法编译，会在出错处标出错误，而最后一次编译成功的版本继续运行。"
@@ -94,7 +98,7 @@ msgstr "4月"
 msgid "AUG"
 msgstr "8月"
 
-#: ../Shells/Desktop.qml:642 ../Shells/Desktop.qml:1195
+#: ../Shells/Desktop.qml:647 ../Shells/Desktop.qml:1208
 msgid "About ljos.dev"
 msgstr "关于 ljos.dev"
 
@@ -146,7 +150,7 @@ msgstr "智能体：把这里改成看板"
 msgid "All caught up"
 msgstr "全部已读"
 
-#: ../Shells/Desktop.qml:895
+#: ../Shells/Desktop.qml:908
 msgid "All demos"
 msgstr "全部演示"
 
@@ -154,7 +158,11 @@ msgstr "全部演示"
 msgid "All doors closed"
 msgstr "所有车门已关"
 
-#: ../Demos/Watch/QuickSettings.qml:46 ../Demos/WatchDemo.qml:249
+#: ../Site/ComponentCard.qml:186
+msgid "Also takes"
+msgstr "其他可用项"
+
+#: ../Demos/Watch/QuickSettings.qml:46 ../Demos/WatchDemo.qml:257
 msgid "Always on"
 msgstr "常亮显示"
 
@@ -198,6 +206,10 @@ msgstr "如今已运行在 Ljós 上的真实应用，以运行时的实录呈�
 msgid "Are we still on for tonight?"
 msgstr "今晚还按原计划吗？"
 
+#: ../Site/LightPage.qml:342
+msgid "As the guest showed them"
+msgstr "客户机中显示的样子"
+
 #: ../Demos/Cockpit/SettingsPanel.qml:59
 msgid "As the system"
 msgstr "跟随系统"
@@ -218,9 +230,17 @@ msgstr "电量 {0} %"
 msgid "BPM"
 msgstr "BPM"
 
-#: ../Demos/Watch/NoteDetail.qml:63 ../Shells/Desktop.qml:579 ../Shells/Desktop.qml:702
+#: ../Demos/Watch/NoteDetail.qml:63 ../Shells/Desktop.qml:584 ../Shells/Desktop.qml:707
 msgid "Back"
 msgstr "返回"
+
+#: ../Site/ComponentsDeck.qml:199
+msgid "Back to Ljós's own look"
+msgstr "恢复 Ljós 自己的外观"
+
+#: ../Site/ComponentCard.qml:163
+msgid "Back to the example"
+msgstr "恢复为示例"
 
 #: ../Site/DemosPage.qml:175
 msgid "Bands of liquid light swirling round a point, with palette chips under them and an Edit shader button over them."
@@ -234,11 +254,11 @@ msgstr "购物篮"
 msgid "Battery at 20 %"
 msgstr "电量剩余 20 %"
 
-#: ../Site/CodeBlock.qml:107
+#: ../Site/CodeBlock.qml:114
 msgid "Before"
 msgstr "改前"
 
-#: ../Shells/Desktop.qml:733 ../Shells/Desktop.qml:870 ../Site/ChartsCopy.qml:14
+#: ../Shells/Desktop.qml:738 ../Shells/Desktop.qml:875 ../Site/ChartsCopy.qml:14
 msgid "Benchmarks"
 msgstr "基准测试"
 
@@ -254,7 +274,11 @@ msgstr "看板"
 msgid "Board layout"
 msgstr "看板布局"
 
-#: ../Shells/Workbench.qml:882
+#: ../Site/LightPage.qml:147
+msgid "Boot the guest"
+msgstr "启动客户机"
+
+#: ../Shells/Workbench.qml:921
 msgid "Bottom panel"
 msgstr "底部面板"
 
@@ -266,7 +290,7 @@ msgstr "弹跳"
 msgid "Bread · £{0}"
 msgstr "面包 · £{0}"
 
-#: ../Shells/Desktop.qml:727
+#: ../Shells/Desktop.qml:732
 msgid "Browse all interactive demos"
 msgstr "浏览全部交互式演示"
 
@@ -282,7 +306,7 @@ msgstr "为智能体而生"
 msgid "Built together"
 msgstr "携手共建"
 
-#: ../Site/Footer.qml:130 ../Site/Landing.qml:280 ../Site/ShowcasePage.qml:30
+#: ../Site/Footer.qml:132 ../Site/Landing.qml:280 ../Site/ShowcasePage.qml:30
 msgid "Built with Ljós"
 msgstr "使用 Ljós 构建"
 
@@ -290,31 +314,31 @@ msgstr "使用 Ljós 构建"
 msgid "Cancel timer"
 msgstr "取消计时器"
 
-#: ../Shells/Desktop.qml:598
+#: ../Shells/Desktop.qml:603
 msgid "Capability: agentic first"
 msgstr "能力：智能体优先"
 
-#: ../Shells/Desktop.qml:597
+#: ../Shells/Desktop.qml:602
 msgid "Capability: descriptive language"
 msgstr "能力：声明式语言"
 
-#: ../Shells/Desktop.qml:600
+#: ../Shells/Desktop.qml:605
 msgid "Capability: live updates"
 msgstr "能力：实时更新"
 
-#: ../Shells/Desktop.qml:602
+#: ../Shells/Desktop.qml:607
 msgid "Capability: malleable"
 msgstr "能力：可塑界面"
 
-#: ../Shells/Desktop.qml:599
+#: ../Shells/Desktop.qml:604
 msgid "Capability: several renderers"
 msgstr "能力：多渲染器"
 
-#: ../Shells/Desktop.qml:601
+#: ../Shells/Desktop.qml:606
 msgid "Capability: tools"
 msgstr "能力：开发工具"
 
-#: ../Demos/Cockpit/Cockpit.qml:197
+#: ../Demos/Cockpit/Cockpit.qml:224
 msgid "Car"
 msgstr "车辆"
 
@@ -334,9 +358,21 @@ msgstr "电量偏低"
 msgid "Charge port"
 msgstr "充电口"
 
-#: ../Demos/Cockpit/Cluster.qml:170 ../Demos/Cockpit/StatusBar.qml:79
+#: ../Demos/Cockpit/Cluster.qml:170 ../Demos/Cockpit/StatusBar.qml:92
 msgid "Charge {0} %"
 msgstr "电量 {0} %"
+
+#: ../Site/ChartsCopy.qml:10
+msgid "Chart gallery"
+msgstr "图表画廊"
+
+#: ../Shells/Cyberpunk.qml:54 ../Shells/Desktop.qml:899 ../Site/ChartsCopy.qml:8 ../Site/Footer.qml:107 ../Site/Router.qml:52 ../Site/Router.qml:59 ../Site/Router.qml:111
+msgid "Charts"
+msgstr "图表"
+
+#: ../Site/ChartsPage.qml:298
+msgid "Charts of ljos-charts {0}."
+msgstr "来自 ljos-charts 提交 {0} 的图表。"
 
 #: ../Demos/AgentReplay.qml:44
 msgid "Check that Feeder 12 kept its crew."
@@ -350,7 +386,7 @@ msgstr "检查应用是否正在运行。"
 msgid "Check what still needs a crew."
 msgstr "检查还有哪些项目需要指派班组。"
 
-#: ../Site/Preferences.qml:32
+#: ../Site/Preferences.qml:33
 msgid "Classic desktop application window with menu bar, toolbar, sidebar, and status bar."
 msgstr "经典桌面应用窗口，配有菜单栏、工具栏、侧边栏和状态栏。"
 
@@ -358,11 +394,11 @@ msgstr "经典桌面应用窗口，配有菜单栏、工具栏、侧边栏和状
 msgid "Clear all"
 msgstr "全部清除"
 
-#: ../Shells/Workbench.qml:1043
+#: ../Shells/Workbench.qml:1087
 msgid "Clear log"
 msgstr "清空日志"
 
-#: ../Demos/Cockpit/Cockpit.qml:196
+#: ../Demos/Cockpit/Cockpit.qml:223
 msgid "Climate"
 msgstr "空调"
 
@@ -370,15 +406,15 @@ msgstr "空调"
 msgid "Climate off"
 msgstr "空调已关"
 
-#: ../Shells/Cyberpunk.qml:354 ../Shells/Cyberpunk.qml:618
+#: ../Shells/Cyberpunk.qml:355 ../Shells/Cyberpunk.qml:619
 msgid "Clock"
 msgstr "时钟"
 
-#: ../Shells/Cyberpunk.qml:356 ../Shells/Cyberpunk.qml:620
+#: ../Shells/Cyberpunk.qml:357 ../Shells/Cyberpunk.qml:621
 msgid "Clock {0}"
 msgstr "时钟 {0}"
 
-#: ../Shells/Desktop.qml:1221
+#: ../Shells/Desktop.qml:1234
 msgid "Close"
 msgstr "关闭"
 
@@ -403,11 +439,11 @@ msgstr "关闭源码"
 msgid "Close the Observer"
 msgstr "关闭观察器"
 
-#: ../Site/ShowcaseEngine.qml:311
+#: ../Site/ShowcaseEngine.qml:313
 msgid "Close the editor"
 msgstr "关闭编辑器"
 
-#: ../Site/ShowcaseEngine.qml:312
+#: ../Site/ShowcaseEngine.qml:314
 msgid "Close the editor of {0}"
 msgstr "关闭 {0} 的编辑器"
 
@@ -415,7 +451,7 @@ msgstr "关闭 {0} 的编辑器"
 msgid "Close the shader's source"
 msgstr "关闭着色器源码"
 
-#: ../Shells/Desktop.qml:1035 ../Shells/Workbench.qml:744
+#: ../Shells/Desktop.qml:1048 ../Shells/Workbench.qml:783
 msgid "Close {0}"
 msgstr "关闭 {0}"
 
@@ -427,21 +463,25 @@ msgstr "已关闭"
 msgid "Code"
 msgstr "代码"
 
-#: ../Site/CodeBlock.qml:460
+#: ../Site/CodeBlock.qml:485
 msgid "Code: {0}"
 msgstr "代码：{0}"
 
-#: ../Shells/Workbench.qml:848
+#: ../Shells/Workbench.qml:887
 msgid "Collapse inspector"
 msgstr "收起检查器"
 
-#: ../Site/Footer.qml:123
+#: ../Site/Footer.qml:125
 msgid "Community principles"
 msgstr "社区原则"
 
 #: ../Site/ReviewPicker.qml:165
 msgid "Compare at least two."
 msgstr "至少比较两个。"
+
+#: ../Shells/Cyberpunk.qml:53 ../Shells/Desktop.qml:891 ../Site/ComponentsPage.qml:34 ../Site/Footer.qml:106 ../Site/Router.qml:51 ../Site/Router.qml:59 ../Site/Router.qml:109
+msgid "Components"
+msgstr "组件"
 
 #: ../Shells/Cyberpunk.qml:49
 msgid "Console"
@@ -451,24 +491,24 @@ msgstr "控制台"
 msgid "Cooling"
 msgstr "制冷中"
 
-#: ../Site/CodeBlock.qml:624 ../Site/CodeBlock.qml:625
+#: ../Site/CodeBlock.qml:649 ../Site/CodeBlock.qml:650
 msgid "Copied"
 msgstr "已复制"
 
-#: ../Site/CodeBlock.qml:624
+#: ../Site/CodeBlock.qml:649
 msgctxt "code"
 msgid "Copy"
 msgstr "复制"
 
-#: ../Site/CodeBlock.qml:625
+#: ../Site/CodeBlock.qml:650
 msgid "Copy {0}"
 msgstr "复制 {0}"
 
-#: ../Demos/WatchDemo.qml:206
+#: ../Demos/WatchDemo.qml:214
 msgid "Crown ▲"
 msgstr "表冠 ▲"
 
-#: ../Demos/WatchDemo.qml:213
+#: ../Demos/WatchDemo.qml:221
 msgid "Crown ▼"
 msgstr "表冠 ▼"
 
@@ -476,7 +516,7 @@ msgstr "表冠 ▼"
 msgid "Current shell: {label}"
 msgstr "当前外壳：{label}"
 
-#: ../Site/Preferences.qml:30
+#: ../Site/Preferences.qml:31
 msgid "Cyberpunk"
 msgstr "赛博朋克"
 
@@ -488,19 +528,23 @@ msgstr "12月"
 msgid "Dance (loops)"
 msgstr "舞蹈（循环）"
 
-#: ../Demos/Cockpit/SettingsPanel.qml:47 ../Site/Preferences.qml:37
+#: ../Demos/Cockpit/SettingsPanel.qml:47 ../Site/Preferences.qml:38
 msgid "Dark"
 msgstr "深色"
 
-#: ../Shells/Desktop.qml:518
+#: ../Shells/Desktop.qml:523
 msgid "Dark colour scheme"
 msgstr "深色配色方案"
+
+#: ../Site/LightPage.qml:128
+msgid "Debian for 64-bit Arm, booted in this tab, with the apps on its desktop."
+msgstr "面向 64 位 Arm 的 Debian，在此标签页中启动，桌面上就是这些应用。"
 
 #: ../Demos/Cockpit/ClimatePanel.qml:235
 msgid "Defrost"
 msgstr "除霜"
 
-#: ../Shells/Cyberpunk.qml:50 ../Shells/Desktop.qml:726 ../Shells/Desktop.qml:890 ../Site/Footer.qml:103 ../Site/Router.qml:44 ../Site/Router.qml:54 ../Site/Router.qml:94
+#: ../Shells/Cyberpunk.qml:50 ../Shells/Desktop.qml:731 ../Shells/Desktop.qml:903 ../Site/Footer.qml:103 ../Site/Router.qml:48 ../Site/Router.qml:59 ../Site/Router.qml:103
 msgid "Demos"
 msgstr "演示"
 
@@ -512,11 +556,11 @@ msgstr "演示/"
 msgid "Design review at 10:00"
 msgstr "10:00 设计评审"
 
-#: ../Site/Preferences.qml:32
+#: ../Site/Preferences.qml:33
 msgid "Desktop"
 msgstr "桌面"
 
-#: ../Shells/Workbench.qml:1168
+#: ../Shells/Workbench.qml:1212
 msgid "Diagnostics: {0}"
 msgstr "诊断：{0}"
 
@@ -540,11 +584,11 @@ msgstr "距离"
 msgid "Do not disturb"
 msgstr "勿扰模式"
 
-#: ../Shells/Cyberpunk.qml:57 ../Site/Footer.qml:102 ../Site/Router.qml:43
+#: ../Shells/Cyberpunk.qml:58 ../Site/Footer.qml:102 ../Site/Router.qml:47
 msgid "Docs"
 msgstr "文档"
 
-#: ../Shells/Desktop.qml:984
+#: ../Shells/Desktop.qml:997
 msgid "Documents"
 msgstr "文档"
 
@@ -555,6 +599,10 @@ msgstr "完成"
 #: ../Demos/AgentView.qml:186
 msgid "Done. Try Assign crew or List / Board."
 msgstr "完成。试试“指派班组”或切换“列表 / 看板”。"
+
+#: ../Site/LightPage.qml:222
+msgid "Download"
+msgstr "下载"
 
 #: ../Demos/Motion.qml:66
 msgid "Drag the ring · three springs chase it"
@@ -568,13 +616,21 @@ msgstr "拖动以旋转 · 滚动或捏合以缩放"
 msgid "Drag to swirl the light · tap for a ripple"
 msgstr "拖动让光旋转 · 点按发出波纹"
 
-#: ../Demos/WatchDemo.qml:439
+#: ../Demos/WatchDemo.qml:476
 msgid "Drag to turn it"
 msgstr "拖动旋转"
+
+#: ../Site/ChartTile.qml:212
+msgid "Drawing the chart…"
+msgstr "正在绘制图表…"
 
 #: ../Demos/Orbit.qml:288
 msgid "Drawn by Ljós's 3D renderer"
 msgstr "由 Ljós 的 3D 渲染器绘制"
+
+#: ../Site/ComponentCard.qml:89
+msgid "Draws with {0}."
+msgstr "使用 {0} 绘制。"
 
 #: ../Demos/Cockpit/ClimatePanel.qml:28
 msgid "Driver"
@@ -592,9 +648,21 @@ msgstr "主驾设定为 {0}"
 msgid "Driver warmer"
 msgstr "主驾调暖"
 
+#: ../Site/LightPage.qml:56
+msgid "Each app below is one program for 64-bit Arm, its QML compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest and run them yourself."
+msgstr "下面每个应用都是一个面向 64 位 Arm 的程序，QML 已编译在内，不带解析器，只含它所需要的 Ljós 部分。以下是每个应用在磁盘和内存中的占用，测量自运行在此浏览器标签页中的 Debian 客户机。启动同一台客户机，亲自运行它们。"
+
+#: ../Site/LightPage.qml:56
+msgid "Each app below is one program for 64-bit Arm, its QML compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest to see where they ran."
+msgstr "下面每个应用都是一个面向 64 位 Arm 的程序，QML 已编译在内，不带解析器，只含它所需要的 Ljós 部分。以下是每个应用在磁盘和内存中的占用，测量自运行在此浏览器标签页中的 Debian 客户机。启动同一台客户机，看看它们是在哪里运行的。"
+
 #: ../Site/ReviewPage.qml:206
 msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
 msgstr "每个应用的完整代码、数据和测量它们的脚本都在同一个仓库里，位于构建本页的那次提交。"
+
+#: ../Site/ChartsCopy.qml:11
+msgid "Each chart below is written in Ljós's own QML dialect and compiled in your browser. The Rust charting code runs as WebAssembly and draws into Ljós's display list, just as it does on desktop."
+msgstr "下面每个图表都用 Ljós 自己的 QML 方言编写，并在你的浏览器中编译。Rust 编写的图表代码以 WebAssembly 运行，绘制到 Ljós 的显示列表中，和在桌面端一样。"
 
 #: ../Site/DemosPage.qml:53
 msgid "Each demo is a complete Ljós app that passes ljos check, compiled ahead of time and mounted in this page. Once a demo runs, switch between light and dark themes in the header to watch it follow. Edit the live source on the cockpit and smartwatch pages, and rewrite a shop's shell while it runs on the {shopLink}. A demo keeps its picture and description where the browser lacks the WebAssembly or WebGL 2 it needs."
@@ -616,11 +684,11 @@ msgstr "每个参评项的截图"
 msgid "Each side"
 msgstr "独立控制"
 
-#: ../Site/ChartTile.qml:243 ../Site/ShowcaseEngine.qml:311
+#: ../Site/ChartTile.qml:274 ../Site/ShowcaseEngine.qml:313
 msgid "Edit"
 msgstr "编辑"
 
-#: ../Site/CodeBlock.qml:847
+#: ../Site/CodeBlock.qml:873
 msgctxt "stage"
 msgid "Edit"
 msgstr "编辑"
@@ -645,19 +713,23 @@ msgstr "编辑运行中外壳的 QML"
 msgid "Edit the shader's source"
 msgstr "编辑着色器源码"
 
+#: ../Site/ChartTile.qml:275 ../Site/ChartTile.qml:333
+msgid "Edit the {0} chart's code"
+msgstr "编辑 {0} 图表的代码"
+
 #: ../Site/ShellSource.qml:135
 msgid "Edit this shell's QML"
 msgstr "编辑此外壳的 QML"
 
-#: ../Site/CodeBlock.qml:775 ../Site/CodeBlock.qml:848 ../Site/ShowcaseEngine.qml:312
+#: ../Site/CodeBlock.qml:801 ../Site/CodeBlock.qml:874 ../Site/ShowcaseEngine.qml:314
 msgid "Edit {0}"
 msgstr "编辑 {0}"
 
-#: ../Site/ProDemoPage.qml:430 ../Site/ShowcaseEngine.qml:401
+#: ../Site/ProDemoPage.qml:430 ../Site/ShowcaseEngine.qml:403
 msgid "Edit {0} of {1}"
 msgstr "编辑 {1} 的 {0}"
 
-#: ../Site/ChartTile.qml:264 ../Site/CodeBlock.qml:902
+#: ../Site/ChartTile.qml:295 ../Site/CodeBlock.qml:928
 msgid "Edited"
 msgstr "已编辑"
 
@@ -665,15 +737,15 @@ msgstr "已编辑"
 msgid "Editor"
 msgstr "编辑器"
 
-#: ../Site/Preferences.qml:29
+#: ../Site/Preferences.qml:30
 msgid "Editorial layout for reading, trying demos, and comparing specs."
 msgstr "适合阅读、体验演示与对比规格的杂志式排版。"
 
-#: ../Site/BuiltWith.qml:36 ../Site/Footer.qml:140
+#: ../Site/BuiltWith.qml:36 ../Site/Footer.qml:142
 msgid "Eldur"
 msgstr "Eldur"
 
-#: ../Site/Preferences.qml:29
+#: ../Site/Preferences.qml:30
 msgid "Elegant"
 msgstr "优雅"
 
@@ -689,6 +761,14 @@ msgstr "最终效果，未运行"
 msgid "Entry"
 msgstr "参评项"
 
+#: ../Site/ChartsCopy.qml:9
+msgid "Every chart in Ljos.Charts, running right on this page. Adjust a control to rewrite and run its code, or open the code, edit it, and run your changes."
+msgstr "Ljos.Charts 中的每个图表都直接在本页运行。调整控件即可改写并运行它的代码，也可以打开代码、编辑后运行你的修改。"
+
+#: ../Site/ComponentsDeck.qml:84 ../Site/ComponentsDeck.qml:88 ../Site/ComponentsDeck.qml:127 ../Site/ComponentsPage.qml:75 ../Site/ComponentsPage.qml:93
+msgid "Every component"
+msgstr "全部组件"
+
 #: ../Site/Capability.qml:99
 msgid "Example"
 msgstr "示例"
@@ -697,11 +777,11 @@ msgstr "示例"
 msgid "Exercise"
 msgstr "锻炼"
 
-#: ../Shells/Workbench.qml:760
+#: ../Shells/Workbench.qml:799
 msgid "Expand inspector"
 msgstr "展开检查器"
 
-#: ../Shells/Workbench.qml:430 ../Shells/Workbench.qml:517 ../Shells/Workbench.qml:1101
+#: ../Shells/Workbench.qml:430 ../Shells/Workbench.qml:517 ../Shells/Workbench.qml:1145
 msgid "Explorer"
 msgstr "资源管理器"
 
@@ -717,7 +797,7 @@ msgstr "周五"
 msgid "Face"
 msgstr "表盘"
 
-#: ../Site/ReviewChart.qml:199
+#: ../Site/ReviewChart.qml:206
 msgid "Failed in this run: {modelData}"
 msgstr "本轮失败：{modelData}"
 
@@ -758,11 +838,11 @@ msgctxt "menu bar"
 msgid "File"
 msgstr "文件"
 
-#: ../Shells/Desktop.qml:524
+#: ../Shells/Desktop.qml:529
 msgid "Follow system colour scheme"
 msgstr "跟随系统配色方案"
 
-#: ../Shells/Desktop.qml:584 ../Shells/Desktop.qml:708
+#: ../Shells/Desktop.qml:589 ../Shells/Desktop.qml:713
 msgid "Forward"
 msgstr "前进"
 
@@ -770,19 +850,19 @@ msgstr "前进"
 msgid "Fragment shader · GLSL ES 3.0"
 msgstr "片段着色器 · GLSL ES 3.0"
 
-#: ../Shells/Cyberpunk.qml:366 ../Shells/Cyberpunk.qml:609
+#: ../Shells/Cyberpunk.qml:367 ../Shells/Cyberpunk.qml:610
 msgid "Frame rate"
 msgstr "帧率"
 
-#: ../Shells/Cyberpunk.qml:368 ../Shells/Cyberpunk.qml:611
+#: ../Shells/Cyberpunk.qml:369 ../Shells/Cyberpunk.qml:612
 msgid "Frame rate not measured yet"
 msgstr "帧率尚未测得"
 
-#: ../Shells/Cyberpunk.qml:368 ../Shells/Cyberpunk.qml:611
+#: ../Shells/Cyberpunk.qml:369 ../Shells/Cyberpunk.qml:612
 msgid "Frame rate {0} fps"
 msgstr "帧率 {0} fps"
 
-#: ../Shells/Desktop.qml:878 ../Site/Footer.qml:105 ../Site/Router.qml:54 ../Site/Router.qml:98
+#: ../Shells/Desktop.qml:883 ../Site/Footer.qml:105 ../Site/Router.qml:59 ../Site/Router.qml:107
 msgid "Framework review"
 msgstr "框架评测"
 
@@ -790,15 +870,19 @@ msgstr "框架评测"
 msgid "Frameworks to compare"
 msgstr "要比较的框架"
 
+#: ../Site/ComponentsPage.qml:58
+msgid "From ljos-components at {0}."
+msgstr "来自 ljos-components 提交 {0}。"
+
 #: ../Demos/Cockpit/CarPanel.qml:39 ../Demos/Cockpit/CarPanel.qml:226
 msgid "Frunk"
 msgstr "前备箱"
 
-#: ../Site/Preferences.qml:30
+#: ../Site/Preferences.qml:31
 msgid "Full-bleed HUD console with live telemetry rails and mission-style panels."
 msgstr "全屏 HUD 控制台，配备实时遥测边栏与任务风格面板。"
 
-#: ../Demos/Cockpit/Cluster.qml:203 ../Demos/Cockpit/StatusBar.qml:27
+#: ../Demos/Cockpit/Cluster.qml:206 ../Demos/Cockpit/StatusBar.qml:27
 msgid "Gear {0}"
 msgstr "挡位 {0}"
 
@@ -810,15 +894,15 @@ msgstr "灯神（单次）"
 msgid "Get started"
 msgstr "快速开始"
 
-#: ../Shells/Desktop.qml:624
+#: ../Shells/Desktop.qml:629
 msgid "Getting started guide"
 msgstr "入门指南"
 
-#: ../Site/Footer.qml:121
+#: ../Site/Footer.qml:123
 msgid "GitHub"
 msgstr "GitHub"
 
-#: ../Demos/WatchDemo.qml:190
+#: ../Demos/WatchDemo.qml:198
 msgid "Give the watch its other screen"
 msgstr "切换手表的另一种屏幕形态"
 
@@ -826,16 +910,16 @@ msgstr "切换手表的另一种屏幕形态"
 msgid "Glow"
 msgstr "光晕"
 
-#: ../Shells/Desktop.qml:571
+#: ../Shells/Desktop.qml:576
 msgctxt "menu bar"
 msgid "Go"
 msgstr "前往"
 
-#: ../Shells/Desktop.qml:709
+#: ../Shells/Desktop.qml:714
 msgid "Go to next route"
 msgstr "前往下一个路由"
 
-#: ../Shells/Desktop.qml:703
+#: ../Shells/Desktop.qml:708
 msgid "Go to previous route"
 msgstr "前往上一个路由"
 
@@ -847,7 +931,7 @@ msgstr "目标与原则"
 msgid "Grid face"
 msgstr "网格表盘"
 
-#: ../Site/BuiltWith.qml:58 ../Site/Footer.qml:142
+#: ../Site/BuiltWith.qml:58 ../Site/Footer.qml:144
 msgid "HAL-C2"
 msgstr "HAL-C2"
 
@@ -883,18 +967,34 @@ msgstr "心率，最近 {0} 秒"
 msgid "Heating"
 msgstr "制热中"
 
-#: ../Shells/Desktop.qml:616
+#: ../Shells/Desktop.qml:621
 msgctxt "menu bar"
 msgid "Help"
 msgstr "帮助"
 
-#: ../Shells/Desktop.qml:714 ../Shells/Desktop.qml:852 ../Site/Router.qml:54 ../Site/Router.qml:92
+#: ../Demos/WatchDemo.qml:430
+msgid "Hold"
+msgstr "定住"
+
+#: ../Shells/Desktop.qml:719 ../Shells/Desktop.qml:857 ../Site/Router.qml:59 ../Site/Router.qml:101
 msgid "Home"
 msgstr "首页"
+
+#: ../Site/ComponentTable.qml:40
+msgid "How"
+msgstr "方式"
 
 #: ../Site/Landing.qml:311
 msgid "How does Ljós compare? The <a href=\"/review/\">framework review</a> builds the same app in each of several UI frameworks and measures them, rows where Ljós loses included."
 msgstr "Ljós 表现如何？<a href=\"/review/\">框架评测</a>用多个 UI 框架分别构建同一个应用并加以测量，Ljós 落后的项目也照实列出。"
+
+#: ../Site/Footer.qml:108 ../Site/Router.qml:59 ../Site/Router.qml:113
+msgid "How light"
+msgstr "有多轻"
+
+#: ../Site/LightPage.qml:39
+msgid "How light a Ljós app is"
+msgstr "Ljós 应用有多轻"
 
 #: ../Site/ReviewRest.qml:46 ../Site/ReviewRest.qml:50
 msgid "How much code each is"
@@ -908,7 +1008,11 @@ msgstr "各自的代码量、每个参评项的代码、其 MIME 库、截图以
 msgid "How this pass was measured"
 msgstr "本轮的测量方式"
 
-#: ../Shells/Desktop.qml:1139 ../Shells/Workbench.qml:1055
+#: ../Site/LightPage.qml:398
+msgid "How this was measured"
+msgstr "测量方式"
+
+#: ../Shells/Desktop.qml:1152 ../Shells/Workbench.qml:1099
 msgid "Hydrated in {0} ms"
 msgstr "水合耗时 {0} ms"
 
@@ -916,27 +1020,27 @@ msgstr "水合耗时 {0} ms"
 msgid "I have seen this one"
 msgstr "我见过这种鸟"
 
-#: ../Site/Preferences.qml:31
+#: ../Site/Preferences.qml:32
 msgid "IDE-style workspace with file tree, tabbed centre pane, and inspector docks."
 msgstr "IDE 风格工作区，包含文件树、标签式中央窗格和检查器停靠栏。"
 
-#: ../Demos/Cockpit/NavPanel.qml:184
+#: ../Demos/Cockpit/NavPanel.qml:200
 msgid "In {0, plural, one {# foot} other {# feet}}, {1} onto {2}"
 msgstr "{0, plural, other {# 英尺}}后，{1}进入{2}"
 
-#: ../Demos/Cockpit/NavPanel.qml:182
+#: ../Demos/Cockpit/NavPanel.qml:198
 msgid "In {0, plural, one {# metre} other {# metres}}, {1} onto {2}"
 msgstr "{0, plural, other {# 米}}后，{1}进入{2}"
 
-#: ../Demos/Cockpit/NavPanel.qml:185
+#: ../Demos/Cockpit/NavPanel.qml:201
 msgid "In {0, plural, one {# mile} other {# miles}}, {1} onto {2}"
 msgstr "{0, plural, other {# 英里}}后，{1}进入{2}"
 
-#: ../Site/ReviewChart.qml:90
+#: ../Site/ReviewChart.qml:91
 msgid "In {0}."
 msgstr "单位：{0}。"
 
-#: ../Site/ReviewChart.qml:90
+#: ../Site/ReviewChart.qml:91
 msgid "In {0}; lower is better."
 msgstr "单位：{0}；越低越好。"
 
@@ -948,7 +1052,7 @@ msgstr "检查每个节点，实时修补状态，即时切换全新外壳。"
 msgid "Inspect {0}"
 msgstr "检查 {0}"
 
-#: ../Shells/Workbench.qml:796 ../Shells/Workbench.qml:1103
+#: ../Shells/Workbench.qml:835 ../Shells/Workbench.qml:1147
 msgid "Inspector"
 msgstr "检查器"
 
@@ -1004,6 +1108,10 @@ msgstr "KM/H"
 msgid "Kilometres"
 msgstr "公里"
 
+#: ../Site/ComponentTable.qml:38
+msgid "Knob"
+msgstr "调节项"
+
 #: ../Demos/Cockpit/Cluster.qml:121
 msgid "Lane assist on"
 msgstr "车道辅助已开启"
@@ -1052,7 +1160,7 @@ msgstr "左车门"
 msgid "Length"
 msgstr "体长"
 
-#: ../Demos/WatchDemo.qml:234
+#: ../Demos/WatchDemo.qml:242
 msgid "Lets the watch rest on its always-on face, as it does by itself after fifteen seconds"
 msgstr "让手表进入常亮表盘休眠状态，与静置十五秒后的自动行为一致"
 
@@ -1060,11 +1168,11 @@ msgstr "让手表进入常亮表盘休眠状态，与静置十五秒后的自动
 msgid "Library and version"
 msgstr "库与版本"
 
-#: ../Demos/Cockpit/SettingsPanel.qml:53 ../Site/Preferences.qml:36
+#: ../Demos/Cockpit/SettingsPanel.qml:53 ../Site/Preferences.qml:37
 msgid "Light"
 msgstr "浅色"
 
-#: ../Shells/Desktop.qml:512
+#: ../Shells/Desktop.qml:517
 msgid "Light colour scheme"
 msgstr "浅色配色方案"
 
@@ -1100,11 +1208,11 @@ msgstr "开放对象树上的实时运行时"
 msgid "Live stage"
 msgstr "实时舞台"
 
-#: ../Site/Footer.qml:64 ../Site/Router.qml:54
+#: ../Site/ComponentsDeck.qml:110 ../Site/Footer.qml:64 ../Site/Router.qml:59
 msgid "Ljós"
 msgstr "Ljós"
 
-#: ../Site/BuiltWith.qml:47 ../Site/Footer.qml:141
+#: ../Site/BuiltWith.qml:47 ../Site/Footer.qml:143
 msgid "Ljós Hof"
 msgstr "Ljós Hof"
 
@@ -1112,7 +1220,7 @@ msgstr "Ljós Hof"
 msgid "Ljós Hof with two panes side by side: git log in the focused one on the left, a directory listing on the right."
 msgstr "左右并排两个窗格的 Ljós Hof：左侧聚焦的窗格中显示着 git log，右侧显示着目录列表。"
 
-#: ../Site/BuiltWith.qml:25 ../Site/Footer.qml:139
+#: ../Site/BuiltWith.qml:25 ../Site/Footer.qml:141
 msgid "Ljós Studio"
 msgstr "Ljós Studio"
 
@@ -1132,9 +1240,13 @@ msgstr "GitHub 上的 Ljós"
 msgid "Ljós strives to follow the <a href=\"https://community-software.org/\">Community Software</a> principles: we build it together, as peers, in the open.<br><br>Everyone is welcome.<br>We are peers.<br>Every contribution counts.<br>Influence grows from participation.<br>Be kind to people, rigorous with ideas.<br>“No” and “not yet” are valid answers.<br>Look after yourself and each other.<br><br>Code is one way to help. Testing, docs, design, translation and accessibility reviews count as much, and questions from newcomers are welcome."
 msgstr "Ljós 致力于遵循 <a href=\"https://community-software.org/\">Community Software</a> 原则：我们平等协作，在开放中共同构建。<br><br>欢迎每一个人。<br>我们彼此平等。<br>每一份贡献都很重要。<br>影响力源于参与。<br>善待他人，严谨对待想法。<br>“不”和“暂时不行”都是合理的回答。<br>照顾好自己，也关心彼此。<br><br>写代码只是帮忙的一种方式。测试、文档、设计、翻译和无障碍评审同样重要，也非常欢迎新手提问。"
 
-#: ../Shells/Desktop.qml:655
+#: ../Shells/Desktop.qml:660
 msgid "Ljós — {0}"
 msgstr "Ljós — {0}"
+
+#: ../Site/ComponentsPage.qml:48
+msgid "Ljós's component library, every part of it running live in light and dark. Press one to change it and see its code."
+msgstr "Ljós 的组件库，每个部件都以浅色和深色实时运行。点按一个即可修改它并查看代码。"
 
 #: ../Site/Brand.qml:26
 msgid "Ljós, home"
@@ -1144,7 +1256,7 @@ msgstr "Ljós，首页"
 msgid "Locked"
 msgstr "已锁车"
 
-#: ../Demos/Cockpit/SettingsPanel.qml:44
+#: ../Demos/Cockpit/SettingsPanel.qml:44 ../Site/ComponentsDeck.qml:165 ../Site/ComponentsDeck.qml:169 ../Site/ComponentsPage.qml:163
 msgid "Look"
 msgstr "外观"
 
@@ -1172,11 +1284,11 @@ msgstr "3月"
 msgid "MAY"
 msgstr "5月"
 
-#: ../Shells/Workbench.qml:897 ../Shells/Workbench.qml:1016
+#: ../Shells/Workbench.qml:941 ../Shells/Workbench.qml:1060
 msgid "MCP log"
 msgstr "MCP 日志"
 
-#: ../Shells/Desktop.qml:628
+#: ../Shells/Desktop.qml:633
 msgid "MCP servers for agents"
 msgstr "面向智能体的 MCP 服务器"
 
@@ -1184,7 +1296,7 @@ msgstr "面向智能体的 MCP 服务器"
 msgid "MI LEFT"
 msgstr "剩余 MI"
 
-#: ../Site/Footer.qml:124
+#: ../Site/Footer.qml:126
 msgid "MIT licence"
 msgstr "MIT 许可证"
 
@@ -1212,7 +1324,11 @@ msgstr "可塑"
 msgid "Malleable software, everywhere."
 msgstr "可塑软件，无处不在。"
 
-#: ../Demos/Cockpit/NavPanel.qml:48
+#: ../Site/ChartsCopy.qml:12 ../Site/ChartsPage.qml:181
+msgid "Many points"
+msgstr "大量数据点"
+
+#: ../Demos/Cockpit/NavPanel.qml:51
 msgid "Map: the route to {0}"
 msgstr "地图：前往 {0} 的路线"
 
@@ -1220,11 +1336,15 @@ msgstr "地图：前往 {0} 的路线"
 msgid "Measured with"
 msgstr "测量命令"
 
-#: ../Demos/Cockpit/Cockpit.qml:195
+#: ../Demos/Cockpit/Cockpit.qml:222
 msgid "Media"
 msgstr "媒体"
 
-#: ../Shells/Cyberpunk.qml:632 ../Shells/Desktop.qml:1234 ../Shells/Elegant.qml:207 ../Shells/Workbench.qml:1204 ../Site/MenuButton.qml:14
+#: ../Site/LightPage.qml:222
+msgid "Memory (PSS)"
+msgstr "内存 (PSS)"
+
+#: ../Shells/Cyberpunk.qml:633 ../Shells/Desktop.qml:1247 ../Shells/Elegant.qml:207 ../Shells/Workbench.qml:1248 ../Site/MenuButton.qml:14
 msgid "Menu"
 msgstr "菜单"
 
@@ -1236,7 +1356,7 @@ msgstr "菜单栏"
 msgid "Message"
 msgstr "消息"
 
-#: ../Shells/Cyberpunk.qml:55
+#: ../Shells/Cyberpunk.qml:56
 msgid "Metrics"
 msgstr "指标"
 
@@ -1276,11 +1396,11 @@ msgstr "原生"
 msgid "Native and web apps are measured differently here, so each has a scale of its own: compare within a group, not across."
 msgstr "这里原生应用和 Web 应用的测量方式不同，因此各有自己的刻度：只在组内比较，不跨组比较。"
 
-#: ../Site/ReviewChart.qml:122
+#: ../Site/ReviewChart.qml:124
 msgid "Native apps"
 msgstr "原生应用"
 
-#: ../Demos/Cockpit/Cockpit.qml:194
+#: ../Demos/Cockpit/Cockpit.qml:221
 msgid "Navigation"
 msgstr "导航"
 
@@ -1296,7 +1416,7 @@ msgstr "下一首"
 msgid "Next: {0}"
 msgstr "下一页：{0}"
 
-#: ../Shells/Workbench.qml:928
+#: ../Shells/Workbench.qml:972
 msgid "No compiler or lint diagnostics in the open file."
 msgstr "当前打开的文件没有编译或代码检查诊断信息。"
 
@@ -1304,7 +1424,7 @@ msgstr "当前打开的文件没有编译或代码检查诊断信息。"
 msgid "No crew"
 msgstr "暂无班组"
 
-#: ../Site/ReviewChart.qml:300
+#: ../Site/ReviewChart.qml:308
 msgid "Not measured in this run: {0}."
 msgstr "本轮未测量：{0}。"
 
@@ -1316,11 +1436,11 @@ msgstr "给烘焙师的留言"
 msgid "Note for the baker…"
 msgstr "给烘焙师的留言…"
 
-#: ../Site/CodeBlock.qml:1060
+#: ../Site/CodeBlock.qml:1092
 msgid "Nothing drawn yet."
 msgstr "尚未绘制任何内容。"
 
-#: ../Site/CodeBlock.qml:1060
+#: ../Site/CodeBlock.qml:1092
 msgid "Nothing drawn yet. Run it to see what it does."
 msgstr "尚未绘制任何内容。点击运行查看效果。"
 
@@ -1340,27 +1460,27 @@ msgstr "10月"
 msgid "OUTDOOR RUN"
 msgstr "户外跑步"
 
-#: ../Shells/Cyberpunk.qml:600
+#: ../Shells/Cyberpunk.qml:601
 msgid "Objects"
 msgstr "对象"
 
-#: ../Shells/Cyberpunk.qml:360
+#: ../Shells/Cyberpunk.qml:361
 msgid "Objects alive"
 msgstr "存活对象"
 
-#: ../Shells/Cyberpunk.qml:362 ../Shells/Cyberpunk.qml:602
+#: ../Shells/Cyberpunk.qml:363 ../Shells/Cyberpunk.qml:603
 msgid "Objects alive {0}"
 msgstr "存活对象 {0}"
 
-#: ../Shells/Desktop.qml:1145
+#: ../Shells/Desktop.qml:1158
 msgid "Objects alive: {0}"
 msgstr "存活对象：{0}"
 
-#: ../Shells/Workbench.qml:1068 ../Shells/Workbench.qml:1183
+#: ../Shells/Workbench.qml:1112 ../Shells/Workbench.qml:1227
 msgid "Objects: {0}"
 msgstr "对象：{0}"
 
-#: ../Demos/AgentView.qml:329 ../Shells/Desktop.qml:739 ../Shells/Workbench.qml:438 ../Site/HeroStage.qml:25 ../Site/ObserverDock.qml:121 ../Site/ObserverDock.qml:173
+#: ../Demos/AgentView.qml:329 ../Shells/Desktop.qml:744 ../Shells/Workbench.qml:438 ../Site/HeroStage.qml:25 ../Site/ObserverDock.qml:121 ../Site/ObserverDock.qml:173
 msgid "Observer"
 msgstr "观察器"
 
@@ -1373,11 +1493,11 @@ msgstr "观察器"
 msgid "Observer for the Pantry"
 msgstr "Pantry 的观察器"
 
-#: ../Site/CodeBlock.qml:884 ../Site/DemoFrame.qml:300
+#: ../Site/CodeBlock.qml:910 ../Site/DemoFrame.qml:300
 msgid "Observer for {0}"
 msgstr "{0} 的观察器"
 
-#: ../Shells/Desktop.qml:632
+#: ../Shells/Desktop.qml:637
 msgid "Observer guide"
 msgstr "观察器指南"
 
@@ -1397,7 +1517,7 @@ msgstr "关"
 msgid "On"
 msgstr "开"
 
-#: ../Main.qml:700 ../Site/Toc.qml:24 ../Site/Toc.qml:27
+#: ../Main.qml:724 ../Site/Toc.qml:24 ../Site/Toc.qml:27
 msgid "On this page"
 msgstr "本页目录"
 
@@ -1421,19 +1541,27 @@ msgstr "待处理"
 msgid "Open a window, then change it while it runs."
 msgstr "打开一个窗口，然后在运行中改变它。"
 
-#: ../Shells/Desktop.qml:478
+#: ../Shells/Desktop.qml:483
 msgid "Open benchmarks"
 msgstr "打开基准测试"
+
+#: ../Shells/Desktop.qml:476
+msgid "Open charts"
+msgstr "打开图表"
+
+#: ../Shells/Desktop.qml:471
+msgid "Open components"
+msgstr "打开组件"
 
 #: ../Shells/Desktop.qml:456
 msgid "Open demos"
 msgstr "打开演示"
 
-#: ../Shells/Desktop.qml:483
+#: ../Shells/Desktop.qml:488
 msgid "Open documentation"
 msgstr "打开文档"
 
-#: ../Shells/Workbench.qml:710
+#: ../Shells/Workbench.qml:749
 msgid "Open files"
 msgstr "打开的文件"
 
@@ -1445,15 +1573,15 @@ msgstr "打开框架评测"
 msgid "Open home"
 msgstr "打开首页"
 
-#: ../Shells/Desktop.qml:715
+#: ../Shells/Desktop.qml:720
 msgid "Open landing page"
 msgstr "打开主页"
 
-#: ../Shells/Desktop.qml:734
+#: ../Shells/Desktop.qml:739
 msgid "Open native desktop benchmark tables"
 msgstr "打开原生桌面基准测试表"
 
-#: ../Shells/Desktop.qml:1000 ../Shells/Desktop.qml:1085
+#: ../Shells/Desktop.qml:1013 ../Shells/Desktop.qml:1098
 msgid "Open pages"
 msgstr "打开的页面"
 
@@ -1465,11 +1593,23 @@ msgstr "打开作品展示"
 msgid "Open the Observer to see every part of your app, where its values come from, and what’s using time and memory. Your agent gets the same view."
 msgstr "打开观察器，即可查看应用的每一部分、各项数值的来源以及耗时与内存占用。你的智能体看到的也是同一视图。"
 
+#: ../Site/LightPage.qml:169
+msgid "Open the launcher on the guest's desktop and pick a Ljós app. A program is fetched the first time it runs, as the sizes below say."
+msgstr "打开客户机桌面上的启动器，选择一个 Ljós 应用。程序会在第一次运行时下载，大小见下方。"
+
 #: ../Demos/Watch/NoteList.qml:53
 msgid "Open the message from {0}"
 msgstr "打开来自 {0} 的消息"
 
-#: ../Demos/WatchDemo.qml:220
+#: ../Site/ComponentOpener.qml:41
+msgid "Open {0}"
+msgstr "打开 {0}"
+
+#: ../Site/ComponentTile.qml:96
+msgid "Opens its card, with its controls and code"
+msgstr "打开它的卡片，包含控件和代码"
+
+#: ../Demos/WatchDemo.qml:228
 msgid "Other face"
 msgstr "切换表盘"
 
@@ -1477,11 +1617,11 @@ msgstr "切换表盘"
 msgid "Our benchmark mail app shows its first frame in under 90 ms, uses under 24 MiB of private memory, and takes 0 % CPU when idle.<br><br>These are <a href=\"https://github.com/hal-c2/ljos-ui/blob/main/docs/BENCHMARKS.md\">native numbers</a> from Linux on 10 Nov 2026. They don’t measure this web page."
 msgstr "我们的基准测试邮件应用首帧显示不到 90 ms，私有内存占用不到 24 MiB，空闲时 CPU 占用为 0 %。<br><br>这些是 2026 年 11 月 10 日在 Linux 上测得的<a href=\"https://github.com/hal-c2/ljos-ui/blob/main/docs/BENCHMARKS.md\">原生数据</a>，并非此网页的测量结果。"
 
-#: ../Shells/Workbench.qml:897
+#: ../Shells/Workbench.qml:941
 msgid "Output"
 msgstr "输出"
 
-#: ../Shells/Desktop.qml:847
+#: ../Shells/Desktop.qml:852
 msgid "Overview"
 msgstr "概览"
 
@@ -1489,15 +1629,15 @@ msgstr "概览"
 msgid "PAUSED"
 msgstr "已暂停"
 
-#: ../Shells/Desktop.qml:1083
+#: ../Shells/Desktop.qml:1096
 msgid "Page"
 msgstr "页面"
 
-#: ../Shells/Desktop.qml:835 ../Shells/Desktop.qml:1084 ../Site/PageTree.qml:21
+#: ../Shells/Desktop.qml:840 ../Shells/Desktop.qml:1097 ../Site/PageTree.qml:21
 msgid "Pages"
 msgstr "页面"
 
-#: ../Shells/Workbench.qml:894
+#: ../Shells/Workbench.qml:938
 msgid "Panel"
 msgstr "面板"
 
@@ -1529,7 +1669,7 @@ msgstr "副驾设定为 {0}"
 msgid "Passenger warmer"
 msgstr "副驾调暖"
 
-#: ../Demos/Cockpit/MediaPanel.qml:128 ../Demos/Lottie.qml:168 ../Demos/Watch/MusicPage.qml:128 ../Demos/Watch/WorkoutPage.qml:149 ../Site/DemoFrame.qml:269 ../Site/ReplayFrame.qml:106 ../Site/ShowcaseApp.qml:197
+#: ../Demos/Cockpit/MediaPanel.qml:128 ../Demos/Lottie.qml:168 ../Demos/Watch/MusicPage.qml:128 ../Demos/Watch/WorkoutPage.qml:149 ../Site/ChartTile.qml:269 ../Site/DemoFrame.qml:269 ../Site/ReplayFrame.qml:106 ../Site/ShowcaseApp.qml:197
 msgid "Pause"
 msgstr "暂停"
 
@@ -1541,6 +1681,10 @@ msgstr "暂停两个形象"
 msgid "Pause the recording of {0}"
 msgstr "暂停播放 {0} 的录像"
 
+#: ../Site/ChartTile.qml:270
+msgid "Pause the {0} chart"
+msgstr "暂停 {0} 图表"
+
 #: ../Demos/Watch/TimerPage.qml:107
 msgid "Pause timer"
 msgstr "暂停计时器"
@@ -1549,11 +1693,19 @@ msgstr "暂停计时器"
 msgid "Pause {0}"
 msgstr "暂停 {0}"
 
+#: ../Site/ChartTile.qml:222
+msgid "Paused"
+msgstr "已暂停"
+
+#: ../Site/LightPage.qml:222
+msgid "Peak (RSS)"
+msgstr "峰值 (RSS)"
+
 #: ../Demos/AgentView.qml:644
 msgid "Pick an object to see its properties."
 msgstr "选择一个对象以查看其属性。"
 
-#: ../Demos/Cockpit/MediaPanel.qml:128 ../Demos/Lottie.qml:168 ../Demos/Watch/MusicPage.qml:128 ../Site/ShowcaseApp.qml:197
+#: ../Demos/Cockpit/MediaPanel.qml:128 ../Demos/Lottie.qml:168 ../Demos/Watch/MusicPage.qml:128 ../Site/ChartTile.qml:269 ../Site/ShowcaseApp.qml:197
 msgid "Play"
 msgstr "播放"
 
@@ -1569,9 +1721,21 @@ msgstr "重新播放灯神形象"
 msgid "Play the recording of {0}"
 msgstr "播放 {0} 的录像"
 
+#: ../Site/ChartTile.qml:270
+msgid "Play the {0} chart"
+msgstr "播放 {0} 图表"
+
 #: ../Demos/Lottie.qml:223
 msgid "Playback speed {modelData}×"
 msgstr "播放速度 {modelData}×"
+
+#: ../Site/ChartsPage.qml:183
+msgid "Points"
+msgstr "数据点"
+
+#: ../Site/ChartsCopy.qml:13
+msgid "Points are generated in Rust, passed to the chart as columns, and moved every frame. With reduced motion enabled, they move twice a second instead."
+msgstr "数据点在 Rust 中生成，以列的形式传给图表，并在每一帧移动。开启减弱动态效果后，改为每秒移动两次。"
 
 #: ../Site/Search.qml:164
 msgid "Press / to search"
@@ -1581,7 +1745,7 @@ msgstr "按 / 搜索"
 msgid "Press it, as a person would."
 msgstr "像人一样按下它。"
 
-#: ../Shells/Workbench.qml:1102
+#: ../Shells/Workbench.qml:1146
 msgid "Preview"
 msgstr "预览"
 
@@ -1593,11 +1757,19 @@ msgstr "上一首"
 msgid "Previous: {0}"
 msgstr "上一页：{0}"
 
-#: ../Shells/Workbench.qml:897 ../Shells/Workbench.qml:946 ../Shells/Workbench.qml:1104
+#: ../Shells/Workbench.qml:941 ../Shells/Workbench.qml:990 ../Shells/Workbench.qml:1148
 msgid "Problems"
 msgstr "问题"
 
-#: ../Site/Footer.qml:112
+#: ../Site/LightPage.qml:222
+msgid "Program"
+msgstr "程序"
+
+#: ../Site/LightPage.qml:258
+msgid "Program: the file as built, stripped. Download: the same file gzipped, as the guest fetches it. Memory: the process's proportional set size (PSS), its own pages and its share of those it shares, once the app had settled. Peak: the most resident memory it held at any time. MB is 1,000,000 bytes."
+msgstr "程序：构建出的文件，已剥离符号。下载：同一文件经 gzip 压缩后的样子，即客户机获取的内容。内存：应用稳定后进程的比例集大小 (PSS)，即它自己的页面加上它在共享页面中所占的份额。峰值：它在任何时刻占用的最大常驻内存。MB 为 1,000,000 字节。"
+
+#: ../Site/Footer.qml:114
 msgid "Project"
 msgstr "项目"
 
@@ -1617,7 +1789,7 @@ msgstr "跑步完成"
 msgid "Reading the mail: MIME"
 msgstr "读取邮件：MIME"
 
-#: ../Shells/Workbench.qml:995
+#: ../Shells/Workbench.qml:1039
 msgid "Recorded MCP calls appear here as you step the agent replay."
 msgstr "随着你逐步推进智能体回放，录制的 MCP 调用会显示在这里。"
 
@@ -1629,15 +1801,15 @@ msgstr "录制回放"
 msgid "Recorded running"
 msgstr "运行实录"
 
-#: ../Shells/Desktop.qml:531 ../Site/MotionToggle.qml:25
+#: ../Shells/Desktop.qml:536 ../Site/MotionToggle.qml:25
 msgid "Reduce motion"
 msgstr "减少动态效果"
 
-#: ../Main.qml:646
+#: ../Main.qml:670
 msgid "Reduce motion: off – use less motion"
 msgstr "减少动态效果：关 – 使用较少动态"
 
-#: ../Main.qml:646
+#: ../Main.qml:670
 msgid "Reduce motion: on – use full motion"
 msgstr "减少动态效果：开 – 使用完整动态"
 
@@ -1645,17 +1817,21 @@ msgstr "减少动态效果：开 – 使用完整动态"
 msgid "Reduced motion is on: the springs move more slowly and never swing past the ring."
 msgstr "已开启减弱动态效果：弹簧移动得更慢，且从不冲过圆环。"
 
-#: ../Shells/Cyberpunk.qml:373
+#: ../Shells/Cyberpunk.qml:374
 msgid "Renderer"
 msgstr "渲染器"
 
-#: ../Shells/Cyberpunk.qml:375
+#: ../Shells/Cyberpunk.qml:376
 msgid "Renderer {0}"
 msgstr "渲染器 {0}"
 
-#: ../Shells/Desktop.qml:1161 ../Shells/Workbench.qml:1062 ../Shells/Workbench.qml:1190
+#: ../Shells/Desktop.qml:1174 ../Shells/Workbench.qml:1106 ../Shells/Workbench.qml:1234
 msgid "Renderer: {0}"
 msgstr "渲染器：{0}"
+
+#: ../Site/ComponentCard.qml:196
+msgid "Replace a part whole or handle a signal from the file that uses the component; each line shows how."
+msgstr "在使用该组件的文件中整体替换某个部件或处理某个信号；每一行都展示了写法。"
 
 #: ../Demos/AgentView.qml:320
 msgid "Replay views"
@@ -1665,7 +1841,7 @@ msgstr "回放视图"
 msgid "Replay · no live agent"
 msgstr "回放 · 非实时智能体"
 
-#: ../Demos/PantryDemo.qml:227 ../Demos/Shader.qml:331 ../Demos/Watch/StopwatchPage.qml:56 ../Site/ChartTile.qml:251 ../Site/CodeBlock.qml:859 ../Site/LiveSource.qml:150 ../Site/ShellSource.qml:172 ../Site/ShowcaseEngine.qml:371
+#: ../Demos/PantryDemo.qml:227 ../Demos/Shader.qml:331 ../Demos/Watch/StopwatchPage.qml:56 ../Site/ChartTile.qml:282 ../Site/CodeBlock.qml:885 ../Site/LiveSource.qml:150 ../Site/ShellSource.qml:172 ../Site/ShowcaseEngine.qml:373
 msgid "Reset"
 msgstr "重置"
 
@@ -1673,7 +1849,7 @@ msgstr "重置"
 msgid "Reset demo"
 msgstr "重置演示"
 
-#: ../Shells/Desktop.qml:494
+#: ../Shells/Desktop.qml:499
 msgid "Reset demo state"
 msgstr "重置演示状态"
 
@@ -1685,21 +1861,29 @@ msgstr "重置所有文件"
 msgid "Reset the shader's source"
 msgstr "重置着色器源码"
 
+#: ../Site/ChartTile.qml:283
+msgid "Reset the {0} chart's code"
+msgstr "重置 {0} 图表的代码"
+
 #: ../Demos/PantryDemo.qml:228
 msgid "Reset to the app's shell"
 msgstr "重置为应用的外壳"
 
-#: ../Site/CodeBlock.qml:860
+#: ../Site/CodeBlock.qml:886
 msgid "Reset {0} to as written"
 msgstr "将 {0} 重置为原始代码"
 
-#: ../Site/ShowcaseEngine.qml:372
+#: ../Site/ShowcaseEngine.qml:374
 msgid "Reset {0} to its file"
 msgstr "将 {0} 重置为其文件"
 
 #: ../Site/Landing.qml:53
 msgid "Reshape the running interface, human or agent."
 msgstr "在运行中重塑界面，无论由人还是智能体。"
+
+#: ../Site/ChartsCopy.qml:15
+msgid "Results from the benchmark suite, comparing Ljos.Charts against Apache ECharts in the same browser. The numbers below are reported as measured."
+msgstr "基准测试套件的结果，在同一浏览器中比较 Ljos.Charts 与 Apache ECharts。下方数字均按实测结果给出。"
 
 #: ../Demos/Watch/TimerPage.qml:98 ../Demos/Watch/WorkoutPage.qml:157 ../Site/DemoFrame.qml:271 ../Site/ReplayFrame.qml:99 ../Site/ReplayFrame.qml:108
 msgid "Resume"
@@ -1717,7 +1901,7 @@ msgstr "继续 {0}"
 msgid "Retry"
 msgstr "重试"
 
-#: ../Shells/Cyberpunk.qml:52 ../Site/Router.qml:46
+#: ../Shells/Cyberpunk.qml:52 ../Site/Router.qml:50
 msgid "Review"
 msgstr "评测"
 
@@ -1729,23 +1913,31 @@ msgstr "右车门"
 msgid "Room Hekla, with the hardware team. The prototype boards came in this morning."
 msgstr "Hekla 会议室，与硬件团队一起。原型板今天早上到了。"
 
-#: ../Demos/WatchDemo.qml:189
+#: ../Demos/WatchDemo.qml:420
+msgid "Rotate"
+msgstr "旋转"
+
+#: ../Demos/WatchDemo.qml:197
 msgid "Round, 454"
 msgstr "圆形，454"
 
-#: ../Shells/Cyberpunk.qml:347 ../Shells/Cyberpunk.qml:591
+#: ../Shells/Cyberpunk.qml:348 ../Shells/Cyberpunk.qml:592
 msgid "Route"
 msgstr "路由"
 
-#: ../Shells/Cyberpunk.qml:349 ../Shells/Cyberpunk.qml:593
+#: ../Shells/Cyberpunk.qml:350 ../Shells/Cyberpunk.qml:594
 msgid "Route {0}"
 msgstr "路由 {0}"
 
-#: ../Shells/Desktop.qml:1132 ../Shells/Workbench.qml:1162
+#: ../Shells/Desktop.qml:1145 ../Shells/Workbench.qml:1206
 msgid "Route: {0}"
 msgstr "路由：{0}"
 
-#: ../Site/CodeBlock.qml:842 ../Site/DemoFrame.qml:273 ../Site/ReplayFrame.qml:110
+#: ../Site/ChartTile.qml:258
+msgid "Run"
+msgstr "运行"
+
+#: ../Site/CodeBlock.qml:868 ../Site/DemoFrame.qml:273 ../Site/ReplayFrame.qml:110
 msgctxt "stage"
 msgid "Run"
 msgstr "运行"
@@ -1762,7 +1954,11 @@ msgstr "重新运行：{0}"
 msgid "Run it yourself"
 msgstr "自己运行"
 
-#: ../Site/CodeBlock.qml:843 ../Site/DemoFrame.qml:286 ../Site/ReplayFrame.qml:126
+#: ../Site/ChartTile.qml:259
+msgid "Run the {0} chart"
+msgstr "运行 {0} 图表"
+
+#: ../Site/CodeBlock.qml:869 ../Site/DemoFrame.qml:286 ../Site/ReplayFrame.qml:126
 msgid "Run {0}"
 msgstr "运行 {0}"
 
@@ -1794,7 +1990,11 @@ msgstr "周日"
 msgid "Same app, different shell. Switching keeps your route, scroll position, and running demos."
 msgstr "同一个应用，不同的外壳。切换时会保留当前路由、滚动位置以及正在运行的演示。"
 
-#: ../Shells/Desktop.qml:800
+#: ../Site/ComponentOpener.qml:47
+msgid "Saved"
+msgstr "已保存"
+
+#: ../Shells/Desktop.qml:805
 msgid "Scheme"
 msgstr "配色"
 
@@ -1822,7 +2022,7 @@ msgstr "座椅加热已关"
 msgid "Seat {0}"
 msgstr "座椅 {0} 档"
 
-#: ../Shells/Cyberpunk.qml:426
+#: ../Shells/Cyberpunk.qml:427
 msgid "Sections"
 msgstr "章节"
 
@@ -1838,7 +2038,11 @@ msgstr "看它运行起来"
 msgid "Seen {0} of {1}"
 msgstr "已观测 {0} / {1}"
 
-#: ../Demos/Cockpit/Cockpit.qml:198 ../Demos/Watch/Watch.qml:415
+#: ../Site/ComponentCard.qml:134
+msgid "Set {0}"
+msgstr "设置 {0}"
+
+#: ../Demos/Cockpit/Cockpit.qml:225 ../Demos/Watch/Watch.qml:415
 msgid "Settings"
 msgstr "设置"
 
@@ -1850,7 +2054,7 @@ msgstr "着色器画面。在上面移动或拖动指针让光旋转；点按发
 msgid "Shell"
 msgstr "外壳"
 
-#: ../Site/CodeBlock.qml:385
+#: ../Site/CodeBlock.qml:410
 msgctxt "code language"
 msgid "Shell"
 msgstr "Shell"
@@ -1863,11 +2067,11 @@ msgstr "外壳切换器"
 msgid "Shell.qml: edit it live"
 msgstr "Shell.qml：实时编辑"
 
-#: ../Shells/Desktop.qml:1167
+#: ../Shells/Desktop.qml:1180
 msgid "Shell: Desktop"
 msgstr "外壳：桌面"
 
-#: ../Shells/Workbench.qml:1156
+#: ../Shells/Workbench.qml:1200
 msgid "Shell: Workbench"
 msgstr "外壳：工作台"
 
@@ -1875,7 +2079,7 @@ msgstr "外壳：工作台"
 msgid "Shell: {label} – choose another layout"
 msgstr "外壳：{label} – 选择其他布局"
 
-#: ../Shells/Cyberpunk.qml:58 ../Shells/Desktop.qml:911
+#: ../Shells/Cyberpunk.qml:59 ../Shells/Desktop.qml:924
 msgid "Shells"
 msgstr "外壳"
 
@@ -1895,35 +2099,39 @@ msgstr "挂入 {0} 挡"
 msgid "Ship the beta"
 msgstr "发布公测版"
 
-#: ../Site/CodeBlock.qml:1253
+#: ../Site/ComponentOpener.qml:41
+msgid "Show a toast"
+msgstr "显示提示消息"
+
+#: ../Site/CodeBlock.qml:1285
 msgid "Show all {0, plural, one {# line} other {# lines}}"
 msgstr "显示全部 {0, plural, other {# 行}}"
 
-#: ../Site/CodeBlock.qml:1254
+#: ../Site/CodeBlock.qml:1286
 msgid "Show all {0, plural, one {# line} other {# lines}} of {1}"
 msgstr "显示 {1} 的全部 {0, plural, other {# 行}}"
 
-#: ../Site/CodeBlock.qml:1253
+#: ../Site/CodeBlock.qml:1285
 msgid "Show less"
 msgstr "收起"
 
-#: ../Site/CodeBlock.qml:1254
+#: ../Site/CodeBlock.qml:1286
 msgid "Show less of {0}"
 msgstr "收起 {0}"
 
-#: ../Site/CodeBlock.qml:868
+#: ../Site/CodeBlock.qml:894
 msgid "Show the source"
 msgstr "显示源码"
 
-#: ../Shells/Cyberpunk.qml:51 ../Site/Footer.qml:104 ../Site/Router.qml:45 ../Site/Router.qml:54 ../Site/Router.qml:96
+#: ../Shells/Cyberpunk.qml:51 ../Site/Footer.qml:104 ../Site/Router.qml:49 ../Site/Router.qml:59 ../Site/Router.qml:105
 msgid "Showcase"
 msgstr "展示"
 
-#: ../Demos/WatchDemo.qml:221
+#: ../Demos/WatchDemo.qml:229
 msgid "Shows the watch's other face"
 msgstr "显示手表的另一款表盘"
 
-#: ../Demos/WatchDemo.qml:196
+#: ../Demos/WatchDemo.qml:204
 msgid "Side button"
 msgstr "侧边按钮"
 
@@ -1939,11 +2147,11 @@ msgstr "站点/"
 msgid "Sketch the shell"
 msgstr "勾勒外壳草图"
 
-#: ../Main.qml:411 ../Main.qml:445
+#: ../Main.qml:435 ../Main.qml:469
 msgid "Skip to content"
 msgstr "跳至正文"
 
-#: ../Demos/WatchDemo.qml:233
+#: ../Demos/WatchDemo.qml:241
 msgid "Sleep"
 msgstr "休眠"
 
@@ -1955,20 +2163,20 @@ msgstr "利落"
 msgid "Software you can reshape while it runs."
 msgstr "可在运行时重塑的软件。"
 
-#: ../Site/ReviewChart.qml:217
+#: ../Site/ReviewChart.qml:224
 msgid "Some runs failed, the bar standing for the rest: {modelData}"
 msgstr "部分运行失败，柱表示其余运行：{modelData}"
 
-#: ../Shells/Cyberpunk.qml:490 ../Site/HeroStage.qml:25
+#: ../Shells/Cyberpunk.qml:491 ../Site/HeroStage.qml:25
 msgid "Source"
 msgstr "源码"
 
-#: ../Shells/Workbench.qml:819
+#: ../Shells/Workbench.qml:858
 msgctxt "panel"
 msgid "Source"
 msgstr "源码"
 
-#: ../Site/CodeBlock.qml:867
+#: ../Site/CodeBlock.qml:893
 msgctxt "stage tab"
 msgid "Source"
 msgstr "源码"
@@ -1977,7 +2185,7 @@ msgstr "源码"
 msgid "Source of {0}"
 msgstr "{0} 的源码"
 
-#: ../Shells/Desktop.qml:636
+#: ../Shells/Desktop.qml:641
 msgid "Source on GitHub"
 msgstr "GitHub 源码"
 
@@ -1985,7 +2193,7 @@ msgstr "GitHub 源码"
 msgid "Speed"
 msgstr "车速"
 
-#: ../Demos/Cockpit/AssistView.qml:144
+#: ../Demos/Cockpit/AssistView.qml:132
 msgid "Speed limit {0}"
 msgstr "限速 {0}"
 
@@ -1997,7 +2205,7 @@ msgstr "弹簧舞台。拖动圆环或用方向键移动它；三个弹簧会跟
 msgid "Springs you drag"
 msgstr "可拖动的弹簧"
 
-#: ../Demos/WatchDemo.qml:189
+#: ../Demos/WatchDemo.qml:197
 msgid "Square, 410 × 502"
 msgstr "方形，410 × 502"
 
@@ -2009,7 +2217,7 @@ msgstr "站立"
 msgid "Start"
 msgstr "开始"
 
-#: ../Shells/Desktop.qml:590 ../Shells/Desktop.qml:860
+#: ../Shells/Desktop.qml:595 ../Shells/Desktop.qml:865
 msgid "Start in a minute"
 msgstr "一分钟上手"
 
@@ -2029,7 +2237,7 @@ msgstr "开始秒表"
 msgid "Start timer"
 msgstr "开始计时"
 
-#: ../Site/CodeBlock.qml:843 ../Site/DemoFrame.qml:280 ../Site/ReplayFrame.qml:118
+#: ../Site/CodeBlock.qml:869 ../Site/DemoFrame.qml:280 ../Site/ReplayFrame.qml:118
 msgid "Starting {0}…"
 msgstr "正在启动 {0}…"
 
@@ -2037,11 +2245,11 @@ msgstr "正在启动 {0}…"
 msgid "Starting {what}…"
 msgstr "正在启动 {what}…"
 
-#: ../Site/CodeBlock.qml:842 ../Site/DemoFrame.qml:267 ../Site/ReplayFrame.qml:102
+#: ../Site/CodeBlock.qml:868 ../Site/DemoFrame.qml:267 ../Site/ReplayFrame.qml:102
 msgid "Starting…"
 msgstr "正在启动…"
 
-#: ../Shells/Desktop.qml:1116 ../Shells/Workbench.qml:1140
+#: ../Shells/Desktop.qml:1129 ../Shells/Workbench.qml:1184
 msgid "Status bar"
 msgstr "状态栏"
 
@@ -2049,7 +2257,7 @@ msgstr "状态栏"
 msgid "Step {0} of {1}"
 msgstr "第 {0} / {1} 步"
 
-#: ../Demos/Watch/TimerPage.qml:115 ../Site/CodeBlock.qml:842
+#: ../Demos/Watch/TimerPage.qml:115 ../Site/CodeBlock.qml:868
 msgid "Stop"
 msgstr "停止"
 
@@ -2061,13 +2269,17 @@ msgstr "停止秒表"
 msgid "Stop the car first: nothing opens while it moves."
 msgstr "请先停车：行驶中无法开启任何部件。"
 
-#: ../Site/CodeBlock.qml:843
+#: ../Site/CodeBlock.qml:869
 msgid "Stop {0}"
 msgstr "停止 {0}"
 
 #: ../Demos/Cockpit/SettingsPanel.qml:118
 msgid "Stopped"
 msgstr "已停止"
+
+#: ../Demos/WatchDemo.qml:431
+msgid "Stops the turntable with the watch facing you; a light still drifts round it"
+msgstr "让转台停下，手表正对着你；仍有一道光绕着它缓缓移动"
 
 #: ../Demos/Watch/Watch.qml:413
 msgid "Stopwatch"
@@ -2077,7 +2289,7 @@ msgstr "秒表"
 msgid "Svala GT is a made-up car. Its model comes from a Blender script in this example; the map, the music and the streets are invented. Everything you see is drawn by Ljós."
 msgstr "Svala GT 是一辆虚构的汽车。它的模型来自本示例中的 Blender 脚本；地图、音乐和街道均为虚构。你看到的一切都由 Ljós 绘制。"
 
-#: ../Shells/Desktop.qml:777
+#: ../Shells/Desktop.qml:782
 msgid "Switch between Elegant, Cyberpunk, Workbench, and Desktop shells"
 msgstr "在优雅、赛博朋克、工作台和桌面外壳之间切换"
 
@@ -2085,27 +2297,27 @@ msgstr "在优雅、赛博朋克、工作台和桌面外壳之间切换"
 msgid "Switch shell"
 msgstr "切换外壳"
 
-#: ../Shells/Desktop.qml:554
+#: ../Shells/Desktop.qml:559
 msgid "Switch to Cyberpunk shell"
 msgstr "切换至赛博朋克外壳"
 
-#: ../Shells/Desktop.qml:562
+#: ../Shells/Desktop.qml:567
 msgid "Switch to Desktop shell"
 msgstr "切换至桌面外壳"
 
-#: ../Shells/Desktop.qml:550
+#: ../Shells/Desktop.qml:555
 msgid "Switch to Elegant shell"
 msgstr "切换至优雅外壳"
 
-#: ../Shells/Desktop.qml:558
+#: ../Shells/Desktop.qml:563
 msgid "Switch to Workbench shell"
 msgstr "切换至工作台外壳"
 
-#: ../Main.qml:975
+#: ../Main.qml:1014
 msgid "Switched to {shell}. Your place and edits are kept."
 msgstr "已切换至 {shell}。当前位置与编辑内容均已保留。"
 
-#: ../Site/Preferences.qml:35
+#: ../Site/Preferences.qml:36
 msgid "System"
 msgstr "系统"
 
@@ -2129,6 +2341,10 @@ msgstr "周二"
 msgid "Take a screenshot to check the result."
 msgstr "截张图检查结果。"
 
+#: ../Site/ComponentTable.qml:39
+msgid "Takes"
+msgstr "取值"
+
 #: ../Site/HeroApp.qml:49
 msgid "Task list"
 msgstr "任务列表"
@@ -2137,7 +2353,7 @@ msgstr "任务列表"
 msgid "Tea · £{0}"
 msgstr "茶 · £{0}"
 
-#: ../Shells/Cyberpunk.qml:570
+#: ../Shells/Cyberpunk.qml:571
 msgid "Telemetry"
 msgstr "遥测"
 
@@ -2145,10 +2361,14 @@ msgstr "遥测"
 msgid "Temperature"
 msgstr "温度"
 
-#: ../Site/CodeBlock.qml:414
+#: ../Site/CodeBlock.qml:439
 msgctxt "code language"
 msgid "Text"
 msgstr "纯文本"
+
+#: ../Site/LightPage.qml:169
+msgid "The Ljós apps are on the guest's desktop, but their programs are not published yet, so they do not start there. The pictures below show them as they ran when they were measured."
+msgstr "Ljós 应用已在客户机桌面上，但它们的程序尚未发布，所以在那里无法启动。下面的图片展示了它们在测量时的运行情况。"
 
 #: ../Demos/PantryDemo.qml:160
 msgid "The Pantry, running"
@@ -2178,7 +2398,23 @@ msgstr "车辆已锁定。请先解锁再开启任何部件。"
 msgid "The car. Arrow keys choose a part; Space opens or closes it."
 msgstr "车辆视图。方向键选择部件；空格键打开或关闭。"
 
-#: ../Main.qml:674
+#: ../Site/ChartsPage.qml:26
+msgid "The chart is drawn once the page's script runs."
+msgstr "页面脚本运行后即会绘制图表。"
+
+#: ../Site/ChartsBench.qml:33
+msgid "The charts' bench, as measured"
+msgstr "图表基准测试的实测结果"
+
+#: ../Site/ChartTile.qml:212
+msgid "The code did not compile: what it said is below."
+msgstr "代码未能编译：输出信息见下方。"
+
+#: ../Site/ChartTile.qml:246
+msgid "The code is yours now: Reset gives the chart back to its knobs."
+msgstr "现在代码归你了：点重置可让图表重新由控件调节。"
+
+#: ../Main.qml:698
 msgid "The docs"
 msgstr "文档"
 
@@ -2190,13 +2426,37 @@ msgstr "参评项"
 msgid "The files of {0}"
 msgstr "{0} 的文件"
 
+#: ../Site/LightPage.qml:98
+msgid "The guest"
+msgstr "客户机"
+
+#: ../Site/LightPage.qml:461
+msgid "The guest kernel's source (GPL-2.0)"
+msgstr "客户机内核源码 (GPL-2.0)"
+
+#: ../Site/LightPage.qml:128
+msgid "The guest opens in your browser."
+msgstr "客户机会在你的浏览器中打开。"
+
+#: ../Site/ComponentsPage.qml:145
+msgid "The live components did not load. Try again, or reload the page."
+msgstr "实时组件未能加载。请重试，或重新加载页面。"
+
 #: ../Site/ReviewPage.qml:416 ../Site/ReviewPage.qml:422
 msgid "The numbers"
 msgstr "数字"
 
+#: ../Site/LightPage.qml:439
+msgid "The programs' source, at the commit measured"
+msgstr "程序源码（所测量的提交）"
+
 #: ../Site/ReviewPage.qml:559
 msgid "The rest of the review (how much code each is, each entry's code, its MIME library, its pictures and a few words on each framework) did not load. Reload the page to try again, or read it all in the repository."
 msgstr "评测的其余部分（各自的代码量、每个参评项的代码、其 MIME 库、截图以及对每个框架的简短介绍）未能加载。请刷新页面重试，或在仓库中阅读全部内容。"
+
+#: ../Demos/Cockpit/AssistView.qml:102
+msgid "The road ahead, and your car on it"
+msgstr "前方的道路，以及路上你的车辆"
 
 #: ../Demos/Watch/Watch.qml:153
 msgid "The rooftop place opens at eight. Bring the jacket, it gets cold up there."
@@ -2218,13 +2478,25 @@ msgstr "同样的邮件，各自绘制的样子"
 msgid "The shell's QML could not be loaded: {0}"
 msgstr "无法加载外壳的 QML：{0}"
 
-#: ../Demos/WatchDemo.qml:184
+#: ../Site/ComponentsDeck.qml:175
+msgid "The theme's colours and measures. Every component follows them."
+msgstr "主题的颜色和尺寸。每个组件都遵循它们。"
+
+#: ../Demos/WatchDemo.qml:415
+msgid "The turntable"
+msgstr "转台"
+
+#: ../Demos/WatchDemo.qml:192
 msgid "The watch's buttons"
 msgstr "手表按键"
 
 #: ../Site/ReviewRendering.qml:46
 msgid "Theme"
 msgstr "主题"
+
+#: ../Site/ComponentsDeck.qml:108
+msgid "Theme for every component"
+msgstr "所有组件的主题"
 
 #: ../Site/ThemeToggle.qml:11
 msgid "Theme: dark – switch to light"
@@ -2242,7 +2514,7 @@ msgstr "此地址没有页面。链接可能已更改——试试搜索，或从
 msgid "There is no {0}.qml to edit."
 msgstr "没有可供编辑的 {0}.qml。"
 
-#: ../Main.qml:818
+#: ../Main.qml:846
 msgid "This edit has no site.source.live, where its editor is shown, so the last edit that ran stays."
 msgstr "此次编辑缺少用于显示编辑器的 site.source.live，因此保留上一次可运行的版本。"
 
@@ -2254,11 +2526,11 @@ msgstr "无法加载此页面。"
 msgid "This panel runs in the browser. On the desktop, the ljos observe command opens the Observer on a running app."
 msgstr "此面板运行在浏览器中。在桌面端，ljos observe 命令可以为运行中的应用打开观察器。"
 
-#: ../Site/Footer.qml:153
+#: ../Site/Footer.qml:155
 msgid "This site is itself a Ljós app, written to HTML when it’s built and live in your browser."
 msgstr "本网站本身就是一个 Ljós 应用，构建时输出为 HTML，并在你的浏览器中实时运行。"
 
-#: ../Shells/Desktop.qml:1204
+#: ../Shells/Desktop.qml:1217
 msgid "This site runs Ljós compiled to Solid DOM with ljos-web, with WebGPU and WebGL2 fallback for 3D scenes. Switch shells from the View menu or toolbar without reloading."
 msgstr "本网站通过 ljos-web 将 Ljós 编译为 Solid DOM 运行，3D 场景使用 WebGPU 并在需要时回退到 WebGL2。从“视图”菜单或工具栏切换外壳无需刷新页面。"
 
@@ -2282,23 +2554,27 @@ msgstr "时间到"
 msgid "Timer"
 msgstr "计时器"
 
-#: ../Shells/Desktop.qml:543
+#: ../Site/ChartsCopy.qml:16
+msgid "To run these benchmarks yourself from a checkout of ljos-charts:"
+msgstr "要在 ljos-charts 的检出副本中自己运行这些基准测试："
+
+#: ../Shells/Desktop.qml:548
 msgid "Toggle Observer panel"
 msgstr "切换观察器面板"
 
-#: ../Shells/Desktop.qml:801
+#: ../Shells/Desktop.qml:806
 msgid "Toggle light and dark colour scheme"
 msgstr "切换浅色与深色配色方案"
 
-#: ../Shells/Desktop.qml:740
+#: ../Shells/Desktop.qml:745
 msgid "Toggle live Observer panel"
 msgstr "切换实时观察器面板"
 
-#: ../Shells/Desktop.qml:537
+#: ../Shells/Desktop.qml:542
 msgid "Toggle sidebar"
 msgstr "切换侧边栏"
 
-#: ../Shells/Desktop.qml:690
+#: ../Shells/Desktop.qml:695
 msgid "Toolbar"
 msgstr "工具栏"
 
@@ -2322,7 +2598,7 @@ msgstr "无需安装，在浏览器里直接体验 Ljós。"
 msgid "Try a demo"
 msgstr "试试演示"
 
-#: ../Site/PageView.qml:331 ../Site/ReplayFrame.qml:104
+#: ../Site/ComponentsPage.qml:153 ../Site/PageView.qml:331 ../Site/ReplayFrame.qml:104
 msgid "Try again"
 msgstr "重试"
 
@@ -2342,13 +2618,17 @@ msgstr "旋转表冠进行设置"
 msgid "Turns a static HTML, CSS and JavaScript page into a runnable QML app you can read and edit. What it can’t convert, it reports."
 msgstr "将静态的 HTML、CSS 和 JavaScript 页面转换为可读、可编辑且可直接运行的 QML 应用。无法转换的部分会如实报告。"
 
-#: ../Demos/WatchDemo.qml:214
+#: ../Demos/WatchDemo.qml:222
 msgid "Turns the crown down a notch"
 msgstr "向下转动一格表冠"
 
-#: ../Demos/WatchDemo.qml:207
+#: ../Demos/WatchDemo.qml:215
 msgid "Turns the crown up a notch"
 msgstr "向上转动一格表冠"
+
+#: ../Demos/WatchDemo.qml:421
+msgid "Turns the watch round on its turntable"
+msgstr "让手表在转台上旋转"
 
 #: ../Site/DemosPage.qml:125 ../Site/Landing.qml:261
 msgid "Two side-by-side cards showing HAL-C2's dance and genie avatars above playback and speed controls."
@@ -2374,28 +2654,28 @@ msgstr "使用深色主题"
 msgid "Use the light theme"
 msgstr "使用浅色主题"
 
-#: ../Site/CodeBlock.qml:1155 ../Site/CodeBlock.qml:1174
+#: ../Site/CodeBlock.qml:1187 ../Site/CodeBlock.qml:1206
 msgid "Values"
 msgstr "值"
 
-#: ../Shells/Desktop.qml:504
+#: ../Shells/Desktop.qml:509
 msgctxt "menu bar"
 msgid "View"
 msgstr "视图"
 
-#: ../Shells/Desktop.qml:806
+#: ../Shells/Desktop.qml:811
 msgid "View QML"
 msgstr "查看 QML"
 
-#: ../Shells/Desktop.qml:489 ../Site/ShellChoices.qml:150
+#: ../Shells/Desktop.qml:494 ../Site/ShellChoices.qml:150
 msgid "View this shell's QML"
 msgstr "查看此外壳的 QML"
 
-#: ../Shells/Desktop.qml:807
+#: ../Shells/Desktop.qml:812
 msgid "View this shell's QML source"
 msgstr "查看此外壳的 QML 源码"
 
-#: ../Shells/Desktop.qml:1079 ../Shells/Workbench.qml:1097
+#: ../Shells/Desktop.qml:1092 ../Shells/Workbench.qml:1141
 msgid "Views"
 msgstr "视图"
 
@@ -2419,11 +2699,11 @@ msgstr "音量 {0} / 10"
 msgid "WED"
 msgstr "周三"
 
-#: ../Demos/Watch/Main.qml:152 ../Demos/WatchDemo.qml:233
+#: ../Demos/Watch/Main.qml:152 ../Demos/WatchDemo.qml:241
 msgid "Wake"
 msgstr "唤醒"
 
-#: ../Demos/WatchDemo.qml:197
+#: ../Demos/WatchDemo.qml:205
 msgid "Wakes the watch, or goes back to its face"
 msgstr "唤醒手表，或返回表盘"
 
@@ -2431,13 +2711,21 @@ msgstr "唤醒手表，或返回表盘"
 msgid "Web"
 msgstr "Web"
 
-#: ../Site/ReviewChart.qml:122
+#: ../Site/ReviewChart.qml:124
 msgid "Web apps"
 msgstr "Web 应用"
+
+#: ../Site/LightPage.qml:186
+msgid "What each app weighs"
+msgstr "每个应用的分量"
 
 #: ../Site/DocPage.qml:56 ../Site/Landing.qml:414
 msgid "What is Ljós?"
 msgstr "什么是 Ljós？"
+
+#: ../Site/ComponentTable.qml:41
+msgid "What it changes"
+msgstr "作用"
 
 #: ../Site/ReviewRendering.qml:136
 msgid "What it could not render"
@@ -2459,7 +2747,15 @@ msgstr "规范中它没有做到的"
 msgid "What we care about, and what we leave out on purpose."
 msgstr "我们在意什么，以及有意取舍了什么。"
 
-#: ../Demos/WatchDemo.qml:250
+#: ../Site/ComponentTable.qml:32
+msgid "What {0} takes"
+msgstr "{0} 的取值"
+
+#: ../Site/LightPage.qml:276
+msgid "Where the size goes"
+msgstr "体积都花在哪里"
+
+#: ../Demos/WatchDemo.qml:258
 msgid "Whether the face stays on, dim, while the watch rests"
 msgstr "手表休眠时表盘是否以低亮度保持常亮"
 
@@ -2475,7 +2771,7 @@ msgstr "接入观察器"
 msgid "With reduced motion on, the springs move more slowly and never swing past the ring."
 msgstr "开启减弱动态效果后，弹簧移动得更慢，且从不冲过圆环。"
 
-#: ../Site/Preferences.qml:31
+#: ../Site/Preferences.qml:32
 msgid "Workbench"
 msgstr "工作台"
 
@@ -2507,15 +2803,15 @@ msgstr "距离目标还差 2,100 步"
 msgid "Your agent can use the app, too."
 msgstr "你的智能体也能使用应用。"
 
-#: ../Demos/Cockpit/AssistView.qml:130
-msgid "Your car"
-msgstr "你的车辆"
+#: ../Site/ComponentOpener.qml:47
+msgid "Your changes are kept."
+msgstr "你的修改已保留。"
 
 #: ../Demos/AgentView.qml:186
 msgid "Your edit"
 msgstr "你的编辑"
 
-#: ../Site/Footer.qml:107 ../Site/Landing.qml:423
+#: ../Site/Footer.qml:109 ../Site/Landing.qml:423
 msgid "Your first app"
 msgstr "你的第一个应用"
 
@@ -2539,11 +2835,15 @@ msgstr "应用"
 msgid "board.ts, the code this app runs"
 msgstr "board.ts，此应用运行的代码"
 
+#: ../Site/ComponentKnob.qml:19
+msgid "default"
+msgstr "默认"
+
 #: ../Site/DemosPage.qml:48
 msgid "front page"
 msgstr "首页"
 
-#: ../Site/CodeBlock.qml:613
+#: ../Site/CodeBlock.qml:638
 msgid "in the {0} harness"
 msgstr "在 {0} 测试环境中"
 
@@ -2615,11 +2915,11 @@ msgstr "着色器演示"
 msgid "the watch"
 msgstr "手表"
 
-#: ../Site/CodeBlock.qml:96
+#: ../Site/CodeBlock.qml:103
 msgid "this example"
 msgstr "此示例"
 
-#: ../Main.qml:206
+#: ../Main.qml:214
 msgid "this page"
 msgstr "此页面"
 
@@ -2635,13 +2935,41 @@ msgstr "{0, plural, other {# 项待处理}}，{1, plural, other {# 项未分配}
 msgid "{0} NEW"
 msgstr "{0} 条新通知"
 
+#: ../Site/ChartTile.qml:74
+msgid "{0} chart"
+msgstr "{0} 图表"
+
+#: ../Site/ChartTile.qml:198
+msgid "{0} chart, drawn"
+msgstr "{0} 图表，已绘制"
+
+#: ../Site/ChartTile.qml:198
+msgid "{0} chart, not drawn yet"
+msgstr "{0} 图表，尚未绘制"
+
 #: ../Demos/FieldGuide.qml:217 ../Demos/FieldGuide.qml:244
 msgid "{0} cm"
 msgstr "{0} cm"
 
-#: ../Shells/Cyberpunk.qml:367 ../Shells/Cyberpunk.qml:610
+#: ../Site/ComponentsPage.qml:81
+msgid "{0} components in the registry, listed by name with the types each gives. Those with an example also have a live card below."
+msgstr "注册表中共有 {0} 个组件，按名称列出，并附上各自提供的类型。带示例的组件在下方还有实时卡片。"
+
+#: ../Site/ComponentsDeck.qml:94
+msgid "{0} components, all running live."
+msgstr "共 {0} 个组件，全部实时运行。"
+
+#: ../Shells/Cyberpunk.qml:368 ../Shells/Cyberpunk.qml:611
 msgid "{0} fps"
 msgstr "{0} fps"
+
+#: ../Site/ChartTile.qml:222
+msgid "{0} frames a second"
+msgstr "每秒 {0} 帧"
+
+#: ../Demos/Cockpit/AssistView.qml:113
+msgid "{0} ft"
+msgstr "{0} ft"
 
 #: ../Demos/PantryShell.qml:73 ../Demos/PantryShell.qml:109 ../Demos/PantryShell.qml:145
 msgid "{0} in basket"
@@ -2650,6 +2978,10 @@ msgstr "购物篮中 {0}"
 #: ../Demos/Cockpit/Cluster.qml:150
 msgid "{0} kW"
 msgstr "{0} kW"
+
+#: ../Demos/Cockpit/AssistView.qml:113
+msgid "{0} m"
+msgstr "{0} m"
 
 #: ../Demos/Watch/TimerPage.qml:58
 msgid "{0} minutes"
@@ -2679,15 +3011,15 @@ msgstr "已完成 {0} / {1}"
 msgid "{0} steps"
 msgstr "{0} 步"
 
-#: ../Demos/Cockpit/AssistView.qml:178 ../Demos/Cockpit/Cluster.qml:177 ../Demos/Cockpit/NavPanel.qml:205 ../Demos/Cockpit/StatusBar.qml:68
+#: ../Demos/Cockpit/AssistView.qml:166 ../Demos/Cockpit/Cluster.qml:177 ../Demos/Cockpit/NavPanel.qml:221 ../Demos/Cockpit/StatusBar.qml:81
 msgid "{0} {1}"
 msgstr "{0} {1}"
 
-#: ../Demos/Cockpit/NavPanel.qml:237
+#: ../Demos/Cockpit/NavPanel.qml:253
 msgid "{0} {1} to go"
 msgstr "剩余 {0} {1}"
 
-#: ../Demos/Cockpit/NavPanel.qml:242
+#: ../Demos/Cockpit/NavPanel.qml:258
 msgid "{0} {1} to {2}"
 msgstr "距 {2} 还有 {0} {1}"
 
@@ -2698,6 +3030,10 @@ msgstr "{0} · {1}"
 #: ../Site/DocPage.qml:464
 msgid "{0} →"
 msgstr "{0} →"
+
+#: ../Site/ComponentCard.qml:114
+msgid "{0}, live"
+msgstr "{0}，实时"
 
 #: ../Demos/Cockpit/MediaPanel.qml:250
 msgid "{0}, {1}"
@@ -2860,6 +3196,9 @@ msgstr "✓ {name}"
 
 #~ msgid "Written in"
 #~ msgstr "编写语言"
+
+#~ msgid "Your car"
+#~ msgstr "你的车辆"
 
 #~ msgid "no picture: {0}"
 #~ msgstr "无截图：{0}"

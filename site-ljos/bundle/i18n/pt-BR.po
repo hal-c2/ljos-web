@@ -26,6 +26,10 @@ msgstr "3D que você pode orbitar"
 msgid "<b>Try it on this shop.</b> Add something to the basket, then move <code>StatusSlot</code> in the code below. The layout changes and the basket keeps its items. Make a typo and the shop keeps working while you fix it."
 msgstr "<b>Teste nesta loja.</b> Adicione algo à cesta e depois mova <code>StatusSlot</code> no código abaixo. O layout muda e a cesta mantém os itens. Cometa um erro de digitação e a loja continua funcionando enquanto você corrige."
 
+#: ../Site/LightPage.qml:150
+msgid "A Debian guest with the Ljós apps on its desktop"
+msgstr "Um sistema convidado Debian com os apps Ljós na área de trabalho"
+
 #: ../Site/DemosPage.qml:160
 msgid "A GLSL fragment shader whose uniforms are the effect's own properties. Once it runs, move or drag across it to swirl the light, tap to send out a ripple, and pick its colours. Press Edit shader to rewrite it: each edit is drawn as you type, and if one does not compile, the error is shown where it broke while the last version that compiled keeps running."
 msgstr "Um fragment shader GLSL cujos uniforms são as próprias propriedades do efeito. Quando estiver rodando, mova o ponteiro ou arraste sobre ele para girar a luz, toque para lançar uma onda e escolha as cores. Aperte Editar shader para reescrevê-lo: cada edição é desenhada enquanto você digita e, se uma não compilar, o erro aparece onde ela quebrou enquanto a última versão que compilou continua rodando."
@@ -94,7 +98,7 @@ msgstr "ABR"
 msgid "AUG"
 msgstr "AGO"
 
-#: ../Shells/Desktop.qml:642 ../Shells/Desktop.qml:1195
+#: ../Shells/Desktop.qml:647 ../Shells/Desktop.qml:1208
 msgid "About ljos.dev"
 msgstr "Sobre o ljos.dev"
 
@@ -146,7 +150,7 @@ msgstr "Agente: transforme isto em um quadro"
 msgid "All caught up"
 msgstr "Tudo em dia"
 
-#: ../Shells/Desktop.qml:895
+#: ../Shells/Desktop.qml:908
 msgid "All demos"
 msgstr "Todas as demos"
 
@@ -154,7 +158,11 @@ msgstr "Todas as demos"
 msgid "All doors closed"
 msgstr "Todas as portas fechadas"
 
-#: ../Demos/Watch/QuickSettings.qml:46 ../Demos/WatchDemo.qml:249
+#: ../Site/ComponentCard.qml:186
+msgid "Also takes"
+msgstr "Também aceita"
+
+#: ../Demos/Watch/QuickSettings.qml:46 ../Demos/WatchDemo.qml:257
 msgid "Always on"
 msgstr "Sempre ativa"
 
@@ -198,6 +206,10 @@ msgstr "Apps rodando em Ljós hoje, gravados em execução. Cada gravação expl
 msgid "Are we still on for tonight?"
 msgstr "Ainda está de pé hoje à noite?"
 
+#: ../Site/LightPage.qml:342
+msgid "As the guest showed them"
+msgstr "Como o convidado os mostrou"
+
 #: ../Demos/Cockpit/SettingsPanel.qml:59
 msgid "As the system"
 msgstr "Igual ao sistema"
@@ -218,9 +230,17 @@ msgstr "BATERIA {0} %"
 msgid "BPM"
 msgstr "BPM"
 
-#: ../Demos/Watch/NoteDetail.qml:63 ../Shells/Desktop.qml:579 ../Shells/Desktop.qml:702
+#: ../Demos/Watch/NoteDetail.qml:63 ../Shells/Desktop.qml:584 ../Shells/Desktop.qml:707
 msgid "Back"
 msgstr "Voltar"
+
+#: ../Site/ComponentsDeck.qml:199
+msgid "Back to Ljós's own look"
+msgstr "Voltar ao visual próprio do Ljós"
+
+#: ../Site/ComponentCard.qml:163
+msgid "Back to the example"
+msgstr "Voltar ao exemplo"
 
 #: ../Site/DemosPage.qml:175
 msgid "Bands of liquid light swirling round a point, with palette chips under them and an Edit shader button over them."
@@ -234,11 +254,11 @@ msgstr "Cesta"
 msgid "Battery at 20 %"
 msgstr "Bateria em 20 %"
 
-#: ../Site/CodeBlock.qml:107
+#: ../Site/CodeBlock.qml:114
 msgid "Before"
 msgstr "Antes"
 
-#: ../Shells/Desktop.qml:733 ../Shells/Desktop.qml:870 ../Site/ChartsCopy.qml:14
+#: ../Shells/Desktop.qml:738 ../Shells/Desktop.qml:875 ../Site/ChartsCopy.qml:14
 msgid "Benchmarks"
 msgstr "Benchmarks"
 
@@ -254,7 +274,11 @@ msgstr "Quadro"
 msgid "Board layout"
 msgstr "Layout de quadro"
 
-#: ../Shells/Workbench.qml:882
+#: ../Site/LightPage.qml:147
+msgid "Boot the guest"
+msgstr "Iniciar o convidado"
+
+#: ../Shells/Workbench.qml:921
 msgid "Bottom panel"
 msgstr "Painel inferior"
 
@@ -266,7 +290,7 @@ msgstr "Saltitante"
 msgid "Bread · £{0}"
 msgstr "Pão · £{0}"
 
-#: ../Shells/Desktop.qml:727
+#: ../Shells/Desktop.qml:732
 msgid "Browse all interactive demos"
 msgstr "Explorar todas as demos interativas"
 
@@ -282,7 +306,7 @@ msgstr "Feito para agentes"
 msgid "Built together"
 msgstr "Construído juntos"
 
-#: ../Site/Footer.qml:130 ../Site/Landing.qml:280 ../Site/ShowcasePage.qml:30
+#: ../Site/Footer.qml:132 ../Site/Landing.qml:280 ../Site/ShowcasePage.qml:30
 msgid "Built with Ljós"
 msgstr "Feito com Ljós"
 
@@ -290,31 +314,31 @@ msgstr "Feito com Ljós"
 msgid "Cancel timer"
 msgstr "Cancelar temporizador"
 
-#: ../Shells/Desktop.qml:598
+#: ../Shells/Desktop.qml:603
 msgid "Capability: agentic first"
 msgstr "Capacidade: agentes primeiro"
 
-#: ../Shells/Desktop.qml:597
+#: ../Shells/Desktop.qml:602
 msgid "Capability: descriptive language"
 msgstr "Capacidade: linguagem descritiva"
 
-#: ../Shells/Desktop.qml:600
+#: ../Shells/Desktop.qml:605
 msgid "Capability: live updates"
 msgstr "Capacidade: atualizações ao vivo"
 
-#: ../Shells/Desktop.qml:602
+#: ../Shells/Desktop.qml:607
 msgid "Capability: malleable"
 msgstr "Capacidade: maleável"
 
-#: ../Shells/Desktop.qml:599
+#: ../Shells/Desktop.qml:604
 msgid "Capability: several renderers"
 msgstr "Capacidade: múltiplos renderizadores"
 
-#: ../Shells/Desktop.qml:601
+#: ../Shells/Desktop.qml:606
 msgid "Capability: tools"
 msgstr "Capacidade: ferramentas"
 
-#: ../Demos/Cockpit/Cockpit.qml:197
+#: ../Demos/Cockpit/Cockpit.qml:224
 msgid "Car"
 msgstr "Carro"
 
@@ -334,9 +358,21 @@ msgstr "Carga baixa"
 msgid "Charge port"
 msgstr "Porta de carga"
 
-#: ../Demos/Cockpit/Cluster.qml:170 ../Demos/Cockpit/StatusBar.qml:79
+#: ../Demos/Cockpit/Cluster.qml:170 ../Demos/Cockpit/StatusBar.qml:92
 msgid "Charge {0} %"
 msgstr "Carga {0} %"
+
+#: ../Site/ChartsCopy.qml:10
+msgid "Chart gallery"
+msgstr "Galeria de gráficos"
+
+#: ../Shells/Cyberpunk.qml:54 ../Shells/Desktop.qml:899 ../Site/ChartsCopy.qml:8 ../Site/Footer.qml:107 ../Site/Router.qml:52 ../Site/Router.qml:59 ../Site/Router.qml:111
+msgid "Charts"
+msgstr "Gráficos"
+
+#: ../Site/ChartsPage.qml:298
+msgid "Charts of ljos-charts {0}."
+msgstr "Gráficos do ljos-charts, commit {0}."
 
 #: ../Demos/AgentReplay.qml:44
 msgid "Check that Feeder 12 kept its crew."
@@ -350,7 +386,7 @@ msgstr "Verifique se o app está rodando."
 msgid "Check what still needs a crew."
 msgstr "Verifique o que ainda precisa de equipe."
 
-#: ../Site/Preferences.qml:32
+#: ../Site/Preferences.qml:33
 msgid "Classic desktop application window with menu bar, toolbar, sidebar, and status bar."
 msgstr "Janela clássica de app desktop com barra de menus, barra de ferramentas, barra lateral e barra de status."
 
@@ -358,11 +394,11 @@ msgstr "Janela clássica de app desktop com barra de menus, barra de ferramentas
 msgid "Clear all"
 msgstr "Limpar tudo"
 
-#: ../Shells/Workbench.qml:1043
+#: ../Shells/Workbench.qml:1087
 msgid "Clear log"
 msgstr "Limpar registro"
 
-#: ../Demos/Cockpit/Cockpit.qml:196
+#: ../Demos/Cockpit/Cockpit.qml:223
 msgid "Climate"
 msgstr "Clima"
 
@@ -370,15 +406,15 @@ msgstr "Clima"
 msgid "Climate off"
 msgstr "Clima desligado"
 
-#: ../Shells/Cyberpunk.qml:354 ../Shells/Cyberpunk.qml:618
+#: ../Shells/Cyberpunk.qml:355 ../Shells/Cyberpunk.qml:619
 msgid "Clock"
 msgstr "Relógio"
 
-#: ../Shells/Cyberpunk.qml:356 ../Shells/Cyberpunk.qml:620
+#: ../Shells/Cyberpunk.qml:357 ../Shells/Cyberpunk.qml:621
 msgid "Clock {0}"
 msgstr "Relógio {0}"
 
-#: ../Shells/Desktop.qml:1221
+#: ../Shells/Desktop.qml:1234
 msgid "Close"
 msgstr "Fechar"
 
@@ -403,11 +439,11 @@ msgstr "Fechar código"
 msgid "Close the Observer"
 msgstr "Fechar o Observador"
 
-#: ../Site/ShowcaseEngine.qml:311
+#: ../Site/ShowcaseEngine.qml:313
 msgid "Close the editor"
 msgstr "Fechar o editor"
 
-#: ../Site/ShowcaseEngine.qml:312
+#: ../Site/ShowcaseEngine.qml:314
 msgid "Close the editor of {0}"
 msgstr "Fechar o editor de {0}"
 
@@ -415,7 +451,7 @@ msgstr "Fechar o editor de {0}"
 msgid "Close the shader's source"
 msgstr "Fechar o código do shader"
 
-#: ../Shells/Desktop.qml:1035 ../Shells/Workbench.qml:744
+#: ../Shells/Desktop.qml:1048 ../Shells/Workbench.qml:783
 msgid "Close {0}"
 msgstr "Fechar {0}"
 
@@ -427,21 +463,25 @@ msgstr "Fechado"
 msgid "Code"
 msgstr "Código"
 
-#: ../Site/CodeBlock.qml:460
+#: ../Site/CodeBlock.qml:485
 msgid "Code: {0}"
 msgstr "Código: {0}"
 
-#: ../Shells/Workbench.qml:848
+#: ../Shells/Workbench.qml:887
 msgid "Collapse inspector"
 msgstr "Recolher inspetor"
 
-#: ../Site/Footer.qml:123
+#: ../Site/Footer.qml:125
 msgid "Community principles"
 msgstr "Princípios da comunidade"
 
 #: ../Site/ReviewPicker.qml:165
 msgid "Compare at least two."
 msgstr "Compare pelo menos dois."
+
+#: ../Shells/Cyberpunk.qml:53 ../Shells/Desktop.qml:891 ../Site/ComponentsPage.qml:34 ../Site/Footer.qml:106 ../Site/Router.qml:51 ../Site/Router.qml:59 ../Site/Router.qml:109
+msgid "Components"
+msgstr "Componentes"
 
 #: ../Shells/Cyberpunk.qml:49
 msgid "Console"
@@ -451,24 +491,24 @@ msgstr "Console"
 msgid "Cooling"
 msgstr "Resfriando"
 
-#: ../Site/CodeBlock.qml:624 ../Site/CodeBlock.qml:625
+#: ../Site/CodeBlock.qml:649 ../Site/CodeBlock.qml:650
 msgid "Copied"
 msgstr "Copiado"
 
-#: ../Site/CodeBlock.qml:624
+#: ../Site/CodeBlock.qml:649
 msgctxt "code"
 msgid "Copy"
 msgstr "Copiar"
 
-#: ../Site/CodeBlock.qml:625
+#: ../Site/CodeBlock.qml:650
 msgid "Copy {0}"
 msgstr "Copiar {0}"
 
-#: ../Demos/WatchDemo.qml:206
+#: ../Demos/WatchDemo.qml:214
 msgid "Crown ▲"
 msgstr "Coroa ▲"
 
-#: ../Demos/WatchDemo.qml:213
+#: ../Demos/WatchDemo.qml:221
 msgid "Crown ▼"
 msgstr "Coroa ▼"
 
@@ -476,7 +516,7 @@ msgstr "Coroa ▼"
 msgid "Current shell: {label}"
 msgstr "Shell atual: {label}"
 
-#: ../Site/Preferences.qml:30
+#: ../Site/Preferences.qml:31
 msgid "Cyberpunk"
 msgstr "Cyberpunk"
 
@@ -488,19 +528,23 @@ msgstr "DEZ"
 msgid "Dance (loops)"
 msgstr "Dança (em loop)"
 
-#: ../Demos/Cockpit/SettingsPanel.qml:47 ../Site/Preferences.qml:37
+#: ../Demos/Cockpit/SettingsPanel.qml:47 ../Site/Preferences.qml:38
 msgid "Dark"
 msgstr "Escuro"
 
-#: ../Shells/Desktop.qml:518
+#: ../Shells/Desktop.qml:523
 msgid "Dark colour scheme"
 msgstr "Tema escuro"
+
+#: ../Site/LightPage.qml:128
+msgid "Debian for 64-bit Arm, booted in this tab, with the apps on its desktop."
+msgstr "Debian para Arm de 64 bits, iniciado nesta aba, com os apps na área de trabalho."
 
 #: ../Demos/Cockpit/ClimatePanel.qml:235
 msgid "Defrost"
 msgstr "Desembaçar"
 
-#: ../Shells/Cyberpunk.qml:50 ../Shells/Desktop.qml:726 ../Shells/Desktop.qml:890 ../Site/Footer.qml:103 ../Site/Router.qml:44 ../Site/Router.qml:54 ../Site/Router.qml:94
+#: ../Shells/Cyberpunk.qml:50 ../Shells/Desktop.qml:731 ../Shells/Desktop.qml:903 ../Site/Footer.qml:103 ../Site/Router.qml:48 ../Site/Router.qml:59 ../Site/Router.qml:103
 msgid "Demos"
 msgstr "Demos"
 
@@ -512,11 +556,11 @@ msgstr "Demos/"
 msgid "Design review at 10:00"
 msgstr "Revisão de design às 10:00"
 
-#: ../Site/Preferences.qml:32
+#: ../Site/Preferences.qml:33
 msgid "Desktop"
 msgstr "Desktop"
 
-#: ../Shells/Workbench.qml:1168
+#: ../Shells/Workbench.qml:1212
 msgid "Diagnostics: {0}"
 msgstr "Diagnósticos: {0}"
 
@@ -540,11 +584,11 @@ msgstr "Distância"
 msgid "Do not disturb"
 msgstr "Não perturbe"
 
-#: ../Shells/Cyberpunk.qml:57 ../Site/Footer.qml:102 ../Site/Router.qml:43
+#: ../Shells/Cyberpunk.qml:58 ../Site/Footer.qml:102 ../Site/Router.qml:47
 msgid "Docs"
 msgstr "Docs"
 
-#: ../Shells/Desktop.qml:984
+#: ../Shells/Desktop.qml:997
 msgid "Documents"
 msgstr "Documentação"
 
@@ -555,6 +599,10 @@ msgstr "Concluído"
 #: ../Demos/AgentView.qml:186
 msgid "Done. Try Assign crew or List / Board."
 msgstr "Concluído. Tente Designar equipe ou Lista / Quadro."
+
+#: ../Site/LightPage.qml:222
+msgid "Download"
+msgstr "Download"
 
 #: ../Demos/Motion.qml:66
 msgid "Drag the ring · three springs chase it"
@@ -568,13 +616,21 @@ msgstr "Arraste para orbitar · role ou faça pinça para zoom"
 msgid "Drag to swirl the light · tap for a ripple"
 msgstr "Arraste para girar a luz · toque para uma onda"
 
-#: ../Demos/WatchDemo.qml:439
+#: ../Demos/WatchDemo.qml:476
 msgid "Drag to turn it"
 msgstr "Arraste para girar"
+
+#: ../Site/ChartTile.qml:212
+msgid "Drawing the chart…"
+msgstr "Desenhando o gráfico…"
 
 #: ../Demos/Orbit.qml:288
 msgid "Drawn by Ljós's 3D renderer"
 msgstr "Desenhado pelo renderizador 3D do Ljós"
+
+#: ../Site/ComponentCard.qml:89
+msgid "Draws with {0}."
+msgstr "Desenha com {0}."
 
 #: ../Demos/Cockpit/ClimatePanel.qml:28
 msgid "Driver"
@@ -592,9 +648,21 @@ msgstr "Motorista em {0}"
 msgid "Driver warmer"
 msgstr "Motorista mais quente"
 
+#: ../Site/LightPage.qml:56
+msgid "Each app below is one program for 64-bit Arm, its QML compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest and run them yourself."
+msgstr "Cada app abaixo é um único programa para Arm de 64 bits, com seu QML compilado dentro, sem parser e só com as partes do Ljós que ele pede. Veja quanto cada um pesa, em disco e na memória, medido em um convidado Debian que roda nesta aba do navegador. Inicie o mesmo convidado e rode-os você mesmo."
+
+#: ../Site/LightPage.qml:56
+msgid "Each app below is one program for 64-bit Arm, its QML compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest to see where they ran."
+msgstr "Cada app abaixo é um único programa para Arm de 64 bits, com seu QML compilado dentro, sem parser e só com as partes do Ljós que ele pede. Veja quanto cada um pesa, em disco e na memória, medido em um convidado Debian que roda nesta aba do navegador. Inicie o mesmo convidado para ver onde eles rodaram."
+
 #: ../Site/ReviewPage.qml:206
 msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
 msgstr "O código inteiro de cada app, seus dados e os scripts que o mediram estão em um só repositório, no commit a partir do qual esta página é gerada."
+
+#: ../Site/ChartsCopy.qml:11
+msgid "Each chart below is written in Ljós's own QML dialect and compiled in your browser. The Rust charting code runs as WebAssembly and draws into Ljós's display list, just as it does on desktop."
+msgstr "Cada gráfico abaixo é escrito no dialeto de QML próprio do Ljós e compilado no seu navegador. O código de gráficos em Rust roda como WebAssembly e desenha na lista de exibição do Ljós, exatamente como no desktop."
 
 #: ../Site/DemosPage.qml:53
 msgid "Each demo is a complete Ljós app that passes ljos check, compiled ahead of time and mounted in this page. Once a demo runs, switch between light and dark themes in the header to watch it follow. Edit the live source on the cockpit and smartwatch pages, and rewrite a shop's shell while it runs on the {shopLink}. A demo keeps its picture and description where the browser lacks the WebAssembly or WebGL 2 it needs."
@@ -616,11 +684,11 @@ msgstr "A imagem de cada entrada"
 msgid "Each side"
 msgstr "Cada lado"
 
-#: ../Site/ChartTile.qml:243 ../Site/ShowcaseEngine.qml:311
+#: ../Site/ChartTile.qml:274 ../Site/ShowcaseEngine.qml:313
 msgid "Edit"
 msgstr "Editar"
 
-#: ../Site/CodeBlock.qml:847
+#: ../Site/CodeBlock.qml:873
 msgctxt "stage"
 msgid "Edit"
 msgstr "Editar"
@@ -645,19 +713,23 @@ msgstr "Editar o QML do shell em execução"
 msgid "Edit the shader's source"
 msgstr "Editar o código do shader"
 
+#: ../Site/ChartTile.qml:275 ../Site/ChartTile.qml:333
+msgid "Edit the {0} chart's code"
+msgstr "Editar o código do gráfico {0}"
+
 #: ../Site/ShellSource.qml:135
 msgid "Edit this shell's QML"
 msgstr "Editar o QML deste shell"
 
-#: ../Site/CodeBlock.qml:775 ../Site/CodeBlock.qml:848 ../Site/ShowcaseEngine.qml:312
+#: ../Site/CodeBlock.qml:801 ../Site/CodeBlock.qml:874 ../Site/ShowcaseEngine.qml:314
 msgid "Edit {0}"
 msgstr "Editar {0}"
 
-#: ../Site/ProDemoPage.qml:430 ../Site/ShowcaseEngine.qml:401
+#: ../Site/ProDemoPage.qml:430 ../Site/ShowcaseEngine.qml:403
 msgid "Edit {0} of {1}"
 msgstr "Editar {0} — {1}"
 
-#: ../Site/ChartTile.qml:264 ../Site/CodeBlock.qml:902
+#: ../Site/ChartTile.qml:295 ../Site/CodeBlock.qml:928
 msgid "Edited"
 msgstr "Editado"
 
@@ -665,15 +737,15 @@ msgstr "Editado"
 msgid "Editor"
 msgstr "Editor"
 
-#: ../Site/Preferences.qml:29
+#: ../Site/Preferences.qml:30
 msgid "Editorial layout for reading, trying demos, and comparing specs."
 msgstr "Layout editorial para ler, testar demos e comparar especificações."
 
-#: ../Site/BuiltWith.qml:36 ../Site/Footer.qml:140
+#: ../Site/BuiltWith.qml:36 ../Site/Footer.qml:142
 msgid "Eldur"
 msgstr "Eldur"
 
-#: ../Site/Preferences.qml:29
+#: ../Site/Preferences.qml:30
 msgid "Elegant"
 msgstr "Elegante"
 
@@ -689,6 +761,14 @@ msgstr "Resultado final, sem rodar"
 msgid "Entry"
 msgstr "Entrada"
 
+#: ../Site/ChartsCopy.qml:9
+msgid "Every chart in Ljos.Charts, running right on this page. Adjust a control to rewrite and run its code, or open the code, edit it, and run your changes."
+msgstr "Todos os gráficos do Ljos.Charts, rodando aqui mesmo nesta página. Ajuste um controle para reescrever e rodar o código dele, ou abra o código, edite e rode suas mudanças."
+
+#: ../Site/ComponentsDeck.qml:84 ../Site/ComponentsDeck.qml:88 ../Site/ComponentsDeck.qml:127 ../Site/ComponentsPage.qml:75 ../Site/ComponentsPage.qml:93
+msgid "Every component"
+msgstr "Todos os componentes"
+
 #: ../Site/Capability.qml:99
 msgid "Example"
 msgstr "Exemplo"
@@ -697,11 +777,11 @@ msgstr "Exemplo"
 msgid "Exercise"
 msgstr "Exercício"
 
-#: ../Shells/Workbench.qml:760
+#: ../Shells/Workbench.qml:799
 msgid "Expand inspector"
 msgstr "Expandir inspetor"
 
-#: ../Shells/Workbench.qml:430 ../Shells/Workbench.qml:517 ../Shells/Workbench.qml:1101
+#: ../Shells/Workbench.qml:430 ../Shells/Workbench.qml:517 ../Shells/Workbench.qml:1145
 msgid "Explorer"
 msgstr "Explorador"
 
@@ -717,7 +797,7 @@ msgstr "SEX"
 msgid "Face"
 msgstr "Mostrador"
 
-#: ../Site/ReviewChart.qml:199
+#: ../Site/ReviewChart.qml:206
 msgid "Failed in this run: {modelData}"
 msgstr "Falhou nesta rodada: {modelData}"
 
@@ -758,11 +838,11 @@ msgctxt "menu bar"
 msgid "File"
 msgstr "Arquivo"
 
-#: ../Shells/Desktop.qml:524
+#: ../Shells/Desktop.qml:529
 msgid "Follow system colour scheme"
 msgstr "Seguir o tema do sistema"
 
-#: ../Shells/Desktop.qml:584 ../Shells/Desktop.qml:708
+#: ../Shells/Desktop.qml:589 ../Shells/Desktop.qml:713
 msgid "Forward"
 msgstr "Avançar"
 
@@ -770,19 +850,19 @@ msgstr "Avançar"
 msgid "Fragment shader · GLSL ES 3.0"
 msgstr "Fragment shader · GLSL ES 3.0"
 
-#: ../Shells/Cyberpunk.qml:366 ../Shells/Cyberpunk.qml:609
+#: ../Shells/Cyberpunk.qml:367 ../Shells/Cyberpunk.qml:610
 msgid "Frame rate"
 msgstr "Taxa de quadros"
 
-#: ../Shells/Cyberpunk.qml:368 ../Shells/Cyberpunk.qml:611
+#: ../Shells/Cyberpunk.qml:369 ../Shells/Cyberpunk.qml:612
 msgid "Frame rate not measured yet"
 msgstr "Taxa de quadros ainda não medida"
 
-#: ../Shells/Cyberpunk.qml:368 ../Shells/Cyberpunk.qml:611
+#: ../Shells/Cyberpunk.qml:369 ../Shells/Cyberpunk.qml:612
 msgid "Frame rate {0} fps"
 msgstr "Taxa de quadros {0} fps"
 
-#: ../Shells/Desktop.qml:878 ../Site/Footer.qml:105 ../Site/Router.qml:54 ../Site/Router.qml:98
+#: ../Shells/Desktop.qml:883 ../Site/Footer.qml:105 ../Site/Router.qml:59 ../Site/Router.qml:107
 msgid "Framework review"
 msgstr "Análise de frameworks"
 
@@ -790,15 +870,19 @@ msgstr "Análise de frameworks"
 msgid "Frameworks to compare"
 msgstr "Frameworks para comparar"
 
+#: ../Site/ComponentsPage.qml:58
+msgid "From ljos-components at {0}."
+msgstr "Do ljos-components, commit {0}."
+
 #: ../Demos/Cockpit/CarPanel.qml:39 ../Demos/Cockpit/CarPanel.qml:226
 msgid "Frunk"
 msgstr "Porta-malas dianteiro"
 
-#: ../Site/Preferences.qml:30
+#: ../Site/Preferences.qml:31
 msgid "Full-bleed HUD console with live telemetry rails and mission-style panels."
 msgstr "Console HUD em tela cheia com trilhos de telemetria ao vivo e painéis de missão."
 
-#: ../Demos/Cockpit/Cluster.qml:203 ../Demos/Cockpit/StatusBar.qml:27
+#: ../Demos/Cockpit/Cluster.qml:206 ../Demos/Cockpit/StatusBar.qml:27
 msgid "Gear {0}"
 msgstr "Marcha {0}"
 
@@ -810,15 +894,15 @@ msgstr "Gênio (uma vez)"
 msgid "Get started"
 msgstr "Começar"
 
-#: ../Shells/Desktop.qml:624
+#: ../Shells/Desktop.qml:629
 msgid "Getting started guide"
 msgstr "Primeiros passos"
 
-#: ../Site/Footer.qml:121
+#: ../Site/Footer.qml:123
 msgid "GitHub"
 msgstr "GitHub"
 
-#: ../Demos/WatchDemo.qml:190
+#: ../Demos/WatchDemo.qml:198
 msgid "Give the watch its other screen"
 msgstr "Coloca o relógio na outra tela"
 
@@ -826,16 +910,16 @@ msgstr "Coloca o relógio na outra tela"
 msgid "Glow"
 msgstr "Brilho"
 
-#: ../Shells/Desktop.qml:571
+#: ../Shells/Desktop.qml:576
 msgctxt "menu bar"
 msgid "Go"
 msgstr "Ir"
 
-#: ../Shells/Desktop.qml:709
+#: ../Shells/Desktop.qml:714
 msgid "Go to next route"
 msgstr "Ir para a próxima rota"
 
-#: ../Shells/Desktop.qml:703
+#: ../Shells/Desktop.qml:708
 msgid "Go to previous route"
 msgstr "Ir para a rota anterior"
 
@@ -847,7 +931,7 @@ msgstr "Objetivos e princípios"
 msgid "Grid face"
 msgstr "Mostrador em grade"
 
-#: ../Site/BuiltWith.qml:58 ../Site/Footer.qml:142
+#: ../Site/BuiltWith.qml:58 ../Site/Footer.qml:144
 msgid "HAL-C2"
 msgstr "HAL-C2"
 
@@ -883,18 +967,34 @@ msgstr "Frequência cardíaca, últimos {0} segundos"
 msgid "Heating"
 msgstr "Aquecendo"
 
-#: ../Shells/Desktop.qml:616
+#: ../Shells/Desktop.qml:621
 msgctxt "menu bar"
 msgid "Help"
 msgstr "Ajuda"
 
-#: ../Shells/Desktop.qml:714 ../Shells/Desktop.qml:852 ../Site/Router.qml:54 ../Site/Router.qml:92
+#: ../Demos/WatchDemo.qml:430
+msgid "Hold"
+msgstr "Parar"
+
+#: ../Shells/Desktop.qml:719 ../Shells/Desktop.qml:857 ../Site/Router.qml:59 ../Site/Router.qml:101
 msgid "Home"
 msgstr "Início"
+
+#: ../Site/ComponentTable.qml:40
+msgid "How"
+msgstr "Como"
 
 #: ../Site/Landing.qml:311
 msgid "How does Ljós compare? The <a href=\"/review/\">framework review</a> builds the same app in each of several UI frameworks and measures them, rows where Ljós loses included."
 msgstr "Como o Ljós se compara? A <a href=\"/review/\">análise de frameworks</a> constrói o mesmo app em vários frameworks de UI e os mede, incluindo as linhas em que o Ljós perde."
+
+#: ../Site/Footer.qml:108 ../Site/Router.qml:59 ../Site/Router.qml:113
+msgid "How light"
+msgstr "Quão leve"
+
+#: ../Site/LightPage.qml:39
+msgid "How light a Ljós app is"
+msgstr "Quão leve é um app Ljós"
 
 #: ../Site/ReviewRest.qml:46 ../Site/ReviewRest.qml:50
 msgid "How much code each is"
@@ -908,7 +1008,11 @@ msgstr "Quanto código cada uma tem, o código de cada entrada, sua biblioteca M
 msgid "How this pass was measured"
 msgstr "Como esta rodada foi medida"
 
-#: ../Shells/Desktop.qml:1139 ../Shells/Workbench.qml:1055
+#: ../Site/LightPage.qml:398
+msgid "How this was measured"
+msgstr "Como isto foi medido"
+
+#: ../Shells/Desktop.qml:1152 ../Shells/Workbench.qml:1099
 msgid "Hydrated in {0} ms"
 msgstr "Hidratado em {0} ms"
 
@@ -916,27 +1020,27 @@ msgstr "Hidratado em {0} ms"
 msgid "I have seen this one"
 msgstr "Já avistei esta"
 
-#: ../Site/Preferences.qml:31
+#: ../Site/Preferences.qml:32
 msgid "IDE-style workspace with file tree, tabbed centre pane, and inspector docks."
 msgstr "Espaço estilo IDE com árvore de arquivos, painel central com abas e inspetores acoplados."
 
-#: ../Demos/Cockpit/NavPanel.qml:184
+#: ../Demos/Cockpit/NavPanel.qml:200
 msgid "In {0, plural, one {# foot} other {# feet}}, {1} onto {2}"
 msgstr "Em {0, plural, one {# pé} many {# pés} other {# pés}}, {1} para {2}"
 
-#: ../Demos/Cockpit/NavPanel.qml:182
+#: ../Demos/Cockpit/NavPanel.qml:198
 msgid "In {0, plural, one {# metre} other {# metres}}, {1} onto {2}"
 msgstr "Em {0, plural, one {# metro} many {# metros} other {# metros}}, {1} para {2}"
 
-#: ../Demos/Cockpit/NavPanel.qml:185
+#: ../Demos/Cockpit/NavPanel.qml:201
 msgid "In {0, plural, one {# mile} other {# miles}}, {1} onto {2}"
 msgstr "Em {0, plural, one {# milha} many {# milhas} other {# milhas}}, {1} para {2}"
 
-#: ../Site/ReviewChart.qml:90
+#: ../Site/ReviewChart.qml:91
 msgid "In {0}."
 msgstr "Em {0}."
 
-#: ../Site/ReviewChart.qml:90
+#: ../Site/ReviewChart.qml:91
 msgid "In {0}; lower is better."
 msgstr "Em {0}; menor é melhor."
 
@@ -948,7 +1052,7 @@ msgstr "Inspecione cada nó, altere o estado em tempo real, aplique um novo shel
 msgid "Inspect {0}"
 msgstr "Inspecionar {0}"
 
-#: ../Shells/Workbench.qml:796 ../Shells/Workbench.qml:1103
+#: ../Shells/Workbench.qml:835 ../Shells/Workbench.qml:1147
 msgid "Inspector"
 msgstr "Inspetor"
 
@@ -1004,6 +1108,10 @@ msgstr "KM/H"
 msgid "Kilometres"
 msgstr "Quilômetros"
 
+#: ../Site/ComponentTable.qml:38
+msgid "Knob"
+msgstr "Ajuste"
+
 #: ../Demos/Cockpit/Cluster.qml:121
 msgid "Lane assist on"
 msgstr "Assistente de faixa ativo"
@@ -1052,7 +1160,7 @@ msgstr "Porta esquerda"
 msgid "Length"
 msgstr "Comprimento"
 
-#: ../Demos/WatchDemo.qml:234
+#: ../Demos/WatchDemo.qml:242
 msgid "Lets the watch rest on its always-on face, as it does by itself after fifteen seconds"
 msgstr "Deixa o relógio descansar no mostrador sempre ativo, como faz sozinho após quinze segundos"
 
@@ -1060,11 +1168,11 @@ msgstr "Deixa o relógio descansar no mostrador sempre ativo, como faz sozinho a
 msgid "Library and version"
 msgstr "Biblioteca e versão"
 
-#: ../Demos/Cockpit/SettingsPanel.qml:53 ../Site/Preferences.qml:36
+#: ../Demos/Cockpit/SettingsPanel.qml:53 ../Site/Preferences.qml:37
 msgid "Light"
 msgstr "Claro"
 
-#: ../Shells/Desktop.qml:512
+#: ../Shells/Desktop.qml:517
 msgid "Light colour scheme"
 msgstr "Tema claro"
 
@@ -1100,11 +1208,11 @@ msgstr "Runtime ao vivo sobre árvore aberta"
 msgid "Live stage"
 msgstr "Palco ao vivo"
 
-#: ../Site/Footer.qml:64 ../Site/Router.qml:54
+#: ../Site/ComponentsDeck.qml:110 ../Site/Footer.qml:64 ../Site/Router.qml:59
 msgid "Ljós"
 msgstr "Ljós"
 
-#: ../Site/BuiltWith.qml:47 ../Site/Footer.qml:141
+#: ../Site/BuiltWith.qml:47 ../Site/Footer.qml:143
 msgid "Ljós Hof"
 msgstr "Ljós Hof"
 
@@ -1112,7 +1220,7 @@ msgstr "Ljós Hof"
 msgid "Ljós Hof with two panes side by side: git log in the focused one on the left, a directory listing on the right."
 msgstr "Ljós Hof com dois painéis lado a lado: git log no painel em foco à esquerda e uma listagem de diretório à direita."
 
-#: ../Site/BuiltWith.qml:25 ../Site/Footer.qml:139
+#: ../Site/BuiltWith.qml:25 ../Site/Footer.qml:141
 msgid "Ljós Studio"
 msgstr "Ljós Studio"
 
@@ -1132,9 +1240,13 @@ msgstr "Ljós no GitHub"
 msgid "Ljós strives to follow the <a href=\"https://community-software.org/\">Community Software</a> principles: we build it together, as peers, in the open.<br><br>Everyone is welcome.<br>We are peers.<br>Every contribution counts.<br>Influence grows from participation.<br>Be kind to people, rigorous with ideas.<br>“No” and “not yet” are valid answers.<br>Look after yourself and each other.<br><br>Code is one way to help. Testing, docs, design, translation and accessibility reviews count as much, and questions from newcomers are welcome."
 msgstr "O Ljós procura seguir os princípios de <a href=\"https://community-software.org/\">Community Software</a>: construímos juntos, entre pares, em aberto.<br><br>Todos são bem-vindos.<br>Somos pares.<br>Toda contribuição importa.<br>A influência cresce com a participação.<br>Seja gentil com as pessoas, rigoroso com as ideias.<br>“Não” e “ainda não” são respostas válidas.<br>Cuide de si e uns dos outros.<br><br>Código é uma forma de ajudar. Testes, documentação, design, tradução e revisões de acessibilidade contam tanto quanto, e perguntas de iniciantes são muito bem-vindas."
 
-#: ../Shells/Desktop.qml:655
+#: ../Shells/Desktop.qml:660
 msgid "Ljós — {0}"
 msgstr "Ljós — {0}"
+
+#: ../Site/ComponentsPage.qml:48
+msgid "Ljós's component library, every part of it running live in light and dark. Press one to change it and see its code."
+msgstr "A biblioteca de componentes do Ljós, cada parte rodando ao vivo no claro e no escuro. Toque em um para alterá-lo e ver o código."
 
 #: ../Site/Brand.qml:26
 msgid "Ljós, home"
@@ -1144,7 +1256,7 @@ msgstr "Ljós, início"
 msgid "Locked"
 msgstr "Trancado"
 
-#: ../Demos/Cockpit/SettingsPanel.qml:44
+#: ../Demos/Cockpit/SettingsPanel.qml:44 ../Site/ComponentsDeck.qml:165 ../Site/ComponentsDeck.qml:169 ../Site/ComponentsPage.qml:163
 msgid "Look"
 msgstr "Visual"
 
@@ -1172,11 +1284,11 @@ msgstr "MAR"
 msgid "MAY"
 msgstr "MAI"
 
-#: ../Shells/Workbench.qml:897 ../Shells/Workbench.qml:1016
+#: ../Shells/Workbench.qml:941 ../Shells/Workbench.qml:1060
 msgid "MCP log"
 msgstr "Registro MCP"
 
-#: ../Shells/Desktop.qml:628
+#: ../Shells/Desktop.qml:633
 msgid "MCP servers for agents"
 msgstr "Servidores MCP para agentes"
 
@@ -1184,7 +1296,7 @@ msgstr "Servidores MCP para agentes"
 msgid "MI LEFT"
 msgstr "MI REST."
 
-#: ../Site/Footer.qml:124
+#: ../Site/Footer.qml:126
 msgid "MIT licence"
 msgstr "Licença MIT"
 
@@ -1212,7 +1324,11 @@ msgstr "Maleável"
 msgid "Malleable software, everywhere."
 msgstr "Software maleável, em toda parte."
 
-#: ../Demos/Cockpit/NavPanel.qml:48
+#: ../Site/ChartsCopy.qml:12 ../Site/ChartsPage.qml:181
+msgid "Many points"
+msgstr "Muitos pontos"
+
+#: ../Demos/Cockpit/NavPanel.qml:51
 msgid "Map: the route to {0}"
 msgstr "Mapa: rota para {0}"
 
@@ -1220,11 +1336,15 @@ msgstr "Mapa: rota para {0}"
 msgid "Measured with"
 msgstr "Medido com"
 
-#: ../Demos/Cockpit/Cockpit.qml:195
+#: ../Demos/Cockpit/Cockpit.qml:222
 msgid "Media"
 msgstr "Mídia"
 
-#: ../Shells/Cyberpunk.qml:632 ../Shells/Desktop.qml:1234 ../Shells/Elegant.qml:207 ../Shells/Workbench.qml:1204 ../Site/MenuButton.qml:14
+#: ../Site/LightPage.qml:222
+msgid "Memory (PSS)"
+msgstr "Memória (PSS)"
+
+#: ../Shells/Cyberpunk.qml:633 ../Shells/Desktop.qml:1247 ../Shells/Elegant.qml:207 ../Shells/Workbench.qml:1248 ../Site/MenuButton.qml:14
 msgid "Menu"
 msgstr "Menu"
 
@@ -1236,7 +1356,7 @@ msgstr "Barra de menus"
 msgid "Message"
 msgstr "Mensagem"
 
-#: ../Shells/Cyberpunk.qml:55
+#: ../Shells/Cyberpunk.qml:56
 msgid "Metrics"
 msgstr "Métricas"
 
@@ -1276,11 +1396,11 @@ msgstr "Nativo"
 msgid "Native and web apps are measured differently here, so each has a scale of its own: compare within a group, not across."
 msgstr "Apps nativos e apps web são medidos de formas diferentes aqui, então cada grupo tem sua própria escala: compare dentro de um grupo, não entre grupos."
 
-#: ../Site/ReviewChart.qml:122
+#: ../Site/ReviewChart.qml:124
 msgid "Native apps"
 msgstr "Apps nativos"
 
-#: ../Demos/Cockpit/Cockpit.qml:194
+#: ../Demos/Cockpit/Cockpit.qml:221
 msgid "Navigation"
 msgstr "Navegação"
 
@@ -1296,7 +1416,7 @@ msgstr "Próxima faixa"
 msgid "Next: {0}"
 msgstr "Próxima: {0}"
 
-#: ../Shells/Workbench.qml:928
+#: ../Shells/Workbench.qml:972
 msgid "No compiler or lint diagnostics in the open file."
 msgstr "Nenhum diagnóstico de compilador ou lint no arquivo aberto."
 
@@ -1304,7 +1424,7 @@ msgstr "Nenhum diagnóstico de compilador ou lint no arquivo aberto."
 msgid "No crew"
 msgstr "Sem equipe"
 
-#: ../Site/ReviewChart.qml:300
+#: ../Site/ReviewChart.qml:308
 msgid "Not measured in this run: {0}."
 msgstr "Não medido nesta rodada: {0}."
 
@@ -1316,11 +1436,11 @@ msgstr "Nota para o padeiro"
 msgid "Note for the baker…"
 msgstr "Nota para o padeiro…"
 
-#: ../Site/CodeBlock.qml:1060
+#: ../Site/CodeBlock.qml:1092
 msgid "Nothing drawn yet."
 msgstr "Nada desenhado ainda."
 
-#: ../Site/CodeBlock.qml:1060
+#: ../Site/CodeBlock.qml:1092
 msgid "Nothing drawn yet. Run it to see what it does."
 msgstr "Nada desenhado ainda. Execute para ver o que faz."
 
@@ -1340,27 +1460,27 @@ msgstr "OUT"
 msgid "OUTDOOR RUN"
 msgstr "CORRIDA AO AR LIVRE"
 
-#: ../Shells/Cyberpunk.qml:600
+#: ../Shells/Cyberpunk.qml:601
 msgid "Objects"
 msgstr "Objetos"
 
-#: ../Shells/Cyberpunk.qml:360
+#: ../Shells/Cyberpunk.qml:361
 msgid "Objects alive"
 msgstr "Objetos ativos"
 
-#: ../Shells/Cyberpunk.qml:362 ../Shells/Cyberpunk.qml:602
+#: ../Shells/Cyberpunk.qml:363 ../Shells/Cyberpunk.qml:603
 msgid "Objects alive {0}"
 msgstr "Objetos ativos {0}"
 
-#: ../Shells/Desktop.qml:1145
+#: ../Shells/Desktop.qml:1158
 msgid "Objects alive: {0}"
 msgstr "Objetos ativos: {0}"
 
-#: ../Shells/Workbench.qml:1068 ../Shells/Workbench.qml:1183
+#: ../Shells/Workbench.qml:1112 ../Shells/Workbench.qml:1227
 msgid "Objects: {0}"
 msgstr "Objetos: {0}"
 
-#: ../Demos/AgentView.qml:329 ../Shells/Desktop.qml:739 ../Shells/Workbench.qml:438 ../Site/HeroStage.qml:25 ../Site/ObserverDock.qml:121 ../Site/ObserverDock.qml:173
+#: ../Demos/AgentView.qml:329 ../Shells/Desktop.qml:744 ../Shells/Workbench.qml:438 ../Site/HeroStage.qml:25 ../Site/ObserverDock.qml:121 ../Site/ObserverDock.qml:173
 msgid "Observer"
 msgstr "Observador"
 
@@ -1373,11 +1493,11 @@ msgstr "Observador"
 msgid "Observer for the Pantry"
 msgstr "Observador para o Pantry"
 
-#: ../Site/CodeBlock.qml:884 ../Site/DemoFrame.qml:300
+#: ../Site/CodeBlock.qml:910 ../Site/DemoFrame.qml:300
 msgid "Observer for {0}"
 msgstr "Observador para {0}"
 
-#: ../Shells/Desktop.qml:632
+#: ../Shells/Desktop.qml:637
 msgid "Observer guide"
 msgstr "Guia do Observador"
 
@@ -1397,7 +1517,7 @@ msgstr "Não"
 msgid "On"
 msgstr "Sim"
 
-#: ../Main.qml:700 ../Site/Toc.qml:24 ../Site/Toc.qml:27
+#: ../Main.qml:724 ../Site/Toc.qml:24 ../Site/Toc.qml:27
 msgid "On this page"
 msgstr "Nesta página"
 
@@ -1421,19 +1541,27 @@ msgstr "Aberto"
 msgid "Open a window, then change it while it runs."
 msgstr "Abra uma janela e mude-a enquanto ela roda."
 
-#: ../Shells/Desktop.qml:478
+#: ../Shells/Desktop.qml:483
 msgid "Open benchmarks"
 msgstr "Abrir benchmarks"
+
+#: ../Shells/Desktop.qml:476
+msgid "Open charts"
+msgstr "Abrir gráficos"
+
+#: ../Shells/Desktop.qml:471
+msgid "Open components"
+msgstr "Abrir componentes"
 
 #: ../Shells/Desktop.qml:456
 msgid "Open demos"
 msgstr "Abrir demos"
 
-#: ../Shells/Desktop.qml:483
+#: ../Shells/Desktop.qml:488
 msgid "Open documentation"
 msgstr "Abrir documentação"
 
-#: ../Shells/Workbench.qml:710
+#: ../Shells/Workbench.qml:749
 msgid "Open files"
 msgstr "Arquivos abertos"
 
@@ -1445,15 +1573,15 @@ msgstr "Abrir análise de frameworks"
 msgid "Open home"
 msgstr "Abrir início"
 
-#: ../Shells/Desktop.qml:715
+#: ../Shells/Desktop.qml:720
 msgid "Open landing page"
 msgstr "Abrir página inicial"
 
-#: ../Shells/Desktop.qml:734
+#: ../Shells/Desktop.qml:739
 msgid "Open native desktop benchmark tables"
 msgstr "Abrir tabelas de benchmarks nativos de desktop"
 
-#: ../Shells/Desktop.qml:1000 ../Shells/Desktop.qml:1085
+#: ../Shells/Desktop.qml:1013 ../Shells/Desktop.qml:1098
 msgid "Open pages"
 msgstr "Páginas abertas"
 
@@ -1465,11 +1593,23 @@ msgstr "Abrir vitrine"
 msgid "Open the Observer to see every part of your app, where its values come from, and what’s using time and memory. Your agent gets the same view."
 msgstr "Abra o Observador para ver cada parte do seu app, de onde vêm os valores e o que está consumindo tempo e memória. Seu agente vê exatamente o mesmo."
 
+#: ../Site/LightPage.qml:169
+msgid "Open the launcher on the guest's desktop and pick a Ljós app. A program is fetched the first time it runs, as the sizes below say."
+msgstr "Abra o lançador na área de trabalho do convidado e escolha um app Ljós. Um programa é baixado na primeira vez que roda, como mostram os tamanhos abaixo."
+
 #: ../Demos/Watch/NoteList.qml:53
 msgid "Open the message from {0}"
 msgstr "Abrir mensagem de {0}"
 
-#: ../Demos/WatchDemo.qml:220
+#: ../Site/ComponentOpener.qml:41
+msgid "Open {0}"
+msgstr "Abrir {0}"
+
+#: ../Site/ComponentTile.qml:96
+msgid "Opens its card, with its controls and code"
+msgstr "Abre o cartão, com seus controles e código"
+
+#: ../Demos/WatchDemo.qml:228
 msgid "Other face"
 msgstr "Outro mostrador"
 
@@ -1477,11 +1617,11 @@ msgstr "Outro mostrador"
 msgid "Our benchmark mail app shows its first frame in under 90 ms, uses under 24 MiB of private memory, and takes 0 % CPU when idle.<br><br>These are <a href=\"https://github.com/hal-c2/ljos-ui/blob/main/docs/BENCHMARKS.md\">native numbers</a> from Linux on 10 Nov 2026. They don’t measure this web page."
 msgstr "Nosso app de e-mail de referência mostra o primeiro quadro em menos de 90 ms, usa menos de 24 MiB de memória privada e consome 0 % de CPU em repouso.<br><br>Estes são <a href=\"https://github.com/hal-c2/ljos-ui/blob/main/docs/BENCHMARKS.md\">números nativos</a> no Linux em 10 nov 2026. Eles não medem esta página web."
 
-#: ../Shells/Workbench.qml:897
+#: ../Shells/Workbench.qml:941
 msgid "Output"
 msgstr "Saída"
 
-#: ../Shells/Desktop.qml:847
+#: ../Shells/Desktop.qml:852
 msgid "Overview"
 msgstr "Visão geral"
 
@@ -1489,15 +1629,15 @@ msgstr "Visão geral"
 msgid "PAUSED"
 msgstr "EM PAUSA"
 
-#: ../Shells/Desktop.qml:1083
+#: ../Shells/Desktop.qml:1096
 msgid "Page"
 msgstr "Página"
 
-#: ../Shells/Desktop.qml:835 ../Shells/Desktop.qml:1084 ../Site/PageTree.qml:21
+#: ../Shells/Desktop.qml:840 ../Shells/Desktop.qml:1097 ../Site/PageTree.qml:21
 msgid "Pages"
 msgstr "Páginas"
 
-#: ../Shells/Workbench.qml:894
+#: ../Shells/Workbench.qml:938
 msgid "Panel"
 msgstr "Painel"
 
@@ -1529,7 +1669,7 @@ msgstr "Passageiro em {0}"
 msgid "Passenger warmer"
 msgstr "Passageiro mais quente"
 
-#: ../Demos/Cockpit/MediaPanel.qml:128 ../Demos/Lottie.qml:168 ../Demos/Watch/MusicPage.qml:128 ../Demos/Watch/WorkoutPage.qml:149 ../Site/DemoFrame.qml:269 ../Site/ReplayFrame.qml:106 ../Site/ShowcaseApp.qml:197
+#: ../Demos/Cockpit/MediaPanel.qml:128 ../Demos/Lottie.qml:168 ../Demos/Watch/MusicPage.qml:128 ../Demos/Watch/WorkoutPage.qml:149 ../Site/ChartTile.qml:269 ../Site/DemoFrame.qml:269 ../Site/ReplayFrame.qml:106 ../Site/ShowcaseApp.qml:197
 msgid "Pause"
 msgstr "Pausar"
 
@@ -1541,6 +1681,10 @@ msgstr "Pausar ambos os avatares"
 msgid "Pause the recording of {0}"
 msgstr "Pausar a gravação de {0}"
 
+#: ../Site/ChartTile.qml:270
+msgid "Pause the {0} chart"
+msgstr "Pausar o gráfico {0}"
+
 #: ../Demos/Watch/TimerPage.qml:107
 msgid "Pause timer"
 msgstr "Pausar temporizador"
@@ -1549,11 +1693,19 @@ msgstr "Pausar temporizador"
 msgid "Pause {0}"
 msgstr "Pausar {0}"
 
+#: ../Site/ChartTile.qml:222
+msgid "Paused"
+msgstr "Em pausa"
+
+#: ../Site/LightPage.qml:222
+msgid "Peak (RSS)"
+msgstr "Pico (RSS)"
+
 #: ../Demos/AgentView.qml:644
 msgid "Pick an object to see its properties."
 msgstr "Escolha um objeto para ver suas propriedades."
 
-#: ../Demos/Cockpit/MediaPanel.qml:128 ../Demos/Lottie.qml:168 ../Demos/Watch/MusicPage.qml:128 ../Site/ShowcaseApp.qml:197
+#: ../Demos/Cockpit/MediaPanel.qml:128 ../Demos/Lottie.qml:168 ../Demos/Watch/MusicPage.qml:128 ../Site/ChartTile.qml:269 ../Site/ShowcaseApp.qml:197
 msgid "Play"
 msgstr "Reproduzir"
 
@@ -1569,9 +1721,21 @@ msgstr "Reproduzir o avatar gênio novamente"
 msgid "Play the recording of {0}"
 msgstr "Reproduzir a gravação de {0}"
 
+#: ../Site/ChartTile.qml:270
+msgid "Play the {0} chart"
+msgstr "Reproduzir o gráfico {0}"
+
 #: ../Demos/Lottie.qml:223
 msgid "Playback speed {modelData}×"
 msgstr "Velocidade de reprodução {modelData}×"
+
+#: ../Site/ChartsPage.qml:183
+msgid "Points"
+msgstr "Pontos"
+
+#: ../Site/ChartsCopy.qml:13
+msgid "Points are generated in Rust, passed to the chart as columns, and moved every frame. With reduced motion enabled, they move twice a second instead."
+msgstr "Os pontos são gerados em Rust, passados ao gráfico como colunas e movidos a cada quadro. Com movimento reduzido ativado, eles se movem duas vezes por segundo em vez disso."
 
 #: ../Site/Search.qml:164
 msgid "Press / to search"
@@ -1581,7 +1745,7 @@ msgstr "Pressione / para buscar"
 msgid "Press it, as a person would."
 msgstr "Pressione-o, como uma pessoa faria."
 
-#: ../Shells/Workbench.qml:1102
+#: ../Shells/Workbench.qml:1146
 msgid "Preview"
 msgstr "Prévia"
 
@@ -1593,11 +1757,19 @@ msgstr "Faixa anterior"
 msgid "Previous: {0}"
 msgstr "Anterior: {0}"
 
-#: ../Shells/Workbench.qml:897 ../Shells/Workbench.qml:946 ../Shells/Workbench.qml:1104
+#: ../Shells/Workbench.qml:941 ../Shells/Workbench.qml:990 ../Shells/Workbench.qml:1148
 msgid "Problems"
 msgstr "Problemas"
 
-#: ../Site/Footer.qml:112
+#: ../Site/LightPage.qml:222
+msgid "Program"
+msgstr "Programa"
+
+#: ../Site/LightPage.qml:258
+msgid "Program: the file as built, stripped. Download: the same file gzipped, as the guest fetches it. Memory: the process's proportional set size (PSS), its own pages and its share of those it shares, once the app had settled. Peak: the most resident memory it held at any time. MB is 1,000,000 bytes."
+msgstr "Programa: o arquivo como foi gerado, sem símbolos. Download: o mesmo arquivo compactado com gzip, como o convidado o baixa. Memória: o tamanho proporcional do conjunto (PSS) do processo, suas próprias páginas e sua parte das que ele compartilha, depois que o app se estabilizou. Pico: o máximo de memória residente que ele ocupou em qualquer momento. Um MB são 1.000.000 bytes."
+
+#: ../Site/Footer.qml:114
 msgid "Project"
 msgstr "Projeto"
 
@@ -1617,7 +1789,7 @@ msgstr "CORRIDA CONCLUÍDA"
 msgid "Reading the mail: MIME"
 msgstr "Lendo o e-mail: MIME"
 
-#: ../Shells/Workbench.qml:995
+#: ../Shells/Workbench.qml:1039
 msgid "Recorded MCP calls appear here as you step the agent replay."
 msgstr "As chamadas MCP gravadas aparecem aqui conforme você avança no replay do agente."
 
@@ -1629,15 +1801,15 @@ msgstr "Replay gravado"
 msgid "Recorded running"
 msgstr "Gravado em execução"
 
-#: ../Shells/Desktop.qml:531 ../Site/MotionToggle.qml:25
+#: ../Shells/Desktop.qml:536 ../Site/MotionToggle.qml:25
 msgid "Reduce motion"
 msgstr "Reduzir movimento"
 
-#: ../Main.qml:646
+#: ../Main.qml:670
 msgid "Reduce motion: off – use less motion"
 msgstr "Reduzir movimento: desligado – usar menos movimento"
 
-#: ../Main.qml:646
+#: ../Main.qml:670
 msgid "Reduce motion: on – use full motion"
 msgstr "Reduzir movimento: ligado – usar todo o movimento"
 
@@ -1645,17 +1817,21 @@ msgstr "Reduzir movimento: ligado – usar todo o movimento"
 msgid "Reduced motion is on: the springs move more slowly and never swing past the ring."
 msgstr "O movimento reduzido está ativado: as molas se movem mais devagar e nunca passam do anel."
 
-#: ../Shells/Cyberpunk.qml:373
+#: ../Shells/Cyberpunk.qml:374
 msgid "Renderer"
 msgstr "Renderizador"
 
-#: ../Shells/Cyberpunk.qml:375
+#: ../Shells/Cyberpunk.qml:376
 msgid "Renderer {0}"
 msgstr "Renderizador {0}"
 
-#: ../Shells/Desktop.qml:1161 ../Shells/Workbench.qml:1062 ../Shells/Workbench.qml:1190
+#: ../Shells/Desktop.qml:1174 ../Shells/Workbench.qml:1106 ../Shells/Workbench.qml:1234
 msgid "Renderer: {0}"
 msgstr "Renderizador: {0}"
+
+#: ../Site/ComponentCard.qml:196
+msgid "Replace a part whole or handle a signal from the file that uses the component; each line shows how."
+msgstr "Substitua uma parte inteira ou trate um sinal a partir do arquivo que usa o componente; cada linha mostra como."
 
 #: ../Demos/AgentView.qml:320
 msgid "Replay views"
@@ -1665,7 +1841,7 @@ msgstr "Vistas do replay"
 msgid "Replay · no live agent"
 msgstr "Replay · sem agente ao vivo"
 
-#: ../Demos/PantryDemo.qml:227 ../Demos/Shader.qml:331 ../Demos/Watch/StopwatchPage.qml:56 ../Site/ChartTile.qml:251 ../Site/CodeBlock.qml:859 ../Site/LiveSource.qml:150 ../Site/ShellSource.qml:172 ../Site/ShowcaseEngine.qml:371
+#: ../Demos/PantryDemo.qml:227 ../Demos/Shader.qml:331 ../Demos/Watch/StopwatchPage.qml:56 ../Site/ChartTile.qml:282 ../Site/CodeBlock.qml:885 ../Site/LiveSource.qml:150 ../Site/ShellSource.qml:172 ../Site/ShowcaseEngine.qml:373
 msgid "Reset"
 msgstr "Redefinir"
 
@@ -1673,7 +1849,7 @@ msgstr "Redefinir"
 msgid "Reset demo"
 msgstr "Reiniciar demo"
 
-#: ../Shells/Desktop.qml:494
+#: ../Shells/Desktop.qml:499
 msgid "Reset demo state"
 msgstr "Redefinir estado das demos"
 
@@ -1685,21 +1861,29 @@ msgstr "Redefinir todos os arquivos"
 msgid "Reset the shader's source"
 msgstr "Restaurar o código do shader"
 
+#: ../Site/ChartTile.qml:283
+msgid "Reset the {0} chart's code"
+msgstr "Redefinir o código do gráfico {0}"
+
 #: ../Demos/PantryDemo.qml:228
 msgid "Reset to the app's shell"
 msgstr "Redefinir para o shell do app"
 
-#: ../Site/CodeBlock.qml:860
+#: ../Site/CodeBlock.qml:886
 msgid "Reset {0} to as written"
 msgstr "Redefinir {0} ao original"
 
-#: ../Site/ShowcaseEngine.qml:372
+#: ../Site/ShowcaseEngine.qml:374
 msgid "Reset {0} to its file"
 msgstr "Redefinir {0} para o arquivo"
 
 #: ../Site/Landing.qml:53
 msgid "Reshape the running interface, human or agent."
 msgstr "Remodele a interface em execução, você ou seu agente."
+
+#: ../Site/ChartsCopy.qml:15
+msgid "Results from the benchmark suite, comparing Ljos.Charts against Apache ECharts in the same browser. The numbers below are reported as measured."
+msgstr "Resultados da suíte de benchmarks, comparando o Ljos.Charts com o Apache ECharts no mesmo navegador. Os números abaixo são informados como foram medidos."
 
 #: ../Demos/Watch/TimerPage.qml:98 ../Demos/Watch/WorkoutPage.qml:157 ../Site/DemoFrame.qml:271 ../Site/ReplayFrame.qml:99 ../Site/ReplayFrame.qml:108
 msgid "Resume"
@@ -1717,7 +1901,7 @@ msgstr "Retomar {0}"
 msgid "Retry"
 msgstr "Tentar novamente"
 
-#: ../Shells/Cyberpunk.qml:52 ../Site/Router.qml:46
+#: ../Shells/Cyberpunk.qml:52 ../Site/Router.qml:50
 msgid "Review"
 msgstr "Análise"
 
@@ -1729,23 +1913,31 @@ msgstr "Porta direita"
 msgid "Room Hekla, with the hardware team. The prototype boards came in this morning."
 msgstr "Sala Hekla, com a equipe de hardware. As placas protótipo chegaram hoje de manhã."
 
-#: ../Demos/WatchDemo.qml:189
+#: ../Demos/WatchDemo.qml:420
+msgid "Rotate"
+msgstr "Girar"
+
+#: ../Demos/WatchDemo.qml:197
 msgid "Round, 454"
 msgstr "Redondo, 454"
 
-#: ../Shells/Cyberpunk.qml:347 ../Shells/Cyberpunk.qml:591
+#: ../Shells/Cyberpunk.qml:348 ../Shells/Cyberpunk.qml:592
 msgid "Route"
 msgstr "Rota"
 
-#: ../Shells/Cyberpunk.qml:349 ../Shells/Cyberpunk.qml:593
+#: ../Shells/Cyberpunk.qml:350 ../Shells/Cyberpunk.qml:594
 msgid "Route {0}"
 msgstr "Rota {0}"
 
-#: ../Shells/Desktop.qml:1132 ../Shells/Workbench.qml:1162
+#: ../Shells/Desktop.qml:1145 ../Shells/Workbench.qml:1206
 msgid "Route: {0}"
 msgstr "Rota: {0}"
 
-#: ../Site/CodeBlock.qml:842 ../Site/DemoFrame.qml:273 ../Site/ReplayFrame.qml:110
+#: ../Site/ChartTile.qml:258
+msgid "Run"
+msgstr "Executar"
+
+#: ../Site/CodeBlock.qml:868 ../Site/DemoFrame.qml:273 ../Site/ReplayFrame.qml:110
 msgctxt "stage"
 msgid "Run"
 msgstr "Executar"
@@ -1762,7 +1954,11 @@ msgstr "Executar novamente: {0}"
 msgid "Run it yourself"
 msgstr "Rode você mesmo"
 
-#: ../Site/CodeBlock.qml:843 ../Site/DemoFrame.qml:286 ../Site/ReplayFrame.qml:126
+#: ../Site/ChartTile.qml:259
+msgid "Run the {0} chart"
+msgstr "Executar o gráfico {0}"
+
+#: ../Site/CodeBlock.qml:869 ../Site/DemoFrame.qml:286 ../Site/ReplayFrame.qml:126
 msgid "Run {0}"
 msgstr "Executar {0}"
 
@@ -1794,7 +1990,11 @@ msgstr "DOM"
 msgid "Same app, different shell. Switching keeps your route, scroll position, and running demos."
 msgstr "Mesmo app, outro shell. A troca mantém sua rota, posição de rolagem e demos em execução."
 
-#: ../Shells/Desktop.qml:800
+#: ../Site/ComponentOpener.qml:47
+msgid "Saved"
+msgstr "Salvo"
+
+#: ../Shells/Desktop.qml:805
 msgid "Scheme"
 msgstr "Tema"
 
@@ -1822,7 +2022,7 @@ msgstr "Banco desligado"
 msgid "Seat {0}"
 msgstr "Banco {0}"
 
-#: ../Shells/Cyberpunk.qml:426
+#: ../Shells/Cyberpunk.qml:427
 msgid "Sections"
 msgstr "Seções"
 
@@ -1838,7 +2038,11 @@ msgstr "Veja funcionando"
 msgid "Seen {0} of {1}"
 msgstr "Avistadas {0} de {1}"
 
-#: ../Demos/Cockpit/Cockpit.qml:198 ../Demos/Watch/Watch.qml:415
+#: ../Site/ComponentCard.qml:134
+msgid "Set {0}"
+msgstr "Ajustar {0}"
+
+#: ../Demos/Cockpit/Cockpit.qml:225 ../Demos/Watch/Watch.qml:415
 msgid "Settings"
 msgstr "Configurações"
 
@@ -1850,7 +2054,7 @@ msgstr "Imagem do shader. Mova o ponteiro ou arraste sobre ela para girar a luz;
 msgid "Shell"
 msgstr "Shell"
 
-#: ../Site/CodeBlock.qml:385
+#: ../Site/CodeBlock.qml:410
 msgctxt "code language"
 msgid "Shell"
 msgstr "Shell"
@@ -1863,11 +2067,11 @@ msgstr "Seletor de shell"
 msgid "Shell.qml: edit it live"
 msgstr "Shell.qml: edite ao vivo"
 
-#: ../Shells/Desktop.qml:1167
+#: ../Shells/Desktop.qml:1180
 msgid "Shell: Desktop"
 msgstr "Shell: Desktop"
 
-#: ../Shells/Workbench.qml:1156
+#: ../Shells/Workbench.qml:1200
 msgid "Shell: Workbench"
 msgstr "Shell: Workbench"
 
@@ -1875,7 +2079,7 @@ msgstr "Shell: Workbench"
 msgid "Shell: {label} – choose another layout"
 msgstr "Shell: {label} – escolher outro layout"
 
-#: ../Shells/Cyberpunk.qml:58 ../Shells/Desktop.qml:911
+#: ../Shells/Cyberpunk.qml:59 ../Shells/Desktop.qml:924
 msgid "Shells"
 msgstr "Shells"
 
@@ -1895,35 +2099,39 @@ msgstr "Mudar para {0}"
 msgid "Ship the beta"
 msgstr "Lançar a beta"
 
-#: ../Site/CodeBlock.qml:1253
+#: ../Site/ComponentOpener.qml:41
+msgid "Show a toast"
+msgstr "Mostrar um aviso"
+
+#: ../Site/CodeBlock.qml:1285
 msgid "Show all {0, plural, one {# line} other {# lines}}"
 msgstr "Mostrar {0, plural, one {# linha} many {todas as # linhas} other {todas as # linhas}}"
 
-#: ../Site/CodeBlock.qml:1254
+#: ../Site/CodeBlock.qml:1286
 msgid "Show all {0, plural, one {# line} other {# lines}} of {1}"
 msgstr "Mostrar {0, plural, one {# linha} many {todas as # linhas} other {todas as # linhas}} de {1}"
 
-#: ../Site/CodeBlock.qml:1253
+#: ../Site/CodeBlock.qml:1285
 msgid "Show less"
 msgstr "Mostrar menos"
 
-#: ../Site/CodeBlock.qml:1254
+#: ../Site/CodeBlock.qml:1286
 msgid "Show less of {0}"
 msgstr "Mostrar menos de {0}"
 
-#: ../Site/CodeBlock.qml:868
+#: ../Site/CodeBlock.qml:894
 msgid "Show the source"
 msgstr "Mostrar código-fonte"
 
-#: ../Shells/Cyberpunk.qml:51 ../Site/Footer.qml:104 ../Site/Router.qml:45 ../Site/Router.qml:54 ../Site/Router.qml:96
+#: ../Shells/Cyberpunk.qml:51 ../Site/Footer.qml:104 ../Site/Router.qml:49 ../Site/Router.qml:59 ../Site/Router.qml:105
 msgid "Showcase"
 msgstr "Vitrine"
 
-#: ../Demos/WatchDemo.qml:221
+#: ../Demos/WatchDemo.qml:229
 msgid "Shows the watch's other face"
 msgstr "Mostra o outro mostrador do relógio"
 
-#: ../Demos/WatchDemo.qml:196
+#: ../Demos/WatchDemo.qml:204
 msgid "Side button"
 msgstr "Botão lateral"
 
@@ -1939,11 +2147,11 @@ msgstr "Site/"
 msgid "Sketch the shell"
 msgstr "Esboçar o shell"
 
-#: ../Main.qml:411 ../Main.qml:445
+#: ../Main.qml:435 ../Main.qml:469
 msgid "Skip to content"
 msgstr "Pular para o conteúdo"
 
-#: ../Demos/WatchDemo.qml:233
+#: ../Demos/WatchDemo.qml:241
 msgid "Sleep"
 msgstr "Repouso"
 
@@ -1955,20 +2163,20 @@ msgstr "Ágil"
 msgid "Software you can reshape while it runs."
 msgstr "Software que você pode remodelar enquanto ele roda."
 
-#: ../Site/ReviewChart.qml:217
+#: ../Site/ReviewChart.qml:224
 msgid "Some runs failed, the bar standing for the rest: {modelData}"
 msgstr "Algumas execuções falharam; a barra representa as demais: {modelData}"
 
-#: ../Shells/Cyberpunk.qml:490 ../Site/HeroStage.qml:25
+#: ../Shells/Cyberpunk.qml:491 ../Site/HeroStage.qml:25
 msgid "Source"
 msgstr "Código"
 
-#: ../Shells/Workbench.qml:819
+#: ../Shells/Workbench.qml:858
 msgctxt "panel"
 msgid "Source"
 msgstr "Código"
 
-#: ../Site/CodeBlock.qml:867
+#: ../Site/CodeBlock.qml:893
 msgctxt "stage tab"
 msgid "Source"
 msgstr "Código"
@@ -1977,7 +2185,7 @@ msgstr "Código"
 msgid "Source of {0}"
 msgstr "Código de {0}"
 
-#: ../Shells/Desktop.qml:636
+#: ../Shells/Desktop.qml:641
 msgid "Source on GitHub"
 msgstr "Código no GitHub"
 
@@ -1985,7 +2193,7 @@ msgstr "Código no GitHub"
 msgid "Speed"
 msgstr "Velocidade"
 
-#: ../Demos/Cockpit/AssistView.qml:144
+#: ../Demos/Cockpit/AssistView.qml:132
 msgid "Speed limit {0}"
 msgstr "Limite de velocidade {0}"
 
@@ -1997,7 +2205,7 @@ msgstr "Palco de molas. Arraste o anel ou mova-o com as setas do teclado; três 
 msgid "Springs you drag"
 msgstr "Molas que você arrasta"
 
-#: ../Demos/WatchDemo.qml:189
+#: ../Demos/WatchDemo.qml:197
 msgid "Square, 410 × 502"
 msgstr "Quadrado, 410 × 502"
 
@@ -2009,7 +2217,7 @@ msgstr "Em pé"
 msgid "Start"
 msgstr "Iniciar"
 
-#: ../Shells/Desktop.qml:590 ../Shells/Desktop.qml:860
+#: ../Shells/Desktop.qml:595 ../Shells/Desktop.qml:865
 msgid "Start in a minute"
 msgstr "Comece em um minuto"
 
@@ -2029,7 +2237,7 @@ msgstr "Iniciar cronômetro"
 msgid "Start timer"
 msgstr "Iniciar temporizador"
 
-#: ../Site/CodeBlock.qml:843 ../Site/DemoFrame.qml:280 ../Site/ReplayFrame.qml:118
+#: ../Site/CodeBlock.qml:869 ../Site/DemoFrame.qml:280 ../Site/ReplayFrame.qml:118
 msgid "Starting {0}…"
 msgstr "Iniciando {0}…"
 
@@ -2037,11 +2245,11 @@ msgstr "Iniciando {0}…"
 msgid "Starting {what}…"
 msgstr "Iniciando {what}…"
 
-#: ../Site/CodeBlock.qml:842 ../Site/DemoFrame.qml:267 ../Site/ReplayFrame.qml:102
+#: ../Site/CodeBlock.qml:868 ../Site/DemoFrame.qml:267 ../Site/ReplayFrame.qml:102
 msgid "Starting…"
 msgstr "Iniciando…"
 
-#: ../Shells/Desktop.qml:1116 ../Shells/Workbench.qml:1140
+#: ../Shells/Desktop.qml:1129 ../Shells/Workbench.qml:1184
 msgid "Status bar"
 msgstr "Barra de status"
 
@@ -2049,7 +2257,7 @@ msgstr "Barra de status"
 msgid "Step {0} of {1}"
 msgstr "Passo {0} de {1}"
 
-#: ../Demos/Watch/TimerPage.qml:115 ../Site/CodeBlock.qml:842
+#: ../Demos/Watch/TimerPage.qml:115 ../Site/CodeBlock.qml:868
 msgid "Stop"
 msgstr "Parar"
 
@@ -2061,13 +2269,17 @@ msgstr "Parar cronômetro"
 msgid "Stop the car first: nothing opens while it moves."
 msgstr "Pare o carro primeiro: nada abre em movimento."
 
-#: ../Site/CodeBlock.qml:843
+#: ../Site/CodeBlock.qml:869
 msgid "Stop {0}"
 msgstr "Parar {0}"
 
 #: ../Demos/Cockpit/SettingsPanel.qml:118
 msgid "Stopped"
 msgstr "Parado"
+
+#: ../Demos/WatchDemo.qml:431
+msgid "Stops the turntable with the watch facing you; a light still drifts round it"
+msgstr "Para o prato giratório com o relógio virado para você; uma luz continua girando ao redor dele"
 
 #: ../Demos/Watch/Watch.qml:413
 msgid "Stopwatch"
@@ -2077,7 +2289,7 @@ msgstr "Cronômetro"
 msgid "Svala GT is a made-up car. Its model comes from a Blender script in this example; the map, the music and the streets are invented. Everything you see is drawn by Ljós."
 msgstr "O Svala GT é um carro fictício. Seu modelo vem de um script do Blender neste exemplo; o mapa, a música e as ruas são inventados. Tudo o que você vê é desenhado pelo Ljós."
 
-#: ../Shells/Desktop.qml:777
+#: ../Shells/Desktop.qml:782
 msgid "Switch between Elegant, Cyberpunk, Workbench, and Desktop shells"
 msgstr "Alterne entre os shells Elegante, Cyberpunk, Workbench e Desktop"
 
@@ -2085,27 +2297,27 @@ msgstr "Alterne entre os shells Elegante, Cyberpunk, Workbench e Desktop"
 msgid "Switch shell"
 msgstr "Trocar shell"
 
-#: ../Shells/Desktop.qml:554
+#: ../Shells/Desktop.qml:559
 msgid "Switch to Cyberpunk shell"
 msgstr "Mudar para o shell Cyberpunk"
 
-#: ../Shells/Desktop.qml:562
+#: ../Shells/Desktop.qml:567
 msgid "Switch to Desktop shell"
 msgstr "Mudar para o shell Desktop"
 
-#: ../Shells/Desktop.qml:550
+#: ../Shells/Desktop.qml:555
 msgid "Switch to Elegant shell"
 msgstr "Mudar para o shell Elegante"
 
-#: ../Shells/Desktop.qml:558
+#: ../Shells/Desktop.qml:563
 msgid "Switch to Workbench shell"
 msgstr "Mudar para o shell Workbench"
 
-#: ../Main.qml:975
+#: ../Main.qml:1014
 msgid "Switched to {shell}. Your place and edits are kept."
 msgstr "Alterado para {shell}. Sua posição e edições foram mantidas."
 
-#: ../Site/Preferences.qml:35
+#: ../Site/Preferences.qml:36
 msgid "System"
 msgstr "Sistema"
 
@@ -2129,6 +2341,10 @@ msgstr "TER"
 msgid "Take a screenshot to check the result."
 msgstr "Tire uma captura de tela para conferir o resultado."
 
+#: ../Site/ComponentTable.qml:39
+msgid "Takes"
+msgstr "Aceita"
+
 #: ../Site/HeroApp.qml:49
 msgid "Task list"
 msgstr "Lista de tarefas"
@@ -2137,7 +2353,7 @@ msgstr "Lista de tarefas"
 msgid "Tea · £{0}"
 msgstr "Chá · £{0}"
 
-#: ../Shells/Cyberpunk.qml:570
+#: ../Shells/Cyberpunk.qml:571
 msgid "Telemetry"
 msgstr "Telemetria"
 
@@ -2145,10 +2361,14 @@ msgstr "Telemetria"
 msgid "Temperature"
 msgstr "Temperatura"
 
-#: ../Site/CodeBlock.qml:414
+#: ../Site/CodeBlock.qml:439
 msgctxt "code language"
 msgid "Text"
 msgstr "Texto"
+
+#: ../Site/LightPage.qml:169
+msgid "The Ljós apps are on the guest's desktop, but their programs are not published yet, so they do not start there. The pictures below show them as they ran when they were measured."
+msgstr "Os apps Ljós estão na área de trabalho do convidado, mas seus programas ainda não foram publicados, então eles não iniciam lá. As imagens abaixo os mostram como rodavam quando foram medidos."
 
 #: ../Demos/PantryDemo.qml:160
 msgid "The Pantry, running"
@@ -2178,7 +2398,23 @@ msgstr "O carro está trancado. Destranque para abrir qualquer parte."
 msgid "The car. Arrow keys choose a part; Space opens or closes it."
 msgstr "O carro. As setas escolhem uma parte; Espaço abre ou fecha."
 
-#: ../Main.qml:674
+#: ../Site/ChartsPage.qml:26
+msgid "The chart is drawn once the page's script runs."
+msgstr "O gráfico é desenhado assim que o script da página roda."
+
+#: ../Site/ChartsBench.qml:33
+msgid "The charts' bench, as measured"
+msgstr "O benchmark dos gráficos, como medido"
+
+#: ../Site/ChartTile.qml:212
+msgid "The code did not compile: what it said is below."
+msgstr "O código não compilou: o que ele disse está abaixo."
+
+#: ../Site/ChartTile.qml:246
+msgid "The code is yours now: Reset gives the chart back to its knobs."
+msgstr "Agora o código é seu: Redefinir devolve o gráfico aos controles."
+
+#: ../Main.qml:698
 msgid "The docs"
 msgstr "A documentação"
 
@@ -2190,13 +2426,37 @@ msgstr "As entradas"
 msgid "The files of {0}"
 msgstr "Arquivos: {0}"
 
+#: ../Site/LightPage.qml:98
+msgid "The guest"
+msgstr "O convidado"
+
+#: ../Site/LightPage.qml:461
+msgid "The guest kernel's source (GPL-2.0)"
+msgstr "O código-fonte do kernel do convidado (GPL-2.0)"
+
+#: ../Site/LightPage.qml:128
+msgid "The guest opens in your browser."
+msgstr "O convidado abre no seu navegador."
+
+#: ../Site/ComponentsPage.qml:145
+msgid "The live components did not load. Try again, or reload the page."
+msgstr "Os componentes ao vivo não carregaram. Tente novamente ou recarregue a página."
+
 #: ../Site/ReviewPage.qml:416 ../Site/ReviewPage.qml:422
 msgid "The numbers"
 msgstr "Os números"
 
+#: ../Site/LightPage.qml:439
+msgid "The programs' source, at the commit measured"
+msgstr "O código-fonte dos programas, no commit medido"
+
 #: ../Site/ReviewPage.qml:559
 msgid "The rest of the review (how much code each is, each entry's code, its MIME library, its pictures and a few words on each framework) did not load. Reload the page to try again, or read it all in the repository."
 msgstr "O resto da análise (quanto código cada uma tem, o código de cada entrada, sua biblioteca MIME, suas imagens e algumas palavras sobre cada framework) não carregou. Recarregue a página para tentar de novo, ou leia tudo no repositório."
+
+#: ../Demos/Cockpit/AssistView.qml:102
+msgid "The road ahead, and your car on it"
+msgstr "A estrada à frente, e seu carro nela"
 
 #: ../Demos/Watch/Watch.qml:153
 msgid "The rooftop place opens at eight. Bring the jacket, it gets cold up there."
@@ -2218,13 +2478,25 @@ msgstr "As mesmas mensagens, como cada uma as desenhou"
 msgid "The shell's QML could not be loaded: {0}"
 msgstr "Não foi possível carregar o QML do shell: {0}"
 
-#: ../Demos/WatchDemo.qml:184
+#: ../Site/ComponentsDeck.qml:175
+msgid "The theme's colours and measures. Every component follows them."
+msgstr "As cores e medidas do tema. Todos os componentes as seguem."
+
+#: ../Demos/WatchDemo.qml:415
+msgid "The turntable"
+msgstr "O prato giratório"
+
+#: ../Demos/WatchDemo.qml:192
 msgid "The watch's buttons"
 msgstr "Botões do relógio"
 
 #: ../Site/ReviewRendering.qml:46
 msgid "Theme"
 msgstr "Tema"
+
+#: ../Site/ComponentsDeck.qml:108
+msgid "Theme for every component"
+msgstr "Tema para todos os componentes"
 
 #: ../Site/ThemeToggle.qml:11
 msgid "Theme: dark – switch to light"
@@ -2242,7 +2514,7 @@ msgstr "Não há página neste endereço. Ele pode ter mudado — busque, ou com
 msgid "There is no {0}.qml to edit."
 msgstr "Não há nenhum {0}.qml para editar."
 
-#: ../Main.qml:818
+#: ../Main.qml:846
 msgid "This edit has no site.source.live, where its editor is shown, so the last edit that ran stays."
 msgstr "Esta edição não contém site.source.live, onde o editor aparece, então a última edição que funcionou foi mantida."
 
@@ -2254,11 +2526,11 @@ msgstr "Não foi possível carregar esta página."
 msgid "This panel runs in the browser. On the desktop, the ljos observe command opens the Observer on a running app."
 msgstr "Este painel roda no navegador. No desktop, o comando ljos observe abre o Observador em um app rodando."
 
-#: ../Site/Footer.qml:153
+#: ../Site/Footer.qml:155
 msgid "This site is itself a Ljós app, written to HTML when it’s built and live in your browser."
 msgstr "Este site é em si um app Ljós, gerado em HTML na compilação e rodando ao vivo no seu navegador."
 
-#: ../Shells/Desktop.qml:1204
+#: ../Shells/Desktop.qml:1217
 msgid "This site runs Ljós compiled to Solid DOM with ljos-web, with WebGPU and WebGL2 fallback for 3D scenes. Switch shells from the View menu or toolbar without reloading."
 msgstr "Este site roda o Ljós compilado para Solid DOM com ljos-web, com WebGPU e fallback em WebGL2 para cenas 3D. Troque de shell no menu Exibir ou na barra de ferramentas sem recarregar."
 
@@ -2282,23 +2554,27 @@ msgstr "Tempo esgotado"
 msgid "Timer"
 msgstr "Temporizador"
 
-#: ../Shells/Desktop.qml:543
+#: ../Site/ChartsCopy.qml:16
+msgid "To run these benchmarks yourself from a checkout of ljos-charts:"
+msgstr "Para rodar esses benchmarks você mesmo a partir de um checkout do ljos-charts:"
+
+#: ../Shells/Desktop.qml:548
 msgid "Toggle Observer panel"
 msgstr "Alternar painel do Observador"
 
-#: ../Shells/Desktop.qml:801
+#: ../Shells/Desktop.qml:806
 msgid "Toggle light and dark colour scheme"
 msgstr "Alternar tema claro e escuro"
 
-#: ../Shells/Desktop.qml:740
+#: ../Shells/Desktop.qml:745
 msgid "Toggle live Observer panel"
 msgstr "Alternar painel do Observador ao vivo"
 
-#: ../Shells/Desktop.qml:537
+#: ../Shells/Desktop.qml:542
 msgid "Toggle sidebar"
 msgstr "Alternar barra lateral"
 
-#: ../Shells/Desktop.qml:690
+#: ../Shells/Desktop.qml:695
 msgid "Toolbar"
 msgstr "Barra de ferramentas"
 
@@ -2322,7 +2598,7 @@ msgstr "Teste o Ljós no navegador, sem instalar nada."
 msgid "Try a demo"
 msgstr "Testar uma demo"
 
-#: ../Site/PageView.qml:331 ../Site/ReplayFrame.qml:104
+#: ../Site/ComponentsPage.qml:153 ../Site/PageView.qml:331 ../Site/ReplayFrame.qml:104
 msgid "Try again"
 msgstr "Tentar novamente"
 
@@ -2342,13 +2618,17 @@ msgstr "Gire a coroa para ajustar"
 msgid "Turns a static HTML, CSS and JavaScript page into a runnable QML app you can read and edit. What it can’t convert, it reports."
 msgstr "Transforma uma página estática de HTML, CSS e JavaScript em um app QML executável que você pode ler e editar. O que não consegue converter, ele informa."
 
-#: ../Demos/WatchDemo.qml:214
+#: ../Demos/WatchDemo.qml:222
 msgid "Turns the crown down a notch"
 msgstr "Gira a coroa um clique para baixo"
 
-#: ../Demos/WatchDemo.qml:207
+#: ../Demos/WatchDemo.qml:215
 msgid "Turns the crown up a notch"
 msgstr "Gira a coroa um clique para cima"
+
+#: ../Demos/WatchDemo.qml:421
+msgid "Turns the watch round on its turntable"
+msgstr "Gira o relógio no prato giratório"
 
 #: ../Site/DemosPage.qml:125 ../Site/Landing.qml:261
 msgid "Two side-by-side cards showing HAL-C2's dance and genie avatars above playback and speed controls."
@@ -2374,28 +2654,28 @@ msgstr "Usar tema escuro"
 msgid "Use the light theme"
 msgstr "Usar tema claro"
 
-#: ../Site/CodeBlock.qml:1155 ../Site/CodeBlock.qml:1174
+#: ../Site/CodeBlock.qml:1187 ../Site/CodeBlock.qml:1206
 msgid "Values"
 msgstr "Valores"
 
-#: ../Shells/Desktop.qml:504
+#: ../Shells/Desktop.qml:509
 msgctxt "menu bar"
 msgid "View"
 msgstr "Exibir"
 
-#: ../Shells/Desktop.qml:806
+#: ../Shells/Desktop.qml:811
 msgid "View QML"
 msgstr "Ver QML"
 
-#: ../Shells/Desktop.qml:489 ../Site/ShellChoices.qml:150
+#: ../Shells/Desktop.qml:494 ../Site/ShellChoices.qml:150
 msgid "View this shell's QML"
 msgstr "Ver o QML deste shell"
 
-#: ../Shells/Desktop.qml:807
+#: ../Shells/Desktop.qml:812
 msgid "View this shell's QML source"
 msgstr "Ver o código QML deste shell"
 
-#: ../Shells/Desktop.qml:1079 ../Shells/Workbench.qml:1097
+#: ../Shells/Desktop.qml:1092 ../Shells/Workbench.qml:1141
 msgid "Views"
 msgstr "Vistas"
 
@@ -2419,11 +2699,11 @@ msgstr "Volume {0} de 10"
 msgid "WED"
 msgstr "QUA"
 
-#: ../Demos/Watch/Main.qml:152 ../Demos/WatchDemo.qml:233
+#: ../Demos/Watch/Main.qml:152 ../Demos/WatchDemo.qml:241
 msgid "Wake"
 msgstr "Acordar"
 
-#: ../Demos/WatchDemo.qml:197
+#: ../Demos/WatchDemo.qml:205
 msgid "Wakes the watch, or goes back to its face"
 msgstr "Acorda o relógio ou volta ao mostrador"
 
@@ -2431,13 +2711,21 @@ msgstr "Acorda o relógio ou volta ao mostrador"
 msgid "Web"
 msgstr "Web"
 
-#: ../Site/ReviewChart.qml:122
+#: ../Site/ReviewChart.qml:124
 msgid "Web apps"
 msgstr "Apps web"
+
+#: ../Site/LightPage.qml:186
+msgid "What each app weighs"
+msgstr "Quanto pesa cada app"
 
 #: ../Site/DocPage.qml:56 ../Site/Landing.qml:414
 msgid "What is Ljós?"
 msgstr "O que é o Ljós?"
+
+#: ../Site/ComponentTable.qml:41
+msgid "What it changes"
+msgstr "O que muda"
 
 #: ../Site/ReviewRendering.qml:136
 msgid "What it could not render"
@@ -2459,7 +2747,15 @@ msgstr "O que ela não faz da especificação"
 msgid "What we care about, and what we leave out on purpose."
 msgstr "O que importa para nós, e o que deixamos de fora de propósito."
 
-#: ../Demos/WatchDemo.qml:250
+#: ../Site/ComponentTable.qml:32
+msgid "What {0} takes"
+msgstr "O que {0} aceita"
+
+#: ../Site/LightPage.qml:276
+msgid "Where the size goes"
+msgstr "Do que é feito o tamanho"
+
+#: ../Demos/WatchDemo.qml:258
 msgid "Whether the face stays on, dim, while the watch rests"
 msgstr "Se o mostrador permanece aceso, esmaecido, enquanto o relógio descansa"
 
@@ -2475,7 +2771,7 @@ msgstr "Conectar o Observador"
 msgid "With reduced motion on, the springs move more slowly and never swing past the ring."
 msgstr "Com o movimento reduzido, as molas se movem mais devagar e nunca passam do anel."
 
-#: ../Site/Preferences.qml:31
+#: ../Site/Preferences.qml:32
 msgid "Workbench"
 msgstr "Workbench"
 
@@ -2507,15 +2803,15 @@ msgstr "Faltam 2.100 passos para sua meta"
 msgid "Your agent can use the app, too."
 msgstr "Seu agente também pode usar o app."
 
-#: ../Demos/Cockpit/AssistView.qml:130
-msgid "Your car"
-msgstr "Seu carro"
+#: ../Site/ComponentOpener.qml:47
+msgid "Your changes are kept."
+msgstr "Suas mudanças foram mantidas."
 
 #: ../Demos/AgentView.qml:186
 msgid "Your edit"
 msgstr "Sua edição"
 
-#: ../Site/Footer.qml:107 ../Site/Landing.qml:423
+#: ../Site/Footer.qml:109 ../Site/Landing.qml:423
 msgid "Your first app"
 msgstr "Seu primeiro app"
 
@@ -2539,11 +2835,15 @@ msgstr "app"
 msgid "board.ts, the code this app runs"
 msgstr "board.ts, o código que este app executa"
 
+#: ../Site/ComponentKnob.qml:19
+msgid "default"
+msgstr "padrão"
+
 #: ../Site/DemosPage.qml:48
 msgid "front page"
 msgstr "página inicial"
 
-#: ../Site/CodeBlock.qml:613
+#: ../Site/CodeBlock.qml:638
 msgid "in the {0} harness"
 msgstr "no ambiente {0}"
 
@@ -2615,11 +2915,11 @@ msgstr "a demo de shader"
 msgid "the watch"
 msgstr "o relógio"
 
-#: ../Site/CodeBlock.qml:96
+#: ../Site/CodeBlock.qml:103
 msgid "this example"
 msgstr "este exemplo"
 
-#: ../Main.qml:206
+#: ../Main.qml:214
 msgid "this page"
 msgstr "esta página"
 
@@ -2635,13 +2935,41 @@ msgstr "{0, plural, one {# aberto} many {# abertos} other {# abertos}}, {1, plur
 msgid "{0} NEW"
 msgstr "{0} NOVAS"
 
+#: ../Site/ChartTile.qml:74
+msgid "{0} chart"
+msgstr "Gráfico {0}"
+
+#: ../Site/ChartTile.qml:198
+msgid "{0} chart, drawn"
+msgstr "Gráfico {0}, desenhado"
+
+#: ../Site/ChartTile.qml:198
+msgid "{0} chart, not drawn yet"
+msgstr "Gráfico {0}, ainda não desenhado"
+
 #: ../Demos/FieldGuide.qml:217 ../Demos/FieldGuide.qml:244
 msgid "{0} cm"
 msgstr "{0} cm"
 
-#: ../Shells/Cyberpunk.qml:367 ../Shells/Cyberpunk.qml:610
+#: ../Site/ComponentsPage.qml:81
+msgid "{0} components in the registry, listed by name with the types each gives. Those with an example also have a live card below."
+msgstr "{0} componentes no registro, listados por nome com os tipos que cada um oferece. Os que têm um exemplo também têm um cartão ao vivo abaixo."
+
+#: ../Site/ComponentsDeck.qml:94
+msgid "{0} components, all running live."
+msgstr "{0} componentes, todos rodando ao vivo."
+
+#: ../Shells/Cyberpunk.qml:368 ../Shells/Cyberpunk.qml:611
 msgid "{0} fps"
 msgstr "{0} fps"
+
+#: ../Site/ChartTile.qml:222
+msgid "{0} frames a second"
+msgstr "{0} quadros por segundo"
+
+#: ../Demos/Cockpit/AssistView.qml:113
+msgid "{0} ft"
+msgstr "{0} ft"
 
 #: ../Demos/PantryShell.qml:73 ../Demos/PantryShell.qml:109 ../Demos/PantryShell.qml:145
 msgid "{0} in basket"
@@ -2650,6 +2978,10 @@ msgstr "{0} na cesta"
 #: ../Demos/Cockpit/Cluster.qml:150
 msgid "{0} kW"
 msgstr "{0} kW"
+
+#: ../Demos/Cockpit/AssistView.qml:113
+msgid "{0} m"
+msgstr "{0} m"
 
 #: ../Demos/Watch/TimerPage.qml:58
 msgid "{0} minutes"
@@ -2679,15 +3011,15 @@ msgstr "{0} de {1} concluídas"
 msgid "{0} steps"
 msgstr "{0} passos"
 
-#: ../Demos/Cockpit/AssistView.qml:178 ../Demos/Cockpit/Cluster.qml:177 ../Demos/Cockpit/NavPanel.qml:205 ../Demos/Cockpit/StatusBar.qml:68
+#: ../Demos/Cockpit/AssistView.qml:166 ../Demos/Cockpit/Cluster.qml:177 ../Demos/Cockpit/NavPanel.qml:221 ../Demos/Cockpit/StatusBar.qml:81
 msgid "{0} {1}"
 msgstr "{0} {1}"
 
-#: ../Demos/Cockpit/NavPanel.qml:237
+#: ../Demos/Cockpit/NavPanel.qml:253
 msgid "{0} {1} to go"
 msgstr "Faltam {0} {1}"
 
-#: ../Demos/Cockpit/NavPanel.qml:242
+#: ../Demos/Cockpit/NavPanel.qml:258
 msgid "{0} {1} to {2}"
 msgstr "{0} {1} até {2}"
 
@@ -2698,6 +3030,10 @@ msgstr "{0} · {1}"
 #: ../Site/DocPage.qml:464
 msgid "{0} →"
 msgstr "{0} →"
+
+#: ../Site/ComponentCard.qml:114
+msgid "{0}, live"
+msgstr "{0}, ao vivo"
 
 #: ../Demos/Cockpit/MediaPanel.qml:250
 msgid "{0}, {1}"
@@ -2860,6 +3196,9 @@ msgstr "✓ {name}"
 
 #~ msgid "Written in"
 #~ msgstr "Escrito em"
+
+#~ msgid "Your car"
+#~ msgstr "Seu carro"
 
 #~ msgid "no picture: {0}"
 #~ msgstr "sem imagem: {0}"
