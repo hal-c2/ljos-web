@@ -12,7 +12,7 @@ use ljos_3d::geometry::Subset;
 use ljos_3d::math::Vec3;
 use ljos_3d::mesh_file::MeshFile;
 use ljos_3d::qml::Prop3d;
-use ljos_3d::{Gpu, SceneSlot, SurfaceView};
+use ljos_3d::{Gpu, SceneSlot, SurfaceView, SurfaceViewError};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::{JsFuture, spawn_local};
 use web_sys::HtmlCanvasElement;
@@ -514,6 +514,17 @@ fn lose(number: u32, message: String) {
     });
 }
 
+/// What `View3d::create` fails with where a canvas holding a WebGPU context
+/// finds WebGPU with no adapter: named, so that the page tells it from a
+/// view that cannot be made for a reason of its own, and asks again once
+/// WebGPU has an adapter.
+fn no_webgpu() -> JsValue {
+    let error =
+        js_sys::Error::new("WebGPU has no adapter for a canvas that holds a WebGPU context");
+    error.set_name("NoWebGpu");
+    error.into()
+}
+
 /// The members' names, in the order reads number them, so that the page
 /// holds no list of its own and a read crosses as a number.
 #[wasm_bindgen(js_name = propNames)]
@@ -545,7 +556,15 @@ impl View3d {
     ///
     /// WebGPU shares one device among the page's canvases. WebGL2's context
     /// belongs to one canvas, so there each has a device of its own.
-    pub async fn create(canvas: HtmlCanvasElement, host: JsHost) -> Result<View3d, JsError> {
+    ///
+    /// `webgpu` says the canvas holds a WebGPU context already (a view on
+    /// it was lost): a canvas gives no other kind of context once it gave
+    /// one, so the view is made on WebGPU or not at all.
+    pub async fn create(
+        canvas: HtmlCanvasElement,
+        host: JsHost,
+        webgpu: bool,
+    ) -> Result<View3d, JsValue> {
         let (w, h) = (canvas.width(), canvas.height());
         let target = wgpu::SurfaceTarget::Canvas(canvas);
         let shared = GPU
@@ -556,9 +575,20 @@ impl View3d {
                 SurfaceView::with_gpu(&device.gpu, target, w, h),
                 Some(device),
             ),
+            // The device first, and the canvas only to one on WebGPU: wgpu
+            // asks WebGL 2 instead where WebGPU has no adapter at the moment
+            // it asks, as a browser whose GPU just went may have none for a
+            // while, and the canvas refuses it that.
+            None if webgpu => match Gpu::new().await {
+                Ok(gpu) if gpu.backend() == wgpu::Backend::BrowserWebGpu => {
+                    (SurfaceView::with_gpu(&gpu, target, w, h), None)
+                }
+                Ok(_) | Err(SurfaceViewError::Adapter(_)) => return Err(no_webgpu()),
+                Err(other) => return Err(JsError::new(&other.to_string()).into()),
+            },
             None => (SurfaceView::new(target, w, h).await, None),
         };
-        let view = view.map_err(|e| JsError::new(&e.to_string()))?;
+        let view = view.map_err(|e| JsValue::from(JsError::new(&e.to_string())))?;
         let device = device.unwrap_or_else(|| {
             let device = Device::new(view.gpu().clone());
             if view.backend() == wgpu::Backend::BrowserWebGpu {

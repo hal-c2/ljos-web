@@ -964,9 +964,9 @@ for (const backend of ["webgpu", "webgl2"]) {
           const address = performance.getEntriesByType("resource").find(({ name }) => /\/wgpu\/ljos_web_3d\.js/.test(name)).name;
           const { View3d } = await import(address);
           const create = View3d.create;
-          View3d.create = function (canvas, host) {
+          View3d.create = function (canvas, host, ...rest) {
             window.host = host;
-            return create.call(this, canvas, host);
+            return create.call(this, canvas, host, ...rest);
           };
           window.objects.later.active = true;
         });
@@ -1249,6 +1249,44 @@ for (const backend of ["webgpu", "webgl2"]) {
       await set(page, () => (window.objects.first.x = 40));
       near(await at(page, 140, 150), [255, 0, 0]);
       expect(await page.evaluate(() => window.gpuDevices.filter(({ lost }) => !lost).length)).toBe(1);
+    });
+
+    // A browser whose GPU just went may have no adapter for the first ask
+    // after (Chrome on SwiftShader had none): wgpu then asks WebGL 2 of a
+    // canvas that holds a WebGPU context, which the canvas refuses. The view
+    // is made again on WebGPU once it has an adapter, and says nothing of
+    // WebGL 2.
+    test("a view lost where WebGPU has no adapter for a moment is made again on WebGPU, and draws", async ({ page }) => {
+      test.skip(backend !== "webgpu", "a device the page can lose is WebGPU's");
+      await page.addInitScript(LOSABLE);
+      await page.addInitScript(() => {
+        window.adapterless = 0;
+        window.noAdapterOnce = () => {
+          const ask = GPU.prototype.requestAdapter;
+          GPU.prototype.requestAdapter = async function () {
+            GPU.prototype.requestAdapter = ask;
+            window.adapterless++;
+            return null;
+          };
+        };
+      });
+      await show(page, "wgpu_two");
+      // Twice, as SwiftShader's goes as a page starts: being made again
+      // while WebGPU had no adapter is not a loss of its own, which would
+      // give WebGPU up for a GPU lost too often.
+      for (const time of [1, 2]) {
+        await page.evaluate(() => window.noAdapterOnce());
+        await page.evaluate(LOST_AND_SETTLED);
+        expect(await page.evaluate(() => window.adapterless), "the moments with no adapter").toBe(time);
+        expect(await page.evaluate(RENDERERS)).toEqual([
+          { renderer: "wgpu", lost: time, error: null },
+          { renderer: "wgpu", lost: time, error: null },
+        ]);
+      }
+      expect(await page.evaluate(() => [...document.querySelectorAll(".qq-view3d")].map(({ $view3d }) => $view3d.backend))).toEqual(["webgpu", "webgpu"]);
+      await set(page, () => (window.objects.first.x = 40));
+      near(await at(page, 140, 150), [255, 0, 0]);
+      near(await at(page, 300, 150), [0, 0, 255]);
     });
 
     // A GPU that keeps dying: views a renderer was asked of are made again
@@ -2819,9 +2857,9 @@ View3d.prototype.${call} = function (...args) {
       const address = performance.getEntriesByType("resource").find(({ name }) => /\/wgpu\/ljos_web_3d\.js/.test(name)).name;
       const { View3d } = await import(address);
       const create = View3d.create;
-      View3d.create = function (canvas, host) {
+      View3d.create = function (canvas, host, ...rest) {
         window.host = host;
-        return create.call(this, canvas, host);
+        return create.call(this, canvas, host, ...rest);
       };
       // `backend` is asked just before the view is kept, in the same task:
       // what it queues runs after `setMade`, ahead of the flush it queued.
