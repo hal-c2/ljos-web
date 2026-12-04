@@ -234,7 +234,17 @@ function worded(
   if (role !== null && OWES_VALUE.has(role) && !value) role = null;
   if (role === "img" && !name && !labelled) role = null;
   if (!role && name) role = "group";
-  return [role, role === "heading" ? levelOf(item) : null, current];
+  return [role, role === "heading" ? spokenLevel(item) : null, current];
+}
+
+// A heading that is one of HTML's (tags.js) says its level by being the
+// element of it, which it stays as the level changes; ARIA says only
+// what no element can, a level past 6 on an `h6`. A heading that is a
+// `div` (one in another) says its level with ARIA.
+function spokenLevel(item: Dynamic | null): string | null {
+  const level = levelOf(item);
+  const node = item?.$node as Element | undefined;
+  return node && /^h[1-6]$/.test(node.localName) && Number(level) <= 6 ? null : level;
 }
 
 // The attributes of an item's element, from its `Accessible` object when it

@@ -10,7 +10,10 @@
 // choose alike, which is what lets hydration take the prerendered
 // element over (`hydrate` in `../object.ts`, which checks the tag). A
 // role that changes later is said with ARIA on the element made first
-// (Accessible.ts), which still names it right.
+// (Accessible.ts). A heading's level is different: what reads the tag
+// (a crawler, the reader view, a test that asks for a level) reads an
+// `h1` as a first level's whatever ARIA says on it, so a heading whose
+// level changes becomes the element of its new level (`leveled`).
 //
 // What HTML's parser does not let stand is never chosen: the prerendered
 // page is parsed as HTML before any script runs, and an element the
@@ -22,8 +25,9 @@
 // a cell out of it, and an item's children are anything. So does a
 // paragraph: any `div` in a `p` closes it.
 import { untrack } from "#kernel";
-import { currentParent } from "../object.ts";
+import { currentParent, effect, outsideTheCount } from "../object.ts";
 import { Role, roleOf } from "./Accessible.ts";
+import { receivers } from "./receivers.js";
 
 const INTERACTIVE = new Set(["a", "button"]);
 const HEADINGS = new Set(["h1", "h2", "h3", "h4", "h5", "h6"]);
@@ -59,7 +63,10 @@ const TAGS = new Map([
 // `headingLevel`, from 1 to 6, and 2 when it says none. A level past 6
 // is ARIA's to say on an `h6`.
 function level(props) {
-  const level = Number(read(props, "headingLevel"));
+  return elementLevel(read(props, "headingLevel"));
+}
+function elementLevel(given) {
+  const level = Number(given);
   return Number.isInteger(level) && level >= 1 ? Math.min(level, 6) : 2;
 }
 
@@ -133,4 +140,36 @@ function labelOf(props) {
 // would send the form.
 export function made(node) {
   if (node.localName === "button") node.setAttribute("type", "button");
+}
+
+// A heading made as one of HTML's (not a `div` in another heading) is
+// the element of its level as the level changes: the item is given a
+// new element, which holds what the old one held and says what it
+// said, where the old one stood. Whatever writes to an item's element
+// asks for `$node` as it writes, so it writes to the new one.
+export function leveled(self) {
+  if (!HEADINGS.has(self.$node.localName)) return;
+  effect(
+    () => `h${elementLevel(self.headingLevel)}`,
+    (tag) => {
+      if (tag !== self.$node.localName) retag(self, tag);
+    },
+  );
+}
+
+function retag(self, tag) {
+  const was = self.$node;
+  // No type's making asks for it, so no hydration counts it (object.ts).
+  const node = outsideTheCount(() => document.createElement(tag));
+  for (const name of was.getAttributeNames()) node.setAttribute(name, was.getAttribute(name));
+  node.append(...was.childNodes);
+  const receiver = receivers.get(was);
+  if (receiver) {
+    receivers.delete(was);
+    receivers.set(node, receiver);
+  }
+  const focused = was.ownerDocument?.activeElement === was;
+  was.replaceWith(node);
+  self.$node = node;
+  if (focused) node.focus({ preventScroll: true });
 }

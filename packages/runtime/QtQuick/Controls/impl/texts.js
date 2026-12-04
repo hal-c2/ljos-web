@@ -79,10 +79,11 @@ export const ClippedText = defineType("ClippedText", Text, {
     clipHeight: (self, own) => own() || self.height,
   },
   setup(self) {
-    const node = self.$node;
     effect(
       () => (self.clip ? [self.clipX, self.clipY, self.clipWidth, self.clipHeight] : null),
       (clip) => {
+        // Asked for as it is written: a heading's changes with its level.
+        const node = self.$node;
         node.classList.toggle("qq-clipped", Boolean(clip));
         if (!clip) return void (node.style.clipPath = "");
         const [x, y, width, height] = clip;

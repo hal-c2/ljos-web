@@ -10,8 +10,11 @@ Feature: An item is the HTML element its role names
   `label`. A reader with no script, a crawler and the browser's reader
   view read the page's structure as they read any page's, and nothing
   wraps those elements in a `div` to say so. Each element still says
-  its role with ARIA, as every item does, so a role or level that
-  changes after the element was made is said right.
+  its role with ARIA, as every item does, so a role that changes after
+  the element was made is said right. A heading's level is said by its
+  element, which follows the level as it changes: what reads the tag
+  reads an `h1` as a first level's, whatever ARIA says on it. Only a
+  level past 6, which no element has, is said with ARIA, on an `h6`.
 
   What HTML's parser would not let stand where the item is never is
   that element: the page is parsed before any script runs, and an
@@ -33,11 +36,17 @@ Feature: An item is the HTML element its role names
     Then its element is an h2 that reads as a heading of level 2
     And a heading that says no level is an h2 too
 
-  Scenario: A heading whose level changes says its new level
+  Scenario: A heading whose level changes is the element of its new level
     Given a heading made as an h1
     When its headingLevel becomes 4
-    Then it is still the h1 it was made as
-    And it reads as a heading of level 4
+    Then its element is an h4 that holds the heading's text
+    And it reads as a heading of level 4, with no aria-level beside its tag
+
+  Scenario: A heading past the sixth level is an h6 that says its level
+    Given a heading made as an h1
+    When its headingLevel becomes 7 and it moves
+    Then its element is an h6 whose aria-level is 7
+    And the move is written to that h6
 
   Scenario: A Button is a button element
     Given an item whose role is Button, and a Controls Button
