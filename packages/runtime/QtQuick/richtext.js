@@ -309,19 +309,55 @@ function weight(selector) {
   return ids * 10000 + classes * 100 + names;
 }
 
+// A style sheet without its comments. An unclosed one is left in, and
+// read past as any other text.
+function uncommented(sheet) {
+  let kept = "";
+  let at = 0;
+  for (let open = sheet.indexOf("/*"); open >= 0; open = sheet.indexOf("/*", at)) {
+    const close = sheet.indexOf("*/", open + 2);
+    if (close < 0) break;
+    kept += sheet.slice(at, open);
+    at = close + 2;
+  }
+  return kept + sheet.slice(at);
+}
+
+// A sheet's rules, each its selectors and its declarations: a block with
+// no block inside it, after what follows the last `{`, `}`, `@` or `;`.
+// An at-rule's own head is no rule's, and the rules inside its block are
+// read as any other. In one pass, so a long sheet takes no longer than it
+// is long: it comes with text that may be anyone's.
+function* rulesOf(sheet) {
+  let from = 0; // where the selectors after this point begin
+  let selectors = null; // those of the block open now
+  let open = -1;
+  for (let i = 0; i < sheet.length; i++) {
+    const c = sheet[i];
+    if (c === "{") {
+      selectors = sheet.slice(from, i);
+      open = i;
+      from = i + 1;
+    } else if (c === "}") {
+      if (open >= 0 && selectors) yield [selectors, sheet.slice(open + 1, i)];
+      open = -1;
+      from = i + 1;
+    } else if (c === "@" || c === ";") {
+      from = i + 1;
+    }
+  }
+}
+
 // The head's `<style>`, which Qt reads into the document: what its rules
 // say of an element is written into the element's own style, under what
 // that says, so it is kept as a style attribute is. The rules are matched
 // by the parsed document, which runs nothing.
 function cascade(parsed) {
-  const sheet = [...parsed.querySelectorAll("style")]
-    .map((style) => style.textContent)
-    .join("\n")
-    .replace(/\/\*[\s\S]*?\*\//g, "");
+  const sheet = uncommented([...parsed.querySelectorAll("style")].map((style) => style.textContent).join("\n"));
   if (!sheet.trim()) return;
   const found = new Map();
   let order = 0;
-  for (const [, selectors, body] of sheet.matchAll(/([^{}@;]+)\{([^{}]*)\}/g)) {
+  for (const [selectors, body] of rulesOf(sheet)) {
     const said = declarations(body);
     for (const selector of selectors.split(",").map((each) => each.trim())) {
       let matched;
@@ -570,8 +606,9 @@ export function survey(markup, look) {
       const found = range.getClientRects();
       if (found.length) runs.push({ node, box: found[0] });
       boxes.push(...found);
-      if (/^(pre|pre-wrap|pre-line|break-spaces)$/.test(getComputedStyle(node.parentElement).whiteSpace)) {
-        for (const each of found) if (each.width === 0) empty.add(each);
+      const flat = [...found].filter((each) => each.width === 0);
+      if (flat.length && /^(pre|pre-wrap|pre-line|break-spaces)$/.test(getComputedStyle(node.parentElement).whiteSpace)) {
+        for (const each of flat) empty.add(each);
       }
     } else if ((node.localName === "img" && node.style.display !== "none") || node.localName === "canvas") {
       boxes.push(node.getBoundingClientRect()); // a picture, or what stands in for one
