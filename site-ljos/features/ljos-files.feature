@@ -85,6 +85,17 @@ Feature: A project's `.ljos` files are read beside its `.qml` files
     When the code blocks are built
     Then constructor.qml is the constructor harness and toString.ljos the toString one
 
+  Scenario: A block naming a harness no one gave is refused, named like an object's key or not
+    Given the harness window.qml
+    And blocks naming the harnesses constructor, toString, hasOwnProperty, __proto__ and valueOf
+    When the code blocks are checked
+    Then each block is refused, saying its harness is not among the harnesses given
+
+  Scenario: A harness file named __proto__ is a harness
+    Given the harness __proto__.qml
+    When the code blocks are built
+    Then __proto__.qml is the __proto__ harness
+
   Scenario: A saved `.ljos` file is compiled again in the dev server
     Given a dev server on a Qt root whose module's qmldir names Box.ljos
     When Box.ljos is saved
