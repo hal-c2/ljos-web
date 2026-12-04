@@ -133,16 +133,19 @@ export function readCatalogue(dir) {
     const singleton = singletons.find(({ file }) => qml.includes(file))?.name ?? "";
     // An example that holds the component in another (a Button with its
     // Tooltip, a Column of the typography's kinds): each of the
-    // component's own knobs is on the types whose blocks there set it,
-    // else on those shown whose file declares it, else on those not
-    // shown that declare it (a window's title where the example shows
-    // no window: the sample has nothing it changes), else on the first
-    // shown.
+    // component's own knobs is on the types the registry says (`on`),
+    // else on those whose blocks there set it, else on those shown whose
+    // file declares it, else on those not shown that declare it (a
+    // window's title where the example shows no window: the sample has
+    // nothing it changes), else on the first shown. The registry's word
+    // is for a property a type has without declaring it (an
+    // AvatarGroup's `spacing` is its Row's, an InlineCode's `radius` its
+    // Rectangle's), which the first shown would take in its place.
     if (root !== "" && !types.includes(root)) {
       const shown = types.filter((type) => blocksOf(body, type).length > 0);
       const declares = (type, name) => new RegExp(`^\\s*(?:(?:readonly|required|default)\\s+)*property\\s+[\\w.<>]+\\s+${name}\\b`, "m").test(read(fileOf(type)));
       for (const knob of knobs) {
-        if (partOf(knob) !== "") continue;
+        if (partOf(knob) !== "" || knob.on?.length > 0) continue;
         const setting = shown.filter((type) => blocksOf(body, type).some(([open, close]) => setsIn(body, open, close, knob.name)));
         const declared = shown.filter((type) => declares(type, knob.name));
         const elsewhere = types.filter((type) => !shown.includes(type) && declares(type, knob.name));
@@ -248,8 +251,12 @@ export function withPartBindings(one) {
   }
   const root = blocksOf(one.body, "")[0];
   const own = knobs.filter((knob) => partOf(knob) === "");
-  const held = own.map((knob) => [knob, ownBlocks(one.body, knob)[0]]).filter(([, block]) => block !== undefined && block[0] !== root[0]);
-  if (held.length > 0) {
+  const held = own.map((knob) => [knob, ownBlocks(one.body, knob)[0]]).filter(([, block]) => block !== undefined);
+  // Once one is held in another block (a row's knob in an ItemList of
+  // ListRows), `knobbed` answers for every knob, the root's own too: one
+  // it had no case for read as nothing, and its control started from
+  // that, not from what the root has (bordered off on a bordered list).
+  if (held.some(([, block]) => block[0] !== root[0])) {
     const cases = held.map(([knob, block]) => `case ${JSON.stringify(knob.name)}: return ${idOf(block)}.${knob.name}\n`).join("");
     edits.push([root[1], `\nfunction knobbed(name: string): unknown {\nswitch (name) {\n${cases}default: return undefined\n}\n}\n`]);
   }

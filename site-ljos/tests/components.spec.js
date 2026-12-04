@@ -2,9 +2,11 @@
 // Ljos.Components, read from its registry, each with an example shown
 // live with controls for its knobs and the code that makes it, under one
 // theme the reader picks for the whole page.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { findComponentsDir } from "../scripts/components-dir.mjs";
-import { readCatalogue } from "../scripts/components.mjs";
+import { readCatalogue, withPartBindings } from "../scripts/components.mjs";
 
 const found = findComponentsDir();
 if (found.problem) throw new Error(found.problem);
@@ -559,6 +561,53 @@ test("a dashed card draws its line in dashes", async ({ browser }) => {
     await expect(code).toContainText("dashed: true");
     await expect(sampleOf(page, one).locator("svg.qq-dash path[stroke-dasharray]").first(), "the line is dashes").toBeAttached({ timeout: 10_000 });
     await expect.poll(() => pictureOf(page, one), { message: "the line is drawn in dashes", timeout: 10_000 }).not.toEqual(before);
+  } finally {
+    await context.close();
+  }
+});
+
+// The registry's `on` says which of an example's blocks a knob is set
+// on; the page keeps it, where it would otherwise guess from what each
+// type's file declares (an InlineCode's radius is its Rectangle's, which
+// InlineCode.qml does not declare, and the guess was the Heading above
+// it: hal-c2/ljos-web#270).
+test("a knob the registry puts on some of an example's blocks is set on those", () => {
+  const registry = JSON.parse(readFileSync(join(found.dir, "registry.json"), "utf8")).components;
+  const said = catalogue.components.flatMap((one) => one.knobs.filter((knob) => registry[one.id]?.knobs?.find((k) => k.name === knob.name)?.on).map((knob) => [one.id, knob]));
+  test.skip(said.length === 0, "no knob in the registry names its blocks");
+  for (const [id, knob] of said) expect(knob.on, `${id} ${knob.name}`).toEqual(registry[id].knobs.find((k) => k.name === knob.name).on);
+});
+
+// A sample whose knobs are on more blocks than its root (an ItemList's
+// rows) says what each is now through its root's `knobbed`, the root's
+// own knobs too: a control reads its start from it.
+test("a sample's knobbed answers for its root's own knobs beside its rows'", () => {
+  const one = {
+    id: "list",
+    knobs: [
+      { name: "variant", kind: "choice", how: "variant", on: ["ListRow"], values: ["a", "b"] },
+      { name: "bordered", kind: "bool", how: "variant" },
+    ],
+    body: 'ItemList {\n    ListRow { text: "Ada" }\n}',
+  };
+  const made = withPartBindings(one);
+  expect(made).toMatch(/case "variant": return \w+\.variant/);
+  expect(made).toMatch(/case "bordered": return \w+\.bordered/);
+});
+
+// A list's own knob, beside its rows' knobs, starts its control from what
+// the list has: bordered is on for a bordered list (#270).
+test("a list's own switch starts from the list, beside its rows' knobs", async ({ browser }) => {
+  const one = sampled.find((card) => card.id === "item");
+  test.skip(one === undefined, "no Item card");
+  const knob = one.knobs.find((each) => each.name === "bordered" && each.kind === "bool" && !(each.on?.length > 0));
+  test.skip(knob === undefined, "Item's list has no bordered switch of its own");
+  test.skip(!one.knobs.some((each) => each.on?.[0] === "ListRow"), "no knob of Item's is its rows'");
+  const { context, page } = await open(browser);
+  try {
+    const card = await reveal(page, one);
+    await expect(card.getByRole("switch", { name: "bordered", exact: true })).toHaveAttribute("aria-checked", "true");
+    await expect(card.getByRole("textbox", { name: "Edit Main.qml", exact: true })).not.toContainText("bordered:");
   } finally {
     await context.close();
   }

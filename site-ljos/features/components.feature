@@ -129,6 +129,18 @@ Feature: The components page
     Then the card's code sets it on the first ListRow, not on the ItemList
     And that row is drawn anew
 
+  Scenario: A knob the registry puts on one of an example's parts is set there
+    Given Typography's example, a Column of a Heading, a Paragraph, a Blockquote and an InlineCode
+    And the registry puts radius on the InlineCode, whose file does not declare it
+    When the reader drags radius
+    Then the card's code sets radius on the InlineCode, not on the Heading
+    And the code's corners are drawn anew
+
+  Scenario: A list's own switch starts from the list, beside its rows' knobs
+    Given Item's example, whose row knobs are set on its ListRows
+    Then its bordered switch is on, as the ItemList it holds is bordered
+    And its code does not set bordered
+
   Scenario: A dashed card draws its line in dashes
     Given Card's card
     When the reader turns on dashed
