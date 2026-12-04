@@ -83,6 +83,23 @@ test("scroll bars and indicators follow a Flickable, which goes where a bar is p
   await stages(page, SCROLLBARS);
 });
 
+// The bar follows the view in one effect and the view follows the bar in
+// another, each acting on what the other did a flush before. Scrolled, the
+// rows here are measured again and the extent grows; a position the bar was
+// given from the old extent is not a move, or the two send each other back
+// and forth for ever.
+test("a ScrollBar does not move a ListView back when its rows grow as it scrolls", async ({ page }) => {
+  await open(page, "scrollbarrows");
+  await page.evaluate(() => (window.scene.view.contentY = 100));
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  expect(
+    await page.evaluate(() => {
+      const { view, bar } = window.scene;
+      return [view.contentY, view.contentHeight, Math.round(bar.position * 10000) / 10000];
+    }),
+  ).toEqual([100, 1200, 0.0915]);
+});
+
 // Qt was not asked what a mouse does: what is expected of a press, a move and
 // a release is what `qquickscrollbar.cpp` does with them.
 test("a ScrollBar is dragged by its handle, and shows while the mouse is on it", async ({ page }) => {
