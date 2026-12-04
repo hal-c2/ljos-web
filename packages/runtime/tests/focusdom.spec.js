@@ -37,7 +37,7 @@ test("a press that focuses a control puts the page's focus on it", async ({ page
   await open(page, "tabdom");
   await press(page, "one");
   expect(await active(page, "one")).toBe(true);
-  expect(await focused(page)).toEqual({ owner: "one", tag: "DIV" });
+  expect(await focused(page)).toEqual({ owner: "one", tag: "BUTTON" });
   await expect(page.locator(":focus")).toHaveRole("button");
   await expect(page.locator(":focus")).toHaveAccessibleName("One");
   // A press is no key: the style draws no focus of its own, and the
@@ -47,10 +47,10 @@ test("a press that focuses a control puts the page's focus on it", async ({ page
 
   await press(page, "two");
   expect(await active(page, "one")).toBe(false);
-  expect(await focused(page)).toEqual({ owner: "two", tag: "DIV" });
+  expect(await focused(page)).toEqual({ owner: "two", tag: "BUTTON" });
   // And the keys go on from there.
   await page.keyboard.press("Shift+Tab");
-  expect(await focused(page)).toEqual({ owner: "one", tag: "DIV" });
+  expect(await focused(page)).toEqual({ owner: "one", tag: "BUTTON" });
   expect(await active(page, "one")).toBe(true);
 });
 
@@ -61,7 +61,7 @@ test("a press on nothing that takes focus leaves the focus where it is", async (
   // Below the link and right of the field: only the scene is there.
   await page.mouse.click(x + 250, y + 100);
   expect(await active(page, "one")).toBe(true);
-  expect(await focused(page)).toEqual({ owner: "one", tag: "DIV" });
+  expect(await focused(page)).toEqual({ owner: "one", tag: "BUTTON" });
 });
 
 test("the page's focus leaving the scene takes the runtime's with it, and a press brings it back", async ({ page }) => {
@@ -83,7 +83,7 @@ test("the page's focus leaving the scene takes the runtime's with it, and a pres
 
   await press(page, "two");
   expect(await active(page, "two")).toBe(true);
-  expect(await focused(page)).toEqual({ owner: "two", tag: "DIV" });
+  expect(await focused(page)).toEqual({ owner: "two", tag: "BUTTON" });
 });
 
 test("the page's focus put on an item's element gives that item the keys", async ({ page }) => {
