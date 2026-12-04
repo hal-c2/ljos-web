@@ -56,6 +56,9 @@ Item {
         }
         // A page that sends the router on as it is made.
         Route { path: "/hop"; component: Item { objectName: "hop"; Component.onCompleted: router.navigate("/users/5") } }
+        // A page that sends the router where no page can be made.
+        Route { path: "/hopFail"; component: Item { objectName: "hopFail"; Component.onCompleted: router.navigate("/cannot") } }
+        Route { path: "/cannot"; component: (data) => { throw new Error("cannot") } }
         // A route whose load fails after another of its chain refused it.
         Route {
             path: "/twice"
