@@ -3827,6 +3827,17 @@ it is shown, or when it is paused or stopped, which leaves it where
 its time says. So an endless spinner far up the page writes nothing
 while a timer elsewhere fires.
 
+What its time moving on tells is held back with it. A looping unseen
+animation crosses its loops in one step when it is handed what it is
+owed, so a loop's turn is told once, at the loop it lands on, and an
+endless one tells none while it is unseen. Nothing a script can
+handle hears of loops: the job's `loopChanged` is the runtime's own,
+by which an Animation whose bound values went stale is made anew at
+the turn of a loop (Animation.js, `relooped`), and made anew at the
+loop it lands on, it runs on from there as it would have. A Timer's
+`triggered` rides on its job's loops too, but that job is never held:
+it writes to no item, so nothing makes it unseen.
+
 - DECISION: a property an unseen animation writes, read while it is
   skipped, has the last value written, not where its time is. Qt has
   no part to skip and steps it all. Only the page's author asks for

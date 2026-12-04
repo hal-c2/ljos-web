@@ -612,9 +612,13 @@ test("far down the page, what is off the screen costs no frame", async ({ browse
       moved.offScreen.filter((write) => !turning.includes(write)),
       said,
     ).toEqual([]);
-    const words = new Set(turning.map(({ named }) => named)).size;
-    // A window of the turning word's 2 s holds up to two of its turns.
-    expect(moved.frames, said).toBeLessThanOrEqual(3 * words * (Math.floor(seconds / 2) + 1));
+    // The frames the clock may take: each frame that wrote something on
+    // the screen (the last card's sample may run), and up to three for each
+    // turn of each turning word off the screen, written or not, as its timer
+    // runs out on a frame of its own. A window of the word's 2 s holds up to
+    // two of its turns.
+    const allowed = moved.framesOnScreen + 3 * moved.turningOffScreen * (Math.floor(seconds / 2) + 1);
+    expect(moved.frames, `${said}; ${moved.framesOnScreen} of the frames wrote on the screen, ${moved.turningOffScreen} turning words off it`).toBeLessThanOrEqual(allowed);
   } finally {
     await context.close();
   }
@@ -629,6 +633,7 @@ test("far down the page, what is off the screen costs no frame", async ({ browse
 function watchWrites() {
   const held = '[data-object-name="componentGallery"], [data-object-name^="componentCard-"]';
   const counts = new Map();
+  const framesOf = new Map();
   const clock = globalThis[Symbol.for("ljos-web/clock")];
   const count = (records) => {
     for (const record of records) {
@@ -638,9 +643,13 @@ function watchWrites() {
       const what = record.type === "attributes" ? record.attributeName : record.type;
       const key = JSON.stringify([part, named, what]);
       counts.set(key, (counts.get(key) ?? 0) + 1);
+      // The frame it was written on: which part is on the screen is asked
+      // once the watching is done, as asking now would lay the page out.
+      if (!framesOf.has(key)) framesOf.set(key, new Set());
+      framesOf.get(key).add(clock?.frames ?? 0);
     }
   };
-  const state = { count, counts, frames: clock?.frames ?? 0, held, watching: 0 };
+  const state = { count, counts, framesOf, frames: clock?.frames ?? 0, held, watching: 0 };
   state.watcher = new MutationObserver((records) => {
     const started = performance.now();
     count(records);
@@ -664,7 +673,7 @@ function stopWatching() {
 // Run in the page: what `watchWrites` counted, most written first, each
 // part said to be on or off the screen, and the browser's own animations.
 function writesSeen() {
-  const { counts, frames, held } = window.__restingWrites;
+  const { counts, framesOf, frames, held } = window.__restingWrites;
   const where = (element) => {
     if (element === null) return "";
     const box = element.getBoundingClientRect();
@@ -695,8 +704,17 @@ function writesSeen() {
       const name = one.animationName ?? one.transitionProperty ?? one.id ?? "";
       return `${one.constructor.name} ${name} on ${target?.closest?.("[data-object-name]")?.getAttribute("data-object-name") ?? target?.tagName ?? "?"} in ${part?.getAttribute("data-object-name") ?? "the page"}${where(part)}`;
     });
+  const onScreen = new Set();
+  for (const [key, at] of framesOf) {
+    const [part] = JSON.parse(key);
+    // Outside the parts drawn near the screen is the page's own frame.
+    if (where(partNamed(part)) !== " (off the screen)") for (const frame of at) onScreen.add(frame);
+  }
+  const turningOffScreen = [...document.querySelectorAll('[data-object-name$="-text-rotate"]')].filter(
+    (element) => where(element.closest(held)) === " (off the screen)",
+  ).length;
   const clock = globalThis[Symbol.for("ljos-web/clock")];
-  return { writes, offScreen, animations, frames: (clock?.frames ?? 0) - frames };
+  return { writes, offScreen, animations, frames: (clock?.frames ?? 0) - frames, framesOnScreen: onScreen.size, turningOffScreen };
 }
 
 test("with no script, the page stands whole", async ({ browser }) => {
