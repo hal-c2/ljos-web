@@ -3909,14 +3909,22 @@ function takerOf(document: Document): Taking | null {
   return pageOf(taking.filter((one) => one.element.ownerDocument === document));
 }
 
-// Runs `work` once the hydration that is taking the making now over is
-// done, its prerendered elements taken over or found not to match; now,
-// when no hydration is. What would change an element taken over while
-// the making settles (a heading's level settling, tags.js) waits for
-// it, so the prerendered element is kept, not swapped and swapped back.
-export function whenTakenOver(document: Document, work: () => void): void {
+// Runs `work` once the hydration taking `node`'s page over is done, its
+// prerendered elements taken over or found not to match; now, when none
+// is. What would change an element taken over while the making settles
+// (a heading's level settling, tags.js) waits for it, so the prerendered
+// element is kept, not swapped and swapped back. The page is the one
+// whose host `node` stands in: a page already live beside one still
+// hydrating changes its own at once. A node in no host is the making's
+// while it is not yet placed, and no page's once it is.
+export function whenTakenOver(node: Element, work: () => void): void {
+  let taker: Taking | null | undefined;
+  for (let up: Node | null = node; up && taker === undefined; up = up.parentNode) {
+    taker = taking.find((one) => one.element === up) ?? (hosts.has(up as Element) ? null : undefined);
+  }
+  if (taker === undefined) taker = node.isConnected ? null : takerOf(node.ownerDocument);
   // `push` gives a length, never nullish.
-  takerOf(document)?.after.push(work) ?? work();
+  taker?.after.push(work) ?? work();
 }
 
 // Which page still settling a making between mounts is of: the page
