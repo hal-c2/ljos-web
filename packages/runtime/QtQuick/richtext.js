@@ -147,6 +147,53 @@ const SIZES = [0.7, 0.8, 1, 1.2, 1.5, 2, 2.4];
 
 const pixels = (value) => (/^\d+$/.test(value) ? `${value}px` : /^\d+%$/.test(value) ? value : "");
 
+// The elements Qt sets a line height on: blocks only.
+const BLOCKS = new Set(["p", "h1", "h2", "h3", "h4", "h5", "h6", "li", "div", "pre", "blockquote", "dt", "dd", "center", "address", "td", "th"]);
+
+// The declarations of a style attribute or a rule, in order: the browser's
+// own reading drops the ones only Qt knows.
+function declarations(text) {
+  const said = [];
+  for (const part of text.split(";")) {
+    const colon = part.indexOf(":");
+    if (colon > 0) said.push([part.slice(0, colon).trim().toLowerCase(), part.slice(colon + 1).trim()]);
+  }
+  return said;
+}
+
+// What a block's lines are, as Qt's `-qt-line-height-type` says: at least
+// so many pixels (a length alone), exactly so many, a share of the font's
+// line (a percentage or a number alone), or so much more than it.
+function lineHeight(said) {
+  let height = null;
+  for (const [name, value] of said) {
+    if (name === "line-height") {
+      const read = /^(\d*\.?\d+)(px|%)?$/i.exec(value);
+      if (/^normal$/i.test(value)) height = null;
+      else if (read) {
+        const unit = read[2]?.toLowerCase();
+        const amount = Number(read[1]);
+        height = unit === "px" ? { amount, type: "minimum" } : { amount: unit ? amount : amount * 100, type: "proportional" };
+      }
+    } else if (name === "-qt-line-height-type" && height) {
+      const type = value.toLowerCase();
+      if (["fixed", "minimum", "proportional", "line-distance"].includes(type)) height.type = type;
+    }
+  }
+  return height;
+}
+
+function leading(style, height) {
+  const { amount, type } = height;
+  if (type === "fixed") {
+    // What is in the block is set on its lines too.
+    style.lineHeight = `${amount}px`;
+    style.setProperty("--qq-line", `${amount}px`);
+  } else if (type === "minimum") style.lineHeight = `max(${amount}px, var(--qq-line))`;
+  else if (type === "line-distance") style.lineHeight = `calc(var(--qq-line) + ${amount}px)`;
+  else style.lineHeight = `calc(var(--qq-line) * ${amount / 100})`;
+}
+
 function copy(from, to, name, inert) {
   const style = to.style;
   const read = (attribute) => from.getAttribute(attribute);
@@ -162,6 +209,10 @@ function copy(from, to, name, inert) {
   if (name === "span") {
     const tokens = (read("class") ?? "").split(/\s+/).filter((token) => /^tok-[A-Za-z]+$/.test(token));
     if (tokens.length) to.className = tokens.join(" ");
+  }
+  if (BLOCKS.has(name)) {
+    const height = lineHeight(declarations(read("style") ?? ""));
+    if (height) leading(style, height);
   }
   if (read("align") && name !== "img") style.textAlign = read("align");
   if (read("bgcolor")) style.backgroundColor = css(read("bgcolor"));
@@ -247,6 +298,49 @@ function rebuild(from, to, inert) {
   }
 }
 
+// How much a selector weighs against another: its ids, then its classes,
+// attributes and pseudo-classes, then its element names.
+const ID = /#[\w-]+/g;
+const CLASS = /\.[\w-]+|\[[^\]]*\]|:+[\w-]+(\([^)]*\))?/g;
+function weight(selector) {
+  const ids = selector.match(ID)?.length ?? 0;
+  const classes = selector.replace(ID, " ").match(CLASS)?.length ?? 0;
+  const names = selector.replace(ID, " ").replace(CLASS, " ").match(/[a-z][\w-]*/gi)?.length ?? 0;
+  return ids * 10000 + classes * 100 + names;
+}
+
+// The head's `<style>`, which Qt reads into the document: what its rules
+// say of an element is written into the element's own style, under what
+// that says, so it is kept as a style attribute is. The rules are matched
+// by the parsed document, which runs nothing.
+function cascade(parsed) {
+  const sheet = [...parsed.querySelectorAll("style")]
+    .map((style) => style.textContent)
+    .join("\n")
+    .replace(/\/\*[\s\S]*?\*\//g, "");
+  if (!sheet.trim()) return;
+  const found = new Map();
+  let order = 0;
+  for (const [, selectors, body] of sheet.matchAll(/([^{}@;]+)\{([^{}]*)\}/g)) {
+    const said = declarations(body);
+    for (const selector of selectors.split(",").map((each) => each.trim())) {
+      let matched;
+      try {
+        matched = parsed.body.querySelectorAll(selector);
+      } catch {
+        continue;
+      }
+      const rule = { weight: weight(selector), order: order++, said };
+      for (const element of matched) found.get(element)?.push(rule) ?? found.set(element, [rule]);
+    }
+  }
+  for (const [element, ruled] of found) {
+    ruled.sort((a, b) => a.weight - b.weight || a.order - b.order);
+    const said = [...ruled.flatMap((rule) => rule.said), ...declarations(element.getAttribute("style") ?? "")];
+    element.setAttribute("style", said.map(([name, value]) => `${name}: ${value}`).join("; "));
+  }
+}
+
 const parser = new DOMParser();
 const built = new Map();
 // Markup is built and copied in a document that loads nothing, and joins
@@ -270,7 +364,9 @@ export function elements(markup) {
   let fragment = built.get(key);
   if (!fragment) {
     fragment = aside().createDocumentFragment();
-    rebuild(parser.parseFromString(markup, "text/html").body, fragment, inert);
+    const parsed = parser.parseFromString(markup, "text/html");
+    cascade(parsed);
+    rebuild(parsed.body, fragment, inert);
     if (built.size > 256) built.clear();
     built.set(key, fragment);
   }
@@ -509,12 +605,14 @@ export function survey(markup, look) {
     ascent = top - frame.top + metrics(resized(look.font, size || look.font.size)).ascent;
   }
   const cut = box.style.overflow === "hidden";
-  // Qt counts no lines in rich text, and does not say when it is cut.
+  // Qt's Text counts no lines in rich text, and does not say when it is
+  // cut; a TextEdit counts them (`lines`).
   found = {
     inert,
     width: look.limit === Infinity ? frame.width : right - frame.left,
     height: frame.height,
     count: look.kind === 2 ? 1 : Math.max(count, 1),
+    lines: Math.max(count, 1),
     truncated: cut && (box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1),
     ascent,
   };
