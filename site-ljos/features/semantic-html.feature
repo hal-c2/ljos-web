@@ -30,7 +30,11 @@ Feature: An item is the HTML element its role names
   was when the item was a `div`. When a heading's element is swapped
   for its new level, what the item draws (a Rectangle's colour) is
   written to the new element, and a field in the heading keeps the
-  reader's focus and selection.
+  reader's focus and selection. A level that settles after the heading
+  is made is the one a prerender writes, and hydration takes that
+  heading over as it is: it swaps nothing while it takes the page over,
+  and once it is done the heading is the element of the level it
+  settled at.
 
   Covered by packages/runtime/tests/semantic.spec.js, by
   packages/runtime/tests/links.spec.js for a button with an `href`, and
@@ -181,3 +185,12 @@ Feature: An item is the HTML element its role names
     When a label is given its field after the page is made
     Then the label's for and the field's aria-labelledby name only those two elements
     And a press on the label focuses its field
+
+  Scenario: A heading whose level settles after it is made is prerendered at that level
+    Given a site page with a heading whose headingLevel is bound to a level the page sets to 3 as it is completed
+    When the site is built with prerendering
+    Then its HTML holds the heading as an h3, numbered for hydration as every element is
+    And a reader with no script reads it as a heading of level 3
+    And hydration takes that h3 over and swaps it for nothing, so the page's headings are the prerendered ones, each with its words
+    When the level changes once the page is taken over
+    Then the heading is the element of its new level
