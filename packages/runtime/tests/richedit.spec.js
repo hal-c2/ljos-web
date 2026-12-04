@@ -157,6 +157,52 @@ test("without selectByMouse a link is still followed", async ({ page }) => {
   await click(page, 210, 208);
   expect(await log(page)).toEqual(["activated here"]);
   expect(await read(page, "still", ["selectionStart", "selectionEnd", "activeFocus"])).toEqual([0, 4, true]);
+  // The link it selected does not stop it being followed again.
+  await click(page, 210, 208);
+  expect(await log(page)).toEqual(["activated here"]);
+});
+
+test("a long style sheet takes no longer than it is long", async ({ page }) => {
+  await boxes(page);
+  const took = await page.evaluate(() => {
+    const { headed } = window.objects;
+    // An unclosed comment, and a selector with no block after it.
+    const sheet = "/*".repeat(50000) + " p".repeat(50000);
+    const start = performance.now();
+    headed.text = `<html><head><style>${sheet}</style></head><body><p>ab</p></body></html>`;
+    return [headed.contentHeight, performance.now() - start];
+  });
+  expect(took[0]).toBe(16);
+  expect(took[1]).toBeLessThan(1000);
+});
+
+test("an edited text that turns rich keeps the focus", async ({ page }) => {
+  await boxes(page);
+  const focus = await page.evaluate(() => {
+    const { turning } = window.objects;
+    turning.forceActiveFocus();
+    const before = turning.activeFocus;
+    turning.text = "<b>ab</b>";
+    return [before, turning.activeFocus];
+  });
+  expect(focus).toEqual([true, true]);
+  await page.waitForTimeout(50);
+  expect(await read(page, "turning", ["activeFocus"])).toEqual([true]);
+});
+
+test("rich text that turns plain while pressed lets go of the press", async ({ page }) => {
+  await boxes(page);
+  await page.evaluate(() => (window.objects.turning.text = "<b>ab cd</b>"));
+  const [left, top] = await at(page, 302, 108);
+  await page.mouse.move(left, top);
+  await page.mouse.down();
+  await page.mouse.move(left + 10, top);
+  await page.evaluate(() => (window.objects.turning.text = "ab cd"));
+  await page.mouse.move(left + 20, top);
+  await page.mouse.up();
+  // What is pressed next is pressed, as nothing holds the mouse.
+  await click(page, 210, 208);
+  expect(await log(page)).toEqual(["activated here"]);
 });
 
 test("what is selected is counted in the plain text", async ({ page }) => {
