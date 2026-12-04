@@ -195,3 +195,77 @@ test("what is selected is counted in the plain text", async ({ page }) => {
   });
   expect(program).toEqual([2, 2]);
 });
+
+// What Qt 6.12 gives for each kind of line height. No line mixes font
+// sizes, where one that is at least so tall can be a few pixels from Qt's.
+const LINES = {
+  least: [16, 58, 16, 58, 16, 58, 2, 5],
+  share: [16, 92, 16, 92, 16, 92, 3, 8],
+  atLeast: [16, 104, 16, 104, 16, 104, 4, 11],
+  apart: [16, 44, 16, 44, 16, 44, 2, 5],
+  part: [16, 48, 16, 48, 16, 48, 2, 5],
+};
+const TOLD_SIZES = ["width", "height", "implicitWidth", "implicitHeight", "contentWidth", "contentHeight", "lineCount"];
+const TOLD = {
+  toldApart: [16, 44, 16, 44, 16, 44, 1],
+  toldShare: [16, 48, 16, 48, 16, 48, 1],
+  toldLeast: [16, 60, 16, 60, 16, 60, 1],
+};
+
+test("a line height is Qt's of each type, a length alone being a least one", async ({ page }) => {
+  await boxes(page);
+  for (const [name, sizes] of Object.entries(LINES)) {
+    expect([name, ...(await read(page, name, [...SIZES, "baselineOffset"]))]).toEqual([name, ...sizes, 13]);
+  }
+  // Text lays out the same markup alike.
+  for (const [name, sizes] of Object.entries(TOLD)) {
+    expect([name, ...(await read(page, name, [...TOLD_SIZES, "baselineOffset"]))]).toEqual([name, ...sizes, 13]);
+  }
+});
+
+test("text that keeps its white space keeps it in the plain text, each line a block", async ({ page }) => {
+  await boxes(page);
+  const P = "\u2029";
+  const text = `a b${P}c  d${P}  e${P}${P}f${P}g`;
+  // A <pre> is in a monospace font, whose lines are its own height in Qt
+  // and the text's here: what is counted is what is in it, not how tall.
+  const kept = await page.evaluate(() =>
+    ["kept", "spaced"].map((name) => {
+      const edit = window.objects[name];
+      const chosen = (start, end) => (edit.select(start, end), edit.selectedText);
+      return [edit.length, edit.getText(0, 100), edit.getText(5, 10), chosen(3, 12), chosen(12, 14)];
+    }),
+  );
+  const expected = [17, text, `  d${P} `, `${P}c  d${P}  e`, `${P}${P}`];
+  expect(kept).toEqual([expected, expected]);
+  // In the text's own font, an empty line is a line too.
+  expect(await read(page, "spaced", SIZES)).toEqual([24, 120, 24, 120, 24, 120, 6, 17]);
+});
+
+test("a persistent selection stays when the focus goes", async ({ page }) => {
+  await boxes(page);
+  await drag(page, [302, 208], [30, 0]);
+  expect(await read(page, "held", ["activeFocus", "selectionStart", "selectionEnd", "selectedText"])).toEqual([
+    true,
+    0,
+    4,
+    "ab c",
+  ]);
+  await click(page, 4, 248);
+  expect(await read(page, "two", ["activeFocus"])).toEqual([true]);
+  expect(await read(page, "held", ["activeFocus", "selectionStart", "selectionEnd", "selectedText"])).toEqual([
+    false,
+    0,
+    4,
+    "ab c",
+  ]);
+  const program = await page.evaluate(() => {
+    const { held, one } = window.objects;
+    held.select(1, 4);
+    one.forceActiveFocus();
+    const away = [held.activeFocus, held.selectionStart, held.selectionEnd, held.selectedText];
+    held.forceActiveFocus();
+    return [...away, held.activeFocus, held.selectionStart, held.selectionEnd];
+  });
+  expect(program).toEqual([false, 1, 4, "b c", true, 1, 4]);
+});
