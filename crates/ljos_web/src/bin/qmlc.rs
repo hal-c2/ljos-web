@@ -1,5 +1,6 @@
 //! `qmlc [--emit js|lowered] [--out-dir DIR] [--root DIR] [-I DIR]... [--with DIR]... [--qt DIR]... [--select NAME]... [--compat keep|lower] [--compat-report] [--compat-report-json] [--style NAME] [--host MODULE] [--runtime MODULE] [--alone] FILE.qml...`
 //! `qmlc [--types FILE.json]... FILE.qml...`
+//! `qmlc --migrate [--write] [--root DIR] [-I DIR]... [--with DIR]... [--qt DIR]... [--style NAME] PATH...`
 //! `qmlc --types|--qml-types URI...`
 //!
 //! Compiles each QML file to a JavaScript module, each `.js` file as the
@@ -31,6 +32,12 @@
 //! when none). With
 //! `--alone` it is compiled by itself: it takes only what it declares, and a
 //! type it does not know is taken to be a component.
+//!
+//! `--migrate` writes each `.qml` file named (each below a directory named)
+//! that `--compat lower` lowers in Ljós's API, as ljos-ui's `ljos migrate`
+//! does: the lowered text with the rows modules it imports, the file then
+//! renamed `.ljos` and what names it fixed. Without `--write` it only says
+//! what it would do (docs/LJOS_WEB.md A38).
 //!
 //! `--types FILE.json` names a type dump (`ljostypes.json`, as `ljos types`
 //! writes it) of the types the program registers from Rust: each type it
@@ -246,6 +253,7 @@ fn main() -> ExitCode {
     let mut style = None;
     let mut compat_report = false;
     let mut compat_report_json = false;
+    let (mut migrate, mut write) = (false, false);
     let mut files = Vec::new();
     let (mut theme, mut theme_for, mut seed_hue) = (None, None, None);
     let mut dumps = Vec::new();
@@ -274,6 +282,8 @@ fn main() -> ExitCode {
             }
             "--compat-report" => compat_report = true,
             "--compat-report-json" => compat_report_json = true,
+            "--migrate" => migrate = true,
+            "--write" => write = true,
             "--style" => style = Some(value("--style")),
             "--host" => options.host_module = value("--host"),
             "--runtime" => options.runtime_module = value("--runtime"),
@@ -410,6 +420,18 @@ fn main() -> ExitCode {
         } else {
             ExitCode::SUCCESS
         };
+    }
+
+    if migrate {
+        let paths: Vec<PathBuf> = files.iter().map(PathBuf::from).collect();
+        let status = ljos_web::migrate::Migrate {
+            load: &load,
+            qt: &options.qt_imports,
+            style: load.style.as_deref(),
+            write,
+        }
+        .run(&paths, &mut std::io::stdout(), &mut std::io::stderr());
+        return ExitCode::from(status);
     }
 
     // Said from the lowering each compile does, once a file however many
