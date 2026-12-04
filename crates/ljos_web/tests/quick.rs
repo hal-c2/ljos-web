@@ -1666,6 +1666,37 @@ Item {
 }
 
 #[test]
+fn what_the_runtime_adds_to_an_attached_object_is_read_from_it() {
+    // A style's split handle reads where it is (#283): Qt's table has no
+    // `value` on the object a handle is attached, Ljós's does, and the
+    // web runtime gives it one (`QtQuick/Templates/SplitView.js`).
+    let code = lowered(
+        r#"import QtQuick
+import QtQuick.Templates as T
+Rectangle {
+    id: handle
+    readonly property real value: T.SplitHandle.value
+    readonly property real low: T.SplitHandle.minimumValue
+    readonly property real high: T.SplitHandle.maximumValue
+    readonly property real step: T.SplitHandle.stepSize
+    readonly property bool folded: T.SplitHandle.collapsed
+    readonly property bool held: T.SplitHandle.pressed
+}"#,
+    );
+    for member in [
+        "value",
+        "minimumValue",
+        "maximumValue",
+        "stepSize",
+        "collapsed",
+        "pressed",
+    ] {
+        assert_contains(&code, &format!("T.SplitHandle.attached(handle).{member}"));
+    }
+    assert_lacks(&code, "T.SplitHandle.value");
+}
+
+#[test]
 fn a_string_goes_on_over_the_end_of_a_line() {
     let code = lowered("import QtQuick\nText {\n    text: \"one \\\ntwo\nthree\" + 'a\\\\b\nc'\n}");
     // The end of a line is in the string; one after a `\` is not.

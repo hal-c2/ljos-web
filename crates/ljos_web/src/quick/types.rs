@@ -140,6 +140,16 @@ pub(crate) fn qt_property(property: &'static qt_types::Property) -> Property {
     }
 }
 
+/// Whether `Name.member` is of what the type attaches: a member Qt's table
+/// gives that object, or one the web runtime adds to it as Ljós's table
+/// does (a split view handle's `value`).
+pub(crate) fn attaches(ty: Qt, member: &str) -> bool {
+    ty.0.attaches(member)
+        || ORACLE
+            .attached(ty)
+            .is_some_and(|attached| ORACLE.adds_member(attached, member))
+}
+
 /// A property that is none of the things a binding is read by: what a name
 /// nothing has is compiled as, the error having been said where it is.
 pub(crate) fn no_property() -> Property {
@@ -298,11 +308,17 @@ impl TypeOracle for WebOracle {
         // `fullKeyboard`, a menu bar's `menubarKeys` and a split view's
         // `windowSplitter` and `collapseDuration`. Ljós's table adds each
         // to its template alone, so it is let in on that and what inherits
-        // it.
+        // it. What a split view's handle is told of where it is, which a
+        // style's handle reads as `T.SplitHandle.value`, is on the object
+        // the type attaches (`QtQuick/Templates/SplitView.js`).
         let runtime = match name {
             "size" => matches!(ty.0.class, "QtQuick.font" | "QFont"),
             "pressesOnEnter" | "fullKeyboard" | "menubarKeys" | "windowSplitter"
             | "collapseDuration" => true,
+            "value" | "minimumValue" | "maximumValue" | "stepSize" | "collapsed" => matches!(
+                ty.0.class,
+                "QtQuick.Templates.SplitHandleAttached" | "QQuickSplitHandleAttached"
+            ),
             "expandable" | "expanded" | "modal" => {
                 matches!(
                     ty.0.class,
