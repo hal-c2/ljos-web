@@ -365,7 +365,7 @@ test.describe("the entries", () => {
       // At the foot: after every section of the page.
       const last = await page.evaluate(() => {
         const note = [...document.querySelectorAll('[data-object-name="reviewCompileFootnote"]')].find((one) => one.getBoundingClientRect().width > 0);
-        const headings = [...document.querySelectorAll('#app [role="heading"][aria-level="2"]')].filter((one) => one.getBoundingClientRect().width > 0);
+        const headings = [...document.querySelectorAll('#app h2')].filter((one) => one.getBoundingClientRect().width > 0);
         return headings.every((one) => one.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING);
       });
       expect(last).toBe(true);

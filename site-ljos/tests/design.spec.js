@@ -262,7 +262,8 @@ for (const route of ["/", "/demos/", "/showcase/", "/start/", "/controls/overvie
     const levels = await page.evaluate(() =>
       [...document.querySelectorAll('#app [role="heading"]')]
         .filter((heading) => heading.checkVisibility())
-        .map((heading) => [Number(heading.getAttribute("aria-level")), heading.textContent.trim().slice(0, 40)]),
+        // An h1..h6 is its own level; `aria-level` says one only past the sixth.
+        .map((heading) => [Number(heading.getAttribute("aria-level") ?? heading.localName.slice(1)), heading.textContent.trim().slice(0, 40)]),
     );
     expect(levels.filter(([level]) => level === 1).length, JSON.stringify(levels)).toBe(1);
     expect(levels[0][0]).toBe(1);
