@@ -9,8 +9,9 @@ import QtQuick.Controls
 Item {
     id: root
     width: 640
-    height: 560
+    height: 760
     property int pressed: 0
+    property int held: 0
 
     Item {
         id: banner
@@ -144,16 +145,115 @@ Item {
         Text { text: "Footer" }
     }
 
+    // More of HTML's own: an ordered list, a form (and one in it, which
+    // HTML's parser would drop), a section, an aside, a quotation, and
+    // the buttons that open something.
+    Item {
+        id: more
+        y: 560
+        width: 640
+        height: 200
+
+        Column {
+            id: steps
+            property bool ordered: true
+            Accessible.role: Accessible.List
+            Repeater {
+                model: ["One", "Two"]
+                Text {
+                    required property string modelData
+                    text: modelData
+                    Accessible.role: Accessible.ListItem
+                }
+            }
+        }
+        Item {
+            id: form
+            x: 100
+            width: 100
+            height: 40
+            Accessible.role: Accessible.Form
+            Accessible.name: "Sign up"
+            Item {
+                id: innerForm
+                width: 50
+                height: 20
+                Accessible.role: Accessible.Form
+            }
+        }
+        Item { id: section; x: 220; width: 40; height: 20; Accessible.role: Accessible.Section; Accessible.name: "Part" }
+        Item { id: aside; x: 270; width: 40; height: 20; Accessible.role: Accessible.ComplementaryContent }
+        Text { id: quote; x: 320; text: "Said"; Accessible.role: Accessible.BlockQuote }
+        Item { id: dropDown; x: 380; width: 40; height: 20; Accessible.role: Accessible.ButtonDropDown; Accessible.name: "More" }
+        Item { id: menuButton; x: 430; width: 40; height: 20; Accessible.role: Accessible.ButtonMenu; Accessible.name: "Menu" }
+
+        // What holds a button that answers nothing itself takes the press
+        // on it, as it did when the button was a `div`.
+        MouseArea {
+            id: holder
+            y: 60
+            width: 120
+            height: 30
+            onClicked: root.held++
+            Rectangle {
+                anchors.fill: parent
+                color: "teal"
+                Accessible.role: Accessible.Button
+                Accessible.name: "Held"
+            }
+        }
+        // A heading that draws: its colour is written to the element it
+        // is after its level changes.
+        Rectangle {
+            id: band
+            y: 100
+            width: 120
+            height: 20
+            color: "red"
+            property int headingLevel: 2
+            Accessible.role: Accessible.Heading
+            Accessible.name: "Band"
+        }
+        // A heading with a field in it: the field keeps the reader's focus
+        // and selection as the heading's element changes.
+        Item {
+            id: titled
+            y: 130
+            width: 200
+            height: 24
+            property int headingLevel: 2
+            Accessible.role: Accessible.Heading
+            Accessible.name: "Titled"
+            TextInput {
+                id: inside
+                width: 200
+                height: 24
+                text: "hello world"
+            }
+        }
+    }
+
     function items() {
         return {
             banner: banner, navigation: navigation, home: home, client: client, title: title, plain: plain, deep: deep,
             inner: inner, list: list, stray: stray, action: action, nested: nested, control: control, label: label,
-            footer: footer
+            footer: footer, steps: steps, form: form, innerForm: innerForm, section: section, aside: aside, quote: quote,
+            dropDown: dropDown, menuButton: menuButton
         }
     }
 
     function retitle() {
         title.headingLevel = 4
+    }
+
+    function reband() {
+        band.headingLevel = 3
+        band.color = "blue"
+        band.radius = 4
+    }
+
+    function relevel() {
+        titled.headingLevel = 3
     }
 
     function deepen() {

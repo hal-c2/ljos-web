@@ -31,6 +31,14 @@ test("each item is the element its role names, where HTML lets it stand", async 
     control: "button",
     label: "label",
     footer: "footer",
+    steps: "ol",
+    form: "form",
+    innerForm: "div",
+    section: "section",
+    aside: "aside",
+    quote: "blockquote",
+    dropDown: "button",
+    menuButton: "button",
   });
   // The Repeater's rows are the list's items.
   expect(await page.evaluate(() => [...window.scene.items().list.$node.children].map((child) => child.localName).filter((tag) => tag !== "div"))).toEqual(["li", "li"]);
@@ -45,7 +53,12 @@ test("the elements read as their roles, with no role lost", async ({ page }) => 
   await expect(page.getByRole("heading", { level: 1, name: "Title" })).toHaveCount(1);
   await expect(page.getByRole("heading", { level: 2, name: "Plain" })).toHaveCount(1);
   await expect(page.getByRole("heading", { level: 3, name: "Deep" })).toHaveCount(1);
-  await expect(page.getByRole("listitem")).toHaveCount(3);
+  await expect(page.getByRole("listitem")).toHaveCount(5);
+  await expect(page.getByRole("list")).toHaveCount(2);
+  await expect(page.getByRole("form", { name: "Sign up" })).toHaveCount(1);
+  await expect(page.getByRole("region", { name: "Part" })).toHaveCount(1);
+  await expect(page.getByRole("complementary")).toHaveCount(1);
+  await expect(page.getByRole("blockquote")).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Act" })).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Nested" })).toHaveCount(1);
   await expect(page.getByRole("textbox", { name: "Your name" })).toHaveCount(1);
@@ -77,7 +90,7 @@ test("a heading past the sixth level is an h6 that says its level, and is still 
 test("an item that is HTML's own element looks as a div would", async ({ page }) => {
   await open(page, "semantic");
   const looks = await page.evaluate(() =>
-    ["title", "list", "action", "footer"].map((name) => {
+    ["title", "list", "action", "footer", "steps", "form", "section", "aside", "quote", "dropDown"].map((name) => {
       const style = getComputedStyle(window.scene.items()[name].$node);
       return [name, style.marginTop, style.paddingLeft, style.fontWeight, style.listStyleType, style.borderTopWidth];
     }),
@@ -93,7 +106,7 @@ test("an item that is HTML's own element looks as a div would", async ({ page })
 
 test("a button sends no form, and a press on it is the program's", async ({ page }) => {
   await open(page, "semantic");
-  await expect(page.locator("button.qq")).toHaveCount(2);
+  await expect(page.locator("button.qq")).toHaveCount(5);
   for (const type of await page.locator("button.qq").evaluateAll((buttons) => buttons.map((button) => button.getAttribute("type"))))
     expect(type).toBe("button");
   await page.getByRole("button", { name: "Act" }).click();
@@ -105,4 +118,32 @@ test("a press on a label puts the reader in the field it labels", async ({ page 
   await open(page, "semantic");
   await page.getByText("Your name", { exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Your name" })).toBeFocused();
+});
+
+test("a press on a button that answers nothing itself is what holds it's", async ({ page }) => {
+  await open(page, "semantic");
+  await expect(page.locator("button.qq[aria-label='Held']")).toHaveCount(1);
+  await page.getByRole("button", { name: "Held" }).click();
+  await expect.poll(() => page.evaluate(() => window.scene.held)).toBe(1);
+});
+
+test("a heading that draws is drawn on the element of its new level", async ({ page }) => {
+  await open(page, "semantic");
+  await expect(page.locator("h2.qq[aria-label='Band']")).toHaveCount(1);
+  await page.evaluate(() => window.scene.reband());
+  const band = page.locator("h3.qq[aria-label='Band']");
+  await expect(band).toHaveCount(1);
+  await expect(band).toHaveCSS("background-color", "rgb(0, 0, 255)");
+  await expect(band).toHaveCSS("border-top-left-radius", "4px");
+});
+
+test("a field in a heading keeps the reader's focus and selection as the heading's level changes", async ({ page }) => {
+  await open(page, "semantic");
+  const field = page.locator("h2.qq input.qq-edit");
+  await field.focus();
+  await field.evaluate((input) => input.setSelectionRange(2, 5));
+  await page.evaluate(() => window.scene.relevel());
+  const moved = page.locator("h3.qq input.qq-edit");
+  await expect(moved).toBeFocused();
+  expect(await moved.evaluate((input) => [input.selectionStart, input.selectionEnd])).toEqual([2, 5]);
 });

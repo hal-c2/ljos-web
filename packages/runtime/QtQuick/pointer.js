@@ -79,8 +79,11 @@ export const cursorOf = (shape) => CURSORS[shape] ?? "";
 
 // What the page itself answers a press on: under one of these nothing is
 // asked. A text's link is not one: the text takes a press on it, as in
-// Qt (Text.js), so a Flickable around it can still take a drag.
-const NATIVE = "input,textarea,select,button,[contenteditable]";
+// Qt (Text.js), so a Flickable around it can still take a drag. Nor is
+// an item that is a `button` for its role (tags.js, `.qq`): it answers
+// nothing of the browser's, so what holds it takes the press, as it did
+// when the item was a `div`.
+const NATIVE = "input,textarea,select,button:not(.qq),[contenteditable]";
 // And what it turns itself with the wheel: a field of one line does nothing
 // with it, and what the field is in has it, as in Qt.
 const SCROLLED = "textarea,select,[contenteditable]";
