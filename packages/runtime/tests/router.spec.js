@@ -135,6 +135,17 @@ test("a page that sends the router on as it is made goes there, after where it w
   expect(await exists(page, "hop")).toBe(false);
 });
 
+test("a page that sends the router where no page can be made stays, and only that navigation fails", async ({ page }) => {
+  const warnings = [];
+  page.on("console", (message) => message.type() === "warning" && warnings.push(message.text()));
+  await go(page, "/hopFail");
+  expect(await router(page, "location", "error", "arrived", "canGoBack")).toEqual({ location: "/hopFail", error: "the page of /cannot could not be made: cannot", arrived: 2, canGoBack: true });
+  expect(await exists(page, "hopFail")).toBe(true);
+  expect(warnings).toEqual(["Router: the page of /cannot could not be made: cannot"]);
+  await page.evaluate(() => window.routerOf(window.scene).back());
+  expect(await router(page, "location", "canGoBack")).toEqual({ location: "/", canGoBack: false });
+});
+
 test("what a refused navigation loaded fails as no error of the page's", async ({ page }) => {
   await go(page, "/twice");
   expect(await router(page, "location", "error")).toEqual({ location: "/", error: "second" });

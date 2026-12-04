@@ -42,8 +42,8 @@ test.describe("a site whose pages are a router's", () => {
     expect(docs).toContain("Docs index words");
     expect(guide).toContain("Topic guide");
     expect(guide).not.toContain("Docs index words");
-    expect(hrefs(home)).toEqual({ Home: "./", Docs: "./docs/", Guide: "./docs/guide/", FAQ: "./docs/faq/?q=a+b" });
-    expect(hrefs(guide)).toEqual({ Home: "../../", Docs: "../", Guide: "./", FAQ: "../faq/?q=a+b" });
+    expect(hrefs(home)).toEqual({ Home: "./", Docs: "./docs/", Guide: "./docs/guide/", FAQ: "./docs/faq/?q=a+b", Hop: "./hop/" });
+    expect(hrefs(guide)).toEqual({ Home: "../../", Docs: "../", Guide: "./", FAQ: "../faq/?q=a+b", Hop: "../../hop/" });
   });
 
   test("a page is written with what its route loads, and what that page loads in turn", async ({ page }) => {
@@ -159,6 +159,23 @@ test.describe("a site whose pages are a router's", () => {
     await page.goBack();
     await expect(page).toHaveURL(`${origin}/docs/`);
     await expect(page.getByText("Docs index words", { exact: true })).toBeVisible();
+  });
+
+  test("a page that sends the router where no page can be made stays, with one entry of its own", async ({ page }) => {
+    const warnings = [];
+    page.on("console", (message) => message.type() === "warning" && warnings.push(message.text()));
+    await page.goto(`${origin}/`);
+    await page.waitForSelector('#app[data-ljos-hydrated="true"]');
+    const entries = await page.evaluate(() => history.length);
+    await page.getByRole("link", { name: "Hop" }).click();
+    await expect(page.getByText("Hop words", { exact: true })).toBeVisible();
+    await expect(page).toHaveURL(`${origin}/hop/`);
+    expect(await page.evaluate(() => [history.length, history.state])).toEqual([entries + 1, { ljosRouter: 1 }]);
+    await expect(page.getByText("Home page words", { exact: true })).toHaveCount(0);
+    expect(warnings).toEqual(["Router: the page of /cannot could not be made: cannot"]);
+    await page.goBack();
+    await expect(page).toHaveURL(`${origin}/`);
+    await expect(page.getByText("Home page words", { exact: true })).toBeVisible();
   });
 
   test("what the page kept in its entry's state stays when the router marks it", async ({ page }) => {
