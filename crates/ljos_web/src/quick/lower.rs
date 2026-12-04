@@ -893,6 +893,10 @@ impl<'a, 's> Lower<'a, 's> {
                 self.uses.kernel.insert("$font");
                 b.call(b.id("$font"), [b.string(name)])
             }
+            // `property Logic.Filter filter`: a module's type is held as a
+            // `var` is (ljos-ui docs/DIALECT.md §4.4), so it is undefined
+            // until set, whatever the type admits (#274).
+            None if !type_name.is_list && self.is_script_type(&declared) => b.void_0(),
             None => self
                 .instance(&declared, type_name.is_list)
                 .unwrap_or_else(|| default_of(b, &declared, type_name.is_list)),
@@ -911,6 +915,18 @@ impl<'a, 's> Lower<'a, 's> {
             let value = self.bound(value, placed.then_some(property.name.span.start));
             built.attributes.push(b.attr(name, value));
         }
+    }
+
+    /// Whether `declared` is a type a script the file imports declares:
+    /// `Logic.Filter` of `import "logic.ts" as Logic`.
+    fn is_script_type(&self, declared: &str) -> bool {
+        declared.split_once('.').is_some_and(|(namespace, _)| {
+            matches!(
+                self.types.namespace(namespace),
+                Some(qml_front::project::Source::Path(path))
+                    if qml_front::project::is_script(path)
+            )
+        })
     }
 
     /// `property Rectangle thing`: `$instance(Rectangle, "Rectangle*")`, a
