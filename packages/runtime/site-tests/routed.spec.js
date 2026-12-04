@@ -200,6 +200,26 @@ test.describe("a site whose pages are a router's", () => {
     await expect(page.getByText("Home page words", { exact: true })).toBeVisible();
   });
 
+  test("Back to an entry marked as where the router is, where the router can't go, says where the router is", async ({ page }) => {
+    const warnings = [];
+    page.on("console", (message) => message.type() === "warning" && warnings.push(message.text()));
+    await page.goto(`${origin}/`);
+    await page.waitForSelector('#app[data-ljos-hydrated="true"]');
+    // An entry with the mark the router's next will have, as an entry
+    // another script wrote has once the router has said where it is.
+    await page.evaluate(() => history.pushState({ ljosRouter: 1 }, "", "nowhere/"));
+    await page.getByRole("link", { name: "Docs" }).click();
+    await expect(page).toHaveURL(`${origin}/docs/`);
+    await page.goBack();
+    await expect(page).toHaveURL(`${origin}/docs/`);
+    await expect(page.getByText("Docs index words", { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => history.state)).toEqual({ ljosRouter: 1 });
+    expect(warnings).toEqual(["Router: no route matches /nowhere"]);
+    await page.goBack();
+    await expect(page).toHaveURL(`${origin}/`);
+    await expect(page.getByText("Home page words", { exact: true })).toBeVisible();
+  });
+
   test("a page that sends the router where no page can be made stays, with one entry of its own", async ({ page }) => {
     const warnings = [];
     page.on("console", (message) => message.type() === "warning" && warnings.push(message.text()));
