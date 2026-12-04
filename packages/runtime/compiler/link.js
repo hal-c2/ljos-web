@@ -62,13 +62,18 @@ const installed = (modules) =>
 // `ljostypes.json` of them when not given. `inspect`: each object says where
 // it is written (`$at`), as `qmlc --inspect` does, so what tells of a fault
 // in it can say the line.
+// `compat`: "lower" lowers the project's Qt QML to Ljós's API before it
+// compiles, as `qmlc --compat lower` does, and `style` is what `import
+// QtQuick.Controls` is to that pass (docs/LJOS_WEB.md A35).
 // A file given as bytes (a picture, a sound) is the project's at run time
 // only: the compiler reads texts.
-const asked = ({ files, entry, aliases = [], types, inspect = false }, modules) => ({
+const asked = ({ files, entry, aliases = [], types, inspect = false, compat, style }, modules) => ({
   files: Object.fromEntries([...(files instanceof Map ? files : Object.entries(files ?? {}))].filter(([, text]) => typeof text === "string")),
   entry,
   aliases,
   ...(types ? { types } : {}),
+  ...(compat ? { compat } : {}),
+  ...(style ? { style } : {}),
   inspect,
   modules: Object.keys(modules),
   installed: installed(modules),
@@ -77,7 +82,7 @@ const asked = ({ files, entry, aliases = [], types, inspect = false }, modules) 
 export async function translate(request, { modules }) {
   const answer = await ask(asked(request, modules));
   if (answer.diagnostics) return answer;
-  return { modules: answer.modules.map(({ file, code }) => ({ file, code })), warnings: answer.warnings };
+  return { modules: answer.modules.map(({ file, code }) => ({ file, code })), warnings: answer.warnings, kept: answer.kept };
 }
 
 // What the bridges read: each module of the page's a compile used, by a
@@ -247,5 +252,5 @@ export async function compile(request, { modules, base, faces: theirs }) {
     }
   }
   const module = namespacesOf.get(answer.modules[0].file);
-  return { component: module.default, module, warnings: answer.warnings };
+  return { component: module.default, module, warnings: answer.warnings, kept: answer.kept };
 }

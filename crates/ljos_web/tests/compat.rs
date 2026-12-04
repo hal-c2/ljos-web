@@ -249,6 +249,48 @@ fn a_group_the_pass_cannot_lower_runs_as_written() {
     );
 }
 
+/// A page compiled under lower says which of its files the pass kept and
+/// why, by their paths in the project, as `qmlc --compat-report` says it on
+/// a disk: a build cannot otherwise tell a lowered page from a kept one.
+#[test]
+fn a_page_compiled_under_lower_says_which_files_were_kept_and_why() {
+    let files = project(&[
+        ("Main.qml", NAMED_MAIN),
+        ("Parts/qmldir", PARTS),
+        ("Parts/Card.qml", CARD),
+    ]);
+    let request = |compat| Request {
+        files: files.clone(),
+        entry: "Main.qml".to_string(),
+        compat,
+        ..Request::default()
+    };
+    let compiled = compile(&request(Compat::Lower)).expect("the page compiles");
+    let kept: Vec<&str> = compiled
+        .kept
+        .iter()
+        .map(|(file, _)| file.as_str())
+        .collect();
+    assert_eq!(kept, ["Main.qml", "Parts/Card.qml"]);
+    let causes = lowered(&files, "Main.qml").kept;
+    for ((file, cause), (path, said)) in compiled.kept.iter().zip(&causes) {
+        assert_eq!(Path::new("/").join(file), *path);
+        assert_eq!(cause, said, "the cause is the pass's own");
+    }
+    let lowered_whole = project(&[("Main.qml", MAIN), ("Card.qml", CARD)]);
+    let compiled = compile(&Request {
+        files: lowered_whole,
+        ..request(Compat::Lower)
+    })
+    .expect("the page compiles");
+    assert!(compiled.kept.is_empty(), "a lowered group is not reported");
+    let compiled = compile(&request(Compat::Keep)).expect("the page compiles");
+    assert!(
+        compiled.kept.is_empty(),
+        "keep lowers nothing, and keeps nothing for a cause"
+    );
+}
+
 /// An import directory (`-I`) inside the project is where the project keeps
 /// its own modules: their files, and an entry there, are the project's to
 /// lower. Qt's, a stand-in's or a dump's are read, never lowered.

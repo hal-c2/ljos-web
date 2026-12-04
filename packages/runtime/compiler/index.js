@@ -19,13 +19,18 @@ const compiler = () => (loading ??= import("./link.js"));
 // only where it has none.
 export function createCompiler({ modules = runtime, base, faces } = {}) {
   return {
-    // `{ files, entry, aliases, types, faces }` to `{ component, module, warnings }`,
+    // `{ files, entry, aliases, types, faces, compat, style }` to
+    // `{ component, module, warnings, kept }`,
     // or `{ diagnostics: [{ message, file, line, column, endLine, endColumn,
     // severity, code? }] }`, 1-based and spanning what `ljos check` spans
     // (docs/LJOS_WEB.md, "ERGO: compiler"). `types` names
     // the project's type dumps among `files`, whose types stand in as
     // `ljos run --types` makes them; otherwise every `ljostypes.json` there.
     // `faces`, as the compiler's, for this compile in place of them.
+    // `compat: "lower"` lowers the project's Qt QML to Ljós's API first
+    // (`style`: what `import QtQuick.Controls` is to it), and `kept` is
+    // each file it kept as written, `[{ file, cause }]`, as `qmlc
+    // --compat-report` says them; none under the default, `"keep"`.
     // `base` is where this project's files are, in place of the
     // compiler's. `closed: true` says the project has no files but these:
     // what it names is looked for among them and never fetched, and what

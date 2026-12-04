@@ -3706,6 +3706,18 @@ name for the file; with none it is Basic, the web's default (A20).
 does, each file the pass kept and why (`kept FILE: CAUSE`); of the
 qtdoc demos, `clocks` lowers whole, and `calqlatr`, `samegame`,
 `thermostat` and `todolist` are kept, for the causes ljos-ui gives.
+qmlc says it from the lowering its compile does, once a file however
+many of the project's files a run compiles. The other surfaces say it
+too, so a build under lower can tell a lowered app from one kept whole:
+the Vite plugin warns of each file kept (`compat lower kept Card.qml as
+written: CAUSE`, named from the project's root), once a build, and puts
+it in the Map its `kept` option gives; `buildSite({ compat })` warns
+the same and gives the list back as its result's `kept`,
+`[{ file, cause }]` by the file's path in the bundle; and the page
+compiler's JSON answer carries `"kept": [{ "file", "cause" }]` by the
+path the file was given at (`ljos-web/compiler`'s `compile` and
+`translate` give it as `kept`, and take `compat` and `style`). Under
+keep it is empty.
 
 **Which files.** By extension, as in ljos-ui. A `.qml` file is Qt's
 QML and may be lowered. A `.ljos` file is Ljós's API already and is
@@ -3797,9 +3809,6 @@ list, filed as such.
   break a lowered file that uses them, where ljos-ui runs it.
 - No `ljos migrate` on the web: the page's compiler lowers in memory
   and writes nothing.
-- Kept files are not reported to the page or the Vite build yet:
-  only `qmlc --compat-report` says which groups were kept and why
-  (`compat::Lowered::kept` has it).
 
 `crates/ljos_web/tests/compat.rs` holds the scenarios on the Rust
 side: a Qt file is lowered with the files it names, a kept group
@@ -3808,7 +3817,9 @@ named from where `qmlc` runs is lowered as its full path is, and
 `--compat-report` names what it kept.
 `site-tests/compat.spec.js` builds a Qt site kept and lowered and
 checks that it draws the same before and after a tap, on both
-kernels, and that a site whose group is kept builds as written.
+kernels, that a site whose group is kept builds as written, and that
+the plugin and `buildSite` say which files were kept;
+`tests/compiler.spec.js` that the page's compiler answers them.
 
 
 ### A36. Ljós's router on the web: a site's pages are its routes

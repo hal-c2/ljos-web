@@ -174,6 +174,9 @@ pub struct Compiled {
     pub result: Result<Output, Vec<Error>>,
     pub source: String,
     pub warnings: Vec<String>,
+    /// Under `--compat lower`, each file of the project the pass kept as it
+    /// is written, by its canonical path, with why (`compat::Lowered::kept`).
+    pub kept: Vec<(PathBuf, String)>,
 }
 
 impl<'f> Load<'f> {
@@ -275,6 +278,7 @@ impl<'f> Load<'f> {
             result,
             source,
             warnings,
+            kept: Vec::new(),
         })
     }
 
@@ -297,13 +301,16 @@ impl<'f> Load<'f> {
             _ if is_component_file(name) => path.to_path_buf(),
             _ => return self.as_written().compile(path, options, false, lowered),
         };
-        let done = compat::lower(self, &entry, &options.qt_imports, self.style.as_deref());
+        let mut done = compat::lower(self, &entry, &options.qt_imports, self.style.as_deref());
+        let kept = std::mem::take(&mut done.kept);
         let overlay = Overlay::new(self.files, done);
-        Load {
+        let mut compiled = Load {
             files: &overlay,
             ..self.as_written()
         }
-        .compile(path, options, false, lowered)
+        .compile(path, options, false, lowered)?;
+        compiled.kept = kept;
+        Some(compiled)
     }
 
     /// This load, with each file compiled as it is written.

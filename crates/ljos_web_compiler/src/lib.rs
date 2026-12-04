@@ -59,6 +59,9 @@ enum Response {
     Compiled {
         modules: Vec<Module>,
         warnings: Vec<String>,
+        /// Under `"compat": "lower"`, each file the pass kept as it is
+        /// written, and why; none otherwise.
+        kept: Vec<Kept>,
     },
     Refused {
         diagnostics: Vec<Diagnostic>,
@@ -72,6 +75,12 @@ struct Module {
     links: Vec<Link>,
     metas: Vec<(u32, u32)>,
     exports: BTreeSet<String>,
+}
+
+#[derive(Serialize)]
+struct Kept {
+    file: String,
+    cause: String,
 }
 
 #[derive(Serialize)]
@@ -210,6 +219,11 @@ fn answer(request: Request) -> Response {
                 })
                 .collect(),
             warnings: compiled.warnings,
+            kept: compiled
+                .kept
+                .into_iter()
+                .map(|(file, cause)| Kept { file, cause })
+                .collect(),
         },
         Err(diagnostics) => Response::Refused {
             diagnostics: diagnostics.into_iter().map(Diagnostic::from).collect(),
@@ -316,6 +330,37 @@ mod tests {
         );
         let answer = ask("import QtQuick\nColumn { Text { text: window.name } }\n");
         assert_eq!(answer["diagnostics"][0]["line"], 2);
+    }
+
+    #[test]
+    fn a_compile_under_lower_answers_which_files_were_kept_and_why() {
+        let request = |compat: &str| {
+            serde_json::json!({
+                "files": {
+                    "Main.qml": "import QtQuick\nimport Parts as P\nItem { P.Card { } }\n",
+                    "Parts/qmldir": "module Parts\nCard 1.0 Card.qml\n",
+                    "Parts/Card.qml": "import QtQuick\nItem { }\n",
+                },
+                "entry": "Main.qml",
+                "compat": compat,
+            })
+            .to_string()
+        };
+        let answer: serde_json::Value =
+            serde_json::from_str(&super::compile(&request("lower"))).unwrap();
+        let kept = answer["kept"].as_array().expect("kept is said");
+        let files: Vec<&str> = kept
+            .iter()
+            .map(|kept| kept["file"].as_str().unwrap())
+            .collect();
+        assert_eq!(files, ["Main.qml", "Parts/Card.qml"]);
+        assert!(
+            kept.iter()
+                .all(|kept| !kept["cause"].as_str().unwrap().is_empty())
+        );
+        let answer: serde_json::Value =
+            serde_json::from_str(&super::compile(&request("keep"))).unwrap();
+        assert_eq!(answer["kept"], serde_json::json!([]));
     }
 
     #[test]

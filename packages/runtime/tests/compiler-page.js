@@ -18,7 +18,7 @@ window.show = async (request, compiler = { compile }) => {
   const { object } = mount(made.component, document.getElementById("scene"));
   window.scene = object;
   window.objects = object;
-  return { mounted: true, warnings: made.warnings };
+  return { mounted: true, warnings: made.warnings, kept: made.kept };
 };
 window.compiler = { compile, createCompiler, translate };
 window.flush = flush;
