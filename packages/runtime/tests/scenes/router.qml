@@ -68,7 +68,7 @@ Item {
         // Pages that each send the router on to the next as they are made.
         Route {
             path: "/chain/:n"
-            component: Item { required property string n; Component.onCompleted: if (Number(n) < 40) router.navigate("/chain/" + (Number(n) + 1)) }
+            component: Item { objectName: "chain"; required property string n; Component.onCompleted: if (Number(n) < 40) router.navigate("/chain/" + (Number(n) + 1)) }
         }
         // A route whose load fails after another of its chain refused it.
         Route {
