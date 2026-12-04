@@ -163,11 +163,19 @@ export function leveled(self) {
   );
 }
 
+// A listener a type puts on its item's element itself, not through the
+// scene's (receivers.js): it is on whichever element the item is.
+export function listen(self, type, listener) {
+  (self.$listeners ??= []).push([type, listener]);
+  self.$node.addEventListener(type, listener);
+}
+
 function retag(self, tag) {
   const was = self.$node;
   // No type's making asks for it, so no hydration counts it (object.ts).
   const node = outsideTheCount(() => document.createElement(tag));
   for (const name of was.getAttributeNames()) node.setAttribute(name, was.getAttribute(name));
+  for (const [type, listener] of self.$listeners ?? []) node.addEventListener(type, listener);
   const receiver = receivers.get(was);
   if (receiver) {
     receivers.delete(was);

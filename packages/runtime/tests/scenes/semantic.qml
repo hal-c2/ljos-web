@@ -135,6 +135,18 @@ Item {
             height: 24
         }
 
+        // A field that is a heading: a press beside its text puts the
+        // reader in it, at any level.
+        TextInput {
+            id: headedField
+            x: 300
+            y: 380
+            width: 200
+            height: 40
+            text: "ab"
+            property int headingLevel: 5
+            Accessible.role: Accessible.Heading
+        }
         // A label given its field later: its `for` names that field's input.
         Text {
             id: lateLabel
@@ -261,7 +273,7 @@ Item {
     // the element table above lists.
     function placed() {
         return {
-            lateLabel: lateLabel, lateField: lateField
+            headedField: headedField, lateLabel: lateLabel, lateField: lateField
         }
     }
 
@@ -277,6 +289,10 @@ Item {
 
     function relevel() {
         titled.headingLevel = 3
+    }
+
+    function relevelField() {
+        headedField.headingLevel = 6
     }
 
     function relabel() {
