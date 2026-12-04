@@ -11,7 +11,7 @@ test("a Loader is as big as its item, or its item as big as it", async ({ page }
     const size = (item) => [item.width, item.height];
     const both = (loader) => [...size(loader), loader.implicitWidth, loader.implicitHeight, ...size(loader.item)];
     return {
-      bare: [bare.status, bare.item, ...size(bare), bare.progress],
+      bare: [bare.status, bare.item, ...size(bare), bare.progress, bare.sourceComponent],
       natural: [natural.status, natural.progress, natural.item.parent === natural, natural.children.length, ...both(natural)],
       sized: both(sized),
       half: both(half),
@@ -22,7 +22,8 @@ test("a Loader is as big as its item, or its item as big as it", async ({ page }
     };
   });
   expect(read).toEqual({
-    bare: [0, null, 0, 0, 0],
+    // Qt 6.11: a Loader given nothing has a null sourceComponent.
+    bare: [0, null, 0, 0, 0, null],
     natural: [1, 1, true, 1, 60, 30, 60, 30, 60, 30],
     // A size the item was given is not an implicit one.
     sized: [120, 80, 0, 0, 120, 80],

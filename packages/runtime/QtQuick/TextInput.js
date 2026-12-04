@@ -97,6 +97,11 @@ function editor(self, field, { changed, home, finished }) {
     changed?.();
   });
   for (const name of ["select", "selectionchange", "keyup", "mouseup"]) field.addEventListener(name, settle);
+  // What an input method is composing, not yet committed. (The field holds
+  // it as it is composed, where Qt's `text` does not until it is.)
+  const composing = (text) => void (slot(self, "preeditText").write(text) && flush());
+  field.addEventListener("compositionupdate", (event) => composing(event.data ?? ""));
+  field.addEventListener("compositionend", () => composing(""));
 
   // `selectByMouse: false`: a drag moves the cursor and selects nothing.
   let pressed = false;
@@ -308,6 +313,7 @@ const shared = {
   selectionStart: 0,
   selectionEnd: 0,
   selectedText: derived((self) => string(self).slice(self.selectionStart, self.selectionEnd)),
+  preeditText: "",
   length: derived((self) => string(self).length),
   padding: 0,
   leftPadding: padding,

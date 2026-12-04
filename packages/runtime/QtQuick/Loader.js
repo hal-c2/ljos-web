@@ -145,7 +145,8 @@ export const Loader = defineType("Loader", Item, {
     active: true,
     asynchronous: false,
     source: undefined,
-    sourceComponent: undefined,
+    // Qt 6.11: null, not undefined, until one is given.
+    sourceComponent: null,
     item: null,
     status: Null,
     progress: 0,
