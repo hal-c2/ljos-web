@@ -538,10 +538,10 @@ stand-in. Anything unsupported is a compile error that names what is missing.
 Of Qt's modules, in `packages/runtime`: QtQuick (items, rectangles and
 gradients, transforms, positioners, anchors, states and transitions,
 animations and behaviors, timers, windows and screens, palettes, models,
-Repeater, ListView, GridView, Flickable, Loader), QtQuick.Layouts,
-QtQuick.Window, QtQml (the `Qt` object, locales, `Component`), QtCore and
-Qt.labs.settings. `mise run gallery` says, for each of Qt's examples, which
-modules it still lacks.
+Repeater, ListView, GridView, TableView, TreeView, Flickable, Loader),
+QtQuick.Layouts, QtQuick.Window, QtQml (the `Qt` object, locales,
+`Component`), QtCore and Qt.labs.settings. `mise run gallery` says, for
+each of Qt's examples, which modules it still lacks.
 
 Of the styles of Qt Quick Controls, Imagine too: its controls are pictures,
 which `NinePatchImage` stretches as their marks say and the image selectors

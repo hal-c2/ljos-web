@@ -205,7 +205,7 @@ export interface Kind {
   (value: unknown): unknown;
   type: string;
   any?: boolean;
-  made?: (value: unknown) => unknown;
+  made?: (value: unknown, self: QObject) => unknown;
   // An object's type (`Rectangle*`), which a binding's warning names
   // without the pointer, as Qt's does.
   object?: boolean;
@@ -1386,7 +1386,7 @@ class Slot {
     const kind = this.kind;
     // A kind may make what it is given into its value inside the object
     // (`QtQuick/Templates/parts.js`).
-    const given = kind?.made ? () => (kind.made as (value: unknown) => unknown)(props[key]) : () => props[key];
+    const given = kind?.made ? () => kind.made!(props[key], self) : () => props[key];
     // One a nonvisual object holds (`property Timer pulse: Timer {}` in a
     // QtObject) is among no items, but still declared in it. So is one a
     // property the QML declares holds (`property Item made: Item {}`): it is

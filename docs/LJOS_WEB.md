@@ -1368,6 +1368,30 @@ as ljos-ui's `features/controls` say of the same QML.
   is never made. The kind is `parts` of
   `QtQuick/Templates/parts.js`, so `object.js` has only a hook a kind
   may use to make its value inside the object.
+- DECISION: a part that a view's delegate makes from a `Component` is
+  given the delegate's cell, which it reads `row`, `model` and the
+  roles of, as the delegate's own scope has them in ljos-ui (Basic's
+  `TreeViewDelegate` shows `model.display`). The hook is given the
+  object it makes the value in, for that.
+- DECISION: `TreeView` is a `TableView` of the rows of a tree model
+  that are shown (`QtQuick/tree.js`): a row's rows follow it when it
+  is expanded. What is expanded is kept by each row's path from the
+  model's root, so it stays expanded as rows come and go around it,
+  and stays expanded under a row that is collapsed, as Qt's persistent
+  indexes keep it. A model is a tree when it answers `index(row,
+  column, parent)`, `parent` and `rowCount(parent)`; `hasChildren` and
+  `canFetchMore`/`fetchMore` are asked when it has them. A delegate is
+  told `treeView`, `isTreeNode`, `expanded`, `hasChildren` and `depth`
+  only when it declares them: one that does not sees nothing by those
+  names, as in Qt. An `ItemSelectionModel` keeps the index a tree
+  model gives, at the top as under a row, when the model gives one
+  object per cell: the model reads its own data from it again, as
+  Qt's internal pointer, and says where its row now is.
+- DECISION: every style's `TreeViewDelegate` is Ljós's Basic one,
+  which has the numbers of Qt's Fusion, until ljos-ui has one in the
+  other styles. Material and Universal indent as Fusion does until
+  then (`tests/treeview.spec.js` expects their own numbers and fails
+  on them).
 - DECISION: where the runtime has a type natively that Ljós's style
   writes in QML because the native engine has none of it
   (`BusyIndicatorImpl`), the runtime's wins: it is what the runtime's

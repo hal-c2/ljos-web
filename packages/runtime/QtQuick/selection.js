@@ -18,18 +18,42 @@ const COLUMNS = 64;
 const NOWHERE = modelIndex(null, -1);
 const NONE = Object.freeze([]);
 
+// A cell under another row of a tree model.
+const nested = (index) => Boolean(index.parent?.valid);
+
+// A model that gives one object of its own for each of its cells, as a
+// tree model does that keeps in it what row it is, as Qt's internal
+// pointer. The cells this file makes stay where they were made.
+const keeps = (model, index) =>
+  typeof model.index === "function" && index !== modelIndex(model, index.row, index.column) && untrack(() => model.index(index.row, index.column)) === index;
+
 // A cell of `model` as the selection keeps it: one object per cell, whatever
-// object the model itself gives for it, so that `===` tells two apart.
-const own = (model, index) => (model && index?.valid && index.model === model ? modelIndex(model, index.row, index.column) : NOWHERE);
+// object the model itself gives for it, so that `===` tells two apart. A
+// cell under another row is the model's own, which a tree model keeps one
+// of for a cell where it is, as Qt's persistent indexes are; so is one at
+// the top of a model that keeps one, for the model to read it again.
+function own(model, index) {
+  if (!model || !index?.valid || index.model !== model) return NOWHERE;
+  return kept(model, index) ? index : modelIndex(model, index.row, index.column);
+}
+
+// A cell the model says where it is, rather than the selection.
+const kept = (model, index) => nested(index) || keeps(model, index);
+
+// The cell of the same row in another column.
+const across = (model, cell, column) => (kept(model, cell) ? own(model, model.index(cell.row, column, cell.parent)) : modelIndex(model, cell.row, column));
 
 // A model that tells of its rows with signals, as a QAbstractItemModel does,
 // tells the observer. Gives what stops it.
 function listen(model, observer) {
   const heard = {
-    rowsInserted: (parent, first, last) => observer.inserted(first, last - first + 1),
-    rowsRemoved: (parent, first, last) => observer.removed(first, last - first + 1),
+    // Rows under another row move none at the top: what is under a row is
+    // where the model says it is.
+    rowsInserted: (parent, first, last) => (parent?.valid ? observer.nested() : observer.inserted(first, last - first + 1)),
+    rowsRemoved: (parent, first, last) => (parent?.valid ? observer.nested() : observer.removed(first, last - first + 1)),
     // The rows are put before `row`, counted while they are still there.
-    rowsMoved: (parent, first, last, destination, row) => observer.moved(first, row > first ? row - (last - first + 1) : row, last - first + 1),
+    rowsMoved: (parent, first, last, destination, row) =>
+      parent?.valid || destination?.valid ? observer.nested() : observer.moved(first, row > first ? row - (last - first + 1) : row, last - first + 1),
     modelReset: () => observer.reset(),
   };
   const undo = [];
@@ -93,6 +117,11 @@ function reindex(self, model, shift) {
   const gone = [];
   const place = (cells) =>
     cells.flatMap((cell) => {
+      if (kept(model, cell)) {
+        if (cell.valid) return [cell];
+        gone.push(cell);
+        return [];
+      }
       const row = shift(cell.row);
       if (row >= 0) return [modelIndex(model, row, cell.column)];
       gone.push(cell);
@@ -129,8 +158,8 @@ export const ItemSelectionModel = defineType("ItemSelectionModel", QtObject, {
       cells = [...new Set(cells)];
       if (command & ROWS) {
         const columns = columnsOf(model);
-        const rows = [...new Set(cells.map((cell) => cell.row))];
-        cells = rows.flatMap((row) => Array.from({ length: columns }, (_, column) => modelIndex(model, row, column)));
+        const rows = [...new Set(cells.map((cell) => across(model, cell, 0)))];
+        cells = rows.flatMap((first) => Array.from({ length: columns }, (_, column) => across(model, first, column))).filter((cell) => cell.valid);
       }
       if (command & COLUMNS) {
         const rows = rowsOf(model);
@@ -240,7 +269,7 @@ export const ItemSelectionModel = defineType("ItemSelectionModel", QtObject, {
       if (before.length) slot(self, "selectedIndexes").write(after);
       slot(self, "hasSelection").write(after.length > 0);
       const was = untrack(() => self.currentIndex);
-      const row = was.valid ? shift(was.row) : -1;
+      const row = was.valid && !kept(model, was) ? shift(was.row) : -1;
       if (row >= 0) slot(self, "currentIndex").write(modelIndex(model, row, was.column));
       return gone;
     };
@@ -251,16 +280,25 @@ export const ItemSelectionModel = defineType("ItemSelectionModel", QtObject, {
       removed(index, count) {
         const was = untrack(() => self.currentIndex);
         const gone = follow(model, (row) => (row < index ? row : row < index + count ? -1 : row - count));
-        if (was.valid && was.row >= index && was.row < index + count) {
+        if (was.valid && !kept(model, was) && was.row >= index && was.row < index + count) {
           // The current row went: the one after it is current now, or the
           // one before when it was the last.
           const rows = rowsOf(model);
           current(self, modelIndex(model, index < rows ? index : index - 1, was.column), was, true);
         }
+        else if (was !== NOWHERE && !was.valid) current(self, NOWHERE, was, true);
         if (gone.length) self.selectionChanged([], gone);
       },
       moved(from, to, count) {
         follow(model, (row) => moved(row, from, to, count));
+      },
+      // Rows under another row came, went or moved: the cells of those
+      // that went are no longer selected, nor current.
+      nested() {
+        const was = untrack(() => self.currentIndex);
+        const gone = follow(model, (row) => row);
+        if (was !== NOWHERE && !was.valid) current(self, NOWHERE, was, true);
+        if (gone.length) self.selectionChanged([], gone);
       },
       role() {},
       // A model that is another one altogether: Qt forgets, and tells nobody.

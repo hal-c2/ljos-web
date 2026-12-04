@@ -11,7 +11,9 @@ const part = (value) => value;
 part.type = "QQuickItem*";
 // Made apart from the binding that gave it, and ended with it, as an item
 // written there is.
-part.made = (value) => (value?.$component ? apart(() => value({}))() : value);
+// A view's delegate gives its parts its cell, which they read `row` and
+// `model` of as the delegate does.
+part.made = (value, self) => (value?.$component ? apart(() => value(self?.$cell ?? {}))() : value);
 
 // What a Template declares its parts as: none until the style gives one.
 export const parts = typed(part, null);

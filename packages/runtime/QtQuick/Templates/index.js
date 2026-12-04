@@ -39,6 +39,7 @@ export { SwipeView } from "./SwipeView.js";
 export { Switch } from "./Switch.js";
 export { TabBar } from "./TabBar.js";
 export { HeaderViewDelegate, TableViewDelegate } from "./TableViewDelegate.js";
+export { TreeViewDelegate } from "./TreeViewDelegate.js";
 export { TextArea } from "./TextArea.js";
 export { TextField } from "./TextField.js";
 export { AbstractDayOfWeekRow, AbstractMonthGrid, AbstractWeekNumberColumn } from "./MonthGrid.js";

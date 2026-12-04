@@ -143,7 +143,7 @@ function data(proto, name, read) {
 }
 
 export const SAME = (line) => line;
-const EVERYWHERE = () => true;
+export const EVERYWHERE = () => true;
 const inserted = (index, count) => (line) => (line >= index ? line + count : line);
 const removed = (index, count) => (line) => (line < index ? line : line < index + count ? -1 : line - count);
 
@@ -190,7 +190,13 @@ export class Table {
   // made it from did: its cell may be gone by then, for the model to say.
   read(row, column, role) {
     const source = this.source;
-    return untrack(() => source.data(source.index(row, column), role));
+    return untrack(() => source.data(this.at(row, column), role));
+  }
+
+  // The model's own index of a cell, which a tree's table finds under the
+  // row's parent.
+  at(row, column) {
+    return this.source.index(row, column);
   }
 
   // The roles a table model has now: one that learns them from its rows has
@@ -206,7 +212,7 @@ export class Table {
         this.proto,
         this.names[key],
         (row, column) => this.read(row, column, number),
-        (row, column, name, value) => source.setData?.(source.index(row, column), value, number),
+        (row, column, name, value) => source.setData?.(this.at(row, column), value, number),
       );
     }
   }
@@ -273,10 +279,24 @@ export class Table {
       });
     }
     if (this.kind !== TABLE) return null;
+    const heard = this.heard(listener);
+    const undo = [];
+    for (const name of Object.keys(heard)) {
+      const emitted = source[name];
+      if (typeof emitted?.connect !== "function") continue;
+      const told = heard[name];
+      emitted.connect(told);
+      undo.push(() => emitted.disconnect(told));
+    }
+    return () => undo.forEach((stop) => stop());
+  }
+
+  // What a table model's signals tell `listener`, by the signal's name.
+  heard(listener) {
     // As a QAbstractItemModel says them: `(parent, first, last)`, and for
     // a move the line they are put before, counted while they are there.
     const between = (first, last, before) => (line) => moved(line, first, before > first ? before - (last - first + 1) : before, last - first + 1);
-    const heard = {
+    return {
       modelReset: () => {
         this.learn();
         listener.reset();
@@ -295,20 +315,17 @@ export class Table {
       dataChanged: (from, to, roles) => {
         if (!from?.valid || !to?.valid) return listener.data(EVERYWHERE);
         const within = (row, column) => row >= from.row && row <= to.row && column >= from.column && column <= to.column;
-        const names = [];
-        for (const number of roles ?? []) if (number in this.names) names.push(this.names[number]);
-        listener.data(within, names.length === (roles?.length ?? 0) ? names : []);
+        listener.data(within, this.rolesNamed(roles));
       },
     };
-    const undo = [];
-    for (const name of Object.keys(heard)) {
-      const emitted = source[name];
-      if (typeof emitted?.connect !== "function") continue;
-      const told = heard[name];
-      emitted.connect(told);
-      undo.push(() => emitted.disconnect(told));
-    }
-    return () => undo.forEach((stop) => stop());
+  }
+
+  // The names of the roles a model says changed: none, which is all of
+  // them, when it named one it has no name for.
+  rolesNamed(roles) {
+    const names = [];
+    for (const number of roles ?? []) if (number in this.names) names.push(this.names[number]);
+    return names.length === (roles?.length ?? 0) ? names : [];
   }
 
   // A cell's data, for a delegate that is made for it.
