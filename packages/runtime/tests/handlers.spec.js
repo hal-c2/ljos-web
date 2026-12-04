@@ -749,3 +749,42 @@ test("a wheel a handler does not take goes to the next", async ({ page }) => {
   expect(await log(page)).toEqual(["wo2 0 120 10 10 134217728"]);
   expect(await state(page, ["op.opacity", "wo.rotation"])).toEqual([0.65, 0.15]);
 });
+
+// What Qt 6.11's PointHandler does with the same scene and the same clicks.
+test("a point handler watches a press it does not take", async ({ page }) => {
+  await open(page, "handlers-point");
+  // Something in the item had the press for its own first.
+  await page.mouse.click(50, 50);
+  expect(await log(page)).toEqual(["ma pressed", "ma clicked"]);
+  // Over an area, it only watches: the area still has the press.
+  await page.mouse.click(150, 50);
+  expect(await log(page)).toEqual(["over active true", "below pressed", "below clicked", "over active false"]);
+  // A tap that only watches leaves it the point; one that takes it does not.
+  await page.mouse.click(250, 50);
+  expect(await log(page)).toEqual(["p1 active true", "t1 tapped", "p1 active false"]);
+  await page.mouse.click(350, 50);
+  expect(await log(page)).toEqual(["t3 tapped"]);
+  // Of two on one item only the first asked, the last declared, has it.
+  await page.mouse.click(350, 200);
+  expect(await log(page)).toEqual(["p5c active true", "p5b active true", "p5c active false", "p5b active false"]);
+  // Its buttons only, and not when it is off.
+  await page.mouse.click(150, 200);
+  expect(await log(page)).toEqual([]);
+  await page.mouse.click(150, 200, { button: "right" });
+  expect(await log(page)).toEqual(["right active true", "right active false"]);
+  await page.mouse.click(250, 200);
+  expect(await log(page)).toEqual([]);
+});
+
+test("a point handler follows its point out of the item until it is let go", async ({ page }) => {
+  await open(page, "handlers-point");
+  await page.mouse.move(10, 160);
+  await page.mouse.down();
+  expect(await log(page)).toEqual(["p6 grab 1", "p6 active true", "p6 tr 0,0", "p6 point 10,10"]);
+  await page.mouse.move(15, 170);
+  expect(await log(page)).toEqual(["p6 tr 5,10", "p6 point 15,20"]);
+  await page.mouse.move(250, 270);
+  expect(await log(page)).toEqual(["p6 tr 240,110", "p6 point 250,120"]);
+  await page.mouse.up();
+  expect(await log(page)).toEqual(["p6 active false", "p6 tr 240,110", "p6 point 0,0", "p6 grab 2"]);
+});
