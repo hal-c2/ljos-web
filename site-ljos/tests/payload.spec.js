@@ -371,7 +371,15 @@ test("no page's first load holds the Binding type", () => {
 // element as its level changes, and an id a label is given is one no
 // element of the page has (+308 B on /, from 416,658 B to 416,966 B,
 // 198 B over 407 kB). The ceiling rose to 407.2, what / then loaded.
-const CEILING_KB = 407.2;
+// It went up again, from 407.2 kB, for what every field and every
+// press uses: what an input method composes is a field's preedit text
+// until it is committed (TextInput.js, +143 B), and a type's own cursor
+// and a click it takes as its own (MouseArea.js, +18 B, for Ljós's
+// `Link`). With the page's HTML, the bundle and the names of the chunks
+// they import, / went from 416,966 B to 417,244 B (+278 B), 271 B over
+// 407.2 kB. The router itself is not in it: / loads it later. The
+// ceiling rose to 407.5, the next tenth above what / then loaded.
+const CEILING_KB = 407.5;
 
 test(`no page's first load is over ${CEILING_KB} kB gzip`, () => {
   const over = report.filter(({ first }) => first.total.gzip > CEILING_KB * 1024).map(({ route, first }) => `${route}: ${kB(first.total.gzip)} kB`);
