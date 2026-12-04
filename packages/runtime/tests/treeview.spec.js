@@ -83,6 +83,13 @@ test.describe("a TreeView of a tree model", () => {
     expect(await call(page, (s) => s.tv.indexes())).toBe("1 0 sub 2 2 1 true false 1");
   });
 
+  test("a column picked under a row is that column of the rows beside it", async ({ page }) => {
+    await open(page, "treeview");
+    expect(await call(page, (s) => s.pickColumn([0, 1], 0))).toBe("a@0/0 sub@1/0");
+    expect(await call(page, (s) => s.pickColumn([0, 1, 0], 1))).toBe("0@0/1");
+    expect(await call(page, (s) => s.pickColumn([1], 0))).toBe("docs@0/-1 bin@1/-1");
+  });
+
   test("a row added under an expanded row is shown", async ({ page }) => {
     await open(page, "treeview");
     await call(page, (s) => s.tv.expand(0));
