@@ -72,8 +72,11 @@ async function renderOne(Component, { props = {}, width = 1280, height = 720, ro
     // it loads has come is the same page's, at the same route.
     await settleMaking();
   } catch (error) {
-    root?.dispose?.();
-    host.remove();
+    // The render's error is the one to say, whatever taking the page
+    // down then throws.
+    try {
+      takeDown(root, host);
+    } catch {}
     throw error;
   } finally {
     prerenderAt(undefined);
@@ -92,7 +95,15 @@ async function renderOne(Component, { props = {}, width = 1280, height = 720, ro
     const rules = (document.adoptedStyleSheets ?? []).map((sheet) => sheet.cssText ?? "").filter(Boolean).join("\n");
     return (rules ? `<style>${rules.replaceAll("</style", "<\\/style")}</style>` : "") + [...host.childNodes].map(serialize).join("");
   } finally {
-    root.dispose?.();
+    takeDown(root, host);
+  }
+}
+
+// Takes a page down: its host goes, whatever the page's destruction does.
+function takeDown(root, host) {
+  try {
+    root?.dispose?.();
+  } finally {
     host.remove();
   }
 }
