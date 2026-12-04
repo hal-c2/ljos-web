@@ -1,16 +1,19 @@
 // The colours a style paints with: `SystemPalette`, and `Palette` with its
 // three `ColorGroup`s.
 //
-// The numbers are what Qt 6.11 answers with its own (Fusion) light palette,
-// read from `qml6`: a browser has no palette to ask for.
+// A palette nobody set a colour of has the style's colours, as in ljos-ui
+// (its features/controls/item-palette.feature): Basic's, or Fusion's where
+// that is the style. `SystemPalette` has the system's: what Qt 6.11 answers
+// with its own (Fusion) light palette, read from `qml6`, as a browser has no
+// palette to ask for.
 import { runWithOwner } from "solid-js";
-import { defineType, derived, group, QtObject, slot } from "../object.ts";
+import { chosen, defineType, derived, group, QtObject, slot } from "../object.ts";
 import type { QObject, Resolve } from "../object.ts";
 import { color, colorValue } from "./color.ts";
 import { untrack } from "#kernel";
 import { styleHints } from "../QtQml/application.ts";
 
-type Role = keyof typeof ACTIVE;
+type Role = keyof typeof FUSION_ACTIVE;
 type Colours = Record<Role, string>;
 
 // What a palette is asked through: `paletteOf` sets all three.
@@ -26,7 +29,9 @@ interface Owning extends QObject {
   $colours?: () => Record<string, Colours> | undefined;
 }
 
-const ACTIVE = {
+// Qt 6.11: a plain item nobody set a colour of reads the platform's
+// palette (these, offscreen), where Ljós gives it the style's (#306).
+const FUSION_ACTIVE = {
   alternateBase: "#f7f7f7",
   base: "#ffffff",
   brightText: "#ffffff",
@@ -50,8 +55,8 @@ const ACTIVE = {
   accent: "#308cc6",
 };
 
-const DISABLED = {
-  ...ACTIVE,
+const FUSION_DISABLED = {
+  ...FUSION_ACTIVE,
   base: "#efefef",
   buttonText: "#bebebe",
   dark: "#bebebe",
@@ -61,6 +66,44 @@ const DISABLED = {
   windowText: "#bebebe",
   accent: "#919191",
 };
+
+// Basic's light colours, as ljos-ui's palette has them (ljos_quick
+// palette.rs, measured on Qt 6.11.2 for a Basic control).
+const ACTIVE: Colours = {
+  alternateBase: "#f7f7f7",
+  base: "#ffffff",
+  brightText: "#ffffff",
+  button: "#e0e0e0",
+  buttonText: "#26282a",
+  dark: "#353637",
+  highlight: "#0066ff",
+  highlightedText: "#090909",
+  light: "#f6f6f6",
+  link: "#45a7d7",
+  linkVisited: "#ff00ff",
+  mid: "#bdbdbd",
+  midlight: "#e4e4e4",
+  shadow: "#28282a",
+  text: "#353637",
+  toolTipBase: "#ffffff",
+  toolTipText: "#000000",
+  window: "#ffffff",
+  windowText: "#26282a",
+  placeholderText: "#88353637",
+  accent: "#308cc6",
+};
+
+// What is different of a Basic control that is not enabled.
+const DISABLED_DIFFERS: Partial<Colours> = {
+  base: "#d6d6d6",
+  brightText: "#4dffffff",
+  buttonText: "#4d26282a",
+  highlight: "#f0f6ff",
+  text: "#7f353637",
+  windowText: "#bdbebf",
+  accent: "#919191",
+};
+const DISABLED: Colours = { ...ACTIVE, ...DISABLED_DIFFERS };
 
 // Qt 6.11: Fusion's dark palette is not measured (the oracle cannot be put
 // in a dark scheme), so a dark scheme answers with Basic's dark colours,
@@ -101,13 +144,19 @@ const DARK_DISABLED: Colours = {
   accent: "#919191",
 };
 
-const ROLES = Object.keys(ACTIVE) as Role[];
+const ROLES = Object.keys(FUSION_ACTIVE) as Role[];
 // An inactive window is painted as an active one.
 const LIGHT: Record<string, Colours> = { active: ACTIVE, inactive: ACTIVE, disabled: DISABLED };
 const DARK: Record<string, Colours> = { active: DARK_ACTIVE, inactive: DARK_ACTIVE, disabled: DARK_DISABLED };
-// The colours of the scheme in use (`Qt::ColorScheme::Dark` is 2), read
-// where a colour is, so it changes as the scheme does.
-const numbers = () => (styleHints().colorScheme === 2 ? DARK : LIGHT);
+const FUSION_LIGHT: Record<string, Colours> = { active: FUSION_ACTIVE, inactive: FUSION_ACTIVE, disabled: FUSION_DISABLED };
+const dark = () => styleHints().colorScheme === 2;
+// The colours of a palette nobody set, in the scheme in use
+// (`Qt::ColorScheme::Dark` is 2), read where a colour is, so it changes as
+// the scheme does: the style's, as ljos-ui gives them (ljos_controls
+// inherit.rs): Fusion's where Fusion is the style, else Basic's.
+const numbers = () => (dark() ? DARK : chosen.get("QtQuick.Controls") === "QtQuick.Controls.Fusion" ? FUSION_LIGHT : LIGHT);
+// The system's: Qt's own light palette, whatever the style.
+const system = () => (dark() ? DARK : FUSION_LIGHT);
 
 const each = <T,>(make: (role: Role) => T): Record<Role, T> => Object.fromEntries(ROLES.map((role) => [role, make(role)])) as Record<Role, T>;
 
@@ -175,6 +224,9 @@ export function colours(
 // Basic's colours in a dark scheme, as one style's.
 export const DARK_BASIC = { active: DARK_ACTIVE, disabled: DARK_DISABLED };
 
+// Basic's light colours, enabled and what differs when not, as one style's.
+export const BASIC = { active: ACTIVE, disabled: DISABLED_DIFFERS };
+
 const resolve: Record<string, Resolve> = each(
   (role): Resolve =>
     (self) =>
@@ -221,7 +273,7 @@ export const SystemPalette = defineType("SystemPalette", QtObject, {
         "highlightedText",
         "placeholderText",
         "accent",
-      ].map((role) => [role, derived((self) => color(numbers()[GROUPS[self.colorGroup as number] ?? "active"]![role as Role]))]),
+      ].map((role) => [role, derived((self) => color(system()[GROUPS[self.colorGroup as number] ?? "active"]![role as Role]))]),
     ),
   },
   enums: { Active: 0, Disabled: 1, Inactive: 2 },
