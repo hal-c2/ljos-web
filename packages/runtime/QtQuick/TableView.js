@@ -294,6 +294,9 @@ function load(self, t, column, row) {
         const object = make(cell, () => component(given));
         // What `TableView.view` is found through.
         if (object) object.$delegate = cell;
+        // Known before it is complete, for the cell to say what the
+        // delegate declares it requires.
+        cell.$item = object;
         return object;
       },
       cell,
@@ -717,7 +720,7 @@ function detect(self, t) {
     t.unwatch?.();
     for (const cell of [...t.cells.values()]) release(self, t, cell, false);
     drain(self, t);
-    t.table = new Table(self, source);
+    t.table = self.$tabulate(source);
     t.unwatch = t.table.watch(t.listener);
     t.options |= ALL;
   }
@@ -1340,6 +1343,8 @@ export function scrollTowardsPoint(self, at, step) {
 const TableViewAttached = defineType("TableViewAttached", QtObject, {
   properties: {
     view: derived((self) => self.$of.$delegate?.$view ?? null),
+    // No cell is edited here, so no delegate edits one.
+    editDelegate: null,
   },
   signals: ["pooled", "reused"],
   setup(self, props) {
@@ -1396,6 +1401,14 @@ export const TableView = defineType("TableView", Flickable, {
     SingleSelection,
     ContiguousSelection,
     ExtendedSelection,
+    // What starts an edit, which a view of Qt's says and this one does not
+    // do yet.
+    NoEditTriggers: 0,
+    SingleTapped: 1,
+    DoubleTapped: 2,
+    SelectedTapped: 4,
+    EditKeyPressed: 8,
+    AnyKeyPressed: 16,
   },
   signals: ["layoutChanged"],
   attached: TableViewAttached,
@@ -1412,6 +1425,11 @@ export const TableView = defineType("TableView", Flickable, {
     // The directions it follows its `syncView` in.
     $syncs() {
       return this.syncDirection;
+    },
+    // What the view shows of its model: a TreeView's is the rows of a tree
+    // that are shown.
+    $tabulate(source) {
+      return new Table(this, source);
     },
     $selected(row, column) {
       return this.$table.picked().has(key(column, row));
@@ -1720,6 +1738,8 @@ export const TableView = defineType("TableView", Flickable, {
       NOTHING,
       self.$contentItem,
     ).object;
+    // A TreeView hears its double taps.
+    t.tap = tap;
     tap.singleTapped.connect((point) => {
       if (untrack(() => self.interactive)) untrack(() => tapped(self, point.position, point.modifiers));
     });
