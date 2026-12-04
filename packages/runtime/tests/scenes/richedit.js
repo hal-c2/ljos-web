@@ -60,6 +60,10 @@
 //     }
 //     Told { id: toldShare; x: 260; y: 500; text: "<p style=\"line-height:150%\">ab<br>cd</p>" }
 //     Told { id: toldLeast; x: 320; y: 500; text: "<p style=\"line-height:30px\">ab<br>cd</p>" }
+//     TextEdit {
+//         id: turning; x: 300; y: 100; font.family: boxes.name; font.pixelSize: 16
+//         readOnly: true; textFormat: TextEdit.AutoText; text: "ab"
+//     }
 // }
 import { $object } from "ljos-web/object";
 import { FontLoader, Item, Rectangle, Text, TextEdit } from "ljos-web/QtQuick";
@@ -136,5 +140,6 @@ export default function RichEdit() {
     told("toldApart", { x: 200, y: 500, text: lines("6px;-qt-line-height-type:line-distance", "ab<br>cd") }),
     told("toldShare", { x: 260, y: 500, text: lines("150%", "ab<br>cd") }),
     told("toldLeast", { x: 320, y: 500, text: lines("30px", "ab<br>cd") }),
+    plainly("turning", { x: 300, y: 100, readOnly: true, textFormat: TextEdit.AutoText, text: "ab" }),
   ]);
 }

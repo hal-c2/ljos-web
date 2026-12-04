@@ -156,8 +156,9 @@ function editor(self, field, { changed, home, finished, rich = () => false }) {
   });
   field.addEventListener("blur", () => {
     // A page that is left altogether gives the field its focus back when it
-    // is returned to: the item keeps its own meanwhile.
-    if (self.$active && document.hasFocus()) setFocus(self, false);
+    // is returned to: the item keeps its own meanwhile. So does a TextEdit
+    // whose text turns rich: the field is put away, not left.
+    if (self.$active && document.hasFocus() && !untrack(rich)) setFocus(self, false);
     sync();
     settleAll();
     finished();
@@ -639,11 +640,14 @@ export const TextEdit = defineType("TextEdit", Item, {
     // Rich text takes a left press, as Qt's does: to select what is
     // dragged over, a word on a double click, and to follow a link that
     // is let go over again with nothing selected. A Flickable around it
-    // still sees the press, and takes it once it drags.
+    // still sees the press, and takes it once it drags. What was selected
+    // when it was pressed (the link last followed, which a press without
+    // selectByMouse leaves selected) does not stop it, as in Qt.
     $press(point) {
       const state = this.$edit;
       if (!state.rich() || point.button !== LeftButton) return false;
       state.pressed = anchorUnder(this, point);
+      state.had = this.selectionStart !== this.selectionEnd;
       if (this.activeFocusOnPress && this.enabled) forceActiveFocus(this, MouseFocusReason);
       if (!this.selectByMouse) return state.pressed !== null;
       const at = caretAt(this, point);
@@ -659,15 +663,16 @@ export const TextEdit = defineType("TextEdit", Item, {
     },
     $move(point) {
       const state = this.$edit;
-      if (state.selecting !== null) state.choose(state.selecting, caretAt(this, point));
+      // Text that turned plain meanwhile has no markup to point into.
+      if (state.selecting !== null && state.rich()) state.choose(state.selecting, caretAt(this, point));
     },
     $release(point) {
       const state = this.$edit;
       const pressed = state.pressed;
       state.pressed = null;
       state.selecting = null;
-      const anchor = anchorUnder(this, point);
-      if (pressed && anchor === pressed && this.selectionStart === this.selectionEnd) {
+      const anchor = state.rich() ? anchorUnder(this, point) : null;
+      if (pressed && anchor === pressed && (state.had || this.selectionStart === this.selectionEnd)) {
         // Qt selects the link it follows.
         const mark = state.plain()?.marks.get(anchor);
         if (mark) state.choose(mark.start, mark.end);
@@ -747,6 +752,7 @@ export const TextEdit = defineType("TextEdit", Item, {
     content.className = "qq-text";
     state.pressed = null;
     state.selecting = null;
+    state.had = false;
     state.choose = (anchor, cursor) => {
       const first = slot(self, "selectionStart").write(Math.min(anchor, cursor));
       const last = slot(self, "selectionEnd").write(Math.max(anchor, cursor));
