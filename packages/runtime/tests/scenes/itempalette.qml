@@ -19,12 +19,16 @@ Item {
         Text { id: label; text: "Card"; color: palette.highlightedText }
     }
     Palette { id: bare }
+    ColorGroup { id: group }
 
     function roles(names) {
         return names.map((name) => `${name}:${root.palette[name]}`).join(" ")
     }
     function disabledRoles(names) {
         return names.map((name) => `${name}:${root.palette.disabled[name]}`).join(" ")
+    }
+    function groupRoles(names) {
+        return names.map((name) => `${name}:${group[name]}`).join(" ")
     }
     function drawn() {
         return [String(card.color), String(label.color), String(bare.highlight), String(bare.window)]

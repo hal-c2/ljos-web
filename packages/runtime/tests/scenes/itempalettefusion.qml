@@ -8,9 +8,15 @@ Item {
     width: 200
     height: 100
     Button { id: button; text: "B" }
+    // A colour group and a palette nobody gave a colour answer as the item does.
+    ColorGroup { id: group }
+    Palette { id: bare }
 
     function roles(names) {
         return names.map((name) => `${name}:${root.palette[name]}`).join(" ")
+    }
+    function bareRoles(names) {
+        return names.map((name) => `${name}:${group[name]}/${bare[name]}`).join(" ")
     }
     function buttonRoles(names) {
         return names.map((name) => `${name}:${button.palette[name]}`).join(" ")
