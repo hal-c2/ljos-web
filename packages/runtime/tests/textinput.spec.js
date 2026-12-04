@@ -299,6 +299,46 @@ test("a password is typed without being shown", async ({ page }) => {
   ]);
 });
 
+// Qt keeps what an input method is still composing out of `text`: it is
+// the preedit text until it is committed, and only then is it added to
+// `text`, with one change and one edit, the cursor where the composing
+// began until then (#318).
+test("what an input method composes is the preedit text, and the text once it is committed", async ({ page }) => {
+  await fields(page);
+  const read = (name) =>
+    call(page, (name) => {
+      const { text, preeditText, cursorPosition, length } = window.objects[name];
+      return [text, preeditText, cursorPosition, length];
+    }, name);
+  const changes = { name: 0, notes: 0 };
+  await page.exposeFunction("changed", (name) => void changes[name]++);
+  await call(page, () => {
+    for (const name of ["name", "notes"]) window.objects[name].textChanged.connect(() => window.changed(name));
+  });
+  // Qt 6.11: "" with nothing composed.
+  expect(await read("name")).toEqual(["Hello", "", 5, 5]);
+  await page.mouse.click(25, 8);
+  expect(await read("name")).toEqual(["Hello", "", 3, 5]);
+  const ime = await page.context().newCDPSession(page);
+  await ime.send("Input.imeSetComposition", { text: "k", selectionStart: 1, selectionEnd: 1 });
+  await ime.send("Input.imeSetComposition", { text: "ka", selectionStart: 2, selectionEnd: 2 });
+  expect(await read("name")).toEqual(["Hello", "ka", 3, 5]);
+  expect(await log(page)).toEqual([]);
+  await ime.send("Input.insertText", { text: "か" });
+  expect(await read("name")).toEqual(["Helかlo", "", 4, 6]);
+  expect(await log(page)).toEqual(["edited Helかlo"]);
+  expect(changes.name).toBe(1);
+
+  // A TextEdit the same.
+  await call(page, () => window.objects.notes.forceActiveFocus());
+  await call(page, () => (window.objects.notes.cursorPosition = 3));
+  await ime.send("Input.imeSetComposition", { text: "ni", selectionStart: 2, selectionEnd: 2 });
+  expect(await read("notes")).toEqual(["one two three four five", "ni", 3, 23]);
+  await ime.send("Input.insertText", { text: "に" });
+  expect(await read("notes")).toEqual(["oneに two three four five", "", 4, 24]);
+  expect(changes.notes).toBe(1);
+});
+
 test("a TextEdit holds lines, and grows with them", async ({ page }) => {
   await fields(page);
   // After the last word, on the third line.

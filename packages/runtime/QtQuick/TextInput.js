@@ -50,8 +50,14 @@ function editor(self, field, { changed, home, finished }) {
   self.$input = field;
   const state = (self.$edit = { field, font: lazy(self, () => describe(self.font)) });
 
+  // Where an input method began composing, while it is: Qt keeps what it
+  // composes out of `text` and the selection until it is committed, so
+  // the properties stay what they were then (#318).
+  let composed = null;
+
   // What the field says of its selection, as the properties.
   const sync = () => {
+    if (composed) return false;
     const start = field.selectionStart ?? 0;
     const end = field.selectionEnd ?? 0;
     const first = slot(self, "selectionStart").write(start);
@@ -82,10 +88,10 @@ function editor(self, field, { changed, home, finished }) {
   // A validator turns down what the user types, not what the program sets,
   // so the field is put back as it was before the keystroke.
   let before = null;
-  field.addEventListener("beforeinput", () => {
-    before = { text: field.value, start: field.selectionStart, end: field.selectionEnd, direction: field.selectionDirection };
-  });
-  field.addEventListener("input", () => {
+  const taken = () => ({ text: field.value, start: field.selectionStart, end: field.selectionEnd, direction: field.selectionDirection });
+  field.addEventListener("beforeinput", () => void (composed || (before = taken())));
+  // What the user typed, or an input method committed: the text, once.
+  const typed = () => {
     if (before && self.validator?.$validate(field.value) === 0) {
       field.value = before.text;
       field.setSelectionRange(before.start, before.end, before.direction);
@@ -95,8 +101,30 @@ function editor(self, field, { changed, home, finished }) {
     sync();
     flush();
     changed?.();
+  };
+  field.addEventListener("input", (event) => {
+    // Still being composed: the preedit text, not the text.
+    if (composed || event.isComposing) return;
+    // The input that follows the end of a composition (as Safari sends
+    // it) says again what the end has given the text.
+    if (field.value === string(self)) return;
+    typed();
   });
   for (const name of ["select", "selectionchange", "keyup", "mouseup"]) field.addEventListener(name, settle);
+  // What an input method is composing, not yet committed: the field holds
+  // it as it is composed, the properties hold it as `preeditText`.
+  const composing = (text) => void (slot(self, "preeditText").write(text) && flush());
+  field.addEventListener("compositionstart", () => {
+    before = taken();
+    composed = before;
+  });
+  field.addEventListener("compositionupdate", (event) => composing(event.data ?? ""));
+  field.addEventListener("compositionend", () => {
+    composed = null;
+    composing("");
+    if (field.value !== string(self)) typed();
+    else settle();
+  });
 
   // `selectByMouse: false`: a drag moves the cursor and selects nothing.
   let pressed = false;
@@ -304,6 +332,8 @@ const shared = {
   selectByMouse: true,
   activeFocusOnPress: true,
   inputMethodHints: 0,
+  // What an input method is composing and has not committed (Qt's).
+  preeditText: "",
   cursorPosition: 0,
   selectionStart: 0,
   selectionEnd: 0,
