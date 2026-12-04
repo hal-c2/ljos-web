@@ -172,6 +172,74 @@ test("a site whose group the pass cannot lower is built as written under compat 
   expect(lowered.scripts).toEqual(kept.scripts);
 });
 
+// What the pass kept is said, as `qmlc --compat-report` says it: a build
+// under lower cannot otherwise tell a lowered app from one kept whole.
+// `compat-named` names a module of its own under a name, which the pass
+// keeps with everything that names it; `compat` lowers whole.
+const KEPT = ["Parts/Card.qml", "Shell.qml"];
+
+test("the Vite plugin warns of each file the pass kept, with why", async () => {
+  const stage = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "ljos-compat-kept-"));
+  const none = join(stage, "no-qt");
+  mkdirSync(none);
+  const warned = async (name, compat) => {
+    const root = join(fixtures, name);
+    const warnings = [];
+    await build({
+      configFile: false,
+      root,
+      logLevel: "silent",
+      plugins: [qml({ qmlc, qt: [none], compat })],
+      build: {
+        outDir: join(stage, "dist"),
+        emptyOutDir: true,
+        target: "esnext",
+        lib: { entry: join(root, "Shell.qml"), formats: ["es"], fileName: "page" },
+        rollupOptions: { onwarn: (warning) => warnings.push(warning.message) },
+      },
+    });
+    return warnings.filter((message) => message.includes("compat lower"));
+  };
+  try {
+    const kept = await test.step("build a kept group lowered", () => warned("compat-named", "lower"), { timeout: BUILD });
+    for (const file of KEPT) {
+      const said = kept.filter((message) => message.includes(`compat lower kept ${file} as written: `));
+      expect(said, `${file} is warned of once, with its cause:\n${kept.join("\n")}`).toHaveLength(1);
+      expect(said[0].split("as written: ")[1].trim(), "with a cause").not.toEqual("");
+    }
+    expect(kept, "and nothing else").toHaveLength(KEPT.length);
+    expect(await test.step("build a lowered group", () => warned("compat", "lower"), { timeout: BUILD }), "a lowered group is not warned of").toEqual([]);
+    expect(await test.step("build it as written", () => warned("compat-named", "keep"), { timeout: BUILD }), "keep keeps nothing for a cause").toEqual([]);
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+});
+
+test("buildSite says which files the pass kept, and gives them back", async () => {
+  const made = bundle("compat-named");
+  const logged = [];
+  const warn = console.warn;
+  console.warn = (...said) => logged.push(said.join(" "));
+  try {
+    const built = await test.step("build it with compat lower", () => buildSite({ dir: made.dir, out: made.out, qmlc, compat: "lower" }), { timeout: BUILD });
+    expect(built.kept.map(({ file }) => file)).toEqual(KEPT);
+    for (const { file, cause } of built.kept) {
+      expect(cause, `${file} has a cause`).not.toEqual("");
+      expect(logged.filter((line) => line.includes(`compat lower kept ${file} as written: ${cause}`)), `${file} is said once:\n${logged.join("\n")}`).toHaveLength(1);
+    }
+  } finally {
+    console.warn = warn;
+    made.remove();
+  }
+  const whole = bundle("compat");
+  try {
+    const built = await test.step("build a lowered group", () => buildSite({ dir: whole.dir, out: whole.out, qmlc, compat: "lower", logLevel: "silent" }), { timeout: BUILD });
+    expect(built.kept, "a lowered group is not said").toEqual([]);
+  } finally {
+    whole.remove();
+  }
+});
+
 test("compat is keep or lower", async () => {
   const made = bundle("compat");
   try {

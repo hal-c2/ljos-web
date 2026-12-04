@@ -152,6 +152,10 @@ pub struct Compiled {
     pub modules: Vec<Module>,
     /// What was wrong and did not stop the compile, as `qmlc` warns of it.
     pub warnings: Vec<String>,
+    /// Under [`Compat::Lower`], each file the pass kept as it is written,
+    /// by its path as it was given, with why: what `qmlc --compat-report`
+    /// says, so a page can tell a lowered project from one kept whole.
+    pub kept: Vec<(String, String)>,
 }
 
 /// The files given, as a compile reads them.
@@ -187,6 +191,7 @@ pub fn compile(request: &Request) -> Result<Compiled, Vec<Diagnostic>> {
                 "no such file".into(),
             )]
         })?;
+    let mut kept = Vec::new();
     // Lowered once for the whole page: the texts the pass writes, and the
     // rows modules beside them, are files of the project from then on, as
     // `ljos migrate` would leave them. A `.ljos` entry is read as written,
@@ -208,6 +213,11 @@ pub fn compile(request: &Request) -> Result<Compiled, Vec<Diagnostic>> {
         for (path, text) in lowered.texts {
             if let Ok(path) = path.strip_prefix(ROOT) {
                 files.insert(path.to_string_lossy().into_owned(), text);
+            }
+        }
+        for (path, cause) in lowered.kept {
+            if let Ok(path) = path.strip_prefix(ROOT) {
+                kept.push((named(&path.to_string_lossy()), cause));
             }
         }
     }
@@ -292,7 +302,11 @@ pub fn compile(request: &Request) -> Result<Compiled, Vec<Diagnostic>> {
         return Err(broken);
     }
     starred(&mut modules);
-    Ok(Compiled { modules, warnings })
+    Ok(Compiled {
+        modules,
+        warnings,
+        kept,
+    })
 }
 
 /// Puts the stand-ins of the project's type dumps among its files, where

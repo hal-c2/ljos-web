@@ -313,7 +313,9 @@ export function replaceSite(from, out, rename = renameSync) {
 // A9); its compiler is written beside the page and fetched only on a drop.
 // `compat`: "keep" (the default) compiles the bundle's QML as written;
 // "lower" lowers its Qt QML to Ljós's API first, each file with the files
-// it names or none of them (docs/LJOS_WEB.md A35).
+// it names or none of them (docs/LJOS_WEB.md A35). Each file the pass kept
+// as it is written is a warning, and the result's `kept`
+// (`[{ file, cause }]`, by its path in the bundle).
 // `prerender`: true (or `{ width, height }`, the page size it is made at)
 // writes the page's HTML at build time — its text, links and structure in
 // `index.html`, for a reader or a crawler with no script — and the page's
@@ -961,6 +963,9 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
   const stage = mkdtempSync(join(tmpdir(), "ljos-site-"));
   // What the browser measured for the renders, given back to be kept.
   let measuredOut;
+  // What the pass kept as written under compat lower, by path, with why:
+  // the plugin warns of each, and the result gives them back.
+  const kept = new Map();
   try {
     const source = languages.source ?? "en";
     writeFileSync(join(stage, "index.html"), PAGE.replace('<html lang="en">', `<html lang="${source.replace(/[^A-Za-z0-9_-]/gu, "")}"${rightToLeft(source) ? ' dir="rtl"' : ""}>`));
@@ -1050,7 +1055,7 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
         for (const id of entry) if (!later.has(id)) firstOnly.add(id);
       },
     };
-    const plugin = () => qml({ qmlc, args: ["--root", dir], qt, styles, compat, standins, theme: theme ? join(dir, theme) : false, liveShell, answers, inspect: placed });
+    const plugin = () => qml({ qmlc, args: ["--root", dir], qt, styles, compat, standins, theme: theme ? join(dir, theme) : false, liveShell, answers, inspect: placed, kept });
     // The page's build and, for a prerender, the server bundle of the same
     // entry, at once: neither reads what the other writes, and each has a
     // plugin of its own. A file's compile runs beside the others
@@ -1317,7 +1322,11 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
   }
   const written = present(out).filter((path) => path !== STAMP);
   const bytes = written.reduce((sum, path) => sum + lstatSync(join(out, path)).size, 0);
-  return { out, files: written.sort(), bytes, timings, ...(measuredOut ? { measured: measuredOut } : {}) };
+  const home = realpathSync(dir);
+  const keptFiles = [...kept]
+    .map(([path, cause]) => ({ file: relative(home, path).split(sep).join("/"), cause }))
+    .sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
+  return { out, files: written.sort(), bytes, timings, kept: keptFiles, ...(measuredOut ? { measured: measuredOut } : {}) };
 }
 
 const PAGE = `<!doctype html>

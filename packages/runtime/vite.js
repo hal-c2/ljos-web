@@ -10,7 +10,7 @@
 // control, and a program that uses three of them needs those three.
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { basename, delimiter, dirname, isAbsolute, join, relative, resolve as resolvePath, sep } from "node:path";
 import { inflateSync } from "node:zlib";
@@ -622,6 +622,11 @@ export async function compilerRun(qmlc, args, options = {}) {
 //   Qt QML to Ljós's API before compiling it, each file with the files it
 //   names or none of them, as `ljos run --compat lower` does; "keep", the
 //   default, compiles each as it is written. Qt's own QML is never lowered.
+//   Each file the pass keeps as it is written is a warning naming it and
+//   why (`qmlc --compat-report`), once.
+// - `kept`: a Map the plugin puts each file the pass kept in, by its path,
+//   with why, for a build that gives the list back (`buildSite`). Builds
+//   sharing it warn of a file once between them.
 // - `answers`: a Map the plugin keeps what the compiler said in, for a
 //   build that shares it with another build of the same files at the same
 //   time (a site's page and its server bundle, `buildSite`): what one has
@@ -646,6 +651,7 @@ export default function qml({
   lacking,
   answers,
   compat = "keep",
+  kept: passKept = new Map(),
 } = {}) {
   let asked;
   const found = () => (asked ??= installed());
@@ -1211,7 +1217,7 @@ export default function qml({
         ...(selector ? ["--select", selector] : []),
         // What `import QtQuick.Controls` is, the pass is told by name: a
         // style of the program's own (a directory) it takes to be Basic.
-        ...(!own && lowering(file) ? ["--compat", "lower", ...(/^\w+$/.test(styled(writer(file)) ?? "") ? ["--style", styled(writer(file))] : [])] : []),
+        ...(!own && lowering(file) ? ["--compat", "lower", "--compat-report", ...(/^\w+$/.test(styled(writer(file)) ?? "") ? ["--style", styled(writer(file))] : [])] : []),
         ...inspected(file),
       ];
       // A compiled file can be larger than a pipe's default room (a
@@ -1224,6 +1230,17 @@ export default function qml({
       const result = await compile([...given, file], options);
       if (result.error) this.error(`could not run ${qmlc}: ${result.error.message}`);
       if (result.status !== 0) this.error(result.stderr.trim());
+      // What the pass kept, as `qmlc --compat-report` says it: each file of
+      // the project, whichever of its files was compiled, so once a file.
+      // Named from the project's root, which `qmlc` was told, else Vite's.
+      const rootAt = given.indexOf("--root");
+      const from = [rootAt >= 0 ? given[rootAt + 1] : null, base].filter(Boolean).map((dir) => (existsSync(dir) ? realpathSync(dir) : dir));
+      for (const [, path, cause] of result.stderr.matchAll(/^kept (.+?): (.*)$/gm)) {
+        if (passKept.get(path) === cause) continue;
+        passKept.set(path, cause);
+        const home = from.find((dir) => path.startsWith(dir + sep)) ?? base;
+        this.warn(`compat lower kept ${relative(home, path).split(sep).join("/")} as written: ${cause}`);
+      }
       // Kept with its ask, so what is kept of Qt's own QML asks too.
       let code = askingEarly(result.stdout, wgpuAtOnce, (message) => this.warn(`${relative(base, file)}: ${message}`));
       if (own && saves === savesBefore) compiled.set(file, code);

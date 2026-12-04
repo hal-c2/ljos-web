@@ -407,23 +407,9 @@ fn main() -> ExitCode {
         };
     }
 
-    if compat_report && compat == Compat::Lower {
-        for file in files
-            .iter()
-            .filter(|file| ljos_ir::files::is_component_file(file))
-        {
-            let done = ljos_web::compat::lower(
-                &load,
-                Path::new(file),
-                &options.qt_imports,
-                load.style.as_deref(),
-            );
-            for (path, cause) in &done.kept {
-                eprintln!("kept {}: {cause}", path.display());
-            }
-        }
-    }
-
+    // Said from the lowering each compile does, once a file however many
+    // of a project's files the run compiles.
+    let mut reported = std::collections::BTreeSet::new();
     let (mut compiled, mut failed) = (0, 0);
     for file in &files {
         let path = Path::new(file);
@@ -436,6 +422,13 @@ fn main() -> ExitCode {
             failed += 1;
             continue;
         };
+        if compat_report {
+            for (path, cause) in &done.kept {
+                if reported.insert(path.clone()) {
+                    eprintln!("kept {}: {cause}", path.display());
+                }
+            }
+        }
         for warning in &done.warnings {
             eprintln!("warning: {warning}");
         }

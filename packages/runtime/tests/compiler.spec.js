@@ -293,6 +293,41 @@ test("an aliased module is the directory it names", async ({ page }) => {
   expect(await rect(page, "player")).toEqual({ x: 0, y: 0, width: 30, height: 20 });
 });
 
+// `"compat": "lower"` (docs/LJOS_WEB.md A35): the answer says which files
+// the pass kept and why, as `qmlc --compat-report` does, so a page can tell
+// a lowered project from one kept whole. A module of the project named
+// under a name is kept with what names it; the same files without the name
+// lower whole.
+test("a compile under compat lower answers which files the pass kept and why", async ({ page }) => {
+  await opened(page);
+  const card = 'import QtQuick\nRectangle { objectName: "card"; width: 30; height: 20; color: "blue" }\n';
+  const named = {
+    "Main.qml": "import QtQuick\nimport Parts as P\nItem {\n    property alias card: card\n    P.Card { id: card }\n}\n",
+    "Parts/qmldir": "module Parts\nCard 1.0 Card.qml\n",
+    "Parts/Card.qml": card,
+  };
+  const made = await page.evaluate((request) => window.compiler.translate(request), { files: named, entry: "Main.qml", compat: "lower" });
+  expect(made.diagnostics).toBeUndefined();
+  expect(made.kept.map(({ file }) => file)).toEqual(["Main.qml", "Parts/Card.qml"]);
+  for (const { file, cause } of made.kept) expect(cause, file).not.toEqual("");
+  const shown = await show(page, { files: named, entry: "Main.qml", compat: "lower" });
+  expect(shown).toMatchObject({ mounted: true });
+  expect(shown.kept).toEqual(made.kept);
+  expect(await rect(page, "card")).toEqual({ x: 0, y: 0, width: 30, height: 20 });
+
+  const whole = {
+    "Main.qml": "import QtQuick\nItem {\n    property alias card: card\n    Card { id: card }\n}\n",
+    "Card.qml": card,
+  };
+  const lowered = await page.evaluate((request) => window.compiler.translate(request), { files: whole, entry: "Main.qml", compat: "lower" });
+  expect(lowered.diagnostics).toBeUndefined();
+  expect(lowered.kept, "a lowered group is not said").toEqual([]);
+  expect(lowered.modules[0].code, "it is compiled from the lowered text").toContain("ljos-web/Ljos/Ui");
+  const asWritten = await page.evaluate((request) => window.compiler.translate(request), { files: whole, entry: "Main.qml" });
+  expect(asWritten.kept, "keep keeps nothing for a cause").toEqual([]);
+  expect(asWritten.modules[0].code).not.toContain("ljos-web/Ljos/Ui");
+});
+
 test("a second compile reuses the compiler the first loaded", async ({ page }) => {
   const seen = fetched(page);
   await opened(page);
