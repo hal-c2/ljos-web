@@ -96,7 +96,10 @@ function layout(bar, across, long, wide, move, indicator) {
 // moving)` is what the bar does when the Flickable starts and stops moving.
 export function follows(self, name, flickable, moves, indicator) {
   const across = name === "horizontal";
-  const state = { bar: null, target: null, into: null, size: 0, position: 0, moving: false, long: 0, wide: 0, thick: 0 };
+  // `gave` lists the positions it gave a ScrollBar that the bar's `scrolls`
+  // has not seen yet, oldest first: one flush can give more than one. An
+  // indicator is not scrolled by, and keeps none.
+  const state = { bar: null, target: null, into: null, size: 0, position: 0, gave: [], moving: false, long: 0, wide: 0, thick: 0 };
   effect(
     () => {
       const bar = self[name];
@@ -144,8 +147,12 @@ export function follows(self, name, flickable, moves, indicator) {
         state.wide = wide;
         state.thick = thick;
         if (fresh || size !== state.size) drive(bar, "size", (state.size = size));
-        if (fresh || position !== state.position) setPosition(bar, (state.position = position));
+        if (fresh || position !== state.position) {
+          if (!indicator) state.gave.push(position);
+          setPosition(bar, (state.position = position));
+        }
         if (moving !== state.moving) moves(bar, (state.moving = moving));
       }),
   );
+  return state;
 }
