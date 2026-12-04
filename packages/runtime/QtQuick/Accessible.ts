@@ -93,8 +93,16 @@ function announce(message: unknown, politeness?: unknown): void {
 }
 
 // The item's element says where it is found by another's `labelledBy`.
+// An id no element of the page has: a prerendered page holds those its
+// own count gave, and this one starts again from nothing.
 let count = 0;
-const named = (item: QObject | null | undefined): string | null => (item?.$node ? (item.$node.id ||= `qq-accessible-${++count}`) : null);
+const fresh = (node: Element): string => {
+  let id: string;
+  do id = `qq-accessible-${++count}`;
+  while (node.ownerDocument?.getElementById(id));
+  return id;
+};
+const named = (item: QObject | null | undefined): string | null => (item?.$node ? (item.$node.id ||= fresh(item.$node)) : null);
 
 // What a control is to a reader when its author says nothing: a role by
 // its type and a name from its text or title, as native Ljós has them. A
@@ -420,7 +428,7 @@ const AccessibleAttached = defineType("AccessibleAttached", QtObject, {
         labelled?.setAttribute("aria-labelledby", named(attachee)!);
         if (node.localName !== "label") return;
         const input = field ?? labelled?.querySelector?.("input.qq-edit, textarea.qq-edit") ?? null;
-        if (input) node.setAttribute("for", (input.id ||= `qq-accessible-${++count}`));
+        if (input) node.setAttribute("for", (input.id ||= fresh(input)));
         else node.removeAttribute("for");
       },
     );
