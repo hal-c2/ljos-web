@@ -41,6 +41,17 @@ Feature: A site says what it is to a search engine and a link's preview
     Then each page carries a JSON-LD WebPage with its address, title and description, part of the WebSite "Pages & Co"
     And no text the page gives ends the JSON-LD's script element
 
+  Scenario: A page may say its own JSON-LD, or none
+    Given a site built with the origin "https://example.org"
+    And its page "/" gives its own JSON-LD, an Article
+    And its page "/docs/" gives a list of two, an Article and a BreadcrumbList
+    And its page "/about/" gives false for its JSON-LD
+    When the site is built
+    Then the page "/" carries that Article and no WebPage, in one JSON-LD script element
+    And the page "/docs/" carries that list as it is given, in one JSON-LD script element
+    And the page "/about/" carries no JSON-LD
+    And no text the page gives ends the JSON-LD's script element
+
   Scenario: A site with no origin names no address
     Given a site built with metadata that gives no origin
     When the site is built
