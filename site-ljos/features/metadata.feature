@@ -78,6 +78,12 @@ Feature: A site says what it is to a search engine and a link's preview
     And the Image is read as one image of that name
     And an Image nobody names has no img
 
+  Scenario: An image no one names is no image to a reader
+    Given an Image whose Accessible.description is "A flag" and which has no Accessible.name
+    When the picture has loaded
+    Then the Image has no role and no img
+    And axe finds nothing wrong with it
+
 
   Scenario: A named picture from the site's root loads from the page's HTML
     Given a site whose named Image takes its source "/flag.png" from a property as the page runs
