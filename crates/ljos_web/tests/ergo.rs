@@ -992,6 +992,38 @@ export { Kind, Other, fallback }"#,
     assert_lacks(&code, "Other");
 }
 
+/// A property typed with a module's type is held as a `var` is (ljos-ui
+/// docs/DIALECT.md §4.4): undefined until something sets it, so a type
+/// that admits `undefined` (`Scene | undefined`) holds what it says, not
+/// the `null` an object type of QML's starts with (#274).
+#[test]
+fn a_property_of_a_modules_type_is_undefined_until_set() {
+    let main = given(
+        r#"import Ljos.Ui
+import "scenes.ts" as Scenes
+Item {
+  property Scenes.MaybeScene scene
+  property Scenes.Scene given: Scenes.made()
+  property Item item
+}"#,
+    );
+    let scenes = bare(
+        r#"export type Scene = { yaw: number }
+export type MaybeScene = Scene | undefined
+export const made = (): Scene => ({ yaw: 0 })"#,
+    );
+    let code = code_of(
+        &[("Main.qml", main), ("scenes.ts", scenes)],
+        "Main.qml",
+        "Main.qml",
+    );
+    assert_contains(&code, "scene: void 0");
+    assert_contains(&code, "given: void 0");
+    // An object type of QML's keeps the default it has (#274 is the
+    // module's types only).
+    assert_contains(&code, "item: $instance(Item");
+}
+
 /// Erasing a type-only name from an import or an export list moves nothing
 /// after it: an error further on is where the file has it.
 #[test]
