@@ -57,14 +57,16 @@ export function loadHarnesses(dir) {
     const stem = file.replace(/\.(?:qml|ljos)$/, "");
     if (!chosen.has(stem) || file.endsWith(".ljos")) chosen.set(stem, file);
   }
-  const harnesses = {};
+  const harnesses = [];
   for (const [stem, file] of [...chosen].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
     const text = readFileSync(join(dir, file), "utf8");
     const markers = text.split("\n").filter((line) => line.trim() === "//! snippet").length;
     if (markers !== 1) throw new Error(`${join(dir, file)}: a harness needs exactly one "//! snippet" line, this one has ${markers}`);
-    harnesses[stem] = text;
+    harnesses.push([stem, text]);
   }
-  return harnesses;
+  // Made from entries, each stem is the object's own key: assigned, a
+  // `__proto__` stem would set the object's prototype and be no harness.
+  return Object.fromEntries(harnesses);
 }
 
 // The reader `assemble` asks for a root's `files=`: the bytes of a file

@@ -178,7 +178,9 @@ function add(example, block, harnesses, files) {
   example.blocks.push(block);
   if (block.before) example.before = true;
   if (block.harness) {
-    if (!(block.harness in harnesses))
+    // Its own name: `constructor` or `toString` is a key every object
+    // answers to, not a harness someone gave.
+    if (!Object.hasOwn(harnesses, block.harness))
       throw new Error(`line ${block.line}: harness "${block.harness}" is not among the harnesses given`);
     example.harness = block.harness;
     example.harnessTemplate = harnesses[block.harness];

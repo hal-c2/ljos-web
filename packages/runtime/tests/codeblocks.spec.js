@@ -1015,6 +1015,25 @@ plain.describe("the build-time check and static HTML", () => {
     }
   });
 
+  // The check asks for the harness's own name, not a key every object
+  // inherits: `constructor` with no constructor harness is refused there,
+  // whatever else the harnesses hold, and `__proto__` is read as a stem.
+  plain("a block naming a harness that is not given is refused at the check, named like an object's key or not", () => {
+    const block = (name) => extractBlocks("```qml harness=" + name + "\nRectangle {}\n```\n");
+    for (const name of ["constructor", "toString", "hasOwnProperty", "__proto__", "valueOf", "missing"])
+      expect(() => assemble(block(name), { harnesses: { window: WINDOW } }), name).toThrow(
+        new RegExp(`harness "${name}" is not among the harnesses given`),
+      );
+    const dir = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "ljos-harness-"));
+    try {
+      writeFileSync(join(dir, "__proto__.qml"), WINDOW);
+      const [example] = assemble(block("__proto__"), { harnesses: loadHarnesses(dir) }).examples;
+      expect(example.harnessTemplate).toBe(WINDOW);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   plain("qmlc passes the fixture examples and names a broken one", () => {
     const { examples } = assemble(extractBlocks(DOC), { harnesses: { window: WINDOW } });
     expect(checkExamples(examples, { qmlc })).toEqual([]);
