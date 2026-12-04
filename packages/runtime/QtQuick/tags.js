@@ -25,7 +25,7 @@
 // a cell out of it, and an item's children are anything. So does a
 // paragraph: any `div` in a `p` closes it.
 import { untrack } from "#kernel";
-import { currentParent, effect, outsideTheCount } from "../object.ts";
+import { currentParent, effect, outsideTheCount, whenTakenOver } from "../object.ts";
 import { Role, roleOf } from "./Accessible.ts";
 import { receivers } from "./receivers.js";
 
@@ -159,14 +159,19 @@ export function made(node) {
 // new element, which holds what the old one held and says what it
 // said, where the old one stood. Whatever writes to an item's element
 // asks for `$node` as it writes, so it writes to the new one.
+//
+// A level that settles after the heading is made (bound to what a
+// completion sets) is the one a prerender writes, and a hydration takes
+// that element over whatever level the heading is made at (`hydrate` in
+// `../object.ts`). So while a hydration takes the page over, the heading
+// keeps the element it was given, and once it is done it is the element
+// of the level it settled at: the prerender's, swapped for nothing.
 export function leveled(self) {
   if (!HEADINGS.test(self.$node.localName)) return;
-  effect(
-    () => `h${elementLevel(self.headingLevel)}`,
-    (tag) => {
-      if (tag !== self.$node.localName) retag(self, tag);
-    },
-  );
+  const tagNow = () => `h${elementLevel(self.headingLevel)}`;
+  // Read again when it runs: what a hydration held back is the level
+  // the heading has once it is done, not the one it had when asked.
+  effect(tagNow, () => whenTakenOver(self.$node.ownerDocument, () => retag(self, untrack(tagNow))));
 }
 
 // An item HTML's parser places by what it is in is judged again wherever
@@ -210,7 +215,8 @@ export function listen(self, type, listener) {
 
 function retag(self, tag) {
   const was = self.$node;
-  if (was.localName === "div") return;
+  // A div an item became where it was put stays one (`placed`).
+  if (was.localName === "div" || tag === was.localName) return;
   // No type's making asks for it, so no hydration counts it (object.ts).
   const node = outsideTheCount(() => document.createElement(tag));
   for (const name of was.getAttributeNames()) node.setAttribute(name, was.getAttribute(name));
