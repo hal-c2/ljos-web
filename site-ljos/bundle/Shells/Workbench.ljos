@@ -1301,44 +1301,53 @@ Rectangle {
             }
         }
 
-        Flickable {
+        // What it holds is made when it opens and let go once it has
+        // faded: closed, it is the docs' whole list again, made before
+        // a kept shell is shown on a desktop that never shows it (#264).
+        Loader {
             anchors.fill: parent
-            contentWidth: width
-            contentHeight: menuColumn.implicitHeight + 48
-            clip: true
+            active: shell.menuOpen || menu.opacity > 0
+            component: Component {
+                Flickable {
+                    anchors.fill: parent
+                    contentWidth: width
+                    contentHeight: menuColumn.implicitHeight + 48
+                    clip: true
 
-            Column {
-                id: menuColumn
-                // Where it starts, read from the left; a right-to-left page
-                // sets it as far from the right (LayoutMirroring).
-                readonly property real startX: 16
-                x: App.layoutDirection === Direction.RightToLeft ? parent.width - width - startX : startX
-                y: 24
-                width: parent.width - 32
-                spacing: 24
+                    Column {
+                        id: menuColumn
+                        // Where it starts, read from the left; a right-to-left page
+                        // sets it as far from the right (LayoutMirroring).
+                        readonly property real startX: 16
+                        x: App.layoutDirection === Direction.RightToLeft ? parent.width - width - startX : startX
+                        y: 24
+                        width: parent.width - 32
+                        spacing: 24
 
-                Item {
-                    z: 2
-                    width: parent.width
-                    height: 44
-                    Slot { name: "site.search" }
-                }
-                Row {
-                    Slot { name: "site.switcher" }
-                }
-                Row {
-                    spacing: 8
-                    Slot { name: "site.github" }
-                    Slot { name: "site.preferences" }
-                }
-                Rectangle {
-                    width: parent.width
-                    height: 1
-                    fill: look.divider
-                }
-                Column {
-                    width: parent.width
-                    Slot { name: "site.docs.inline" }
+                        Item {
+                            z: 2
+                            width: parent.width
+                            height: 44
+                            Slot { name: "site.search" }
+                        }
+                        Row {
+                            Slot { name: "site.switcher" }
+                        }
+                        Row {
+                            spacing: 8
+                            Slot { name: "site.github" }
+                            Slot { name: "site.preferences" }
+                        }
+                        Rectangle {
+                            width: parent.width
+                            height: 1
+                            fill: look.divider
+                        }
+                        Column {
+                            width: parent.width
+                            Slot { name: "site.docs.inline" }
+                        }
+                    }
                 }
             }
         }

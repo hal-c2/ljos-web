@@ -522,6 +522,27 @@ Feature: The site is shown in a shell the reader picks
     Then what it loads before a reader does anything defines no control that no page names: no ComboBox, SpinBox, Menu, Dialog, Popup or ToolTip
     And those come the first time a reader compiles an example, which may name any of them
 
+  # A phone's menu holds search, the switcher, the reader's choices and
+  # the docs' whole list: made with the kept shell, it was a quarter to
+  # two fifths of what the page made between being taken over and the
+  # shell being shown, on a desktop where the menu never shows (#264).
+  Scenario Outline: A kept shell makes its phone menu only when the menu opens
+    Given a reader on a desktop whose kept shell is <shell>
+    When they open the front page
+    Then the page is framed by the <shell> shell
+    And its menu holds none of what it lists
+    Given a reader on a phone whose kept shell is <shell>
+    When they open the front page
+    Then its menu holds none of what it lists
+    When they open the menu
+    Then it holds search, the shell switcher and the docs
+
+    Examples:
+      | shell     |
+      | Workbench |
+      | Desktop   |
+      | Cyberpunk |
+
   Scenario: The contents beside the page are written only where there is room for them
     Given a docs page with headings, as the build wrote it wide and narrow
     Then the wide page lists them beside it
