@@ -66,3 +66,10 @@ Feature: A site says what it is to a search engine and a link's preview
     Then the Image has an img whose alt is "A red and blue flag", whose width is 40 and whose height is 20
     And the Image is read as one image of that name
     And an Image nobody names has no img
+
+
+  Scenario: A named picture from the site's root loads from the page's HTML
+    Given a site whose named Image takes its source "/flag.png" from a property as the page runs
+    When the site is built and its page is opened over HTTP
+    Then the page's HTML has an img whose src is "/flag.png", as the address is written
+    And the img loads the picture, with nothing refused or said in the console
