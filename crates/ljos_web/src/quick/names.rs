@@ -29,7 +29,7 @@ use super::{
     messages, paths,
     scope::Tree,
     texts::{self, Text},
-    types::{Kind, Origin, Types},
+    types::{self, Kind, Origin, Types},
 };
 use crate::{
     Error,
@@ -719,7 +719,7 @@ impl<'a> Resolver<'a, '_, '_> {
         ) {
             return Access::Enum;
         }
-        if ty.0.attaches(member) && !ty.0.is_singleton && !is_singleton {
+        if types::attaches(ty, member) && !ty.0.is_singleton && !is_singleton {
             Access::Attached
         } else {
             rest
@@ -977,7 +977,7 @@ impl<'a> Resolver<'a, '_, '_> {
             return None;
         }
         match wanted {
-            Some(wanted) if !ty.0.attaches(wanted) => return None,
+            Some(wanted) if !types::attaches(ty, wanted) => return None,
             None if ty.0.attached().is_none() || matches!(of, Attaching::Here(_)) => return None,
             _ => {}
         }
