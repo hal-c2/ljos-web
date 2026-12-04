@@ -125,7 +125,8 @@ Feature: The components page
   Scenario: Far down the page, what is off the screen costs no frame
     Given a reader at the last card, every card above it made, its samples running
     When they only read
-    Then the page's main thread is busy less than a third of the time
+    Then the page's own tasks keep its main thread busy less than a third of the time
+    And a busier page names what it wrote, where, and whether that was on the screen
 
   Scenario: A popup's card opens it, a toaster's shows a toast
     Given a reader at a desktop's width

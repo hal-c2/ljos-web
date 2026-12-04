@@ -526,6 +526,19 @@ test("the theme switch redraws the components", async ({ browser }) => {
 // idled, and every input waited behind it: components-use.spec.js ran two
 // hours on CI (the site workflow's astro job, from 2026-12-02). Chromium
 // alone says how long its main thread was busy.
+//
+// The page's busy time is its own tasks, not the test's DevTools traffic.
+// The trace Playwright records for every test (playwright.config.js)
+// filmstrips the page through DevTools commands that run on the page's
+// main thread: with the page's clock stopped and nothing else running,
+// they alone were 12 % of a 2 s window here, against the page's own 6 %
+// with its clock running, and counted in, they took CI's share to 31 %
+// (#309).
+//
+// A failure says what moved: what was written in each part the page's
+// head draws only near the screen (head.html), whether that part was on
+// the screen, the animations the browser itself ran, and how many frames
+// the page's clock stepped.
 test("far down the page, what is off the screen costs no frame", async ({ browser, browserName }) => {
   test.skip(browserName !== "chromium", "the main thread's busy time is Chromium's to say");
   const { context, page } = await open(browser);
@@ -543,16 +556,91 @@ test("far down the page, what is off the screen costs no frame", async ({ browse
     await page.waitForTimeout(2_000);
     const cdp = await context.newCDPSession(page);
     await cdp.send("Performance.enable");
-    const busy = async () => (await cdp.send("Performance.getMetrics")).metrics.find((one) => one.name === "TaskDuration").value;
-    const from = await busy();
+    const metrics = async () => Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map(({ name, value }) => [name, value]));
+    await page.evaluate(watchWrites);
+    const from = await metrics();
     const started = Date.now();
     await page.waitForTimeout(2_000);
-    const share = (await busy() - from) / ((Date.now() - started) / 1000);
-    expect(share, `the main thread was busy ${Math.round(share * 100)} % of the time while the reader only read, with ${made} cards made: an animation off the screen is being drawn`).toBeLessThan(0.3);
+    const to = await metrics();
+    const seconds = (Date.now() - started) / 1000;
+    const moved = await page.evaluate(writesSeen);
+    const spent = (name) => (to[name] - from[name]) / seconds;
+    const share = spent("TaskDuration") - spent("DevToolsCommandDuration");
+    const percent = (value) => `${Math.round(value * 100)} %`;
+    const parts = [
+      `script ${percent(spent("ScriptDuration"))}`,
+      `style ${percent(spent("RecalcStyleDuration"))}`,
+      `layout ${percent(spent("LayoutDuration"))}`,
+      `the rest (frames, paint, layers) ${percent(spent("TaskOtherDuration"))}`,
+    ].join(", ");
+    const said = [
+      `the page's main thread was busy ${percent(share)} of the time (${parts}; the test's own DevTools traffic, ${percent(spent("DevToolsCommandDuration"))}, not counted) while the reader only read, with ${made} cards made`,
+      `its clock stepped ${moved.frames} frames in ${seconds.toFixed(1)} s`,
+      `written: ${moved.writes.length > 0 ? moved.writes.join("; ") : "nothing"}`,
+      `the browser's own animations running: ${moved.animations.length > 0 ? moved.animations.join("; ") : "none"}`,
+    ].join("; ");
+    test.info().annotations.push({ type: "the page at rest", description: said });
+    expect(share, said).toBeLessThan(0.3);
   } finally {
     await context.close();
   }
 });
+
+// Run in the page: from now on, count what is written, by the part the
+// page's head draws only near the screen (head.html) and the named item
+// inside it. Nothing here lays the page out, so watching costs no frame.
+function watchWrites() {
+  const held = '[data-object-name="componentGallery"], [data-object-name^="componentCard-"]';
+  const counts = new Map();
+  const clock = globalThis[Symbol.for("ljos-web/clock")];
+  const count = (records) => {
+    for (const record of records) {
+      const at = record.target.nodeType === Node.ELEMENT_NODE ? record.target : record.target.parentElement;
+      const part = at?.closest(held)?.getAttribute("data-object-name") ?? "";
+      const named = at?.closest("[data-object-name]")?.getAttribute("data-object-name") ?? at?.tagName ?? "?";
+      const what = record.type === "attributes" ? record.attributeName : record.type;
+      const key = JSON.stringify([part, named, what]);
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+  };
+  const watcher = new MutationObserver(count);
+  watcher.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+  window.__restingWrites = { watcher, count, counts, frames: clock?.frames ?? 0, held };
+}
+
+// Run in the page: what `watchWrites` counted, most written first, each
+// part said to be on or off the screen, and the browser's own animations.
+function writesSeen() {
+  const { watcher, count, counts, frames, held } = window.__restingWrites;
+  count(watcher.takeRecords());
+  watcher.disconnect();
+  const where = (element) => {
+    if (element === null) return "";
+    const box = element.getBoundingClientRect();
+    return box.bottom > 0 && box.top < innerHeight ? " (on the screen)" : " (off the screen)";
+  };
+  const partNamed = (name) => (name === "" ? null : document.querySelector(`[data-object-name="${CSS.escape(name)}"]`));
+  const writes = [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 12)
+    .map(([key, count]) => {
+      const [part, named, what] = JSON.parse(key);
+      const inside = part === "" ? "outside the parts drawn near the screen" : `${part}${where(partNamed(part))}`;
+      return `${inside} > ${named} ${what} ×${count}`;
+    });
+  const animations = document
+    .getAnimations()
+    .filter((one) => one.playState === "running")
+    .slice(0, 12)
+    .map((one) => {
+      const target = one.effect?.target ?? null;
+      const part = target?.closest?.(held) ?? null;
+      const name = one.animationName ?? one.transitionProperty ?? one.id ?? "";
+      return `${one.constructor.name} ${name} on ${target?.closest?.("[data-object-name]")?.getAttribute("data-object-name") ?? target?.tagName ?? "?"} in ${part?.getAttribute("data-object-name") ?? "the page"}${where(part)}`;
+    });
+  const clock = globalThis[Symbol.for("ljos-web/clock")];
+  return { writes, animations, frames: (clock?.frames ?? 0) - frames };
+}
 
 test("with no script, the page stands whole", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 900 } });
