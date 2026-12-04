@@ -1,5 +1,6 @@
 // `import Qt.labs.qmlmodels`: TableModel, a table whose rows are JavaScript
-// objects, and TableModelColumn, which says what of a row a column shows.
+// objects, and TableModelColumn, which says what of a row a column shows;
+// and DelegateChooser, which QtQml.Models has as well.
 //
 // As in Qt (qqmltablemodel.cpp, qqmlabstractcolumnmodel.cpp): the roles a
 // column has, and the type of what each holds, are learnt from the first row
@@ -7,6 +8,7 @@
 import { contents, defineType, effect, QtObject, slot, whenComplete } from "../../../object.ts";
 import { modelIndex } from "../../../QtQuick/model.js";
 import { settle } from "../../../QtQuick/settle.ts";
+export { DelegateChoice, DelegateChooser } from "../../../QtQuick/DelegateChooser.js";
 import { signal, untrack } from "#kernel";
 
 const next = (version) => version + 1;

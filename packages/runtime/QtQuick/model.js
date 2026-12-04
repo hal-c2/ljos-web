@@ -98,8 +98,18 @@ export const AbstractListModel = defineType("AbstractListModel", QtObject, {
   },
 });
 
-// A row's values changed: `names` are the roles that did.
-function changed(model, row, names) {
+// A row's values were written: `names` are the roles that were, changed or
+// not. A view hears of each write, since a DelegateChooser chooses again
+// at one that leaves the value as it was (Qt 6.11 does); the program hears
+// only of what changed.
+function written(model, row, names) {
+  for (const listener of model.$listeners) listener.changed?.(row, names);
+}
+
+// A row's values changed: `names` are the roles that did, of those
+// `given` that were written.
+function changed(model, row, names, given = names) {
+  written(model, row, given);
   const index = modelIndex(model, row);
   model.dataChanged(
     index,
@@ -247,8 +257,10 @@ export const ListModel = defineType("ListModel", AbstractListModel, {
         return;
       }
       const record = dict?.[RECORD] ?? dict ?? {};
-      const names = Object.keys(record).filter((name) => store(this, elements[index], name, record[name]));
-      if (names.length) changed(this, index, names);
+      const given = Object.keys(record);
+      const names = given.filter((name) => store(this, elements[index], name, record[name]));
+      if (names.length) changed(this, index, names, given);
+      else written(this, index, given);
       settle();
     },
     setProperty(index, property, value) {
@@ -257,8 +269,8 @@ export const ListModel = defineType("ListModel", AbstractListModel, {
         console.warn(`ListModel: setProperty: index ${index} out of range`);
         return;
       }
-      if (!store(this, elements[index], property, value)) return;
-      changed(this, index, [property]);
+      if (store(this, elements[index], property, value)) changed(this, index, [property]);
+      else written(this, index, [property]);
       settle();
     },
     clear() {
@@ -400,7 +412,10 @@ function kindOf(source) {
 // A DelegateModel is a model and a delegate together: a view given one
 // shows its model with its delegate.
 export const modelOf = (model) => (model?.$delegates ? model.model : model);
-export const delegateOf = (model, delegate) => (model?.$delegates ? model.delegate : delegate);
+// What makes a row's object: a component, or what a DelegateChooser
+// chooses with for the row.
+export const componentOf = (delegate) => delegate?.$chooses ?? delegate;
+export const delegateOf = (model, delegate) => componentOf(model?.$delegates ? model.delegate : delegate);
 
 // How many rows a model has, for a view to depend on when the model does
 // not say what changed in it: an object with `count` and `get(i)`.
@@ -665,6 +680,27 @@ export class Rows {
 
   role(name) {
     defineRowRole(this.proto, name);
+  }
+
+  // A row's roles were written. A DelegateChooser that chooses by one of
+  // them chooses again, and the row's object is made anew, the same choice
+  // or not, as Qt 6.11 does; the index a row moves to it does not choose by.
+  // A view that cannot put a new object in an old one's place (`remade`)
+  // keeps the old.
+  changed(index, names) {
+    const chooser = this.component?.$chooser;
+    if (!chooser || !this.view.remade) return;
+    const row = this.live.get(index);
+    if (!row) return;
+    const role = untrack(() => chooser.role);
+    if (role && !names.includes(role)) return;
+    const old = row.$item;
+    const dispose = row.$dispose;
+    const made = instantiate(this.make, row, this.view.parent(), this.view.owner);
+    row.$item = made.object;
+    row.$dispose = made.dispose;
+    this.view.remade(row, old);
+    dispose?.();
   }
 
   // An array given in place of another: the values in both keep their rows.

@@ -1,0 +1,113 @@
+import QtQuick
+import QtQml.Models
+
+// DelegateChooser as ljos-ui's features/models/delegate-chooser.feature
+// has it (verified on Qt 6.11): in a Repeater, an Instantiator, a ListView
+// and a GridView, each row gets the delegate of the first choice it matches.
+Item {
+    id: root
+    width: 400; height: 300
+    property int made: 0
+
+    function shown(count, at) {
+        const s = []
+        for (let i = 0; i < count; ++i) {
+            const o = at(i)
+            s.push(o ? o.tag : "none")
+        }
+        return s.join(",")
+    }
+    function repeated() { return shown(rep.count, (i) => rep.itemAt(i)) }
+    function compared() { return shown(other.count, (i) => other.itemAt(i)) }
+    function instantiated() { return shown(inst.count, (i) => inst.objectAt(i)) }
+    function listed() { return shown(list.count, (i) => list.itemAtIndex(i)) }
+    function gridded() { return shown(grid.count, (i) => grid.itemAtIndex(i)) }
+
+    function setKind(row, kind) { kinds.setProperty(row, "kind", kind) }
+    function setNumber(row, n) { kinds.setProperty(row, "n", n) }
+    function insertFirst() { kinds.insert(0, { kind: "c", n: 0 }) }
+    function useRole(role) { chooser.role = role }
+    function reset() { rep.model = 0; rep.model = kinds }
+    function useNumber() { other.delegate = byNumber }
+    function setViewed(row, kind) { viewed.setProperty(row, "kind", kind); objects.setProperty(row, "kind", kind) }
+
+    ListModel {
+        id: kinds
+        ListElement { kind: "a"; n: 1 }
+        ListElement { kind: "b"; n: 2 }
+        ListElement { kind: "c"; n: 3 }
+    }
+    DelegateChooser {
+        id: chooser
+        role: "kind"
+        DelegateChoice { roleValue: "a"; Item { property string tag: "A" + index; Component.onCompleted: root.made++ } }
+        DelegateChoice { index: 2; Item { property string tag: "I" + index + kind; Component.onCompleted: root.made++ } }
+        DelegateChoice { Item { property string tag: "D" + index; Component.onCompleted: root.made++ } }
+    }
+    Repeater { id: rep; model: kinds; delegate: chooser }
+
+    ListModel {
+        id: matched
+        ListElement { kind: "a"; n: 1 }
+        ListElement { kind: "b"; n: 2 }
+        ListElement { kind: "c"; n: 3 }
+    }
+    DelegateChooser {
+        id: byKind
+        role: "kind"
+        DelegateChoice { roleValue: "b"; row: 5; Item { property string tag: "B5" } }
+        DelegateChoice { roleValue: "b"; Item { property string tag: "B" + index } }
+        DelegateChoice { roleValue: "a"; Item { property string tag: "A" + index } }
+    }
+    DelegateChooser {
+        id: byNumber
+        role: "n"
+        DelegateChoice { roleValue: 2; Item { property string tag: "two" } }
+        DelegateChoice { Item { property string tag: "other" } }
+    }
+    Repeater { id: other; model: matched; delegate: byKind }
+
+    ListModel {
+        id: objects
+        ListElement { kind: "a" }
+        ListElement { kind: "b" }
+    }
+    Instantiator {
+        id: inst
+        model: objects
+        delegate: DelegateChooser {
+            role: "kind"
+            DelegateChoice { roleValue: "a"; QtObject { property string tag: "A" + index } }
+            DelegateChoice { QtObject { property string tag: "D" + index } }
+        }
+    }
+
+    ListModel {
+        id: viewed
+        ListElement { kind: "a" }
+        ListElement { kind: "b" }
+        ListElement { kind: "c" }
+    }
+    ListView {
+        id: list
+        width: 100; height: 300
+        model: viewed
+        delegate: DelegateChooser {
+            role: "kind"
+            DelegateChoice { roleValue: "a"; Item { width: 50; height: 20; property string tag: "A" + index } }
+            DelegateChoice { roleValue: "b"; Item { width: 50; height: 20; property string tag: "B" + index } }
+            DelegateChoice { Item { width: 50; height: 20; property string tag: "D" + index } }
+        }
+    }
+    GridView {
+        id: grid
+        x: 100; width: 300; height: 300
+        model: viewed
+        delegate: DelegateChooser {
+            role: "kind"
+            DelegateChoice { roleValue: "a"; Item { width: 50; height: 20; property string tag: "A" + index } }
+            DelegateChoice { roleValue: "b"; Item { width: 50; height: 20; property string tag: "B" + index } }
+            DelegateChoice { Item { width: 50; height: 20; property string tag: "D" + index } }
+        }
+    }
+}

@@ -78,10 +78,38 @@ const GESTURE = {
   pointerTypes: "acceptedPointerTypes",
 };
 //
+// What `takeOver` stands for in a handler's grab permissions, as ljos-ui
+// has it (its docs/DIALECT.md §4.7): true is taking over from anything and
+// approving nothing, Qt's `CanTakeOverFromAnything` alone; false is the
+// handler's default.
+const TAKE_OVER = 0x0f;
+const DEFAULT_PERMISSIONS = 0xf6;
+const permissions = (on) => (on ? TAKE_OVER : DEFAULT_PERMISSIONS);
+
+// `takeOver` as `props` gives it, as the grab permissions it stands for,
+// its binding kept a binding.
+function tookOver(props) {
+  const descriptor = Object.getOwnPropertyDescriptor(props, "takeOver");
+  if (!descriptor) return;
+  delete props.takeOver;
+  if (Object.hasOwn(props, "grabPermissions")) return;
+  const { get, value } = descriptor;
+  Object.defineProperty(props, "grabPermissions", {
+    ...(get ? { get: () => permissions(get.call(props)) } : { value: permissions(value) }),
+    enumerable: true,
+    configurable: true,
+  });
+}
+
 // A gesture is a Controller: its `host` is the item it acts on, and it is
 // `attached(host)` and `detached()` as one is. It stays the handler it
 // faces, so it listens on the host's element as that handler does.
-export function gesture(name, Base) {
+//
+// A gesture whose handler takes the point from others (all but `Wheel`,
+// whose handler in ljos-ui has no grab permissions) has `takeOver`: a
+// view of `grabPermissions`, not a property of its own, so the two never
+// disagree.
+export function gesture(name, Base, { takeOver = true } = {}) {
   const Face = face(
     name,
     Base,
@@ -91,11 +119,30 @@ export function gesture(name, Base) {
     properties: { host: derived((self) => hostOf(self)) },
     signals: ["attached", "detached", "updated"],
     methods: { destroy: destroying(Face) },
-    setup(self) {
+    setup(self, props) {
       Object.defineProperty(self, "$gesture", { value: true });
+      if (takeOver) tookOver(props);
       live(self);
     },
   });
+  if (takeOver) {
+    Object.defineProperty(Type.proto, "takeOver", {
+      get() {
+        return this.grabPermissions === TAKE_OVER;
+      },
+      set(value) {
+        this.grabPermissions = permissions(value);
+      },
+      enumerable: true,
+      configurable: true,
+    });
+    Object.defineProperty(Type.proto, "takeOverChanged", {
+      get() {
+        return this.grabPermissionsChanged;
+      },
+      configurable: true,
+    });
+  }
   if (Face.attached) Type.attached = Face.attached;
   return Type;
 }

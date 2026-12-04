@@ -69,6 +69,15 @@ export function repeating(name, base, { at, added, removed, own = false }) {
           if (own) self.$add(row.$item);
           self[added](row.$index, row.$item);
         },
+        // A DelegateChooser chose again: the old item is gone and the new
+        // one made, in the row's place.
+        remade(row, old) {
+          changed();
+          if (own) self.$remove(old);
+          self[removed](row.$index, old);
+          if (own) self.$add(row.$item);
+          self[added](row.$index, row.$item);
+        },
       });
       const state = (self.$repeat = { rows, version, items: null });
       effect(

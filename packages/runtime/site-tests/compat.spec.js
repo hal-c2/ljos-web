@@ -50,6 +50,22 @@ async function clicked(page) {
   return { before, after };
 }
 
+// Presses the compat-faces fixture's page, and gives what it drew before and
+// while it was pressed.
+async function pressed(page) {
+  await expect(page.getByText("points", { exact: true })).toBeVisible();
+  await expect(page.getByText("A one", { exact: true })).toBeVisible();
+  await expect(page.getByText("B two", { exact: true })).toBeVisible();
+  const before = await page.screenshot({ clip: { x: 0, y: 0, width: 320, height: 200 } });
+  await page.mouse.move(240, 100);
+  await page.mouse.down();
+  await expect(page.getByText("pressed", { exact: true })).toBeVisible();
+  const after = await page.screenshot({ clip: { x: 0, y: 0, width: 320, height: 200 } });
+  await page.mouse.up();
+  await expect(page.getByText("points", { exact: true })).toBeVisible();
+  return { before, after };
+}
+
 // Builds the fixture `name` with `compat`, opens it, and gives what `act`
 // saw it draw, and its scripts. Fails on anything the page logs as an
 // error. `change` is given the bundle's directory and manifest, as
@@ -142,6 +158,20 @@ test("a site of Qt's controls built under compat lower runs the same as built as
   expect(lowered.scripts, "the lowered site is compiled from the lowered QML").not.toEqual(kept.scripts);
   expect(lowered.before.equals(kept.before), "it draws the same before a click").toBe(true);
   expect(lowered.after.equals(kept.after), "and after one").toBe(true);
+});
+
+// Lowering names what the web had no face for (ljos-web#280): Pointer,
+// Screen.points, a ListView's enter and exit, Ljos.Core's DelegateChooser
+// and DelegateChoice, and a gesture's takeOver. No file of Qt's examples
+// lowers to them (each that uses them is kept for another cause), so the
+// fixture is one file that uses them all.
+test("a Qt site whose lowering names Ljós's own faces runs the same as built as written", async ({ page }) => {
+  const kept = await built(page, "compat-faces", "keep", pressed);
+  const lowered = await built(page, "compat-faces", "lower", pressed);
+  expect(lowered.scripts, "the lowered site is compiled from the lowered QML").not.toEqual(kept.scripts);
+  for (const name of ["Pointer", "DelegateChooser", "takeOver"]) expect(lowered.scripts, `the lowered site names ${name}`).toContain(name);
+  expect(lowered.before.equals(kept.before), "it draws the same before a press").toBe(true);
+  expect(lowered.after.equals(kept.after), "and while pressed").toBe(true);
 });
 
 // The Vite plugin tells the pass the style (`--style`): Basic's controls
