@@ -160,9 +160,10 @@ const system = () => (dark() ? DARK : FUSION_LIGHT);
 
 const each = <T,>(make: (role: Role) => T): Record<Role, T> => Object.fromEntries(ROLES.map((role) => [role, make(role)])) as Record<Role, T>;
 
-// `ColorGroup {}` on its own: the active colours, until it is given others.
+// `ColorGroup {}` on its own: the active colours of a palette nobody set,
+// the style's in the scheme in use, until it is given others.
 export const ColorGroup = defineType("ColorGroup", QtObject, {
-  properties: each((role) => ACTIVE[role]),
+  properties: each((role) => derived(() => numbers().active![role])),
   resolve: each(() => colorValue),
 });
 
