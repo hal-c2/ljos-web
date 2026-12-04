@@ -257,49 +257,104 @@ async function change(page, card, knob) {
   return null;
 }
 
-// The knobs whose change the sample does not show (hal-c2/ljos-web#270):
-// an empty field's ink, a ticked box's unticked fill, motion that reduced
-// motion stops, a time a still picture cannot catch, a radius a bar's
-// height already rounds, a row's knob bound on its list, a group's knob
-// on a lone one (an Avatar's max and spacing are its AvatarGroup's, its
-// line the ring's it has none of), and those not looked at yet. One that
-// starts to show is struck from here; one that stops showing fails the
-// test.
+// The knobs whose change the sample does not show (hal-c2/ljos-web#270),
+// each for the reason above it. One that starts to show is struck from
+// here; one that stops showing fails the test.
 const STILL = new Set([
-  "avatar line",
-  "avatar max",
-  "avatar source",
-  "avatar spacing",
-  "badge line",
-  "breadcrumb maxItems",
-  "button wide",
-  "card dashed",
-  "carousel ground",
-  "carousel interval",
-  "carousel radius",
-  "chat-bubble entering",
-  "chat-bubble maximumBubbleWidth",
+  // What an empty field, an unticked box or a resting control draws: the
+  // example is filled, ticked or at rest, and a picture does not focus it.
   "checkbox ground",
   "checkbox hint",
-  "combobox boxRadius",
   "combobox empty",
-  "combobox rightPadding",
   "combobox value",
   "command-palette empty",
-  "countdown fontSize",
+  "input echoMode",
+  "input readOnly",
+  "input-group color",
+  "otp-input color",
+  "otp-input ink",
+  "otp-input letters",
+  "otp-input secret",
+  "select placeholder",
+  "switch ground",
+  "switch hint",
+  // The thumb is drawn while the switch is off; the example is on, for
+  // its mark.
+  "switch thumb",
+  "textarea color",
+  "textarea ink",
+  "textarea readOnly",
+  // What only a press or a key does: a rating cleared by a second press,
+  // a slider's step, a file dialog's mode, what a click on a table's row
+  // selects (the example's selected row is drawn so in every mode).
+  "file-input multiple",
+  "rating clearable",
+  "slider stepSize",
+  "table selection",
+  // What is inside a popup the example leaves closed: a combo box's list
+  // (its corners), a dialog (`alert` changes what closes it), a menu, a
+  // menu bar's or a navigation menu's panel, a sheet (its description,
+  // which the example has none of), a select's list.
+  "combobox boxRadius",
+  "dialog alert",
+  "dropdown-menu DropdownItem.litGround",
+  "dropdown-menu DropdownItem.radius",
+  "dropdown-menu title",
+  "menubar MenubarMenu.radius",
+  "navigation-menu NavigationLink.radius",
+  "sheet faint",
+  "theme-controller systemText",
+  // A ghost Select, as the example is, draws neither border nor ground
+  // at rest, and its colour only on the ring it has focused or open.
+  "theme-controller color",
+  // Motion that reduced motion stops, and times a still picture cannot
+  // catch.
+  "carousel interval",
+  "chat-bubble entering",
+  "roll duration",
+  "skeleton circle",
+  "skeleton radius",
+  "skeleton running",
+  "status pulse",
+  "toast duration",
+  "toast hotkey",
+  // Its words turn on a timer whatever is set: a picture after either
+  // shows another word or the same one by when it is taken, which a
+  // page that keeps up decides one way and a busy one the other.
+  "text-rotate interval",
+  "text-rotate running",
   // The example picks no date: pattern writes the picked one, and the
   // chosen colours paint the picked day. Some runs saw them change from
   // something other than the knob (#293).
   "date-picker chosenGround",
   "date-picker chosenInk",
   "date-picker pattern",
-  "dialog alert",
-  "dropdown-menu DropdownItem.litGround",
-  "dropdown-menu DropdownItem.radius",
-  "dropdown-menu title",
-  "file-input multiple",
-  "filter color",
-  "filter resetText",
+  // The example's notices take only their title (its Toast has no
+  // noticeText, so the line under the title is not there), and faint
+  // is that line's ink. It was seen to change only while a toast left
+  // the page drawn a shade off where it had been (#293).
+  "toast Toast.faint",
+  // The example shows fewer toasts than any limit.
+  "toast limit",
+  // What the example has none of, or too little of to show: a badge's
+  // line is drawn only outlined or dashed; a wide button fills only in a
+  // layout; a carousel's slides cover its ground and its corners; the
+  // message is narrower than a bubble's least width; the combo box's text
+  // is too short to reach its padding; Kbd shows its keys, which the
+  // example sets, over its text; a hero has no figure, no backdrop and a
+  // width under its breakpoint; a footer is as narrow; a sidebar is open
+  // (its rail is the closed one's) with one menu (spacing is between
+  // menus); a slider's track is rounded whole at a radius of 3; a stack of
+  // three cards fronts the same one at 0, 3, 6 and 9; a table's rows all
+  // fit, so its header is not pinned over any; a box tab has no line; the
+  // quote names no source, whose colour muted is (a source is a caption,
+  // which a tile drawing the example at 0.8 puts under 11 px).
+  "badge line",
+  "button wide",
+  "carousel ground",
+  "carousel radius",
+  "chat-bubble maximumBubbleWidth",
+  "combobox rightPadding",
   "footer breakpoint",
   "hero breakpoint",
   "hero figureAlt",
@@ -308,75 +363,21 @@ const STILL = new Set([
   "hero padding",
   "hero shade",
   "hero spacing",
-  "input echoMode",
-  "input-group color",
-  "input readOnly",
-  "item ink",
-  "item interactive",
-  "item muted",
-  "item padding",
-  "item size",
-  "item variant",
   "kbd text",
-  "menubar MenubarMenu.radius",
-  "navigation-menu NavigationLink.radius",
-  "otp-input color",
-  "otp-input ink",
-  "otp-input letters",
-  "otp-input secret",
-  "radio-group color",
-  "radio-group Radio.mark",
-  "rating clearable",
-  "roll align",
-  "roll duration",
-  "scroll-area ink",
-  "scroll-area thickness",
-  "select placeholder",
-  "sheet faint",
   "sidebar rail",
   "sidebar spacing",
-  "skeleton circle",
-  "skeleton radius",
-  "skeleton running",
   "slider radius",
-  "slider stepSize",
   "stack front",
-  "status pulse",
-  "stat vertical",
-  "switch ground",
-  "switch hint",
-  "switch thumb",
-  "table padding",
   "table pinned",
-  "table selectedGround",
-  "table selection",
   "tabs line",
-  "textarea color",
-  "textarea ink",
-  "textarea readOnly",
-  "text-rotate fontSize",
-  // Its words turn on a timer whatever is set: a picture after either
-  // shows another word or the same one by when it is taken, which a
-  // page that keeps up decides one way and a busy one the other.
-  "text-rotate interval",
-  "text-rotate running",
-  // A ghost Select, as the example is, draws neither border nor ground
-  // at rest, and its colour only on the ring it has focused or open.
-  "theme-controller color",
-  "theme-controller systemText",
-  "timeline color",
-  "timeline ink",
-  "timeline line",
-  "toast duration",
-  "toast hotkey",
-  "toast limit",
-  // The example's notices take only their title (its Toast has no
-  // noticeText, so the line under the title is not there), and faint
-  // is that line's ink. It was seen to change only while a toast left
-  // the page drawn a shade off where it had been (#293).
-  "toast Toast.faint",
   "typography muted",
-  "typography radius",
+  // The example draws its radios with a delegate of its own, and whether
+  // a part's knob reaches the radios a delegate makes is not looked at
+  // yet.
+  "radio-group Radio.mark",
+  // Scroll bars show while pointed at, after the picture is taken.
+  "scroll-area ink",
+  "scroll-area thickness",
 ]);
 
 test.describe.configure({ mode: "parallel", timeout: 900_000 });
