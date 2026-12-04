@@ -22,6 +22,8 @@ Column {
         Link { to: "/hop"; width: 100; height: 24; Accessible.name: "Hop"; Text { text: "Hop" } }
     }
 
+    Text { text: router.canGoBack ? "Can go back" : "Cannot go back" }
+
     Router {
         id: router
         width: 400
