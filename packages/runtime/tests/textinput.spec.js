@@ -299,6 +299,20 @@ test("a password is typed without being shown", async ({ page }) => {
   ]);
 });
 
+test("what an input method composes is the preedit text until it is committed", async ({ page }) => {
+  await fields(page);
+  const preedit = () => call(page, () => [window.objects.name.preeditText, window.objects.notes.preeditText]);
+  // Qt 6.11: "" in both, with nothing composed.
+  expect(await preedit()).toEqual(["", ""]);
+  await page.mouse.click(25, 8);
+  const ime = await page.context().newCDPSession(page);
+  await ime.send("Input.imeSetComposition", { text: "ka", selectionStart: 2, selectionEnd: 2 });
+  expect(await preedit()).toEqual(["ka", ""]);
+  await ime.send("Input.insertText", { text: "か" });
+  expect(await preedit()).toEqual(["", ""]);
+  expect(await call(page, () => window.objects.name.text)).toBe("Helかlo");
+});
+
 test("a TextEdit holds lines, and grows with them", async ({ page }) => {
   await fields(page);
   // After the last word, on the third line.

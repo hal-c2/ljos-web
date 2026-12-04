@@ -104,7 +104,13 @@ function scroll(target, across, position) {
   if (!Number.isNaN(to) && !same(to, target[name])) slot(target, name).write(to);
 }
 
-function scrolls(self, name, flickable) {
+// A position the bar was given by following the Flickable (`followed`, what
+// `follows` keeps) is not a move: in Qt it is where the Flickable already is,
+// and scrolling there changes nothing. Here the two effects each act on what
+// the other did a flush before, and a Flickable whose extent changed between
+// them (a ListView's rows measured) would be sent back to where it was, and
+// the bar after it, every flush.
+function scrolls(self, name, flickable, followed) {
   const across = name === "horizontal";
   let bar = null;
   let seen;
@@ -114,7 +120,11 @@ function scrolls(self, name, flickable) {
       return [now, now?.position];
     },
     ([now, position]) => {
-      const moved = now === bar && position !== seen;
+      // All it holds was written before this: through the latest copy.
+      const at = followed.gave.lastIndexOf(position);
+      const given = at >= 0;
+      followed.gave.splice(0, given ? at + 1 : followed.gave.length);
+      const moved = now === bar && position !== seen && !given;
       bar = now;
       seen = position;
       const target = moved && untrack(flickable);
@@ -141,8 +151,7 @@ const ScrollBarAttached = defineType("ScrollBarAttached", QtObject, {
     }
     const flickable = () => flickableOf(of);
     for (const name of ["horizontal", "vertical"]) {
-      follows(self, name, flickable, moves, false);
-      scrolls(self, name, flickable);
+      scrolls(self, name, flickable, follows(self, name, flickable, moves, false));
     }
   },
 });

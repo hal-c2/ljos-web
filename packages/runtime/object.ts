@@ -3508,9 +3508,15 @@ export function watchSingletons(listener: (name: string, object: QObject) => voi
 }
 
 // `source: path`, where the path is not known until the program runs: taken
-// from the file it is written in, as a literal is when it is compiled.
+// from the file it is written in, as a literal is when it is compiled. What
+// the compiler keeps as it is written is kept so here too: a path from the
+// root (`/pictures/a.png`, a `//host` one) or a part of no file (`#Cube`)
+// names no place beside the file. Resolved against the module's own address,
+// a path from the root would name the root of wherever the module was read
+// from: a prerender reads it from a file (`file:///pictures/a.png`, which no
+// page served over HTTP may load), the page from its site.
 export function $url<T>(value: T, base?: string | URL): T | string {
-  if (typeof value !== "string" || value === "") return value;
+  if (typeof value !== "string" || value === "" || value.startsWith("/") || value.startsWith("#")) return value;
   try {
     return new URL(value, base).href;
   } catch {

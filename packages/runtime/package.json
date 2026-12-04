@@ -132,6 +132,7 @@
     "solid-js": "2.0.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.10.0",
     "@playwright/test": "^1.63.0",
     "@types/node": "24.19.2",
     "solid-js": "2.0.0",
