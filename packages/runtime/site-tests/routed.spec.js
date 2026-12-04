@@ -232,6 +232,32 @@ test.describe("a site whose pages are a router's", () => {
     await expect(page.getByText("Home page words", { exact: true })).toBeVisible();
   });
 
+  test("Back or Forward past entries another script wrote, where the router can't go, takes the browser back to the router's own entry", async ({ page }) => {
+    const warnings = [];
+    page.on("console", (message) => message.type() === "warning" && warnings.push(message.text()));
+    await page.goto(`${origin}/`);
+    await page.waitForSelector('#app[data-ljos-hydrated="true"]');
+    // The router's first entry is somewhere it can't go, and another
+    // script's entry follows it.
+    await page.evaluate(() => {
+      history.replaceState({ ljosRouter: 0 }, "", "nowhere/");
+      history.pushState({ theirs: true }, "", "../docs/guide/");
+    });
+    await page.getByRole("link", { name: "Docs" }).click();
+    await expect(page).toHaveURL(`${origin}/docs/`);
+    await page.evaluate(() => history.go(-2));
+    await expect(page).toHaveURL(`${origin}/docs/`);
+    await expect(page.getByText("Docs index words", { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => history.state)).toEqual({ ljosRouter: 1 });
+    expect(warnings).toEqual(["Router: no route matches /nowhere"]);
+    // The other script's entry is as it wrote it.
+    await page.goBack();
+    await expect(page).toHaveURL(`${origin}/docs/guide/`);
+    await page.waitForTimeout(500); console.log("DEBUG", JSON.stringify(warnings), await page.locator("#app").innerText(), JSON.stringify(await page.evaluate(() => history.state)));
+    await expect(page.getByText("Topic guide", { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => history.state)).toEqual({ theirs: true });
+  });
+
   test("a page that sends the router where no page can be made stays, with one entry of its own", async ({ page }) => {
     const warnings = [];
     page.on("console", (message) => message.type() === "warning" && warnings.push(message.text()));

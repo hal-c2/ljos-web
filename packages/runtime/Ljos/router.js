@@ -293,8 +293,7 @@ function restore(self, at) {
   const here = markOf(s.history);
   s.browserAt = here;
   if (typeof at === "number" && at !== here) {
-    s.ignoring += 1;
-    history.go(here - at);
+    seek(s, here, here - at);
     return;
   }
   const current = s.history.current();
@@ -416,6 +415,28 @@ function cloneHistory(h) {
   return copy;
 }
 
+// The browser goes `by` entries toward the router's entry `mark`, and the
+// pop that follows is the router's own. Entries another script wrote
+// between the router's make the browser's way longer than the marks say,
+// never shorter: where it arrives short of `mark`, it goes on.
+function seek(s, mark, by, steps = 0) {
+  s.ignoring += 1;
+  s.seeking = { mark, way: Math.sign(by), steps };
+  history.go(by);
+}
+
+// The browser arrived at `at` going toward what `seek` sought: on toward
+// it, if it is still ahead (true), or here.
+function seekOn(s, at) {
+  const sought = s.seeking;
+  s.seeking = null;
+  if (!sought || at === sought.mark || sought.steps >= History.LIMIT) return false;
+  const by = typeof at === "number" ? sought.mark - at : sought.way;
+  if (Math.sign(by) !== sought.way) return false;
+  seek(s, sought.mark, by, sought.steps + 1);
+  return true;
+}
+
 // Writes where the router went to the browser's history.
 function tell(self, { how, mark, location }) {
   const s = state(self);
@@ -423,8 +444,7 @@ function tell(self, { how, mark, location }) {
   s.browserAt = mark;
   if (how === Back) {
     // The browser goes back too; what it then says is where the router is.
-    s.ignoring += 1;
-    history.back();
+    seek(s, mark, -1);
     return;
   }
   const marked = { ljosRouter: mark };
@@ -737,6 +757,7 @@ export const Router = defineType("Router", Item, {
       page: routers.length === 0 ? sitePage() : null,
       // The browser's popstates the router caused, which it does not follow.
       ignoring: 0,
+      seeking: null,
       // The router's mark of the browser's entry, as far as it knows.
       browserAt: undefined,
     });
@@ -751,7 +772,9 @@ export const Router = defineType("Router", Item, {
       if (s.ignoring > 0) {
         s.ignoring -= 1;
         s.browserAt = at;
-        // Back after a route sent the router elsewhere: the entry says
+        if (seekOn(s, at)) return;
+        // Back after a route sent the router elsewhere, or an entry with
+        // the router's mark that is not the router's: the entry says
         // where the router is.
         const current = s.history?.current();
         if (current != null && addressed(s.page) !== current.toString()) history.replaceState({ ...(isRecord(history.state) ? history.state : {}), ljosRouter: markOf(s.history) }, "", addressOf(s.page, current));
