@@ -135,6 +135,46 @@ Item {
             height: 24
         }
 
+        // A heading given a heading as its parent as it is made: HTML's
+        // parser would close the one it is put in, so it is a `div`.
+        Text {
+            id: adopted
+            parent: deep
+            y: 20
+            text: "Adopted"
+            Accessible.role: Accessible.Heading
+        }
+        // A heading, one in a plain item, and a button that are moved
+        // later into a heading and a button (`move`).
+        Text {
+            id: moved
+            x: 300
+            y: 340
+            text: "Moved"
+            property int headingLevel: 5
+            Accessible.role: Accessible.Heading
+        }
+        Item {
+            id: carrier
+            x: 400
+            y: 340
+            width: 100
+            height: 20
+            Text {
+                id: carried
+                text: "Carried"
+                Accessible.role: Accessible.Heading
+            }
+        }
+        Rectangle {
+            id: loose
+            x: 300
+            y: 200
+            width: 20
+            height: 20
+            Accessible.role: Accessible.Button
+            Accessible.name: "Loose"
+        }
         // A field that is a heading: a press beside its text puts the
         // reader in it, at any level.
         TextInput {
@@ -273,7 +313,8 @@ Item {
     // the element table above lists.
     function placed() {
         return {
-            headedField: headedField, lateLabel: lateLabel, lateField: lateField
+            deep: deep, adopted: adopted, moved: moved, carried: carried, loose: loose, headedField: headedField,
+            lateLabel: lateLabel, lateField: lateField
         }
     }
 
@@ -289,6 +330,16 @@ Item {
 
     function relevel() {
         titled.headingLevel = 3
+    }
+
+    function move() {
+        moved.parent = deep
+        carrier.parent = deep
+        loose.parent = action
+    }
+
+    function relevelMoved() {
+        moved.headingLevel = 6
     }
 
     function relevelField() {

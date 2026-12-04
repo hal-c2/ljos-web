@@ -95,12 +95,12 @@ function roleAt(self, props) {
 }
 
 // The nearest element `kind` names that the item's element will be in: up
-// the elements of what it is made in, and of what that is made in, for
-// an element not placed yet.
-function nearest(kind) {
+// the elements of what it is made in (or `from`, the parent it is given),
+// and of what that is made in (`up`), for an element not placed yet.
+function nearest(kind, from, up) {
   return untrack(() => {
     const seen = new Set();
-    for (let at = currentParent(); at; at = at.$parent ?? at.$declaredIn) {
+    for (let at = from ?? currentParent(); at; at = up ? up(at) : (at.$parent ?? at.$declaredIn)) {
       for (let up = at.$node; up && !seen.has(up); up = up.parentNode) {
         seen.add(up);
         if (kind.test(up.localName)) return up.localName;
@@ -111,12 +111,12 @@ function nearest(kind) {
 }
 
 // Whether HTML's parser keeps `tag` where the item is made.
-function stands(tag) {
-  if (INTERACTIVE.test(tag)) return nearest(INTERACTIVE) === null;
-  if (HEADINGS.test(tag)) return nearest(HEADINGS) === null;
-  if (FORMS.test(tag)) return nearest(FORMS) === null;
+function stands(tag, from, up) {
+  if (INTERACTIVE.test(tag)) return nearest(INTERACTIVE, from, up) === null;
+  if (HEADINGS.test(tag)) return nearest(HEADINGS, from, up) === null;
+  if (FORMS.test(tag)) return nearest(FORMS, from, up) === null;
   if (tag === "li") {
-    const list = nearest(LISTS);
+    const list = nearest(LISTS, from, up);
     return list === "ul" || list === "ol";
   }
   return true;
@@ -128,18 +128,24 @@ export function tagOf(self, props) {
     role === Role.Heading ? `h${level(props)}`
     : role === Role.List ? (read(props, "ordered") === true ? "ol" : "ul")
     : (TAGS[role] ?? labelOf(props));
-  return tag === "div" || stands(tag) ? tag : "div";
+  // Where it is put is its `parent` when it is given one as it is made,
+  // not what it is written in. One not made yet is judged later (`placed`).
+  return tag === "div" || stands(tag, given(props, "parent") ? read(props, "parent") : undefined) ? tag : "div";
+}
+
+function given(props, name) {
+  try {
+    return name in props;
+  } catch {
+    return false;
+  }
 }
 
 // An item with no element of its own that is the label of another
 // (`Accessible.labelFor`) is a `label`: a press on it is a press on the
 // field it labels, as on any page's (Accessible.ts points it there).
 function labelOf(props) {
-  try {
-    return "Accessible$labelFor" in props ? "label" : "div";
-  } catch {
-    return "div";
-  }
+  return given(props, "Accessible$labelFor") ? "label" : "div";
 }
 
 // A button is one that does nothing of the browser's: inside a form it
@@ -163,6 +169,36 @@ export function leveled(self) {
   );
 }
 
+// An item HTML's parser places by what it is in is judged again wherever
+// a program puts it later (its `parent`, or that of what it is in): one
+// that would be closed or moved there is a `div` with its role from then
+// on, as one made there is. It is never one of HTML's again, so a page
+// prerendered after the move and the same page hydrated agree.
+const PLACED = /^(a|button|h[1-6]|form|li)$/;
+
+export function placed(self) {
+  if (!PLACED.test(self.$node.localName)) return;
+  effect(
+    () => {
+      for (let at = self.parent; at; at = at.parent);
+      const tag = self.$node.localName;
+      return tag === "div" || stands(tag, untrack(() => self.parent), (at) => at.parent);
+    },
+    (stays) => {
+      if (stays) return;
+      const was = self.$node;
+      retag(self, "div");
+      // What only a button or a link reads goes; a level is ARIA's to say.
+      self.$node.removeAttribute("type");
+      self.$node.removeAttribute("href");
+      if (HEADINGS.test(was.localName)) {
+        const level = Number(untrack(() => self.headingLevel));
+        self.$node.setAttribute("aria-level", Number.isInteger(level) && level >= 1 ? String(level) : "2");
+      }
+    },
+  );
+}
+
 // A listener a type puts on its item's element itself, not through the
 // scene's (receivers.js): it is on whichever element the item is.
 export function listen(self, type, listener) {
@@ -172,9 +208,17 @@ export function listen(self, type, listener) {
 
 function retag(self, tag) {
   const was = self.$node;
+  if (was.localName === "div") return;
   // No type's making asks for it, so no hydration counts it (object.ts).
   const node = outsideTheCount(() => document.createElement(tag));
   for (const name of was.getAttributeNames()) node.setAttribute(name, was.getAttribute(name));
+  // It stands for the making the old one did: a prerender writes it under
+  // that making's number (`$hk` and `$kind`, server/dom.js), which is how
+  // the hydration finds it.
+  if (was.$hk !== undefined) {
+    node.$hk = was.$hk;
+    node.$kind = was.$kind;
+  }
   for (const [type, listener] of self.$listeners ?? []) node.addEventListener(type, listener);
   const receiver = receivers.get(was);
   if (receiver) {

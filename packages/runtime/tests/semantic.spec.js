@@ -106,7 +106,7 @@ test("an item that is HTML's own element looks as a div would", async ({ page })
 
 test("a button sends no form, and a press on it is the program's", async ({ page }) => {
   await open(page, "semantic");
-  await expect(page.locator("button.qq")).toHaveCount(5);
+  await expect(page.locator("button.qq")).toHaveCount(6);
   for (const type of await page.locator("button.qq").evaluateAll((buttons) => buttons.map((button) => button.getAttribute("type"))))
     expect(type).toBe("button");
   await page.getByRole("button", { name: "Act" }).click();
@@ -148,7 +148,38 @@ test("a field in a heading keeps the reader's focus and selection as the heading
   expect(await moved.evaluate((input) => [input.selectionStart, input.selectionEnd])).toEqual([2, 5]);
 });
 
+// What HTML's parser does not let stand is judged where the item is,
+// however it got there: by a `parent` given as it is made, or by one
+// given later, to it or to what it is in.
 const tags = (page, names) => page.evaluate((names) => Object.fromEntries(names.map((name) => [name, window.scene.placed()[name].$node.localName])), names);
+const nestedSo = (page) =>
+  page.evaluate(() => document.querySelectorAll(":is(h1, h2, h3, h4, h5, h6) :is(h1, h2, h3, h4, h5, h6), :is(a, button) :is(a, button), form form").length);
+
+test("a heading given a heading as its parent as it is made is a div with its role", async ({ page }) => {
+  await open(page, "semantic");
+  expect(await tags(page, ["adopted"])).toEqual({ adopted: "div" });
+  expect(await page.evaluate(() => window.scene.placed().adopted.$node.parentNode === window.scene.placed().deep.$node)).toBe(true);
+  await expect(page.getByRole("heading", { level: 2, name: "Adopted", exact: true })).toHaveCount(1);
+  expect(await nestedSo(page), "elements HTML's parser would close or move").toBe(0);
+});
+
+test("a heading or a button moved into another is a div with its role from then on", async ({ page }) => {
+  await open(page, "semantic");
+  expect(await tags(page, ["moved", "carried", "loose"])).toEqual({ moved: "h5", carried: "h2", loose: "button" });
+  await page.evaluate(() => window.scene.move());
+  await expect.poll(() => tags(page, ["moved", "carried", "loose"])).toEqual({ moved: "div", carried: "div", loose: "div" });
+  expect(await nestedSo(page), "elements HTML's parser would close or move").toBe(0);
+  await expect(page.getByRole("heading", { level: 5, name: "Moved", exact: true })).toHaveText("Moved");
+  await expect(page.getByRole("heading", { level: 2, name: "Carried", exact: true })).toHaveText("Carried");
+  await expect(page.getByRole("button", { name: "Loose", exact: true })).toHaveCount(1);
+  // A `div` sends no form and goes nowhere: what only a button or a link reads is not on it.
+  expect(await page.evaluate(() => window.scene.placed().loose.$node.hasAttribute("type"))).toBe(false);
+  // Its level is ARIA's to say from then on: it is no heading's element again.
+  await page.evaluate(() => window.scene.relevelMoved());
+  await expect(page.getByRole("heading", { level: 6, name: "Moved", exact: true })).toHaveCount(1);
+  expect(await tags(page, ["moved"])).toEqual({ moved: "div" });
+  expect(await nestedSo(page), "elements HTML's parser would close or move").toBe(0);
+});
 
 test("a press beside a heading field's text puts the reader in it, after its level changes too", async ({ page }) => {
   await open(page, "semantic");
