@@ -1900,7 +1900,7 @@ test("Elegant sets its words in the site's own fonts", async ({ browser }) => {
     expect(await main.getByRole("heading", { level: 1 }).first().evaluate(familyOf)).toContain(FACES.display);
     // The words under the headline are the page's body text.
     const body = await main.evaluate((node) => {
-      const heading = node.querySelector('[role="heading"][aria-level="1"]');
+      const heading = node.querySelector('h1');
       const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
       let past = false;
       for (let text = walker.nextNode(); text; text = walker.nextNode()) {

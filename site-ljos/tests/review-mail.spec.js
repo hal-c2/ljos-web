@@ -321,7 +321,7 @@ test("once the page has loaded, the first feature's every path stands, step by s
       await expect(path, id).toHaveCount(1);
       // Read in one go: a step at a time is a thousand round trips.
       const shown = await path.evaluate((one) => ({
-        name: one.querySelector('[role="heading"][aria-level="3"]')?.textContent ?? "",
+        name: one.querySelector('h3')?.textContent ?? "",
         also: [...one.querySelectorAll('[data-object-name="reviewAlso"]')].filter((also) => also.getBoundingClientRect().width > 0).map((also) => also.textContent),
         links: [...one.querySelectorAll('[data-object-name="reviewWhere"] a')].map((link) => [link.textContent.trim(), link.getAttribute("href")]),
       }));
