@@ -282,14 +282,20 @@ function fail(self, why, nav) {
 const markOf = (h) => h.evicted + h.at;
 
 // The browser went back or forward to `at` and the router stayed: the
-// browser goes back to where the router is.
+// browser goes back to where the router is. An entry the router never
+// marked (another script's) is no place it knows the way back from: that
+// entry says where the router is instead, and is the router's.
 function restore(self, at) {
   const s = state(self);
-  if (!s.page || s.page.base === null || !s.history || typeof at !== "number" || !browsing()) return;
+  if (!s.page || s.page.base === null || !s.history || !browsing()) return;
   const here = markOf(s.history);
+  s.browserAt = here;
+  if (typeof at !== "number") {
+    history.replaceState({ ...(isRecord(history.state) ? history.state : {}), ljosRouter: here }, "", addressOf(s.page, s.history.current()));
+    return;
+  }
   if (here === at) return;
   s.ignoring += 1;
-  s.browserAt = here;
   history.go(here - at);
 }
 
