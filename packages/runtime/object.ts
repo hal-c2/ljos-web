@@ -3463,7 +3463,11 @@ export function $singleton<K extends object>(Component: (props: Props) => unknow
     if (object) return object;
     // There before it is filled in: what is in the file may name it.
     const filled = (object = $object());
-    runWithOwner(null, () =>
+    // Under the root that is never ended: the first to ask may be an
+    // effect's callback (a Behavior's animation reading `Motion.moveSmall`
+    // as a Switch is first toggled), where a root under no owner at all is
+    // refused.
+    runWithOwner(PARKED, () =>
       createRoot(() => untrack(() => complete(() => inside(null, () => Component({ $self: filled }))))),
     );
     if (name) {
