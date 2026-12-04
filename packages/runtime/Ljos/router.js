@@ -753,7 +753,7 @@ export const Router = defineType("Router", Item, {
         // Back after a route sent the router elsewhere: the entry says
         // where the router is.
         const current = s.history?.current();
-        if (current != null && addressed(s.page) !== current) history.replaceState({ ...(isRecord(history.state) ? history.state : {}), ljosRouter: markOf(s.history) }, "", addressOf(s.page, current));
+        if (current != null && addressed(s.page) !== current.toString()) history.replaceState({ ...(isRecord(history.state) ? history.state : {}), ljosRouter: markOf(s.history) }, "", addressOf(s.page, current));
         return;
       }
       s.browserAt = at;
