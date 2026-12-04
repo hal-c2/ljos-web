@@ -155,4 +155,9 @@ Item {
     function retitle() {
         title.headingLevel = 4
     }
+
+    function deepen() {
+        title.headingLevel = 7
+        title.x = 12
+    }
 }

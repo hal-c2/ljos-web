@@ -543,6 +543,9 @@ class Element {
   hasAttribute(name) {
     return name === "style" ? this.style.cssText !== "" : this.attributes.has(name);
   }
+  getAttributeNames() {
+    return [...this.attributes.keys(), ...(this.style.cssText ? ["style"] : [])];
+  }
   removeAttribute(name) {
     if (name === "style") this.style.cssText = "";
     else this.attributes.delete(name);

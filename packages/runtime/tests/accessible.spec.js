@@ -34,6 +34,13 @@ const controls = (page) =>
     ),
   );
 
+// The element each heading is, which says its level.
+const headings = (page) =>
+  page.evaluate(() => {
+    const { title, subtitle } = window.scene.items();
+    return { title: title.$node.localName, subtitle: subtitle.$node.localName };
+  });
+
 test("a control says what it is and what it is called when its author says nothing", async ({ page }) => {
   await open(page, "accessiblecontrols");
   expect(await page.evaluate(() => window.scene.read())).toEqual([true, "Go", true, true, "Options", "Remove the row", true]);
@@ -94,9 +101,13 @@ test("what is said is what ARIA allows on the role it is said with", async ({ pa
   // A menu item that checks is ARIA's menu item that checks.
   expect(said.entry).toEqual({ role: "menuitemcheckbox", "aria-label": "Wrap", "aria-checked": "false" });
   // ARIA's heading has a level; one no author gives is its own default.
-  expect(said.title).toEqual({ role: "heading", "aria-level": "2" });
-  // One whose author gives a level says it, and follows it.
-  expect(said.subtitle).toEqual({ role: "heading", "aria-level": "3" });
+  // The element is of that level, and says it: no `aria-level` says it
+  // again (semantic.spec.js has one past the sixth).
+  expect(said.title).toEqual({ role: "heading" });
+  // One whose author gives a level is the element of it, and follows it.
+  expect(said.subtitle).toEqual({ role: "heading" });
+  expect(await headings(page)).toEqual({ title: "h2", subtitle: "h3" });
+  await expect(page.getByRole("heading", { name: "Subtitle", level: 3 })).toHaveCount(1);
   // A name on an element with no role is no name at all to ARIA:
   // the item is a named group, as native Ljós tells it.
   expect(said.named).toEqual({ role: "group", "aria-label": "A lit scene" });
@@ -146,7 +157,9 @@ test("what is said is what ARIA allows on the role it is said with", async ({ pa
   expect(said.bold["aria-pressed"]).toBe("true");
   expect(said.entry["aria-checked"]).toBe("true");
   expect(said.progress["aria-valuenow"]).toBe("0.75");
-  expect(said.subtitle["aria-level"]).toBe("4");
+  expect(said.subtitle).toEqual({ role: "heading" });
+  expect(await headings(page)).toEqual({ title: "h2", subtitle: "h4" });
+  await expect(page.getByRole("heading", { name: "Subtitle", level: 4 })).toHaveCount(1);
   expect(said.busy).toEqual({ role: "progressbar", "aria-valuenow": "0.5", "aria-valuemin": "0", "aria-valuemax": "1" });
   expect(said.result).toEqual({ role: "listitem", "aria-label": "Result", "aria-current": "true" });
   expect(said.here).toEqual({ role: "link", "aria-label": "Docs", "aria-current": "page" });

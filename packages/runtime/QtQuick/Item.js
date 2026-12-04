@@ -18,7 +18,7 @@ import { mirrored } from "./LayoutMirroring.ts";
 import { paletteOf } from "./Palette.ts";
 import { stateful } from "./states.js";
 import "./style.ts";
-import { made, tagOf } from "./tags.js";
+import { leveled, made, tagOf } from "./tags.js";
 import { signal } from "#kernel";
 
 const EMPTY = Object.freeze([]);
@@ -490,19 +490,23 @@ export const Item = defineType("Item", QtObject, {
     effect(
       () => [transform(self), self.width, self.height],
       ([css, width, height]) => {
-        node.style.transform = css;
-        node.style.width = `${width}px`;
-        node.style.height = `${height}px`;
+        // The element is asked for as it is written: a heading's changes
+        // with its level (tags.js).
+        const { style } = self.$node;
+        style.transform = css;
+        style.width = `${width}px`;
+        style.height = `${height}px`;
       },
     );
     effect(
       () => [native(self, "visible"), drawn(self, "opacity"), native(self, "z"), native(self, "clip"), native(self, "z") < 0 ? self.parent : null],
       ([visible, opacity, z, clip, above]) => {
         above?.$lower?.();
-        node.style.display = visible ? "" : "none";
-        node.style.opacity = opacity === 1 ? "" : opacity;
-        node.style.zIndex = z === 0 ? "" : z;
-        node.style.overflow = clip ? "hidden" : "";
+        const { style } = self.$node;
+        style.display = visible ? "" : "none";
+        style.opacity = opacity === 1 ? "" : opacity;
+        style.zIndex = z === 0 ? "" : z;
+        style.overflow = clip ? "hidden" : "";
       },
     );
     layered(self, props);
@@ -518,9 +522,10 @@ export const Item = defineType("Item", QtObject, {
     if ("objectName" in props)
       effect(
         () => self.objectName,
-        (name) => (name ? node.setAttribute("data-object-name", name) : node.removeAttribute("data-object-name")),
+        (name) => (name ? self.$node.setAttribute("data-object-name", name) : self.$node.removeAttribute("data-object-name")),
       );
     navigable(self, props);
+    leveled(self);
   },
   // Qt 6.11: `childrenChanged` is told as a child comes or goes, though
   // `children` is computed; `resources` and `data` have no change signal.

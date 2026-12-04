@@ -1,8 +1,9 @@
 // An item whose role HTML has an element for is that element: a heading
 // an `h1`–`h6`, a button a `button`, a window's client area `main`, a
-// list `ul` and its items `li`. Its role is still said with ARIA, so what
-// changes later is said too; what HTML's parser would not let stand is a
-// `div` with its role. The scenarios are site-ljos/features/semantic-html.feature.
+// list `ul` and its items `li`. Its role is still said with ARIA, so a
+// role that changes later is said too; a heading whose level changes
+// becomes the element of its new level. What HTML's parser would not let
+// stand is a `div` with its role. The scenarios are site-ljos/features/semantic-html.feature.
 import { expect, open, test } from "./open.js";
 
 const elements = (page) =>
@@ -50,12 +51,27 @@ test("the elements read as their roles, with no role lost", async ({ page }) => 
   await expect(page.getByRole("textbox", { name: "Your name" })).toHaveCount(1);
 });
 
-test("a heading whose level changes says the new one on the element it was made", async ({ page }) => {
+test("a heading whose level changes is the element of its new level", async ({ page }) => {
   await open(page, "semantic");
+  await expect(page.locator("h1.qq")).not.toHaveAttribute("aria-level");
   await page.evaluate(() => window.scene.retitle());
-  const node = page.locator("h1.qq");
-  await expect(node).toHaveAttribute("aria-level", "4");
+  await expect(page.locator("h1.qq")).toHaveCount(0);
+  const node = page.locator("h4.qq");
+  await expect(node).toHaveText("Title");
+  await expect(node).toHaveAttribute("role", "heading");
+  await expect(node).not.toHaveAttribute("aria-level");
   await expect(page.getByRole("heading", { level: 4, name: "Title" })).toHaveCount(1);
+  expect(await page.evaluate(() => window.scene.items().title.$node.localName)).toBe("h4");
+});
+
+test("a heading past the sixth level is an h6 that says its level, and is still written to", async ({ page }) => {
+  await open(page, "semantic");
+  await page.evaluate(() => window.scene.deepen());
+  const node = page.locator("h6.qq");
+  await expect(node).toHaveText("Title");
+  await expect(node).toHaveAttribute("aria-level", "7");
+  // What writes to the item's element writes to the one it is now.
+  expect(await page.evaluate(() => window.scene.items().title.$node.style.transform)).toContain("12px");
 });
 
 test("an item that is HTML's own element looks as a div would", async ({ page }) => {
