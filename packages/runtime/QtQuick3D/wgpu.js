@@ -99,7 +99,7 @@ let unmakeable = null;
 // Whether the renderer panicked: a trap is its own then, though compiled
 // from its bytes (served as other than wasm) its frames name no file.
 let panicked = false;
-async function created(canvas, host) {
+async function created(canvas, host, webgpu) {
   let fail;
   const trap = new Promise((_, reject) => (fail = reject));
   const heard = (event) => {
@@ -111,7 +111,7 @@ async function created(canvas, host) {
   };
   addEventListener("error", heard);
   try {
-    return await Promise.race([module.View3d.create(canvas, host), trap]);
+    return await Promise.race([module.View3d.create(canvas, host, webgpu), trap]);
   } finally {
     removeEventListener("error", heard);
   }
@@ -903,6 +903,9 @@ export function drawOn(self, canvas, told, instead, unadapted) {
   // A loss told while the view is made, before it is kept, is acted on
   // in place of keeping it.
   let lostWhileMade = null;
+  // Whether the view lost was made again once already for WebGPU having
+  // no adapter at the moment it was asked.
+  let askedAgain = false;
   // The view kept, as `setMade` keeps it but read at once: a `setMade`
   // write reads back only once Solid flushes it, so a loss told between
   // the two would read no view and be put off with no make left to act on
@@ -921,6 +924,7 @@ export function drawOn(self, canvas, told, instead, unadapted) {
   // kept it.
   const remake = (view, message) => {
     lostWhileMade = null;
+    askedAgain = false;
     kept = null;
     setMade(null);
     queueMicrotask(() => into(() => view.free()));
@@ -1048,7 +1052,9 @@ export function drawOn(self, canvas, told, instead, unadapted) {
         if (!module) await chunk();
         if (stopped) return void unmade(stopped);
         gaveCanvas = true;
-        const view = await created(canvas, host);
+        // A canvas that gave WebGPU a context gives no other: a view made
+        // again on it is made on WebGPU or not at all.
+        const view = await created(canvas, host, state.backend === "webgpu");
         if (gone) return void into(() => view.free());
         // A view the renderer stopped in the making is let go of here, as
         // nothing keeps it.
@@ -1073,6 +1079,14 @@ export function drawOn(self, canvas, told, instead, unadapted) {
         // adapter still there, stops alone. That is the page's though the
         // view was let go meanwhile.
         const none = !givenUp && state.lost && !(await navigator.gpu?.requestAdapter().catch(() => null));
+        // One that found WebGPU with no adapter for its canvas, where WebGPU
+        // has one now, asked in the moment the browser had none, as Chrome
+        // whose GPU just went does (SwiftShader's, twice as a page starts):
+        // it is made again, once for each loss, which is not another loss.
+        if (!none && !givenUp && !gone && error?.name === "NoWebGpu" && !askedAgain) {
+          askedAgain = true;
+          return void make();
+        }
         if (none || givenUp) {
           givenUp ??= `the GPU was lost, and none is to be had again: ${error?.message ?? error}`;
           for (const other of [...retiring]) other();
