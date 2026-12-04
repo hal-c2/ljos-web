@@ -1,0 +1,52 @@
+// DelegateChooser and DelegateChoice (QtQml.Models, and Ljos.Core, which
+// `--compat lower` writes them as): what ljos-ui's
+// features/models/delegate-chooser.feature says, with the values qml6
+// (Qt 6.11) gives of scenes/delegatechooser.qml.
+import { expect, open, test } from "./open.js";
+
+const read = (page, ...names) => page.evaluate((names) => names.map((name) => (typeof window.scene[name] === "function" ? window.scene[name]() : window.scene[name])), names);
+const call = (page, name, ...args) => page.evaluate(([name, args]) => window.scene[name](...args), [name, args]);
+
+test("a Repeater's row has the delegate of the first choice it matches, and one no choice matches has none and still counts", async ({ page }) => {
+  await open(page, "delegatechooser");
+  expect(await read(page, "repeated", "made", "compared")).toEqual(["A0,D1,I2c", 3, "A0,B1,none"]);
+  expect(await page.evaluate(() => window.scene.compared().split(",").length)).toBe(3);
+});
+
+test("a write of the chooser's role makes the row's delegate again, even of the value it had; another role's keeps it", async ({ page }) => {
+  await open(page, "delegatechooser");
+  await call(page, "setKind", 1, "a");
+  expect(await read(page, "repeated", "made")).toEqual(["A0,A1,I2c", 4]);
+  await call(page, "setKind", 0, "a");
+  expect(await read(page, "repeated", "made")).toEqual(["A0,A1,I2c", 5]);
+  await call(page, "setNumber", 0, 7);
+  expect(await read(page, "made")).toEqual([5]);
+});
+
+test("a choice by index is made with the delegate and kept when the row moves", async ({ page }) => {
+  await open(page, "delegatechooser");
+  await call(page, "insertFirst");
+  expect(await read(page, "repeated", "made")).toEqual(["D0,A1,D2,I3c", 4]);
+});
+
+test("a new role takes effect when the rows are made again, not before", async ({ page }) => {
+  await open(page, "delegatechooser");
+  await call(page, "useRole", "n");
+  expect(await read(page, "repeated", "made")).toEqual(["A0,D1,I2c", 3]);
+  await call(page, "reset");
+  expect(await read(page, "repeated")).toEqual(["D0,D1,I2c"]);
+});
+
+test("a number matches a role's number", async ({ page }) => {
+  await open(page, "delegatechooser");
+  await call(page, "useNumber");
+  expect(await read(page, "compared")).toEqual(["other,two,other"]);
+});
+
+test("an Instantiator, a ListView and a GridView take a chooser, and make a row's delegate again when its role changes", async ({ page }) => {
+  await open(page, "delegatechooser");
+  expect(await read(page, "instantiated", "listed", "gridded")).toEqual(["A0,D1", "A0,B1,D2", "A0,B1,D2"]);
+  await call(page, "setViewed", 1, "a");
+  await page.evaluate(() => window.objects.clock?.advance?.(50));
+  expect(await read(page, "listed", "gridded", "instantiated")).toEqual(["A0,A1,D2", "A0,A1,D2", "A0,A1"]);
+});

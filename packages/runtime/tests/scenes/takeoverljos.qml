@@ -1,0 +1,29 @@
+import Ljos.Ui
+
+// takeover.qml in Ljós's API, as `--compat lower` writes it: taking over
+// from anything is a gesture's `takeOver`.
+Item {
+    id: root
+    width: 300; height: 200
+    property string log: ""
+    property alias outer: outer
+    property alias inner: inner
+    property alias outerDrag: outerDrag
+    property alias innerDrag: innerDrag
+    Rectangle {
+        id: outer
+        width: 200; height: 200
+        fill: "steelblue"
+        Drag {
+            id: outerDrag
+            takeOver: true
+            onActiveChanged: root.log += "outer.active=" + active + " "
+        }
+        Rectangle {
+            id: inner
+            width: 80; height: 80
+            fill: "tomato"
+            Drag { id: innerDrag; onActiveChanged: root.log += "inner.active=" + active + " " }
+        }
+    }
+}
