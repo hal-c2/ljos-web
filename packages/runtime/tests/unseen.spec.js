@@ -10,25 +10,27 @@ import { expect, open, test } from "./open.js";
 const advance = (page, ms) => page.evaluate((ms) => window.objects.clock.advance(ms), ms);
 const frames = (page) => page.evaluate(() => globalThis[Symbol.for("ljos-web/clock")].frames);
 
-// Gives the shelf `content-visibility: auto` and waits for the browser to
+// Gives a shelf `content-visibility: auto` and waits for the browser to
 // say what it skips (`contentvisibilityautostatechange`), or shows it.
-const skip = (page) =>
+const skip = (page, name = "shelf") =>
   page.evaluate(
-    () =>
+    (name) =>
       new Promise((done) => {
-        const shelf = window.objects.shelf.$node;
+        const shelf = window.objects[name].$node;
         shelf.addEventListener("contentvisibilityautostatechange", (event) => done(event.skipped), { once: true });
         shelf.style.contentVisibility = "auto";
       }),
+    name,
   );
-const show = (page) =>
+const show = (page, name = "shelf") =>
   page.evaluate(
-    () =>
+    (name) =>
       new Promise((done) => {
-        const shelf = window.objects.shelf.$node;
+        const shelf = window.objects[name].$node;
         shelf.addEventListener("contentvisibilityautostatechange", (event) => done(event.skipped), { once: true });
         shelf.scrollIntoView();
       }),
+    name,
   );
 
 // How many frames `run` made the page's clock step, and what it returned.
@@ -132,4 +134,102 @@ test("the page's clock sleeps while all that runs is skipped, and wakes when it 
   expect(await show(page)).toBe(false);
   await expect.poll(() => frames(page), "the clock steps again once the turn is shown").toBeGreaterThan(asleep);
   await expect.poll(() => page.evaluate(() => window.objects.spinner.rotation), "the turn moves on").not.toBe(before);
+});
+
+// A group with no end of its own, as a child of it turns for ever, waits
+// for ever too: its length is unknown only because that child has none.
+test("a skipped group whose child turns for ever takes no frame either", async ({ page }) => {
+  await open(page, "unseen&still");
+  expect(await skip(page)).toBe(true);
+  const held = await counting(page, async () => {
+    await page.evaluate(() => window.objects.grouped.start());
+    await advance(page, 1000);
+    return page.evaluate(() => window.objects.grouped.running);
+  });
+  expect(held, "frames stepped for 1 s of a group nobody sees whose child turns for ever, and whether it still runs").toEqual({ frames: 1, result: true });
+  expect(await show(page)).toBe(false);
+  const shown = await counting(page, async () => {
+    await advance(page, 16);
+    return page.evaluate(() => Math.round(window.objects.spinner.scale * 100) / 100);
+  });
+  // 1016 ms into 500 ms loops from 1 to 2: 16 ms into the third.
+  expect(shown, "frames for 16 ms once shown, and where the scale is").toEqual({ frames: 1, result: 1.03 });
+});
+
+// The page's own clock sleeps until a skipped animation ends, so nothing
+// has stepped it when it is paused: the time it slept is its own all the
+// same.
+test("a skipped animation paused while the page's clock sleeps stands where its time says", async ({ page }) => {
+  await open(page, "unseen");
+  expect(await skip(page)).toBe(true);
+  const at = await page.evaluate(
+    () =>
+      new Promise((done) => {
+        const { pulse, dot } = window.objects;
+        pulse.duration = 10000;
+        const from = performance.now();
+        pulse.start();
+        setTimeout(() => {
+          pulse.pause();
+          done({ opacity: dot.opacity, waited: performance.now() - from, running: pulse.running, paused: pulse.paused });
+        }, 200);
+      }),
+  );
+  // From 1 to 0 in 10 s: as far down as the time it ran says, give or
+  // take the moment between starting it and reading the time.
+  const said = `the pulse after ${Math.round(at.waited)} ms of 10 s, running ${at.running}, paused ${at.paused}`;
+  expect(at.opacity, said).toBeLessThanOrEqual(1 - (at.waited - 20) / 10000);
+  expect(at.opacity, said).toBeGreaterThanOrEqual(1 - (at.waited + 20) / 10000);
+});
+
+// A sequence keeps the time it was held back while it was silent. Partly
+// shown again, it waits only for what is left of the child it is in, not
+// for all of it, so the next child starts on time.
+test("a sequence partly shown again waits only for what is left of the child it is in", async ({ page }) => {
+  await open(page, "unseen&still");
+  expect(await skip(page), "the first shelf skipped").toBe(true);
+  expect(await skip(page, "shelf2"), "the second shelf skipped").toBe(true);
+  await page.evaluate(() => {
+    const { nearby, across } = window.objects;
+    nearby.duration = 150;
+    nearby.start();
+    across.start();
+  });
+  // The frames are the one on the screen's; the sequence keeps its 150 ms.
+  await advance(page, 150);
+  expect(await show(page, "shelf2"), "the second shelf, scrolled to").toBe(false);
+  const after = await counting(page, async () => {
+    await advance(page, 60);
+    return page.evaluate(() => Math.round(window.objects.far.x));
+  });
+  // A step at 50 ms, where the first child (hidden) ends and the second
+  // (shown) starts, then a frame for the 10 ms it has gone: 10 of 200 on
+  // its way to 200.
+  expect(after, "frames for 60 ms, and where the shown child is").toEqual({ frames: 2, result: 10 });
+});
+
+// The browser tells when a part starts or stops being skipped, not when an
+// item is moved out of one: moving it is told apart by itself.
+test("an animation whose item is moved out of a skipped part is stepped again at once", async ({ page }) => {
+  await open(page, "unseen&still");
+  expect(await skip(page)).toBe(true);
+  await page.evaluate(() => {
+    const { pulse } = window.objects;
+    pulse.duration = 10000;
+    pulse.start();
+  });
+  await advance(page, 100);
+  const moved = await counting(page, async () => {
+    await page.evaluate(() => {
+      const { dot, root } = window.objects;
+      dot.parent = root;
+    });
+    await advance(page, 16);
+    return page.evaluate(() => {
+      const { dot, root } = window.objects;
+      return [dot.$node.parentElement === root.$node, Math.round(dot.opacity * 10000) / 10000];
+    });
+  });
+  // 116 ms of 10 s, written once its item is where it is seen.
+  expect(moved, "frames for 16 ms after the move, whether the dot is out of the shelf, and its opacity").toEqual({ frames: 1, result: [true, 0.9884] });
 });

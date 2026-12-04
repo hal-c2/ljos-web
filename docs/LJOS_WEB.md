@@ -3806,13 +3806,19 @@ stops being skipped (`contentvisibilityautostatechange`), and
 animation is unseen when every item it writes to is inside one of them.
 An animation on anything else (an item outside such a part, an object
 with no element) runs as before, and so does a page with no such part.
+The browser does not say when an item is given another parent, which
+can take it out of a skipped part or into one: the item's new parent
+says so when it places it (`moved()`), and what each animation found is
+found again.
 
 **What it costs and what it keeps.** A job answers the clock's
 `idle()`. An unseen one answers with the time until its end, and for
 ever when it loops for ever. A group made only of unseen animations and
 pauses does the same. A group with anything else in it (a ScriptAction,
 a PropertyAction, a spring) asks for a frame where its current child
-ends, so that what comes next is reached on time. Its time goes on
+ends, less what the clock owes the group, so that what comes next is
+reached on time. A group with no end of its own because a child loops
+for ever waits for ever, as that child does. Its time goes on
 meanwhile: it finishes, says `finished` and stops `running` when it
 would have, and a script in a sequence runs where it is reached. A
 Timer is told of each time it runs out, as always. Once the part is
@@ -3824,7 +3830,9 @@ each frame it takes. An unseen job is not stepped on a frame another
 job asked for: the clock keeps the time it owes it (`owed`, counted in
 its `left()`) and hands it all over at the frame where it ends, where
 it is shown, or when it is paused or stopped, which leaves it where
-its time says. So an endless spinner far up the page writes nothing
+its time says. Where nothing else runs the clock sleeps until the
+unseen job's end and steps it not at all, so a pause or stop also
+hands it the time since the clock last stepped (`unstepped`). So an endless spinner far up the page writes nothing
 while a timer elsewhere fires.
 
 What its time moving on tells is held back with it. A looping unseen

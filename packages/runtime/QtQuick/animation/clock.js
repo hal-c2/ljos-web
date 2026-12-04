@@ -166,6 +166,14 @@ export const clock = {
     schedule();
   },
 
+  // How long it has been since the clock last stepped a silent job it
+  // sleeps on: time that job has had, though nobody handed it over. None
+  // while time is being handed out, or where a test moves it.
+  unstepped(job) {
+    if (manual || stepping >= 0 || !jobs.has(job) || !job.silent?.()) return 0;
+    return Math.max(0, performance.now() - last - job.skew);
+  },
+
   get running() {
     return jobs.size > 0;
   },

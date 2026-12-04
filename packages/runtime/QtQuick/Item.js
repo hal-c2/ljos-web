@@ -7,6 +7,7 @@
 import { onCleanup, runWithOwner } from "solid-js";
 import { contents, defineType, derived, effect, flush, group, heldBy, inside, letGo, kinds, native, parental, parented, QtObject, settle, typed } from "../object.ts";
 import { Rect } from "../QtQml/values.ts";
+import { moved } from "./animation/unseen.js";
 import { drawing, drawn } from "./drawn.ts";
 import { declared, forceActiveFocus, nextItemInFocusChain, reachable, setFocus, under } from "./focus.ts";
 import { methods as geometry } from "./geometry.ts";
@@ -257,11 +258,16 @@ function arrange(container, nodes, previous) {
   // One that is gone may be another item's by now: a ParentChange moved it.
   for (const node of previous) if (!wanted.has(node) && node.parentNode === container) lift(node);
   let cursor = null;
+  let placed = false;
   for (let index = nodes.length - 1; index >= 0; index--) {
     const node = nodes[index];
-    if (node.parentNode !== container || node.nextSibling !== cursor) placeIn(container, node, cursor);
+    if (node.parentNode !== container || node.nextSibling !== cursor) {
+      placeIn(container, node, cursor);
+      placed = true;
+    }
     cursor = node;
   }
+  if (placed) moved();
 }
 
 // Keeps the element's children those of the item. Only an item that has

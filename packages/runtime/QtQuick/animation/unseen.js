@@ -31,6 +31,15 @@ if (typeof document !== "undefined") {
   );
 }
 
+// An item given another parent may have left a skipped part, or gone into
+// one, which the browser tells nobody: what jobs found is found again, and
+// the clock woken to act on it.
+export function moved() {
+  if (!skipped.size) return;
+  generation++;
+  clock.wake();
+}
+
 // Whether a part the browser skips holds the node: the part's own box is
 // drawn, what is inside it is not.
 function inside(node) {

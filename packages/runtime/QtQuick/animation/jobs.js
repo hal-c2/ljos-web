@@ -34,6 +34,8 @@ export class Job {
     // `finished(job)`, `stateChanged(job, state, old)`, `loopChanged(job)`.
     this.listener = null;
     this.skew = 0;
+    // While `setState` hands it the time it is owed.
+    this.settling = false;
   }
 
   // -1: until the job says so (a spring settles when it settles).
@@ -58,11 +60,16 @@ export class Job {
     return false;
   }
 
-  // How long until the job ends: for ever when it loops for ever, and
-  // nothing to wait for when its length is not known.
+  // Whether it goes on until it is stopped: it loops for ever.
+  endless() {
+    return this.loops < 0;
+  }
+
+  // How long until the job ends: for ever when it goes on until stopped,
+  // and nothing to wait for when its length is not known.
   // What the clock holds back while it is silent counts as gone.
   left() {
-    if (this.loops < 0) return Infinity;
+    if (this.endless()) return Infinity;
     const total = this.totalDuration();
     return total < 0 ? 0 : Math.max(0, total - this.total - this.owed);
   }
@@ -74,12 +81,21 @@ export class Job {
   setState(state) {
     if (this.state === state || this.loops === 0) return;
     // Paused or stopped where its time says, not where the clock last
-    // stepped it: what it held back is less than what is left, so this
-    // does not end it.
-    if (this.owed > 0) {
-      const owed = this.owed;
+    // stepped it: what it held back, and what went by while the clock
+    // slept on it. Where that is its end, it has ended, and nothing is
+    // left to pause or stop; the stop that ending is does not settle again.
+    if (this.state === RUNNING && state !== RUNNING && !this.settling) {
+      const owed = this.owed + clock.unstepped(this);
       this.owed = 0;
-      this.setCurrentTime(this.total + owed);
+      if (owed > 0) {
+        this.settling = true;
+        try {
+          this.setCurrentTime(this.total + owed);
+        } finally {
+          this.settling = false;
+        }
+        if (this.state !== RUNNING) return;
+      }
     }
     const old = this.state;
     const oldTime = this.time;
@@ -386,6 +402,12 @@ class GroupJob extends Job {
   silent() {
     return this.children.length > 0 && this.children.every((child) => child.silent());
   }
+
+  // What the clock held back from the group is time the child it waits
+  // on has had too.
+  owing(wait) {
+    return wait > 0 ? Math.max(0, wait - this.owed) : wait;
+  }
 }
 
 // How long a child takes: what it says, or what it turned out to take.
@@ -428,7 +450,15 @@ export class SequentialJob extends GroupJob {
   // the child it is in says, so that what comes after is reached on time.
   idle() {
     if (this.current < 0) return 0;
-    return this.silent() ? this.left() : this.children[this.current].idle();
+    return this.silent() ? this.left() : this.owing(this.children[this.current].idle());
+  }
+
+  // One child that goes on until stopped, where it is or still to come,
+  // and the sequence does too. One stopped where it is has let it go on.
+  endless() {
+    if (super.endless()) return true;
+    const from = this.state === STOPPED ? 0 : Math.max(0, this.current);
+    return this.children.some((child, index) => index >= from && (index > from || this.state === STOPPED || child.state !== STOPPED) && child.endless());
   }
 
   // The child the group's time falls in, and when that child starts.
@@ -575,7 +605,13 @@ export class ParallelJob extends GroupJob {
       const idle = child.idle();
       if (idle < wait) wait = idle;
     }
-    return running ? wait : 0;
+    return running ? this.owing(wait) : 0;
+  }
+
+  // One child that goes on until stopped, and the group does too; one
+  // stopped has let it end.
+  endless() {
+    return super.endless() || this.children.some((child) => (this.state === STOPPED || child.state !== STOPPED) && child.endless());
   }
 
   updateTime() {
