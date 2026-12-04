@@ -29,8 +29,17 @@
      here too, as the page starts (the build names them in the head,
      `ljos-shell-<name>`): Shells/later.js asks for them only once the
      page has been taken over, and a module still on its way then is
-     time the watchdog counts. At low priority, behind what the page
-     itself is made with. -->
+     time the watchdog counts. The page's own modules are asked for
+     here first (`ljos-page`: its entry, what that imports, and the page
+     module it waits for). Left to the page, the entry is asked for
+     after the first paint and the page module only once the entry
+     runs, one after the other; a page held unseen for its shell gains
+     nothing from that first paint, and on a slow connection the wait
+     is most of the watchdog's. Both at low priority, the page's ahead
+     of the shell's: at the default one, seventy-odd modules crowd out
+     the HTML, colours and fonts the first frame waits for, and the
+     page's entry waits on that frame. A page read in Elegant still
+     asks after its first paint, as written. -->
 <!-- A page held back for a kept shell was never going to be shown as
      written, so it is made afresh in that shell rather than taken over
      in Elegant and laid out again in the next (`data-ljos-fresh`, the
@@ -39,7 +48,7 @@
      for once a reader keeps or shows another shell (here, and
      shells.js `dress`), never by a page read in the default one. -->
 <meta name="ljos-looks" content="%LOOKS_CSS%" />
-<script>try{const k=localStorage.getItem(%SHELL_KEY%);if(k==="cyberpunk"||k==="workbench"||k==="desktop"){const r=document.documentElement;r.dataset.ljosShell=k;r.dataset.ljosFresh="";const m=document.querySelector('meta[name="ljos-shell-'+k+'"]');if(m&&m.content)for(const h of m.content.split(" ")){const p=document.createElement("link");p.rel="modulepreload";p.href=h;p.crossOrigin="";p.fetchPriority="low";document.head.append(p)}const s=document.createElement("link");s.id="ljos-looks";s.rel="stylesheet";s.href=document.querySelector('meta[name="ljos-looks"]').content;s.blocking="render";s.onerror=()=>s.remove();document.head.append(s);const l=()=>{s.removeAttribute("blocking");if(!("ljosShellShown"in r.dataset)){r.dataset.ljosShellLate="";s.remove()}};setTimeout(l,%SHELL_WAIT%);addEventListener("animationstart",e=>{if(e.animationName==="ljos-shell-late")l()})}}catch{}</script>
+<script>try{const k=localStorage.getItem(%SHELL_KEY%);if(k==="cyberpunk"||k==="workbench"||k==="desktop"){const r=document.documentElement;r.dataset.ljosShell=k;r.dataset.ljosFresh="";const a=(n,o)=>{const m=document.querySelector('meta[name="'+n+'"]');if(m&&m.content)for(const h of m.content.split(" ")){const p=document.createElement("link");p.rel="modulepreload";p.href=h;p.crossOrigin="";if(o)p.fetchPriority=o;document.head.append(p)}};a("ljos-page","low");a("ljos-shell-"+k,"low");const s=document.createElement("link");s.id="ljos-looks";s.rel="stylesheet";s.href=document.querySelector('meta[name="ljos-looks"]').content;s.blocking="render";s.onerror=()=>s.remove();document.head.append(s);const l=()=>{s.removeAttribute("blocking");if(!("ljosShellShown"in r.dataset)){r.dataset.ljosShellLate="";s.remove()}};setTimeout(l,%SHELL_WAIT%);addEventListener("animationstart",e=>{if(e.animationName==="ljos-shell-late")l()})}}catch{}</script>
 <!-- The design tokens as the HTML around the app reads them: the
      build writes tokens.js's colours here as `--ljos-<role>` and
      `--ljos-code-<tag>` (which the code blocks' `.tok-<tag>` classes

@@ -1315,6 +1315,30 @@ const shellChunks = Object.fromEntries(
     return [shell, closureOf([chunk])];
   }),
 );
+// The module a page waits for before it is written or taken over, chosen
+// by its address alone (Site/PageView.qml's `page`, each an `awaited`
+// one of Site/later.js): the entry asks for it only once it runs, after
+// the first paint, so a reader who kept a shell would wait for one and
+// then the other. Named as the page's own beside the shell's below.
+const awaitedPages = {
+  "/": "Landing",
+  "/demos/": "DemosPage",
+  "/showcase/": "ShowcasePage",
+  "/review/": "ReviewPage",
+  "/components/": "ComponentsPage",
+  "/charts/": "ChartsPage",
+  "/light/": "LightPage",
+};
+const awaitedAt = (route) => awaitedPages[route] ?? (Pro.demos.some((demo) => Pro.route(demo) === route) ? "ProDemoPage" : null);
+const routeOf = new Map(pages.map(({ route }) => [join(out, route.slice(1), "index.html"), route]));
+const awaitedChunks = (route) => {
+  const page = route === undefined ? null : awaitedAt(route);
+  if (!page) return [];
+  // The module later.js imports and the one it only re-exports, by name.
+  const found = chunks.filter((name) => new RegExp(`^${page}-[\\w-]+\\.js$`).test(name));
+  if (found.length === 0) throw new Error(`site-ljos: no ${page}-*.js chunk in ${assetsDir} for the page at ${route} to wait for`);
+  return found;
+};
 for (const file of htmlUnder(out)) {
   const html = readFileSync(file, "utf8");
   // The page's entry is not a module script once it is prerendered: it is
@@ -1330,13 +1354,20 @@ for (const file of htmlUnder(out)) {
   // A page with no script of the app's (a redirect) has no shell to keep.
   if (scripts.length === 0) continue;
   const prefix = scripts[0][1];
-  const loaded = closureOf(scripts.map((match) => match[2]));
-  const metas = Object.entries(shellChunks)
-    .map(([shell, closure]) => {
-      const names = [...closure].filter((name) => !loaded.has(name)).map((name) => `${prefix}assets/${name}`);
+  // What the page itself is made with: its entry, everything that
+  // imports, and the module it waits for. The head asks for these too
+  // where a shell is kept, as the page starts, ahead of the shell's: such
+  // a page is held unseen until its shell is in, so its first paint
+  // gains nothing from the entry coming after it, and the head's
+  // watchdog counts every module still on its way.
+  const own = closureOf([...scripts.map((match) => match[2]), ...awaitedChunks(routeOf.get(file))]);
+  const metas = [
+    `<meta name="ljos-page" content="${[...own].map((name) => `${prefix}assets/${name}`).join(" ")}">`,
+    ...Object.entries(shellChunks).map(([shell, closure]) => {
+      const names = [...closure].filter((name) => !own.has(name)).map((name) => `${prefix}assets/${name}`);
       return `<meta name="ljos-shell-${shell}" content="${names.join(" ")}">`;
-    })
-    .join("\n    ");
+    }),
+  ].join("\n    ");
   const at = html.indexOf("<head>");
   writeFileSync(file, `${html.slice(0, at + 6)}\n    ${metas}${html.slice(at + 6)}`);
 }
