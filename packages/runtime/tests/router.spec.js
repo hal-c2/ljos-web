@@ -83,6 +83,12 @@ test("the search is given to the page", async ({ page }) => {
   expect(await read(page, "user", "tab")).toEqual({ tab: "likes" });
 });
 
+test("a search given as an object takes the place of every pair of a name it gives", async ({ page }) => {
+  await go(page, "/users/7?tab=likes&x=1&tab=posts&x=2", { search: { tab: "media" } });
+  expect(await router(page, "location", "search")).toEqual({ location: "/users/7?tab=media&x=1&x=2", search: { tab: "media", x: "2" } });
+  expect(await read(page, "user", "tab")).toEqual({ tab: "media" });
+});
+
 test("a route with nothing to show refuses the location", async ({ page }) => {
   const warnings = [];
   page.on("console", (message) => message.type() === "warning" && warnings.push(message.text()));
