@@ -319,6 +319,36 @@ test.describe("a site whose pages are a router's", () => {
     await expect(page.getByText("Topic guide", { exact: true })).toBeVisible();
   });
 
+  for (const told of [true, false]) {
+    test(`Back past an entry another script wrote with the router's mark, its last, stops there${told ? "" : ", where the browser can't say where its entries end"}`, async ({ page }) => {
+      const warnings = [];
+      page.on("console", (message) => message.type() === "warning" && warnings.push(message.text()));
+      if (!told) await page.addInitScript(() => Object.defineProperty(window, "navigation", { value: undefined, configurable: true }));
+      await page.goto(`${origin}/`);
+      await page.waitForSelector('#app[data-ljos-hydrated="true"]');
+      expect(await page.evaluate(() => Boolean(window.navigation))).toBe(told);
+      await page.getByRole("link", { name: "Docs", exact: true }).click();
+      await expect(page).toHaveURL(`${origin}/docs/`);
+      // After the router's Docs, another script's entry where the router
+      // can't go, and the browser's last, with the mark of the router's Docs.
+      await page.evaluate(() => {
+        history.pushState({ ljosRouter: 0 }, "", "/site/nowhere/");
+        history.pushState({ ljosRouter: 1 }, "", "/site/docs/guide/");
+      });
+      await page.goBack();
+      await expect.poll(() => warnings).toEqual(["Router: no route matches /nowhere"]);
+      // The router's Docs is behind: the last entry says where the router is.
+      await expect(page).toHaveURL(`${origin}/docs/`);
+      await expect(page.getByText("Docs index words", { exact: true })).toBeVisible();
+      // And the router follows the browser again.
+      await page.getByRole("link", { name: "Home" }).click();
+      await expect(page).toHaveURL(`${origin}/`);
+      await page.goBack();
+      await expect(page).toHaveURL(`${origin}/docs/`);
+      await expect(page.getByText("Docs index words", { exact: true })).toBeVisible();
+    });
+  }
+
   test("the router's Back while the browser's is under way, refused, takes the browser back to where the router is", async ({ page }) => {
     const warnings = [];
     page.on("console", (message) => message.type() === "warning" && warnings.push(message.text()));

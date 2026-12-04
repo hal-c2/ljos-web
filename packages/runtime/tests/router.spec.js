@@ -163,6 +163,9 @@ test("pages that go on sending the router elsewhere as they are made stop after 
     error: "pages went on to other locations as they were made more than 16 times",
     arrived: 17,
   });
+  // The page shown is the last that was made, and the only one.
+  expect(await read(page, "chain", "n")).toEqual({ n: "15" });
+  expect(await page.evaluate(() => window.routerOf(window.scene).children.filter((child) => child.objectName === "chain" && !child.$destroyed).length)).toBe(1);
 });
 
 test("what a refused navigation loaded fails as no error of the page's", async ({ page }) => {
