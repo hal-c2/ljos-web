@@ -348,7 +348,13 @@ for (const colorScheme of ["light", "dark"]) {
       await reveal(page, one, { within: 240_000 });
       const sample = sampleOf(page, one);
       await sample.scrollIntoViewIfNeeded();
-      const words = one.example.match(/words: \[([^\]]*)\]/)[1].split(",").map((word) => word.trim().replace(/^t`|`$/g, ""));
+      // The example's words as it lists them, a t`` text or a quoted one.
+      const listed = one.example.match(/words: \[([^\]]*)\]/);
+      if (listed === null) throw new Error(`TextRotate's example lists no words as "words: [...]":\n${one.example}`);
+      const words = listed[1]
+        .split(",")
+        .map((word) => word.trim().replace(/^(?:t`|"|')|(?:`|"|')$/g, ""))
+        .filter((word) => word !== "");
       const word = await sample.evaluate((el, names) => {
         const channels = (css) => css.match(/[\d.]+/g).map(Number);
         const light = ([r, g, b]) => [r, g, b].map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
