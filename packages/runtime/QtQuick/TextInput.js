@@ -13,6 +13,7 @@ import { alignment } from "./LayoutMirroring.ts";
 import { AltModifier, ControlModifier, Key, MetaModifier, ShiftModifier } from "./keycodes.ts";
 import { pressTaken } from "./pointer.js";
 import { arrange } from "./Text.js";
+import { listen } from "./tags.js";
 import { untrack } from "#kernel";
 
 rules(`
@@ -160,7 +161,9 @@ function editor(self, field, { changed, home, finished }) {
   // A press beside the text, inside the item, is a press on the item. So is
   // one on what lies over the field and takes no press, as a style's
   // placeholder does: in Qt a Text passes a press on to what is under it.
-  self.$node.addEventListener("mousedown", (event) => {
+  // A heading's element is another as its level changes (tags.js): the
+  // listener goes with it.
+  listen(self, "mousedown", (event) => {
     if (!self.activeFocusOnPress || !self.enabled || event.defaultPrevented) return;
     const { target } = event;
     if (target !== self.$node) {

@@ -148,6 +148,26 @@ test("a field in a heading keeps the reader's focus and selection as the heading
   expect(await moved.evaluate((input) => [input.selectionStart, input.selectionEnd])).toEqual([2, 5]);
 });
 
+const tags = (page, names) => page.evaluate((names) => Object.fromEntries(names.map((name) => [name, window.scene.placed()[name].$node.localName])), names);
+
+test("a press beside a heading field's text puts the reader in it, after its level changes too", async ({ page }) => {
+  await open(page, "semantic");
+  // Below the field's line and inside the item: on the item's own element.
+  const beside = async () => {
+    const node = await page.evaluateHandle(() => window.scene.placed().headedField.$node);
+    const { width, height } = await node.evaluate((element) => element.getBoundingClientRect());
+    await node.click({ position: { x: width - 10, y: height - 4 } });
+  };
+  const focused = () => page.evaluate(() => document.activeElement === window.scene.placed().headedField.$input);
+  await beside();
+  await expect.poll(focused).toBe(true);
+  await page.evaluate(() => document.activeElement.blur());
+  await page.evaluate(() => window.scene.relevelField());
+  await expect.poll(() => tags(page, ["headedField"])).toEqual({ headedField: "h6" });
+  await beside();
+  await expect.poll(focused).toBe(true);
+});
+
 test("an id a label is given names nothing else in the page", async ({ page }) => {
   await open(page, "semantic");
   // Ids the page already holds that this page's count did not give, as a
