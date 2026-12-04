@@ -363,8 +363,15 @@ test("no page's first load holds the Binding type", () => {
 // rather than after the default one (+0.9 kB on /: 0.2 kB of HTML, the
 // rest the shell code that chooses), and keys that type and close
 // popups as Qt's do (+0.2 kB). / then loaded 405.0 kB, right at the old 405 kB
-// ceiling, so the ceiling rose to 407.
-const CEILING_KB = 407;
+// ceiling, so the ceiling rose to 407. It went up again, from 407 kB,
+// for a heading, button, form or list item a program puts in another
+// after it is made: it is judged again where it is put and is a `div`
+// with its role from then on, so a prerender and its hydration agree
+// (tags.js `placed`), a heading field's own listeners go with its
+// element as its level changes, and an id a label is given is one no
+// element of the page has (+308 B on /, from 416,658 B to 416,966 B,
+// 198 B over 407 kB). The ceiling rose to 407.2, what / then loaded.
+const CEILING_KB = 407.2;
 
 test(`no page's first load is over ${CEILING_KB} kB gzip`, () => {
   const over = report.filter(({ first }) => first.total.gzip > CEILING_KB * 1024).map(({ route, first }) => `${route}: ${kB(first.total.gzip)} kB`);
