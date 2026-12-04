@@ -3,7 +3,8 @@
 //
 // Each style the runtime has tells what its are (`themed`); the one a build
 // chose for `QtQuick.Controls` is the one in use. Without any, a control is
-// painted in Qt's own colours and font, as with Qt's Fusion style.
+// set in Qt's own font and painted in the colours a palette nobody set has
+// (`Palette.ts`): Basic's, or Fusion's where that is the style.
 import { chosen } from "../../object.ts";
 
 const FONT = Object.freeze({ family: "Sans Serif", pixelSize: 12, weight: 400 });
@@ -11,7 +12,8 @@ const PLAIN = { palette: undefined, font: FONT, fonts: {} };
 
 const themes = new Map();
 
-// - `palette`: what `colours()` of `Palette.js` makes, or none for Qt's own.
+// - `palette`: what `colours()` of `Palette.ts` makes, or none for those of
+//   a palette nobody set.
 // - `font`: what every control is set in, where it is not Qt's default.
 // - `fonts`: by the name of a type of QtQuick.Templates, what is different
 //   for a control of that type or of one derived from it.
