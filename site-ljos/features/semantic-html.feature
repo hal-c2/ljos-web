@@ -140,3 +140,44 @@ Feature: An item is the HTML element its role names
     Then its HTML holds header, nav, main, h1, h2, ul, li, button and footer elements
     And a reader with no script reads them as those landmarks, headings, list and button
     And hydration takes every prerendered element over, with no warning
+
+  Scenario: A heading given a heading as its parent as it is made is a div
+    Where an item is put is its `parent` when it is given one as it is
+    made, not what it is written in. Covered by
+    packages/runtime/tests/semantic.spec.js.
+    Given an item whose role is Heading, written outside any heading, whose parent is a heading
+    When the page is made
+    Then it is a div whose role is heading, with its level said by aria-level
+    And no heading is inside another
+
+  Scenario: A heading or a button moved into another is a div from then on
+    Covered by packages/runtime/tests/semantic.spec.js.
+    Given a heading, a heading inside a plain item, and an item whose role is Button
+    When a program gives the heading and the plain item a heading as their parent, and the button a button
+    Then each is a div with its role, and nothing HTML would close or move is inside another
+    And the button's div has no type
+    And when the heading's level changes it stays a div whose aria-level is the new level
+
+  Scenario: A prerendered page whose program moves a heading and a button is HTML the parser leaves as written
+    Covered by packages/runtime/site-tests/semantic-moved.spec.js.
+    Given a site page with a heading given another as its parent, one moved into it as the page completes, and a button moved into another
+    When the site is built with prerendering
+    Then its HTML holds each as a div with its role, and a reader with no script reads them where the program put them
+    And hydration takes every prerendered element over, with no warning
+
+  Scenario: A press beside a heading field's text focuses it at any level
+    A TextInput's own press listener goes with its element when a heading
+    level swaps it. Covered by packages/runtime/tests/semantic.spec.js.
+    Given a TextInput whose role is Heading, taller than its line
+    When the reader presses inside it, below its text
+    Then its field has the focus
+    And after its headingLevel changes, a press there still focuses it
+
+  Scenario: An id a label is given names nothing else in the page
+    A prerendered page holds ids its own count gave, and a hydrated page
+    counts again from the start. Covered by
+    packages/runtime/tests/semantic.spec.js.
+    Given a page that already holds the next ids the label count would give
+    When a label is given its field after the page is made
+    Then the label's for and the field's aria-labelledby name only those two elements
+    And a press on the label focuses its field
