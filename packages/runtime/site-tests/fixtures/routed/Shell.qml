@@ -20,6 +20,9 @@ Column {
         }
         Link { to: "/docs/:topic"; params: ({ topic: "faq" }); search: ({ q: "a b" }); width: 100; height: 24; Accessible.name: "FAQ"; Text { text: "FAQ" } }
         Link { to: "/hop"; width: 100; height: 24; Accessible.name: "Hop"; Text { text: "Hop" } }
+        Link { to: "/guarded"; width: 100; height: 24; Accessible.name: "Guarded"; Text { text: "Guarded" } }
+        Link { to: "/slow"; width: 100; height: 24; Accessible.name: "Slow"; Text { text: "Slow" } }
+        Link { to: "/docs/guide"; replace: true; width: 100; height: 24; Accessible.name: "In place"; Text { text: "In place" } }
     }
 
     Text { text: router.canGoBack ? "Can go back" : "Cannot go back" }
@@ -42,6 +45,18 @@ Column {
         // A page that, as it is made, sends the router where no page can be.
         Route { path: "/hop"; component: Text { text: "Hop words"; Component.onCompleted: router.navigate("/cannot") } }
         Route { path: "/cannot"; component: (data) => { throw new Error("cannot") } }
+        // A route the page can have refuse, and one whose load the page can
+        // have hold.
+        Route {
+            path: "/guarded"
+            beforeLoad: (ctx) => { if (globalThis.__refuse) throw new Error("refused") }
+            component: Text { text: "Guarded words" }
+        }
+        Route {
+            path: "/slow"
+            load: (ctx) => globalThis.__hold ? new Promise(() => {}) : "ready"
+            component: Text { text: "Slow words" }
+        }
         // What the route loads comes in its own time, and the page it then
         // makes loads a part of its own: the page is written with both.
         Route {

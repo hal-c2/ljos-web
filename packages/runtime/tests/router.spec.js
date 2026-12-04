@@ -146,6 +146,25 @@ test("a page that sends the router where no page can be made stays, and only tha
   expect(await router(page, "location", "canGoBack")).toEqual({ location: "/", canGoBack: false });
 });
 
+test("a page that cannot be made below a layout of its own leaves the layout's outlet showing what it showed", async ({ page }) => {
+  await go(page, "/users");
+  expect(await read(page, "usersOutlet", "implicitHeight")).toEqual({ implicitHeight: 30 });
+  await go(page, "/users/broken");
+  expect(await router(page, "location", "error")).toEqual({ location: "/users", error: "the page of /users/broken could not be made: broken" });
+  expect(await exists(page, "brokenLayout")).toBe(false);
+  expect(await exists(page, "userList")).toBe(true);
+  expect(await read(page, "usersOutlet", "implicitHeight")).toEqual({ implicitHeight: 30 });
+});
+
+test("pages that go on sending the router elsewhere as they are made stop after so many, at the last shown", async ({ page }) => {
+  await go(page, "/chain/0");
+  expect(await router(page, "location", "error", "arrived")).toEqual({
+    location: "/chain/15",
+    error: "pages went on to other locations as they were made more than 16 times",
+    arrived: 17,
+  });
+});
+
 test("what a refused navigation loaded fails as no error of the page's", async ({ page }) => {
   await go(page, "/twice");
   expect(await router(page, "location", "error")).toEqual({ location: "/", error: "second" });

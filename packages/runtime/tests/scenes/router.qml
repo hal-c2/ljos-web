@@ -31,7 +31,13 @@ Item {
         Route {
             path: "/users"
             component: Item { objectName: "users"; Outlet { objectName: "usersOutlet" } }
-            Route { path: ""; component: Item { objectName: "userList" } }
+            Route { path: ""; component: Item { objectName: "userList"; implicitHeight: 30 } }
+            // A layout of its own whose page cannot be made.
+            Route {
+                path: "broken"
+                component: Item { objectName: "brokenLayout"; Outlet {} }
+                Route { path: ""; component: (data) => { throw new Error("broken") } }
+            }
             Route {
                 path: ":id"
                 component: Item {
@@ -59,6 +65,11 @@ Item {
         // A page that sends the router where no page can be made.
         Route { path: "/hopFail"; component: Item { objectName: "hopFail"; Component.onCompleted: router.navigate("/cannot") } }
         Route { path: "/cannot"; component: (data) => { throw new Error("cannot") } }
+        // Pages that each send the router on to the next as they are made.
+        Route {
+            path: "/chain/:n"
+            component: Item { required property string n; Component.onCompleted: if (Number(n) < 40) router.navigate("/chain/" + (Number(n) + 1)) }
+        }
         // A route whose load fails after another of its chain refused it.
         Route {
             path: "/twice"
