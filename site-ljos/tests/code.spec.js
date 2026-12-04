@@ -1219,10 +1219,21 @@ test("a phone's folded code can be read to its end without scripts", async ({
       const { shownTop, shownBottom } = (await folds(page, index))[index];
       await page.mouse.move(PHONE.width / 2, (shownTop + shownBottom) / 2);
       await page.mouse.wheel(0, 4000);
+      let was = null;
       await expect
         .poll(
           async () => {
             const now = await read();
+            // A wheel the browser let fall is turned again, as a reader
+            // would: under CI's load (2026-12-04) neither the fold nor
+            // the page moved in the poll's 5 s after the one wheel.
+            const still =
+              was !== null &&
+              now.codeTop === was.codeTop &&
+              now.shownTop === was.shownTop;
+            was = now;
+            if (still && now.codeBottom - now.shownBottom > 1)
+              await page.mouse.wheel(0, 4000);
             return now.codeBottom - now.shownBottom;
           },
           { message: `${name}: its last line shows` },
