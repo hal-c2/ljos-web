@@ -29,35 +29,37 @@ import { currentParent, effect, outsideTheCount } from "../object.ts";
 import { Role, roleOf } from "./Accessible.ts";
 import { receivers } from "./receivers.js";
 
-const INTERACTIVE = new Set(["a", "button"]);
-const HEADINGS = new Set(["h1", "h2", "h3", "h4", "h5", "h6"]);
-const LISTS = new Set(["ul", "ol", "li"]);
-const FORMS = new Set(["form"]);
+// The elements HTML's parser places by what they are in (`stands`), as
+// patterns of their names: a heading's is Accessible.ts's too, and the
+// page's first load carries it once.
+const INTERACTIVE = /^(a|button)$/;
+const HEADINGS = /^h[1-6]$/;
+const LISTS = /^(ul|ol|li)$/;
+const FORMS = /^form$/;
 
 // The tag for each role that has one of HTML's own, by role; a heading's
-// and a list's depend on the item too (`level`, `ordered`). A dialog,
-// a menu, a tab and the like have no element HTML's parser takes as an
-// item's: a `dialog` is hidden until a script opens it, a `menu` is a
-// list. They stay `div`s, said with ARIA.
-const TAGS = new Map([
-  [Role.Link, () => "a"],
-  [Role.Button, () => "button"],
-  [Role.ButtonDropDown, () => "button"],
-  [Role.ButtonMenu, () => "button"],
-  [Role.Heading, (props) => `h${level(props)}`],
-  [Role.Client, () => "main"],
-  [Role.Main, () => "main"],
-  [Role.Banner, () => "header"],
-  [Role.Navigation, () => "nav"],
-  [Role.Footer, () => "footer"],
-  [Role.ContentInfo, () => "footer"],
-  [Role.List, (props) => (read(props, "ordered") === true ? "ol" : "ul")],
-  [Role.ListItem, () => "li"],
-  [Role.Form, () => "form"],
-  [Role.Section, () => "section"],
-  [Role.ComplementaryContent, () => "aside"],
-  [Role.BlockQuote, () => "blockquote"],
-]);
+// and a list's depend on the item too (`level`, `ordered`, in `tagOf`).
+// A dialog, a menu, a tab and the like have no element HTML's parser
+// takes as an item's: a `dialog` is hidden until a script opens it, a
+// `menu` is a list. They stay `div`s, said with ARIA. A plain object,
+// as Accessible.ts's ARIA is: every page loads it first.
+const TAGS = {
+  [Role.Link]: "a",
+  [Role.Button]: "button",
+  [Role.ButtonDropDown]: "button",
+  [Role.ButtonMenu]: "button",
+  [Role.Client]: "main",
+  [Role.Main]: "main",
+  [Role.Banner]: "header",
+  [Role.Navigation]: "nav",
+  [Role.Footer]: "footer",
+  [Role.ContentInfo]: "footer",
+  [Role.ListItem]: "li",
+  [Role.Form]: "form",
+  [Role.Section]: "section",
+  [Role.ComplementaryContent]: "aside",
+  [Role.BlockQuote]: "blockquote",
+};
 
 // A heading's level, as Accessible.ts reads it: the item's own
 // `headingLevel`, from 1 to 6, and 2 when it says none. A level past 6
@@ -92,16 +94,16 @@ function roleAt(self, props) {
   }
 }
 
-// The nearest element of `tags` the item's element will be inside: up
+// The nearest element `kind` names that the item's element will be in: up
 // the elements of what it is made in, and of what that is made in, for
 // an element not placed yet.
-function nearest(tags) {
+function nearest(kind) {
   return untrack(() => {
     const seen = new Set();
     for (let at = currentParent(); at; at = at.$parent ?? at.$declaredIn) {
       for (let up = at.$node; up && !seen.has(up); up = up.parentNode) {
         seen.add(up);
-        if (tags.has(up.localName)) return up.localName;
+        if (kind.test(up.localName)) return up.localName;
       }
     }
     return null;
@@ -110,9 +112,9 @@ function nearest(tags) {
 
 // Whether HTML's parser keeps `tag` where the item is made.
 function stands(tag) {
-  if (INTERACTIVE.has(tag)) return nearest(INTERACTIVE) === null;
-  if (HEADINGS.has(tag)) return nearest(HEADINGS) === null;
-  if (FORMS.has(tag)) return nearest(FORMS) === null;
+  if (INTERACTIVE.test(tag)) return nearest(INTERACTIVE) === null;
+  if (HEADINGS.test(tag)) return nearest(HEADINGS) === null;
+  if (FORMS.test(tag)) return nearest(FORMS) === null;
   if (tag === "li") {
     const list = nearest(LISTS);
     return list === "ul" || list === "ol";
@@ -121,7 +123,11 @@ function stands(tag) {
 }
 
 export function tagOf(self, props) {
-  const tag = TAGS.get(roleAt(self, props))?.(props) ?? labelOf(props);
+  const role = roleAt(self, props);
+  const tag =
+    role === Role.Heading ? `h${level(props)}`
+    : role === Role.List ? (read(props, "ordered") === true ? "ol" : "ul")
+    : (TAGS[role] ?? labelOf(props));
   return tag === "div" || stands(tag) ? tag : "div";
 }
 
@@ -148,7 +154,7 @@ export function made(node) {
 // said, where the old one stood. Whatever writes to an item's element
 // asks for `$node` as it writes, so it writes to the new one.
 export function leveled(self) {
-  if (!HEADINGS.has(self.$node.localName)) return;
+  if (!HEADINGS.test(self.$node.localName)) return;
   effect(
     () => `h${elementLevel(self.headingLevel)}`,
     (tag) => {
