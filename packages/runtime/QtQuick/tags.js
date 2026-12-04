@@ -180,6 +180,8 @@ export function placed(self) {
   if (!PLACED.test(self.$node.localName)) return;
   effect(
     () => {
+      // Reading every ancestor's `parent` here makes a move anywhere above
+      // run this again; the loop has no body on purpose.
       for (let at = self.parent; at; at = at.parent);
       const tag = self.$node.localName;
       return tag === "div" || stands(tag, untrack(() => self.parent), (at) => at.parent);
