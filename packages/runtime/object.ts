@@ -4017,6 +4017,9 @@ export function hydrate(Component: Mountable, element: Element, props: Props = {
       if (told) return null;
       const held = waiting.get(++made);
       if (!held) return null;
+      // An item made a `div` where it was put after it was made (`placed` in
+      // QtQuick/tags.js) is one wherever it is made again: the making's own.
+      if (held.node.localName === "div" && /^(a|button|h[1-6]|form|li)$/.test(tag)) tag = "div";
       const { kind, node } = held;
       // Every making is a type's (`unnumbered`), and its type is the
       // one the key names, however alike the tags are: where they

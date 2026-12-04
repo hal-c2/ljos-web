@@ -18,7 +18,7 @@ import { mirrored } from "./LayoutMirroring.ts";
 import { paletteOf } from "./Palette.ts";
 import { stateful } from "./states.js";
 import "./style.ts";
-import { leveled, made, tagOf } from "./tags.js";
+import { leveled, made, placed, tagOf } from "./tags.js";
 import { signal } from "#kernel";
 
 const EMPTY = Object.freeze([]);
@@ -279,9 +279,12 @@ function arranged(self) {
   let previous = EMPTY;
   runWithOwner(self.$owner, () =>
     effect(
-      // An item's effect is drawn under it: its element comes first.
-      () => children(self).flatMap((item) => (item.$layerEffect ? [item.$layerEffect, item.$node] : [item.$node])),
-      (nodes) => {
+      // An item's effect is drawn under it: its element comes first. Each
+      // item's element is asked for as it is placed: one put where its
+      // element cannot stand is given another as it is moved (tags.js).
+      () => children(self).flatMap((item) => (item.$layerEffect ? [item.$layerEffect, item] : [item])),
+      (placed) => {
+        const nodes = placed.map((one) => one.$node ?? one);
         arrange(self.$content ?? self.$node, nodes, previous);
         previous = nodes;
       },
@@ -526,6 +529,7 @@ export const Item = defineType("Item", QtObject, {
       );
     navigable(self, props);
     leveled(self);
+    placed(self);
   },
   // Qt 6.11: `childrenChanged` is told as a child comes or goes, though
   // `children` is computed; `resources` and `data` have no change signal.
