@@ -76,13 +76,14 @@ test("an example's pictures are drawn on each scheme's window paper", () => {
 // A running example is a window on a stage, and reads as one: what the
 // window shows stands out from the stage around it, whether that is the
 // window's own paper or a ground the app paints (Basic's window colour,
-// #efefef in light and #000000 in dark), the stage stands out from the
+// #ffffff in light and #000000 in dark, which a window nobody coloured has
+// as in ljos-ui), the stage stands out from the
 // page, and the window's hairline from the stage. None of these is text;
 // they are told apart, not read, so the bar is lower than 3:1.
 for (const scheme of ["light", "dark"]) {
   test(`an app's window stands out from its stage in ${scheme}`, () => {
     const tone = tokens[scheme];
-    const basicWindow = scheme === "light" ? "#efefef" : "#000000";
+    const basicWindow = scheme === "light" ? "#ffffff" : "#000000";
     const ratio = (a, b) => Math.round(contrast(a, b) * 1000) / 1000;
     const short = [
       ["paper on stage", tone.paper, tone.stage, 1.2],
