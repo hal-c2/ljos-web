@@ -74,8 +74,11 @@ export function assignables(Type) {
   for (const name of ["size", "position", "active"]) assignable(Type, name);
 }
 
+// Whether it was written: not when it is (nearly) where the bar is.
 export function setPosition(self, position) {
-  if (Number.isFinite(position) && !same(position, untrack(() => self.position))) drive(self, "position", position);
+  if (!Number.isFinite(position) || same(position, untrack(() => self.position))) return false;
+  drive(self, "position", position);
+  return true;
 }
 
 // The bar is as long as the Flickable it is in, along the edge it is for:
@@ -148,8 +151,7 @@ export function follows(self, name, flickable, moves, indicator) {
         state.thick = thick;
         if (fresh || size !== state.size) drive(bar, "size", (state.size = size));
         if (fresh || position !== state.position) {
-          if (!indicator) state.gave.push(position);
-          setPosition(bar, (state.position = position));
+          if (setPosition(bar, (state.position = position)) && !indicator) state.gave.push(position);
         }
         if (moving !== state.moving) moves(bar, (state.moving = moving));
       }),

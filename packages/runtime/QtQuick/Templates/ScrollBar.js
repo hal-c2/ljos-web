@@ -120,7 +120,8 @@ function scrolls(self, name, flickable, followed) {
       return [now, now?.position];
     },
     ([now, position]) => {
-      const at = followed.gave.indexOf(position);
+      // All it holds was written before this: through the latest copy.
+      const at = followed.gave.lastIndexOf(position);
       const given = at >= 0;
       followed.gave.splice(0, given ? at + 1 : followed.gave.length);
       const moved = now === bar && position !== seen && !given;
