@@ -8,7 +8,9 @@ import QtQuick
 Column {
     id: page
     property int count: 0
+    property int depth: 2
     width: 480
+    Component.onCompleted: depth = 3
 
     Item {
         width: 480
@@ -39,6 +41,14 @@ Column {
         }
         Text {
             text: "A part of it"
+            Accessible.role: Accessible.Heading
+        }
+        // Its level is bound to one the page sets as it is completed: the
+        // heading is made at level 2, and the level settles at 3. Each
+        // count goes a level further in.
+        Text {
+            text: "A part further in"
+            property int headingLevel: page.depth + page.count
             Accessible.role: Accessible.Heading
         }
         Column {
