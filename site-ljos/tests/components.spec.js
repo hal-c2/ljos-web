@@ -47,11 +47,11 @@ async function open(browser, { width = 1440, colorScheme = "light" } = {}) {
 // on the as-written Tooltip). So the deck first, and a region hidden
 // while it is scrolled to (its card made in its place) is found again.
 const gallery = (page) => page.locator('[data-object-name="componentGallery"]');
-const reveal = async (page, one) => {
+const reveal = async (page, one, { within = 60_000 } = {}) => {
   await expect(gallery(page), "the deck is in").toBeAttached({ timeout: 60_000 });
   const card = cardOf(page, one);
-  await expect(() => card.scrollIntoViewIfNeeded({ timeout: 5_000 }), one.id).toPass({ timeout: 60_000 });
-  await expect(card.getByRole("table", { name: `What ${one.name} takes`, exact: true }), one.id).toBeAttached({ timeout: 60_000 });
+  await expect(() => card.scrollIntoViewIfNeeded({ timeout: 5_000 }), one.id).toPass({ timeout: within });
+  await expect(card.getByRole("table", { name: `What ${one.name} takes`, exact: true }), one.id).toBeAttached({ timeout: within });
   return card;
 };
 
@@ -331,6 +331,51 @@ test("light and dark draw a sample on its own ground", async ({ browser }) => {
   }
   expect(pictures[0]).not.toEqual(pictures[1]);
 });
+
+// TextRotate's word is drawn in the theme's ink, and reads against the
+// card behind it (hal-c2/ljos-web#291: on the dark card the word came
+// out dark, and on a light one as the look's blue). The ink is the
+// look's own, per scheme; a word is found by what it is, the one of the
+// sample's words that has a width (the others wait, off the screen).
+const INK = { light: "rgb(36, 39, 41)", dark: "rgb(234, 237, 240)" };
+for (const colorScheme of ["light", "dark"]) {
+  test(`in ${colorScheme}, TextRotate's word is the theme's ink and reads against its card`, async ({ browser }) => {
+    const one = live.find((card) => card.id === "text-rotate");
+    if (one === undefined) throw new Error("the catalogue has no text-rotate: the spec has nothing to read");
+    const { context, page } = await open(browser, { colorScheme });
+    try {
+      // Far down the page: the cards above it are made first.
+      await reveal(page, one, { within: 240_000 });
+      const sample = sampleOf(page, one);
+      await sample.scrollIntoViewIfNeeded();
+      const words = one.example.match(/words: \[([^\]]*)\]/)[1].split(",").map((word) => word.trim().replace(/^t`|`$/g, ""));
+      const word = await sample.evaluate((el, names) => {
+        const channels = (css) => css.match(/[\d.]+/g).map(Number);
+        const light = ([r, g, b]) => [r, g, b].map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+        // The ground is the nearest one that is drawn: a card that is
+        // transparent shows what is under it.
+        const ground = (at) => {
+          for (; at; at = at.parentElement) {
+            const css = getComputedStyle(at).backgroundColor;
+            if (channels(css).length < 4 || channels(css)[3] > 0) return css;
+          }
+          return "rgb(255, 255, 255)";
+        };
+        const shown = [...el.querySelectorAll("*")].filter((at) => at.children.length === 0 && names.includes(at.textContent.trim()) && at.getBoundingClientRect().width > 0);
+        if (shown.length === 0) return null;
+        const at = shown[0];
+        const ink = getComputedStyle(at).color;
+        const [hi, lo] = [light(channels(ink)), light(channels(ground(at)))].sort((a, b) => b - a);
+        return { text: at.textContent.trim(), ink, ground: ground(at), contrast: (hi + 0.05) / (lo + 0.05) };
+      }, words);
+      expect(word, `a word of ${words.join(", ")} is shown`).not.toBeNull();
+      expect(word.ink, `the word "${word.text}" over ${word.ground}`).toBe(INK[colorScheme]);
+      expect(word.contrast, `the word's contrast with ${word.ground}`).toBeGreaterThanOrEqual(4.5);
+    } finally {
+      await context.close();
+    }
+  });
+}
 
 // Each choice is set from its control and written into the code; what one
 // changes can be hidden by what the example sets (a ground over a colour),

@@ -61,6 +61,17 @@ Feature: The components page
     When a reader opens the page in light, then in dark
     Then a component's sample is drawn differently in each
 
+  Scenario Outline: TextRotate's word reads on its card
+    Given a reader 1440 wide in <scheme>
+    When they open /components/ and come to TextRotate
+    Then its word is drawn in the theme's ink, <ink>
+    And its contrast with the card behind it is at least 4.5
+
+    Examples:
+      | scheme | ink                |
+      | light  | rgb(36, 39, 41)    |
+      | dark   | rgb(234, 237, 240) |
+
   Scenario: A knob's control changes the component
     Given a card whose component has a choice knob
     When the reader picks another value for it
