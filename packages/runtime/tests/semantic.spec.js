@@ -147,3 +147,35 @@ test("a field in a heading keeps the reader's focus and selection as the heading
   await expect(moved).toBeFocused();
   expect(await moved.evaluate((input) => [input.selectionStart, input.selectionEnd])).toEqual([2, 5]);
 });
+
+test("an id a label is given names nothing else in the page", async ({ page }) => {
+  await open(page, "semantic");
+  // Ids the page already holds that this page's count did not give, as a
+  // prerendered page holds its own: the next ones the count would give.
+  await page.evaluate(() => {
+    const given = [...document.querySelectorAll("[id^='qq-accessible-']")].map((node) => Number(node.id.slice("qq-accessible-".length)));
+    const from = Math.max(0, ...given);
+    for (let at = from + 1; at <= from + 50; at++) {
+      const taken = document.createElement("div");
+      taken.id = `qq-accessible-${at}`;
+      taken.className = "taken";
+      document.body.append(taken);
+    }
+  });
+  await page.evaluate(() => window.scene.relabel());
+  const said = await page.evaluate(() => {
+    const { lateLabel, lateField } = window.scene.placed();
+    const label = lateLabel.$node;
+    const input = lateField.$node.querySelector("input.qq-edit");
+    return {
+      label: label.localName,
+      forIsTheField: document.getElementById(label.getAttribute("for")) === input,
+      labelledByIsTheLabel: document.getElementById(lateField.$node.getAttribute("aria-labelledby")) === label,
+      shared: [...document.querySelectorAll("[id]")].map((node) => node.id).filter((id, index, ids) => ids.indexOf(id) !== index),
+    };
+  });
+  expect(said).toEqual({ label: "label", forIsTheField: true, labelledByIsTheLabel: true, shared: [] });
+  // A press on the label is a press on its own field, not on what else bears its id.
+  await page.getByText("Later", { exact: true }).click();
+  await expect.poll(() => page.evaluate(() => document.activeElement === window.scene.placed().lateField.$input)).toBe(true);
+});

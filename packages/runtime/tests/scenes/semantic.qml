@@ -9,7 +9,7 @@ import QtQuick.Controls
 Item {
     id: root
     width: 640
-    height: 760
+    height: 860
     property int pressed: 0
     property int held: 0
 
@@ -134,6 +134,21 @@ Item {
             width: 160
             height: 24
         }
+
+        // A label given its field later: its `for` names that field's input.
+        Text {
+            id: lateLabel
+            y: 420
+            text: "Later"
+            Accessible.labelFor: null
+        }
+        TextInput {
+            id: lateField
+            x: 120
+            y: 420
+            width: 160
+            height: 24
+        }
     }
 
     Item {
@@ -242,6 +257,14 @@ Item {
         }
     }
 
+    // The items the parent and id scenarios judge, apart from the ones
+    // the element table above lists.
+    function placed() {
+        return {
+            lateLabel: lateLabel, lateField: lateField
+        }
+    }
+
     function retitle() {
         title.headingLevel = 4
     }
@@ -254,6 +277,10 @@ Item {
 
     function relevel() {
         titled.headingLevel = 3
+    }
+
+    function relabel() {
+        lateLabel.Accessible.labelFor = lateField
     }
 
     function deepen() {
