@@ -113,6 +113,44 @@ test.describe("a site built with its metadata", () => {
   });
 });
 
+// A page's own `jsonLd` is written in place of the WebPage, as it is
+// given: one object, or a list in one element; `false` writes none.
+test("a page's own JSON-LD is written in place of the WebPage, and false writes none", async () => {
+  const made = bundle("pages");
+  const article = { "@context": "https://schema.org", "@type": "Article", headline: "Where </script> starts", author: { "@type": "Person", name: "A. Writer" } };
+  const list = [
+    { "@context": "https://schema.org", "@type": "Article", headline: "Docs" },
+    { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Docs", item: `${ORIGIN}/docs/` }] },
+  ];
+  try {
+    await part("build the site", () =>
+      buildSite({
+        dir: made.dir,
+        out: made.out,
+        qmlc,
+        metadata: { origin: ORIGIN, name: "Pages" },
+        prerender: {
+          pages: [
+            { route: "/", title: "Home", jsonLd: article, props: { route: "/" } },
+            { route: "/docs/", title: "Docs", jsonLd: list, props: { route: "/docs/" } },
+            { route: "/about/", title: "About", jsonLd: false, props: { route: "/about/" } },
+          ],
+        },
+      }),
+    );
+    const html = (route) => readFileSync(join(made.out, route.slice(1), "index.html"), "utf8");
+    expect(head(html("/")).jsonLd).toEqual([article]);
+    expect(head(html("/docs/")).jsonLd).toEqual([list]);
+    expect(head(html("/about/")).jsonLd).toEqual([]);
+    // What the author gives ends no element, as the WebPage does not.
+    expect(html("/")).not.toContain("Where </script>");
+    // The rest of the head is as any page's.
+    expect(one(head(html("/about/")), "og:title")).toEqual(["About"]);
+  } finally {
+    made.remove();
+  }
+});
+
 test("a site with no origin has no address, sitemap or robots.txt, and keeps its preview", async () => {
   const made = bundle("pages");
   try {
