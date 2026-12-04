@@ -318,10 +318,9 @@ function restore(self, at) {
   if (!s.page || s.page.base === null || !s.history || !browsing()) return;
   const here = markOf(s.history);
   s.browserAt = here;
-  if (typeof at === "number" && at !== here) {
-    seek(s, here, here - at);
-    return;
-  }
+  // No entry that far (the browser can say): this one says where the
+  // router is instead.
+  if (typeof at === "number" && at !== here && seek(s, here, here - at)) return;
   const current = s.history.current();
   if (at === here && addressed(s.page) === current.toString() && entryOf() !== undefined) return void s.entries.set(here, entryOf());
   writeEntry(s, false, here, addressOf(s.page, current));
@@ -458,10 +457,36 @@ function cloneHistory(h) {
 // Another entry with the mark is not the one sought: the browser goes on
 // past it, and should what it seeks not be ahead after all, comes back to
 // the nearest such entry passed (`back` steps behind).
+//
+// A step past either end of the browser's history goes nowhere and says
+// nothing: where the browser can tell its entries (the Navigation API),
+// such a step is not taken (false), and where it can't, a step that has
+// not arrived after `SEEK_WAIT` ms is taken to have gone nowhere.
 function seek(s, mark, by, { id = s.entries.get(mark), steps = 0, back = null } = {}) {
+  if (!within(by)) return false;
   s.ignoring += 1;
-  s.seeking = { mark, id, way: Math.sign(by), steps, back };
+  const seeking = { mark, id, way: Math.sign(by), steps, back };
+  s.seeking = seeking;
+  clearTimeout(s.seekWait);
+  s.seekWait = setTimeout(() => {
+    if (s.seeking !== seeking || s.gone) return;
+    s.seeking = null;
+    s.ignoring -= 1;
+    landed(s, markOfEntry(), entryOf());
+  }, SEEK_WAIT);
   history.go(by);
+  return true;
+}
+const SEEK_WAIT = 500;
+
+// Whether the browser has an entry `by` from the one it is at, as far as
+// it says.
+function within(by) {
+  const navigation = globalThis.navigation;
+  const index = navigation?.currentEntry?.index;
+  if (typeof index !== "number" || index < 0 || typeof navigation.entries !== "function") return true;
+  const to = index + by;
+  return to >= 0 && to < navigation.entries().length;
 }
 
 // The browser arrived at entry `id`, marked `at`, going toward what `seek`
@@ -474,13 +499,32 @@ function seekOn(s, at, id) {
   if (same && (sought.id === undefined || id === sought.id)) return false;
   const by = typeof at === "number" && !same ? sought.mark - at : sought.way;
   const back = same ? 0 : sought.back;
-  if (Math.sign(by) !== sought.way || sought.steps >= History.LIMIT) {
-    if (!back) return false;
-    seek(s, sought.mark, -back, { id: undefined, steps: History.LIMIT });
-    return true;
-  }
-  seek(s, sought.mark, by, { id: sought.id, steps: sought.steps + 1, back: back === null ? null : back + by });
-  return true;
+  const ahead = Math.sign(by) === sought.way && sought.steps < History.LIMIT;
+  if (ahead && seek(s, sought.mark, by, { id: sought.id, steps: sought.steps + 1, back: back === null ? null : back + by })) return true;
+  // Not ahead, or no entry there: back to the nearest entry with the mark
+  // passed, or here.
+  return Boolean(back) && seek(s, sought.mark, -back, { id: undefined, steps: History.LIMIT });
+}
+
+// A seek is over at entry `id`, marked `at`: the browser is there, and an
+// entry that does not say where the router is (one another script wrote
+// with the router's mark, or one Back left after a route sent the router
+// elsewhere) is made to.
+function landed(s, at, id) {
+  arrived(s, at, id);
+  const current = s.history?.current();
+  if (current != null && addressed(s.page) !== current.toString()) writeEntry(s, false, markOf(s.history), addressOf(s.page, current));
+}
+
+// The browser is at entry `id`, marked `at`.
+function arrived(s, at, id) {
+  s.browserAt = at;
+  if (typeof at === "number" && id !== undefined) s.entries.set(at, id);
+}
+
+function markOfEntry() {
+  const at = isRecord(history.state) ? history.state.ljosRouter : undefined;
+  return typeof at === "number" ? at : undefined;
 }
 
 // Writes where the router went to the browser's history.
@@ -816,44 +860,32 @@ export const Router = defineType("Router", Item, {
       // The browser's popstates the router caused, which it does not follow.
       ignoring: 0,
       seeking: null,
+      seekWait: undefined,
       // The router's mark of the browser's entry, as far as it knows.
       browserAt: undefined,
       // The id of the browser's entry for each of the router's marks.
       entries: new Map(),
     });
     routers.push(self);
-    const markOfEntry = () => {
-      const at = isRecord(history.state) ? history.state.ljosRouter : undefined;
-      return typeof at === "number" ? at : undefined;
-    };
-    // The browser is at entry `id`, marked `at`.
-    const arrived = (at, id) => {
-      s.browserAt = at;
-      if (typeof at === "number" && id !== undefined) s.entries.set(at, id);
-    };
-    if (s.page && s.page.base !== null && browsing()) arrived(markOfEntry(), entryOf());
+    if (s.page && s.page.base !== null && browsing()) arrived(s, markOfEntry(), entryOf());
     const popped = () => {
       const at = markOfEntry();
       const id = entryOf();
       if (s.ignoring > 0) {
         s.ignoring -= 1;
+        clearTimeout(s.seekWait);
         s.browserAt = at;
-        if (seekOn(s, at, id)) return;
-        arrived(at, id);
-        // Back after a route sent the router elsewhere, or an entry with
-        // the router's mark that is not the router's: the entry says
-        // where the router is.
-        const current = s.history?.current();
-        if (current != null && addressed(s.page) !== current.toString()) writeEntry(s, false, markOf(s.history), addressOf(s.page, current));
+        if (!seekOn(s, at, id)) landed(s, at, id);
         return;
       }
-      arrived(at, id);
+      arrived(s, at, id);
       go(self, addressed(s.page), Pop, { at });
       settle();
     };
     if (s.page && s.page.base !== null && typeof addEventListener === "function") addEventListener("popstate", popped);
     onCleanup(() => {
       s.gone = true;
+      clearTimeout(s.seekWait);
       release(s);
       if (s.page && typeof removeEventListener === "function") removeEventListener("popstate", popped);
       routers.splice(routers.indexOf(self), 1);
