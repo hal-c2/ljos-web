@@ -174,7 +174,9 @@ const states: readonly (readonly [name: string, attribute: string, has: (own: Ow
 // named item whose role says nothing is a named group, as native Ljós
 // tells it. A control of a value says it and where it lies, as Qt's
 // value interface does; a slider or scroll bar with none to say is no
-// slider to ARIA, which asks one of it, and is a group too. ARIA has no
+// slider to ARIA, which asks one of it, and is a group too. Nor is a
+// picture nobody names (by its name or another's text) an image: ARIA
+// asks an image for a name, and one with none says nothing. ARIA has no
 // selected list item: the one chosen is its list's current; nor a
 // selected link: the one chosen is the page the reader is on. A progress
 // bar under way at a pace it cannot tell has no value to say, as ARIA
@@ -201,6 +203,7 @@ function worded(
   item: Dynamic | null,
   role: string | null,
   name: unknown,
+  labelled: boolean,
   told: (string | null)[],
   value: Value | null,
 ): [role: string | null, level: string | null, current: string | null] {
@@ -224,6 +227,7 @@ function worded(
   // say is open while its popup shows, and one with no popup is shut.
   if (role === "combobox") told[at("expanded")] ??= String(Boolean((item?.popup as Dynamic | null | undefined)?.visible));
   if (role !== null && OWES_VALUE.has(role) && !value) role = null;
+  if (role === "img" && !name && !labelled) role = null;
   if (!role && name) role = "group";
   return [role, role === "heading" ? levelOf(item) : null, current];
 }
@@ -240,7 +244,8 @@ function aria(self: Dynamic | null, item: Dynamic): Attributes {
   const typed = self && slot(self, "role")!.explicit() ? undefined : writtenOf(item);
   const asked = self?.searchEdit ? "searchbox" : (typed ?? ARIA[(self ? self.role : roleOf(item)) as number] ?? null);
   const value = valueOf(item, asked);
-  const [role, level, current] = worded(item, asked, name, told, value);
+  const labelledBy = named(self?.labelledBy as QObject | null | undefined);
+  const [role, level, current] = worded(item, asked, name, Boolean(labelledBy), told, value);
   const [now, min, max] = value ?? [null, null, null];
   // What takes no input says so, as native Ljós does: `enabled` reads
   // false inside what is disabled too. Something no role names is not
@@ -251,7 +256,7 @@ function aria(self: Dynamic | null, item: Dynamic): Attributes {
     name,
     self?.description ?? "",
     self?.ignored ?? false,
-    named(self?.labelledBy as QObject | null | undefined),
+    labelledBy,
     level,
     current,
     now,

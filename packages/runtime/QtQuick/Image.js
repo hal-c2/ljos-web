@@ -514,8 +514,9 @@ export const Image = defineType("Image", ImageBase, {
 
 // A named picture is an image to ARIA, as an `<img>` with an `alt` is,
 // rather than the named group an item of no role is (Accessible.ts
-// `worded`). Said only once its `Accessible` object is asked for, so a
-// picture nobody names says nothing, as before.
+// `worded`). Said only once its `Accessible` object is asked for, and
+// then only with a name (`worded` again), so a picture nobody names says
+// nothing, as before, even one its author describes.
 writes(Image, "img");
 
 const REPEATS = ["stretch", "repeat", "round"];
