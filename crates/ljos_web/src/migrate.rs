@@ -186,7 +186,6 @@ impl Migrate<'_> {
                         .into_iter()
                         .filter(|(path, _)| !path.exists())
                         .collect();
-                    lowered += 1;
                     let edits = lowering.changes.len();
                     let migrated = qml_compat::migrated(&done.written, &lowering.text, false);
                     if self.write {
@@ -212,9 +211,11 @@ impl Migrate<'_> {
                             said.push(lines);
                             continue;
                         }
+                        lowered += 1;
                         lines.push(format!("lowered {} ({edits} edits)", file.display()));
                         lines.extend(wrote.iter().map(|path| format!("wrote {}", path.display())));
                     } else {
+                        lowered += 1;
                         lines.push(format!("would lower {} ({edits} edits)", file.display()));
                         lines.extend(
                             (modules.iter())
