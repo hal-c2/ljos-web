@@ -315,8 +315,9 @@ function popTo(h, mark, location) {
     const at = mark - h.evicted;
     if (at >= 0 && at < h.entries.length) h.at = at;
     else if (at === h.entries.length) {
-      h.entries.push(location);
-      h.at = at;
+      // The browser's next entry: pushed, so the limit holds.
+      h.at = at - 1;
+      h.push(location);
     } else {
       // An entry from before the router's first, or after its last (the
       // page was loaded again there): the router's history starts anew.
