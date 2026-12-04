@@ -31,7 +31,8 @@ function decodeBytes(s, plus) {
       i += 1;
     }
   }
-  return new TextDecoder().decode(new Uint8Array(out));
+  // A leading BOM is kept, as `String::from_utf8_lossy` keeps it natively.
+  return new TextDecoder("utf-8", { ignoreBOM: true }).decode(new Uint8Array(out));
 }
 export const decode = (s) => decodeBytes(s, false);
 const decodeQuery = (s) => decodeBytes(s, true);
@@ -197,6 +198,9 @@ export class History {
   constructor(location) {
     this.entries = [location];
     this.at = 0;
+    // How many entries the limit has taken from the front: an entry's
+    // place counted from the first ever pushed is `evicted + at`.
+    this.evicted = 0;
   }
 
   current() {
@@ -206,8 +210,10 @@ export class History {
   push(location) {
     this.entries.length = this.at + 1;
     this.entries.push(location);
-    if (this.entries.length > History.LIMIT) this.entries.shift();
-    else this.at += 1;
+    if (this.entries.length > History.LIMIT) {
+      this.entries.shift();
+      this.evicted += 1;
+    } else this.at += 1;
   }
 
   replace(location) {
@@ -313,5 +319,6 @@ export function relative(from, to) {
   while (same < here.length && same < there.length && here[same] === there[same]) same++;
   const path = "../".repeat(here.length - same) + there.slice(same).map((s) => `${s}/`).join("");
   const tail = (location.search.length ? `?${location.query()}` : "") + (location.hash === null ? "" : `#${location.hash}`);
-  return (path || "./") + tail;
+  // `./` first, so a first segment with a `:` is no scheme.
+  return (path.startsWith("../") ? path : `./${path}`) + tail;
 }

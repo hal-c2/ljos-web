@@ -120,17 +120,25 @@ const Pop = "pop";
 
 const state = (self) => self.$router;
 
-function go(self, location, how, redirects = 0, first = location, at = undefined) {
+// `at` is the browser's mark of the entry it went to (`Pop`); a navigation
+// a route redirected is written in place of the one it was sent from.
+function go(self, location, how, { redirects = 0, first = location, at = undefined, redirected = false } = {}) {
   const s = state(self);
   if (!s || s.gone) return;
   const number = ++navigations;
-  s.pending = null;
+  release(s);
   s.latest = number;
+  const nav = { how, at };
+  const no = (why) => refuse(self, why, nav);
   const loc = Location.parse(location);
   location = loc.toString();
+  // The browser takes `.` and `..` out of an address: the router can't be
+  // at a location whose address would be another's.
+  if (s.page && loc.segments().some((segment) => segment === "." || segment === ".."))
+    return no(`${location} has a segment . or .., which a page's address cannot keep`);
   const { t, objects } = table(self);
   const m = t.find(loc);
-  if (!m) return refuse(self, `no route matches ${loc.path}`);
+  if (!m) return no(`no route matches ${loc.path}`);
   const chain = m.chain.map((id) => objects[id]);
   const names = m.chain.map((id) => t.pattern(id).params());
   const pattern = t.pattern(m.chain.at(-1)).toString();
@@ -146,7 +154,7 @@ function go(self, location, how, redirects = 0, first = location, at = undefined
       made = f(record(m.params));
     } catch (error) {
       if (newer()) return;
-      return refuse(self, thrown(error));
+      return no(thrown(error));
     }
     if (newer()) return;
     for (const [k, v] of Object.entries(made ?? {})) {
@@ -164,7 +172,7 @@ function go(self, location, how, redirects = 0, first = location, at = undefined
       made.push(f(record(loc.search)));
     } catch (error) {
       if (newer()) return;
-      return refuse(self, thrown(error));
+      return no(thrown(error));
     }
     if (newer()) return;
   }
@@ -178,12 +186,12 @@ function go(self, location, how, redirects = 0, first = location, at = undefined
       to = f(ctx);
     } catch (error) {
       if (newer()) return;
-      return refuse(self, thrown(error));
+      return no(thrown(error));
     }
     if (newer()) return;
     if (typeof to === "string" && to !== "") {
-      if (redirects >= MAX_REDIRECTS) return refuse(self, `too many redirects from ${first}`);
-      return go(self, to, how === Pop ? Replace : how, redirects + 1, first);
+      if (redirects >= MAX_REDIRECTS) return no(`too many redirects from ${first}`);
+      return go(self, to, how, { redirects: redirects + 1, first, at, redirected: true });
     }
   }
   const data = [];
@@ -199,24 +207,37 @@ function go(self, location, how, redirects = 0, first = location, at = undefined
       v = f(ctx);
     } catch (error) {
       if (newer()) return;
-      return refuse(self, thrown(error));
+      return no(thrown(error));
     }
+    // What a navigation that stops before it settles loaded is no one's:
+    // its failing is no error of the page's.
+    if (thenable(v)) Promise.resolve(v).catch(() => {});
     if (newer()) return;
     waits ||= thenable(v);
     data.push(v);
   }
-  const prepared = { location, path: loc.path, pattern, how, at, chain, names, params, search, data };
+  const prepared = { location, path: loc.path, pattern, how, at, redirected, chain, names, params, search, data };
   if (!waits) return commit(self, prepared);
-  s.pending = { number, prepared };
+  let released;
+  const gone = new Promise((done) => (released = done));
+  s.pending = { number, prepared, release: released };
   write(self, { loading: true, error: "" });
   const all = Promise.all(data);
   // A prerender writes the page once what it loads has come, and a
-  // hydration takes it over through the same wait.
-  awaitedLoad(all);
+  // hydration takes it over through the same wait; or once another
+  // navigation took this one's place, and nothing waits for it.
+  const held = Promise.race([all, gone]);
+  awaitedLoad(held);
   all.then(
-    (loaded) => whenAwaited(all, () => arrive(self, number, true, loaded)),
-    (error) => whenAwaited(all, () => arrive(self, number, false, error)),
+    (loaded) => whenAwaited(held, () => arrive(self, number, true, loaded)),
+    (error) => whenAwaited(held, () => arrive(self, number, false, error)),
   );
+}
+
+// The navigation waiting for what it loads stops waiting.
+function release(s) {
+  s.pending?.release();
+  s.pending = null;
 }
 
 // The loaders of navigation `number` settled.
@@ -227,7 +248,7 @@ function arrive(self, number, ok, outcome) {
   s.pending = null;
   runWithOwner(self.$owner, () =>
     untrack(() => {
-      if (!ok) return refuse(self, thrown(outcome));
+      if (!ok) return refuse(self, thrown(outcome), prepared);
       if (Array.isArray(outcome) && outcome.length === prepared.data.length) prepared.data = outcome;
       commit(self, prepared);
     }),
@@ -240,14 +261,65 @@ function write(self, values) {
 }
 
 // Refuses a navigation: the router stays where it was and says why.
-function refuse(self, why) {
-  state(self).pending = null;
-  fail(self, why);
+function refuse(self, why, nav) {
+  release(state(self));
+  fail(self, why, nav);
 }
 
-function fail(self, why) {
+function fail(self, why, nav) {
   console.warn(`Router: ${why}`);
+  if (nav?.how === Pop) restore(self, nav.at);
   write(self, { loading: Boolean(state(self).pending), error: why });
+}
+
+// --- The browser's history and the router's ---------------------------
+//
+// Each entry the router writes to the browser's history is marked with
+// its place in the router's, counted from the first entry ever pushed
+// (`History.evicted + at`), so a mark still names its entry after the
+// limit took entries from the front.
+
+const markOf = (h) => h.evicted + h.at;
+
+// The browser went back or forward to `at` and the router stayed: the
+// browser goes back to where the router is.
+function restore(self, at) {
+  const s = state(self);
+  if (!s.page || s.page.base === null || !s.history || typeof at !== "number" || !browsing()) return;
+  const here = markOf(s.history);
+  if (here === at) return;
+  s.ignoring += 1;
+  s.browserAt = here;
+  history.go(here - at);
+}
+
+// The router's history at the entry the browser is at, when the browser
+// went somewhere the router has not followed (yet): what it goes to next
+// is from there, as the browser's next entry is.
+function align(s) {
+  const h = s.history;
+  if (!h || typeof s.browserAt !== "number") return;
+  const at = s.browserAt - h.evicted;
+  if (at >= 0 && at < h.entries.length) h.at = at;
+}
+
+// The router's history at the browser's entry `mark`, which is `location`.
+function popTo(h, mark, location) {
+  if (typeof mark === "number") {
+    const at = mark - h.evicted;
+    if (at >= 0 && at < h.entries.length) h.at = at;
+    else if (at === h.entries.length) {
+      h.entries.push(location);
+      h.at = at;
+    } else {
+      // An entry from before the router's first, or after its last (the
+      // page was loaded again there): the router's history starts anew.
+      h.entries = [location];
+      h.at = 0;
+      h.evicted = mark;
+    }
+  }
+  h.replace(location);
 }
 
 function noComponent(p, depth) {
@@ -264,64 +336,89 @@ const componentOf = (route) => {
 function commit(self, p) {
   const s = state(self);
   const missing = p.chain.findIndex((route) => !componentOf(route));
-  if (missing >= 0) return refuse(self, noComponent(p, missing));
+  if (missing >= 0) return refuse(self, noComponent(p, missing), p);
   const before = { history: s.history && cloneHistory(s.history), current: s.current };
   let wrote = null;
   if (!s.history) {
     s.history = new History(p.location);
+    // A page loaded again at an entry the router marked keeps its mark.
+    if (typeof s.browserAt === "number") s.history.evicted = s.browserAt;
     wrote = Replace;
-  } else if (p.how === Back) {
-    s.history.back();
-    s.history.replace(p.location);
-    wrote = Back;
   } else if (p.how === Pop) {
-    if (typeof p.at === "number" && p.at >= 0 && p.at < s.history.entries.length) s.history.at = p.at;
-    s.history.replace(p.location);
-  } else if (p.how === Replace) {
-    s.history.replace(p.location);
-    wrote = Replace;
-  } else if (s.history.current() !== p.location) {
-    s.history.push(p.location);
-    wrote = Push;
+    popTo(s.history, p.at, p.location);
+    // A route sent the router elsewhere: the entry says where it went.
+    if (p.redirected) wrote = Replace;
+  } else {
+    align(s);
+    if (p.how === Back) {
+      s.history.back();
+      s.history.replace(p.location);
+      wrote = Back;
+    } else if (p.how === Replace) {
+      s.history.replace(p.location);
+      wrote = Replace;
+    } else if (s.history.current() !== p.location) {
+      s.history.push(p.location);
+      wrote = Push;
+    }
   }
   s.current = p;
   publish(self, p, s.history.canGoBack());
-  const why = render(self);
-  if (why !== null) {
-    // Back where it was, unless what was made went somewhere else
-    // meanwhile: that navigation is the router's now.
-    if (s.current?.location === p.location) {
-      s.history = before.history;
-      s.current = before.current;
-      publish(self, before.current, Boolean(s.history?.canGoBack()));
-      if (!before.current) dropFrom(self, 0);
-      else render(self);
-    }
-    return fail(self, why);
+  const done = { p, before, wrote: wrote && { how: wrote, mark: markOf(s.history), location: s.history.current() } };
+  // A page made for a location went somewhere else as it was made: the
+  // render under way shows where it went, and says whether it could.
+  if (s.rendering) {
+    s.committed.push(done);
+    s.again = true;
+    return;
   }
-  if (wrote && s.page && browsing()) tell(self, wrote);
-  self.navigated();
+  s.committed = [done];
+  settleCommits(self, render(self));
+}
+
+// The navigations a render showed are done: each but the last went where
+// it said, and the last too unless its pages could not be made (`why`),
+// when the router goes back to where it was before it.
+function settleCommits(self, why) {
+  const s = state(self);
+  const done = s.committed;
+  s.committed = [];
+  const failed = why !== null && done.length > 0 ? done.pop() : null;
+  for (const { wrote } of done) {
+    if (wrote && s.page && browsing()) tell(self, wrote);
+    self.navigated();
+  }
+  if (why !== null && !failed) return void console.warn(`Router: ${why}`);
+  if (!failed) return;
+  s.history = failed.before.history;
+  s.current = failed.before.current;
+  publish(self, s.current, Boolean(s.history?.canGoBack()));
+  fail(self, why, failed.p);
+  if (!s.current) return dropFrom(self, 0);
+  settleCommits(self, render(self));
 }
 
 function cloneHistory(h) {
   const copy = new History(h.entries[0]);
   copy.entries = [...h.entries];
   copy.at = h.at;
+  copy.evicted = h.evicted;
   return copy;
 }
 
 // Writes where the router went to the browser's history.
-function tell(self, how) {
+function tell(self, { how, mark, location }) {
   const s = state(self);
   if (s.page.base === null) return;
-  const marked = { ljosRouter: s.history.at };
+  s.browserAt = mark;
   if (how === Back) {
     // The browser goes back too; what it then says is where the router is.
     s.ignoring += 1;
     history.back();
     return;
   }
-  const address = addressOf(s.page, s.history.current());
+  const marked = { ljosRouter: mark };
+  const address = addressOf(s.page, location);
   if (how === Push) history.pushState(marked, "", address);
   // An entry replaced keeps what else the page wrote into its state (where
   // it was scrolled to, say): the router's mark is only its own.
@@ -354,7 +451,23 @@ function values(p, depth) {
   return out;
 }
 
-const same = (a, b) => Object.is(a, b) || (a !== null && b !== null && typeof a === "object" && typeof b === "object" && JSON.stringify(a) === JSON.stringify(b));
+// Whether two values are alike: the same, or arrays or plain records whose
+// own entries are alike (a name whose value is undefined too). Anything
+// else (a date, a map, an object of a class) is alike only to itself.
+function same(a, b, seen = new Map()) {
+  if (Object.is(a, b)) return true;
+  if (a === null || b === null || typeof a !== "object" || typeof b !== "object") return false;
+  const proto = Object.getPrototypeOf(a);
+  if (proto !== Object.getPrototypeOf(b)) return false;
+  if (!Array.isArray(a) && proto !== Object.prototype && proto !== null) return false;
+  // A pair already being compared is alike unless something else says not.
+  if (seen.get(a)?.has(b)) return true;
+  if (!seen.has(a)) seen.set(a, new Set());
+  seen.get(a).add(b);
+  const keys = Object.keys(a);
+  if (keys.length !== Object.keys(b).length) return false;
+  return keys.every((key) => Object.hasOwn(b, key) && same(a[key], b[key], seen));
+}
 
 // What a page is made with: what it reads of `values`, which a page kept
 // for the next location reads anew, its required properties as much as
@@ -369,14 +482,20 @@ function given(owner, initial) {
   return {
     data,
     write(next) {
-      for (const [name, value] of Object.entries(next)) if (cells[name] && !same(untrack(cells[name][0]), value)) cells[name][1](value);
+      // What a route loaded is the page's as it came: a value loaded again
+      // is a new one, alike or not.
+      for (const [name, value] of Object.entries(next)) {
+        if (!cells[name]) continue;
+        const was = untrack(cells[name][0]);
+        if (name === "loaderData" ? !Object.is(was, value) : !same(was, value)) cells[name][1](value);
+      }
     },
   };
 }
 
 // Shows the current location's pages, keeping those shown for the same
-// route; again while what it made asks for a render. Why a page could not
-// be made, or null.
+// route; again while what it made asks for a render. Why a page of the
+// last round could not be made, or null.
 function render(self) {
   const s = state(self);
   if (s.rendering) {
@@ -387,8 +506,7 @@ function render(self) {
   let shown = null;
   try {
     for (let round = 0; round < 16; round++) {
-      const once = untrack(() => renderOnce(self));
-      shown ??= once;
+      shown = untrack(() => renderOnce(self));
       if (!s.again) break;
       s.again = false;
     }
@@ -581,7 +699,9 @@ export const Router = defineType("Router", Item, {
     },
     // Goes back one location; false at the first.
     back() {
-      const previous = state(this).history?.previous();
+      const s = state(this);
+      align(s);
+      const previous = s.history?.previous();
       if (previous == null) return false;
       go(this, previous, Back);
       settle();
@@ -598,24 +718,42 @@ export const Router = defineType("Router", Item, {
       outlets: [self],
       rendering: false,
       again: false,
+      // What was committed while a render was under way, and is settled
+      // once it is done.
+      committed: [],
       gone: false,
       // The site's page whose address this router is, or null.
       page: routers.length === 0 ? sitePage() : null,
+      // The browser's popstates the router caused, which it does not follow.
       ignoring: 0,
+      // The router's mark of the browser's entry, as far as it knows.
+      browserAt: undefined,
     });
     routers.push(self);
-    const popped = (event) => {
+    const markOfEntry = () => {
+      const at = isRecord(history.state) ? history.state.ljosRouter : undefined;
+      return typeof at === "number" ? at : undefined;
+    };
+    if (s.page && s.page.base !== null && browsing()) s.browserAt = markOfEntry();
+    const popped = () => {
+      const at = markOfEntry();
       if (s.ignoring > 0) {
         s.ignoring -= 1;
+        s.browserAt = at;
+        // Back after a route sent the router elsewhere: the entry says
+        // where the router is.
+        const current = s.history?.current();
+        if (current != null && addressed(s.page) !== current) history.replaceState({ ...(isRecord(history.state) ? history.state : {}), ljosRouter: markOf(s.history) }, "", addressOf(s.page, current));
         return;
       }
-      const at = event.state?.ljosRouter;
-      go(self, addressed(s.page), Pop, 0, undefined, typeof at === "number" ? at : undefined);
+      s.browserAt = at;
+      go(self, addressed(s.page), Pop, { at });
       settle();
     };
     if (s.page && s.page.base !== null && typeof addEventListener === "function") addEventListener("popstate", popped);
     onCleanup(() => {
       s.gone = true;
+      release(s);
       if (s.page && typeof removeEventListener === "function") removeEventListener("popstate", popped);
       routers.splice(routers.indexOf(self), 1);
     });
@@ -653,8 +791,7 @@ export const Outlet = defineType("Outlet", Item, {
         if (s.rendering) return void (s.again = true);
         // The location was shown already: the page below this outlet is
         // what is missing, and the log says why.
-        const why = render(found.router);
-        if (why !== null) console.warn(`Router: ${why}`);
+        settleCommits(found.router, render(found.router));
       }),
     );
   },
@@ -720,9 +857,13 @@ export const Link = defineType("Link", MouseArea, {
     $href() {
       const router = routerOf(this);
       const page = router && state(router).page;
-      if (!page || !router.path) return undefined;
+      if (!page) return undefined;
+      // A prerendered page is served at its route, whatever the router
+      // shows there: its links are relative to that.
+      const path = page.base === null ? Location.parse(page.route).path : router.path;
+      if (!path) return undefined;
       try {
-        return relative(router.path === "/" ? "/" : `${router.path}/`, target(this));
+        return relative(path === "/" ? "/" : `${path}/`, target(this));
       } catch {
         return undefined;
       }
@@ -733,6 +874,16 @@ export const Link = defineType("Link", MouseArea, {
     // nothing under the link hears it (MouseArea.js).
     self.$follows = true;
     connect(self, "clicked", () => follow(self));
+    // Enter on a link the browser focused clicks it with no press
+    // (pointer.js): it goes through the router too. With a modifier (a new
+    // tab, a new window) it is the browser's.
+    self.$node?.addEventListener?.("click", (event) => {
+      if (event.detail !== 0 || event.defaultPrevented) return;
+      if (event.target?.closest?.("a") !== self.$node) return;
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      follow(self);
+    });
   },
 });
 speaks(Link, "Link");

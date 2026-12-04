@@ -1,5 +1,6 @@
 import QtQuick
 import Ljos
+import "later.js" as Later
 
 // A site whose pages are a router's routes: each page is prerendered at
 // its route, its links are the page's own, and once its script runs the
@@ -33,6 +34,17 @@ Column {
             }
             Route { path: ""; component: Text { text: "Docs index words" } }
             Route { path: ":topic"; component: Text { required property string topic; text: "Topic " + topic + (search.q ? " for " + search.q : "") } }
+        }
+        Route { path: "/moved"; beforeLoad: (ctx) => "/docs" }
+        // What the route loads comes in its own time, and the page it then
+        // makes loads a part of its own: the page is written with both.
+        Route {
+            path: "/later"
+            load: (ctx) => Promise.resolve().then(() => "Loaded by the route")
+            component: Column {
+                Text { text: loaderData }
+                Loader { source: Later.deep }
+            }
         }
     }
 }
