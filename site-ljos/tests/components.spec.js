@@ -550,10 +550,13 @@ test("far down the page, what is off the screen costs no frame", async ({ browse
     const cdp = await context.newCDPSession(page);
     await cdp.send("Performance.enable");
     const metrics = async () => Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map(({ name, value }) => [name, value]));
-    await page.evaluate(watchWrites);
+    // The watcher starts after `from` and stops before `to`, so the time
+    // it takes lies inside the script part it is reported under.
     const from = await metrics();
     const started = Date.now();
+    await page.evaluate(watchWrites);
     await page.waitForTimeout(2_000);
+    const watching = await page.evaluate(stopWatching);
     const to = await metrics();
     const seconds = (Date.now() - started) / 1000;
     const moved = await page.evaluate(writesSeen);
@@ -563,7 +566,7 @@ test("far down the page, what is off the screen costs no frame", async ({ browse
     // V8CompileDuration is its own part: the headline counts it, and the
     // parts add up to the headline.
     const parts = [
-      `script ${percent(spent("ScriptDuration"))}, of which the test's watcher ${percent(moved.watching / 1000 / seconds)}`,
+      `script ${percent(spent("ScriptDuration"))}, of which the test's watcher ${percent(watching / 1000 / seconds)}`,
       `compiling script ${percent(spent("V8CompileDuration"))}`,
       `style ${percent(spent("RecalcStyleDuration"))}`,
       `layout ${percent(spent("LayoutDuration"))}`,
@@ -612,13 +615,21 @@ function watchWrites() {
   window.__restingWrites = state;
 }
 
+// Run in the page, still inside the measured window: stop counting, and
+// say how long the counting took in all, the records left queued included.
+function stopWatching() {
+  const state = window.__restingWrites;
+  const started = performance.now();
+  state.count(state.watcher.takeRecords());
+  state.watcher.disconnect();
+  state.watching += performance.now() - started;
+  return state.watching;
+}
+
 // Run in the page: what `watchWrites` counted, most written first, each
 // part said to be on or off the screen, and the browser's own animations.
 function writesSeen() {
-  const { watcher, count, counts, frames, held, watching } = window.__restingWrites;
-  // Counted after the window closed, so not in `watching`.
-  count(watcher.takeRecords());
-  watcher.disconnect();
+  const { counts, frames, held } = window.__restingWrites;
   const where = (element) => {
     if (element === null) return "";
     const box = element.getBoundingClientRect();
@@ -644,7 +655,7 @@ function writesSeen() {
       return `${one.constructor.name} ${name} on ${target?.closest?.("[data-object-name]")?.getAttribute("data-object-name") ?? target?.tagName ?? "?"} in ${part?.getAttribute("data-object-name") ?? "the page"}${where(part)}`;
     });
   const clock = globalThis[Symbol.for("ljos-web/clock")];
-  return { writes, animations, frames: (clock?.frames ?? 0) - frames, watching };
+  return { writes, animations, frames: (clock?.frames ?? 0) - frames };
 }
 
 test("with no script, the page stands whole", async ({ browser }) => {
