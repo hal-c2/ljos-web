@@ -310,9 +310,16 @@ impl TypeOracle for WebOracle {
         // to its template alone, so it is let in on that and what inherits
         // it. What a split view's handle is told of where it is, which a
         // style's handle reads as `T.SplitHandle.value`, is on the object
-        // the type attaches (`QtQuick/Templates/SplitView.js`).
+        // the type attaches (`QtQuick/Templates/SplitView.js`). And a
+        // Rectangle's `border.dash` and `border.dashOffset`
+        // (`QtQuick/Rectangle.js`, `QtQuick/dashes.ts`), on the border in
+        // any of its tables' names.
         let runtime = match name {
             "size" => matches!(ty.0.class, "QtQuick.font" | "QFont"),
+            "dash" | "dashOffset" => matches!(
+                ty.0.class,
+                "QQuickPen" | "QtQuick.RectangleBorder" | "Ljos.Ui.RectangleBorder"
+            ),
             "pressesOnEnter" | "fullKeyboard" | "menubarKeys" | "windowSplitter"
             | "collapseDuration" => true,
             "value" | "minimumValue" | "maximumValue" | "stepSize" | "collapsed" => matches!(

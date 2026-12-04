@@ -110,6 +110,29 @@ fn the_switches_ljos_controls_sets_on_the_templates_compile() {
 }
 
 #[test]
+fn a_rectangles_dashed_border_compiles() {
+    // `border.dash` and `border.dashOffset` are Ljós's own members of the
+    // Rectangle's border (`QtQuick/Rectangle.js` draws them), which Qt's
+    // pen has not: written either way, under QtQuick or Ljos.Ui.
+    let made = compiled(&["members/BorderDash.qml"]);
+    assert_contains(&made, "border$dash: [3, 1.5]");
+    assert_contains(&made, "border$dashOffset: 1");
+    assert_contains(&made, "border$dash: [2, 2]");
+    assert_contains(&made, "border$dashOffset: 2");
+    let made = compiled(&["members/BorderDashUi.qml"]);
+    assert_contains(&made, "border$dash: [3, 3]");
+}
+
+#[test]
+fn a_dash_on_what_is_no_border_is_refused() {
+    let said = refused(&["members/DashOnFont.qml"]);
+    assert_contains(
+        &said,
+        "members/DashOnFont.qml:4:5: `font.dash`: `font` has no property `dash`",
+    );
+}
+
+#[test]
 fn presses_on_enter_on_what_is_no_button_is_refused() {
     let said = refused(&["members/PressesOnEnterOnRectangle.qml"]);
     assert_contains(
