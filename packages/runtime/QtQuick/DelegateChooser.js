@@ -19,9 +19,24 @@ export const DelegateChoice = defineType("DelegateChoice", QtObject, {
 
 const isObject = (value) => value !== null && typeof value === "object";
 
-// Qt compares a role's value as variants, which convert a number and the
-// text of it into one another.
-const same = (one, other) => one === other || (!isObject(one) && !isObject(other) && one != null && other != null && one == other);
+// Qt 6.11: a choice's value and a row's are compared as variants, as
+// qml6 shows it: the two are one when both read as the same whole number,
+// or as the same text. A number reads as a whole number only when it is
+// one, a bool as 0 or 1, a text only when it is an integer's digits with
+// spaces around them (never "2.0" or "true"); as text, a bool reads as
+// "true" or "false" and null as nothing. An object is only itself.
+const integer = /^\s*[+-]?\d+\s*$/;
+const whole = (value) =>
+  typeof value === "number" ? (Number.isInteger(value) ? value : undefined)
+  : typeof value === "boolean" ? Number(value)
+  : typeof value === "string" && integer.test(value) ? Number(value)
+  : undefined;
+const text = (value) => (value == null ? "" : isObject(value) ? undefined : String(value));
+const alike = (read, one, other) => {
+  const first = read(one);
+  return first !== undefined && first === read(other);
+};
+const same = (one, other) => one === other || (!isObject(one) && !isObject(other) && (alike(whole, one, other) || alike(text, one, other)));
 
 // What a row has for `role`: one of its roles, a property of its modelData,
 // or, with no role, the modelData itself.

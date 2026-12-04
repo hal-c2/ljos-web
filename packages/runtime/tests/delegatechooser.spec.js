@@ -43,6 +43,34 @@ test("a number matches a role's number", async ({ page }) => {
   expect(await read(page, "compared")).toEqual(["other,two,other"]);
 });
 
+// What qml6 (Qt 6.11) chooses for each value against the scene's `rows`:
+// two values are one when both read as the same whole number (a bool as 0
+// or 1, a text of an integer with spaces around it), or as the same text (a
+// bool as true or false, null as nothing); never by a fraction read from
+// text, nor by a bool read from other words.
+test("a choice's value matches a row's of another type as Qt's variants do", async ({ page }) => {
+  await open(page, "delegatechooser");
+  const wanted = [0, 1, 2, 2.5, true, false, "", "2", "2.5", "true", "abc"];
+  const matched = [];
+  for (const value of wanted) {
+    await page.evaluate((value) => window.scene.probeFor(value), value);
+    matched.push(await page.evaluate(() => window.scene.matched()));
+  }
+  expect(Object.fromEntries(wanted.map((value, at) => [JSON.stringify(value), matched[at]]))).toEqual({
+    "0": ".x..........xx....x.....",
+    "1": "..x...........x..x......",
+    "2": "...x....x......x........",
+    "2.5": "..........x.....x.......",
+    "true": "..x...........x..x....x.",
+    "false": ".x..........xx....x....x",
+    '""': "x..................xx...",
+    '"2"': "...x....x......x........",
+    '"2.5"': "..........x.....x.......",
+    '"true"': ".................x....x.",
+    '"abc"': ".....................x..",
+  });
+});
+
 test("an Instantiator, a ListView and a GridView take a chooser, and make a row's delegate again when its role changes", async ({ page }) => {
   await open(page, "delegatechooser");
   expect(await read(page, "instantiated", "listed", "gridded")).toEqual(["A0,D1", "A0,B1,D2", "A0,B1,D2"]);

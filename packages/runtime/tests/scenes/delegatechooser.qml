@@ -110,4 +110,29 @@ Item {
             DelegateChoice { Item { width: 50; height: 20; property string tag: "D" + index } }
         }
     }
+
+    // A choice's value and a row's of other types, as `values.qml` asks of
+    // qml6: one `x` for each of `rows` the choice for `wanted` matches.
+    property var rows: ["", "0", "1", "2", "yes", "no", "TRUE", "False", " 2", "2.0", "2.5", "0.0", "-0", 0, 1, 2, 2.5, true, false, null, undefined, "abc", "true", "false"]
+    property var wanted
+    property var probed: []
+    Repeater {
+        id: probe
+        model: root.probed
+        delegate: DelegateChooser {
+            role: "v"
+            DelegateChoice { roleValue: root.wanted; Item { property string tag: "x" } }
+            DelegateChoice { Item { property string tag: "." } }
+        }
+    }
+    // Makes each of `rows` again with a choice for `value`.
+    function probeFor(value) {
+        wanted = value
+        probed = rows.map(v => ({ v: v }))
+    }
+    function matched() {
+        let s = ""
+        for (let i = 0; i < probe.count; ++i) s += probe.itemAt(i).tag
+        return s
+    }
 }
