@@ -561,12 +561,18 @@ export function survey(markup, look) {
   const range = document.createRange();
   const boxes = [];
   const runs = [];
+  // A box with no width is no line of its own, but in text that keeps its
+  // line breaks it is an empty line, which Qt counts.
+  const empty = new Set();
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     if (node.nodeType === 3) {
       range.selectNodeContents(node);
       const found = range.getClientRects();
       if (found.length) runs.push({ node, box: found[0] });
       boxes.push(...found);
+      if (/^(pre|pre-wrap|pre-line|break-spaces)$/.test(getComputedStyle(node.parentElement).whiteSpace)) {
+        for (const each of found) if (each.width === 0) empty.add(each);
+      }
     } else if ((node.localName === "img" && node.style.display !== "none") || node.localName === "canvas") {
       boxes.push(node.getBoundingClientRect()); // a picture, or what stands in for one
     }
@@ -577,7 +583,7 @@ export function survey(markup, look) {
   let count = 0;
   let bottom = -Infinity;
   for (const each of boxes) {
-    if (each.width === 0) continue;
+    if (each.width === 0 && !empty.has(each)) continue;
     if (each.top >= bottom - 1) count++;
     bottom = Math.max(bottom, each.bottom);
   }

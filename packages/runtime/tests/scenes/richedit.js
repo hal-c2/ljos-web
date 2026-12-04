@@ -2,7 +2,7 @@
 // boxes: a letter is 8 pixels wide at 16, a bold one 10, a space 4.
 //
 // Item {
-//     id: root; width: 400; height: 400
+//     id: root; width: 400; height: 600
 //     FontLoader { id: boxes; source: "/assets/boxes.ttf" }
 //     FontLoader { id: bold; source: "/assets/boxes-bold.ttf" }
 //     component Boxed: TextEdit {
@@ -35,9 +35,34 @@
 //         id: still; x: 200; y: 200; selectByMouse: false; text: "<a href=\"here\">here</a> it is"
 //         onLinkActivated: (link) => log.push("activated " + link)
 //     }
+//     Boxed { id: kept; x: 300; y: 240; text: "<p>a  b</p><pre>c  d\n  e\n\nf</pre><p>g</p>" }
+//     Boxed { id: spaced; x: 340; y: 240; text: "<p>a  b</p><p style=\"white-space:pre\">c  d\n  e\n\nf</p><p>g</p>" }
+//     Boxed { id: least; y: 420; text: "<p style=\"line-height:30px\">ab</p><p style=\"line-height:10px\">cd</p>" }
+//     Boxed { id: share; y: 500; text: "<p style=\"line-height:150%\">ab<br>cd</p><p style=\"line-height:2\">ef</p>" }
+//     Boxed {
+//         id: atLeast; x: 100; y: 420
+//         text: "<p style=\"line-height:30px;-qt-line-height-type:minimum\">ab<br>cd</p>" +
+//             "<p style=\"line-height:8px;-qt-line-height-type:minimum\">ef<br>gh</p>"
+//     }
+//     Boxed {
+//         id: apart; x: 100; y: 540
+//         text: "<p style=\"line-height:6px;-qt-line-height-type:line-distance\">ab<br>cd</p>"
+//     }
+//     Boxed {
+//         id: part; x: 200; y: 420
+//         text: "<p style=\"line-height:150%;-qt-line-height-type:proportional\">ab<br>cd</p>"
+//     }
+//     Boxed { id: held; x: 300; y: 200; persistentSelection: true; text: "<p>ab cd</p>" }
+//     component Told: Text { font.family: boxes.name; font.pixelSize: 16; textFormat: Text.RichText }
+//     Told {
+//         id: toldApart; x: 200; y: 500
+//         text: "<p style=\"line-height:6px;-qt-line-height-type:line-distance\">ab<br>cd</p>"
+//     }
+//     Told { id: toldShare; x: 260; y: 500; text: "<p style=\"line-height:150%\">ab<br>cd</p>" }
+//     Told { id: toldLeast; x: 320; y: 500; text: "<p style=\"line-height:30px\">ab<br>cd</p>" }
 // }
 import { $object } from "ljos-web/object";
-import { FontLoader, Item, Rectangle, TextEdit } from "ljos-web/QtQuick";
+import { FontLoader, Item, Rectangle, Text, TextEdit } from "ljos-web/QtQuick";
 import { ColumnLayout } from "ljos-web/QtQuick/Layouts";
 import { make } from "../scene.js";
 
@@ -54,7 +79,13 @@ export default function RichEdit() {
     return named(TextEdit, name, props);
   };
   const boxed = (name, props) => plainly(name, { textFormat: TextEdit.RichText, readOnly: true, ...props });
-  return make(Item, { $self: (objects.root = $object()), width: 400, height: 400 }, () => [
+  const told = (name, props) => {
+    Object.defineProperty(props, "font$family", { get: () => objects.boxes.name, enumerable: true });
+    Object.assign(props, { font$pixelSize: 16, textFormat: Text.RichText });
+    return named(Text, name, props);
+  };
+  const lines = (style, text) => `<p style="line-height:${style}">${text}</p>`;
+  return make(Item, { $self: (objects.root = $object()), width: 400, height: 600 }, () => [
     named(FontLoader, "boxes", { source: "/assets/boxes.ttf" }),
     named(FontLoader, "bold", { source: "/assets/boxes-bold.ttf" }),
     boxed("rich", { text: "<p>ab</p><p>cdef</p>" }),
@@ -88,5 +119,22 @@ export default function RichEdit() {
       text: '<a href="here">here</a> it is',
       onLinkActivated: (link) => log.push(`activated ${link}`),
     }),
+    boxed("kept", { x: 300, y: 240, text: "<p>a  b</p><pre>c  d\n  e\n\nf</pre><p>g</p>" }),
+    boxed("spaced", { x: 340, y: 240, text: '<p>a  b</p><p style="white-space:pre">c  d\n  e\n\nf</p><p>g</p>' }),
+    boxed("least", { y: 420, text: lines("30px", "ab") + lines("10px", "cd") }),
+    boxed("share", { y: 500, text: lines("150%", "ab<br>cd") + lines("2", "ef") }),
+    boxed("atLeast", {
+      x: 100,
+      y: 420,
+      text:
+        lines("30px;-qt-line-height-type:minimum", "ab<br>cd") +
+        lines("8px;-qt-line-height-type:minimum", "ef<br>gh"),
+    }),
+    boxed("apart", { x: 100, y: 540, text: lines("6px;-qt-line-height-type:line-distance", "ab<br>cd") }),
+    boxed("part", { x: 200, y: 420, text: lines("150%;-qt-line-height-type:proportional", "ab<br>cd") }),
+    boxed("held", { x: 300, y: 200, persistentSelection: true, text: "<p>ab cd</p>" }),
+    told("toldApart", { x: 200, y: 500, text: lines("6px;-qt-line-height-type:line-distance", "ab<br>cd") }),
+    told("toldShare", { x: 260, y: 500, text: lines("150%", "ab<br>cd") }),
+    told("toldLeast", { x: 320, y: 500, text: lines("30px", "ab<br>cd") }),
   ]);
 }
