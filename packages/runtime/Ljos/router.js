@@ -268,7 +268,11 @@ function refuse(self, why, nav) {
 
 function fail(self, why, nav) {
   console.warn(`Router: ${why}`);
+  const s = state(self);
   if (nav?.how === Pop) restore(self, nav.at);
+  // A navigation that took the place of the browser's Back or Forward, and
+  // failed: the browser is not where the router stayed.
+  else if (s.history && s.browserAt !== markOf(s.history)) restore(self, s.browserAt);
   write(self, { loading: Boolean(state(self).pending), error: why });
 }
 
@@ -280,6 +284,28 @@ function fail(self, why, nav) {
 // limit took entries from the front.
 
 const markOf = (h) => h.evicted + h.at;
+
+// A mark names a place in the router's history, and more than one of the
+// browser's entries can have it (an entry another script wrote that the
+// router said was where it is, say). Each entry the router writes is also
+// given an id of its own, so going back to its entry is going back to that
+// one; `entries` keeps the id of the entry the browser was last at for
+// each mark.
+const loadId = Math.random().toString(36).slice(2);
+let written = 0;
+const entryOf = () => (isRecord(history.state) && typeof history.state.ljosEntry === "string" ? history.state.ljosEntry : undefined);
+
+// Writes the browser's entry for the router's `mark`: a new entry, or the
+// one the browser is at, which keeps what else the page wrote into its
+// state (where it was scrolled to, say) and its id.
+function writeEntry(s, push, mark, address) {
+  const kept = isRecord(history.state) ? history.state : {};
+  const id = !push && typeof kept.ljosEntry === "string" ? kept.ljosEntry : `${loadId}.${++written}`;
+  for (const old of s.entries.keys()) if (old < s.history.evicted) s.entries.delete(old);
+  s.entries.set(mark, id);
+  if (push) history.pushState({ ljosRouter: mark, ljosEntry: id }, "", address);
+  else history.replaceState({ ...kept, ljosRouter: mark, ljosEntry: id }, "", address);
+}
 
 // The browser went back or forward to `at` and the router stayed: the
 // browser goes back to where the router is. An entry the router never
@@ -297,18 +323,24 @@ function restore(self, at) {
     return;
   }
   const current = s.history.current();
-  if (at === here && addressed(s.page) === current.toString()) return;
-  history.replaceState({ ...(isRecord(history.state) ? history.state : {}), ljosRouter: here }, "", addressOf(s.page, current));
+  if (at === here && addressed(s.page) === current.toString() && entryOf() !== undefined) return void s.entries.set(here, entryOf());
+  writeEntry(s, false, here, addressOf(s.page, current));
 }
 
 // The router's history at the entry the browser is at, when the browser
 // went somewhere the router has not followed (yet): what it goes to next
 // is from there, as the browser's next entry is.
 function align(s) {
+  const at = browserIndex(s);
+  if (at !== null) s.history.at = at;
+}
+
+// The place in the router's history of the browser's entry, or null.
+function browserIndex(s) {
   const h = s.history;
-  if (!h || typeof s.browserAt !== "number") return;
+  if (!h || typeof s.browserAt !== "number") return null;
   const at = s.browserAt - h.evicted;
-  if (at >= 0 && at < h.entries.length) h.at = at;
+  return at >= 0 && at < h.entries.length ? at : null;
 }
 
 // The router's history at the browser's entry `mark`, which is `location`.
@@ -355,8 +387,11 @@ function commit(self, p) {
     wrote = Replace;
   } else if (p.how === Pop) {
     popTo(s.history, p.at, p.location);
-    // A route sent the router elsewhere: the entry says where it went.
-    if (p.redirected) wrote = Replace;
+    // A route sent the router elsewhere, or the browser's address is not
+    // the one the router writes (`/docs` for `/docs/`, say, which links
+    // relative to the page would be followed from as if it were `/`): the
+    // entry says where the router is, as the router writes it.
+    if (p.redirected || (s.page?.base != null && browsing() && `${location.pathname}${location.search}${location.hash}` !== addressOf(s.page, p.location))) wrote = Replace;
   } else {
     align(s);
     if (p.how === Back) {
@@ -419,21 +454,32 @@ function cloneHistory(h) {
 // pop that follows is the router's own. Entries another script wrote
 // between the router's make the browser's way longer than the marks say,
 // never shorter: where it arrives short of `mark`, it goes on.
-function seek(s, mark, by, steps = 0) {
+//
+// Another entry with the mark is not the one sought: the browser goes on
+// past it, and should what it seeks not be ahead after all, comes back to
+// the nearest such entry passed (`back` steps behind).
+function seek(s, mark, by, { id = s.entries.get(mark), steps = 0, back = null } = {}) {
   s.ignoring += 1;
-  s.seeking = { mark, way: Math.sign(by), steps };
+  s.seeking = { mark, id, way: Math.sign(by), steps, back };
   history.go(by);
 }
 
-// The browser arrived at `at` going toward what `seek` sought: on toward
-// it, if it is still ahead (true), or here.
-function seekOn(s, at) {
+// The browser arrived at entry `id`, marked `at`, going toward what `seek`
+// sought: on toward it, if it is still ahead (true), or here.
+function seekOn(s, at, id) {
   const sought = s.seeking;
   s.seeking = null;
-  if (!sought || at === sought.mark || sought.steps >= History.LIMIT) return false;
-  const by = typeof at === "number" ? sought.mark - at : sought.way;
-  if (Math.sign(by) !== sought.way) return false;
-  seek(s, sought.mark, by, sought.steps + 1);
+  if (!sought) return false;
+  const same = at === sought.mark;
+  if (same && (sought.id === undefined || id === sought.id)) return false;
+  const by = typeof at === "number" && !same ? sought.mark - at : sought.way;
+  const back = same ? 0 : sought.back;
+  if (Math.sign(by) !== sought.way || sought.steps >= History.LIMIT) {
+    if (!back) return false;
+    seek(s, sought.mark, -back, { id: undefined, steps: History.LIMIT });
+    return true;
+  }
+  seek(s, sought.mark, by, { id: sought.id, steps: sought.steps + 1, back: back === null ? null : back + by });
   return true;
 }
 
@@ -447,12 +493,7 @@ function tell(self, { how, mark, location }) {
     seek(s, mark, -1);
     return;
   }
-  const marked = { ljosRouter: mark };
-  const address = addressOf(s.page, location);
-  if (how === Push) history.pushState(marked, "", address);
-  // An entry replaced keeps what else the page wrote into its state (where
-  // it was scrolled to, say): the router's mark is only its own.
-  else history.replaceState({ ...(isRecord(history.state) ? history.state : {}), ...marked }, "", address);
+  writeEntry(s, how === Push, mark, addressOf(s.page, location));
 }
 
 function publish(self, p, canGoBack) {
@@ -494,6 +535,7 @@ function same(a, b, seen = new Map()) {
   if (seen.get(a)?.has(b)) return true;
   if (!seen.has(a)) seen.set(a, new Set());
   seen.get(a).add(b);
+  if (Array.isArray(a) && a.length !== b.length) return false;
   const keys = Object.keys(a);
   if (keys.length !== Object.keys(b).length) return false;
   return keys.every((key) => Object.hasOwn(b, key) && same(a[key], b[key], seen));
@@ -535,16 +577,26 @@ function render(self) {
   s.rendering = true;
   let shown = null;
   try {
-    for (let round = 0; round < 16; round++) {
+    for (let round = 0; ; round++) {
+      const rendered = s.committed.length;
       shown = untrack(() => renderOnce(self));
       if (!s.again) break;
       s.again = false;
+      if (round + 1 === RENDERS) {
+        // What the last round's pages committed is not shown: it is one
+        // navigation that fails, from where the router was before it.
+        const unshown = s.committed.splice(rendered);
+        if (unshown.length === 0) break;
+        s.committed.push({ ...unshown[0], p: unshown.at(-1).p });
+        return `pages went on to other locations as they were made more than ${RENDERS} times`;
+      }
     }
   } finally {
     s.rendering = false;
   }
   return shown;
 }
+const RENDERS = 16;
 
 function renderOnce(self) {
   const s = state(self);
@@ -574,6 +626,9 @@ function unstage(self, old) {
   s.shown.push(...old.shown);
   s.outlets.length = old.depth + 1;
   s.outlets.push(...old.outlets);
+  // The pages that replaced these were taken out of their outlets: the
+  // outlets show these again.
+  for (const { page, outlet } of old.shown) if (alive(page) && alive(outlet)) outlet.$shows?.(page);
 }
 
 const alive = (object) => object && !object.$destroyed;
@@ -731,8 +786,11 @@ export const Router = defineType("Router", Item, {
     // Goes back one location; false at the first.
     back() {
       const s = state(this);
-      align(s);
-      const previous = s.history?.previous();
+      // From the entry the browser is at; the router's history moves
+      // only once the router has gone back.
+      const h = s.history;
+      const at = h ? browserIndex(s) ?? h.at : 0;
+      const previous = at > 0 ? h.entries[at - 1] : null;
       if (previous == null) return false;
       go(this, previous, Back);
       settle();
@@ -760,27 +818,36 @@ export const Router = defineType("Router", Item, {
       seeking: null,
       // The router's mark of the browser's entry, as far as it knows.
       browserAt: undefined,
+      // The id of the browser's entry for each of the router's marks.
+      entries: new Map(),
     });
     routers.push(self);
     const markOfEntry = () => {
       const at = isRecord(history.state) ? history.state.ljosRouter : undefined;
       return typeof at === "number" ? at : undefined;
     };
-    if (s.page && s.page.base !== null && browsing()) s.browserAt = markOfEntry();
+    // The browser is at entry `id`, marked `at`.
+    const arrived = (at, id) => {
+      s.browserAt = at;
+      if (typeof at === "number" && id !== undefined) s.entries.set(at, id);
+    };
+    if (s.page && s.page.base !== null && browsing()) arrived(markOfEntry(), entryOf());
     const popped = () => {
       const at = markOfEntry();
+      const id = entryOf();
       if (s.ignoring > 0) {
         s.ignoring -= 1;
         s.browserAt = at;
-        if (seekOn(s, at)) return;
+        if (seekOn(s, at, id)) return;
+        arrived(at, id);
         // Back after a route sent the router elsewhere, or an entry with
         // the router's mark that is not the router's: the entry says
         // where the router is.
         const current = s.history?.current();
-        if (current != null && addressed(s.page) !== current.toString()) history.replaceState({ ...(isRecord(history.state) ? history.state : {}), ljosRouter: markOf(s.history) }, "", addressOf(s.page, current));
+        if (current != null && addressed(s.page) !== current.toString()) writeEntry(s, false, markOf(s.history), addressOf(s.page, current));
         return;
       }
-      s.browserAt = at;
+      arrived(at, id);
       go(self, addressed(s.page), Pop, { at });
       settle();
     };
