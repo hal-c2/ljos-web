@@ -797,8 +797,10 @@ export const TextEdit = defineType("TextEdit", Item, {
         };
       },
       (next) => {
-        const selection = getSelection();
-        const ours = () => selection.rangeCount > 0 && content.contains(selection.anchorNode);
+        // A prerender's document has no selection: what is selected is
+        // shown once the page runs.
+        const selection = content.ownerDocument.getSelection?.() ?? null;
+        const ours = () => selection !== null && selection.rangeCount > 0 && content.contains(selection.anchorNode);
         if (!next) {
           if (!shown) return;
           if (ours()) selection.removeAllRanges();
@@ -830,7 +832,7 @@ export const TextEdit = defineType("TextEdit", Item, {
         const { start, end, cursor } = next;
         if (start === end) {
           if (ours()) selection.removeAllRanges();
-        } else {
+        } else if (selection) {
           const [anchorNode, anchorOffset] = pointOf(next.model, cursor === start ? end : start, content);
           const [focusNode, focusOffset] = pointOf(next.model, cursor, content);
           selection.setBaseAndExtent(anchorNode, anchorOffset, focusNode, focusOffset);
