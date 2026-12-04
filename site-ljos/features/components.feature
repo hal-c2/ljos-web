@@ -126,6 +126,7 @@ Feature: The components page
     Given a reader at the last card, every card above it made, its samples running
     When they only read
     Then the page's own tasks keep its main thread busy less than a third of the time
+    And the page's clock steps no frame for the samples off the screen: the spinner and the pulse write nothing, and the turning word changes only when its timer runs out
     And a busier page names what it wrote, where, and whether that was on the screen
 
   Scenario: A popup's card opens it, a toaster's shows a toast

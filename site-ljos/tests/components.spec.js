@@ -545,18 +545,34 @@ test("far down the page, what is off the screen costs no frame", async ({ browse
   try {
     // Not the page's heading for it, which the deck hides once it is in.
     await expect(gallery(page)).toBeAttached({ timeout: 60_000 });
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Performance.enable");
+    const metrics = async () => Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map(({ name, value }) => [name, value]));
     const last = sampled.at(-1);
     const card = cardOf(page, last);
+    const asked = await metrics();
+    const askedAt = Date.now();
     await card.scrollIntoViewIfNeeded();
-    await expect(card.getByRole("table", { name: `What ${last.name} takes`, exact: true }), last.id).toBeAttached({ timeout: 120_000 });
+    // Each card is made on a turn of its own, and a loaded machine makes
+    // them slowly: a card that is late says how far the making got, and
+    // whether the page was busy making (the machine) or idle (the page
+    // waiting on nothing).
+    await expect(card.getByRole("table", { name: `What ${last.name} takes`, exact: true }), last.id)
+      .toBeAttached({ timeout: 120_000 })
+      .catch(async (error) => {
+        const got = await page.evaluate(() => {
+          const cards = [...document.querySelectorAll('[data-object-name^="componentCard-"]')];
+          return `${cards.length} cards made, the last ${cards.at(-1)?.getAttribute("data-object-name") ?? "none"}, the clock at ${globalThis[Symbol.for("ljos-web/clock")]?.frames} frames`;
+        });
+        const now = await metrics();
+        const busy = (now.TaskDuration - asked.TaskDuration) / ((Date.now() - askedAt) / 1000);
+        throw new Error(`${last.id}'s card not made: ${got}, of ${sampled.length} sampled; the page's main thread busy ${Math.round(busy * 100)} % of the wait`, { cause: error });
+      });
     const made = await page.locator('[data-object-name^="componentCard-"]').count();
     expect(made, "the cards above the last were made on the way down").toBeGreaterThan(sampled.length / 2);
     // Settled first: what making the last card started is not the page's
     // resting cost.
     await page.waitForTimeout(2_000);
-    const cdp = await context.newCDPSession(page);
-    await cdp.send("Performance.enable");
-    const metrics = async () => Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map(({ name, value }) => [name, value]));
     // The watcher starts after `from` and stops before `to`, so the time
     // it takes lies inside the script part it is reported under.
     const from = await metrics();
@@ -587,6 +603,18 @@ test("far down the page, what is off the screen costs no frame", async ({ browse
     ].join("; ");
     test.info().annotations.push({ type: "the page at rest", description: said });
     expect(share, said).toBeLessThan(0.3);
+    // Off the screen only the turning word moves on, and only when its
+    // timer runs out: a timer's frame, its fade's start and its end
+    // (#310). The spinner, the pulse and every other sample there write
+    // nothing, the frames the turning word takes included.
+    const turning = moved.offScreen.filter(({ named }) => named.endsWith("-text-rotate"));
+    expect(
+      moved.offScreen.filter((write) => !turning.includes(write)),
+      said,
+    ).toEqual([]);
+    const words = new Set(turning.map(({ named }) => named)).size;
+    // A window of the turning word's 2 s holds up to two of its turns.
+    expect(moved.frames, said).toBeLessThanOrEqual(3 * words * (Math.floor(seconds / 2) + 1));
   } finally {
     await context.close();
   }
@@ -643,6 +671,12 @@ function writesSeen() {
     return box.bottom > 0 && box.top < innerHeight ? " (on the screen)" : " (off the screen)";
   };
   const partNamed = (name) => (name === "" ? null : document.querySelector(`[data-object-name="${CSS.escape(name)}"]`));
+  const offScreen = [...counts.entries()]
+    .map(([key, count]) => {
+      const [part, named, what] = JSON.parse(key);
+      return { part, named, what, count };
+    })
+    .filter(({ part }) => where(partNamed(part)) === " (off the screen)");
   const writes = [...counts.entries()]
     .sort((a, b) => b[1] - a[1])
     .slice(0, 12)
@@ -662,7 +696,7 @@ function writesSeen() {
       return `${one.constructor.name} ${name} on ${target?.closest?.("[data-object-name]")?.getAttribute("data-object-name") ?? target?.tagName ?? "?"} in ${part?.getAttribute("data-object-name") ?? "the page"}${where(part)}`;
     });
   const clock = globalThis[Symbol.for("ljos-web/clock")];
-  return { writes, animations, frames: (clock?.frames ?? 0) - frames };
+  return { writes, offScreen, animations, frames: (clock?.frames ?? 0) - frames };
 }
 
 test("with no script, the page stands whole", async ({ browser }) => {

@@ -68,7 +68,17 @@ function step(delta) {
     for (const job of jobs) {
       const due = delta - job.skew;
       job.skew = 0;
-      if (due > 0) job.advance(due);
+      if (due <= 0) continue;
+      // A frame another job asked for is none of a silent one's: it keeps
+      // its time, writing nothing nobody would see, until it ends or is
+      // shown (unseen.js).
+      const owed = (job.owed ?? 0) + due;
+      if (job.silent?.() && due < job.left()) {
+        job.owed = owed;
+        continue;
+      }
+      job.owed = 0;
+      job.advance(owed);
     }
   } finally {
     stepping = -1;
@@ -107,6 +117,9 @@ function rest() {
   return wait;
 }
 
+// The longest a browser's timeout waits: past it, it fires at once.
+const LONGEST = 2 ** 31 - 1;
+
 function schedule() {
   if (manual || !jobs.size) return;
   const wait = rest();
@@ -114,8 +127,14 @@ function schedule() {
     if (!frame) frame = requestAnimationFrame(onFrame);
     return;
   }
+  // A frame asked for before is no longer needed: what needed it now only
+  // waits (it went where nobody sees it, unseen.js).
+  if (frame) cancelAnimationFrame(frame);
   if (timeout) clearTimeout(timeout);
-  timeout = setTimeout(onTimeout, Math.max(0, wait - (performance.now() - last)));
+  frame = timeout = 0;
+  // Waiting for ever is waiting for a job to be added, or woken.
+  if (wait === Infinity) return;
+  timeout = setTimeout(onTimeout, Math.min(LONGEST, Math.max(0, wait - (performance.now() - last))));
 }
 
 function cancel() {
@@ -130,6 +149,7 @@ export const clock = {
     if (!jobs.size && !manual) last = performance.now();
     // A job starts now, not when the others were last advanced.
     job.skew = stepping >= 0 ? stepping : manual ? 0 : Math.max(0, performance.now() - last);
+    job.owed = 0;
     jobs.add(job);
     counted.jobs++;
     schedule();
