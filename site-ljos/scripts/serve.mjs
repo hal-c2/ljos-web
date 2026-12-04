@@ -10,8 +10,16 @@
 // kinds gzipped to a browser that takes it. A page opened twice in one
 // browser then fetches and compiles what it already has as it would
 // from ljos.dev, not every script and font again.
+//
+// Pages answers over HTTP/2, many requests on one connection, where
+// this server's HTTP/1.1 lets a browser have six at a time; a page's
+// modules come in another order over each. Given a key and its
+// certificate (`LJOS_SERVE_KEY`, `LJOS_SERVE_CERT`, PEM files), the
+// server speaks HTTP/2 over TLS, and HTTP/1.1 to a client that asks
+// for it, so a spec can time a page over both (tests/arrival.spec.js).
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
+import { createSecureServer } from "node:http2";
 import { extname, join, normalize, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 
@@ -52,7 +60,7 @@ function takesGzip(accepted) {
 // The entity tags an If-None-Match lists, weak or strong, or `*`.
 const tagsOf = (header) => String(header).match(/\*|(?:W\/)?"[^"]*"/g) ?? [];
 
-createServer((request, response) => {
+const answer = (request, response) => {
   let path = decodeURIComponent(new URL(request.url, "http://site").pathname);
   // The bare project path is sent on to the base, as Pages does.
   if (base !== "/" && path === base.slice(0, -1)) {
@@ -113,4 +121,10 @@ createServer((request, response) => {
     return;
   }
   response.writeHead(200, { "content-type": type, "accept-ranges": "bytes", ...kept }).end(one.body);
-}).listen(port, "127.0.0.1", () => console.log(`site-ljos: ${dir} at http://127.0.0.1:${port}${base}`));
+};
+
+const key = process.env.LJOS_SERVE_KEY;
+const cert = process.env.LJOS_SERVE_CERT;
+const server = key && cert ? createSecureServer({ allowHTTP1: true, key: readFileSync(key), cert: readFileSync(cert) }, answer) : createServer(answer);
+const scheme = key && cert ? "https" : "http";
+server.listen(port, "127.0.0.1", () => console.log(`site-ljos: ${dir} at ${scheme}://127.0.0.1:${server.address().port}${base}`));
