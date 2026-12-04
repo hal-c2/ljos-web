@@ -128,6 +128,20 @@ test("what a route loads is its page's, once it has come", async ({ page }) => {
   expect(await router(page, "location", "loading")).toEqual({ location: "/slow", loading: false });
 });
 
+test("a page that sends the router on as it is made goes there, after where it was going", async ({ page }) => {
+  await go(page, "/hop");
+  expect(await router(page, "location", "arrived", "canGoBack")).toEqual({ location: "/users/5", arrived: 3, canGoBack: true });
+  expect(await read(page, "user", "shown")).toEqual({ shown: "5" });
+  expect(await exists(page, "hop")).toBe(false);
+});
+
+test("what a refused navigation loaded fails as no error of the page's", async ({ page }) => {
+  await go(page, "/twice");
+  expect(await router(page, "location", "error")).toEqual({ location: "/", error: "second" });
+  // An unhandled rejection would be the page's error (open.js).
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 50)));
+});
+
 test("a link is an a, goes where it says, and says when it is where the router is", async ({ page }) => {
   const link = page.getByRole("link", { name: "User 42" });
   await expect(link).toHaveCount(1);

@@ -43,7 +43,17 @@ export { installPrerenderGlobals };
 // `route` is the route a site lists the page at (`prerender.pages`): a
 // router of Ljós's on it shows that route, as it does in the browser
 // at that page's address.
-export async function renderToString(Component, { props = {}, width = 1280, height = 720, route = null } = {}) {
+export function renderToString(Component, options) {
+  // One page is made at a time: what it loads in its own time is made
+  // knowing the route of the page it is for (`prerenderAt`), which is the
+  // process's while it is made.
+  const made = rendering.then(() => renderOne(Component, options));
+  rendering = made.catch(() => {});
+  return made;
+}
+let rendering = Promise.resolve();
+
+async function renderOne(Component, { props = {}, width = 1280, height = 720, route = null } = {}) {
   const document = globalThis.document?.createElement ? globalThis.document : installPrerenderGlobals({ width, height });
   const host = document.createElement("div");
   host._width = width;
@@ -57,12 +67,17 @@ export async function renderToString(Component, { props = {}, width = 1280, heig
   let root;
   try {
     root = mount(Component, host, props);
+    // What completion set going settles in microtasks: let it, in the
+    // rounds `hydrate` takes the page over in. What it makes once what
+    // it loads has come is the same page's, at the same route.
+    await settleMaking();
+  } catch (error) {
+    root?.dispose?.();
+    host.remove();
+    throw error;
   } finally {
     prerenderAt(undefined);
   }
-  // What completion set going settles in microtasks: let it, in the
-  // rounds `hydrate` takes the page over in.
-  await settleMaking();
   try {
     const mark = (node) => {
       for (const child of node.childNodes ?? []) {

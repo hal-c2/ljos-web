@@ -54,6 +54,15 @@ Item {
             load: (ctx) => ({ answer: 42, at: ctx.location })
             component: Item { objectName: "fast"; property var got: loaderData }
         }
+        // A page that sends the router on as it is made.
+        Route { path: "/hop"; component: Item { objectName: "hop"; Component.onCompleted: router.navigate("/users/5") } }
+        // A route whose load fails after another of its chain refused it.
+        Route {
+            path: "/twice"
+            load: (ctx) => Promise.reject(new Error("first"))
+            component: Item { Outlet {} }
+            Route { path: ""; load: (ctx) => { throw new Error("second") }; component: Item {} }
+        }
         Route { path: "*"; component: Item { objectName: "notFound" } }
     }
 }
