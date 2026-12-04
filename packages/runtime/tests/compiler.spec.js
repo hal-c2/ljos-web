@@ -328,6 +328,35 @@ test("a compile under compat lower answers which files the pass kept and why", a
   expect(asWritten.modules[0].code).not.toContain("ljos-web/Ljos/Ui");
 });
 
+// A `.ljos` entry is Ljós's API already and is compiled as written, but the
+// `.qml` files of its project are lowered around it, and the ones the pass
+// kept are said: a badge that lowers alone, and a panel that names a module
+// of the project under a name, which is kept with that module.
+test("a .ljos entry has its project's Qt files lowered under compat lower, and says which were kept", async ({ page }) => {
+  await opened(page);
+  const card = 'import QtQuick\nRectangle { objectName: "card"; width: 30; height: 20; color: "blue" }\n';
+  const files = {
+    "Main.ljos": "import QtQuick\nItem {\n    Badge { }\n    Panel { }\n}\n",
+    "Badge.qml": card,
+    "Panel.qml": "import QtQuick\nimport Parts as P\nItem { P.Card { } }\n",
+    "Parts/qmldir": "module Parts\nCard 1.0 Card.qml\n",
+    "Parts/Card.qml": card,
+  };
+  const translated = (compat) => page.evaluate((request) => window.compiler.translate(request), { files, entry: "Main.ljos", ...(compat ? { compat } : {}) });
+  const lowered = await translated("lower");
+  expect(lowered.diagnostics).toBeUndefined();
+  expect(lowered.kept.map(({ file }) => file)).toEqual(["Panel.qml", "Parts/Card.qml"]);
+  for (const { file, cause } of lowered.kept) expect(cause, file).not.toEqual("");
+  const asWritten = await translated();
+  expect(asWritten.kept, "keep keeps nothing for a cause").toEqual([]);
+  const code = (answer, file) => answer.modules.find((module) => module.file === file)?.code;
+  expect(code(lowered, "Main.ljos"), "the entry is compiled as written").toEqual(code(asWritten, "Main.ljos"));
+  expect(code(lowered, "Badge.qml"), "the badge is lowered").toContain("ljos-web/Ljos/Ui");
+  expect(code(asWritten, "Badge.qml")).not.toContain("ljos-web/Ljos/Ui");
+  expect(code(lowered, "Panel.qml"), "the panel is kept as written").toEqual(code(asWritten, "Panel.qml"));
+  expect(await show(page, { files, entry: "Main.ljos", compat: "lower" })).toMatchObject({ mounted: true });
+});
+
 test("a second compile reuses the compiler the first loaded", async ({ page }) => {
   const seen = fetched(page);
   await opened(page);

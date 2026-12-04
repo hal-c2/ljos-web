@@ -3,7 +3,7 @@
 // (ljos-ui's ADR 0004), draws and acts as the same site built as written,
 // on whichever kernel the run is on (`LJOS_KERNEL`). A group the pass
 // cannot lower is built as written.
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { build } from "vite";
@@ -182,8 +182,7 @@ test("the Vite plugin warns of each file the pass kept, with why", async () => {
   const stage = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "ljos-compat-kept-"));
   const none = join(stage, "no-qt");
   mkdirSync(none);
-  const warned = async (name, compat) => {
-    const root = join(fixtures, name);
+  const warned = async (name, compat, root = join(fixtures, name)) => {
     const warnings = [];
     await build({
       configFile: false,
@@ -210,6 +209,15 @@ test("the Vite plugin warns of each file the pass kept, with why", async () => {
     expect(kept, "and nothing else").toHaveLength(KEPT.length);
     expect(await test.step("build a lowered group", () => warned("compat", "lower"), { timeout: BUILD }), "a lowered group is not warned of").toEqual([]);
     expect(await test.step("build it as written", () => warned("compat-named", "keep"), { timeout: BUILD }), "keep keeps nothing for a cause").toEqual([]);
+    // A directory whose name has `: ` in it is named whole: the compiler
+    // says what it kept as records, not as a line to be split.
+    const odd = join(stage, "demo: old");
+    cpSync(join(fixtures, "compat-named"), odd, { recursive: true });
+    const there = await test.step("build a kept group from a directory named with ': '", () => warned("compat-named", "lower", odd), { timeout: BUILD });
+    for (const file of KEPT) {
+      expect(there.filter((message) => message.includes(`compat lower kept ${file} as written: `)), `${file} is named whole:\n${there.join("\n")}`).toHaveLength(1);
+    }
+    expect(there, "and nothing else").toHaveLength(KEPT.length);
   } finally {
     rmSync(stage, { recursive: true, force: true });
   }

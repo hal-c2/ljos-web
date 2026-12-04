@@ -1,4 +1,4 @@
-//! `qmlc [--emit js|lowered] [--out-dir DIR] [--root DIR] [-I DIR]... [--with DIR]... [--qt DIR]... [--select NAME]... [--compat keep|lower] [--compat-report] [--style NAME] [--host MODULE] [--runtime MODULE] [--alone] FILE.qml...`
+//! `qmlc [--emit js|lowered] [--out-dir DIR] [--root DIR] [-I DIR]... [--with DIR]... [--qt DIR]... [--select NAME]... [--compat keep|lower] [--compat-report] [--compat-report-json] [--style NAME] [--host MODULE] [--runtime MODULE] [--alone] FILE.qml...`
 //! `qmlc [--types FILE.json]... FILE.qml...`
 //! `qmlc --types|--qml-types URI...`
 //!
@@ -23,7 +23,10 @@
 //! (docs/LJOS_WEB.md A35); a group the pass cannot lower is compiled as it
 //! is written. `keep`, the default, compiles each as it is written.
 //! `--compat-report` says on stderr, as ljos-ui's does, each file the
-//! pass kept and why (`kept FILE: CAUSE`).
+//! pass kept and why (`kept FILE: CAUSE`). `--compat-report-json` says
+//! the same for a program to read: a line of JSON a file,
+//! `{"kept":"FILE","cause":"CAUSE"}`, which a path with `: ` in it cannot
+//! be mistaken in.
 //! `--style` names what `import QtQuick.Controls` is to that pass (Basic
 //! when none). With
 //! `--alone` it is compiled by itself: it takes only what it declares, and a
@@ -242,6 +245,7 @@ fn main() -> ExitCode {
     let mut compat = Compat::Keep;
     let mut style = None;
     let mut compat_report = false;
+    let mut compat_report_json = false;
     let mut files = Vec::new();
     let (mut theme, mut theme_for, mut seed_hue) = (None, None, None);
     let mut dumps = Vec::new();
@@ -269,6 +273,7 @@ fn main() -> ExitCode {
                     .unwrap_or_else(|error: String| panic!("{error}"))
             }
             "--compat-report" => compat_report = true,
+            "--compat-report-json" => compat_report_json = true,
             "--style" => style = Some(value("--style")),
             "--host" => options.host_module = value("--host"),
             "--runtime" => options.runtime_module = value("--runtime"),
@@ -422,11 +427,18 @@ fn main() -> ExitCode {
             failed += 1;
             continue;
         };
-        if compat_report {
-            for (path, cause) in &done.kept {
-                if reported.insert(path.clone()) {
-                    eprintln!("kept {}: {cause}", path.display());
-                }
+        for (path, cause) in &done.kept {
+            if !reported.insert(path.clone()) {
+                continue;
+            }
+            if compat_report {
+                eprintln!("kept {}: {cause}", path.display());
+            }
+            if compat_report_json {
+                eprintln!(
+                    "{}",
+                    serde_json::json!({ "kept": path.to_string_lossy(), "cause": cause })
+                );
             }
         }
         for warning in &done.warnings {

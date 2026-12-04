@@ -497,6 +497,28 @@ const COMPILING_AT_ONCE = Math.max(1, availableParallelism());
 let compilesRunning = 0;
 const compilesWaiting = [];
 
+// What `qmlc --compat-report-json` said among the rest of its stderr: each
+// line that is a `{ kept, cause }` record, and the other lines as they are.
+function keptRecords(stderr) {
+  const records = [];
+  const rest = [];
+  for (const line of stderr.split("\n")) {
+    if (line.startsWith("{")) {
+      try {
+        const record = JSON.parse(line);
+        if (typeof record?.kept === "string" && typeof record.cause === "string") {
+          records.push(record);
+          continue;
+        }
+      } catch {
+        // Not a record: said as the compiler wrote it.
+      }
+    }
+    rest.push(line);
+  }
+  return { records, rest: rest.join("\n") };
+}
+
 // The same run for a dev server, which has to keep answering while it
 // compiles: a page's pictures, and every other page it serves. With
 // `runCompiler` one example's controls held the server for ten seconds and
@@ -623,7 +645,7 @@ export async function compilerRun(qmlc, args, options = {}) {
 //   names or none of them, as `ljos run --compat lower` does; "keep", the
 //   default, compiles each as it is written. Qt's own QML is never lowered.
 //   Each file the pass keeps as it is written is a warning naming it and
-//   why (`qmlc --compat-report`), once.
+//   why (`qmlc --compat-report-json`), once.
 // - `kept`: a Map the plugin puts each file the pass kept in, by its path,
 //   with why, for a build that gives the list back (`buildSite`). Builds
 //   sharing it warn of a file once between them.
@@ -1217,7 +1239,7 @@ export default function qml({
         ...(selector ? ["--select", selector] : []),
         // What `import QtQuick.Controls` is, the pass is told by name: a
         // style of the program's own (a directory) it takes to be Basic.
-        ...(!own && lowering(file) ? ["--compat", "lower", "--compat-report", ...(/^\w+$/.test(styled(writer(file)) ?? "") ? ["--style", styled(writer(file))] : [])] : []),
+        ...(!own && lowering(file) ? ["--compat", "lower", "--compat-report-json", ...(/^\w+$/.test(styled(writer(file)) ?? "") ? ["--style", styled(writer(file))] : [])] : []),
         ...inspected(file),
       ];
       // A compiled file can be larger than a pipe's default room (a
@@ -1229,13 +1251,15 @@ export default function qml({
       const savesBefore = saves;
       const result = await compile([...given, file], options);
       if (result.error) this.error(`could not run ${qmlc}: ${result.error.message}`);
-      if (result.status !== 0) this.error(result.stderr.trim());
-      // What the pass kept, as `qmlc --compat-report` says it: each file of
-      // the project, whichever of its files was compiled, so once a file.
+      // What the pass kept, as `qmlc --compat-report-json` says it: each
+      // file of the project, whichever of its files was compiled, so once a
+      // file. A record, not a line to split: a path may have `: ` in it.
       // Named from the project's root, which `qmlc` was told, else Vite's.
+      const { records, rest } = keptRecords(result.stderr);
+      if (result.status !== 0) this.error(rest.trim());
       const rootAt = given.indexOf("--root");
       const from = [rootAt >= 0 ? given[rootAt + 1] : null, base].filter(Boolean).map((dir) => (existsSync(dir) ? realpathSync(dir) : dir));
-      for (const [, path, cause] of result.stderr.matchAll(/^kept (.+?): (.*)$/gm)) {
+      for (const { kept: path, cause } of records) {
         if (passKept.get(path) === cause) continue;
         passKept.set(path, cause);
         const home = from.find((dir) => path.startsWith(dir + sep)) ?? base;
