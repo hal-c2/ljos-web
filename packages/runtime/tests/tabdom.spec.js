@@ -18,12 +18,12 @@ test("Tab and Shift+Tab move the page's focus to the stop they reach", async ({ 
   await open(page, "tabdom");
   await page.keyboard.press("Tab");
   expect(await page.evaluate(() => window.objects.one.activeFocus)).toBe(true);
-  expect(await focused(page)).toEqual({ owner: "one", tag: "DIV" });
+  expect(await focused(page)).toEqual({ owner: "one", tag: "BUTTON" });
   await expect(page.locator(":focus")).toHaveRole("button");
   await expect(page.locator(":focus")).toHaveAccessibleName("One");
 
   await page.keyboard.press("Tab");
-  expect(await focused(page)).toEqual({ owner: "two", tag: "DIV" });
+  expect(await focused(page)).toEqual({ owner: "two", tag: "BUTTON" });
   await expect(page.locator(":focus")).toHaveAccessibleName("Two");
 
   // A field's own input is what a reader types in, and what is focused.
@@ -32,7 +32,7 @@ test("Tab and Shift+Tab move the page's focus to the stop they reach", async ({ 
   await expect(page.locator(":focus")).toHaveAccessibleName("Your name");
 
   await page.keyboard.press("Shift+Tab");
-  expect(await focused(page)).toEqual({ owner: "two", tag: "DIV" });
+  expect(await focused(page)).toEqual({ owner: "two", tag: "BUTTON" });
   expect(await page.evaluate(() => window.objects.two.activeFocus)).toBe(true);
 });
 
@@ -45,7 +45,7 @@ test("the keys still reach the item, and the browser rings only what draws no fo
   await expect(page.locator(":focus")).toHaveRole("link");
   expect(await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle)).not.toBe("none");
   await page.keyboard.press("Tab");
-  expect(await focused(page)).toEqual({ owner: "one", tag: "DIV" });
+  expect(await focused(page)).toEqual({ owner: "one", tag: "BUTTON" });
   // A control's style draws focus as it wants to (`visualFocus`): the
   // browser's outline on top of it would be a second ring.
   expect(await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle)).toBe("none");
@@ -67,5 +67,5 @@ test("focus given by the page's code takes the page's focus only from inside it"
   await page.keyboard.press("Tab");
   expect(await focused(page)).toEqual({ owner: "field", tag: "INPUT" });
   await page.evaluate(() => window.objects.one.forceActiveFocus());
-  expect(await focused(page)).toEqual({ owner: "one", tag: "DIV" });
+  expect(await focused(page)).toEqual({ owner: "one", tag: "BUTTON" });
 });

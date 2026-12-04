@@ -412,12 +412,16 @@ const AccessibleAttached = defineType("AccessibleAttached", QtObject, {
     // What an item is the label for is labelled by it. A label that is a
     // `label` (tags.js) is the label of the field it labels, when that
     // has one: a press on the label puts the reader in the field.
+    // The field is read with the item it is in, where a change of either
+    // is tracked: the apply only writes.
     effect(
-      () => self.labelFor?.$node ?? null,
-      (labelled) => {
+      () => {
+        const target = self.labelFor as Dynamic | null;
+        return [target?.$node ?? null, (target?.$input as Element | null | undefined) ?? null] as const;
+      },
+      ([labelled, field]) => {
         labelled?.setAttribute("aria-labelledby", named(attachee)!);
         if (node.localName !== "label") return;
-        const field = (self.labelFor as Dynamic | null)?.$input as Element | null | undefined;
         const input = field ?? labelled?.querySelector?.("input.qq-edit, textarea.qq-edit") ?? null;
         if (input) node.setAttribute("for", (input.id ||= `qq-accessible-${++count}`));
         else node.removeAttribute("for");
