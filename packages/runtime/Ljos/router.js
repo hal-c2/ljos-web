@@ -15,7 +15,7 @@
 // history to itself.
 import { onCleanup, runWithOwner } from "solid-js";
 import { untrack, signal } from "#kernel";
-import { awaitedLoad, connect, contents, defineType, derived, effect, instantiate, native, QtObject, settle, slot, whenComplete } from "../object.ts";
+import { awaitedLoad, whenAwaited, connect, contents, defineType, derived, effect, instantiate, native, QtObject, settle, slot, whenComplete } from "../object.ts";
 import { speaks } from "../QtQuick/Accessible.ts";
 import { Item } from "../QtQuick/Item.js";
 import { linkType } from "../QtQuick/link.js";
@@ -64,6 +64,7 @@ function addressOf(page, at) {
   return page.base + path + (loc.search.length ? `?${loc.query()}` : "") + (loc.hash === null ? "" : `#${loc.hash}`);
 }
 
+const isRecord = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const browsing = () => typeof history !== "undefined" && typeof history.pushState === "function";
 
 // --- Routes -----------------------------------------------------------
@@ -213,8 +214,8 @@ function go(self, location, how, redirects = 0, first = location, at = undefined
   // hydration takes it over through the same wait.
   awaitedLoad(all);
   all.then(
-    (loaded) => arrive(self, number, true, loaded),
-    (error) => arrive(self, number, false, error),
+    (loaded) => whenAwaited(all, () => arrive(self, number, true, loaded)),
+    (error) => whenAwaited(all, () => arrive(self, number, false, error)),
   );
 }
 
@@ -322,7 +323,9 @@ function tell(self, how) {
   }
   const address = addressOf(s.page, s.history.current());
   if (how === Push) history.pushState(marked, "", address);
-  else history.replaceState(marked, "", address);
+  // An entry replaced keeps what else the page wrote into its state (where
+  // it was scrolled to, say): the router's mark is only its own.
+  else history.replaceState({ ...(isRecord(history.state) ? history.state : {}), ...marked }, "", address);
 }
 
 function publish(self, p, canGoBack) {
