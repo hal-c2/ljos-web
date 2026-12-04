@@ -282,4 +282,8 @@ fn a_file_it_cannot_write_is_status_2_and_the_rest_are_still_done() {
     assert!(err.contains("locked/Lone.qml"), "{err}");
     assert!(dir.join("app/Swatch.ljos").exists(), "{out}{err}");
     assert_eq!(read(&dir, "locked/Lone.qml"), BUTTON);
+    // The tally is of what was done: the file left as it was is not lowered.
+    assert!(out.contains("lowered app/Swatch.qml"), "{out}");
+    assert!(!out.contains("lowered locked/Lone.qml"), "{out}");
+    assert!(out.ends_with("2 files, 1 lowered, 0 kept\n"), "{out}");
 }
