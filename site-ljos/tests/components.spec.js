@@ -40,10 +40,17 @@ async function open(browser, { width = 1440, colorScheme = "light" } = {}) {
 }
 
 // A card is made as the reader nears it, after those above it, one at a
-// time: scrolled to, it is whole once they are.
+// time: scrolled to, it is whole once they are. The page as written has
+// a region of each name too, until the deck comes in and hides it: a
+// region found before then is gone from view under the scroll, which
+// waits on it until the test's time is up (CI, 2026-12-04: 15 minutes
+// on the as-written Tooltip). So the deck first, and a region hidden
+// while it is scrolled to (its card made in its place) is found again.
+const gallery = (page) => page.locator('[data-object-name="componentGallery"]');
 const reveal = async (page, one) => {
+  await expect(gallery(page), "the deck is in").toBeAttached({ timeout: 60_000 });
   const card = cardOf(page, one);
-  await card.scrollIntoViewIfNeeded();
+  await expect(() => card.scrollIntoViewIfNeeded({ timeout: 5_000 }), one.id).toPass({ timeout: 60_000 });
   await expect(card.getByRole("table", { name: `What ${one.name} takes`, exact: true }), one.id).toBeAttached({ timeout: 60_000 });
   return card;
 };
@@ -524,7 +531,7 @@ test("far down the page, what is off the screen costs no frame", async ({ browse
   const { context, page } = await open(browser);
   try {
     // Not the page's heading for it, which the deck hides once it is in.
-    await expect(page.locator('[data-object-name="componentGallery"]')).toBeAttached({ timeout: 60_000 });
+    await expect(gallery(page)).toBeAttached({ timeout: 60_000 });
     const last = sampled.at(-1);
     const card = cardOf(page, last);
     await card.scrollIntoViewIfNeeded();
