@@ -1,0 +1,285 @@
+//! `qmlc --migrate` (docs/LJOS_WEB.md A38): what it says, what it writes,
+//! and that what it writes compiles, as ljos-ui's `ljos migrate` does
+//! (its `crates/ljos_cli/tests/migrate.rs`, whose cases these follow).
+//! Whether a migrated page draws what the lowered one drew is
+//! `site-tests/compat.spec.js`'s to show, in a browser on both kernels.
+
+use std::{
+    path::{Path, PathBuf},
+    process::Command,
+};
+
+/// What `qmlc --migrate ARGS` says, run in `dir` with no Qt installed:
+/// status, stdout, stderr.
+fn migrate(dir: &Path, args: &[&str]) -> (i32, String, String) {
+    run(dir, &[&["--migrate"], args].concat())
+}
+
+fn run(dir: &Path, args: &[&str]) -> (i32, String, String) {
+    let output = Command::new(env!("CARGO_BIN_EXE_qmlc"))
+        .current_dir(dir)
+        .args(args)
+        .env_remove("QML_IMPORT_PATH")
+        .env("QT_INSTALL_QML", dir.join("no-qt-here"))
+        .output()
+        .expect("qmlc runs");
+    (
+        output.status.code().expect("qmlc exits"),
+        String::from_utf8_lossy(&output.stdout).into_owned(),
+        String::from_utf8_lossy(&output.stderr).into_owned(),
+    )
+}
+
+/// A directory of the test's own under the target directory.
+fn scratch(name: &str) -> PathBuf {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join("migrate")
+        .join(name);
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("scratch directory");
+    dir
+}
+
+fn write(dir: &Path, name: &str, source: &str) {
+    let path = dir.join(name);
+    std::fs::create_dir_all(path.parent().expect("in a directory")).expect("writable");
+    std::fs::write(path, source).expect("writable");
+}
+
+fn read(dir: &Path, name: &str) -> String {
+    std::fs::read_to_string(dir.join(name)).expect("there")
+}
+
+// Qt's JavaScript the checker of Ljós's API refuses (`==`, `var`, `null`):
+// the web has no checker, so its scripts stay JavaScript.
+const SWATCH: &str = "import QtQuick
+Rectangle {
+    property real level: 0
+    color: level == 0 ? \"red\" : \"green\"
+    function clear() { var was = level; if (level) { level = null } }
+}
+";
+
+// `Flipable` is not in Ljos.Ui yet, so this file is kept, and so is the
+// `Button` it names.
+const MAIN: &str = "import QtQuick
+Item {
+    Button { color: \"blue\" }
+    Flipable { }
+}
+";
+
+const BUTTON: &str = "import QtQuick\nRectangle { color: \"red\" }\n";
+
+const TABLE: &str = "import QtQuick\nItem {\n    ListModel { id: zones; ListElement { city: \"Oslo\"; shift: 1 } }\n    Repeater { model: zones; Text { text: model.city } }\n}\n";
+
+#[test]
+fn a_dry_run_says_what_it_would_do_and_writes_nothing() {
+    let dir = scratch("dry");
+    write(&dir, "app/Swatch.qml", SWATCH);
+    let (status, out, err) = migrate(&dir, &["app"]);
+    assert_eq!(status, 0, "{err}");
+    assert_eq!(
+        out,
+        "would lower app/Swatch.qml (2 edits)\n\
+         would rename app/Swatch.qml to Swatch.ljos; files outside . were not looked in\n\
+         1 files, 1 lowered, 0 kept\n"
+    );
+    assert_eq!(read(&dir, "app/Swatch.qml"), SWATCH);
+    assert!(!dir.join("app/Swatch.ljos").exists());
+}
+
+#[test]
+fn a_migrated_file_is_written_in_ljos_api_and_compiles() {
+    let dir = scratch("write");
+    write(&dir, "app/Swatch.qml", SWATCH);
+    let (status, out, err) = migrate(&dir, &["--write", "app"]);
+    assert_eq!(status, 0, "{err}");
+    assert_eq!(
+        out,
+        "lowered app/Swatch.qml (2 edits)\n\
+         renamed app/Swatch.qml to Swatch.ljos; files outside . were not looked in\n\
+         1 files, 1 lowered, 0 kept\n"
+    );
+    assert!(!dir.join("app/Swatch.qml").exists());
+    let written = read(&dir, "app/Swatch.ljos");
+    // Its scripts stay JavaScript: the pragma takes a line of its own.
+    assert_eq!(written.lines().count(), SWATCH.lines().count() + 1);
+    assert!(
+        written.starts_with("pragma Scripts: JavaScript\nimport Ljos.Ui\n"),
+        "{written}"
+    );
+    assert!(written.contains("    fill: level == 0"), "{written}");
+    let (status, _, err) = run(&dir, &["--root", "app", "app/Swatch.ljos"]);
+    assert_eq!(status, 0, "{err}");
+}
+
+#[test]
+fn a_file_in_ljos_api_is_left_as_it_is() {
+    let dir = scratch("ljos");
+    let ljos_api = "import Ljos.Ui\nimport Ljos.Layout\nRectangle { fill: \"red\"; Column { } }\n";
+    write(&dir, "app/Main.ljos", ljos_api);
+    let (status, out, err) = migrate(&dir, &["--write", "app", "app/Main.ljos"]);
+    assert_eq!(status, 0, "{err}");
+    assert_eq!(out, "0 files, 0 lowered, 0 kept\n");
+    assert_eq!(read(&dir, "app/Main.ljos"), ljos_api);
+}
+
+#[test]
+fn a_kept_file_keeps_the_files_it_names_and_says_where() {
+    let dir = scratch("kept");
+    write(&dir, "app/Main.qml", MAIN);
+    write(&dir, "app/Button.qml", BUTTON);
+    write(&dir, "other/Lone.qml", BUTTON);
+    let (status, out, err) = migrate(&dir, &["--write", "app", "other"]);
+    assert_eq!(status, 0, "{err}");
+    let lines: Vec<&str> = out.lines().collect();
+    assert!(
+        lines.contains(
+            &"kept app/Button.qml:1:1: it is used by `Main.qml`, which is kept: `Flipable` is not in Ljos.Ui yet"
+        ),
+        "{out}"
+    );
+    assert!(
+        lines.contains(&"kept app/Main.qml:4:5: `Flipable` is not in Ljos.Ui yet"),
+        "{out}"
+    );
+    assert!(lines.contains(&"lowered other/Lone.qml (2 edits)"), "{out}");
+    assert_eq!(lines.last(), Some(&"3 files, 1 lowered, 2 kept"));
+    assert_eq!(read(&dir, "app/Main.qml"), MAIN);
+    assert_eq!(read(&dir, "app/Button.qml"), BUTTON);
+    assert!(dir.join("other/Lone.ljos").exists());
+}
+
+/// A file named while a file that uses it was not is kept, saying which
+/// to name too: the one not named stays Qt's and reads it as Qt's. A file
+/// named that uses one not named is lowered against it as it is, as
+/// ljos-ui's `ljos migrate` does.
+#[test]
+fn a_file_used_by_one_not_named_is_kept() {
+    let dir = scratch("alone");
+    let main = "import QtQuick\nItem {\n    Button { color: \"blue\" }\n}\n";
+    write(&dir, "app/Main.qml", main);
+    write(&dir, "app/Button.qml", BUTTON);
+    let (status, out, err) = migrate(&dir, &["--write", "app/Button.qml"]);
+    assert_eq!(status, 0, "{err}");
+    assert_eq!(
+        out,
+        "kept app/Button.qml:1:1: it is used by `Main.qml`, which is kept: it is not named: name it too\n\
+         1 files, 0 lowered, 1 kept\n"
+    );
+    assert_eq!(read(&dir, "app/Button.qml"), BUTTON);
+    assert_eq!(read(&dir, "app/Main.qml"), main);
+
+    // The user named alone reads `Button` as Qt's `Rectangle`, whose
+    // `color` it keeps.
+    let (status, out, err) = migrate(&dir, &["app/Main.qml"]);
+    assert_eq!(status, 0, "{err}");
+    assert!(
+        out.starts_with("would lower app/Main.qml (1 edits)\n"),
+        "{out}"
+    );
+
+    // Named with it, both are lowered, and `Button`'s root is a
+    // Rectangle: its `color` is the API's `fill`.
+    let (status, out, err) = migrate(&dir, &["--write", "app/Main.qml", "app/Button.qml"]);
+    assert_eq!(status, 0, "{out}{err}");
+    assert!(out.ends_with("2 files, 2 lowered, 0 kept\n"), "{out}");
+    assert!(
+        read(&dir, "app/Main.ljos").contains("Button { fill: \"blue\" }"),
+        "{}",
+        read(&dir, "app/Main.ljos")
+    );
+    let (status, _, err) = run(&dir, &["--root", "app", "app/Main.ljos"]);
+    assert_eq!(status, 0, "{err}");
+}
+
+/// The rows of a constant `ListModel` are written as the module beside the
+/// file the lowered text imports; one there already with other bytes is
+/// never overwritten.
+#[test]
+fn a_rows_module_is_written_beside_the_file() {
+    let dir = scratch("rows");
+    write(&dir, "app/Main.qml", TABLE);
+    let (status, out, err) = migrate(&dir, &["--write", "app"]);
+    assert_eq!(status, 0, "{out}{err}");
+    assert!(out.contains("wrote app/Main.rows.ts\n"), "{out}");
+    let main = read(&dir, "app/Main.ljos");
+    assert!(main.contains("Main.rows.ts"), "{main}");
+    let (status, _, err) = run(&dir, &["--root", "app", "app/Main.ljos"]);
+    assert_eq!(status, 0, "{err}");
+
+    // Put back as it was: the module, the one it would write, stays and is
+    // not written again.
+    let rows = read(&dir, "app/Main.rows.ts");
+    std::fs::remove_file(dir.join("app/Main.ljos")).expect("there");
+    write(&dir, "app/Main.qml", TABLE);
+    let (status, again, err) = migrate(&dir, &["--write", "app"]);
+    assert_eq!(status, 0, "{again}{err}");
+    assert_eq!(again, out.replace("wrote app/Main.rows.ts\n", ""));
+    assert_eq!(read(&dir, "app/Main.ljos"), main);
+    assert_eq!(read(&dir, "app/Main.rows.ts"), rows);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_rows_module_it_cannot_read_is_not_overwritten() {
+    let dir = scratch("rows-there");
+    write(&dir, "app/Main.qml", TABLE);
+    let not_text: &[u8] = &[0xff, 0xfe, 0x00, b'x'];
+    std::fs::write(dir.join("app/Main.rows.ts"), not_text).expect("writable");
+    let (status, out, err) = migrate(&dir, &["--write", "app"]);
+    assert_eq!(status, 2, "{out}{err}");
+    assert!(err.contains("app/Main.rows.ts: is there already"), "{err}");
+    assert_eq!(
+        std::fs::read(dir.join("app/Main.rows.ts")).expect("there"),
+        not_text
+    );
+    assert_eq!(read(&dir, "app/Main.qml"), TABLE);
+}
+
+/// A module's file renamed `.ljos` is renamed in its `qmldir` too, and the
+/// project that imports it still compiles.
+#[test]
+fn a_module_file_renamed_is_renamed_in_its_qmldir() {
+    let dir = scratch("qmldir");
+    write(
+        &dir,
+        "Main.qml",
+        "import QtQuick\nimport Parts\nItem {\n    Card { color: \"blue\" }\n}\n",
+    );
+    write(&dir, "Parts/qmldir", "module Parts\nCard 1.0 Card.qml\n");
+    write(&dir, "Parts/Card.qml", BUTTON);
+    let (status, out, err) = migrate(&dir, &["--root", ".", "--write", "."]);
+    assert_eq!(status, 0, "{out}{err}");
+    assert!(out.ends_with("2 files, 2 lowered, 0 kept\n"), "{out}");
+    assert_eq!(
+        read(&dir, "Parts/qmldir"),
+        "module Parts\nCard 1.0 Card.ljos\n"
+    );
+    assert!(dir.join("Parts/Card.ljos").exists());
+    let (status, _, err) = run(&dir, &["--root", ".", "Main.ljos"]);
+    assert_eq!(status, 0, "{err}");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_file_it_cannot_write_is_status_2_and_the_rest_are_still_done() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = scratch("locked");
+    write(&dir, "app/Swatch.qml", SWATCH);
+    write(&dir, "locked/Lone.qml", BUTTON);
+    let locked = dir.join("locked");
+    std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o555)).expect("chmod");
+    std::fs::set_permissions(
+        locked.join("Lone.qml"),
+        std::fs::Permissions::from_mode(0o444),
+    )
+    .expect("chmod");
+    let (status, out, err) = migrate(&dir, &["--write", "app", "locked"]);
+    std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o755)).expect("chmod");
+    assert_eq!(status, 2, "{out}{err}");
+    assert!(err.contains("locked/Lone.qml"), "{err}");
+    assert!(dir.join("app/Swatch.ljos").exists(), "{out}{err}");
+    assert_eq!(read(&dir, "locked/Lone.qml"), BUTTON);
+}

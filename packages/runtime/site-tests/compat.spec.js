@@ -3,13 +3,14 @@
 // (ljos-ui's ADR 0004), draws and acts as the same site built as written,
 // on whichever kernel the run is on (`LJOS_KERNEL`). A group the pass
 // cannot lower is built as written.
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { build } from "vite";
 import { buildSite } from "../site.js";
 import qml from "../vite.js";
-import { bundle, compilerFile as qmlc, fixtures } from "./bundle.js";
+import { bundle, manifest, compilerFile as qmlc, fixtures } from "./bundle.js";
 import { expect, serve, test } from "./served.js";
 
 const BUILD = 60_000;
@@ -51,9 +52,10 @@ async function clicked(page) {
 
 // Builds the fixture `name` with `compat`, opens it, and gives what `act`
 // saw it draw, and its scripts. Fails on anything the page logs as an
-// error.
-async function built(page, name, compat, act = tapped) {
-  const made = bundle(name);
+// error. `change` is given the bundle's directory and manifest, as
+// `bundle`'s is.
+async function built(page, name, compat, act = tapped, change = undefined) {
+  const made = bundle(name, change);
   try {
     await test.step(`build it with compat ${compat}`, () => buildSite({ dir: made.dir, out: made.out, qmlc, compat }), { timeout: BUILD });
     const server = await serve(made.out);
@@ -74,6 +76,29 @@ async function built(page, name, compat, act = tapped) {
     made.remove();
   }
 }
+
+// `ljos-web migrate --write` (docs/LJOS_WEB.md A38) writes the files in
+// Ljós's API, renamed `.ljos`, and the site whose entry is then
+// `Shell.ljos` is the one the lowered build was: it draws and acts the
+// same, built as it is written.
+function migrated(dir, written) {
+  const bin = join(import.meta.dirname, "../bin/ljos-web.js");
+  const ran = spawnSync(process.execPath, [bin, "migrate", "--write", "--root", dir, "--qmlc", qmlc, dir], { encoding: "utf8" });
+  expect(ran.stderr).toBe("");
+  expect(ran.status).toBe(0);
+  expect(ran.stdout).toMatch(/^lowered .*Card\.qml \(\d+ edits\)$/m);
+  expect(ran.stdout).toMatch(/^renamed .*Shell\.qml to Shell\.ljos/m);
+  expect(ran.stdout.trim().split("\n").at(-1)).toBe("2 files, 2 lowered, 0 kept");
+  expect(existsSync(join(dir, "Shell.qml"))).toBe(false);
+  Object.assign(written, manifest(dir, "Shell.ljos"));
+}
+
+test("a Qt site migrated runs the same as built under compat lower", async ({ page }) => {
+  const lowered = await built(page, "compat", "lower");
+  const written = await built(page, "compat", "keep", tapped, migrated);
+  expect(written.before.equals(lowered.before), "it draws the same before a tap").toBe(true);
+  expect(written.after.equals(lowered.after), "and after one").toBe(true);
+});
 
 test("a Qt site built under compat lower runs the same as built as written", async ({ page }) => {
   const kept = await built(page, "compat", "keep");
