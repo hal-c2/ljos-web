@@ -7,7 +7,7 @@
 // comes later. Anything else is the URL it was given, for which there is
 // nothing to load: QML is not interpreted here.
 import { createEffect, onCleanup, runWithOwner } from "solid-js";
-import { awaitedLoad, defineType, derived, effect, instantiate, last, native, slot, whenComplete, whenMade } from "../object.ts";
+import { awaitedLoad, defineType, whenAwaited, derived, effect, instantiate, last, native, slot, whenComplete, whenMade } from "../object.ts";
 import { Item } from "./Item.js";
 import { settle } from "./settle.ts";
 import { signal, untrack } from "#kernel";
@@ -107,8 +107,10 @@ function load(self, state) {
     pending.then(
       (value) => {
         if (state.turn !== turn) return;
-        runWithOwner(self.$owner, () => untrack(() => make(self, state, pick(value), properties)));
-        settle();
+        whenAwaited(pending, () => {
+          runWithOwner(self.$owner, () => untrack(() => make(self, state, pick(value), properties)));
+          settle();
+        });
       },
       (error) => {
         if (state.turn !== turn) return;

@@ -99,4 +99,12 @@ test.describe("a site whose pages are a router's", () => {
     await expect(page).toHaveURL(`${origin}/`);
     await expect(page.getByText("Home page words", { exact: true })).toBeVisible();
   });
+
+  test("what the page kept in its entry's state stays when the router marks it", async ({ page }) => {
+    await page.goto(`${origin}/docs/`);
+    await page.evaluate(() => history.replaceState({ offset: 120 }, ""));
+    await page.reload();
+    await page.waitForSelector('#app[data-ljos-hydrated="true"]');
+    expect(await page.evaluate(() => history.state)).toEqual({ offset: 120, ljosRouter: 0 });
+  });
 });

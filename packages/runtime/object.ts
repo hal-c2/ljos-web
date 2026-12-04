@@ -3844,11 +3844,20 @@ function asMaking(work: () => void): void {
     makingNow--;
   }
 }
+const awaitedLoads = new WeakSet<Promise<unknown>>();
 export function awaitedLoad(pending: Promise<unknown>): void {
   if (makingNow === 0) return;
+  awaitedLoads.add(pending);
   loads.add(pending);
   const gone = (): void => void loads.delete(pending);
   pending.then(gone, gone);
+}
+// What a load the making awaited makes once it has come (a router's page,
+// a loader's item) is the making's too: what that asks for in turn, a
+// part the page loads by route, holds the page as well.
+export function whenAwaited(pending: Promise<unknown>, work: () => void): void {
+  if (awaitedLoads.has(pending)) asMaking(work);
+  else work();
 }
 
 // One hydration taking its root's prerendered elements over: offered a
