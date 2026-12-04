@@ -105,6 +105,18 @@ test.describe("a site whose pages are a router's", () => {
     expect(problems).toEqual([]);
   });
 
+  test("from one page of a layout to another, the layout shows the other", async ({ page }) => {
+    await page.goto(`${origin}/docs/`);
+    await page.waitForSelector('#app[data-ljos-hydrated="true"]');
+    await page.getByRole("link", { name: "Guide" }).click();
+    await expect(page).toHaveURL(`${origin}/docs/guide/`);
+    await expect(page.getByText("Topic guide", { exact: true })).toBeVisible();
+    await expect(page.getByText("Docs index words", { exact: true })).toHaveCount(0);
+    await page.goBack();
+    await expect(page.getByText("Docs index words", { exact: true })).toBeVisible();
+    await expect(page.getByText("Topic guide", { exact: true })).toHaveCount(0);
+  });
+
   test("the router's back is the browser's", async ({ page }) => {
     await page.goto(`${origin}/`);
     await page.waitForSelector('#app[data-ljos-hydrated="true"]');

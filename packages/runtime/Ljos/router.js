@@ -533,7 +533,7 @@ function renderOnce(self) {
   const staged = { taken: null };
   const why = renderChain(self, p, staged);
   if (staged.taken) {
-    if (why === null) destroyPages(staged.taken.shown);
+    if (why === null) destroyPages(staged.taken.shown, state(self).shown);
     else unstage(self, staged.taken);
   }
   return why;
@@ -634,14 +634,15 @@ function fill(page, outlet, inRouter) {
 function dropFrom(self, depth) {
   const s = state(self);
   if (s.outlets.length > depth + 1) s.outlets.length = depth + 1;
-  destroyPages(s.shown.splice(depth));
+  destroyPages(s.shown.splice(depth), s.shown);
 }
 
-// Takes pages away, the deepest first.
-function destroyPages(gone) {
+// Takes pages away, the deepest first. An outlet a page that `stays` is
+// in shows that page now (what it says it shows may not say so yet).
+function destroyPages(gone, stays) {
   for (const shown of [...gone].reverse()) {
     const { page, outlet } = shown;
-    if (outlet.$shows && untrack(() => outlet.$page?.()) === page) outlet.$shows(null);
+    if (outlet.$shows && !stays.some((kept) => kept.outlet === outlet)) outlet.$shows(null);
     if (alive(page) && page.$node && alive(outlet)) outlet.$remove(page);
     shown.dispose();
   }
