@@ -1231,6 +1231,41 @@ for (const [shell, tabs, pane, region_] of [
   });
 }
 
+// A phone's menu, made with the kept shell, was a quarter to two fifths
+// of what the page made between being taken over and the shell being
+// shown, on a desktop where it never shows (#264): it is made when it
+// opens.
+for (const shell of ["workbench", "desktop", "cyberpunk"]) {
+  test(`${shell} makes its phone menu only when the menu opens`, async ({ browser }) => {
+    // Hidden, the menu is not in the accessibility tree: it is found as written.
+    const menu = (page) => page.locator('[role="region"][aria-label="Menu"]');
+    const holds = (page) => menu(page).locator(`${TARGETS}, input`);
+    for (const viewport of [DESKTOP, PHONE]) {
+      const context = await reader(browser, { viewport, kept: shell });
+      try {
+        const page = await context.newPage();
+        const said = listen(page);
+        await open(page, "/");
+        expect(await showing(page)).toBe(shell);
+        const where = viewport === PHONE ? "on a phone" : "on a desktop";
+        await expect(menu(page), `${where}, the menu is there`).toHaveCount(1);
+        await expect(holds(page), `${where}, the closed menu holds none of what it lists`).toHaveCount(0);
+        if (viewport === PHONE) {
+          await press(region(page, "Ljós").getByRole("button", { name: "Menu", exact: true }));
+          const open_ = region(page, "Menu");
+          await expect(open_).toBeVisible();
+          await expect(open_.getByRole("textbox", { name: "Search", exact: true })).toBeVisible();
+          await expect(open_.getByRole("button", { name: SWITCHER })).toBeVisible();
+          await expect(open_.getByRole("link", { name: "Editor Setup", exact: true })).toHaveCount(1);
+        }
+        expect(said).toEqual([]);
+      } finally {
+        await context.close();
+      }
+    }
+  });
+}
+
 // What a finger presses: the box that takes the press, not the row drawn round it.
 // A field's is not its input, which is a line high and takes the presses on
 // the item round it (TextInput.js): `missed` presses that instead.
