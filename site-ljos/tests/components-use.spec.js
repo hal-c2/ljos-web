@@ -412,6 +412,11 @@ for (const [colorScheme, shown] of runs) {
       for (const one of shown) {
         const card = await reveal(page, one);
         const code = codeOf(card);
+        // The editor writes out only the lines near the window: the example
+        // is read with the code in view, as Back to the example reads it,
+        // or a long one's last lines are missing from it.
+        await code.evaluate((el) => el.scrollIntoView({ block: "nearest" }));
+        await settled(page);
         const exampleCode = await code.textContent();
         await sampleOf(page, one).scrollIntoViewIfNeeded();
         await settled(page);
