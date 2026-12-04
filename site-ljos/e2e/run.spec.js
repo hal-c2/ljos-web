@@ -803,17 +803,22 @@ for (const scheme of ["light", "dark"]) {
   });
 }
 
-// /language/match/'s button: its ground is the window's in the light and
-// another colour in the dark, so the build finds it blank in light alone.
-test("the docs' example that draws only in the dark says so on the light page alone", async ({ page, wasm }) => {
+// The build's own verdicts, as the payload carries them, unpatched. One
+// of /language/match/'s examples draws in one scheme alone if any does
+// (its button did while a plain item's palette had the window's colour
+// for a button), else the one it finds empty in both, a window with
+// nothing in it: the page says so in that scheme alone, or in both.
+test("the docs' example the build finds empty says so in the schemes it is empty in", async ({ page, wasm }) => {
   const route = "/language/match/";
-  const buttons = (livePages().find((each) => each.route === route)?.examples ?? []).filter(({ code }) => code.includes("fill: match (look)"));
-  expect(buttons, `${route} has the one button that only the dark draws`).toHaveLength(1);
+  const judged = (livePages().find((each) => each.route === route)?.examples ?? []).filter(({ blank, blankDark }) => blank || blankDark);
+  const example = judged.find(({ blank, blankDark }) => blank !== blankDark) ?? judged[0];
+  expect(example, `${route} has an example the build finds empty`).toBeDefined();
+  const line = wasm ? NOTHING_RUN_IT : NOTHING;
   await page.emulateMedia({ colorScheme: "light" });
   await open(page, route);
-  const said = saysNothing(liveBlock(page, buttons[0].index));
-  await expect(said, "on the light page").toHaveText([wasm ? NOTHING_RUN_IT : NOTHING], { timeout: 30_000 });
+  const said = saysNothing(liveBlock(page, example.index));
+  await expect(said, "on the light page").toHaveText(example.blank ? [line] : [], { timeout: 30_000 });
   await press(page.getByRole("button", { name: "Use the dark theme" }));
   await expect(page.getByRole("button", { name: "Use the light theme" })).toBeVisible();
-  await expect(said, "on the dark page").toHaveText([], { timeout: 30_000 });
+  await expect(said, "on the dark page").toHaveText(example.blankDark ? [line] : [], { timeout: 30_000 });
 });

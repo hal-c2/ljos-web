@@ -53,6 +53,9 @@ export function livePages() {
         index,
         hash: block.live.hash,
         ownDark: existsSync(join(dist, "Examples", `${block.live.hash}-dark.png`)),
+        // The build's verdicts: its picture is empty in the light, the dark.
+        blank: Boolean(block.live.blank),
+        blankDark: Boolean(block.live.blankDark),
         entry: block.live.entry,
         code: (block.live.display.find((file) => file.name === block.live.entry) ?? block.live.display[0]).code,
         files: block.live.display.map(({ name, code }) => ({ name, code })),
