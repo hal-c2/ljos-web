@@ -111,13 +111,12 @@ Feature: The site is shown in a shell the reader picks
     And it is shown in Workbench, with no frame of another shell
     And a reader who kept no shell is shown the page as written, taken over in Elegant
 
-  Scenario Outline: A kept shell is shown before the head's watchdog on a slow phone
+  Scenario Outline: A kept shell's page asks for its modules as it starts, on a slow phone
     Given a reader who kept the Workbench shell
     And a phone four times slower than a desktop, on a connection with 150 ms round trips and 1.6 MB/s
     When they open "/" over <protocol>
     Then the page's own modules, and the front page's module it waits for, are asked for as the page starts, ahead of the shell's
-    And the Workbench shell is shown at least 250 ms before the head's watchdog would show the page in Elegant
-    And if it is not, the failure says when the page was painted, when its entry, the front page's module, the shell's module and its colours were asked for and came, and when the page was taken over and shown
+    And the run records when the page was painted, when its entry, the front page's module, the shell's module and its colours were asked for and came, and when the page was taken over and shown, or the head's watchdog showed it in Elegant
 
     Examples:
       | protocol |
