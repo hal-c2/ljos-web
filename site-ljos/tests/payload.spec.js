@@ -363,8 +363,13 @@ test("no page's first load holds the Binding type", () => {
 // rather than after the default one (+0.9 kB on /: 0.2 kB of HTML, the
 // rest the shell code that chooses), and keys that type and close
 // popups as Qt's do (+0.2 kB). / then loaded 405.0 kB, right at the old 405 kB
-// ceiling, so the ceiling rose to 407.
-const CEILING_KB = 407;
+// ceiling, so the ceiling rose to 407. It went up again, from 407 kB,
+// for rich text in a read-only TextEdit (shown as Text shows it,
+// selected, copied and its links followed as Qt's are): about 3.5 kB on
+// /, which no page here uses but every page loads, because TextEdit is
+// in Ljos.Ui and under the Controls' TextArea, and a type's code cannot
+// yet be fetched when it is first used. / then loaded 409 kB.
+const CEILING_KB = 411;
 
 test(`no page's first load is over ${CEILING_KB} kB gzip`, () => {
   const over = report.filter(({ first }) => first.total.gzip > CEILING_KB * 1024).map(({ route, first }) => `${route}: ${kB(first.total.gzip)} kB`);
