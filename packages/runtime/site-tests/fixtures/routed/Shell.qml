@@ -19,6 +19,7 @@ Column {
             MouseArea { anchors.fill: parent; onClicked: router.back() }
         }
         Link { to: "/docs/:topic"; params: ({ topic: "faq" }); search: ({ q: "a b" }); width: 100; height: 24; Accessible.name: "FAQ"; Text { text: "FAQ" } }
+        Link { to: "/hop"; width: 100; height: 24; Accessible.name: "Hop"; Text { text: "Hop" } }
     }
 
     Router {
@@ -36,6 +37,9 @@ Column {
             Route { path: ":topic"; component: Text { required property string topic; text: "Topic " + topic + (search.q ? " for " + search.q : "") } }
         }
         Route { path: "/moved"; beforeLoad: (ctx) => "/docs" }
+        // A page that, as it is made, sends the router where no page can be.
+        Route { path: "/hop"; component: Text { text: "Hop words"; Component.onCompleted: router.navigate("/cannot") } }
+        Route { path: "/cannot"; component: (data) => { throw new Error("cannot") } }
         // What the route loads comes in its own time, and the page it then
         // makes loads a part of its own: the page is written with both.
         Route {
