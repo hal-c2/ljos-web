@@ -43,12 +43,14 @@ export const Rectangle = defineType("Rectangle", Item, {
   // Colours read back as values: `rect.color.r`, `Qt.lighter(rect.color)`.
   resolve: { color: colorValue, border$color: colorValue },
   setup(self) {
-    const style = self.$node.style;
+    // The element is asked for as it is written: a heading's changes with
+    // its level (tags.js).
     // Its own colour, whatever a file declares by the name (`native`).
     effect(
       () => self.gradient?.$css() ?? css(native(self, "color")),
       (background) => {
         const allowed = allowedStyle(background);
+        const { style } = self.$node;
         style.background = allowed; // guarded
         if (self.$under) style.setProperty("--qq-fill", allowed);
       },
@@ -65,7 +67,7 @@ export const Rectangle = defineType("Rectangle", Item, {
         return corners.every((each) => each === radius) ? radius : corners;
       },
       (radius) => {
-        style.borderRadius = Array.isArray(radius) ? radius.map((each) => `${each}px`).join(" ") : radius ? `${radius}px` : "";
+        self.$node.style.borderRadius = Array.isArray(radius) ? radius.map((each) => `${each}px`).join(" ") : radius ? `${radius}px` : "";
       },
     );
     // Qt draws a border only once its width or its colour was given, and
@@ -77,6 +79,7 @@ export const Rectangle = defineType("Rectangle", Item, {
         return drawn && width > 0 ? `inset 0 0 0 ${width}px ${css(self.border.color)}` : "";
       },
       (shadow) => {
+        const { style } = self.$node;
         style.boxShadow = shadow;
         if (self.$under) style.setProperty("--qq-edge", shadow || "none");
       },

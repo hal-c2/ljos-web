@@ -162,14 +162,27 @@ function retag(self, tag) {
   // No type's making asks for it, so no hydration counts it (object.ts).
   const node = outsideTheCount(() => document.createElement(tag));
   for (const name of was.getAttributeNames()) node.setAttribute(name, was.getAttribute(name));
-  node.append(...was.childNodes);
   const receiver = receivers.get(was);
   if (receiver) {
     receivers.delete(was);
     receivers.set(node, receiver);
   }
-  const focused = was.ownerDocument?.activeElement === was;
-  was.replaceWith(node);
+  // What has focus, the heading or a field in it: a field taken out of
+  // the page loses it, and its selection with it.
+  const active = was.ownerDocument?.activeElement ?? null;
+  const within = active !== null && active !== was && was.contains?.(active) ? active : null;
+  const selection = within && typeof within.selectionStart === "number" ? [within.selectionStart, within.selectionEnd, within.selectionDirection] : null;
+  // In the page first, so a browser that moves an element keeping its
+  // state (`moveBefore`) moves the children with their focus, and no blur
+  // is told; one that cannot gets it back below.
+  was.before(node);
+  const moves = typeof node.moveBefore === "function" && node.isConnected;
+  for (const child of [...was.childNodes]) moves ? node.moveBefore(child, null) : node.append(child);
+  was.remove();
   self.$node = node;
-  if (focused) node.focus({ preventScroll: true });
+  if (active === was) node.focus({ preventScroll: true });
+  else if (within && within.ownerDocument.activeElement !== within) {
+    within.focus({ preventScroll: true });
+    if (selection) within.setSelectionRange(...selection);
+  }
 }

@@ -505,7 +505,6 @@ export const MouseArea = defineType("MouseArea", Item, {
       if (!self.hoverEnabled) setHovered(self, false);
       if (mine.point) drop(mine.point, self);
     });
-    const style = self.$node.style;
     effect(
       () => ({
         // A type with a cursor of its own (a `Link`'s hand) shows it too.
@@ -515,6 +514,8 @@ export const MouseArea = defineType("MouseArea", Item, {
         hovers: Boolean(self.hoverEnabled),
       }),
       ({ cursor, touch, hovers }) => {
+        // Asked for as it is written: a heading's changes with its level.
+        const { style } = self.$node;
         style.cursor = cursor;
         style.touchAction = touch;
         if (hovers !== mine.hovering) hoverable(hovers ? 1 : -1);

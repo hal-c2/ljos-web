@@ -222,10 +222,11 @@ export const ScrollBar = defineType("ScrollBar", Control, {
       gone(self);
       if (mine.hovering) hoverable(-1);
     });
-    const style = self.$node.style;
     effect(
       () => [Boolean(self.interactive), Boolean(self.hoverEnabled)],
       ([interactive, hovers]) => {
+        // Asked for as it is written: a heading's changes with its level.
+        const { style } = self.$node;
         // One that is not interactive is an indicator: what is under it is
         // pressed, and scrolled, as if it were not there.
         style.pointerEvents = interactive ? "" : "none";

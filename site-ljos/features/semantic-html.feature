@@ -24,7 +24,13 @@ Feature: An item is the HTML element its role names
   table and a paragraph are each a `div` with its role.
 
   An item that is one of these elements looks as a `div` would: none
-  of the browser's margins, bold, bullets or button face.
+  of the browser's margins, bold, bullets or button face. A `button`
+  that is an item answers nothing of the browser's, so a press on one
+  that does not take presses itself is taken by what holds it, as it
+  was when the item was a `div`. When a heading's element is swapped
+  for its new level, what the item draws (a Rectangle's colour) is
+  written to the new element, and a field in the heading keeps the
+  reader's focus and selection.
 
   Covered by packages/runtime/tests/semantic.spec.js, by
   packages/runtime/tests/links.spec.js for a button with an `href`, and
@@ -69,6 +75,22 @@ Feature: An item is the HTML element its role names
     When the page is made
     Then the Column is a ul and each item an li
 
+  Scenario: An ordered List is ol
+    Given a Column whose role is List and whose ordered is true, with items whose role is ListItem
+    When the page is made
+    Then the Column is an ol and each item an li
+
+  Scenario: A Form, a Section, complementary content and a quotation are HTML's own
+    Given items whose roles are Form, Section, ComplementaryContent and BlockQuote
+    When the page is made
+    Then they are form, section, aside and blockquote
+    And each reads as its role
+
+  Scenario: A button that opens something is a button element
+    Given items whose roles are ButtonDropDown and ButtonMenu
+    When the page is made
+    Then each is a button element of type "button"
+
   Scenario: A list item outside a list is a div
     Given an item whose role is ListItem in no list
     When the page is made
@@ -81,6 +103,26 @@ Feature: An item is the HTML element its role names
     Then the inner button is a div whose role is button
     And the inner heading is a div whose role is heading
 
+  Scenario: A form in a form is a div
+    Given an item whose role is Form inside another whose role is Form
+    When the page is made
+    Then the outer is a form and the inner a div whose role is form
+
+  Scenario: A press on a button that takes no press is what holds it's
+    Given a MouseArea holding a Rectangle as large as it, whose role is Button
+    When the reader presses the Rectangle
+    Then the MouseArea is clicked
+
+  Scenario: A heading that draws is drawn on the element of its new level
+    Given a Rectangle whose role is Heading and whose headingLevel is 2
+    When its headingLevel becomes 3 and its colour and radius change
+    Then its element is an h3 with the new colour and radius
+
+  Scenario: A field in a heading keeps the reader's focus as the level changes
+    Given a heading with a TextInput in it, its field focused and part of its text selected
+    When the heading's headingLevel changes
+    Then the field still has the focus and the same selection
+
   Scenario: A label is a label of its field
     Given a Text whose Accessible.labelFor is a TextInput
     When the reader presses the Text
@@ -89,7 +131,7 @@ Feature: An item is the HTML element its role names
 
   Scenario: An item that is HTML's own element looks as a div would
     When the page is made
-    Then a heading, a list, a button and a footer have no margin, padding, bullets or border
+    Then a heading, a list, an ordered list, a button, a footer, a form, a section, an aside and a quotation have no margin, padding, bullets or border
     And their text is not bold for what they are
 
   Scenario: A prerendered page's structure is in its HTML

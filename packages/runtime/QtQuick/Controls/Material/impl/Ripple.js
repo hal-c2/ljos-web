@@ -31,8 +31,9 @@ export const Ripple = defineType("Ripple", Item, {
   resolve: { color: colorValue },
   enums: { Press: 0, Release: 1 },
   setup(self) {
-    const node = self.$node;
-    const back = part(node);
+    // Its parts are in its element, and go with them if the element is
+    // swapped (a heading's level, tags.js): new ones go in the one it is.
+    const back = part(self.$node);
     back.style.opacity = "0";
     // What the item was when it was last looked at.
     let seen = null;
@@ -80,7 +81,7 @@ export const Ripple = defineType("Ripple", Item, {
     }
 
     function spread() {
-      const wave = { element: part(node, "qq-ripple-wave"), time: 0, span: Math.round(1000 * Math.sqrt(diameter() / 2 / ACCELERATION)), from: 0, value: 0 };
+      const wave = { element: part(self.$node, "qq-ripple-wave"), time: 0, span: Math.round(1000 * Math.sqrt(diameter() / 2 / ACCELERATION)), from: 0, value: 0 };
       wave.moving = true;
       wave.leaving = false;
       waves.push(wave);
@@ -193,7 +194,7 @@ export const Ripple = defineType("Ripple", Item, {
       (next) => {
         seen = next;
         // What clips it has its corners.
-        node.style.borderRadius = next.clip && next.radius ? `${next.radius}px` : "";
+        self.$node.style.borderRadius = next.clip && next.radius ? `${next.radius}px` : "";
         untrack(look);
       },
     );
