@@ -83,7 +83,7 @@ export function extractBlocks(markdown) {
   return blocks;
 }
 
-const ended = (code) => (code.endsWith("\n") ? code : `${code}\n`);
+export const ended = (code) => (code.endsWith("\n") ? code : `${code}\n`);
 
 // A block a reader may edit and run. `tagged` says the fence claims it
 // (a harness, a file, a group, a before): a build holds a claimed block
@@ -191,7 +191,7 @@ function add(example, block, harnesses, files) {
 // A file's name as a request beside the example resolves it: `./a.png`
 // and `icons//ok.svg` are `a.png` and `icons/ok.svg`, so each file has one
 // name to be stored, found and told apart by.
-const spelled = (name) =>
+export const spelled = (name) =>
   name.startsWith("/") ? name : name.split("/").filter((part) => part !== "" && part !== ".").join("/");
 
 const inside = (name) => name !== "" && !name.startsWith("/") && !name.split("/").includes("..");
