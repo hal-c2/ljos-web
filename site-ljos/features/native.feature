@@ -2,8 +2,8 @@ Feature: ljos.dev runs on Ljós on the desktop
   The site is written in the dialect Ljós runs, so the same bundle that
   ljos.dev serves runs in a desktop window on Ljós. `mise run
   site:native` builds the pages, search and pictures as files, builds
-  ljos at the commit site/ljos-ui.sha pins (or takes LJOS_BIN), and runs
-  the site in a window. What the desktop can't do yet shows a
+  ljos at the commit site-ljos/ljos-ui.sha pins, the one the bundle is
+  written against (or takes LJOS_BIN), and runs the site in a window. What the desktop can't do yet shows a
   placeholder that says so, never a crash or a blank.
 
   Covered by `mise run site:native --check`, which runs the site
@@ -69,6 +69,12 @@ Feature: ljos.dev runs on Ljós on the desktop
     When the reader follows a link to a page whose reading is missing
     Then the page shown stays, a warning names the file
     And Back and forward go where they went before
+
+  Scenario: The desktop reads its files with fetch, as Ljós's API does
+    Given the site runs on Ljós at the commit the bundle is written against
+    When a page's reading, or a JSON file beside the bundle, is read
+    Then it is read with fetch, under the directories --allow-read names
+    And no script of the bundle uses XMLHttpRequest, which Ljós's API does not have
 
   Scenario: The search works on the desktop
     Given the site runs on Ljós

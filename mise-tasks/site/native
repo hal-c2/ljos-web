@@ -9,8 +9,11 @@ set -euo pipefail
 # The site is written in the dialect Ljós runs, so it runs on Ljós itself:
 # the same bundle as ljos.dev, its pages read from files a build writes
 # (build.mjs's LJOS_SITE_NATIVE) instead of from the address bar. The
-# ljos is LJOS_BIN, else built from ljos-ui at the commit site/ljos-ui.sha
-# pins, as the docs are fetched (site:docs), never another commit's.
+# ljos is LJOS_BIN, else built from ljos-ui at the commit
+# site-ljos/ljos-ui.sha pins: the one the bundle is written against, as
+# the crates and the pro demos are, never another commit's. The docs'
+# pin (site/ljos-ui.sha, site:docs) can stand hundreds of commits behind
+# it, with no `fetch` of a file nor the dialect the bundle is in.
 root=$PWD
 case ${CARGO_TARGET_DIR:-} in
   "") target="$root/target" ;;
@@ -32,7 +35,7 @@ if [ -n "${LJOS_BIN:-}" ]; then
     exit 1
   fi
 else
-  sha=$(tr -d '[:space:]' <"$root/site/ljos-ui.sha")
+  sha=$(tr -d '[:space:]' <"$root/site-ljos/ljos-ui.sha")
   src="$target/ljos-ui-src/$sha"
   if [ ! -f "$src/Cargo.lock" ]; then
     command -v git >/dev/null || { echo "site:native: needs git to fetch ljos-ui" >&2; exit 1; }
@@ -92,4 +95,6 @@ for arg in "$@"; do
   esac
 done
 cd "$bundle"
-QML_XHR_ALLOW_FILE_READ=1 exec "$ljos" run ${pass[@]+"${pass[@]}"} Native.qml -- --site="$site"
+# The pages and the bundle's JSON are read with `fetch`, which reads only
+# where `--allow-read` lets it.
+exec "$ljos" run --allow-read="$site" --allow-read="$bundle" ${pass[@]+"${pass[@]}"} Native.qml -- --site="$site"
