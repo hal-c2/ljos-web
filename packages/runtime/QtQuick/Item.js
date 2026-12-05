@@ -271,6 +271,8 @@ function arrange(container, nodes, previous) {
   if (placed) moved();
 }
 
+const own = (one) => one.$node ?? one;
+
 // Keeps the element's children those of the item. Only an item that has
 // some needs it.
 function arranged(self) {
@@ -283,10 +285,12 @@ function arranged(self) {
       // item's element is asked for as it is placed: one put where its
       // element cannot stand is given another as it is moved (tags.js).
       () => children(self).flatMap((item) => (item.$layerEffect ? [item.$layerEffect, item] : [item])),
+      // What was placed is asked for its element again: an item may
+      // have been given another since (a heading's level, tags.js), and
+      // that one is what is in the page.
       (placed) => {
-        const nodes = placed.map((one) => one.$node ?? one);
-        arrange(self.$content ?? self.$node, nodes, previous);
-        previous = nodes;
+        arrange(self.$content ?? self.$node, placed.map(own), previous.map(own));
+        previous = placed;
       },
     ),
   );
