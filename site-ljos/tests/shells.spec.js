@@ -1489,7 +1489,7 @@ test("the shell's own QML is shown, a broken edit falls back and says why, and R
     await page.keyboard.type("\n}}");
     await press(dialog.getByRole("button", { name: "Apply", exact: true }));
     await expect.poll(() => showing(page), { message: "the Elegant shell stands in", timeout: 30_000 }).toBe("elegant");
-    await expect(dialog.getByText(/Shells\/Workbench\.qml:/)).toBeVisible();
+    await expect(dialog.getByText(/Shells\/Workbench\.ljos:/)).toBeVisible();
     await expect(shownPage(page, "Your First App")).toBeVisible();
     await press(dialog.getByRole("button", { name: "Reset", exact: true }));
     await expect.poll(() => showing(page)).toBe("workbench");
@@ -2606,7 +2606,7 @@ test("editing Workbench's Source tab changes the running page in place", async (
     await source.press("ControlOrMeta+End");
     await page.keyboard.insertText("\n}}");
     const problems = page.getByRole("list", { name: "Problems", exact: true });
-    await expect(problems.getByRole("listitem").first(), "what broke, with its line").toHaveText(/Shells\/Workbench\.qml:\d+:\d+/, { timeout: 30_000 });
+    await expect(problems.getByRole("listitem").first(), "what broke, with its line").toHaveText(/Shells\/Workbench\.ljos:\d+:\d+/, { timeout: 30_000 });
     await expect(status.getByText("Diagnostics: 1", { exact: true })).toBeVisible();
     await expect(status.getByText("Shell: Workbench, edited", { exact: true }), "the last shell that compiled").toBeVisible();
     expect(await showing(page)).toBe("workbench");
