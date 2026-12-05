@@ -3974,7 +3974,12 @@ the entry. The pass may write only the files named; the others are
 read as they are. A file named that a file not named uses is kept,
 with the cause saying which file to name too, since that file stays
 Qt's and reads it as Qt's. A file named that uses one not named is
-lowered against it as it is, as ljos-ui's `ljos migrate` does.
+lowered against it as it is, as ljos-ui's `ljos migrate` does. A
+`.ljos` file is no such file: the pass never reads it (A35), so a
+project migrated a file at a time lowers the next file named, not
+keeps it for the one migrated before. A file kept is one the lowered
+build reports kept (`--compat-report`, `--compat-report-json`), with
+the same cause: the two are one pass.
 DECISION: the group comes from `Load`'s project walk, where
 ljos-ui looks for importers below the directory it runs in. The two
 agree on a project whose files are below its root.
@@ -4002,8 +4007,10 @@ writes nothing, a written file starts with the pragma and `import
 Ljos.Ui` and compiles, a `.ljos` file is left alone, a kept group is
 untouched and says where, a file used by one not named is kept,
 rows modules are written once and never over another file, a renamed
-module file is renamed in its `qmldir`, and a file that cannot be
-written is status 2. `site-tests/compat.spec.js` migrates the compat
-fixture with `ljos-web migrate --write` and checks that its
-`Shell.ljos` site draws and acts as the lowered build does, on both
-kernels.
+module file is renamed in its `qmldir`, a file that cannot be written
+is status 2, a file used by a `.ljos` one, migrated or written by
+hand, is lowered, and what it keeps is what `--compat-report-json`
+reports kept, file for file and cause for cause.
+`site-tests/compat.spec.js` migrates the compat fixture with `ljos-web
+migrate --write` and checks that its `Shell.ljos` site draws and acts
+as the lowered build does, on both kernels.
