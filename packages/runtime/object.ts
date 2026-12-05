@@ -3876,6 +3876,8 @@ export function whenAwaited(pending: Promise<unknown>, work: () => void): void {
 interface Taking {
   element: Element;
   take(tag: string): Element | null;
+  // What waits for this hydration to be done (`whenTakenOver`).
+  after: (() => void)[];
 }
 // The hydrations still taking over: each keeps its own count and
 // finishes on its own rounds, so one page hydrated while another is
@@ -3895,9 +3897,31 @@ const answered = new Set<Document>();
 const hosts = new WeakSet<Element>();
 
 function answer(document: Document, tag: string): Element | null {
-  if (unnumbered(tag) || mounting === null) return null;
-  if (mounting) return mounting.element.ownerDocument === document ? mounting.take(tag) : null;
-  return pageOf(taking.filter((one) => one.element.ownerDocument === document))?.take(tag) ?? null;
+  if (unnumbered(tag)) return null;
+  return takerOf(document)?.take(tag) ?? null;
+}
+
+// The hydration a making now is of, in `document`: none in a plain
+// mount, the one mounting its root, or the page it is made into.
+function takerOf(document: Document): Taking | null {
+  if (mounting === null) return null;
+  if (mounting) return mounting.element.ownerDocument === document ? mounting : null;
+  return pageOf(taking.filter((one) => one.element.ownerDocument === document));
+}
+
+// Runs `work` once the hydration taking `node`'s page over is done, its
+// prerendered elements taken over or found not to match; now, when none
+// is. What would change an element taken over while the making settles
+// (a heading's level settling, tags.js) waits for it, so the prerendered
+// element is kept, not swapped and swapped back. The page is the one
+// whose host `node` stands in: a page already live beside one still
+// hydrating changes its own at once. A node in no host is the making's
+// while it is not yet placed, and no page's once it is.
+export function whenTakenOver(node: Element, work: () => void): void {
+  let taker = hostOf(node, taking);
+  if (taker === undefined) taker = node.isConnected ? null : takerOf(node.ownerDocument);
+  // `push` gives a length, never nullish.
+  taker?.after.push(work) ?? work();
 }
 
 // Which page still settling a making between mounts is of: the page
@@ -3915,14 +3939,23 @@ function pageOf(settling: Taking[]): Taking | null {
   for (let at = parent; at; at = at.$parent ?? at.$declaredIn) {
     const node = at.$node;
     if (!node) continue;
-    for (let up: Node | null = node; up; up = up.parentNode) {
-      const page = settling.find((one) => one.element === up);
-      if (page) return page;
-      if (hosts.has(up as Element)) return null;
-    }
+    const page = hostOf(node, settling);
+    if (page !== undefined) return page;
     if (node.isConnected) return null;
   }
   return settling.length === 1 ? (settling[0] ?? null) : null;
+}
+
+// The page of `settling` whose host `node` stands in, up to the nearest
+// host: null where that host is another page's, undefined where `node`
+// stands in no host at all.
+function hostOf(node: Node, settling: Taking[]): Taking | null | undefined {
+  for (let up: Node | null = node; up; up = up.parentNode) {
+    const page = settling.find((one) => one.element === up);
+    if (page) return page;
+    if (hosts.has(up as Element)) return null;
+  }
+  return undefined;
 }
 
 function answering(taker: Taking): void {
@@ -3958,6 +3991,8 @@ function mountAs(taker: Taking | null, make: () => Root | Mounted): Root | Mount
     mounting = was;
   }
 }
+
+const HEADING_TAG = /^h[1-6]$/;
 
 // Puts a component's object in the page over what a prerender of it
 // wrote there (`renderToString` of `ljos-web/server`), taking the
@@ -4010,6 +4045,7 @@ export function hydrate(Component: Mountable, element: Element, props: Props = {
   let told = false;
   const taker: Taking = {
     element,
+    after: [],
     take(tag) {
       // Once the makings have parted, no later number can be trusted to
       // name the same making: the rest is made again, and what was
@@ -4021,11 +4057,15 @@ export function hydrate(Component: Mountable, element: Element, props: Props = {
       // QtQuick/tags.js) is one wherever it is made again: the making's own.
       if (held.node.localName === "div" && /^(a|button|h[1-6]|form|li)$/.test(tag)) tag = "div";
       const { kind, node } = held;
+      const asked = String(tag).toLowerCase();
       // Every making is a type's (`unnumbered`), and its type is the
       // one the key names, however alike the tags are: where they
-      // differ, the counts have parted.
-      const off =
-        node.localName !== String(tag).toLowerCase() ? `a <${String(tag).toLowerCase()}> where the prerendered page has a <${node.localName}>` : kind && kind !== makingKind ? `an element for ${makingKind} where the prerendered page has one for ${kind}` : null;
+      // differ, the counts have parted. A heading is the element of its
+      // level, which may settle after the heading is made (tags.js,
+      // `leveled`): the prerender wrote it at the level it settled at,
+      // so a heading of any level is the heading asked for.
+      const same = node.localName === asked || (HEADING_TAG.test(node.localName) && HEADING_TAG.test(asked));
+      const off = !same ? `a <${asked}> where the prerendered page has a <${node.localName}>` : kind && kind !== makingKind ? `an element for ${makingKind} where the prerendered page has one for ${kind}` : null;
       if (off) {
         told = true;
         console.warn(`ljos-web: hydration mismatch: the page asks for ${off} (element ${made}); what does not match is made again`);
@@ -4054,6 +4094,7 @@ export function hydrate(Component: Mountable, element: Element, props: Props = {
       for (const { node } of waiting.values()) node.remove();
     }
     for (const node of staleCanvases) node.remove();
+    taker.after.forEach((work) => work());
     element.setAttribute("data-ljos-hydrated", "true");
   };
   const hydrated = settleMaking(() => told || waiting.size === 0).then(finish, (error: unknown) => {

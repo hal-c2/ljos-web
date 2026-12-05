@@ -9,9 +9,10 @@
 import { hydrate, mount, settleMaking } from "ljos-web/object";
 import Page from "./scenes/hydrating.qml";
 import Completing from "./scenes/completing.qml";
-import AwaitedLoad, { inBrowserGate } from "./scenes/awaitedload.js";
+import AwaitedLoad, { HeldLoad, heldGate, inBrowserGate } from "./scenes/awaitedload.js";
 import DashedBorder from "./scenes/dashedborder.qml";
 import SolidBorder from "./scenes/solidborder.qml";
+import LiveHeading from "./scenes/liveheading.qml";
 
 const KIND = Symbol.for("ljos-web.making-kind");
 const OUTSIDE = Symbol.for("ljos-web.outside-the-count");
@@ -49,6 +50,9 @@ window.AwaitedLoad = AwaitedLoad;
 window.DashedBorder = DashedBorder;
 window.SolidBorder = SolidBorder;
 window.inBrowserGate = inBrowserGate;
+window.HeldLoad = HeldLoad;
+window.heldGate = heldGate;
+window.LiveHeading = LiveHeading;
 window.hydrate = hydrate;
 window.mount = mount;
 window.ready = true;

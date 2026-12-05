@@ -4,7 +4,10 @@
 // element makes its own, what a part's completion makes as the page
 // settles is taken over once, what a part it loads by address is
 // written and taken over with it while what only the browser chooses is
-// not waited for, what a page's own script makes meanwhile is new, and a
+// not waited for, what a page's own script makes meanwhile is new, a
+// live page's heading takes its new level while another page waits on
+// its part, a heading given another element leaves the page when it is
+// taken out of its parent, and a
 // page that throws as it is made leaves the document
 // making its own elements again.
 import { expect, test } from "@playwright/test";
@@ -235,5 +238,45 @@ test("a border written dashed and taken over solid keeps no dashes", async ({ pa
     return { written, left: one.querySelectorAll("svg.qq-dash").length };
   });
   expect(taken).toEqual({ written: 1, left: 0 });
+  expect(warnings).toEqual([]);
+});
+
+test("a live page's heading takes its new level at once while another page hydrates, waiting on its part", async ({ page }) => {
+  const warnings = await open(page);
+  const tags = await page.evaluate(async () => {
+    const [one, beside] = [document.getElementById("one"), document.getElementById("beside")];
+    const live = mount(LiveHeading, beside);
+    const before = beside.querySelector("h1, h2, h3, h4, h5, h6")?.localName;
+    await prerender(one, HeldLoad);
+    // Its part held back, the hydration is still taking the page over.
+    heldGate.hold();
+    const second = window.hydrate(HeldLoad, one);
+    live.object.level = 4;
+    await new Promise(requestAnimationFrame);
+    const meanwhile = beside.querySelector("h1, h2, h3, h4, h5, h6")?.localName;
+    const waiting = one.dataset.ljosHydrated;
+    heldGate.open();
+    await second.hydrated;
+    return { before, meanwhile, waiting, hydrated: one.dataset.ljosHydrated };
+  });
+  expect(tags).toEqual({ before: "h3", meanwhile: "h4", waiting: undefined, hydrated: "true" });
+  expect(warnings).toEqual([]);
+});
+
+test("a heading given another level, then taken out of its parent, leaves the page", async ({ page }) => {
+  const warnings = await open(page);
+  const left = await page.evaluate(async () => {
+    const beside = document.getElementById("beside");
+    const live = mount(LiveHeading, beside);
+    live.object.level = 4;
+    await new Promise(requestAnimationFrame);
+    const shown = beside.querySelector("h1, h2, h3, h4, h5, h6")?.localName;
+    // Its parent placed the element it had before: the one it has now
+    // is what goes.
+    live.object.heading.parent = null;
+    await new Promise(requestAnimationFrame);
+    return { shown, left: beside.querySelectorAll("h1, h2, h3, h4, h5, h6").length };
+  });
+  expect(left).toEqual({ shown: "h4", left: 0 });
   expect(warnings).toEqual([]);
 });

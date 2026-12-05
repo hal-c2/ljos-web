@@ -30,11 +30,19 @@ Feature: An item is the HTML element its role names
   was when the item was a `div`. When a heading's element is swapped
   for its new level, what the item draws (a Rectangle's colour) is
   written to the new element, and a field in the heading keeps the
-  reader's focus and selection.
+  reader's focus and selection. A level that settles after the heading
+  is made is the one a prerender writes, and hydration takes that
+  heading over as it is: it swaps nothing while it takes the page over,
+  and once it is done the heading is the element of the level it
+  settled at. Only a heading of the page being taken over waits: a page
+  already live beside it changes its headings' levels at once.
 
   Covered by packages/runtime/tests/semantic.spec.js, by
-  packages/runtime/tests/links.spec.js for a button with an `href`, and
-  for the prerendered page by packages/runtime/site-tests/semantic.spec.js.
+  packages/runtime/tests/hydrate.spec.js for a live page beside one
+  being taken over and for a retagged heading taken out of its parent,
+  by packages/runtime/tests/links.spec.js for a button with an `href`,
+  and for the prerendered page by
+  packages/runtime/site-tests/semantic.spec.js.
 
   Scenario: A Heading of level 2 is an h2
     Given a Text whose role is Heading and whose headingLevel is 2
@@ -181,3 +189,24 @@ Feature: An item is the HTML element its role names
     When a label is given its field after the page is made
     Then the label's for and the field's aria-labelledby name only those two elements
     And a press on the label focuses its field
+
+  Scenario: A heading whose level settles after it is made is prerendered at that level
+    Given a site page with a heading whose headingLevel is bound to a level the page sets to 3 as it is completed
+    When the site is built with prerendering
+    Then its HTML holds the heading as an h3, numbered for hydration as every element is
+    And a reader with no script reads it as a heading of level 3
+    And hydration takes that h3 over and swaps it for nothing, so the page's headings are the prerendered ones, each with its words
+    When the level changes once the page is taken over
+    Then the heading is the element of its new level
+
+  Scenario: A live page's heading takes its new level while another page is taken over
+    Given a page mounted live with a heading of level 3
+    And another page of the same document being hydrated, waiting on a part it loads
+    When the live page's heading is given level 4
+    Then the live page's heading is an h4 before the other page is taken over
+
+  Scenario: A heading given another level, then taken out of its parent, leaves the page
+    Given a page mounted live with a heading of level 3
+    When the heading is given level 4
+    And the heading is taken out of its parent
+    Then the page holds no heading
