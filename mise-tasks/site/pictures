@@ -22,4 +22,4 @@ elif [ ! -f site-ljos/dist/index.html ]; then
 fi
 
 # Chromium in a network of its own where the machine allows it.
-scripts/isolated node site-ljos/scripts/capture-fallbacks.mjs "${args[@]}"
+scripts/isolated node site-ljos/scripts/capture-fallbacks.mjs ${args[@]+"${args[@]}"}
