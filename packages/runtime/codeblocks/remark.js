@@ -7,12 +7,14 @@
 // for the host's own highlighting, unless the host asks for the build's
 // (`highlight`).
 //
-// One example becomes one figure, wherever its fences sit. Docs
-// introduce a multi-file example's files one by one in prose, so the
-// figure stands at the example's entry file, with every file in its
-// editor; the other fences stay in the flow as code — unless the whole
-// group is one run of neighbouring fences, which the figure replaces
-// whole rather than repeating under it.
+// One example becomes one figure, wherever its fences sit, and a page
+// shows each listing once (`placeExamples` in parse.js). The figure
+// stands at the example's entry file, with every file in its editor,
+// and replaces the run of neighbouring fences around it. Docs introduce
+// a multi-file example's files one by one in prose: a fence that prose
+// stands apart from goes too, and in its place a line says the file is
+// a tab of the example above or below. A page that would still show the
+// same code twice fails the build.
 //
 // `<LiveCodeBlock>`-style components and a later Ljós-page prerender
 // use the same pieces without remark: `assemble` and `renderStatic`
@@ -43,7 +45,20 @@
 //   highlighting (Expressive Code, say) keeps the fences it had.
 import { langOf } from "lezer-ljos";
 import { checkExamples, hashExample, renderCode, renderStatic } from "./build.js";
-import { assemble, parseMeta, tagged } from "./parse.js";
+import { assemble, listedTwice, parseMeta, placeExamples, pointerRest, shownListings, tagged } from "./parse.js";
+
+// Where a fence of a file an example holds stood apart from it: the
+// file's name and where its tab is, so the prose that introduced the
+// file still points at something.
+const pointer = ({ name, above }, node) => ({
+  type: "paragraph",
+  data: { hProperties: { className: ["ljos-codeblock-pointer"] } },
+  children: [
+    { type: "inlineCode", value: name },
+    { type: "text", value: pointerRest({ above }) },
+  ],
+  position: node.position,
+});
 
 // Every fence left as code whose language the grammar reads, as its
 // highlighted HTML, in place.
@@ -57,7 +72,17 @@ function highlightFences(node) {
 }
 
 export function liveCodeBlocks(options = {}) {
-  const { harnesses = {}, files, qmlc, strict = false, prerenders = {}, onLegacy, highlight = false, examples: given } = options;
+  const {
+    harnesses = {},
+    files,
+    qmlc,
+    strict = false,
+    prerenders = {},
+    onLegacy,
+    onWarning = (message) => console.warn(message),
+    highlight = false,
+    examples: given,
+  } = options;
   // One compile per distinct example in a build, however many pages
   // repeat it: the answer is the code's, and its hash names it.
   const checked = new Map();
@@ -103,7 +128,7 @@ export function liveCodeBlocks(options = {}) {
       fail(`line ${outcome.unknown[0].line}: a bare or unknown fence ("${outcome.unknown[0].lang}") is not an exempt tag`);
 
     let legacy = outcome.unknown.length;
-    const actions = [];
+    const figures = [];
     for (const example of outcome.examples) {
       const own = example.blocks.map((block) => at.get(block));
       const refuse = (diagnostics) => {
@@ -124,25 +149,35 @@ export function liveCodeBlocks(options = {}) {
           continue;
         }
       }
-      const html = { type: "html", value: renderStatic(example, { prerender: had }) };
-      // One parent, neighbouring fences: the figure replaces the run.
-      // Spread through prose: it replaces the entry's fence only.
-      const parent = own[0].parent;
-      const indexes = own.map((item) => parent.children.indexOf(item.node));
-      const together =
-        own.every((item) => item.parent === parent) && indexes.every((index, i) => index === indexes[0] + i);
-      if (together) actions.push({ parent, nodes: own.map((item) => item.node), html });
-      else {
-        const entry = own.find((item) => (item.block.file ?? "Main.qml") === example.entry) ?? own[0];
-        actions.push({ parent: entry.parent, nodes: [entry.node], html });
+      figures.push({ example, had });
+    }
+    // Where each figure stands, and the listings it takes out of the
+    // flow: the page shows each file once (`placeExamples`).
+    const slot = (block) => {
+      const { parent, node } = at.get(block);
+      return { parent, index: parent.children.indexOf(node) };
+    };
+    const { placed, warnings } = placeExamples(figures.map(({ example }) => example), blocks, slot);
+    for (const warning of warnings) onWarning(`${file?.path ?? "a Markdown page"}: ${warning}`);
+    const twice = listedTwice(shownListings(placed, blocks));
+    if (twice.length > 0)
+      fail(twice.map(([first, again]) => `line ${again.line} shows the same code as line ${first.line}`).join("; "));
+    const made = new Map(figures.map(({ example, had }) => [example, had]));
+    const actions = [];
+    for (const { example, replaces, points } of placed) {
+      const html = { type: "html", value: renderStatic(example, { prerender: made.get(example) }) };
+      const { parent } = at.get(replaces[0]);
+      actions.push({ parent, nodes: replaces.map((block) => at.get(block).node), node: html });
+      for (const point of points) {
+        const { parent: where, node } = at.get(point.fence);
+        actions.push({ parent: where, nodes: [node], node: pointer(point, node) });
       }
     }
     // Last first, so an earlier splice cannot move a later one's place;
     // each place is looked up as it is used, not remembered.
-    for (const { parent, nodes, html } of actions.reverse()) {
-      const at = parent.children.indexOf(nodes[0]);
-      parent.children.splice(at, nodes.length, html);
-    }
+    const written = (action) => items.findIndex((item) => item.node === action.nodes[0]);
+    actions.sort((a, b) => written(b) - written(a));
+    for (const { parent, nodes, node } of actions) parent.children.splice(parent.children.indexOf(nodes[0]), nodes.length, node);
     if (legacy > 0) onLegacy?.(legacy, file);
     return tree;
   };
