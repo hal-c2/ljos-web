@@ -3529,6 +3529,58 @@ test("Retry pressed from the keyboard keeps the keys in the Source while its fil
   }
 });
 
+// A Retry pressed from the keyboard hands the keys on once the Source
+// module has come, or to Retry again if it has not: only while the reader
+// has left them there. A reader who has moved on meanwhile keeps them where
+// they took them.
+test("Retry pressed from the keyboard leaves the keys where the reader takes them", async ({ browser }) => {
+  const context = await reader(browser, { kept: "workbench" });
+  try {
+    const page = await context.newPage();
+    // Each ask for the Source module: dropped, or held and then answered.
+    let answer = (route) => route.abort("connectionreset");
+    await page.route("**/PageSource-*.js", (route) => answer(route));
+    const failed = page.waitForEvent("requestfailed", (request) => /PageSource-/.test(request.url()));
+    await open(page, "/start/first-app/");
+    await failed;
+    const inspector = inspectorOf(page);
+    const retry = inspector.getByRole("button", { name: "Retry loading the Source", exact: true });
+    await expect(retry).toBeVisible({ timeout: 30_000 });
+    const row = explorerOf(page).getByRole("link", { name: "ChartsPage.qml", exact: true });
+    // Named as a screen reader says it, so a miss says where the keys went.
+    const focused = () => page.evaluate(() => [document.activeElement?.getAttribute("role"), document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent.slice(0, 60)].join(" "));
+    const onRow = () => row.evaluate((element) => element === document.activeElement);
+    // Retry from the keyboard, then the keys taken to the explorer while
+    // the module is on its way, and the module answered as `then` says.
+    const retried = async (then) => {
+      let come;
+      const held = new Promise((resolve) => { come = resolve; });
+      answer = async (route) => { await held; await then(route); };
+      const asked = page.waitForRequest((request) => /PageSource-/.test(request.url()));
+      await retry.focus();
+      await page.keyboard.press("Enter");
+      await asked;
+      await row.focus();
+      await expect(row).toBeFocused();
+      come();
+    };
+    // Long enough for a later turn to have moved the keys, had it.
+    const frames = () => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+
+    await retried((route) => route.abort("connectionreset"));
+    await expect(retry, "the module did not come again").toBeVisible({ timeout: 30_000 });
+    await frames();
+    expect(await onRow(), `the keys stay on the explorer's page, not on ${await focused()}`).toBe(true);
+
+    await retried((route) => route.continue());
+    await expect(codeOf(page, "docs/site/start/first-app.md")).toContainText("title: Your First App", { timeout: 30_000 });
+    await frames();
+    expect(await onRow(), `the keys stay on the explorer's page, not on ${await focused()}`).toBe(true);
+  } finally {
+    await context.close();
+  }
+});
+
 test("a page's own source comes only when a Source shows it", async ({ browser }) => {
   const context = await reader(browser);
   try {
