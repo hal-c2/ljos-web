@@ -69,7 +69,7 @@
   /* A code editor's text starts at its own edge, and the field clips
      (or scrolls) code wider than it, so a ring of its own would cross
      the first column or be cut off: the box around it draws the ring
-     (Site/CodeBlock.qml, Demos/PantryDemo.ljos). */
+     (Site/CodeBlock.ljos, Demos/PantryDemo.ljos). */
   #app .cm-editor.cm-focused { outline: none; }
   /* Not under #app alone: the runtime measures where markup wraps in a
      bench beside the app, which must set inline code the same way. */
@@ -129,7 +129,7 @@
   @keyframes ljos-fade-in { from { opacity: 0; } }
 </style>
 <!-- With no script a Flickable is only a scroller, as folded code is
-     (Site/CodeBlock.qml): it shows its bar, and at its end the page
+     (Site/CodeBlock.ljos): it shows its bar, and at its end the page
      goes on. -->
 <noscript><style>
   #app qq-flick { overscroll-behavior-y: auto !important; scrollbar-width: thin; }

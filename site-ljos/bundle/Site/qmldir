@@ -20,7 +20,8 @@ singleton ComponentsListed 1.0 ComponentsListed.ljos
 singleton LandingCopy 1.0 LandingCopy.ljos
 singleton LandingCode 1.0 LandingCode.ljos
 DocPage 1.0 DocPage.ljos
-CodeBlock 1.0 CodeBlock.qml
+CodeBlock 1.0 CodeBlock.ljos
+StageWindow 1.0 StageWindow.qml
 CodeEditor 1.0 CodeEditor.ljos
 Landing 1.0 Landing.ljos
 DemosPage 1.0 DemosPage.ljos
@@ -93,7 +94,7 @@ ComponentOpener 1.0 ComponentOpener.ljos
 ComponentCode 1.0 ComponentCode.ljos
 ComponentReach 1.0 ComponentReach.ljos
 ComponentTable 1.0 ComponentTable.ljos
-ComponentSamples 1.0 ComponentSamples.qml
+ComponentSamples 1.0 ComponentSamples.ljos
 Heading 1.0 Heading.ljos
 Panel 1.0 Panel.ljos
 DeviceFrame 1.0 DeviceFrame.ljos

@@ -421,7 +421,7 @@ test("the contents beside the page are written only where they are shown", async
 
 // A plain code card is its code and its Copy. The toolbar and stage
 // a live block runs in are made in a live card only: written hidden in
-// every card, they were most of a long page's first load (Site/CodeBlock.qml).
+// every card, they were most of a long page's first load (Site/CodeBlock.ljos).
 test("a plain code card carries no live block's toolbar or stage", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   try {

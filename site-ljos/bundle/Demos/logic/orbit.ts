@@ -1,5 +1,5 @@
 // Pure motion maths for the 3D lighthouse scene. State and the frame clock stay
-// in Orbit.qml so pausing the demo stops every tick at 0 % CPU.
+// in Orbit.ljos so pausing the demo stops every tick at 0 % CPU.
 
 export const FULL_TURN = 360
 

@@ -1,7 +1,7 @@
 import QtQuick
 import "../Showcase/later.js" as Later
 
-// A showcase recording (Showcase/Recording.qml), made by a Loader given
+// A showcase recording (Showcase/Recording.ljos), made by a Loader given
 // what Ljos.Ui's cannot be given yet: the recording as a lazy import, so
 // what plays a video is fetched only once one is to play. Ljos.Ui's
 // Loader takes its `source` as a url only, and its item is untyped, so

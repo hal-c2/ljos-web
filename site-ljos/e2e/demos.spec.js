@@ -117,7 +117,7 @@ async function keepsDrawing(canvas) {
 }
 
 // Where Orbit's camera rig stands: the turn of the node its camera hangs
-// from (`origin` in Orbit.qml), which its OrbitCameraController turns, and
+// from (`origin` in Orbit.ljos), which its OrbitCameraController turns, and
 // the camera's distance from it, which a pinch changes. The scene's own
 // motion turns its lamp and shapes and never the rig, so what moves the rig
 // is the input, however fast or slow the runner draws.

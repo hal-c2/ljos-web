@@ -1,4 +1,4 @@
-// The watch demo's 3D watch (bundle/Demos/WatchDemo.qml): its screen is
+// The watch demo's 3D watch (bundle/Demos/WatchDemo.ljos): its screen is
 // the flat watch beside it, and its turntable turns or holds as the
 // reader chooses, for the visit, held from the start for a reader who
 // asks for less motion. Drawn on WebGL 2 with SwiftShader, as a machine
@@ -81,7 +81,7 @@ const turntable = (page, frame = false) =>
         spin: solid.spin,
         yaw: view.yaw + view.dragYaw,
         light: solid.light,
-        // The light's own clock (WatchDemo.qml): `drift` goes on at
+        // The light's own clock (WatchDemo.ljos): `drift` goes on at
         // `driftRate` degrees for each second the turntable's frames give
         // it, turning or held, so it is the turntable's time.
         drift: solid.drift,
@@ -131,7 +131,7 @@ test.afterEach(async ({}, info) => {
 // Waits, a frame at a time, until `done` holds of the turntable.
 //
 // The turntable's time is not the wall's: a frame gives it at most a
-// tenth of a second (WatchDemo.qml), and SwiftShader on a busy runner
+// tenth of a second (WatchDemo.ljos), and SwiftShader on a busy runner
 // draws a frame every few seconds, so ten seconds of the wall can be two
 // of the turntable's (#250, #342). The wait is held to the turntable's
 // time instead: `overdue` is given each read and the seconds of its time
@@ -341,7 +341,7 @@ test("turned by a drag and then held, the watch settles facing the reader", asyn
 test("held and then turned by a drag, let go it settles facing the reader", async ({
   page,
 }) => {
-  // Held for this visit already (WatchDemo.qml keeps the choice in the
+  // Held for this visit already (WatchDemo.ljos keeps the choice in the
   // session's storage), so it stands facing the reader from the start:
   // the settle after the drag is the one this test is about.
   await page.addInitScript(() =>
