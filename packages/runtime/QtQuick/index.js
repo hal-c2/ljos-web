@@ -18,12 +18,12 @@ export { GridView } from "./GridView.js";
 export {
   DragHandler,
   HoverHandler,
-  PinchHandler,
   PointerDevice,
   PointerHandler,
   TapHandler,
   WheelHandler,
 } from "./handlers.js";
+export { PinchHandler } from "./PinchHandler.js";
 export { GraphicsInfo } from "./GraphicsInfo.ts";
 export { BorderImage, Image } from "./Image.js";
 export { Instantiator } from "./Instantiator.js";

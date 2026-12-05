@@ -3,11 +3,12 @@
 // features/models/delegate-chooser.feature has Qt 6.11 do it: a choice
 // matches by the row's index and by the value of the chooser's `role`; a
 // row is given the choice's delegate when it is made, and again when that
-// role is written (model.js's `Rows.changed`), but not when it moves.
+// role is written (`remake`, which model.js's `Rows.changed` asks), but not
+// when it moves.
 //
 // A view takes one where it takes a component: what it makes a row with is
 // the chooser's `$chooses` (model.js's `componentOf`).
-import { contents, defineType, QtObject, slot } from "../object.ts";
+import { contents, defineType, instantiate, QtObject, slot } from "../object.ts";
 import { componentOf } from "./model.js";
 import { untrack } from "#kernel";
 
@@ -63,6 +64,26 @@ function choose(self, row) {
   });
 }
 
+// A row's roles were written. A chooser that chooses by one of them chooses
+// again, and the row's object is made anew, the same choice or not, as
+// Qt 6.11 does; the index a row moves to it does not choose by. A view
+// that cannot put a new object in an old one's place (`remade`) keeps the
+// old.
+function remake(self, rows, index, names) {
+  if (!rows.view.remade) return;
+  const row = rows.live.get(index);
+  if (!row) return;
+  const role = untrack(() => self.role);
+  if (role && !names.includes(role)) return;
+  const old = row.$item;
+  const dispose = row.$dispose;
+  const made = instantiate(rows.make, row, rows.view.parent(), rows.view.owner);
+  row.$item = made.object;
+  row.$dispose = made.dispose;
+  rows.view.remade(row, old);
+  dispose?.();
+}
+
 export const DelegateChooser = defineType("DelegateChooser", QtObject, {
   properties: { role: "", choices: [] },
   setup(self) {
@@ -72,7 +93,7 @@ export const DelegateChooser = defineType("DelegateChooser", QtObject, {
       const component = choose(self, row);
       return typeof component === "function" ? component(row) : null;
     };
-    chooses.$chooser = self;
+    chooses.$remake = (rows, index, names) => remake(self, rows, index, names);
     self.$chooses = chooses;
   },
   // Its children are its choices.
