@@ -183,6 +183,14 @@ Object {
     readonly property int radius: look.shape.radius
     readonly property int radiusLarge: look.shape.radiusLarge
     readonly property bool brackets: look.shape.brackets
+    // Whether a page gave Ljós's own controls a look of their own (the
+    // components page, while a theme is picked there): then the shell's
+    // states and corners leave them (Site/ControlsLook.qml).
+    property bool controlsOwnLook: false
+    // What an example's stage is held in once it runs, so its controls
+    // are set in the shell's face (Site/ControlsLook.qml gives it, with
+    // Ljós's controls, so no page's first load carries them).
+    property Component controlsFace
     readonly property int shadowBlur: look.shape.shadowBlur
     readonly property int shadowY: look.shape.shadowY
     // Whether a live device lays its panels out beside its app, all at

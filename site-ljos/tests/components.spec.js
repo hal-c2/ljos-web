@@ -337,9 +337,20 @@ test("light and dark draw a sample on its own ground", async ({ browser }) => {
 // TextRotate's word is drawn in the theme's ink, and reads against the
 // card behind it (hal-c2/ljos-web#291: on the dark card the word came
 // out dark, and on a light one as the look's blue). The ink is the
-// look's own, per scheme; a word is found by what it is, the one of the
-// sample's words that has a width (the others wait, off the screen).
-const INK = { light: "rgb(36, 39, 41)", dark: "rgb(234, 237, 240)" };
+// shell's text, per scheme (the components page takes the shell's look:
+// features/control-look.feature), read from bundle/tokens.js for the
+// shell a reader who kept none sees; a word is found by what it is, the
+// one of the sample's words that has a width (the others wait, off the
+// screen).
+const INK = (() => {
+  const source = readFileSync(new URL("../bundle/tokens.js", import.meta.url), "utf8").replace(/^\.pragma library$/m, "");
+  const { looks } = new Function(`${source}\nreturn { looks };`)();
+  const rgb = (hex) => {
+    const n = parseInt(hex.replace("#", "").slice(0, 6), 16);
+    return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
+  };
+  return { light: rgb(looks.elegant.light.text), dark: rgb(looks.elegant.dark.text) };
+})();
 for (const colorScheme of ["light", "dark"]) {
   test(`in ${colorScheme}, TextRotate's word is the theme's ink and reads against its card`, async ({ browser }) => {
     const one = live.find((card) => card.id === "text-rotate");
