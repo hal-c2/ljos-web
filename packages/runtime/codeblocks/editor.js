@@ -2,7 +2,7 @@
 // CodeMirror 6 over the Lezer grammar of QML and the Ljós dialect
 // (`lezer-ljos`), coloured by the same `tok-*` classes the build writes
 // into static HTML, so the editor taking a block over changes no
-// colour and, with codeblock.css's metrics, moves no line.
+// colour and, with code.css's metrics, moves no line.
 //
 // This module is the heavy half and is only ever imported lazily
 // (live.js, `attach.js`): a page that nobody edits never loads it.
@@ -86,7 +86,7 @@ function tabber(escaped) {
 
 // The editor draws its text in the box the static `<pre>` had: the
 // font, line height and padding are the surrounding element's
-// (codeblock.css sets them on both), so taking a block over moves no
+// (code.css sets them on both), so taking a block over moves no
 // line. Squiggles are a text decoration in the theme's own diagnostic
 // colours, not CodeMirror's drawn image, so a site's theme reaches them.
 const metrics = EditorView.theme({
