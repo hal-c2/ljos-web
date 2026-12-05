@@ -94,7 +94,7 @@ Pro.placeDemos(ljosUi);
 const ljosPlay = ljosPlayDir("site-ljos");
 const ljosPlayCommit = ljosPlayRev(ljosPlay);
 Play.placePlay(ljosPlay);
-// Each card's live block (Site/ComponentCard.qml), by component: its
+// Each card's live block (Site/ComponentCard.ljos), by component: its
 // code as first shown, checked and run here as a docs example is.
 const componentsLive = {};
 
@@ -780,7 +780,7 @@ ShellLoader {
 }
 `;
 writeFileSync(
-  join(bundle, "Site/LandingCode.qml"),
+  join(bundle, "Site/LandingCode.ljos"),
   `pragma Singleton
 import Ljos.Core
 

@@ -38,7 +38,7 @@ function jsonBeside(name) {
 // The rest of the review's data (scripts/build.mjs).
 function reviewLater() { return jsonBeside("review-later.json"); }
 var components = Qt.resolvedUrl("ComponentsPage.ljos");
-var componentsDeck = Qt.resolvedUrl("ComponentsDeck.qml");
+var componentsDeck = Qt.resolvedUrl("ComponentsDeck.ljos");
 // The package's files a card's live block is given (scripts/components.mjs).
 function componentFiles() { return jsonBeside("components-files.json"); }
 var demosPage = Qt.resolvedUrl("DemosPage.ljos");

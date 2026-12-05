@@ -64,7 +64,7 @@ components.awaited = true;
 // with Ljos.Components and its catalogue (ComponentsDeck). Not awaited:
 // the page is written with each card's heading, and the cards come once
 // it runs.
-function componentsDeck() { return import("./ComponentsDeck.qml"); }
+function componentsDeck() { return import("./ComponentsDeck.ljos"); }
 // The package's files, as a card's live block is given them: fetched
 // only once a reader runs or edits one.
 function componentFiles() { return import("./components-files.json"); }
