@@ -81,3 +81,19 @@ test("takeOver is a view of grabPermissions: true is taking over from anything, 
     }),
   ).toEqual([false, 0xf6, true, 0x0f]);
 });
+
+test("a takeOver bound to a property follows it, as the grab permissions it stands for", async ({ page }) => {
+  await open(page, "takeoverljos");
+  const read = () => page.evaluate(() => [window.scene.boundDrag.takeOver, window.scene.boundDrag.grabPermissions]);
+  expect(await read()).toEqual([false, 0xf6]);
+  await page.evaluate(() => {
+    window.scene.greedy = true;
+    window.flush();
+  });
+  expect(await read()).toEqual([true, 0x0f]);
+  await page.evaluate(() => {
+    window.scene.greedy = false;
+    window.flush();
+  });
+  expect(await read()).toEqual([false, 0xf6]);
+});
