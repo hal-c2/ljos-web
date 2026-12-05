@@ -2,7 +2,7 @@
   {
     "name": "cockpit",
     "dir": "Cockpit",
-    "app": "CockpitDemo.qml",
+    "app": "CockpitDemo.ljos",
     "entry": "Main.ljos",
     "upstream": {
       "repository": "hal-c2/ljos-ui",

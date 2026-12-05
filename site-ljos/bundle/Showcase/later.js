@@ -1,8 +1,8 @@
 .pragma library
 // A showcase recording, imported once one is to play
-// (Site/ShowcaseApp.qml's `source`), and an engine's example that runs in
+// (Site/ShowcaseApp.ljos's `source`), and an engine's example that runs in
 // the page, with its files for the editor, imported once the reader runs
-// or opens it (Site/ShowcaseEngine.qml). Not in a qmldir: what plays a
+// or opens it (Site/ShowcaseEngine.ljos). Not in a qmldir: what plays a
 // video, or a world and its engine, would then be in the files every page
 // loads first.
 

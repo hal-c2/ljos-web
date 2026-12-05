@@ -8,7 +8,7 @@ import "logic/world.ts" as World
 // Snail Post, ljos-play's example itself (the build places it in
 // Showcase/play/snail-post/, its engine in LjosPlay/, from the commit
 // site-ljos/ljos-play.sha pins; play.js imports it), in the showcase's
-// frame (Site/ShowcaseEngine.qml). The world's clock runs only while the
+// frame (Site/ShowcaseEngine.ljos). The world's clock runs only while the
 // frame is on screen and its tab is shown (`active`); where the reader
 // asks for less motion (`calm`) the frame keeps the world's own timer
 // still and steps its clock less often, so the snails go at less than

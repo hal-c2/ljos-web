@@ -1,4 +1,4 @@
-// An app or tool made with Ljós, as Site/BuiltWith.qml shows it: its
+// An app or tool made with Ljós, as Site/BuiltWith.ljos shows it: its
 // card's words, where its source is, and its capture.
 export interface Made {
   readonly name: string;

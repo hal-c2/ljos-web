@@ -387,7 +387,7 @@ test("with script, a page loaded again is where the reader left it", async ({ pa
   }
   const left = await rest(next);
   // The page keeps its place in its history entry once it has stopped
-  // moving (a quarter second after, Main.qml's `keeping`): loaded again
+  // moving (a quarter second after, Main.ljos's `keeping`): loaded again
   // before that, it has nothing to go back to.
   await test.step("the entry keeps where the page stopped", () =>
     page.waitForFunction((moved) => Math.abs((history.state?.offset ?? 0) - moved) < 1, unscrolled - left, { timeout: 0, polling: "raf" }),

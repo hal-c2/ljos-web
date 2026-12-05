@@ -66,12 +66,12 @@ One place holds each decision; everything else reads it.
   a code theme with a colour for every highlight tag (`keyword`,
   `string`, `typeName`, …) and for the block's parts (`bg`, `fg`,
   `selection`, `gutter`, `diagnostic-error`,
-  `diagnostic-warning`). `Site/Theme.qml` gives the roles to every
+  `diagnostic-warning`). `Site/Theme.ljos` gives the roles to every
   page. The build writes the same table into each page's head as
   `--ljos-<role>` and `--ljos-code-<tag>` custom properties, with
   `.tok-<tag>` rules, for the HTML around the app and for
   highlighted code. Change a colour in tokens.js and both follow.
-- **Type, space, shape and motion: `Site/Theme.qml`.**
+- **Type, space, shape and motion: `Site/Theme.ljos`.**
   - Type: a 16/24 body, and steps of about a fifth up to a 56/64
     hero, every line height on a 4 px grid. The system UI face for
     words and `ui-monospace` for code: no web font to wait for or
@@ -99,7 +99,7 @@ One place holds each decision; everything else reads it.
   `tests/brand.spec.js` fails on any other mark.
 - **No jank:**
   - Every demo stands in a frame of its own size from the first
-    paint (`Site/DemoFrame.qml`), showing a picture of the demo
+    paint (`Site/DemoFrame.ljos`), showing a picture of the demo
     and its words. The demo is made only near the screen, fades in
     over the picture, and runs only while it is on screen.
   - A browser without what a demo needs (WebGL 2, WebGPU or wasm)
@@ -149,7 +149,7 @@ DECISION: the rule of thumb for what a page runs.
 
 - Nothing runs until the reader asks: not an example, not a demo, with
   one exception. The front page's agent replay starts itself once it is
-  on screen and the page's kept shell is in (`Site/ReplayFrame.qml`,
+  on screen and the page's kept shell is in (`Site/ReplayFrame.ljos`,
   which only the front page loads; `Running.settled`),
   as it is the page's claim being shown and takes neither WebAssembly
   nor a GPU device. It plays for about 14 seconds and ends with nothing
@@ -157,7 +157,7 @@ DECISION: the rule of thumb for what a page runs.
   then Run again. A reader who asked for less motion gets
   its result, whose List and Board work (so a press on that picture runs
   nothing), and a Run. For everything else the
-  build's picture stands, and on it one control (`Site/Runner.qml`),
+  build's picture stands, and on it one control (`Site/Runner.ljos`),
   "▶ Run", a button Tab reaches, Return or Space presses and a screen
   reader names ("Run the 3D demo"). A press anywhere on the picture, or
   an edit of the code, runs it too. Only then is the compiler fetched
@@ -175,7 +175,7 @@ DECISION: the rule of thumb for what a page runs.
   reader asked for is said in the page's polite live region.
 - A demo is made when its Run is pressed, not as it nears the screen:
   one the reader never asks for costs them no GPU device
-  (`Site/DemoFrame.qml`).
+  (`Site/DemoFrame.ljos`).
 - At most three run at once. A fourth stops one: one that is off
   screen first, else the one that started first. A stopped one waits
   for Run again (a demo is unmade, and gives its device back); a plain

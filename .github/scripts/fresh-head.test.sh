@@ -88,7 +88,7 @@ answered same true "the head itself"
 
 # Newer commits that change the site, by a file, a directory, or a
 # rename out of one: the older build is stale, and its deploy skipped.
-for files in "site-ljos/bundle/Main.qml" "README.md
+for files in "site-ljos/bundle/Main.ljos" "README.md
 Cargo.lock" "docs/moved.md
 crates/old.rs" ".github/workflows/site.yml"; do
   run stale GITHUB_SHA=$old STUB_HEAD=$new STUB_STATUS=ahead STUB_FILES="$files" ROLLBACK=false

@@ -5,7 +5,7 @@ import Site
 import "../nav.js" as Nav
 
 // One of the landing page's points: a heading and the words under it,
-// on a card of its own in the shell's look (Site/Panel.qml's: its
+// on a card of its own in the shell's look (Site/Panel.ljos's: its
 // corners, hairline and depth, or Cyberpunk's brackets). A card that
 // leads somewhere lifts a little under the pointer.
 Item {
@@ -114,7 +114,7 @@ Item {
         spacing: Theme.s
 
         // Both pictures are in the page as written, each shown in its
-        // scheme, as a demo frame's are (DemoFrame.qml).
+        // scheme, as a demo frame's are (DemoFrame.ljos).
         Rectangle {
             visible: card.picture !== ""
             width: parent.width

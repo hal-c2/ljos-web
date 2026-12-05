@@ -46,7 +46,7 @@ async function written(browser, width = 1440) {
   return { context, page };
 }
 // The page taken over in a browser, with the rest of the review come in
-// (Site/later.js, ReviewRest.qml): the code measures, the code, MIME,
+// (Site/later.js, ReviewRest.ljos): the code measures, the code, MIME,
 // pictures and words.
 // Every entry picked unless `at` says otherwise: the tests below read
 // every entry of the data (review-pick.spec.js reads the picks).

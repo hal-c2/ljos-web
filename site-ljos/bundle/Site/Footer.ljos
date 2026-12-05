@@ -125,7 +125,7 @@ Rectangle {
                     NavLink { label: t`Community principles`; to: "https://community-software.org/"; size: Theme.captionSize + 1; line: Theme.captionLine + 4 }
                     NavLink { label: t`MIT licence`; to: "https://github.com/hal-c2/ljos-ui/blob/main/LICENSE"; size: Theme.captionSize + 1; line: Theme.captionLine + 4 }
                 }
-                // What is built with Ljós (Site/BuiltWith.qml), each at its source.
+                // What is built with Ljós (Site/BuiltWith.ljos), each at its source.
                 Column {
                     spacing: Theme.s
                     Text {

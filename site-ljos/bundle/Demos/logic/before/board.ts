@@ -1,5 +1,5 @@
 // The board as the app starts: every ticket in one list, in its order.
-// DispatchList.qml is built from this file; the replay's edit turns it
+// DispatchList.ljos is built from this file; the replay's edit turns it
 // into logic/after/board.ts.
 export interface Ticket {
     readonly crew: string

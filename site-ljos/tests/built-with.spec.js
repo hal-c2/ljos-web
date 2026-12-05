@@ -1,6 +1,6 @@
 // What is built with Ljós (features/built-with.feature): Ljós Studio,
 // Eldur, Ljós Hof and HAL-C2 on the front page, a capture of each and its
-// repository (Site/BuiltWith.qml); Studio and Eldur on the
+// repository (Site/BuiltWith.ljos); Studio and Eldur on the
 // showcase, after the apps it records; all four in every page's footer.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";

@@ -1,6 +1,6 @@
 .pragma library
 .import "../live.js" as Live
-// What the charts page (ChartsPage.qml) compiles each chart's code
+// What the charts page (ChartsPage.ljos) compiles each chart's code
 // with: the page's compiler (live.js), given the faces of Ljos.Charts
 // and the types they have (bundle/Charts, written by the build from
 // the pinned ljos-charts), so a chart's code is compiled in the page
