@@ -394,6 +394,10 @@ test("no page's first load holds the Binding type", () => {
 // carries the ScrollBar only because its first load holds every
 // Controls template (#351). The ceiling rose to 409.7, the next tenth
 // above.
+// What dynamic imports name to preload was then cut to the files the
+// importing one does not already import (site.js `preloaded`): / went
+// from 419,462 B to 416,754 B, so what every page loads has room to
+// grow under the same ceiling again.
 const CEILING_KB = 409.7;
 
 test(`no page's first load is over ${CEILING_KB} kB gzip`, () => {

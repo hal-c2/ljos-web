@@ -47,6 +47,7 @@ export { MouseArea } from "./MouseArea.js";
 export { Column, Flow, Grid, Positioner, Row } from "./positioners.js";
 export { ColorGroup, Palette, SystemPalette } from "./Palette.ts";
 export { Pinch, PinchArea } from "./PinchArea.js";
+export { PointHandler } from "./PointHandler.js";
 export { SafeArea } from "./SafeArea.ts";
 export {
   Path,

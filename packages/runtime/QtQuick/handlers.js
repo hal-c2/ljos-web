@@ -1,5 +1,5 @@
 // Pointer handlers: TapHandler, DragHandler, HoverHandler, WheelHandler and
-// PinchHandler.
+// PinchHandler. PointHandler is in a file of its own (PointHandler.js).
 //
 // A handler is not an item: it acts on the item it is declared in, and is
 // asked about a press before that item is. What each makes of a press, a
@@ -39,8 +39,8 @@ const parentOf = (item) => {
   return parent?.$node ? parent : null;
 };
 
-const inside = (item, point) => item.contains(point.in(item));
-const cancelled = (transition) => transition === CancelGrabExclusive || transition === CancelGrabPassive;
+export const inside = (item, point) => item.contains(point.in(item));
+export const cancelled = (transition) => transition === CancelGrabExclusive || transition === CancelGrabPassive;
 
 // `PointerDevice.Mouse`, `PointerDevice.Finger`: what `acceptedDevices` and
 // `acceptedPointerTypes` are made of.
@@ -187,7 +187,7 @@ function eventOf(self, point) {
 
 // Qt's `QQuickPointerDeviceHandler::wantsPointerEvent`. A handler that
 // accepts no button does not care which are held: HoverHandler.
-function wants(self, point) {
+export function wants(self, point) {
   // A gesture of Ljos.Ui that was detached (destroyed) takes nothing more.
   if (!self.enabled || self.$ended) return false;
   const type = point.type;
@@ -200,7 +200,7 @@ function wants(self, point) {
 }
 
 // What a handler says when its grab changes: Qt's `onGrabChanged`.
-function told(self, transition, point) {
+export function told(self, transition, point) {
   const at = eventOf(self, point);
   if (cancelled(transition)) self.canceled(at);
   self.grabChanged(transition, at);
@@ -454,7 +454,7 @@ const translation = () => ({ x: 0, y: 0 });
 // A translation property before anything writes it: one object a handler
 // keeps, since the default is worked out at every read and a new object
 // each time would be a change each time, told at load where Qt tells none.
-const unmoved = () => {
+export const unmoved = () => {
   const kept = new WeakMap();
   return derived((self) => {
     if (!kept.has(self)) kept.set(self, translation());
