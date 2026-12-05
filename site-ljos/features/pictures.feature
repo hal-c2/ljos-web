@@ -61,6 +61,7 @@ Feature: Every picture the site shows comes from the build it ships with
     Then the text asks first for the face the site's pages are set in (Inter), which the page already loads
     And so a demo's picture is drawn in the same face on every machine, and is not refused for asking for the machine's
     And the site names that face once, beside its other type (bundle/tokens.js), and gives it to the runtime's build (buildSite's defaultFamily), never demo by demo
+    And a build whose face is not one every page fetches with its first lines (a shell's face that comes later, or a face the site does not ship) stops, naming that face and the ones it may be
     And every made picture is drawn from that file, so changing the face makes each of them stale
     And another app built with the runtime keeps the browser's sans-serif for the default family
 
