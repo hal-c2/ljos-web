@@ -185,6 +185,13 @@ Rectangle {
             main.alive = Frames.alive(main);
     }
 
+    // What a shell's Source shows instead of the page shown, as the
+    // reader picked it (Workbench's explorer): a shell's QML by its file,
+    // "Shells/Desktop.qml", or "" for the page's own files. Kept here, so
+    // an edit of the shell, or a swap and back, shows the same; a Source
+    // shown going to another page shows that page's (Site/PageSource.qml).
+    property string picked: ""
+
     // The pages the reader opened, in the order they were opened: kept
     // here, not in a shell, so a shell that shows them as tabs
     // (Workbench's files, Desktop's documents) shows the same ones after
@@ -768,9 +775,13 @@ Rectangle {
     }
     Contribution {
         slot: "site.source"
+        // Its own module (Site/later.js): only a shell with a Source has
+        // the place for it, so no page's first load carries it.
         delegate: Component {
-            PageSource {
-                router: siteRouter
+            Loader {
+                anchors.fill: parent
+                source: SiteLater.pageSource
+                onLoaded: item.site = main
             }
         }
     }
@@ -995,9 +1006,9 @@ Rectangle {
     }
     Connections {
         target: shellSource.item
-        function onApplied(file, text) {
+        function onApplied(shell) {
             pageView.hold();
-            main.userShell = Frames.compiled(file, text);
+            main.userShell = shell;
         }
         function onReset() {
             pageView.hold();
