@@ -133,5 +133,27 @@ export function drawnByAnother(made, now) {
   );
 }
 
+// In the page, given a demo's Run: the demo's frame, which is the box
+// around Run of the demo's own shape over the toolbar Run is in, scrolled
+// to just below the site's bar and wholly in view, as a screenshot's clip
+// of the part above the toolbar. The page scrolls in its own Flickable,
+// not the window. Shared by the drawing and by the specs that look at
+// what a picture holds.
+export function frameAround(node, { width, height }) {
+  for (let box = node.parentElement; box; box = box.parentElement) {
+    const found = box.getBoundingClientRect();
+    const surface = (found.width * height) / width;
+    if (found.width > 300 && found.height > surface && found.height - surface < 120) {
+      let scroller = box.parentElement;
+      while (scroller && scroller.scrollHeight <= scroller.clientHeight) scroller = scroller.parentElement;
+      (scroller || document.scrollingElement).scrollTop += found.top - 72;
+      const shown = box.getBoundingClientRect();
+      if (shown.top < 64 || shown.top + surface > window.innerHeight) throw new Error(`the demo's frame (${Math.round(surface)} high) does not fit in the viewport`);
+      return { x: shown.x, y: shown.y, width: shown.width, height: Math.round(surface) };
+    }
+  }
+  throw new Error("no frame of the demo's shape around its Run");
+}
+
 // The manifest, or an empty one before any picture is in it.
 export const readManifest = () => (existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, "utf8")) : { made: {}, external: {} });

@@ -10,8 +10,10 @@ Feature: Every picture the site shows comes from the build it ships with
   listed as external, each with its source and when it was taken; none is
   faked.
 
-  Covered by site-ljos/tests/made-pictures.spec.js; the drawing itself by
-  `mise run site:pictures`, whose --check draws them again and compares.
+  Covered by site-ljos/tests/made-pictures.spec.js and, for the fonts a
+  picture is drawn in, site-ljos/tests/picture-fonts.spec.js; the drawing
+  itself by `mise run site:pictures`, whose --check draws them again and
+  compares.
 
   Background:
     Given the site is built
@@ -42,6 +44,14 @@ Feature: Every picture the site shows comes from the build it ships with
     Then it draws in software at a fixed size, scale and clock, with the site's own fonts
     And `mise run site:pictures --check` finds each committed picture within its tolerance of the new one
     And where one is not, it fails, naming the picture, and writes the difference as an image beside the new one
+
+  Scenario: A picture's text is drawn only in the face it asks for
+    Given the site's fonts are Latin subsets, and a glyph a face lacks falls back to a font of the machine that draws it
+    When `mise run site:pictures` draws a picture, or draws it again to check it
+    Then Chromium is asked which font drew each text in the picture
+    And a picture whose text is drawn in part in a font it did not ask for is refused, naming the text, the glyph and that font
+    And a demo's text in the default family, drawn in the face Chromium's dependencies install, is the same on every machine and is kept
+    And the watch's crown keys say ↑ and ↓, which the site's fonts have
 
   Scenario: A check in another Chromium than drew the pictures says so once
     Given the manifest records the Chromium and the renderer that drew each made picture
