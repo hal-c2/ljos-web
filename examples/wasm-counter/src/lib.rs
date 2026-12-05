@@ -1,16 +1,16 @@
 //! A `Counter` as an application writes one for Ljós on the desktop
 //! (`docs/MIGRATION.md` §6 of ljos-ui). Nothing here knows of the browser:
 //! `ljos-web faces` builds this with the `web` feature, and the derive and
-//! `#[qml_impl]` make the type's face (`docs/LJOS_WEB.md` A22).
+//! `#[ljos_impl]` make the type's face (`docs/LJOS_WEB.md` A22).
 
 use ljos::prelude::*;
 
-#[derive(Debug, QmlObject)]
-#[qml(module = "Example", name = "Counter")]
+#[derive(Debug, LjosObject)]
+#[ljos(module = "Example", name = "Counter")]
 pub struct Counter {
-    #[qml(notify)]
+    #[ljos(notify)]
     pub count: i32,
-    #[qml(notify)]
+    #[ljos(notify)]
     pub step: i32,
 }
 
@@ -20,13 +20,13 @@ impl Default for Counter {
     }
 }
 
-#[qml_impl]
+#[ljos_impl]
 impl Counter {
-    #[qml(signal)]
+    #[ljos(signal)]
     fn bumped(value: i32);
 
     /// Adds `step`; `bumped` carries the new count.
-    #[qml(invokable)]
+    #[ljos(invokable)]
     fn increment(cx: &Cx) -> Result<(), EngineError> {
         let n = cx.get(Counter::COUNT)? + cx.get(Counter::STEP)?;
         cx.set(Counter::COUNT, n)?;

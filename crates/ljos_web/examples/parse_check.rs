@@ -7,7 +7,7 @@ fn main() {
     for path in std::env::args().skip(1) {
         let source = std::fs::read_to_string(&path).expect("readable file");
         let allocator = Allocator::default();
-        let parsed = qml_syntax::parse(&allocator, &source);
+        let parsed = ljos_syntax::parse(&allocator, &source);
         if parsed.diagnostics.is_empty() {
             ok += 1;
             continue;

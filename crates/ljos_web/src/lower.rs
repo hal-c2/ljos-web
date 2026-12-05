@@ -8,11 +8,11 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
+use ljos_syntax::ast::*;
 use oxc_allocator::{ArenaVec, CloneIn};
 use oxc_ast::ast::*;
 use oxc_span::Span;
 use oxc_syntax::operator::BinaryOperator;
-use qml_syntax::ast::*;
 
 use crate::{
     Error,
@@ -82,9 +82,9 @@ enum Entry<'a> {
         name: String,
         name_span: Span,
         span: Span,
-        value: QmlBindingValue<'a>,
+        value: LjosBindingValue<'a>,
     },
-    Member(QmlMember<'a>),
+    Member(LjosMember<'a>),
 }
 
 /// The handlers an object has for its own signals and properties. They are
@@ -154,12 +154,12 @@ impl<'a, 's> Lower<'a, 's> {
     }
 
     /// `export default function Name(props) { declarations; return <root/>; }`
-    pub(crate) fn component(&mut self, name: &str, root: QmlObject<'a>) -> Option<Statement<'a>> {
+    pub(crate) fn component(&mut self, name: &str, root: LjosObject<'a>) -> Option<Statement<'a>> {
         let body = self.body(root)?;
         Some(self.b.export_default_function(name, &["props"], body))
     }
 
-    fn body(&mut self, root: QmlObject<'a>) -> Option<ArenaVec<'a, Statement<'a>>> {
+    fn body(&mut self, root: LjosObject<'a>) -> Option<ArenaVec<'a, Statement<'a>>> {
         let mut declarations = Declarations::default();
         let element = self.object(root, &mut declarations)?;
         Some(declarations.finish(self.b, element))
@@ -167,7 +167,7 @@ impl<'a, 's> Lower<'a, 's> {
 
     /// `component Name: Type { }` is a component like a file's, in the same
     /// module: `function Name(props) { ... }`.
-    fn inline_component(&mut self, inline: QmlInlineComponent<'a>) -> bool {
+    fn inline_component(&mut self, inline: LjosInlineComponent<'a>) -> bool {
         let name = inline.name.name.as_str();
         let key = Key {
             file: self.component.file.clone(),
@@ -188,7 +188,7 @@ impl<'a, 's> Lower<'a, 's> {
 
     fn object(
         &mut self,
-        object: QmlObject<'a>,
+        object: LjosObject<'a>,
         declarations: &mut Declarations<'a>,
     ) -> Option<Expression<'a>> {
         if object.on.is_some() {
@@ -244,7 +244,7 @@ impl<'a, 's> Lower<'a, 's> {
     fn item(
         &mut self,
         kind: Kind<'a>,
-        object: QmlObject<'a>,
+        object: LjosObject<'a>,
         declarations: &mut Declarations<'a>,
     ) -> Option<Expression<'a>> {
         let b = self.b;
@@ -275,7 +275,7 @@ impl<'a, 's> Lower<'a, 's> {
                 continue;
             }
             match member {
-                QmlMember::Binding(binding) => {
+                LjosMember::Binding(binding) => {
                     let entry = Entry::Binding {
                         name: binding.name.to_string(),
                         name_span: binding.name.span,
@@ -285,10 +285,10 @@ impl<'a, 's> Lower<'a, 's> {
                     ok &= self.entry(index, entry, &mut handlers, &mut entries, declarations);
                 }
                 // `font { bold: true }` is `font.bold: true`.
-                QmlMember::Object(group) if is_group(&group) => {
+                LjosMember::Object(group) if is_group(&group) => {
                     let prefix = group.type_name.to_string();
                     for member in group.members {
-                        let QmlMember::Binding(binding) = member else {
+                        let LjosMember::Binding(binding) = member else {
                             self.error("only bindings are allowed in a property group", group.span);
                             ok = false;
                             continue;
@@ -325,14 +325,16 @@ impl<'a, 's> Lower<'a, 's> {
                     };
                     ok &= self.binding(&kind, type_name, binding, &mut parts, declarations);
                 }
-                Entry::Member(QmlMember::Object(child)) => match self.object(child, declarations) {
-                    Some(child) => parts.children.push(b.child(child)),
-                    None => ok = false,
-                },
-                Entry::Member(QmlMember::Property(property)) => {
+                Entry::Member(LjosMember::Object(child)) => {
+                    match self.object(child, declarations) {
+                        Some(child) => parts.children.push(b.child(child)),
+                        None => ok = false,
+                    }
+                }
+                Entry::Member(LjosMember::Property(property)) => {
                     ok &= self.property(property, index, declarations);
                 }
-                Entry::Member(QmlMember::Function(mut function)) => {
+                Entry::Member(LjosMember::Function(mut function)) => {
                     let name = function
                         .id
                         .as_ref()
@@ -347,22 +349,22 @@ impl<'a, 's> Lower<'a, 's> {
                             .push(Statement::FunctionDeclaration(function));
                     }
                 }
-                Entry::Member(QmlMember::Signal(signal)) => {
+                Entry::Member(LjosMember::Signal(signal)) => {
                     let name = signal.name.name.as_str();
                     let handler = handlers.signals.remove(name);
                     self.signal(index, name, handler, declarations);
                 }
-                Entry::Member(QmlMember::InlineComponent(inline)) => {
+                Entry::Member(LjosMember::InlineComponent(inline)) => {
                     ok &= self.inline_component(inline);
                 }
-                Entry::Member(QmlMember::Enum(declaration)) => {
+                Entry::Member(LjosMember::Enum(declaration)) => {
                     self.errors.push(Error::new(
                         "an `enum` is QtQuick's: this dialect has none",
                         declaration.span,
                     ));
                     ok = false;
                 }
-                Entry::Member(QmlMember::Binding(_)) => unreachable!("bindings are entries"),
+                Entry::Member(LjosMember::Binding(_)) => unreachable!("bindings are entries"),
             }
         }
         // What the outside sets and the object does not bind itself.
@@ -911,14 +913,14 @@ impl<'a, 's> Lower<'a, 's> {
 
     /// A binding's value as an expression. A script block becomes a call of an
     /// arrow with that body, which Solid reads as a reactive expression.
-    fn expression(&mut self, value: QmlBindingValue<'a>, span: Span) -> Option<Expression<'a>> {
+    fn expression(&mut self, value: LjosBindingValue<'a>, span: Span) -> Option<Expression<'a>> {
         let b = self.b;
         match value {
-            QmlBindingValue::Expression(expression) => Some(expression),
-            QmlBindingValue::Statement(statement) => {
+            LjosBindingValue::Expression(expression) => Some(expression),
+            LjosBindingValue::Statement(statement) => {
                 Some(b.call(b.arrow_block(&[], self.statements(statement)), []))
             }
-            QmlBindingValue::Object(_) | QmlBindingValue::Objects(_) => {
+            LjosBindingValue::Object(_) | LjosBindingValue::Objects(_) => {
                 self.error(
                     "an object is not supported as this property's value yet",
                     span,
@@ -940,24 +942,24 @@ impl<'a, 's> Lower<'a, 's> {
     /// value is not the function's: what calls it would take it for a cleanup.
     fn handler(
         &mut self,
-        value: QmlBindingValue<'a>,
+        value: LjosBindingValue<'a>,
         parameters: &[&str],
         span: Span,
         block: bool,
     ) -> Option<Expression<'a>> {
         let b = self.b;
         match value {
-            QmlBindingValue::Expression(expression) => Some(match unparenthesized(&expression) {
+            LjosBindingValue::Expression(expression) => Some(match unparenthesized(&expression) {
                 Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => {
                     expression
                 }
                 _ if block => b.arrow_block(parameters, b.vec1(b.statement(expression))),
                 _ => b.arrow(parameters, expression),
             }),
-            QmlBindingValue::Statement(statement) => {
+            LjosBindingValue::Statement(statement) => {
                 Some(b.arrow_block(parameters, self.statements(statement)))
             }
-            QmlBindingValue::Object(_) | QmlBindingValue::Objects(_) => {
+            LjosBindingValue::Object(_) | LjosBindingValue::Objects(_) => {
                 self.error("a signal handler must be a script", span);
                 None
             }
@@ -966,7 +968,7 @@ impl<'a, 's> Lower<'a, 's> {
 
     fn property(
         &mut self,
-        property: QmlPropertyDeclaration<'a>,
+        property: LjosPropertyDeclaration<'a>,
         object: usize,
         declarations: &mut Declarations<'a>,
     ) -> bool {
@@ -1002,14 +1004,16 @@ impl<'a, 's> Lower<'a, 's> {
         let from_props = outside.is_some();
         let literal = match &property.value {
             None => true,
-            Some(QmlBindingValue::Expression(expression)) => is_literal(expression),
+            Some(LjosBindingValue::Expression(expression)) => is_literal(expression),
             Some(_) => false,
         };
 
         let default = match property.value {
             None => Value::Expression(b.void_0()),
-            Some(QmlBindingValue::Expression(expression)) => Value::Expression(expression),
-            Some(QmlBindingValue::Statement(statement)) => Value::Block(self.statements(statement)),
+            Some(LjosBindingValue::Expression(expression)) => Value::Expression(expression),
+            Some(LjosBindingValue::Statement(statement)) => {
+                Value::Block(self.statements(statement))
+            }
             Some(_) => {
                 self.error(
                     "an object is not supported as a property value yet",
@@ -1066,7 +1070,7 @@ impl<'a, 's> Lower<'a, 's> {
 
     /// `Repeater { model; delegate }` → `<For each={model}>{(item, index) => delegate}</For>`,
     /// or `<Repeat count={n}>` when the model is a number.
-    fn repeater(&mut self, object: QmlObject<'a>) -> Option<Expression<'a>> {
+    fn repeater(&mut self, object: LjosObject<'a>) -> Option<Expression<'a>> {
         let b = self.b;
         let span = object.span;
         let mut model = None;
@@ -1074,11 +1078,11 @@ impl<'a, 's> Lower<'a, 's> {
         let mut ok = true;
         for member in object.members {
             match member {
-                QmlMember::Binding(binding) => match binding.name.to_string().as_str() {
+                LjosMember::Binding(binding) => match binding.name.to_string().as_str() {
                     "id" => {}
                     "model" => model = self.expression(binding.value, binding.span),
                     "delegate" => match binding.value {
-                        QmlBindingValue::Object(object) => delegate = Some(object),
+                        LjosBindingValue::Object(object) => delegate = Some(object),
                         _ => {
                             self.error("a delegate must be an object", binding.span);
                             ok = false;
@@ -1092,7 +1096,7 @@ impl<'a, 's> Lower<'a, 's> {
                         ok = false;
                     }
                 },
-                QmlMember::Object(object) if delegate.is_none() => delegate = Some(object),
+                LjosMember::Object(object) if delegate.is_none() => delegate = Some(object),
                 _ => {
                     self.error("a Repeater takes a model and one delegate", span);
                     ok = false;
@@ -1142,7 +1146,7 @@ struct Binding<'n, 'a> {
     name: &'n str,
     name_span: Span,
     span: Span,
-    value: Option<QmlBindingValue<'a>>,
+    value: Option<LjosBindingValue<'a>>,
     outer: Option<Outer<'a>>,
 }
 

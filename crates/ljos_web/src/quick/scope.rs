@@ -4,7 +4,7 @@
 //! QML resolves a name at run time by walking contexts: the object the
 //! expression belongs to, the root of its component, then the components
 //! around it. Everything that walk needs is in the file and in the types it
-//! names, so it is read off by the front end ([`qml_front::scope`]) and the
+//! names, so it is read off by the front end ([`ljos_front::scope`]) and the
 //! walk is done when the file is compiled. Kept here is what the lowering
 //! names in the JavaScript it writes: the binding that holds each object
 //! (its `id`, or a name no QML name can be) and the one that holds what a
@@ -12,20 +12,20 @@
 
 use std::collections::HashSet;
 
+use ljos_syntax::ast::{
+    LjosBinding, LjosBindingValue, LjosDocument, LjosMember, LjosObject, LjosPropertyDeclaration,
+};
 use oxc_ast::ast::{BindingIdentifier, Function, IdentifierReference};
 use oxc_ast_visit::Visit;
 use oxc_syntax::scope::ScopeFlags;
-use qml_syntax::ast::{
-    QmlBinding, QmlBindingValue, QmlDocument, QmlMember, QmlObject, QmlPropertyDeclaration,
-};
 
 use super::types::{Member, Property, Qt, Types, handled};
 use crate::Error;
 
-pub(crate) use qml_front::scope::{CHANGES, object_id as id};
+pub(crate) use ljos_front::scope::{CHANGES, object_id as id};
 
 /// The front end's objects and contexts of one file.
-pub(crate) type Front<'a> = qml_front::scope::Tree<'a, Qt>;
+pub(crate) type Front<'a> = ljos_front::scope::Tree<'a, Qt>;
 
 pub(crate) struct Tree<'a> {
     pub front: Front<'a>,
@@ -53,7 +53,7 @@ impl<'a> std::ops::Deref for Tree<'a> {
 
 impl<'a> Tree<'a> {
     pub(crate) fn analyze(
-        document: &QmlDocument<'a>,
+        document: &LjosDocument<'a>,
         types: Types<'_>,
         errors: &mut Vec<Error>,
     ) -> Self {
@@ -117,7 +117,7 @@ impl<'a> Tree<'a> {
         }
     }
 
-    pub(crate) fn index_of(&self, object: &QmlObject<'a>) -> usize {
+    pub(crate) fn index_of(&self, object: &LjosObject<'a>) -> usize {
         self.front
             .index_of(object)
             .expect("an object of the file analysed")
@@ -225,8 +225,8 @@ impl<'a> Tree<'a> {
 }
 
 /// `font { ... }`: an object whose "type" is a lowercase property name.
-pub(crate) fn is_group(object: &QmlObject<'_>) -> bool {
-    qml_front::scope::is_group(object)
+pub(crate) fn is_group(object: &LjosObject<'_>) -> bool {
+    ljos_front::scope::is_group(object)
 }
 
 fn is_number(text: &str) -> bool {
@@ -248,30 +248,30 @@ impl Written {
         }
     }
 
-    fn object(&mut self, object: &QmlObject<'_>) {
+    fn object(&mut self, object: &LjosObject<'_>) {
         for member in &object.members {
             match member {
-                QmlMember::Object(child) => self.object(child),
-                QmlMember::InlineComponent(inline) => self.object(&inline.object),
-                QmlMember::Binding(QmlBinding { value, .. })
-                | QmlMember::Property(QmlPropertyDeclaration {
+                LjosMember::Object(child) => self.object(child),
+                LjosMember::InlineComponent(inline) => self.object(&inline.object),
+                LjosMember::Binding(LjosBinding { value, .. })
+                | LjosMember::Property(LjosPropertyDeclaration {
                     value: Some(value), ..
                 }) => match value {
-                    QmlBindingValue::Expression(expression) => self.visit_expression(expression),
-                    QmlBindingValue::Statement(statement) => self.visit_statement(statement),
-                    QmlBindingValue::Object(child) => self.object(child),
-                    QmlBindingValue::Objects(children) => {
+                    LjosBindingValue::Expression(expression) => self.visit_expression(expression),
+                    LjosBindingValue::Statement(statement) => self.visit_statement(statement),
+                    LjosBindingValue::Object(child) => self.object(child),
+                    LjosBindingValue::Objects(children) => {
                         for child in children {
                             self.object(child);
                         }
                     }
                 },
                 // Its parameters too, not only its body.
-                QmlMember::Function(function) => {
+                LjosMember::Function(function) => {
                     let function: &Function<'_> = function;
                     self.visit_function(function, ScopeFlags::Function);
                 }
-                QmlMember::Signal(signal) => {
+                LjosMember::Signal(signal) => {
                     for param in &signal.params {
                         self.name(param.name.name.as_str());
                     }
@@ -286,19 +286,19 @@ impl Written {
     /// A handler's body reads its arguments by the names its signal gives
     /// them, which may be in another file (`signal ping(real $$1)` in the
     /// type the object is), so they are names the scripts have too.
-    fn handlers<'a>(&mut self, front: &Front<'a>, types: Types<'_>, object: &QmlObject<'a>) {
+    fn handlers<'a>(&mut self, front: &Front<'a>, types: Types<'_>, object: &LjosObject<'a>) {
         let index = front.index_of(object);
         for member in &object.members {
             let value = match member {
-                QmlMember::Object(child) => {
+                LjosMember::Object(child) => {
                     self.handlers(front, types, child);
                     continue;
                 }
-                QmlMember::InlineComponent(inline) => {
+                LjosMember::InlineComponent(inline) => {
                     self.handlers(front, types, &inline.object);
                     continue;
                 }
-                QmlMember::Binding(QmlBinding { name, value, .. }) => {
+                LjosMember::Binding(LjosBinding { name, value, .. }) => {
                     if let (Some(index), [part]) = (index, &name.parts[..]) {
                         let parameters = handled(part)
                             .and_then(|signal| front.signal(types.front(), index, &signal));
@@ -308,14 +308,14 @@ impl Written {
                     }
                     value
                 }
-                QmlMember::Property(QmlPropertyDeclaration {
+                LjosMember::Property(LjosPropertyDeclaration {
                     value: Some(value), ..
                 }) => value,
                 _ => continue,
             };
             match value {
-                QmlBindingValue::Object(child) => self.handlers(front, types, child),
-                QmlBindingValue::Objects(children) => {
+                LjosBindingValue::Object(child) => self.handlers(front, types, child),
+                LjosBindingValue::Objects(children) => {
                     for child in children {
                         self.handlers(front, types, child);
                     }

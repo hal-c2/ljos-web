@@ -6,10 +6,10 @@
 
 use std::collections::{HashMap, HashSet};
 
+use ljos_syntax::ast::*;
 use oxc_ast::ast::*;
 use oxc_ast_visit::{Visit, walk};
 use oxc_span::Span;
-use qml_syntax::ast::*;
 
 use crate::Error;
 
@@ -111,7 +111,7 @@ impl Object<'_> {
     }
 }
 
-pub(crate) use qml_front::scope::{Own, classify, is_literal, object_id, walk_leaves};
+pub(crate) use ljos_front::scope::{Own, classify, is_literal, object_id, walk_leaves};
 
 /// `property alias name: id.property`, when the target is a built-in property:
 /// the alias is the binding and the target reads it.
@@ -136,7 +136,7 @@ pub(crate) struct Scopes<'a> {
 }
 
 impl<'a> Scopes<'a> {
-    pub(crate) fn analyze(document: &QmlDocument<'a>, errors: &mut Vec<Error>) -> Self {
+    pub(crate) fn analyze(document: &LjosDocument<'a>, errors: &mut Vec<Error>) -> Self {
         let mut assigned = Assigned::default();
         walk_leaves(&document.root, &mut assigned);
 
@@ -153,7 +153,7 @@ impl<'a> Scopes<'a> {
         analysis.scopes
     }
 
-    pub(crate) fn index_of(&self, object: &QmlObject<'a>) -> usize {
+    pub(crate) fn index_of(&self, object: &LjosObject<'a>) -> usize {
         self.by_start[&object.span.start]
     }
 
@@ -211,7 +211,7 @@ impl<'a> Analysis<'a, '_> {
     /// when the object is the root of a file or of an inline component.
     fn object(
         &mut self,
-        object: &QmlObject<'a>,
+        object: &LjosObject<'a>,
         component: Option<usize>,
         delegate: Option<Delegate>,
     ) {
@@ -250,11 +250,11 @@ impl<'a> Analysis<'a, '_> {
         let mut signals = HashMap::new();
         for member in &object.members {
             match member {
-                QmlMember::Property(property) => {
+                LjosMember::Property(property) => {
                     let kind = self.property(property, index, id, &prefix, is_interface);
                     members.insert(property.name.name.as_str(), kind);
                 }
-                QmlMember::Function(function) => {
+                LjosMember::Function(function) => {
                     if let Some(name) = &function.id {
                         members.insert(
                             name.name.as_str(),
@@ -262,7 +262,7 @@ impl<'a> Analysis<'a, '_> {
                         );
                     }
                 }
-                QmlMember::Signal(signal) => {
+                LjosMember::Signal(signal) => {
                     let name = signal.name.name.as_str();
                     members.insert(name, Member::Function(format!("{prefix}${name}")));
                     signals.insert(
@@ -285,8 +285,8 @@ impl<'a> Analysis<'a, '_> {
         let child_delegate = is_repeater.then(|| repeater_delegate(object));
         for member in &object.members {
             match member {
-                QmlMember::Object(child) => self.object(child, Some(component), child_delegate),
-                QmlMember::Binding(binding) => {
+                LjosMember::Object(child) => self.object(child, Some(component), child_delegate),
+                LjosMember::Binding(binding) => {
                     let delegate = if binding.name.as_simple() == Some("delegate") {
                         child_delegate
                     } else {
@@ -294,13 +294,13 @@ impl<'a> Analysis<'a, '_> {
                     };
                     self.value(&binding.value, component, delegate);
                 }
-                QmlMember::Property(property) => {
+                LjosMember::Property(property) => {
                     if let Some(value) = &property.value {
                         self.value(value, component, None);
                     }
                 }
                 // A component of its own: nothing around it is in its scope.
-                QmlMember::InlineComponent(inline) => self.object(&inline.object, None, None),
+                LjosMember::InlineComponent(inline) => self.object(&inline.object, None, None),
                 _ => {}
             }
         }
@@ -311,10 +311,15 @@ impl<'a> Analysis<'a, '_> {
         }
     }
 
-    fn value(&mut self, value: &QmlBindingValue<'a>, component: usize, delegate: Option<Delegate>) {
+    fn value(
+        &mut self,
+        value: &LjosBindingValue<'a>,
+        component: usize,
+        delegate: Option<Delegate>,
+    ) {
         match value {
-            QmlBindingValue::Object(object) => self.object(object, Some(component), delegate),
-            QmlBindingValue::Objects(objects) => {
+            LjosBindingValue::Object(object) => self.object(object, Some(component), delegate),
+            LjosBindingValue::Objects(objects) => {
                 for object in objects {
                     self.object(object, Some(component), delegate);
                 }
@@ -324,14 +329,14 @@ impl<'a> Analysis<'a, '_> {
     }
 
     /// The stem generated bindings of this object are named after.
-    fn prefix(&mut self, object: &QmlObject<'a>, id: Option<&'a str>, is_root: bool) -> String {
+    fn prefix(&mut self, object: &LjosObject<'a>, id: Option<&'a str>, is_root: bool) -> String {
         if let Some(id) = id {
             return id.to_string();
         }
         let has_members = object.members.iter().any(|member| {
             matches!(
                 member,
-                QmlMember::Property(_) | QmlMember::Function(_) | QmlMember::Signal(_)
+                LjosMember::Property(_) | LjosMember::Function(_) | LjosMember::Signal(_)
             )
         });
         if !has_members {
@@ -355,7 +360,7 @@ impl<'a> Analysis<'a, '_> {
 
     fn property(
         &mut self,
-        property: &QmlPropertyDeclaration<'a>,
+        property: &LjosPropertyDeclaration<'a>,
         owner: usize,
         id: Option<&'a str>,
         prefix: &str,
@@ -388,8 +393,8 @@ impl<'a> Analysis<'a, '_> {
         }
         let expression = match &property.value {
             None => None,
-            Some(QmlBindingValue::Expression(expression)) => Some(expression),
-            Some(QmlBindingValue::Statement(_)) => {
+            Some(LjosBindingValue::Expression(expression)) => Some(expression),
+            Some(LjosBindingValue::Statement(_)) => {
                 return self.writable_or(property, id, js, Member::Memo);
             }
             Some(_) => return Member::Unsupported("objects as property values"),
@@ -428,7 +433,7 @@ impl<'a> Analysis<'a, '_> {
 
     fn writable_or(
         &self,
-        property: &QmlPropertyDeclaration<'a>,
+        property: &LjosPropertyDeclaration<'a>,
         id: Option<&'a str>,
         js: String,
         otherwise: impl FnOnce(String) -> Member,
@@ -513,45 +518,47 @@ impl<'a> Analysis<'a, '_> {
 }
 
 /// The `id` and property path of `property alias name: id.property`.
-pub(crate) fn alias_target<'a>(property: &QmlPropertyDeclaration<'a>) -> Option<(&'a str, String)> {
+pub(crate) fn alias_target<'a>(
+    property: &LjosPropertyDeclaration<'a>,
+) -> Option<(&'a str, String)> {
     // A dialect's aliases are of a property (`id.property`), never of the
     // object itself, which the front end's reading also names.
-    qml_front::scope::alias_target(property).filter(|(_, target)| !target.is_empty())
+    ljos_front::scope::alias_target(property).filter(|(_, target)| !target.is_empty())
 }
 
-fn collect_ids(object: &QmlObject<'_>, ids: &mut HashSet<String>) {
+fn collect_ids(object: &LjosObject<'_>, ids: &mut HashSet<String>) {
     if let Some(id) = object_id(object) {
         ids.insert(id.to_string());
     }
     for member in &object.members {
         match member {
-            QmlMember::Object(child) => collect_ids(child, ids),
-            QmlMember::Binding(QmlBinding { value, .. })
-            | QmlMember::Property(QmlPropertyDeclaration {
+            LjosMember::Object(child) => collect_ids(child, ids),
+            LjosMember::Binding(LjosBinding { value, .. })
+            | LjosMember::Property(LjosPropertyDeclaration {
                 value: Some(value), ..
             }) => match value {
-                QmlBindingValue::Object(child) => collect_ids(child, ids),
-                QmlBindingValue::Objects(children) => {
+                LjosBindingValue::Object(child) => collect_ids(child, ids),
+                LjosBindingValue::Objects(children) => {
                     for child in children {
                         collect_ids(child, ids);
                     }
                 }
                 _ => {}
             },
-            QmlMember::InlineComponent(inline) => collect_ids(&inline.object, ids),
+            LjosMember::InlineComponent(inline) => collect_ids(&inline.object, ids),
             _ => {}
         }
     }
 }
 
 /// What a `Repeater` hands its delegate, decided by the shape of its model.
-fn repeater_delegate(repeater: &QmlObject<'_>) -> Delegate {
+fn repeater_delegate(repeater: &LjosObject<'_>) -> Delegate {
     let count = repeater.members.iter().any(|member| {
         matches!(
             member,
-            QmlMember::Binding(QmlBinding {
+            LjosMember::Binding(LjosBinding {
                 name,
-                value: QmlBindingValue::Expression(Expression::NumericLiteral(_)),
+                value: LjosBindingValue::Expression(Expression::NumericLiteral(_)),
                 ..
             }) if name.as_simple() == Some("model")
         )

@@ -2,27 +2,27 @@
 //!
 //! A name is looked up the way QML does: the file's inline components, then
 //! its imports from the last to the first, then the files next to it. That
-//! reading is the front end's ([`qml_front::types`]). What Qt's own types
+//! reading is the front end's ([`ljos_front::types`]). What Qt's own types
 //! have comes from Qt's description of them ([`qt_types`]) through an
 //! oracle that differs from Ljós's in one thing: no module stands in as an
 //! empty `Item` here, because the web runtime has the modules Ljós does
 //! not build (QtQuick3D, Graphs, …) and a name it lacks is an error.
 
-use qml_front::{QtType, QtTypeOracle, TypeOracle, oracle::Special};
+use ljos_front::{QtType, QtTypeOracle, TypeOracle, oracle::Special};
 
 use crate::project::Project;
 
-pub(crate) use qml_front::project::relative;
-pub(crate) use qml_front::scope::handled;
+pub(crate) use ljos_front::project::relative;
+pub(crate) use ljos_front::scope::handled;
 
 /// One type of Qt's table, as this compiler holds it.
 pub(crate) type Qt = QtType;
 
-pub(crate) type Kind = qml_front::types::Kind<Qt>;
-pub(crate) type Origin = qml_front::types::Origin;
-pub(crate) type Found = qml_front::types::Found<Qt>;
-pub(crate) type Member = qml_front::types::Member<Qt>;
-pub(crate) type Property = qml_front::Property<Qt>;
+pub(crate) type Kind = ljos_front::types::Kind<Qt>;
+pub(crate) type Origin = ljos_front::types::Origin;
+pub(crate) type Found = ljos_front::types::Found<Qt>;
+pub(crate) type Member = ljos_front::types::Member<Qt>;
+pub(crate) type Property = ljos_front::Property<Qt>;
 
 /// The types of one file.
 #[derive(Clone, Copy)]
@@ -35,8 +35,8 @@ pub(crate) struct Types<'p> {
 static ORACLE: WebOracle = WebOracle;
 
 impl<'p> Types<'p> {
-    pub(crate) fn front(&self) -> qml_front::types::Types<'p, WebOracle> {
-        qml_front::types::Types::new(self.project.front(), &ORACLE, self.file)
+    pub(crate) fn front(&self) -> ljos_front::types::Types<'p, WebOracle> {
+        ljos_front::types::Types::new(self.project.front(), &ORACLE, self.file)
     }
 
     /// What the dotted name `parts` is as a type: `Item`, `C.Button`.
@@ -49,7 +49,7 @@ impl<'p> Types<'p> {
     /// of Qt's own is not: the runtime module exports the object itself.
     pub(crate) fn is_singleton(&self, kind: &Kind) -> bool {
         match kind {
-            Kind::Component(qml_front::project::Key { file, inline: None }) => self
+            Kind::Component(ljos_front::project::Key { file, inline: None }) => self
                 .project
                 .summary(file)
                 .is_some_and(|summary| summary.is_singleton),
@@ -69,13 +69,13 @@ impl<'p> Types<'p> {
     }
 
     /// Whether `name` is what the file imports something `as`.
-    pub(crate) fn namespace(&self, name: &str) -> Option<&'p qml_front::project::Source> {
+    pub(crate) fn namespace(&self, name: &str) -> Option<&'p ljos_front::project::Source> {
         self.front().namespace(name)
     }
 
     /// Everything the file imports `as` `name`, in the order it imports
     /// them: two directories may share a name, as two modules may.
-    pub(crate) fn namespaces(&self, name: &str) -> Vec<&'p qml_front::project::Source> {
+    pub(crate) fn namespaces(&self, name: &str) -> Vec<&'p ljos_front::project::Source> {
         self.project
             .summary(self.file)
             .map_or_else(Vec::new, |summary| {

@@ -50,9 +50,9 @@ pub(crate) struct Dialect {
 }
 
 impl Dialect {
-    pub(crate) fn of(document: &qml_syntax::ast::QmlDocument<'_>) -> Self {
+    pub(crate) fn of(document: &ljos_syntax::ast::LjosDocument<'_>) -> Self {
         let ljos_ui = document.imports.iter().any(|import| {
-            matches!(&import.source, qml_syntax::ast::QmlImportSource::Module(name) if name.to_string() == UI)
+            matches!(&import.source, ljos_syntax::ast::LjosImportSource::Module(name) if name.to_string() == UI)
         });
         let javascript = document
             .pragmas
@@ -348,7 +348,7 @@ impl<'a> Resolver<'a, '_, '_> {
     /// `written` when it is assigned to: a choice between objects is then
     /// made one place of by [`one_place`]. What
     /// the name is, is the front end's reading of the file
-    /// ([`qml_front::names`]); what JavaScript reads it as is written here.
+    /// ([`ljos_front::names`]); what JavaScript reads it as is written here.
     fn bare(&mut self, name: &str, span: Span, written: bool) -> Option<Expression<'a>> {
         let b = self.b;
         let tree = self.tree;
@@ -362,14 +362,14 @@ impl<'a> Resolver<'a, '_, '_> {
         }
 
         let inside = tree.object_at(span.start);
-        let names = qml_front::names::Names {
+        let names = ljos_front::names::Names {
             tree: &tree.front,
             types: self.types.front(),
         };
         // What Ljos.Core gives, to a file that imports it: the front end's
         // `global` knows only QML's and JavaScript's.
         let core = (CORE_GLOBALS.contains(&name) && self.types.front().imports(CORE))
-            .then_some(qml_front::names::Global::Core);
+            .then_some(ljos_front::names::Global::Core);
         let resolution = names.lookup(name, span.start).map(|mut resolution| {
             // A delegate's model may have a role of any name, so a global's
             // name in a delegate comes back as the outermost model's role,
@@ -379,31 +379,31 @@ impl<'a> Resolver<'a, '_, '_> {
             // written out is read as the file is compiled
             // ([`is_message_macro`](Self::is_message_macro)). What is
             // assigned to has to be one place, and is the role, as before.
-            if let Some(qml_front::names::Target::Context {
+            if let Some(ljos_front::names::Target::Context {
                 context,
                 name: role,
             }) = &resolution.target
                 && !written
                 && !matches!(role.as_str(), "index" | "model" | "modelData")
-                && let Some(global) = qml_front::names::global(name).or(core)
+                && let Some(global) = ljos_front::names::global(name).or(core)
             {
                 resolution.roles.push(*context);
-                resolution.target = Some(qml_front::names::Target::Global(global));
+                resolution.target = Some(ljos_front::names::Target::Global(global));
             }
             resolution
         });
         let (aimed, roles, target) = match resolution {
             Some(resolution) => {
-                if let Some(qml_front::names::Target::Global(global)) = &resolution.target {
+                if let Some(ljos_front::names::Target::Global(global)) = &resolution.target {
                     match global {
-                        qml_front::names::Global::Qml => {
+                        ljos_front::names::Global::Qml => {
                             if let Some(global) = QML_GLOBALS.iter().find(|global| **global == name)
                             {
                                 self.uses.globals.insert(global);
                             }
                         }
-                        qml_front::names::Global::Core => self.core(name),
-                        qml_front::names::Global::Js => self.placed(name),
+                        ljos_front::names::Global::Core => self.core(name),
+                        ljos_front::names::Global::Js => self.placed(name),
                     }
                     if resolution.roles.is_empty() {
                         return None;
@@ -422,20 +422,20 @@ impl<'a> Resolver<'a, '_, '_> {
         // id of this component is one, and JavaScript had already resolved
         // it wherever the script could see it, so it does not come here.
         let target = target.filter(|target| {
-            !matches!(target, qml_front::names::Target::Id(object) if tree.objects[*object].context != tree.objects[inside].context)
+            !matches!(target, ljos_front::names::Target::Id(object) if tree.objects[*object].context != tree.objects[inside].context)
         });
         let read = target.map(|target| match target {
-            qml_front::names::Target::Id(object) => Some(self.handle(object)),
-            qml_front::names::Target::Property { object, name } => {
+            ljos_front::names::Target::Id(object) => Some(self.handle(object)),
+            ljos_front::names::Target::Property { object, name } => {
                 Some(b.member(self.handle(object), &name))
             }
-            qml_front::names::Target::Context { context, name } => {
+            ljos_front::names::Target::Context { context, name } => {
                 Some(b.member(b.id(tree.data(context).unwrap_or("$data")), &name))
             }
             // A lowercase name is none of these.
-            qml_front::names::Target::Type(_)
-            | qml_front::names::Target::Namespace(_)
-            | qml_front::names::Target::Global(_) => None,
+            ljos_front::names::Target::Type(_)
+            | ljos_front::names::Target::Namespace(_)
+            | ljos_front::names::Target::Global(_) => None,
         });
         let read = match read {
             Some(Some(read)) => Some(read),
@@ -507,7 +507,7 @@ impl<'a> Resolver<'a, '_, '_> {
         {
             return false;
         }
-        let names = qml_front::names::Names {
+        let names = ljos_front::names::Names {
             tree: &self.tree.front,
             types: self.types.front(),
         };
@@ -516,15 +516,15 @@ impl<'a> Resolver<'a, '_, '_> {
             Some(resolution) => {
                 let core = matches!(
                     resolution.target,
-                    Some(qml_front::names::Target::Global(
-                        qml_front::names::Global::Core
+                    Some(ljos_front::names::Target::Global(
+                        ljos_front::names::Global::Core
                     ))
                 ) && resolution.roles.is_empty();
                 // No macro is `index`, `model` or `modelData`, so a context's
                 // name here is one only a model's role might have.
                 let only_a_role = matches!(
                     resolution.target,
-                    Some(qml_front::names::Target::Context { .. })
+                    Some(ljos_front::names::Target::Context { .. })
                 );
                 (core || only_a_role) && resolution.aimed.is_none()
             }
@@ -591,13 +591,15 @@ impl<'a> Resolver<'a, '_, '_> {
     /// where its lines come from, as qml6 does of each.
     fn placed_console(&mut self, name: &str, span: Span) -> Option<Expression<'a>> {
         self.uses.places.as_ref().filter(|_| name == "console")?;
-        let names = qml_front::names::Names {
+        let names = ljos_front::names::Names {
             tree: &self.tree.front,
             types: self.types.front(),
         };
         let global = names.lookup(name, span.start).is_some_and(|resolution| {
-            matches!(resolution.target, Some(qml_front::names::Target::Global(_)))
-                && resolution.roles.is_empty()
+            matches!(
+                resolution.target,
+                Some(ljos_front::names::Target::Global(_))
+            ) && resolution.roles.is_empty()
                 && resolution.aimed.is_none()
         });
         if !global {
@@ -668,7 +670,7 @@ impl<'a> Resolver<'a, '_, '_> {
                 Some(found.kind)
             }
             // A type of the project's of the name comes first, as it does
-            // to `ljos check` ([`qml_front::names`]).
+            // to `ljos check` ([`ljos_front::names`]).
             None if CORE_GLOBALS.contains(&name) && self.types.front().imports(CORE) => {
                 self.core(name);
                 None
@@ -712,9 +714,9 @@ impl<'a> Resolver<'a, '_, '_> {
         if ty.0.enum_value(member).is_some() {
             return Access::Static;
         }
-        if qml_front::TypeOracle::has_enum(
-            &qml_front::QtTypeOracle,
-            qml_front::QtType(ty.0),
+        if ljos_front::TypeOracle::has_enum(
+            &ljos_front::QtTypeOracle,
+            ljos_front::QtType(ty.0),
             member,
         ) {
             return Access::Enum;
@@ -1375,7 +1377,7 @@ impl<'a> VisitMut<'a> for Pruner<'_, '_> {
     }
 }
 
-pub(crate) use qml_front::names::{
+pub(crate) use ljos_front::names::{
     CORE, CORE_GLOBALS, FETCH_GLOBALS, JS_GLOBALS, QML_GLOBALS, SUGAR_GLOBALS,
 };
 

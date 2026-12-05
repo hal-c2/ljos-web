@@ -886,8 +886,10 @@ version = "0.0.0"
 dependencies = [
  "blake3",
  "ljos_design",
+ "ljos_front",
  "ljos_ir",
  "ljos_oxc_parser",
+ "ljos_syntax",
  "oxc_allocator",
  "oxc_ast",
  "oxc_ast_visit",
@@ -898,8 +900,6 @@ dependencies = [
  "oxc_str",
  "oxc_syntax",
  "qml_compat",
- "qml_front",
- "qml_syntax",
  "qt_types",
  "serde",
  "serde_json",
@@ -1683,22 +1683,6 @@ dependencies = [
  "oxc_span",
  "oxc_syntax",
  "qt_types",
-]
-
-[[package]]
-name = "qml_front"
-version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=f1a1bbd2862d0074036575d4532479001656818b#f1a1bbd2862d0074036575d4532479001656818b"
-dependencies = [
- "ljos_front",
-]
-
-[[package]]
-name = "qml_syntax"
-version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=f1a1bbd2862d0074036575d4532479001656818b#f1a1bbd2862d0074036575d4532479001656818b"
-dependencies = [
- "ljos_syntax",
 ]
 
 [[package]]
