@@ -839,9 +839,16 @@ export const PointHandler = defineType("PointHandler", PointerHandler, {
       letGo(this, point);
     },
     $grab(transition, point) {
+      // Cancelled, it goes inactive and says so as every handler does
+      // (`canceled`, then the grab), with no last move, and only then
+      // forgets the point: Qt's `onGrabChanged`, then its `reset()`.
       if (cancelled(transition) && this.$mine.point === point) {
-        letGo(this, point);
-        return this.grabChanged(transition, eventOf(this, point));
+        this.$mine.point = null;
+        slot(this, "active").write(false);
+        settle();
+        told(this, transition, point);
+        this.$point.$reset();
+        return;
       }
       told(this, transition, point);
     },

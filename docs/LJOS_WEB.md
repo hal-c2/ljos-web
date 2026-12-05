@@ -2380,8 +2380,9 @@ the dialect (`ui/layouts`, a `Column` of `Rectangle`s by `fill` and
 check, live when the docs are read at a revision that has it.
 
 Not mapped, and said so rather than papered over: `Pointer` (the face
-of Qt's `PointHandler`, which the runtime has not in `QtQuick`
-either — a file that names it fails at its import), `DelegateChooser`
+of Qt's `PointHandler`: the runtime has `QtQuick`'s, but Ljos.Ui
+names no face for it yet — a dialect file that names `Pointer` fails
+at its import), `DelegateChooser`
 (the runtime has none yet, in `QtQml.Models` either), two of the `Ljos`
 module's types (`ErrorBoundary`, `SelectionScope`: a file that names
 one fails where it does, with that said; its `Router`, `Route`,
