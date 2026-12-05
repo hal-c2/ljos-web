@@ -114,5 +114,24 @@ export function shippedPictures(root = siteRoot) {
   return [...assets, ...media].sort();
 }
 
+// Whether the made pictures were drawn by another browser than `now`
+// ({ chromium, renderer }, the one a check runs in), and if so, what to
+// say. Pixels are compared only between drawings of one Chromium on one
+// renderer: another rounds and encodes otherwise, and a check that went
+// on would fail every picture as drift without naming why. Null when
+// every picture was drawn by what runs now.
+export function drawnByAnother(made, now) {
+  const by = ({ chromium, renderer } = {}) => `Chromium ${chromium ?? "(not recorded)"} on ${renderer ?? "(no renderer recorded)"}`;
+  const others = Object.values(made)
+    .map(({ drawn }) => drawn)
+    .filter((drawn) => drawn?.chromium !== now.chromium || drawn?.renderer !== now.renderer);
+  if (!others.length) return null;
+  return (
+    `the committed pictures were drawn by ${[...new Set(others.map(by))].join(" and by ")}, and this check runs ${by(now)}; ` +
+    "pictures from another browser are not compared pixel by pixel. " +
+    "Draw them again with `mise run site:pictures`, look at them, and commit them with pictures.json."
+  );
+}
+
 // The manifest, or an empty one before any picture is in it.
 export const readManifest = () => (existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, "utf8")) : { made: {}, external: {} });

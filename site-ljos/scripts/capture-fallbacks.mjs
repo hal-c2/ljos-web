@@ -15,8 +15,12 @@
 // which tests/made-pictures.spec.js holds the sources to. Look at them
 // before committing.
 //
-// --check draws them again into --out (test-results/pictures by default)
-// and compares each with the committed one; where more of the picture
+// --check first asks whether the committed pictures were drawn by the
+// Chromium and renderer it runs in, as pictures.json records; where not
+// (a new Playwright, say), it fails at once, naming both, since every
+// picture would differ for that one cause. Then it draws them again into
+// --out (test-results/pictures by default) and compares each with the
+// committed one; where more of the picture
 // differs than its tolerance, it writes <picture>.diff.png beside the new
 // one (the new picture faded, what differs in magenta) and fails, naming
 // it.
@@ -35,7 +39,7 @@ import { chromium } from "@playwright/test";
 import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
-import { digestOf, inputsOf, manifestPath, readManifest, recipes, shots as allShots, siteRoot } from "./made-pictures.mjs";
+import { digestOf, drawnByAnother, inputsOf, manifestPath, readManifest, recipes, shots as allShots, siteRoot } from "./made-pictures.mjs";
 
 const args = process.argv.slice(2);
 const check = args.includes("--check");
@@ -74,6 +78,7 @@ const server = spawn(process.execPath, [join(siteRoot, "scripts/serve.mjs"), joi
 const differing = [];
 const drawn = [];
 let browserVersion = null;
+let drawnElsewhere = null;
 try {
   for (let i = 0; ; i++) {
     try {
@@ -84,7 +89,12 @@ try {
   }
   const browser = await chromium.launch({ args: SOFTWARE });
   browserVersion = browser.version();
-  for (const shot of shots) {
+  if (check) {
+    const made = readManifest().made ?? {};
+    const committed = shots.map(({ file }) => made[file]).filter(Boolean);
+    drawnElsewhere = drawnByAnother(committed, { chromium: browserVersion, renderer: await inPage(browser, rendererOf) });
+  }
+  for (const shot of drawnElsewhere ? [] : shots) {
     const started = Date.now();
     const { png, renderer, frames } = await draw(browser, shot);
     const webp = await encode(browser, png, shot.at.width);
@@ -135,6 +145,10 @@ if (!check && !outDir && drawn.length) {
   console.log(`wrote ${relative(process.cwd(), manifestPath)}`);
 }
 
+if (drawnElsewhere) {
+  console.error(`site:pictures --check: ${drawnElsewhere}`);
+  process.exit(1);
+}
 if (differing.length) {
   console.error(`\nsite:pictures --check: ${differing.length} of ${shots.length} pictures differ from what the build draws now:\n  ${differing.join("\n  ")}`);
   console.error("Draw them again with `mise run site:pictures`, look at them, and commit them with pictures.json.");
@@ -227,11 +241,7 @@ async function draw(browser, { recipe, at, shape, scheme }) {
       await page.clock.runFor(16);
       await quiet();
     }
-    const renderer = await page.evaluate(() => {
-      const gl = document.createElement("canvas").getContext("webgl2");
-      const info = gl?.getExtension("WEBGL_debug_renderer_info");
-      return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : null;
-    });
+    const renderer = await page.evaluate(rendererOf);
     const png = await page.screenshot({ clip: frame, animations: "allow" });
     return { png, renderer, frames };
   } catch (error) {
@@ -239,6 +249,13 @@ async function draw(browser, { recipe, at, shape, scheme }) {
   } finally {
     await context.close();
   }
+}
+
+// What draws WebGL 2 in the page: SwiftShader, through ANGLE.
+function rendererOf() {
+  const gl = document.createElement("canvas").getContext("webgl2");
+  const info = gl?.getExtension("WEBGL_debug_renderer_info");
+  return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : null;
 }
 
 // A page of its own for the canvas work, so it runs on real time.

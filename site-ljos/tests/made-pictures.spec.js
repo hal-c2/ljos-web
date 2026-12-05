@@ -8,7 +8,7 @@
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { fileURLToPath } from "node:url";
-import { digestOf, inputsOf, readManifest, recipes, shippedPictures, shots, siteRoot } from "../scripts/made-pictures.mjs";
+import { digestOf, drawnByAnother, inputsOf, readManifest, recipes, shippedPictures, shots, siteRoot } from "../scripts/made-pictures.mjs";
 
 const manifest = readManifest();
 const made = manifest.made ?? {};
@@ -37,6 +37,21 @@ test("every picture the site ships is in the manifest once, made or external", (
 test("the pictures the site ships are every file the build copies, a nested one too", () => {
   const fixture = fileURLToPath(new URL("./fixtures/shipped-pictures", import.meta.url));
   expect(shippedPictures(fixture)).toEqual(["bundle/Showcase/media/clips/nested.webm", "bundle/Showcase/media/top.webp", "bundle/assets/demo-x.webp"]);
+});
+
+// --check compares pixels only between pictures one Chromium drew: another
+// one's renderer rounds otherwise, so a new Playwright would fail every
+// picture as drift without saying why. It says why, once, and still fails.
+test("a check in another Chromium than drew the pictures fails once, naming both and the redraw", () => {
+  const { chromium, renderer } = Object.values(made)[0].drawn;
+  expect(drawnByAnother(made, { chromium, renderer }), "the pictures were all drawn by one Chromium").toBeNull();
+  const newer = drawnByAnother(made, { chromium: "999.0.1.2", renderer });
+  expect(newer).toContain(`Chromium ${chromium}`);
+  expect(newer).toContain("Chromium 999.0.1.2");
+  expect(newer).toContain("mise run site:pictures");
+  const other = drawnByAnother(made, { chromium, renderer: "a renderer of another machine" });
+  expect(other).toContain(renderer);
+  expect(other).toContain("a renderer of another machine");
 });
 
 test("every picture of the site's own demos is made by the task", () => {
