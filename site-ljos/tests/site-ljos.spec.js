@@ -766,6 +766,8 @@ test("the flagship: rewrite the Pantry's shell and its state survives", async ({
 
   const editor = await codeEditor(page, "Edit the Pantry's Shell.qml");
   const app = APP_SHELL;
+  // The editor draws the lines in view: its first ones, from the top.
+  await page.keyboard.press("Control+Home");
   await expect(editor).toContainText("import Pantry");
   await replaceCode(page, editor, MY_SHELL);
   await expect(page.getByText("My Pantry", { exact: true })).toBeVisible({ timeout: 30_000 });
