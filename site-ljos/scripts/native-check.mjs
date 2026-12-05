@@ -174,6 +174,12 @@ try {
     await until(`the ${shell} shell`, () => find(mark));
     await until(`the showcase in the ${shell} shell`, () => find("text=Built with Ljós"));
     console.log(`site:native: the ${shell} shell is up`);
+    // Workbench's inspector shows the page's own files, read from the
+    // site's directory as a browser fetches them (sources.js).
+    if (shell === "Workbench") {
+      await until("the showcase's Source in the Workbench shell", () => find(`[name="Source of Site/ShowcasePage.qml"]`));
+      console.log("site:native: Workbench's Source reads the showcase's files");
+    }
     current = shell;
   }
   // The desktop's own back and forward (host.native.js `step`): the list is

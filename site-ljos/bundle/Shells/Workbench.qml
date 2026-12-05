@@ -62,6 +62,23 @@ Rectangle {
         if (!shell.wide)
             shell.view = 2;
     }
+    // The file the inspector's Source shows, as picked in the explorer:
+    // the page shown until another is ("" here), else a shell's QML. This
+    // shell's own is the one edited in place.
+    readonly property string picked: L.given(site) ? site.picked : ""
+    readonly property bool editing: picked === shellFile("Workbench")
+    // A shell's file by its name. Joined, never one string or a sum: a
+    // string that ends in a QML file's name is that file to the compiler,
+    // which would bring every shell with this one.
+    function shellFile(name: string): string {
+        return ["Shells/", name, ".qml"].join("");
+    }
+    function pick(file: string) {
+        if (L.given(site))
+            site.picked = file;
+        if (file !== "")
+            shell.inspect();
+    }
 
     // Going to a page on a phone shows it.
     onRouteChanged: if (!shell.wide) shell.view = 1
@@ -195,6 +212,8 @@ Rectangle {
                 // not change, so it is not left to the route to.
                 if (!host.wide)
                     host.view = 1;
+                // The Source shows the page again, not a file picked before.
+                host.pick("");
                 host.router.go(to);
             } else {
                 entry.pressed();
@@ -568,9 +587,10 @@ Rectangle {
                         depth: 1
                         icon: "code"
                         label: [modelData.file, "qml"].join(".")
-                        // This one's own QML is the Source tab's; the
-                        // others' come to read.
-                        onPressed: modelData.name === "workbench" ? shell.inspect() : shell.site.showSource(modelData.name)
+                        current: shell.picked === shell.shellFile(modelData.file)
+                        // Shown in the Source: this one's own to edit in
+                        // place, the others' to read.
+                        onPressed: shell.pick(shell.shellFile(modelData.file))
                     }
                 }
                 Entry {
@@ -592,7 +612,7 @@ Rectangle {
                         icon: "code"
                         label: shell.router !== undefined && L.given(shell.router) ? shell.router.fileOf(modelData) : ""
                         to: modelData
-                        current: shell.route === modelData
+                        current: shell.picked === "" && shell.route === modelData
                     }
                 }
                 Entry {
@@ -614,7 +634,7 @@ Rectangle {
                         icon: "code"
                         label: modelData.app
                         to: modelData.route
-                        current: shell.route === modelData.route
+                        current: shell.picked === "" && shell.route === modelData.route
                     }
                 }
                 Repeater {
@@ -645,7 +665,7 @@ Rectangle {
                                 icon: "file-text"
                                 label: shell.router !== undefined && L.given(shell.router) ? shell.router.fileOf(modelData.route) : ""
                                 to: modelData.route
-                                current: shell.route === modelData.route
+                                current: shell.picked === "" && shell.route === modelData.route
                             }
                         }
                     }
@@ -887,8 +907,24 @@ Rectangle {
             text: t`Collapse inspector`
             onClicked: shell.inspectorOpen = false
         }
-        // This shell's own QML, edited in place.
+        // The file picked in the explorer: the page shown, as the files
+        // it is made of, or a shell's QML.
         Item {
+            visible: !shell.editing
+            // Where it starts, read from the left; a right-to-left page
+            // sets it as far from the right (LayoutMirroring).
+            readonly property real startX: 1
+            x: App.layoutDirection === Direction.RightToLeft ? parent.width - width - startX : startX
+            y: inspectorHead.height
+            width: parent.width - 1
+            height: parent.height - y
+            Slot { name: "site.source" }
+        }
+        // This shell's own QML, edited in place. Made while another file
+        // is shown too: an edit of it is the shell only while it holds the
+        // editor's place (Main.qml `holds`).
+        Item {
+            visible: shell.editing
             // Where it starts, read from the left; a right-to-left page
             // sets it as far from the right (LayoutMirroring).
             readonly property real startX: 1

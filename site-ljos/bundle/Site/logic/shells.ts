@@ -1,4 +1,4 @@
-// What the shells' scripts (../shells.js) answer, narrowed for the files
+// What the shells' sources (../sources.js) answer, narrowed for the files
 // in Ljós's API that read it: a shell's source, a compile's answer, the
 // place a panel stands centred in.
 

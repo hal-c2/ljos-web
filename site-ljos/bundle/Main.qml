@@ -185,6 +185,14 @@ Rectangle {
             main.alive = Frames.alive(main);
     }
 
+    // What a shell's Source shows instead of the page shown, as the
+    // reader picked it (Workbench's explorer): a shell's QML by its file,
+    // "Shells/Desktop.qml", or "" for the page's own files. Kept here, so
+    // an edit of the shell, or a swap and back, shows the same; let go of
+    // here when the reader goes to another page (siteRouter), in a shell
+    // with a Source or without one, so the next Source shows that page's.
+    property string picked: ""
+
     // The pages the reader opened, in the order they were opened: kept
     // here, not in a shell, so a shell that shows them as tabs
     // (Workbench's files, Desktop's documents) shows the same ones after
@@ -300,6 +308,7 @@ Rectangle {
         view: pageView
         onWent: main.menuOpen = false
         onRouteChanged: {
+            main.picked = "";
             main.keepOpen();
             later(main.count);
         }
@@ -768,9 +777,64 @@ Rectangle {
     }
     Contribution {
         slot: "site.source"
+        // Its own module (Site/later.js): only a shell with a Source has
+        // the place for it, so no page's first load carries it.
+        // One that could not be fetched says so where it would stand, and
+        // is asked for again by Retry: the rest of the shell goes on.
         delegate: Component {
-            PageSource {
-                router: siteRouter
+            Item {
+                anchors.fill: parent
+
+                Loader {
+                    id: sourceLoader
+                    anchors.fill: parent
+                    source: SiteLater.pageSource
+                    // Retry pressed from the keyboard: the keys go on from
+                    // the Source's first stop once it is in, else from
+                    // Retry again (as the page's Try again, PageView).
+                    property bool byKey: false
+                    onLoaded: {
+                        item.site = main;
+                        if (sourceLoader.byKey) {
+                            sourceLoader.byKey = false;
+                            const first = item.nextItemInFocusChain(true);
+                            later(() => (first && first !== sourceRetry ? first : item).forceActiveFocus(FocusReason.Other));
+                        }
+                    }
+                    onStatusChanged: if (status === Loader.Error && sourceLoader.byKey) {
+                        sourceLoader.byKey = false;
+                        later(() => sourceRetry.forceActiveFocus(FocusReason.Other));
+                    }
+                }
+                Text {
+                    id: sourceFailed
+                    visible: sourceLoader.status === Loader.Error
+                    // Where it starts, read from the left; a right-to-left
+                    // page sets it as far from the right (LayoutMirroring).
+                    readonly property real startX: Theme.s
+                    x: App.layoutDirection === Direction.RightToLeft ? parent.width - width - startX : startX
+                    y: Theme.s
+                    width: parent.width - 2 * Theme.s
+                    text: t`The Source could not be loaded.`
+                    color: Theme.textMuted
+                    font.size: Theme.captionSize
+                    wrap: Text.Wrap
+                    Accessible.role: Accessible.AlertMessage
+                    Accessible.name: text
+                }
+                StageButton {
+                    id: sourceRetry
+                    visible: sourceFailed.visible
+                    readonly property real startX: Theme.s
+                    x: App.layoutDirection === Direction.RightToLeft ? parent.width - width - startX : startX
+                    y: sourceFailed.y + sourceFailed.height + Theme.xs
+                    text: t`Retry`
+                    label: t`Retry loading the Source`
+                    onPressed: {
+                        sourceLoader.byKey = sourceRetry.activeFocus;
+                        sourceLoader.setSource(SiteLater.pageSource);
+                    }
+                }
             }
         }
     }
@@ -995,9 +1059,9 @@ Rectangle {
     }
     Connections {
         target: shellSource.item
-        function onApplied(file, text) {
+        function onApplied(shell) {
             pageView.hold();
-            main.userShell = Frames.compiled(file, text);
+            main.userShell = shell;
         }
         function onReset() {
             pageView.hold();

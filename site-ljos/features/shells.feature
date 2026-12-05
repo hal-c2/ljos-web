@@ -9,8 +9,10 @@ Feature: The site is shown in a shell the reader picks
   a nav rail down its left and the front page's live app as a mission
   console between its Observer tree and its agent's calls; Workbench, an
   editor's workspace with an activity bar, the site's QML files in an
-  explorer, the pages open as tabs, an inspector holding the Source that
-  edits the running shell, a panel of problems and calls, and a status bar;
+  explorer, the pages open as tabs, an inspector holding the Source of
+  the file picked there (the page shown by default, made of its QML and
+  the scripts beside it; Workbench.qml is the running shell, edited in
+  place), a panel of problems and calls, and a status bar;
   and Desktop, a menu bar whose menus do what they say, a toolbar, the
   pages in a sidebar, routes as document tabs and a status bar. A reader
   swaps them live, and keeps their page, their place on it, the pages
@@ -214,7 +216,7 @@ Feature: The site is shown in a shell the reader picks
     Then an activity bar holds "Explorer", "Observer", the shell switcher and "Appearance settings", each with a tooltip
     And the explorer says "Workspace: ljos.dev" and lists the folders "Shells/", "Site/", "Demos/" and the docs' sections
     And "first-app.md" is marked as the page they are on
-    And the inspector shows the "Source", with no tab beside it to stand empty
+    And the inspector shows the "Source" of "first-app.md", with no tab beside it to stand empty
     And a panel along the bottom has the tabs "Problems", "MCP log" and "Output", and says "No compiler or lint diagnostics in the open file."
     And a status bar says "Shell: Workbench", "Route: /start/first-app/", "Diagnostics: 0", the objects and the renderer
     And its tabs and status bar are set at 13 pixels
@@ -239,7 +241,8 @@ Feature: The site is shown in a shell the reader picks
 
   Scenario: Editing Workbench's Source tab changes the running page in place
     Given a reader in the Workbench shell on "/start/first-app/" whose example has counted to 2
-    When they change the status bar's "Shell: Workbench" to "Shell: Workbench, edited" in the Source tab
+    When they press "Workbench.qml" in the explorer
+    And they change the status bar's "Shell: Workbench" to "Shell: Workbench, edited" in the Source tab
     Then the status bar says "Shell: Workbench, edited" without a press of anything
     And the example still says "Count: 2", the page is where it was and the editor still has their cursor
     When they break the QML
@@ -313,7 +316,8 @@ Feature: The site is shown in a shell the reader picks
 
   Scenario: Workbench on a phone keeps the pane chosen across an edit
     Given a reader on a phone in the Workbench shell, on "/start/first-app/"
-    When they press the tab "Inspector" and edit its name in the Source tab
+    When they press the tab "Explorer", then "Workbench.qml", which chooses the tab "Inspector"
+    And they edit the tab "Inspector"'s name in the Source tab
     Then the renamed tab is still the one chosen, with the editor in it
     When they press the tab "Explorer" and the row "first-app.md"
     Then the tab "Preview" is chosen, showing "Your First App"
@@ -321,7 +325,7 @@ Feature: The site is shown in a shell the reader picks
   Scenario: Workbench's Problems tab on a phone says how many there are
     Given a reader on a phone in the Workbench shell, on "/start/first-app/"
     And the tab "Problems", its panel left on "MCP log"
-    When they press the tab "Inspector" and break its QML in the Source tab
+    When they press the tab "Explorer", then "Workbench.qml", and break its QML in the Source tab
     Then the tab bar's "Problems" reads "Problems 1", and lists one problem when pressed
     When they press "Reset" in the tab "Inspector"
     Then it reads "Problems" again
@@ -351,11 +355,72 @@ Feature: The site is shown in a shell the reader picks
     When they press "Landing.qml" under "Site/"
     Then the front page is shown, and open as a tab
     When they press "Desktop.qml" under "Shells/"
-    Then they see "Source of Shells/Desktop.qml"
+    Then the inspector shows "Shells/Desktop.qml"
     When they press "Workbench.qml" under "Shells/"
-    Then the inspector shows the running shell's QML
+    Then the inspector shows the running shell's QML, to edit in place
     When they press the folder "Demos/"
     Then its files are hidden, and the folder says it is shut
+
+  Scenario: Workbench's Source shows the file picked in its explorer
+    Given a reader with script at a desktop's width, in the Workbench shell, on "/start/first-app/"
+    Then the inspector's Source shows "first-app.md", the docs page as the build ships it, and not the shell's QML
+    When they press "ChartsPage.qml" under "Site/"
+    Then the Source has a tab for each file the page is made of, "ChartsPage.qml" chosen and "charts.ts" beside it
+    And it shows the charts page's QML, highlighted, in a region named "Source of Site/ChartsPage.qml"
+    When they choose the tab "charts.ts"
+    Then it shows the script the page imports
+    When they go to "/demos/" by a link rather than the explorer
+    Then the Source shows "DemosPage.qml"
+    When they press "Workbench.qml" under "Shells/"
+    Then the Source is the running shell's QML, to edit in place
+    When they press "Landing.qml" under "Site/"
+    Then the Source shows "Landing.qml" again, and not the shell's QML
+    When they choose "View this shell's QML" from the shell switcher
+    Then they see "Source of Shells/Workbench.qml"
+
+  Scenario: Workbench's Source follows the keyboard and has its own pane on a phone
+    Given a reader in the Workbench shell, at a desktop's width
+    When they move to "ChartsPage.qml" in the explorer with Tab and press Enter
+    Then the Source shows "ChartsPage.qml"
+    And the arrows go along the Source's file tabs, one stop on Tab, and Tab goes on from them to its code, which the keys scroll
+    Given a reader in the Workbench shell, at a phone's width
+    When they choose "Inspector"
+    Then the Source of the page shown takes the whole width, its file tabs a finger's size
+    When they choose "Explorer" and press "Elegant.qml" under "Shells/"
+    Then the Inspector is chosen and shows "Shells/Elegant.qml"
+
+  Scenario: A file picked in Workbench gives way to the page gone to, in any shell
+    Given a reader in the Workbench shell, on "/start/first-app/"
+    When they press "Desktop.qml" under "Shells/" and then follow the page's own link "Hot reload"
+    Then the Source shows "hot-reload.md", not "Shells/Desktop.qml"
+    When they press "Desktop.qml" again, pick Elegant and then Workbench
+    Then the Source still shows "Shells/Desktop.qml": a swap alone keeps what was picked
+    When they pick Elegant, which has no Source, follow its link "Showcase" and pick Workbench again
+    Then the Source shows "ShowcasePage.qml"
+
+  Scenario: Workbench's Source says when it could not be fetched, and fetches it again
+    Given a reader in the Workbench shell whose connection drops as the Source is fetched
+    Then the inspector says "The Source could not be loaded." where the Source would stand
+    And offers "Retry", named "Retry loading the Source" to a screen reader
+    When the connection is back and they press "Retry"
+    Then the Source shows "first-app.md", and the message is gone
+
+  Scenario Outline: Workbench's Source starts at the chosen file's tab, on whichever side the page starts
+    Given a reader in the Workbench shell at a desktop's width, whose inspector is narrower than the tabs of "/charts/"'s files
+    When they open "/charts/" <how>
+    Then the tab "ChartsPage.qml" is chosen, and stands whole inside the inspector
+
+    Examples:
+      | how                                      |
+      | in English                               |
+      | in Arabic                                |
+      | in English, then turn the page to Arabic |
+
+  Scenario: A page's own source comes only when a Source shows it
+    Given a reader on any page in the Elegant shell
+    Then no page's source has been fetched
+    When they pick the Workbench shell
+    Then that page's source is fetched, and no other page's
 
   Scenario: Desktop's menus do what they say
     Given a reader with script at a desktop's width, in the Desktop shell, on "/start/first-app/"
@@ -497,7 +562,7 @@ Feature: The site is shown in a shell the reader picks
   Scenario: The Workbench offers only what it can show
     Given a reader in the Workbench shell
     Then one landmark is named "Explorer", and none "Pages"
-    And the panel on the right is the running shell's Source
+    And the panel on the right is the Source of the page shown
     And no tab offers an Observer or an Agent
 
   Scenario: A swap moves, or with reduced motion crossfades

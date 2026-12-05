@@ -108,6 +108,8 @@ export interface Site {
     readonly observing: boolean
     readonly problems: readonly Problem[]
     readonly calls: readonly Call[]
+    // The file a Source shows instead of the page shown ("" for none).
+    picked: string
     measureRenderer(): void
     showSource(name: string): void
     reload(): void
@@ -166,6 +168,7 @@ export interface Bench {
     readonly wide: boolean
     readonly router: MaybeRouter
     view: number
+    pick(file: string): void
 }
 
 // A row of Desktop's Go menu.
