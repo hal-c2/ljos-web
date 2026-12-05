@@ -1,0 +1,930 @@
+{
+  "about": "Where every picture the site ships comes from. `made`: drawn from the built site by `mise run site:pictures` (scripts/capture-fallbacks.mjs, recipes in scripts/made-pictures.mjs), with the commit and ljos-ui pin it was drawn at and a digest of each file it was drawn from; tests/made-pictures.spec.js finds one whose sources have changed since. `external`: pictures of programs the site does not build, kept as they were captured, with their source and date; never drawn by the task.",
+  "made": {
+    "bundle/assets/demo-app-dark.webp": {
+      "recipe": "field-guide",
+      "size": "page",
+      "scheme": "dark",
+      "drawn": {
+        "commit": "49469fbf9dbbd8a614adc52ce5e9b9d0d3e2d437",
+        "uncommitted": false,
+        "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "chromium": "158.0.8127.18"
+      },
+      "from": {
+        "bundle/Demos/FieldGuide.qml": "sha256:ae279aa4b1ad72e3d05f4ba10464d931da7c11d1322ccfacb4b8d38887d6b6b8",
+        "bundle/Demos/logic/fieldGuide.ts": "sha256:2f8c4259f7a08ee6ff67099e11015042dc22b1b428f15a9188e6f18af3e713e1",
+        "bundle/Site/DemosPage.qml": "sha256:8cfea7ef0ca778949d9853d19406f4990307059edfb9d4d31eda404da2d435f6",
+        "bundle/Demos/later.js": "sha256:7abf3a5f8fd482e17bfecdac9eee2fe6eae5325bc1924fe52183c4ad63140f80",
+        "bundle/Site/DemoFrame.qml": "sha256:ae5d624542bef0667819d683f749661298747c2757df8fceaf0890917e7950ec",
+        "bundle/tokens.js": "sha256:af7ed9fc37dc5d35ef3c6e18a4dfbde9b4267c8e19c16918ba67825421e5b84e",
+        "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
+        "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
+      },
+      "digest": "sha256:fdde06da4c39be622914cd98dcd8cc372377df9f7f7934d3c59d3ea5eec1148b",
+      "tolerance": 0.01
+    },
+    "bundle/assets/demo-app.webp": {
+      "recipe": "field-guide",
+      "size": "page",
+      "scheme": "light",
+      "drawn": {
+        "commit": "49469fbf9dbbd8a614adc52ce5e9b9d0d3e2d437",
+        "uncommitted": false,
+        "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "chromium": "158.0.8127.18"
+      },
+      "from": {
+        "bundle/Demos/FieldGuide.qml": "sha256:ae279aa4b1ad72e3d05f4ba10464d931da7c11d1322ccfacb4b8d38887d6b6b8",
+        "bundle/Demos/logic/fieldGuide.ts": "sha256:2f8c4259f7a08ee6ff67099e11015042dc22b1b428f15a9188e6f18af3e713e1",
+        "bundle/Site/DemosPage.qml": "sha256:8cfea7ef0ca778949d9853d19406f4990307059edfb9d4d31eda404da2d435f6",
+        "bundle/Demos/later.js": "sha256:7abf3a5f8fd482e17bfecdac9eee2fe6eae5325bc1924fe52183c4ad63140f80",
+        "bundle/Site/DemoFrame.qml": "sha256:ae5d624542bef0667819d683f749661298747c2757df8fceaf0890917e7950ec",
+        "bundle/tokens.js": "sha256:af7ed9fc37dc5d35ef3c6e18a4dfbde9b4267c8e19c16918ba67825421e5b84e",
+        "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
+        "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
+      },
+      "digest": "sha256:5fe4613459324f164367f42f88526bddf6a8ef07918c3c34117ab889a5344149",
+      "tolerance": 0.01
+    },
+    "bundle/assets/demo-cockpit-dark.webp": {
+      "recipe": "cockpit",
+      "size": "wide",
+      "scheme": "dark",
+      "drawn": {
+        "commit": "49469fbf9dbbd8a614adc52ce5e9b9d0d3e2d437",
+        "uncommitted": false,
+        "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "chromium": "158.0.8127.18"
+      },
+      "from": {
+        "ljos-ui.sha": "sha256:6d41c13c5898ce5bbb92b918922011e0bece46f34746119055b72bf40cbf51e0",
+        "bundle/Demos/pro.json": "sha256:3bfe12499138c0a7435eb79768862c9018c0c47a663108970f2683eca5659751",
+        "bundle/Demos/CockpitDemo.qml": "sha256:71f348ae6028e0f3678a83f6f5496e41c501ead64a2f12aab216a8279026dd8f",
+        "bundle/Site/ProDemoPage.qml": "sha256:6eba708d0f0b9191feff5b08e1ada13a6f2a9696e206e0aaf988281be75a0718",
+        "bundle/Site/DemoFrame.qml": "sha256:ae5d624542bef0667819d683f749661298747c2757df8fceaf0890917e7950ec",
+        "bundle/tokens.js": "sha256:af7ed9fc37dc5d35ef3c6e18a4dfbde9b4267c8e19c16918ba67825421e5b84e",
+        "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
+        "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
+      },
+      "digest": "sha256:e072f473814ee88dcaa36e4633b051310f9afbf544e053e2af8643ddd5bb2b17",
+      "tolerance": 0.01
+    },
+    "bundle/assets/demo-cockpit.webp": {
+      "recipe": "cockpit",
+      "size": "wide",
+      "scheme": "light",
+      "drawn": {
+        "commit": "49469fbf9dbbd8a614adc52ce5e9b9d0d3e2d437",
+        "uncommitted": false,
+        "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "chromium": "158.0.8127.18"
+      },
+      "from": {
+        "ljos-ui.sha": "sha256:6d41c13c5898ce5bbb92b918922011e0bece46f34746119055b72bf40cbf51e0",
+        "bundle/Demos/pro.json": "sha256:3bfe12499138c0a7435eb79768862c9018c0c47a663108970f2683eca5659751",
+        "bundle/Demos/CockpitDemo.qml": "sha256:71f348ae6028e0f3678a83f6f5496e41c501ead64a2f12aab216a8279026dd8f",
+        "bundle/Site/ProDemoPage.qml": "sha256:6eba708d0f0b9191feff5b08e1ada13a6f2a9696e206e0aaf988281be75a0718",
+        "bundle/Site/DemoFrame.qml": "sha256:ae5d624542bef0667819d683f749661298747c2757df8fceaf0890917e7950ec",
+        "bundle/tokens.js": "sha256:af7ed9fc37dc5d35ef3c6e18a4dfbde9b4267c8e19c16918ba67825421e5b84e",
+        "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
+        "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
+      },
+      "digest": "sha256:a4c6fa6a5d04842de3dbf7d01c05eadba4d55303a31ba98615793ff638136c19",
+      "tolerance": 0.01
+    },
+    "bundle/assets/demo-lottie-dark.webp": {
+      "recipe": "lottie",
+      "size": "page",
+      "scheme": "dark",
+      "drawn": {
+        "commit": "49469fbf9dbbd8a614adc52ce5e9b9d0d3e2d437",
+        "uncommitted": false,
+        "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "chromium": "158.0.8127.18"
+      },
+      "from": {
+        "bundle/Demos/Lottie.qml": "sha256:90c2373ef082182948ed5e5858d773ab4c00741cf41d3af8c61124447f1d2e88",
+        "bundle/Demos/lottie": "sha256:a85358b08208c21d75c1b2b57455358bf537fed2fdf2bb9f98e58b89e577c1dc",
+        "bundle/Site/DemosPage.qml": "sha256:8cfea7ef0ca778949d9853d19406f4990307059edfb9d4d31eda404da2d435f6",
+        "bundle/Demos/later.js": "sha256:7abf3a5f8fd482e17bfecdac9eee2fe6eae5325bc1924fe52183c4ad63140f80",
+        "bundle/Site/DemoFrame.qml": "sha256:ae5d624542bef0667819d683f749661298747c2757df8fceaf0890917e7950ec",
+        "bundle/tokens.js": "sha256:af7ed9fc37dc5d35ef3c6e18a4dfbde9b4267c8e19c16918ba67825421e5b84e",
+        "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
+        "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
+      },
+      "digest": "sha256:a45d178bddb040978f29b97514aa3d2117a91e3c354638e25838fd8e9549cdac",
+      "tolerance": 0.01
+    },
+    "bundle/assets/demo-lottie.webp": {
+      "recipe": "lottie",
+      "size": "page",
+      "scheme": "light",
+      "drawn": {
+        "commit": "49469fbf9dbbd8a614adc52ce5e9b9d0d3e2d437",
+        "uncommitted": false,
+        "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "chromium": "158.0.8127.18"
+      },
+      "from": {
+        "bundle/Demos/Lottie.qml": "sha256:90c2373ef082182948ed5e5858d773ab4c00741cf41d3af8c61124447f1d2e88",
+        "bundle/Demos/lottie": "sha256:a85358b08208c21d75c1b2b57455358bf537fed2fdf2bb9f98e58b89e577c1dc",
+        "bundle/Site/DemosPage.qml": "sha256:8cfea7ef0ca778949d9853d19406f4990307059edfb9d4d31eda404da2d435f6",
+        "bundle/Demos/later.js": "sha256:7abf3a5f8fd482e17bfecdac9eee2fe6eae5325bc1924fe52183c4ad63140f80",
+        "bundle/Site/DemoFrame.qml": "sha256:ae5d624542bef0667819d683f749661298747c2757df8fceaf0890917e7950ec",
+        "bundle/tokens.js": "sha256:af7ed9fc37dc5d35ef3c6e18a4dfbde9b4267c8e19c16918ba67825421e5b84e",
+        "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
+        "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
+      },
+      "digest": "sha256:28272c4cb4cbfe8910e19e36dd5a352361695cfea3690a0d825c85eafaf6c499",
+      "tolerance": 0.01
+    },
+    "bundle/assets/demo-motion-dark.webp": {
+      "recipe": "motion",
+      "size": "page",
+      "scheme": "dark",
+      "drawn": {
+        "commit": "49469fbf9dbbd8a614adc52ce5e9b9d0d3e2d437",
+        "uncommitted": false,
+        "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "chromium": "158.0.8127.18"
+      },
+      "from": {
+        "bundle/Demos/Motion.qml": "sha256:777e9f34be897dbd6408c0f972caf90c65202aa80c2a1e7f73b6696904b94025",
+        "bundle/Demos/logic/motion.ts": "sha256:7823c8fb4719af6b9e078088e7abd4979e8065a2e1ffad06448ff206a1736690",
+        "bundle/motion.js": "sha256:a229fc9f5939f4afaa059a150d1459e4546038f1cd46de84a52a94799627c648",
+        "bundle/Site/DemosPage.qml": "sha256:8cfea7ef0ca778949d9853d19406f4990307059edfb9d4d31eda404da2d435f6",
+        "bundle/Demos/later.js": "sha256:7abf3a5f8fd482e17bfecdac9eee2fe6eae5325bc1924fe52183c4ad63140f80",
+        "bundle/Site/DemoFrame.qml": "sha256:ae5d624542bef0667819d683f749661298747c2757df8fceaf0890917e7950ec",
+        "bundle/tokens.js": "sha256:af7ed9fc37dc5d35ef3c6e18a4dfbde9b4267c8e19c16918ba67825421e5b84e",
+        "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
+        "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
+      },
+      "digest": "sha256:ed947129838fffbe57963158740defee28e3e3fb219c2068952d50d59f5395e1",
+      "tolerance": 0.01
+    },
+    "bundle/assets/demo-motion.webp": {
+      "recipe": "motion",
+      "size": "page",
+      "scheme": "light",
+      "drawn": {
+        "commit": "49469fbf9dbbd8a614adc52ce5e9b9d0d3e2d437",
+        "uncommitted": false,
+        "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "chromium": "158.0.8127.18"
+      },
+      "from": {
+        "bundle/Demos/Motion.qml": "sha256:777e9f34be897dbd6408c0f972caf90c65202aa80c2a1e7f73b6696904b94025",
+        "bundle/Demos/logic/motion.ts": "sha256:7823c8fb4719af6b9e078088e7abd4979e8065a2e1ffad06448ff206a1736690",
+        "bundle/motion.js": "sha256:a229fc9f5939f4afaa059a150d1459e4546038f1cd46de84a52a94799627c648",
+        "bundle/Site/DemosPage.qml": "sha256:8cfea7ef0ca778949d9853d19406f4990307059edfb9d4d31eda404da2d435f6",
+        "bundle/Demos/later.js": "sha256:7abf3a5f8fd482e17bfecdac9eee2fe6eae5325bc1924fe52183c4ad63140f80",
+        "bundle/Site/DemoFrame.qml": "sha256:ae5d624542bef0667819d683f749661298747c2757df8fceaf0890917e7950ec",
+        "bundle/tokens.js": "sha256:af7ed9fc37dc5d35ef3c6e18a4dfbde9b4267c8e19c16918ba67825421e5b84e",
+        "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
+        "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
+      },
+      "digest": "sha256:1749cdb3ae6739945a70e489d12d7de0c912fd6178a2f974102acdb01bcd5321",
+      "tolerance": 0.01
+    },
+    "bundle/assets/demo-orbit-dark.webp": {
+      "recipe": "orbit",
+      "size": "page",
+      "scheme": "dark",
+      "drawn": {
+        "commit": "49469fbf9dbbd8a614adc52ce5e9b9d0d3e2d437",
+        "uncommitted": false,
+        "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "chromium": "158.0.8127.18"
+      },
+      "from": {
+        "bundle/Demos/Orbit.qml": "sha256:a418a3288937f52b5fa8be96d3d92fed74905fdb57a129988fc301390d9e7310",
+        "bundle/Demos/logic/orbit.ts": "sha256:e82fae6ad733dbd48c55d74016dd59bd9f24a66a18e36fc58b61949c7ca6e9cb",
+        "bundle/Site/DemosPage.qml": "sha256:8cfea7ef0ca778949d9853d19406f4990307059edfb9d4d31eda404da2d435f6",
+        "bundle/Demos/later.js": "sha256:7abf3a5f8fd482e17bfecdac9eee2fe6eae5325bc1924fe52183c4ad63140f80",
+        "bundle/Site/DemoFrame.qml": "sha256:ae5d624542bef0667819d683f749661298747c2757df8fceaf0890917e7950ec",
+        "bundle/tokens.js": "sha256:af7ed9fc37dc5d35ef3c6e18a4dfbde9b4267c8e19c16918ba67825421e5b84e",
+        "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
+        "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
+      },
+      "digest": "sha256:741e6beb20fd61f7cc2da0020dad43082d7851a9a3f804d37322e913b00e8fc0",
+      "tolerance": 0.01
+    },
+    "bundle/assets/demo-orbit.webp": {
+      "recipe": "orbit",
+      "size": "page",
+      "scheme": "light",
+      "drawn": {
+        "commit": "49469fbf9dbbd8a614adc52ce5e9b9d0d3e2d437",
+        "uncommitted": false,
+        "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "chromium": "158.0.8127.18"
+      },
+      "from": {
+        "bundle/Demos/Orbit.qml": "sha256:a418a3288937f52b5fa8be96d3d92fed74905fdb57a129988fc301390d9e7310",
+        "bundle/Demos/logic/orbit.ts": "sha256:e82fae6ad733dbd48c55d74016dd59bd9f24a66a18e36fc58b61949c7ca6e9cb",
+        "bundle/Site/DemosPage.qml": "sha256:8cfea7ef0ca778949d9853d19406f4990307059edfb9d4d31eda404da2d435f6",
+        "bundle/Demos/later.js": "sha256:7abf3a5f8fd482e17bfecdac9eee2fe6eae5325bc1924fe52183c4ad63140f80",
+        "bundle/Site/DemoFrame.qml": "sha256:ae5d624542bef0667819d683f749661298747c2757df8fceaf0890917e7950ec",
+        "bundle/tokens.js": "sha256:af7ed9fc37dc5d35ef3c6e18a4dfbde9b4267c8e19c16918ba67825421e5b84e",
+        "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
+        "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
+      },
+      "digest": "sha256:1d104095e89a2d715348cc17d7755966c38a3751596c30bdb2545a959e4cb465",
+      "tolerance": 0.01
+    },
+    "bundle/assets/demo-shader-dark.webp": {
+      "recipe": "shader",
+      "size": "page",
+      "scheme": "dark",
+      "drawn": {
+        "commit": "49469fbf9dbbd8a614adc52ce5e9b9d0d3e2d437",
+        "uncommitted": false,
+        "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "chromium": "158.0.8127.18"
+      },
+      "from": {
+        "bundle/Demos/Shader.qml": "sha256:31cf9910b07ec6f747f6a04571e04ec8028093e6f46d0ca515159599ca932f2b",
+        "bundle/Demos/logic/shader.ts": "sha256:dd58245a7be8f2d50159eb51ce9cfa5dbc828bec0f88791cf9ccbc4010d39c0a",
+        "bundle/Site/DemosPage.qml": "sha256:8cfea7ef0ca778949d9853d19406f4990307059edfb9d4d31eda404da2d435f6",
+        "bundle/Demos/later.js": "sha256:7abf3a5f8fd482e17bfecdac9eee2fe6eae5325bc1924fe52183c4ad63140f80",
+        "bundle/Site/DemoFrame.qml": "sha256:ae5d624542bef0667819d683f749661298747c2757df8fceaf0890917e7950ec",
+        "bundle/tokens.js": "sha256:af7ed9fc37dc5d35ef3c6e18a4dfbde9b4267c8e19c16918ba67825421e5b84e",
+        "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
+        "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
+      },
+      "digest": "sha256:ee7bc8dfae66bb5587d9c96da78e1eb2dbf5d7e4788d842bab8ce78d2354761e",
+      "tolerance": 0.01
+    },
+    "bundle/assets/demo-shader.webp": {
+      "recipe": "shader",
+      "size": "page",
+      "scheme": "light",
+      "drawn": {
+        "commit": "49469fbf9dbbd8a614adc52ce5e9b9d0d3e2d437",
+        "uncommitted": false,
+        "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "chromium": "158.0.8127.18"
+      },
+      "from": {
+        "bundle/Demos/Shader.qml": "sha256:31cf9910b07ec6f747f6a04571e04ec8028093e6f46d0ca515159599ca932f2b",
+        "bundle/Demos/logic/shader.ts": "sha256:dd58245a7be8f2d50159eb51ce9cfa5dbc828bec0f88791cf9ccbc4010d39c0a",
+        "bundle/Site/DemosPage.qml": "sha256:8cfea7ef0ca778949d9853d19406f4990307059edfb9d4d31eda404da2d435f6",
+        "bundle/Demos/later.js": "sha256:7abf3a5f8fd482e17bfecdac9eee2fe6eae5325bc1924fe52183c4ad63140f80",
+        "bundle/Site/DemoFrame.qml": "sha256:ae5d624542bef0667819d683f749661298747c2757df8fceaf0890917e7950ec",
+        "bundle/tokens.js": "sha256:af7ed9fc37dc5d35ef3c6e18a4dfbde9b4267c8e19c16918ba67825421e5b84e",
+        "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
+        "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
+      },
+      "digest": "sha256:9bef806deb641ce3d836f18a907c938ffb0b0f428fb202cdf2ea55695b0d7732",
+      "tolerance": 0.01
+    },
+    "bundle/assets/demo-watch-compact-dark.webp": {
+      "recipe": "watch",
+      "size": "compact",
+      "scheme": "dark",
+      "drawn": {
+        "commit": "49469fbf9dbbd8a614adc52ce5e9b9d0d3e2d437",
+        "uncommitted": false,
+        "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "chromium": "158.0.8127.18"
+      },
+      "from": {
+        "ljos-ui.sha": "sha256:6d41c13c5898ce5bbb92b918922011e0bece46f34746119055b72bf40cbf51e0",
+        "bundle/Demos/pro.json": "sha256:3bfe12499138c0a7435eb79768862c9018c0c47a663108970f2683eca5659751",
+        "bundle/Demos/WatchDemo.qml": "sha256:7df872bfc44fee82f5d61fa9cd754b521f21e8e403ab0a5b9b6e22d48eadae31",
+        "bundle/Site/ProDemoPage.qml": "sha256:6eba708d0f0b9191feff5b08e1ada13a6f2a9696e206e0aaf988281be75a0718",
+        "bundle/Site/DemoFrame.qml": "sha256:ae5d624542bef0667819d683f749661298747c2757df8fceaf0890917e7950ec",
+        "bundle/tokens.js": "sha256:af7ed9fc37dc5d35ef3c6e18a4dfbde9b4267c8e19c16918ba67825421e5b84e",
+        "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
+        "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
+      },
+      "digest": "sha256:b80d7519bff1974fff731c5e9de16de7e0cb8384a1c64036df1a4145b43c210f",
+      "tolerance": 0.01
+    },
+    "bundle/assets/demo-watch-compact.webp": {
+      "recipe": "watch",
+      "size": "compact",
+      "scheme": "light",
+      "drawn": {
+        "commit": "49469fbf9dbbd8a614adc52ce5e9b9d0d3e2d437",
+        "uncommitted": false,
+        "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "chromium": "158.0.8127.18"
+      },
+      "from": {
+        "ljos-ui.sha": "sha256:6d41c13c5898ce5bbb92b918922011e0bece46f34746119055b72bf40cbf51e0",
+        "bundle/Demos/pro.json": "sha256:3bfe12499138c0a7435eb79768862c9018c0c47a663108970f2683eca5659751",
+        "bundle/Demos/WatchDemo.qml": "sha256:7df872bfc44fee82f5d61fa9cd754b521f21e8e403ab0a5b9b6e22d48eadae31",
+        "bundle/Site/ProDemoPage.qml": "sha256:6eba708d0f0b9191feff5b08e1ada13a6f2a9696e206e0aaf988281be75a0718",
+        "bundle/Site/DemoFrame.qml": "sha256:ae5d624542bef0667819d683f749661298747c2757df8fceaf0890917e7950ec",
+        "bundle/tokens.js": "sha256:af7ed9fc37dc5d35ef3c6e18a4dfbde9b4267c8e19c16918ba67825421e5b84e",
+        "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
+        "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
+      },
+      "digest": "sha256:fd66306cb1aef7ab5e15b46ff9b2f836ee964c0d34caf6acb7f9bef872bf9656",
+      "tolerance": 0.01
+    },
+    "bundle/assets/demo-watch-dark.webp": {
+      "recipe": "watch",
+      "size": "wide",
+      "scheme": "dark",
+      "drawn": {
+        "commit": "49469fbf9dbbd8a614adc52ce5e9b9d0d3e2d437",
+        "uncommitted": false,
+        "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "chromium": "158.0.8127.18"
+      },
+      "from": {
+        "ljos-ui.sha": "sha256:6d41c13c5898ce5bbb92b918922011e0bece46f34746119055b72bf40cbf51e0",
+        "bundle/Demos/pro.json": "sha256:3bfe12499138c0a7435eb79768862c9018c0c47a663108970f2683eca5659751",
+        "bundle/Demos/WatchDemo.qml": "sha256:7df872bfc44fee82f5d61fa9cd754b521f21e8e403ab0a5b9b6e22d48eadae31",
+        "bundle/Site/ProDemoPage.qml": "sha256:6eba708d0f0b9191feff5b08e1ada13a6f2a9696e206e0aaf988281be75a0718",
+        "bundle/Site/DemoFrame.qml": "sha256:ae5d624542bef0667819d683f749661298747c2757df8fceaf0890917e7950ec",
+        "bundle/tokens.js": "sha256:af7ed9fc37dc5d35ef3c6e18a4dfbde9b4267c8e19c16918ba67825421e5b84e",
+        "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
+        "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
+      },
+      "digest": "sha256:d6e842b968f2da8ada0edcff1e53258069d1ca2e9b335e01ad78bf03948c4e62",
+      "tolerance": 0.01
+    },
+    "bundle/assets/demo-watch.webp": {
+      "recipe": "watch",
+      "size": "wide",
+      "scheme": "light",
+      "drawn": {
+        "commit": "49469fbf9dbbd8a614adc52ce5e9b9d0d3e2d437",
+        "uncommitted": false,
+        "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "chromium": "158.0.8127.18"
+      },
+      "from": {
+        "ljos-ui.sha": "sha256:6d41c13c5898ce5bbb92b918922011e0bece46f34746119055b72bf40cbf51e0",
+        "bundle/Demos/pro.json": "sha256:3bfe12499138c0a7435eb79768862c9018c0c47a663108970f2683eca5659751",
+        "bundle/Demos/WatchDemo.qml": "sha256:7df872bfc44fee82f5d61fa9cd754b521f21e8e403ab0a5b9b6e22d48eadae31",
+        "bundle/Site/ProDemoPage.qml": "sha256:6eba708d0f0b9191feff5b08e1ada13a6f2a9696e206e0aaf988281be75a0718",
+        "bundle/Site/DemoFrame.qml": "sha256:ae5d624542bef0667819d683f749661298747c2757df8fceaf0890917e7950ec",
+        "bundle/tokens.js": "sha256:af7ed9fc37dc5d35ef3c6e18a4dfbde9b4267c8e19c16918ba67825421e5b84e",
+        "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
+        "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
+      },
+      "digest": "sha256:fc5a3ca80babb98c3909eeb5d36196cd466c757d5a965d7b0e219fa45e316f0f",
+      "tolerance": 0.01
+    }
+  },
+  "external": {
+    "bundle/assets/apple-touch-icon.png": {
+      "program": "Ljós's brand",
+      "repository": "hal-c2/ljos-web",
+      "commit": null,
+      "captured": "2026-11-13",
+      "how": "Rendered from site/src/assets's SVG marks by site/scripts/build-brand.mjs (rsvg-convert); tests/brand.spec.js holds these copies to site/public's.",
+      "note": "Drawn from vector sources, not a capture of a program: it changes only with the mark."
+    },
+    "bundle/assets/built-eldur.png": {
+      "program": "Eldur",
+      "repository": "hal-c2/eldur",
+      "commit": null,
+      "captured": "2026-11-24",
+      "how": "A capture of the app's window, for its card under Built with Ljós (ljos-web 9986b3ec).",
+      "note": "The commit it was captured at was not recorded when it was added; the date is the day it was added to the site."
+    },
+    "bundle/assets/built-eldur.webp": {
+      "program": "Eldur",
+      "repository": "hal-c2/eldur",
+      "commit": null,
+      "captured": "2026-11-24",
+      "how": "A capture of the app's window, for its card under Built with Ljós (ljos-web 9986b3ec).",
+      "note": "The commit it was captured at was not recorded when it was added; the date is the day it was added to the site."
+    },
+    "bundle/assets/built-halc2-dark.png": {
+      "program": "HAL-C2",
+      "repository": "hal-c2/hal-c2",
+      "commit": null,
+      "captured": "2026-11-29",
+      "how": "HAL-C2's desktop on Ljós with threads, an agent's reply and a page in its browser tab, light and dark, for its card under Built with Ljós (ljos-web daae45dd; the card's first capture, 51d0f92f, was at hal-c2 5fa63d0).",
+      "note": "The commit it was captured at was not recorded when it was added; the date is the day it was added to the site."
+    },
+    "bundle/assets/built-halc2-dark.webp": {
+      "program": "HAL-C2",
+      "repository": "hal-c2/hal-c2",
+      "commit": null,
+      "captured": "2026-11-29",
+      "how": "HAL-C2's desktop on Ljós with threads, an agent's reply and a page in its browser tab, light and dark, for its card under Built with Ljós (ljos-web daae45dd; the card's first capture, 51d0f92f, was at hal-c2 5fa63d0).",
+      "note": "The commit it was captured at was not recorded when it was added; the date is the day it was added to the site."
+    },
+    "bundle/assets/built-halc2.png": {
+      "program": "HAL-C2",
+      "repository": "hal-c2/hal-c2",
+      "commit": null,
+      "captured": "2026-11-29",
+      "how": "HAL-C2's desktop on Ljós with threads, an agent's reply and a page in its browser tab, light and dark, for its card under Built with Ljós (ljos-web daae45dd; the card's first capture, 51d0f92f, was at hal-c2 5fa63d0).",
+      "note": "The commit it was captured at was not recorded when it was added; the date is the day it was added to the site."
+    },
+    "bundle/assets/built-halc2.webp": {
+      "program": "HAL-C2",
+      "repository": "hal-c2/hal-c2",
+      "commit": null,
+      "captured": "2026-11-29",
+      "how": "HAL-C2's desktop on Ljós with threads, an agent's reply and a page in its browser tab, light and dark, for its card under Built with Ljós (ljos-web daae45dd; the card's first capture, 51d0f92f, was at hal-c2 5fa63d0).",
+      "note": "The commit it was captured at was not recorded when it was added; the date is the day it was added to the site."
+    },
+    "bundle/assets/built-hof-dark.png": {
+      "program": "Ljós Hof",
+      "repository": "hal-c2/ljos-hof",
+      "commit": null,
+      "captured": "2026-11-24",
+      "how": "A capture of the app's window in light and dark, for its card under Built with Ljós (ljos-web 9986b3ec).",
+      "note": "The commit it was captured at was not recorded when it was added; the date is the day it was added to the site."
+    },
+    "bundle/assets/built-hof-dark.webp": {
+      "program": "Ljós Hof",
+      "repository": "hal-c2/ljos-hof",
+      "commit": null,
+      "captured": "2026-11-24",
+      "how": "A capture of the app's window in light and dark, for its card under Built with Ljós (ljos-web 9986b3ec).",
+      "note": "The commit it was captured at was not recorded when it was added; the date is the day it was added to the site."
+    },
+    "bundle/assets/built-hof.png": {
+      "program": "Ljós Hof",
+      "repository": "hal-c2/ljos-hof",
+      "commit": null,
+      "captured": "2026-11-24",
+      "how": "A capture of the app's window in light and dark, for its card under Built with Ljós (ljos-web 9986b3ec).",
+      "note": "The commit it was captured at was not recorded when it was added; the date is the day it was added to the site."
+    },
+    "bundle/assets/built-hof.webp": {
+      "program": "Ljós Hof",
+      "repository": "hal-c2/ljos-hof",
+      "commit": null,
+      "captured": "2026-11-24",
+      "how": "A capture of the app's window in light and dark, for its card under Built with Ljós (ljos-web 9986b3ec).",
+      "note": "The commit it was captured at was not recorded when it was added; the date is the day it was added to the site."
+    },
+    "bundle/assets/built-studio-dark.png": {
+      "program": "Ljós Studio",
+      "repository": "hal-c2/ljos-studio",
+      "commit": null,
+      "captured": "2026-11-24",
+      "how": "A capture of the app's window, for its card under Built with Ljós (ljos-web 9986b3ec).",
+      "note": "The commit it was captured at was not recorded when it was added; the date is the day it was added to the site."
+    },
+    "bundle/assets/built-studio-dark.webp": {
+      "program": "Ljós Studio",
+      "repository": "hal-c2/ljos-studio",
+      "commit": null,
+      "captured": "2026-11-24",
+      "how": "A capture of the app's window, for its card under Built with Ljós (ljos-web 9986b3ec).",
+      "note": "The commit it was captured at was not recorded when it was added; the date is the day it was added to the site."
+    },
+    "bundle/assets/built-studio.png": {
+      "program": "Ljós Studio",
+      "repository": "hal-c2/ljos-studio",
+      "commit": null,
+      "captured": "2026-11-24",
+      "how": "A capture of the app's window, for its card under Built with Ljós (ljos-web 9986b3ec).",
+      "note": "The commit it was captured at was not recorded when it was added; the date is the day it was added to the site."
+    },
+    "bundle/assets/built-studio.webp": {
+      "program": "Ljós Studio",
+      "repository": "hal-c2/ljos-studio",
+      "commit": null,
+      "captured": "2026-11-24",
+      "how": "A capture of the app's window, for its card under Built with Ljós (ljos-web 9986b3ec).",
+      "note": "The commit it was captured at was not recorded when it was added; the date is the day it was added to the site."
+    },
+    "bundle/assets/light-car-dark.webp": {
+      "program": "Ljós apps in unkernel's Debian guest",
+      "repository": "hal-c2/ljos-ui",
+      "commit": "6e5005912",
+      "captured": "2026-12-01",
+      "how": "Each app started from the guest desktop's launcher in unkernel v0.3.0-261130-3ef745b's Debian 13 guest (64-bit Arm), as measured on /light/ (bundle/Light/light.json). Pinned to that measurement: drawn again only with it."
+    },
+    "bundle/assets/light-car.webp": {
+      "program": "Ljós apps in unkernel's Debian guest",
+      "repository": "hal-c2/ljos-ui",
+      "commit": "6e5005912",
+      "captured": "2026-12-01",
+      "how": "Each app started from the guest desktop's launcher in unkernel v0.3.0-261130-3ef745b's Debian 13 guest (64-bit Arm), as measured on /light/ (bundle/Light/light.json). Pinned to that measurement: drawn again only with it."
+    },
+    "bundle/assets/light-inbox-dark.webp": {
+      "program": "Ljós apps in unkernel's Debian guest",
+      "repository": "hal-c2/ljos-ui",
+      "commit": "6e5005912",
+      "captured": "2026-12-01",
+      "how": "Each app started from the guest desktop's launcher in unkernel v0.3.0-261130-3ef745b's Debian 13 guest (64-bit Arm), as measured on /light/ (bundle/Light/light.json). Pinned to that measurement: drawn again only with it."
+    },
+    "bundle/assets/light-inbox.webp": {
+      "program": "Ljós apps in unkernel's Debian guest",
+      "repository": "hal-c2/ljos-ui",
+      "commit": "6e5005912",
+      "captured": "2026-12-01",
+      "how": "Each app started from the guest desktop's launcher in unkernel v0.3.0-261130-3ef745b's Debian 13 guest (64-bit Arm), as measured on /light/ (bundle/Light/light.json). Pinned to that measurement: drawn again only with it."
+    },
+    "bundle/assets/light-observer-dark.webp": {
+      "program": "Ljós apps in unkernel's Debian guest",
+      "repository": "hal-c2/ljos-ui",
+      "commit": "6e5005912",
+      "captured": "2026-12-01",
+      "how": "Each app started from the guest desktop's launcher in unkernel v0.3.0-261130-3ef745b's Debian 13 guest (64-bit Arm), as measured on /light/ (bundle/Light/light.json). Pinned to that measurement: drawn again only with it."
+    },
+    "bundle/assets/light-observer.webp": {
+      "program": "Ljós apps in unkernel's Debian guest",
+      "repository": "hal-c2/ljos-ui",
+      "commit": "6e5005912",
+      "captured": "2026-12-01",
+      "how": "Each app started from the guest desktop's launcher in unkernel v0.3.0-261130-3ef745b's Debian 13 guest (64-bit Arm), as measured on /light/ (bundle/Light/light.json). Pinned to that measurement: drawn again only with it."
+    },
+    "bundle/assets/light-poster-dark.webp": {
+      "program": "Ljós apps in unkernel's Debian guest",
+      "repository": "hal-c2/ljos-ui",
+      "commit": "6e5005912",
+      "captured": "2026-12-01",
+      "how": "Each app started from the guest desktop's launcher in unkernel v0.3.0-261130-3ef745b's Debian 13 guest (64-bit Arm), as measured on /light/ (bundle/Light/light.json). Pinned to that measurement: drawn again only with it."
+    },
+    "bundle/assets/light-poster.webp": {
+      "program": "Ljós apps in unkernel's Debian guest",
+      "repository": "hal-c2/ljos-ui",
+      "commit": "6e5005912",
+      "captured": "2026-12-01",
+      "how": "Each app started from the guest desktop's launcher in unkernel v0.3.0-261130-3ef745b's Debian 13 guest (64-bit Arm), as measured on /light/ (bundle/Light/light.json). Pinned to that measurement: drawn again only with it."
+    },
+    "bundle/assets/light-smartwatch-dark.webp": {
+      "program": "Ljós apps in unkernel's Debian guest",
+      "repository": "hal-c2/ljos-ui",
+      "commit": "6e5005912",
+      "captured": "2026-12-01",
+      "how": "Each app started from the guest desktop's launcher in unkernel v0.3.0-261130-3ef745b's Debian 13 guest (64-bit Arm), as measured on /light/ (bundle/Light/light.json). Pinned to that measurement: drawn again only with it."
+    },
+    "bundle/assets/light-smartwatch.webp": {
+      "program": "Ljós apps in unkernel's Debian guest",
+      "repository": "hal-c2/ljos-ui",
+      "commit": "6e5005912",
+      "captured": "2026-12-01",
+      "how": "Each app started from the guest desktop's launcher in unkernel v0.3.0-261130-3ef745b's Debian 13 guest (64-bit Arm), as measured on /light/ (bundle/Light/light.json). Pinned to that measurement: drawn again only with it."
+    },
+    "bundle/assets/og-image.png": {
+      "program": "Ljós's brand",
+      "repository": "hal-c2/ljos-web",
+      "commit": null,
+      "captured": "2026-11-13",
+      "how": "Rendered from site/src/assets's SVG marks by site/scripts/build-brand.mjs (rsvg-convert); tests/brand.spec.js holds these copies to site/public's.",
+      "note": "Drawn from vector sources, not a capture of a program: it changes only with the mark."
+    },
+    "bundle/Showcase/media/halc2-browser.avif": {
+      "program": "HAL-C2",
+      "repository": "hal-c2/hal-c2",
+      "commit": "0b5c0bc582c861388a1fff9ebc8340798a20f5e2",
+      "captured": "2026-11-29",
+      "how": "Recorded off-screen on Linux from HAL-C2's desktop on Ljós (apps/desktop-ljos), unchanged; its threads, projects and lines are made up (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/halc2-browser.png": {
+      "program": "HAL-C2",
+      "repository": "hal-c2/hal-c2",
+      "commit": "0b5c0bc582c861388a1fff9ebc8340798a20f5e2",
+      "captured": "2026-11-29",
+      "how": "Recorded off-screen on Linux from HAL-C2's desktop on Ljós (apps/desktop-ljos), unchanged; its threads, projects and lines are made up (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/halc2-browser.webp": {
+      "program": "HAL-C2",
+      "repository": "hal-c2/hal-c2",
+      "commit": "0b5c0bc582c861388a1fff9ebc8340798a20f5e2",
+      "captured": "2026-11-29",
+      "how": "Recorded off-screen on Linux from HAL-C2's desktop on Ljós (apps/desktop-ljos), unchanged; its threads, projects and lines are made up (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/halc2-observer.avif": {
+      "program": "HAL-C2",
+      "repository": "hal-c2/hal-c2",
+      "commit": "0b5c0bc582c861388a1fff9ebc8340798a20f5e2",
+      "captured": "2026-11-29",
+      "how": "Recorded off-screen on Linux from HAL-C2's desktop on Ljós (apps/desktop-ljos), unchanged; its threads, projects and lines are made up (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/halc2-observer.png": {
+      "program": "HAL-C2",
+      "repository": "hal-c2/hal-c2",
+      "commit": "0b5c0bc582c861388a1fff9ebc8340798a20f5e2",
+      "captured": "2026-11-29",
+      "how": "Recorded off-screen on Linux from HAL-C2's desktop on Ljós (apps/desktop-ljos), unchanged; its threads, projects and lines are made up (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/halc2-observer.webp": {
+      "program": "HAL-C2",
+      "repository": "hal-c2/hal-c2",
+      "commit": "0b5c0bc582c861388a1fff9ebc8340798a20f5e2",
+      "captured": "2026-11-29",
+      "how": "Recorded off-screen on Linux from HAL-C2's desktop on Ljós (apps/desktop-ljos), unchanged; its threads, projects and lines are made up (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/halc2-poster.avif": {
+      "program": "HAL-C2",
+      "repository": "hal-c2/hal-c2",
+      "commit": "0b5c0bc582c861388a1fff9ebc8340798a20f5e2",
+      "captured": "2026-11-29",
+      "how": "Recorded off-screen on Linux from HAL-C2's desktop on Ljós (apps/desktop-ljos), unchanged; its threads, projects and lines are made up (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/halc2-poster.png": {
+      "program": "HAL-C2",
+      "repository": "hal-c2/hal-c2",
+      "commit": "0b5c0bc582c861388a1fff9ebc8340798a20f5e2",
+      "captured": "2026-11-29",
+      "how": "Recorded off-screen on Linux from HAL-C2's desktop on Ljós (apps/desktop-ljos), unchanged; its threads, projects and lines are made up (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/halc2-poster.webp": {
+      "program": "HAL-C2",
+      "repository": "hal-c2/hal-c2",
+      "commit": "0b5c0bc582c861388a1fff9ebc8340798a20f5e2",
+      "captured": "2026-11-29",
+      "how": "Recorded off-screen on Linux from HAL-C2's desktop on Ljós (apps/desktop-ljos), unchanged; its threads, projects and lines are made up (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/halc2-shell.avif": {
+      "program": "HAL-C2",
+      "repository": "hal-c2/hal-c2",
+      "commit": "0b5c0bc582c861388a1fff9ebc8340798a20f5e2",
+      "captured": "2026-11-29",
+      "how": "Recorded off-screen on Linux from HAL-C2's desktop on Ljós (apps/desktop-ljos), unchanged; its threads, projects and lines are made up (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/halc2-shell.png": {
+      "program": "HAL-C2",
+      "repository": "hal-c2/hal-c2",
+      "commit": "0b5c0bc582c861388a1fff9ebc8340798a20f5e2",
+      "captured": "2026-11-29",
+      "how": "Recorded off-screen on Linux from HAL-C2's desktop on Ljós (apps/desktop-ljos), unchanged; its threads, projects and lines are made up (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/halc2-shell.webp": {
+      "program": "HAL-C2",
+      "repository": "hal-c2/hal-c2",
+      "commit": "0b5c0bc582c861388a1fff9ebc8340798a20f5e2",
+      "captured": "2026-11-29",
+      "how": "Recorded off-screen on Linux from HAL-C2's desktop on Ljós (apps/desktop-ljos), unchanged; its threads, projects and lines are made up (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/halc2-terminal.avif": {
+      "program": "HAL-C2",
+      "repository": "hal-c2/hal-c2",
+      "commit": "0b5c0bc582c861388a1fff9ebc8340798a20f5e2",
+      "captured": "2026-11-29",
+      "how": "Recorded off-screen on Linux from HAL-C2's desktop on Ljós (apps/desktop-ljos), unchanged; its threads, projects and lines are made up (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/halc2-terminal.png": {
+      "program": "HAL-C2",
+      "repository": "hal-c2/hal-c2",
+      "commit": "0b5c0bc582c861388a1fff9ebc8340798a20f5e2",
+      "captured": "2026-11-29",
+      "how": "Recorded off-screen on Linux from HAL-C2's desktop on Ljós (apps/desktop-ljos), unchanged; its threads, projects and lines are made up (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/halc2-terminal.webp": {
+      "program": "HAL-C2",
+      "repository": "hal-c2/hal-c2",
+      "commit": "0b5c0bc582c861388a1fff9ebc8340798a20f5e2",
+      "captured": "2026-11-29",
+      "how": "Recorded off-screen on Linux from HAL-C2's desktop on Ljós (apps/desktop-ljos), unchanged; its threads, projects and lines are made up (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/halc2.mp4": {
+      "program": "HAL-C2",
+      "repository": "hal-c2/hal-c2",
+      "commit": "0b5c0bc582c861388a1fff9ebc8340798a20f5e2",
+      "captured": "2026-11-29",
+      "how": "Recorded off-screen on Linux from HAL-C2's desktop on Ljós (apps/desktop-ljos), unchanged; its threads, projects and lines are made up (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/halc2.webm": {
+      "program": "HAL-C2",
+      "repository": "hal-c2/hal-c2",
+      "commit": "0b5c0bc582c861388a1fff9ebc8340798a20f5e2",
+      "captured": "2026-11-29",
+      "how": "Recorded off-screen on Linux from HAL-C2's desktop on Ljós (apps/desktop-ljos), unchanged; its threads, projects and lines are made up (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/hof-menu.avif": {
+      "program": "Ljós Hof",
+      "repository": "hal-c2/ljos-hof",
+      "commit": "0fa78e3",
+      "captured": "2026-11-24",
+      "how": "Recorded off-screen on Linux; the shell, the checkout and the commands are real, the window Hof's own (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/hof-menu.png": {
+      "program": "Ljós Hof",
+      "repository": "hal-c2/ljos-hof",
+      "commit": "0fa78e3",
+      "captured": "2026-11-24",
+      "how": "Recorded off-screen on Linux; the shell, the checkout and the commands are real, the window Hof's own (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/hof-menu.webp": {
+      "program": "Ljós Hof",
+      "repository": "hal-c2/ljos-hof",
+      "commit": "0fa78e3",
+      "captured": "2026-11-24",
+      "how": "Recorded off-screen on Linux; the shell, the checkout and the commands are real, the window Hof's own (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/hof-poster.avif": {
+      "program": "Ljós Hof",
+      "repository": "hal-c2/ljos-hof",
+      "commit": "0fa78e3",
+      "captured": "2026-11-24",
+      "how": "Recorded off-screen on Linux; the shell, the checkout and the commands are real, the window Hof's own (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/hof-poster.png": {
+      "program": "Ljós Hof",
+      "repository": "hal-c2/ljos-hof",
+      "commit": "0fa78e3",
+      "captured": "2026-11-24",
+      "how": "Recorded off-screen on Linux; the shell, the checkout and the commands are real, the window Hof's own (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/hof-poster.webp": {
+      "program": "Ljós Hof",
+      "repository": "hal-c2/ljos-hof",
+      "commit": "0fa78e3",
+      "captured": "2026-11-24",
+      "how": "Recorded off-screen on Linux; the shell, the checkout and the commands are real, the window Hof's own (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/hof-settings.avif": {
+      "program": "Ljós Hof",
+      "repository": "hal-c2/ljos-hof",
+      "commit": "0fa78e3",
+      "captured": "2026-11-24",
+      "how": "Recorded off-screen on Linux; the shell, the checkout and the commands are real, the window Hof's own (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/hof-settings.png": {
+      "program": "Ljós Hof",
+      "repository": "hal-c2/ljos-hof",
+      "commit": "0fa78e3",
+      "captured": "2026-11-24",
+      "how": "Recorded off-screen on Linux; the shell, the checkout and the commands are real, the window Hof's own (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/hof-settings.webp": {
+      "program": "Ljós Hof",
+      "repository": "hal-c2/ljos-hof",
+      "commit": "0fa78e3",
+      "captured": "2026-11-24",
+      "how": "Recorded off-screen on Linux; the shell, the checkout and the commands are real, the window Hof's own (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/hof-splits.avif": {
+      "program": "Ljós Hof",
+      "repository": "hal-c2/ljos-hof",
+      "commit": "0fa78e3",
+      "captured": "2026-11-24",
+      "how": "Recorded off-screen on Linux; the shell, the checkout and the commands are real, the window Hof's own (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/hof-splits.png": {
+      "program": "Ljós Hof",
+      "repository": "hal-c2/ljos-hof",
+      "commit": "0fa78e3",
+      "captured": "2026-11-24",
+      "how": "Recorded off-screen on Linux; the shell, the checkout and the commands are real, the window Hof's own (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/hof-splits.webp": {
+      "program": "Ljós Hof",
+      "repository": "hal-c2/ljos-hof",
+      "commit": "0fa78e3",
+      "captured": "2026-11-24",
+      "how": "Recorded off-screen on Linux; the shell, the checkout and the commands are real, the window Hof's own (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/hof.mp4": {
+      "program": "Ljós Hof",
+      "repository": "hal-c2/ljos-hof",
+      "commit": "0fa78e3",
+      "captured": "2026-11-24",
+      "how": "Recorded off-screen on Linux; the shell, the checkout and the commands are real, the window Hof's own (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/hof.webm": {
+      "program": "Ljós Hof",
+      "repository": "hal-c2/ljos-hof",
+      "commit": "0fa78e3",
+      "captured": "2026-11-24",
+      "how": "Recorded off-screen on Linux; the shell, the checkout and the commands are real, the window Hof's own (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/office-desks.avif": {
+      "program": "HAL-C2's Office",
+      "repository": "hal-c2/hal-c2",
+      "commit": "45ae65216639d1d6ad41e8ad3919b407915ef3d8",
+      "captured": "2026-11-21",
+      "how": "Recorded off-screen on Linux from HAL-C2's Office plugin (plugins/office), unchanged (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/office-desks.png": {
+      "program": "HAL-C2's Office",
+      "repository": "hal-c2/hal-c2",
+      "commit": "45ae65216639d1d6ad41e8ad3919b407915ef3d8",
+      "captured": "2026-11-21",
+      "how": "Recorded off-screen on Linux from HAL-C2's Office plugin (plugins/office), unchanged (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/office-desks.webp": {
+      "program": "HAL-C2's Office",
+      "repository": "hal-c2/hal-c2",
+      "commit": "45ae65216639d1d6ad41e8ad3919b407915ef3d8",
+      "captured": "2026-11-21",
+      "how": "Recorded off-screen on Linux from HAL-C2's Office plugin (plugins/office), unchanged (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/office-hover.avif": {
+      "program": "HAL-C2's Office",
+      "repository": "hal-c2/hal-c2",
+      "commit": "45ae65216639d1d6ad41e8ad3919b407915ef3d8",
+      "captured": "2026-11-21",
+      "how": "Recorded off-screen on Linux from HAL-C2's Office plugin (plugins/office), unchanged (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/office-hover.png": {
+      "program": "HAL-C2's Office",
+      "repository": "hal-c2/hal-c2",
+      "commit": "45ae65216639d1d6ad41e8ad3919b407915ef3d8",
+      "captured": "2026-11-21",
+      "how": "Recorded off-screen on Linux from HAL-C2's Office plugin (plugins/office), unchanged (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/office-hover.webp": {
+      "program": "HAL-C2's Office",
+      "repository": "hal-c2/hal-c2",
+      "commit": "45ae65216639d1d6ad41e8ad3919b407915ef3d8",
+      "captured": "2026-11-21",
+      "how": "Recorded off-screen on Linux from HAL-C2's Office plugin (plugins/office), unchanged (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/office-poster.avif": {
+      "program": "HAL-C2's Office",
+      "repository": "hal-c2/hal-c2",
+      "commit": "45ae65216639d1d6ad41e8ad3919b407915ef3d8",
+      "captured": "2026-11-21",
+      "how": "Recorded off-screen on Linux from HAL-C2's Office plugin (plugins/office), unchanged (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/office-poster.png": {
+      "program": "HAL-C2's Office",
+      "repository": "hal-c2/hal-c2",
+      "commit": "45ae65216639d1d6ad41e8ad3919b407915ef3d8",
+      "captured": "2026-11-21",
+      "how": "Recorded off-screen on Linux from HAL-C2's Office plugin (plugins/office), unchanged (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/office-poster.webp": {
+      "program": "HAL-C2's Office",
+      "repository": "hal-c2/hal-c2",
+      "commit": "45ae65216639d1d6ad41e8ad3919b407915ef3d8",
+      "captured": "2026-11-21",
+      "how": "Recorded off-screen on Linux from HAL-C2's Office plugin (plugins/office), unchanged (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/office-rooms.avif": {
+      "program": "HAL-C2's Office",
+      "repository": "hal-c2/hal-c2",
+      "commit": "45ae65216639d1d6ad41e8ad3919b407915ef3d8",
+      "captured": "2026-11-21",
+      "how": "Recorded off-screen on Linux from HAL-C2's Office plugin (plugins/office), unchanged (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/office-rooms.png": {
+      "program": "HAL-C2's Office",
+      "repository": "hal-c2/hal-c2",
+      "commit": "45ae65216639d1d6ad41e8ad3919b407915ef3d8",
+      "captured": "2026-11-21",
+      "how": "Recorded off-screen on Linux from HAL-C2's Office plugin (plugins/office), unchanged (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/office-rooms.webp": {
+      "program": "HAL-C2's Office",
+      "repository": "hal-c2/hal-c2",
+      "commit": "45ae65216639d1d6ad41e8ad3919b407915ef3d8",
+      "captured": "2026-11-21",
+      "how": "Recorded off-screen on Linux from HAL-C2's Office plugin (plugins/office), unchanged (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/office.mp4": {
+      "program": "HAL-C2's Office",
+      "repository": "hal-c2/hal-c2",
+      "commit": "45ae65216639d1d6ad41e8ad3919b407915ef3d8",
+      "captured": "2026-11-21",
+      "how": "Recorded off-screen on Linux from HAL-C2's Office plugin (plugins/office), unchanged (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/office.webm": {
+      "program": "HAL-C2's Office",
+      "repository": "hal-c2/hal-c2",
+      "commit": "45ae65216639d1d6ad41e8ad3919b407915ef3d8",
+      "captured": "2026-11-21",
+      "how": "Recorded off-screen on Linux from HAL-C2's Office plugin (plugins/office), unchanged (bundle/Showcase/products.json)."
+    },
+    "bundle/Showcase/media/play-snail-post.avif": {
+      "program": "ljos-play's Snail Post",
+      "repository": "hal-c2/ljos-play",
+      "commit": null,
+      "captured": "2026-11-24",
+      "how": "A capture of Snail Post running on ljos-play, the engine the Office is built on (ljos-web f13fcf5c).",
+      "note": "The commit it was captured at was not recorded when it was added; the date is the day it was added to the site."
+    },
+    "bundle/Showcase/media/play-snail-post.png": {
+      "program": "ljos-play's Snail Post",
+      "repository": "hal-c2/ljos-play",
+      "commit": null,
+      "captured": "2026-11-24",
+      "how": "A capture of Snail Post running on ljos-play, the engine the Office is built on (ljos-web f13fcf5c).",
+      "note": "The commit it was captured at was not recorded when it was added; the date is the day it was added to the site."
+    },
+    "bundle/Showcase/media/play-snail-post.webp": {
+      "program": "ljos-play's Snail Post",
+      "repository": "hal-c2/ljos-play",
+      "commit": null,
+      "captured": "2026-11-24",
+      "how": "A capture of Snail Post running on ljos-play, the engine the Office is built on (ljos-web f13fcf5c).",
+      "note": "The commit it was captured at was not recorded when it was added; the date is the day it was added to the site."
+    }
+  }
+}
