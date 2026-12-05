@@ -611,3 +611,59 @@ test("the prerender sets a run in the size it is drawn at, and keeps the spaces 
   // A word two lines wide fills both, and the next word starts a third.
   expect(said.filled).toBe(3);
 });
+
+// An XmlListModel prerenders its rows: the prerender's DOMParser reads
+// XML as a browser's does, a document whose element is the one written,
+// names kept as written, and walked as XmlListModel walks it; a drawing
+// is written back as it was read. HTML is read as before, into the body. This once threw at the code blocks'
+// prerender (`document.getElementsByTagName is not a function`).
+test("the prerender reads XML as the document written, and HTML into its body", () => {
+  const probe = `
+    const { installPrerenderGlobals } = await import(${JSON.stringify(pathToFileURL(join(import.meta.dirname, "../server/dom.js")).href)});
+    installPrerenderGlobals({});
+    const xml = new DOMParser().parseFromString('<?xml version="1.0"?>\\n<rss><channel><item id="a1"><title>First</title></item><br/><item id="a2"><pubDate>Mon</pubDate><media:title>Second</media:title></item></channel></rss>', "text/xml");
+    const root = xml.documentElement;
+    const channel = root.firstElementChild;
+    const first = channel.firstElementChild;
+    const br = first.nextElementSibling;
+    const second = br.nextElementSibling;
+    const html = new DOMParser().parseFromString("<p>One<br>Two</p>", "text/html");
+    const drawing = new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4"><linearGradient id="g"/><use xlink:href="#g"/><text><![CDATA[a < b]]></text></svg>', "image/svg+xml");
+    console.log(JSON.stringify({
+      drawing: [drawing.documentElement.localName, drawing.documentElement.getAttribute("viewBox"), new XMLSerializer().serializeToString(drawing)],
+      complaints: xml.getElementsByTagName("parsererror").length,
+      root: root.localName,
+      rootParent: root.parentElement,
+      items: xml.getElementsByTagName("item").map((item) => item.getAttribute("id")),
+      all: root.getElementsByTagName("*").length,
+      title: first.firstElementChild.textContent,
+      brChildren: br.childNodes.length,
+      second: second.getAttribute("id"),
+      last: second.nextElementSibling,
+      previous: second.previousElementSibling.localName,
+      names: second.children.map((child) => [child.localName, child.tagName]),
+      up: second.parentElement.parentElement.localName,
+      html: [html.documentElement.localName, html.body.firstElementChild.localName, html.body.getElementsByTagName("BR").length, html.body.textContent],
+    }));
+  `;
+  const said = JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e", probe], { encoding: "utf8" }));
+  expect(said).toEqual({
+    complaints: 0,
+    root: "rss",
+    rootParent: null,
+    items: ["a1", "a2"],
+    all: 7,
+    title: "First",
+    brChildren: 0,
+    second: "a2",
+    last: null,
+    previous: "br",
+    names: [
+      ["pubDate", "pubDate"],
+      ["title", "media:title"],
+    ],
+    up: "rss",
+    html: ["html", "p", 1, "OneTwo"],
+    drawing: ["svg", "0 0 4 4", '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4"><linearGradient id="g"></linearGradient><use xlink:href="#g"></use><text>a &lt; b</text></svg>'],
+  });
+});
