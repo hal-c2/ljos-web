@@ -19,6 +19,7 @@ Feature: Every picture the site shows comes from the build it ships with
   Scenario: Every picture the site ships is in the manifest
     When the manifest is read beside the site's pictures
     Then every picture under bundle/assets and bundle/Showcase/media that the build copies is listed, once
+    And a picture in a folder of the showcase's media is listed by its own path, as the build copies it
     And each is either made by the task or external, and nothing is listed that is not there
 
   Scenario: A made picture says what it was drawn from

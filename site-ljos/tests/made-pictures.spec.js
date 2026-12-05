@@ -7,6 +7,7 @@
 // files, leaves to it.
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
+import { fileURLToPath } from "node:url";
 import { digestOf, inputsOf, readManifest, recipes, shippedPictures, shots, siteRoot } from "../scripts/made-pictures.mjs";
 
 const manifest = readManifest();
@@ -29,6 +30,13 @@ test("every picture the site ships is in the manifest once, made or external", (
     Object.keys(made).filter((file) => file in external),
     "pictures listed both as made and as external",
   ).toEqual([]);
+});
+
+// The build copies the showcase's media as a tree (scripts/build.mjs,
+// writeShared), so a file in a folder of it ships as one beside it does.
+test("the pictures the site ships are every file the build copies, a nested one too", () => {
+  const fixture = fileURLToPath(new URL("./fixtures/shipped-pictures", import.meta.url));
+  expect(shippedPictures(fixture)).toEqual(["bundle/Showcase/media/clips/nested.webm", "bundle/Showcase/media/top.webp", "bundle/assets/demo-x.webp"]);
 });
 
 test("every picture of the site's own demos is made by the task", () => {

@@ -103,11 +103,14 @@ export const digestOf = (path) => `sha256:${createHash("sha256").update(readFile
 // The pictures the build copies into the site (scripts/build.mjs,
 // writeShared): the assets' pictures, the brand's rasters and the
 // showcase's media. The SVG marks are drawn by hand, as sources.
-export function shippedPictures() {
-  const assets = readdirSync(join(siteRoot, "bundle/assets"))
+// The media are copied as a tree, so a file in a folder of them ships
+// as one beside them does. `root` is the site's, or a fixture's laid
+// out as it is.
+export function shippedPictures(root = siteRoot) {
+  const assets = readdirSync(join(root, "bundle/assets"))
     .filter((name) => /^(demo|light)-.*\.webp$|^built-.*\.(webp|png)$|^(og-image|apple-touch-icon)\.png$/.test(name))
     .map((name) => `bundle/assets/${name}`);
-  const media = readdirSync(join(siteRoot, "bundle/Showcase/media")).map((name) => `bundle/Showcase/media/${name}`);
+  const media = filesUnder(join(root, "bundle/Showcase/media")).map((file) => relative(root, file).split(sep).join("/"));
   return [...assets, ...media].sort();
 }
 
