@@ -76,6 +76,10 @@ export class Pattern {
     parts.forEach((part, i) => {
       if (part === "*") {
         if (i + 1 !== parts.length) throw new Error(`"${path}": \`*\` can only end a path`);
+        // The rest a `*` matches is the parameter `splat`: with a `:splat`
+        // above it, one name would hold two values, and `fill` could give
+        // them only one.
+        if (segments.some((s) => s.kind === "param" && s.name === SPLAT)) throw new Error(`"${path}": the parameter ${SPLAT} is named twice`);
         segments.push({ kind: "splat" });
       } else if (part.startsWith(":")) {
         const name = part.slice(1);
@@ -148,8 +152,17 @@ export class Pattern {
   }
 
   toString() {
-    return `/${this.segments.map((s) => (s.kind === "literal" ? encodeSegment(s.text) : s.kind === "param" ? `:${s.name}` : "*")).join("/")}`;
+    return `/${this.segments.map((s) => (s.kind === "literal" ? literalText(s.text) : s.kind === "param" ? `:${s.name}` : "*")).join("/")}`;
   }
+}
+
+// A literal segment as a pattern writes it. A segment keeps `:` and `*` as
+// they are, but here a leading `:` would read back as a parameter and a
+// lone `*` as the rest of the path, so those are escaped.
+function literalText(text) {
+  if (text.startsWith(":")) return `%3A${encodeSegment(text.slice(1))}`;
+  if (text === "*") return "%2A";
+  return encodeSegment(text);
 }
 
 // Where a router is: a path from `/` with no `/` at its end (but the
@@ -300,9 +313,18 @@ export function resolve(to, { params, search } = {}) {
       location.search = location.search.filter(([n]) => n !== name);
       continue;
     }
-    const slot = location.search.find(([n]) => n === name);
-    if (slot) slot[1] = String(value);
-    else location.search.push([name, String(value)]);
+    // The search is read as a record, the last pair of a name winning: so
+    // the first pair takes the value and the later ones of that name go,
+    // or the one given would be read past.
+    let kept = false;
+    location.search = location.search.filter((pair) => {
+      if (pair[0] !== name) return true;
+      if (kept) return false;
+      kept = true;
+      pair[1] = String(value);
+      return true;
+    });
+    if (!kept) location.search.push([name, String(value)]);
   }
   location.hash = hash;
   return location.toString();

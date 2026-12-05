@@ -663,6 +663,33 @@ test("the Observer runs on the page, and shows the application's tree", async ({
   await expect(page.getByText(/\blabel\b/).first()).toBeVisible({ timeout: 15000 });
 });
 
+// ljos-ui's features/tooling/observe-status.feature: a Go the application
+// refused is told until a navigation succeeds, and what the Observer asks
+// by itself as the application runs does not take it away.
+test("a refused navigation's error stays while the application goes on answering", async ({ page }) => {
+  await opened(page, "inspectobserver");
+  await expect(page.getByText("Objects", { exact: true }).first()).toBeVisible({ timeout: 15000 });
+  await page.getByRole("tab", { name: "Routes", exact: true }).first().click();
+  await page.getByRole("textbox", { name: "Location to go to" }).focus();
+  await page.keyboard.type("x");
+  await page.keyboard.press("Enter");
+  const refused = page.getByText(/^app_navigate: /);
+  await expect(refused).toBeVisible();
+  const after = await page.evaluate(() => window.objects.observer.lastAsked);
+  // A pass answers the watch that was out, and the Observer asks again; the
+  // next pass answers that one, asked after the refusal: the answer that
+  // would have taken the error away.
+  await page.evaluate(() => (window.objects.app.count = 1));
+  await page.waitForFunction((after) => window.objects.observer.lastAsked > after, after);
+  await page.evaluate(() => (window.objects.app.count = 2));
+  await page.waitForFunction((after) => {
+    const observer = window.objects.observer;
+    for (let serial = after + 1; serial <= observer.lastAsked; serial++) if (!(serial in observer.waiting)) return true;
+    return false;
+  }, after);
+  await expect(refused).toBeVisible();
+});
+
 // The page's instance of a runtime module, by the end of its address.
 const moduleAt = (page, end) => page.evaluate((end) => performance.getEntriesByType("resource").find(({ name }) => name.split("?")[0].endsWith(end)).name, end);
 
