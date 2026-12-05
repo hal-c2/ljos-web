@@ -521,10 +521,11 @@ test("the pick is kept, and a reload puts it in before the page is seen", async 
 });
 
 // The kept shell's module, and the modules only it imports, are asked
-// for by the head as the page starts (assets/head.html, named by the
-// build), not by Shells/later.js once the page is taken over: on a slow
-// connection, or a machine slow to take the page over, a module asked
-// for only then is time the head's watchdog counts (#259).
+// for by the head as the page starts (assets/head.html, from the list
+// the build writes beside the page), not by Shells/later.js once the
+// page is taken over: on a slow connection, or a machine slow to take
+// the page over, a module asked for only then is time the head's
+// watchdog counts (#259).
 //
 // So the page is held before it is taken over: the module its starter
 // asks for after the first paint (`data-ljos-start`), which everything
@@ -540,7 +541,9 @@ test("a kept shell's module is asked for as the page starts, not once it is take
     const html = await response.text();
     const url = (href) => new URL(href, response.url()).href;
     const start = html.match(/data-ljos-start="([^"]+)"/)?.[1];
-    const named = html.match(/<meta name="ljos-shell-workbench" content="([^"]*)"/)?.[1].split(" ").filter(Boolean) ?? [];
+    // The lists are beside the page (`<page>.modules.json`), named in its head.
+    const lists = html.match(/<meta name="ljos-modules" content="([^"]+)"/)?.[1];
+    const named = lists ? ((await (await page.request.get(url(lists))).json()).workbench ?? []) : [];
     return { start: start && url(start), named: new Set(named.map(url)) };
   };
   // Each named module's requests, in order, and whether the page was
