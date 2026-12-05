@@ -401,6 +401,14 @@ Feature: The site is shown in a shell the reader picks
     When they choose "Explorer" and press "Elegant.qml" under "Shells/"
     Then the Inspector is chosen and shows "Shells/Elegant.qml"
 
+  Scenario: Workbench's Source leaves Back and Forward to the browser
+    Given a reader in the Workbench shell at a desktop's width, showing "ChartsPage.qml"
+    When a file tab of the Source has the keys and they press Alt+Right
+    Then the keys stay on that tab, and the browser is left the key
+    When its code has the keys and they press Alt+Right, or Cmd+Right
+    Then the code is not scrolled, and the browser is left the key
+    And the arrows alone still go along the tabs and scroll the code
+
   Scenario: A file picked in Workbench gives way to the page gone to, in any shell
     Given a reader in the Workbench shell, on "/start/first-app/"
     When they press "Desktop.qml" under "Shells/" and then follow the page's own link "Hot reload"

@@ -3327,6 +3327,54 @@ test("Workbench's Source follows the keyboard, and has its own pane on a phone",
   }
 });
 
+// Alt+Left and Alt+Right are Back and Forward (Cmd on a Mac): a
+// browser's, and on the desktop the site's own (Native.qml). The
+// Source's file tabs and code take an arrow only with none of those held.
+// Right is pressed, not Left, so a browser that does go forward has
+// nowhere to go.
+test("Workbench's Source leaves Back and Forward to the browser", async ({ browser }) => {
+  const context = await reader(browser, { kept: "workbench" });
+  try {
+    const page = await context.newPage();
+    await open(page, "/start/first-app/");
+    // A page of more than one file, so the Source has a tab for each.
+    const row = explorerOf(page).getByRole("link", { name: "ChartsPage.qml", exact: true });
+    await row.focus();
+    await page.keyboard.press("Enter");
+    const code = codeOf(page, "Site/ChartsPage.qml");
+    await expect(code).toContainText(firstLines("Site/ChartsPage.qml", 3), { timeout: 30_000 });
+    // Whether the page took the key from the browser, read once it is through.
+    await page.evaluate(() => window.addEventListener("keydown", (key) => setTimeout(() => { window.tookKey = key.defaultPrevented; })));
+    const took = async (keys) => {
+      await page.evaluate(() => { window.tookKey = undefined; });
+      await page.keyboard.press(keys);
+      await page.waitForFunction(() => window.tookKey !== undefined);
+      return page.evaluate(() => window.tookKey);
+    };
+    const tabs = inspectorOf(page).getByRole("tablist", { name: "Files of this page", exact: true }).getByRole("tab");
+    await press(tabs.first());
+    await expect(tabs.first()).toBeFocused();
+    expect(await took("Alt+ArrowRight"), "Alt+Right on a file tab is the browser's").toBe(false);
+    await expect(tabs.first(), "and the keys stay on that tab").toBeFocused();
+    expect(await took("ArrowRight"), "Right alone goes along the tabs").toBe(true);
+    await expect(tabs.nth(1)).toBeFocused();
+
+    await page.keyboard.press("Tab");
+    await expect(code).toBeFocused();
+    // How far left the code's first word has gone.
+    const across = async () => -(await code.locator("[class*=tok-]").first().boundingBox()).x;
+    const before = await across();
+    expect(await took("Alt+ArrowRight"), "Alt+Right on the code is the browser's").toBe(false);
+    expect(await took("Meta+ArrowRight"), "and so is Cmd+Right").toBe(false);
+    expect(await across(), "the code is not scrolled by them").toBe(before);
+    await expect(code).toBeFocused();
+    expect(await took("ArrowRight"), "Right alone scrolls the code").toBe(true);
+    await expect.poll(across, { message: "across" }).toBeGreaterThan(before);
+  } finally {
+    await context.close();
+  }
+});
+
 // What was picked is kept by Main, not by a Source, so it outlasts a swap
 // of shells: it gives way to the page the reader goes to however they go
 // there, in a shell with no Source (Elegant) too.
