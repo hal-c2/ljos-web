@@ -220,7 +220,7 @@ function whenLate(then) {
 }
 
 // Back and forward through the reader's own history, as the browser's
-// buttons are: a shell's toolbar has them too (Shells/Desktop.qml).
+// buttons are: a shell's toolbar has them too (Shells/Desktop.ljos).
 function back() {
     try {
         globalThis.history.back();

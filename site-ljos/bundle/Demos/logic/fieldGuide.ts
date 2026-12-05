@@ -1,5 +1,5 @@
 // Typed species catalogue and pure state helpers for the field guide app.
-// Filtering, sightings, and notes stay pure here; FieldGuide.qml holds state.
+// Filtering, sightings, and notes stay pure here; FieldGuide.ljos holds state.
 
 export type Season = "Breeding" | "Year-round"
 

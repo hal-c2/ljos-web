@@ -1,4 +1,4 @@
-// What the Cyberpunk shell (Shells/Cyberpunk.qml) reads of its `site`
+// What the Cyberpunk shell (Shells/Cyberpunk.ljos) reads of its `site`
 // beyond what every shell does (shell-site.ts): the router's kinds of
 // route and the page's headings, the theme's second colour and links, how
 // far the page has scrolled and how wide the Observer is docked.

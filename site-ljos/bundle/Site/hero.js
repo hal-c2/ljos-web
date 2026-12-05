@@ -2,7 +2,7 @@
 // The front page's live app as source, coloured for the Source tab with
 // the code theme's own classes (`tok-*`, the page's CSS), so it follows
 // the shell and the scheme as every code block does. It is the app
-// Site/HeroApp.qml draws, with its look and its imports left out.
+// Site/HeroApp.ljos draws, with its look and its imports left out.
 
 var source = [
     "// A list of tasks, and how far through it you are.",

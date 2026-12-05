@@ -1,5 +1,5 @@
 .pragma library
-// The light page's guest (Site/LightPage.qml): the unkernel page, a
+// The light page's guest (Site/LightPage.ljos): the unkernel page, a
 // Debian guest with the Ljós apps on its desktop, put into the stage
 // only when the reader asks. Its kernel and disk are some 90 MB, which no
 // page's first load may carry (tests/payload.spec.js), so until then the

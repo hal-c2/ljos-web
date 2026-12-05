@@ -44,7 +44,7 @@ test("the agent replay drives the app over MCP, its edit reloads it with the cre
   await expect(shown(page.getByText("North district dispatch", { exact: true })), "under its own heading").toBeVisible();
   await expect(page.getByRole("list", { name: "Tickets", exact: true }).filter({ visible: true }).getByRole("listitem"), "its five tickets").toHaveCount(5);
   // One lane: no lane of the board shows. The poster, the board and its
-  // code, stays under the demo while it fades in (ReplayFrame.qml), and
+  // code, stays under the demo while it fades in (ReplayFrame.ljos), and
   // comes first on the page, so its code is the first read until it goes.
   await expect(page.getByText("Crew assigned", { exact: true }).filter({ visible: true }), "one lane, the poster's board gone").toHaveCount(0);
   expect(words(await codeOf(page)), "the list's board.ts").toBe(words(SHOWN.list));
@@ -194,7 +194,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
         await expect(shown(page.getByText(/^(return \[\{ )?title: "/)), "the code strip").toBeInViewport({ ratio: 1 });
       }
       // The poster, the board and its code, stays under the demo while it
-      // fades in and is hidden as the fade ends (ReplayFrame.qml). Found
+      // fades in and is hidden as the fade ends (ReplayFrame.ljos). Found
       // first until then, the poster's code could be hidden between being
       // found and being read, when innerText runs its lines together. What
       // is measured is the running app's code, once it is the only one.

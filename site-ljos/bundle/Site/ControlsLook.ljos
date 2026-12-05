@@ -7,7 +7,7 @@ import "design-look.js" as DesignLook
 // Ljós's own controls and components draw in the shell's look, the one
 // bundle/tokens.js writes, wherever the site shows them: on an example's
 // stage, in a demo and on the components page. Made once the site first
-// shows one of them (Main.qml), so it comes with them.
+// shows one of them (Main.ljos), so it comes with them.
 Item {
     id: holder
     visible: false

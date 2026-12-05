@@ -34,7 +34,7 @@ Rectangle {
         }
     }
 
-    // GitHub's mark, a picture as the name's is (Site/Brand.qml): drawn
+    // GitHub's mark, a picture as the name's is (Site/Brand.ljos): drawn
     // with QtQuick.Shapes it would put that engine in every page's first
     // load, for one icon. A picture takes no colour from the page, so
     // the build writes one for each look and scheme (scripts/build.mjs). Both are

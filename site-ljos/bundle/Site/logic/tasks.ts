@@ -1,5 +1,5 @@
-// The front page's live app (Site/HeroApp.qml) and the recorded agent
-// session that drives it (Site/HeroStage.qml).
+// The front page's live app (Site/HeroApp.ljos) and the recorded agent
+// session that drives it (Site/HeroStage.ljos).
 
 // A task on the list.
 export interface Task {
@@ -37,7 +37,7 @@ export interface Line {
 }
 
 // The calls sent so far with one more. Running.calls is the shell's
-// (Site/Running.qml), a list it has no type for.
+// (Site/Running.ljos), a list it has no type for.
 export function withCall(calls: unknown, call: Call): readonly unknown[] {
   return Array.isArray(calls) ? calls.concat([call]) : [call];
 }

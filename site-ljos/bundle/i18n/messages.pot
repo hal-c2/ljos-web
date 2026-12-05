@@ -2510,7 +2510,7 @@ msgid "There is no page at this address. The address may have moved — search, 
 msgstr ""
 
 #: ../Site/LiveSource.qml:62
-msgid "There is no {0}.qml to edit."
+msgid "There is no {0}.ljos to edit."
 msgstr ""
 
 #: ../Main.qml:849

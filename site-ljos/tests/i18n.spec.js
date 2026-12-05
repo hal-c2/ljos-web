@@ -301,7 +301,7 @@ test.describe("a page in the reader's language", () => {
 
 // The shell kept is the one shown. One the head's watchdog gave up on (a
 // busy machine took the page over after 2500 ms) leaves the page in
-// Elegant (Main.qml's late()): the reader then picks it, as
+// Elegant (Main.ljos's late()): the reader then picks it, as
 // tests/shells.spec.js's open() does.
 async function inShell(page, shell, lang) {
   await page.waitForFunction(() => {
@@ -443,7 +443,7 @@ async function openFiles(browser, lang, { from = lang } = {}) {
     await inShell(page, "workbench", from);
     const explorer = visible(page.getByRole("complementary", { name: sayIn(from)("Explorer"), exact: true }));
     const opened = page.getByRole("tablist", { name: sayIn(from)("Open files"), exact: true });
-    const names = ["first-app.md", "Landing.qml", "DemosPage.qml", "ShowcasePage.qml", "ReviewPage.qml"];
+    const names = ["first-app.md", "Landing.ljos", "DemosPage.ljos", "ShowcasePage.ljos", "ReviewPage.ljos"];
     for (const [n, name] of names.entries()) {
       if (n > 0) await explorer.getByRole("link", { name, exact: true }).click();
       await expect(opened.getByRole("tab")).toHaveCount(n + 1);

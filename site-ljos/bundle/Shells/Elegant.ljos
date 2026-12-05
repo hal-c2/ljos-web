@@ -14,7 +14,7 @@ import Ljos.Blocks
 // Nothing here is the site's: each part is a place (a Slot) the site
 // puts its pieces in by name, `site.page` the page itself. So this file
 // is one anyone may rewrite, in the page, and the site stands in what
-// they make (Site/ShellSource.qml). `site` is the site's state: its
+// they make (Site/ShellSource.ljos). `site` is the site's state: its
 // router, the reader's preferences and the look.
 Rectangle {
     id: shell

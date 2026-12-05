@@ -9,7 +9,7 @@ import "logic/review.ts" as Review
 // entry, the least at the top, the runs' range across its end and its
 // number past it (Review.barsCode). It is fetched once the page has come
 // to life (later.js); until it draws, the group stands as its list
-// (ReviewChart.qml), which a screen reader reads either way: the chart
+// (ReviewChart.ljos), which a screen reader reads either way: the chart
 // itself is not in the page's tree.
 Item {
     id: bars

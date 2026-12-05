@@ -4,7 +4,7 @@
 .import "../host.js" as Host
 
 // What the showcase compiles an engine's example with as the reader
-// edits it (Site/ShowcaseEngine.qml): the page's own compiler (live.js,
+// edits it (Site/ShowcaseEngine.ljos): the page's own compiler (live.js,
 // fetched with the first edit) over the example's files, the one the
 // reader changed as they left it. The project is the example's QML and
 // the engine's beside it (<name>-project.json, written by the build), so

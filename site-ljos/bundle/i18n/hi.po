@@ -2511,8 +2511,8 @@ msgid "There is no page at this address. The address may have moved — search, 
 msgstr "इस पते पर कोई पेज नहीं है। संभव है पता बदल गया हो — खोजें, या {0} से शुरू करें।"
 
 #: ../Site/LiveSource.qml:62
-msgid "There is no {0}.qml to edit."
-msgstr "संपादित करने के लिए कोई {0}.qml नहीं है।"
+msgid "There is no {0}.ljos to edit."
+msgstr "संपादित करने के लिए कोई {0}.ljos नहीं है।"
 
 #: ../Main.qml:849
 msgid "This edit has no site.source.live, where its editor is shown, so the last edit that ran stays."

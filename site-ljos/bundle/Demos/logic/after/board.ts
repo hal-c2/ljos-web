@@ -1,5 +1,5 @@
 // The board as the replay's edit leaves it: the tickets in two lanes, by
-// whether each has a crew. DispatchBoard.qml is built from this file; the
+// whether each has a crew. DispatchBoard.ljos is built from this file; the
 // app starts from logic/before/board.ts, and the edit is the difference.
 export interface Ticket {
     readonly crew: string

@@ -5,7 +5,7 @@ import Ljos.Layout
 import Ljos.Controls as C
 import "logic/languages.ts" as Languages
 
-// The language switcher's popover (Site/LanguageSwitcher.qml): every
+// The language switcher's popover (Site/LanguageSwitcher.ljos): every
 // language the site is read in, each named as it names itself, the one
 // shown checked. It comes the first time the switcher is pressed
 // (Site/later.js), with Ljós's own controls it is drawn in, and stands

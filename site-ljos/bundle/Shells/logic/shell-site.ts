@@ -1,4 +1,4 @@
-// What a shell is given as its `site` (Main.qml): the site's state, and
+// What a shell is given as its `site` (Main.ljos): the site's state, and
 // what a shell may ask of it. Desktop and Workbench read it through these.
 
 // A page of the docs or the site, as the sidebar lists it.
@@ -20,7 +20,7 @@ export interface Section {
     readonly pages: readonly Page[]
 }
 
-// Site/Router.qml.
+// Site/Router.ljos.
 export interface Router {
     readonly route: string
     readonly title: string
@@ -34,13 +34,13 @@ export interface Router {
     go(to: string): void
 }
 
-// A shell the reader may pick (Site/Preferences.qml `shells`).
+// A shell the reader may pick (Site/Preferences.ljos `shells`).
 export interface ShellChoice {
     readonly name: string
     readonly label: string
 }
 
-// Site/Preferences.qml.
+// Site/Preferences.ljos.
 export interface Preferences {
     readonly wide: boolean
     readonly calm: boolean
@@ -52,7 +52,7 @@ export interface Preferences {
     setShell(name: string): void
 }
 
-// The site's colours and faces (Site/Theme.qml).
+// The site's colours and faces (Site/Theme.ljos).
 export interface Theme {
     readonly dark: boolean
     readonly canvas: string
@@ -76,7 +76,7 @@ export interface Problem {
     readonly text: string
 }
 
-// A call the front page's recorded agent sent (Site/Running.qml).
+// A call the front page's recorded agent sent (Site/Running.ljos).
 export interface Call {
     readonly tool: string
     readonly args: string

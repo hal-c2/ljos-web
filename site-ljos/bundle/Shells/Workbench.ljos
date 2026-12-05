@@ -586,7 +586,7 @@ Rectangle {
                         colours: look
                         depth: 1
                         icon: "code"
-                        label: [modelData.file, "qml"].join(".")
+                        label: [modelData.file, "ljos"].join(".")
                         current: shell.picked === shell.shellFile(modelData.file)
                         // Shown in the Source: this one's own to edit in
                         // place, the others' to read.
@@ -752,7 +752,7 @@ Rectangle {
 
                 Item {
                     // Wide enough for the longest page's file name whole,
-                    // ComponentsPage.qml: a name cut short is not the
+                    // ComponentsPage.ljos: a name cut short is not the
                     // tab's name as a reader hears it.
                     id: openFiles
                     readonly property real tabWidth: 200

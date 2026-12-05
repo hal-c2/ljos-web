@@ -20,7 +20,7 @@ const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
 const LABEL = { elegant: "Elegant", cyberpunk: "Cyberpunk", workbench: "Workbench", desktop: "Desktop" };
 const SHELLS = Object.keys(LABEL);
-// What each kind of page's main landmark is named (Site/PageView.qml).
+// What each kind of page's main landmark is named (Site/PageView.ljos).
 const PAGES = [
   { route: "/", region: "Home" },
   { route: "/demos/", region: "Live demos" },
@@ -66,7 +66,7 @@ function listen(page) {
 //
 // A kept shell is put in only if it is in before the head's watchdog
 // shows the page; after that the page stays as the reader sees it
-// (Main.qml `late`). On a busy machine the page itself can be taken
+// (Main.ljos `late`). On a busy machine the page itself can be taken
 // over after the watchdog, and then no kept shell can come, however
 // fast it loads. So a test about what a shell is, not about how a kept
 // one arrives, takes the page as it was shown: the shell stayed
@@ -879,7 +879,7 @@ test("a kept shell that comes while the head's watchdog fades the page in does n
     await page.goto(at("/start/first-app/"));
     await page.waitForSelector(HYDRATED, { timeout: 40_000 });
     // The Desktop module is asked for before anything says the page is
-    // late (once it is, Main.qml never asks): whichever comes first.
+    // late (once it is, Main.ljos never asks): whichever comes first.
     const lateFirst = page
       .waitForFunction(() => "ljosShellLate" in document.documentElement.dataset, null, { polling: 50, timeout: 40_000 })
       .then(() => "late");
@@ -1479,11 +1479,11 @@ test("the shell's own QML is shown, a broken edit falls back and says why, and R
     await press(switcher(page));
     await press(page.getByRole("button", { name: "View this shell's QML", exact: true }));
     const dialog = page.getByRole("dialog");
-    await expect(dialog.getByText("Source of Shells/Workbench.qml", { exact: true })).toBeVisible();
+    await expect(dialog.getByText("Source of Shells/Workbench.ljos", { exact: true })).toBeVisible();
     const editor = dialog.getByRole("textbox", { name: "Edit this shell's QML" });
     await expect(editor).toContainText("workbenchShell");
     await editor.click();
-    // The field becomes an editor once a reader is in it (Site/CodeEditor.qml).
+    // The field becomes an editor once a reader is in it (Site/CodeEditor.ljos).
     await expect(page.locator(`.cm-content[aria-label="Edit this shell's QML"]`)).toBeFocused({ timeout: 30_000 });
     await page.keyboard.press("ControlOrMeta+End");
     await page.keyboard.type("\n}}");
@@ -1880,14 +1880,14 @@ test("each shell's source shows that shell's own QML, and keeps the reader's edi
     await expect(dialog).toBeHidden();
     await pick(page, "desktop");
     await view();
-    await expect(dialog).toHaveAccessibleName("Source of Shells/Desktop.qml");
+    await expect(dialog).toHaveAccessibleName("Source of Shells/Desktop.ljos");
     await expect(editor, "the Desktop shell's own QML").toContainText("desktopShell");
     await expect(editor).not.toContainText("// the reader's own");
     await press(dialog.getByRole("button", { name: "Close shell source", exact: true }));
     await expect(dialog).toBeHidden();
     await pick(page, "workbench");
     await view();
-    await expect(dialog).toHaveAccessibleName("Source of Shells/Workbench.qml");
+    await expect(dialog).toHaveAccessibleName("Source of Shells/Workbench.ljos");
     await expect(editor, "the Workbench edit, kept").toContainText("// the reader's own");
     await expect(editor).toContainText("workbenchShell");
   } finally {
@@ -2250,7 +2250,7 @@ for (const reducedMotion of ["no-preference", "reduce"]) {
 }
 
 // Cyberpunk's telemetry: each reading is one named group, its label and
-// value as one message (Shells/Cyberpunk.qml `Reading`).
+// value as one message (Shells/Cyberpunk.ljos `Reading`).
 const reading = (page, name) => page.getByRole("group", { name }).filter({ visible: true }).first();
 const RENDERERS = /^Renderer (WebGPU|WebGL2|Solid DOM)$/;
 
@@ -2305,7 +2305,7 @@ test("Cyberpunk's nav rail goes to each part of the site and marks where the rea
     await expect(rail.getByRole("link", { name: "Showcase", exact: true })).toHaveAttribute("aria-current", "page");
     await expect(rail.getByRole("link", { name: "Docs", exact: true })).not.toHaveAttribute("aria-current", "page");
     await press(rail.getByRole("button", { name: "Source", exact: true }));
-    await expect(page.getByRole("dialog", { name: "Source of Shells/Cyberpunk.qml" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Source of Shells/Cyberpunk.ljos" })).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Edit this shell's QML" })).toContainText("cyberpunkShell");
   } finally {
     await context.close();
@@ -2888,7 +2888,7 @@ test("an answer to text since changed is not shown over it", async ({ browser })
     await source.press("ControlOrMeta+a");
     // Typing on, a space at a time, so the pause that asks for the
     // mended text never comes before the broken text is answered. The
-    // pause (450 ms, Site/LiveSource.qml) is on the animations' clock,
+    // pause (450 ms, Site/LiveSource.ljos) is on the animations' clock,
     // which a frame moves on by however long the page was held: on a
     // busy runner a key that took the page long to take in, or a frame
     // drawn before the next key's timer ran, let the pause come between
@@ -3160,9 +3160,9 @@ test("Workbench names the site's files without fetching them", async ({ browser 
     });
     await open(page, "/start/first-app/");
     const explorer = explorerOf(page);
-    for (const name of ["Elegant.qml", "Cyberpunk.qml", "Workbench.qml", "Desktop.qml"])
+    for (const name of ["Elegant.ljos", "Cyberpunk.ljos", "Workbench.ljos", "Desktop.ljos"])
       await expect.soft(explorer.getByRole("button", { name, exact: true }), name).toBeVisible();
-    for (const name of ["Landing.qml", "DemosPage.qml", "ShowcasePage.qml"])
+    for (const name of ["Landing.ljos", "DemosPage.ljos", "ShowcasePage.ljos"])
       await expect.soft(explorer.getByRole("link", { name, exact: true }), name).toBeVisible();
     const code = (shell) => scripts.filter((path) => new RegExp(`/${shell}-[^/]+\\.js$`).test(path));
     expect(code("Workbench"), "Workbench's own code, so the pattern finds a shell's").not.toEqual([]);
@@ -3180,28 +3180,28 @@ test("Workbench's explorer opens each kind of file, and the pages opened stay op
     const said = listen(page);
     await open(page, "/start/first-app/");
     const explorer = explorerOf(page);
-    await press(explorer.getByRole("link", { name: "Landing.qml", exact: true }));
+    await press(explorer.getByRole("link", { name: "Landing.ljos", exact: true }));
     await expect(shownPage(page, "Home"), "the front page").toBeVisible();
     const files = page.getByRole("tablist", { name: "Open files", exact: true }).getByRole("tab");
-    await expect(files).toHaveText(["first-app.md", "Landing.qml"]);
+    await expect(files).toHaveText(["first-app.md", "Landing.ljos"]);
     await expect(files.nth(1)).toHaveAttribute("aria-selected", "true");
 
-    await press(explorer.getByRole("button", { name: "Desktop.qml", exact: true }));
-    await expect(inspectorOf(page).getByRole("region", { name: "Source of Shells/Desktop.qml", exact: true }), "Desktop's QML, in the inspector").toBeVisible();
+    await press(explorer.getByRole("button", { name: "Desktop.ljos", exact: true }));
+    await expect(inspectorOf(page).getByRole("region", { name: "Source of Shells/Desktop.ljos", exact: true }), "Desktop's QML, in the inspector").toBeVisible();
     await expect(page.getByRole("dialog"), "no dialog over the page").toHaveCount(0);
 
     await press(page.getByRole("button", { name: "Collapse inspector", exact: true }));
     await expect(inspectorOf(page)).toBeHidden();
-    await press(explorer.getByRole("button", { name: "Workbench.qml", exact: true }));
+    await press(explorer.getByRole("button", { name: "Workbench.ljos", exact: true }));
     await expect(inspectorOf(page), "the inspector, opened on its Source").toBeVisible();
     await expect(inspectorOf(page).getByRole("textbox", { name: "Edit the running shell's QML" })).toContainText("workbenchShell");
 
     const demos = explorer.getByRole("button", { name: "Demos/", exact: true });
     await expect(demos).toHaveAttribute("aria-pressed", "true");
-    await expect(explorer.getByRole("link", { name: "CockpitDemo.qml", exact: true })).toBeVisible();
+    await expect(explorer.getByRole("link", { name: "CockpitDemo.ljos", exact: true })).toBeVisible();
     await press(demos);
     await expect(demos, "the folder says it is shut").toHaveAttribute("aria-pressed", "false");
-    await expect(explorer.getByRole("link", { name: "CockpitDemo.qml", exact: true })).toBeHidden();
+    await expect(explorer.getByRole("link", { name: "CockpitDemo.ljos", exact: true })).toBeHidden();
 
     await pick(page, "desktop");
     const documents = page.getByRole("tablist", { name: "Open pages", exact: true }).getByRole("tab");
@@ -3648,7 +3648,7 @@ test("Desktop's menus do what they say", async ({ browser }) => {
     await expect(about).toBeHidden();
 
     await menu(page, "File", "View this shell's QML");
-    const source = page.getByRole("dialog", { name: "Source of Shells/Desktop.qml" });
+    const source = page.getByRole("dialog", { name: "Source of Shells/Desktop.ljos" });
     await expect(source).toBeVisible();
     await press(source.getByRole("button", { name: "Close shell source", exact: true }));
 
@@ -3780,7 +3780,7 @@ test("Desktop's toolbar says what each button does, and its status bar what runs
 
 // The logo is the user's: the README's file, the panels and the script
 // word, drawn at its own shape in every shell, whatever that shell's
-// type and colours are (Site/Brand.qml). No word in a shell's type
+// type and colours are (Site/Brand.ljos). No word in a shell's type
 // stands beside it.
 const LOGO_RATIO = 497.88 / 222.4;
 for (const kept of SHELLS)

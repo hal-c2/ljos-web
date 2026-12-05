@@ -1,5 +1,5 @@
 // The framework review's data (Review/review.json, carried in
-// ReviewBuilt.data) as Site/ReviewPage.qml reads it, and what the page
+// ReviewBuilt.data) as Site/ReviewPage.ljos reads it, and what the page
 // works out of it: a chart's bars in one pass, what failed and what was
 // not measured, each entry's path through a feature, its pictures, and
 // how a number is said.
@@ -1276,7 +1276,7 @@ export function faceOf(stack: string): string {
 // The code every chart of the review is drawn with (Ljos.Charts,
 // compiled once in the page): bars lying along the value axis, the
 // least at the top, each with its runs' range and its number past it.
-// What it shows is set on its root by the page (ReviewBars.qml).
+// What it shows is set on its root by the page (ReviewBars.ljos).
 export function barsCode(): string {
   return [
     "import Ljos.Ui",

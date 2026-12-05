@@ -1,5 +1,5 @@
 // The light page's data (Light/light.json, carried in LightBuilt.data) as
-// Site/LightPage.qml reads it, and how the page says a size or a memory.
+// Site/LightPage.ljos reads it, and how the page says a size or a memory.
 
 // When and from what the numbers were measured.
 export interface Measured {

@@ -6,7 +6,7 @@
 // a page reads is read from the directory the build wrote it into
 // (scripts/build.mjs with LJOS_SITE_NATIVE), named by the application's
 // argument `--site=<dir>`. Back and forward are a list kept here
-// (Native.qml's keys). An address of another site opens in the
+// (Native.ljos's keys). An address of another site opens in the
 // desktop's browser.
 
 // The directory the site stands in, as an address ending in "/"; "" where
@@ -168,7 +168,7 @@ function navigation() {
         // is under (nav.js `fromPage`).
         root: site,
         // The Observer dock's panel: on the desktop, where its Observer is
-        // (Site/ObserverDock.qml).
+        // (Site/ObserverDock.ljos).
         observer: Qt.resolvedUrl("Site/ObserverNote.ljos"),
         // The address of a QML file in the bundle, from its name without
         // ".qml": the desktop's loaders take a file by its address alone.
@@ -178,7 +178,7 @@ function navigation() {
         // What a live code block or the Pantry's editor says in place of
         // compiling (live.js, Demos/pantry-live.js).
         noLive: "Live editing runs in the browser; on the desktop this is the example as it was built.",
-        // What a demo's frame says under its picture (Site/DemoFrame.qml).
+        // What a demo's frame says under its picture (Site/DemoFrame.ljos).
         noDemo: "A picture of the demo: it runs in the browser, on ljos.dev.",
         list: function () {
             return list;

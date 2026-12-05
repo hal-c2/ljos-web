@@ -8,7 +8,7 @@ import Site
 import Ljos.Controls as C
 import "later.js" as Later
 
-// What the components page runs (Site/ComponentsPage.qml): every
+// What the components page runs (Site/ComponentsPage.ljos): every
 // component live in a gallery, under the one theme switch for them all;
 // the look's colours and measures; and a card for each component, with
 // its controls, its code and its knobs. Read from ComponentsData. A

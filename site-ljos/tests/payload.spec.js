@@ -71,8 +71,8 @@ test("no page's static first load holds the editor, the compiler, PhysX or sql.j
 });
 
 // What only `mise run site:native` runs: each `X.native.js` stands in
-// the place of `X.js` in the desktop's copy of the bundle, and Native.qml
-// and Site/ObserverNote.qml are only that copy's (host.js). No page's
+// the place of `X.js` in the desktop's copy of the bundle, and Native.ljos
+// and Site/ObserverNote.ljos are only that copy's (host.js). No page's
 // first load holds any of it, nor a word of what it says.
 test("no page's first load holds what only the desktop runs", () => {
   const desktop = ["--site=", "on the desktop this is the example as it was built", "ljos observe command opens", "it runs in the browser, on ljos.dev"];
@@ -143,7 +143,7 @@ test("no page's first load holds the Observer's dock", () => {
   expect([...later].some((file) => named(file, "ObserverDock-")), "an ObserverDock-* chunk the first Observer fetches").toBe(true);
 });
 
-// What the search found is drawn once a reader types (Site/Search.qml):
+// What the search found is drawn once a reader types (Site/Search.ljos):
 // no page is written with a query.
 test("no page's first load holds the search's results", () => {
   expect(reaching(["SearchResults-"])).toEqual({});
@@ -215,7 +215,7 @@ async function reviewLoads() {
 // The review's first load holds its entries, charts and addresses; the
 // code measures' bars, every feature's code, each entry's MIME library,
 // pictures and words, and the part of the page that shows them come later
-// (Site/later.js, ReviewRest.qml), once the page has come to life.
+// (Site/later.js, ReviewRest.ljos), once the page has come to life.
 test("the review's first load leaves its code, MIME, pictures and words to later", async () => {
   const all = JSON.parse(readFileSync(join(dist, "..", "bundle/Review/review.json"), "utf8"));
   const { first: data, later: rest } = await reviewLoads();
@@ -236,7 +236,7 @@ test("the review's first load leaves its code, MIME, pictures and words to later
   expect([...later].some((file) => named(file, "ReviewRest-")), "a ReviewRest-* chunk the review fetches").toBe(true);
 });
 
-// The header's one icon is a picture (Site/GitHubMark.qml): QtQuick.Shapes
+// The header's one icon is a picture (Site/GitHubMark.ljos): QtQuick.Shapes
 // is for a demo that draws with it, and comes with that demo.
 test("no page's first load holds QtQuick.Shapes", () => {
   expect(reaching(["Shape-", "Shapes-", "Path-"])).toEqual({});
@@ -312,7 +312,7 @@ test("no page but the front page's first load holds the front page", () => {
   const written = readFileSync(join(dist, "index.html"), "utf8").replace(/\s+/g, " ");
   expect(written, "the front page as written").toContain("Software you can reshape while it runs.");
   // The hero's panels are made as their tabs are first chosen
-  // (Site/DevicePage.qml), and it is written with none chosen.
+  // (Site/DevicePage.ljos), and it is written with none chosen.
   // Its Observer reads the app's `#progress`, its Agent sends `app_find`.
   for (const shown of ["#progress", "app_find {"]) expect(written, "the front page as written, with no hero panel").not.toContain(shown);
 });
@@ -359,7 +359,7 @@ test("no page's head carries the comments of the file it is written from", () =>
 });
 
 // The page's one property that follows the window's width is set by
-// its change: no page needs the Binding type for it (bundle/Main.qml).
+// its change: no page needs the Binding type for it (bundle/Main.ljos).
 test("no page's first load holds the Binding type", () => {
   expect(reaching(["Binding-"])).toEqual({});
 });
