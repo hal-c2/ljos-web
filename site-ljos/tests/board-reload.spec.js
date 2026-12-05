@@ -23,7 +23,7 @@ function bundled(dir) {
   writeFileSync(join(dir, "Site/qmldir"), "module Site\nsingleton Theme 1.0 Theme.ljos\nStageButton 1.0 StageButton.ljos\n");
   cpSync(join(site, "Demos/DispatchCard.ljos"), join(dir, "DispatchCard.ljos"));
   cpSync(join(site, "Demos/logic/dispatch.ts"), join(dir, "logic/dispatch.ts"));
-  writeFileSync(join(dir, "ljos-site.json"), JSON.stringify(manifest(dir, "Main.qml")));
+  writeFileSync(join(dir, "ljos-site.json"), JSON.stringify(manifest(dir, "Main.ljos")));
 }
 
 let root;
