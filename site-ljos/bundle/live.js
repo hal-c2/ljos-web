@@ -195,3 +195,13 @@ function windowOf(item) {
     return item && item.contentItem !== undefined && item.visibility !== undefined ? item : null;
 }
 
+// Whether a result's root draws on its stage: an item does. A window
+// draws in the stage's window container (windowOf), not in what holds
+// the stage, so that holder stands empty beside it. A popup at the root
+// (it has a close policy) draws only while it is open, so one nothing
+// opens leaves the stage as empty as it would leave a window natively.
+// Nothing loaded draws nothing.
+function drawsOnStage(item) {
+    return !!item && windowOf(item) === null && (item.closePolicy === undefined || item.visible === true);
+}
+

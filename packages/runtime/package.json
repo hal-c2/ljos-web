@@ -38,6 +38,7 @@
     "./codeblock/attach": "./codeblocks/attach.js",
     "./codeblock/rich": "./codeblocks/rich.js",
     "./codeblock.css": "./codeblocks/codeblock.css",
+    "./code.css": "./codeblocks/code.css",
     "./codeblocks": "./codeblocks/build.js",
     "./codeblocks/parse": "./codeblocks/parse.js",
     "./codeblocks/remark": "./codeblocks/remark.js",

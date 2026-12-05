@@ -1202,9 +1202,12 @@ try {
   // coloured as the reader's window will have it; the site's head
   // (icons, metadata, the colour tokens, and the script that says the
   // reader's own scheme before the body is read) is the bundle's.
-  // codeblock.css: the code's colours (`tok-*`, `--ljos-code-*`) and
-  // the editor's look, for the highlighted code the pages show.
-  const codeCss = createRequire(import.meta.url).resolve("ljos-web/codeblock.css");
+  // code.css: the code's colours (`tok-*`, `--ljos-code-*`) and the
+  // editor's look, for the highlighted code the pages show. Not
+  // codeblock.css: its frame around a block is drawn here by
+  // Site/CodeBlock.qml, in the shell's look, so its rules would be
+  // weight on every page that nothing reads.
+  const codeCss = createRequire(import.meta.url).resolve("ljos-web/code.css");
   built = await buildSite({
     dir: bundle,
     out,

@@ -395,14 +395,17 @@ Rectangle {
         later(() => Frames.madeFresh());
     }
 
-    // Ljós's own controls draw in the site's colours (Site/ControlsLook.qml)
+    // Ljós's own controls draw in the shell's look (Site/ControlsLook.qml)
     // from the first time the site shows one: a shell other than
-    // Elegant, the shell choices or a shell's source, each of which
-    // comes after a page's first load and brings them. Once made it stays,
-    // so it is the one thing that colours them.
+    // Elegant, the shell choices or a shell's source, or an example or
+    // demo the reader asks to run, each of which comes after a page's
+    // first load and brings them. The front page's replay, which starts
+    // itself, is not asked for (Runner `told`), so a reader who only
+    // reads the front page fetches none of them. Once made it stays, so
+    // it is the one thing that gives them their look.
     property bool controlsShown: false
-    readonly property bool framesControls: framed !== "elegant"
-    onFramesControlsChanged: if (framesControls) controlsShown = true
+    readonly property bool showsControls: framed !== "elegant" || Running.held.some((runner) => runner.told)
+    onShowsControlsChanged: if (showsControls) controlsShown = true
     Loader {
         active: main.controlsShown
         source: SiteLater.controlsLook

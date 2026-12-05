@@ -1102,12 +1102,28 @@ Column {
                                     // what it draws is laid out at its picture's size, never
                                     // scaled. A 20 px dot stays a dot in a window of the
                                     // least size, not a pill as wide as the window.
-                                    ShellLoader {
-                                        id: stage
+                                    // The face the example's controls are set in is the
+                                    // shell's: the stage is held in Theme.controlsFace once
+                                    // Ljós's controls have come (ControlsLook), so no page's
+                                    // first load carries them. The holder draws nothing of its
+                                    // own, so it stands only while what it holds draws on it: a
+                                    // popup nothing opens, or a window (drawn in the container
+                                    // below), leaves it empty, not a box holding nothing
+                                    // (Live.drawsOnStage).
+                                    Loader {
+                                        id: face
+                                        visible: Live.drawsOnStage(stage.item)
                                         x: frame.appX
                                         y: frame.appY
                                         width: frame.appWidth
                                         height: frame.appHeight
+                                        sourceComponent: Theme.controlsFace
+                                    }
+                                    ShellLoader {
+                                        id: stage
+                                        parent: face.item ?? face
+                                        width: face.width
+                                        height: face.height
                                         fallback: emptyStage
                                         // A start's compile has come, or failed: its marks.
                                         onStatusChanged: if (block.started && status !== ShellLoader.Null) block.marked()

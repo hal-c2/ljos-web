@@ -262,7 +262,7 @@ function windowChildren(html, from) {
 }
 
 // One fence as static, highlighted HTML: the grammar's `tok-*` classes
-// around its words (lezer-ljos), coloured by codeblock.css's
+// around its words (lezer-ljos), coloured by code.css's
 // `--ljos-code-*` properties, so a reader without JavaScript sees the
 // colours the editor shows. A language the grammar does not read is
 // written escaped, as it was. `focusable` gives the `<pre>` a tab stop,
