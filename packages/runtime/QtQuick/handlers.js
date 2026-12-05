@@ -1,5 +1,5 @@
-// Pointer handlers: TapHandler, DragHandler, HoverHandler, WheelHandler and
-// PinchHandler.
+// Pointer handlers: TapHandler, PointHandler, DragHandler, HoverHandler,
+// WheelHandler and PinchHandler.
 //
 // A handler is not an item: it acts on the item it is declared in, and is
 // asked about a press before that item is. What each makes of a press, a
@@ -446,6 +446,73 @@ export const TapHandler = defineType("TapHandler", PointerHandler, {
       cancel(mine.window);
       cancel(mine.single);
     });
+  },
+});
+
+// PointHandler: follows the point that presses its item without taking it,
+// so what is under it still gets the press (a TapHandler beside it still
+// taps). As ljos-ui's features/input/point-handler.feature has Qt 6.11 do
+// it: the point is where it is before anything is told; then the grab, the
+// handler being active, the translation (told at every press and move,
+// changed or not) and the point.
+function pointMoved(self) {
+  const mine = self.$mine;
+  const at = self.$point;
+  mine.translate({ x: at.$x - at.$pressX, y: at.$y - at.$pressY });
+  settle();
+  self.translationChanged();
+  self.pointChanged();
+}
+
+// The press is over: the point is no one's, the translation is kept.
+function pointReleased(self) {
+  const mine = self.$mine;
+  mine.point = null;
+  slot(self, "active").write(false);
+  settle();
+  self.translationChanged();
+  self.$point.$reset();
+  settle();
+  self.pointChanged();
+}
+
+export const PointHandler = defineType("PointHandler", PointerHandler, {
+  signals: ["pointChanged", "translationChanged"],
+  methods: {
+    get point() {
+      return this.$point;
+    },
+    get translation() {
+      return this.$mine.translation();
+    },
+    $press(point) {
+      const mine = this.$mine;
+      if (mine.point || !wants(this, point) || !inside(this.$parent, point)) return false;
+      mine.point = point;
+      this.$point.$press(this.$parent, point.pressX, point.pressY, point);
+      watch(point, this);
+      slot(this, "active").write(true);
+      pointMoved(this);
+      // Only watched, the press goes on to what is under the handler.
+      return false;
+    },
+    $move(point) {
+      if (this.$mine.point !== point) return;
+      this.$point.$move(this.$parent, point.x, point.y, point);
+      pointMoved(this);
+    },
+    $release(point) {
+      if (this.$mine.point !== point) return;
+      pointReleased(this);
+    },
+    $grab(transition, point) {
+      if (cancelled(transition) && this.$mine.point === point) pointReleased(this);
+      told(this, transition, point);
+    },
+  },
+  setup(self) {
+    const [translation, translate] = signal({ x: 0, y: 0 }, null, { equals: false });
+    self.$mine = { point: null, translation, translate };
   },
 });
 

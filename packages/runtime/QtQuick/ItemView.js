@@ -489,6 +489,14 @@ export const ItemView = defineType("ItemView", Flickable, {
         self.$released?.(state, row);
         state.dirty = true;
       },
+      // A DelegateChooser chose again: the new item is laid out where the
+      // old one was.
+      remade(row, old) {
+        if (old?.$node) content.$remove(old);
+        adopt(self, row.$item, 1);
+        state.dirty = true;
+        changed();
+      },
     });
     const state = (self.$v = {
       rows,

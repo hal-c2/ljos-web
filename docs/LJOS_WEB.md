@@ -2379,19 +2379,58 @@ the dialect (`ui/layouts`, a `Column` of `Rectangle`s by `fill` and
 `Layout.fillHeight`) compiles and prerenders through the site's own
 check, live when the docs are read at a revision that has it.
 
-Not mapped, and said so rather than papered over: `Pointer` (the face
-of Qt's `PointHandler`, which the runtime has not in `QtQuick`
-either — a file that names it fails at its import), `DelegateChooser`
-(the runtime has none yet, in `QtQml.Models` either), two of the `Ljos`
-module's types (`ErrorBoundary`, `SelectionScope`: a file that names
-one fails where it does, with that said; its `Router`, `Route`,
-`Outlet` and `Link` are the web's, A36) and `KeyEvent` as a
-named type (a key event here is the object a handler is given, in
-either API; nothing is made of the name); a `ListView`'s
-`enter` and `exit` (the runtime's views have no `add`/`remove`
-transitions in either API to rename); and `Screen.points(…)` (not in
-Ljós's API yet either: a file that sets `font.pointSize` is kept by
-migrate, so none is written).
+`Pointer` is the face of `PointHandler`, which `QtQuick` has as
+well. It follows the point that presses its item without taking it,
+so what is under the handler still gets the press, and a `Tap` beside
+it still taps. Its order of telling is ljos-ui's
+`features/input/point-handler.feature` (Qt 6.11): the grab, `active`,
+the translation, then the point. The translation is told at every
+press and move, changed or not. A release keeps the translation and
+empties the point (`point.id` is -1). A gesture whose handler takes
+points (all but `Wheel`, whose handler has no grab permissions in
+ljos-ui) has `takeOver`. It is a view of `grabPermissions`, not a
+property of its own: true is `CanTakeOverFromAnything` alone, and
+false is the handler's default. `tests/pointhandler.spec.js` holds
+both forms to the feature, on both kernels. It also checks that a
+`Drag` with `takeOver` takes a drag from one inside it, as the Qt
+form's `DragHandler` does.
+
+`DelegateChooser` and `DelegateChoice` are in `QtQml.Models`, so in
+`Ljos.Core`, and in `Qt.labs.qmlmodels`. A `Repeater`, an
+`Instantiator`, a `ListView` and a `GridView` take a chooser where
+they take a delegate, whether by id or declared in place. Each row
+gets the delegate of the first choice it matches: by `row`/`index`,
+then by the value of the chooser's `role`. A role is one of the row's
+roles, a property of its `modelData`, or with no role the `modelData`
+itself. Matching compares as Qt's variants do, so `2` matches `"2"`.
+A row that matches nothing has no object and still counts. As
+ljos-ui's `features/models/delegate-chooser.feature` has Qt 6.11 do
+it, writing the chooser's role makes the row's object anew. That
+happens even when the value written is the one the row already had: a
+ListModel tells its views of every write and the program only of a
+change, so `dataChanged` is as it was. A row that moves keeps its
+object, and a new `role` takes effect when the rows are next made.
+`tests/delegatechooser.spec.js` holds that to what `qml6` says for the
+same scene, on both kernels. DECISION: a `PathView` and a `TableView`
+take no chooser yet. A `PathView` gives each row its first choice and
+keeps it, and a `TableView` reuses its cells' objects, which a choice
+per cell would have to undo.
+
+Not mapped, and said so rather than papered over:
+- **The `Ljos` module's** `ErrorBoundary` and `SelectionScope`. A file
+  that uses either fails where it is used, with that said. Lowering
+  never writes the `Ljos` module. (Its `Router`, `Route`, `Outlet` and
+  `Link` are the web's, A36.)
+- **`KeyEvent` as a named type.** A key event here is the object a
+  handler is given, in either API, and nothing is made of the name.
+- **A `ListView`'s `enter` and `exit`.** The runtime's views have no
+  `add`/`remove` transitions in either API to rename. A lowered file
+  that sets them draws what its kept form draws, with no transition in
+  either.
+
+`Screen.points(…)` is there too: it gives the pixels for a size in
+points, worked out as ljos-ui does (`QtQuick/Window.js`), which is
+what a lowered `font.pointSize` is written as.
 
 
 ### A30. The code editor: CodeMirror over code the build highlighted
@@ -3807,9 +3846,11 @@ list, filed as such.
 
 **Gaps.**
 
-- A29's unmapped names (`Pointer`, `DelegateChooser`, the `Ljos`
-  module, `KeyEvent`, ListView's enter and exit, `Screen.points`)
-  break a lowered file that uses them, where ljos-ui runs it.
+- ListView's `enter` and `exit` animate nothing on the web, in either
+  form. A29 lists what else is not mapped. `Pointer`, `takeOver`,
+  `DelegateChooser` and `Screen.points` are mapped, and
+  `site-tests/compat.spec.js` builds a Qt site that lowers to each of
+  them, both kept and lowered, and checks that both draw the same.
 - No `ljos migrate` on the web: the page's compiler lowers in memory
   and writes nothing.
 
