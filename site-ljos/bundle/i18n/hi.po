@@ -505,12 +505,12 @@ msgid "Copy {0}"
 msgstr "{0} कॉपी करें"
 
 #: ../Demos/WatchDemo.qml:214
-msgid "Crown ▲"
-msgstr "क्राउन ▲"
+msgid "Crown ↑"
+msgstr "क्राउन ↑"
 
 #: ../Demos/WatchDemo.qml:221
-msgid "Crown ▼"
-msgstr "क्राउन ▼"
+msgid "Crown ↓"
+msgstr "क्राउन ↓"
 
 #: ../Site/ShellSwitcher.qml:56
 msgid "Current shell: {label}"

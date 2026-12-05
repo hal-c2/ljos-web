@@ -505,12 +505,12 @@ msgid "Copy {0}"
 msgstr "复制 {0}"
 
 #: ../Demos/WatchDemo.qml:214
-msgid "Crown ▲"
-msgstr "表冠 ▲"
+msgid "Crown ↑"
+msgstr "表冠 ↑"
 
 #: ../Demos/WatchDemo.qml:221
-msgid "Crown ▼"
-msgstr "表冠 ▼"
+msgid "Crown ↓"
+msgstr "表冠 ↓"
 
 #: ../Site/ShellSwitcher.qml:56
 msgid "Current shell: {label}"

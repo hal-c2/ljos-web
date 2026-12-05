@@ -211,14 +211,14 @@ Item {
             WatchKey {
                 spots: keys.spots
                 place: 2
-                label: t`Crown ▲`
+                label: t`Crown ↑`
                 hint: t`Turns the crown up a notch`
                 onPressed: demo.crown(-1)
             }
             WatchKey {
                 spots: keys.spots
                 place: 3
-                label: t`Crown ▼`
+                label: t`Crown ↓`
                 hint: t`Turns the crown down a notch`
                 onPressed: demo.crown(1)
             }
