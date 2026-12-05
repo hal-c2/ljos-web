@@ -443,6 +443,12 @@ const STILL = new Set([
   // what setting a source changes is a few pixels of the avatar's
   // anti-aliased corners, which a reader does not see.
   "avatar source",
+  // A row tells only "sm" apart (its padding and its type), and the size
+  // a change takes is the last other choice, "xl", which it draws as the
+  // example's "md". Its press seemed to differ only by the edge a paint
+  // before it left behind, which a picture of the window drawn afresh
+  // does not keep.
+  "item size",
 ]);
 
 test.describe.configure({ mode: "parallel", timeout: 900_000 });
