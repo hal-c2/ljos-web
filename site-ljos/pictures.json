@@ -6,7 +6,7 @@
       "size": "page",
       "scheme": "dark",
       "drawn": {
-        "commit": "91cb3e79372719d01bfa64f2af04d30915e46019",
+        "commit": "98df58e0c9113ea660968b24eec23d503cec85f8",
         "uncommitted": false,
         "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
         "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
@@ -30,7 +30,7 @@
       "size": "page",
       "scheme": "light",
       "drawn": {
-        "commit": "91cb3e79372719d01bfa64f2af04d30915e46019",
+        "commit": "98df58e0c9113ea660968b24eec23d503cec85f8",
         "uncommitted": false,
         "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
         "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
@@ -54,7 +54,7 @@
       "size": "wide",
       "scheme": "dark",
       "drawn": {
-        "commit": "49469fbf9dbbd8a614adc52ce5e9b9d0d3e2d437",
+        "commit": "98df58e0c9113ea660968b24eec23d503cec85f8",
         "uncommitted": false,
         "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
         "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
@@ -65,7 +65,7 @@
         "bundle/Demos/pro.json": "sha256:3bfe12499138c0a7435eb79768862c9018c0c47a663108970f2683eca5659751",
         "bundle/Demos/CockpitDemo.qml": "sha256:71f348ae6028e0f3678a83f6f5496e41c501ead64a2f12aab216a8279026dd8f",
         "bundle/Site/ProDemoPage.qml": "sha256:6eba708d0f0b9191feff5b08e1ada13a6f2a9696e206e0aaf988281be75a0718",
-        "bundle/Site/DemoFrame.qml": "sha256:ae5d624542bef0667819d683f749661298747c2757df8fceaf0890917e7950ec",
+        "bundle/Site/DemoFrame.qml": "sha256:48812f7a7bc61e1e370e9976990062d130234265dc6881784872bc477591bc42",
         "bundle/tokens.js": "sha256:af7ed9fc37dc5d35ef3c6e18a4dfbde9b4267c8e19c16918ba67825421e5b84e",
         "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
         "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
@@ -78,7 +78,7 @@
       "size": "wide",
       "scheme": "light",
       "drawn": {
-        "commit": "49469fbf9dbbd8a614adc52ce5e9b9d0d3e2d437",
+        "commit": "98df58e0c9113ea660968b24eec23d503cec85f8",
         "uncommitted": false,
         "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
         "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
@@ -89,7 +89,7 @@
         "bundle/Demos/pro.json": "sha256:3bfe12499138c0a7435eb79768862c9018c0c47a663108970f2683eca5659751",
         "bundle/Demos/CockpitDemo.qml": "sha256:71f348ae6028e0f3678a83f6f5496e41c501ead64a2f12aab216a8279026dd8f",
         "bundle/Site/ProDemoPage.qml": "sha256:6eba708d0f0b9191feff5b08e1ada13a6f2a9696e206e0aaf988281be75a0718",
-        "bundle/Site/DemoFrame.qml": "sha256:ae5d624542bef0667819d683f749661298747c2757df8fceaf0890917e7950ec",
+        "bundle/Site/DemoFrame.qml": "sha256:48812f7a7bc61e1e370e9976990062d130234265dc6881784872bc477591bc42",
         "bundle/tokens.js": "sha256:af7ed9fc37dc5d35ef3c6e18a4dfbde9b4267c8e19c16918ba67825421e5b84e",
         "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
         "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
@@ -102,7 +102,7 @@
       "size": "page",
       "scheme": "dark",
       "drawn": {
-        "commit": "49469fbf9dbbd8a614adc52ce5e9b9d0d3e2d437",
+        "commit": "98df58e0c9113ea660968b24eec23d503cec85f8",
         "uncommitted": false,
         "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
         "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
@@ -113,7 +113,7 @@
         "bundle/Demos/lottie": "sha256:a85358b08208c21d75c1b2b57455358bf537fed2fdf2bb9f98e58b89e577c1dc",
         "bundle/Site/DemosPage.qml": "sha256:8cfea7ef0ca778949d9853d19406f4990307059edfb9d4d31eda404da2d435f6",
         "bundle/Demos/later.js": "sha256:7abf3a5f8fd482e17bfecdac9eee2fe6eae5325bc1924fe52183c4ad63140f80",
-        "bundle/Site/DemoFrame.qml": "sha256:ae5d624542bef0667819d683f749661298747c2757df8fceaf0890917e7950ec",
+        "bundle/Site/DemoFrame.qml": "sha256:48812f7a7bc61e1e370e9976990062d130234265dc6881784872bc477591bc42",
         "bundle/tokens.js": "sha256:af7ed9fc37dc5d35ef3c6e18a4dfbde9b4267c8e19c16918ba67825421e5b84e",
         "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
         "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
@@ -126,7 +126,7 @@
       "size": "page",
       "scheme": "light",
       "drawn": {
-        "commit": "49469fbf9dbbd8a614adc52ce5e9b9d0d3e2d437",
+        "commit": "98df58e0c9113ea660968b24eec23d503cec85f8",
         "uncommitted": false,
         "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
         "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
@@ -137,7 +137,7 @@
         "bundle/Demos/lottie": "sha256:a85358b08208c21d75c1b2b57455358bf537fed2fdf2bb9f98e58b89e577c1dc",
         "bundle/Site/DemosPage.qml": "sha256:8cfea7ef0ca778949d9853d19406f4990307059edfb9d4d31eda404da2d435f6",
         "bundle/Demos/later.js": "sha256:7abf3a5f8fd482e17bfecdac9eee2fe6eae5325bc1924fe52183c4ad63140f80",
-        "bundle/Site/DemoFrame.qml": "sha256:ae5d624542bef0667819d683f749661298747c2757df8fceaf0890917e7950ec",
+        "bundle/Site/DemoFrame.qml": "sha256:48812f7a7bc61e1e370e9976990062d130234265dc6881784872bc477591bc42",
         "bundle/tokens.js": "sha256:af7ed9fc37dc5d35ef3c6e18a4dfbde9b4267c8e19c16918ba67825421e5b84e",
         "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
         "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
@@ -150,7 +150,7 @@
       "size": "page",
       "scheme": "dark",
       "drawn": {
-        "commit": "49469fbf9dbbd8a614adc52ce5e9b9d0d3e2d437",
+        "commit": "98df58e0c9113ea660968b24eec23d503cec85f8",
         "uncommitted": false,
         "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
         "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
@@ -162,7 +162,7 @@
         "bundle/motion.js": "sha256:a229fc9f5939f4afaa059a150d1459e4546038f1cd46de84a52a94799627c648",
         "bundle/Site/DemosPage.qml": "sha256:8cfea7ef0ca778949d9853d19406f4990307059edfb9d4d31eda404da2d435f6",
         "bundle/Demos/later.js": "sha256:7abf3a5f8fd482e17bfecdac9eee2fe6eae5325bc1924fe52183c4ad63140f80",
-        "bundle/Site/DemoFrame.qml": "sha256:ae5d624542bef0667819d683f749661298747c2757df8fceaf0890917e7950ec",
+        "bundle/Site/DemoFrame.qml": "sha256:48812f7a7bc61e1e370e9976990062d130234265dc6881784872bc477591bc42",
         "bundle/tokens.js": "sha256:af7ed9fc37dc5d35ef3c6e18a4dfbde9b4267c8e19c16918ba67825421e5b84e",
         "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
         "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
@@ -175,7 +175,7 @@
       "size": "page",
       "scheme": "light",
       "drawn": {
-        "commit": "49469fbf9dbbd8a614adc52ce5e9b9d0d3e2d437",
+        "commit": "98df58e0c9113ea660968b24eec23d503cec85f8",
         "uncommitted": false,
         "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
         "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
@@ -187,7 +187,7 @@
         "bundle/motion.js": "sha256:a229fc9f5939f4afaa059a150d1459e4546038f1cd46de84a52a94799627c648",
         "bundle/Site/DemosPage.qml": "sha256:8cfea7ef0ca778949d9853d19406f4990307059edfb9d4d31eda404da2d435f6",
         "bundle/Demos/later.js": "sha256:7abf3a5f8fd482e17bfecdac9eee2fe6eae5325bc1924fe52183c4ad63140f80",
-        "bundle/Site/DemoFrame.qml": "sha256:ae5d624542bef0667819d683f749661298747c2757df8fceaf0890917e7950ec",
+        "bundle/Site/DemoFrame.qml": "sha256:48812f7a7bc61e1e370e9976990062d130234265dc6881784872bc477591bc42",
         "bundle/tokens.js": "sha256:af7ed9fc37dc5d35ef3c6e18a4dfbde9b4267c8e19c16918ba67825421e5b84e",
         "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
         "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
@@ -200,7 +200,7 @@
       "size": "page",
       "scheme": "dark",
       "drawn": {
-        "commit": "49469fbf9dbbd8a614adc52ce5e9b9d0d3e2d437",
+        "commit": "98df58e0c9113ea660968b24eec23d503cec85f8",
         "uncommitted": false,
         "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
         "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
@@ -211,7 +211,7 @@
         "bundle/Demos/logic/orbit.ts": "sha256:e82fae6ad733dbd48c55d74016dd59bd9f24a66a18e36fc58b61949c7ca6e9cb",
         "bundle/Site/DemosPage.qml": "sha256:8cfea7ef0ca778949d9853d19406f4990307059edfb9d4d31eda404da2d435f6",
         "bundle/Demos/later.js": "sha256:7abf3a5f8fd482e17bfecdac9eee2fe6eae5325bc1924fe52183c4ad63140f80",
-        "bundle/Site/DemoFrame.qml": "sha256:ae5d624542bef0667819d683f749661298747c2757df8fceaf0890917e7950ec",
+        "bundle/Site/DemoFrame.qml": "sha256:48812f7a7bc61e1e370e9976990062d130234265dc6881784872bc477591bc42",
         "bundle/tokens.js": "sha256:af7ed9fc37dc5d35ef3c6e18a4dfbde9b4267c8e19c16918ba67825421e5b84e",
         "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
         "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
@@ -224,7 +224,7 @@
       "size": "page",
       "scheme": "light",
       "drawn": {
-        "commit": "49469fbf9dbbd8a614adc52ce5e9b9d0d3e2d437",
+        "commit": "98df58e0c9113ea660968b24eec23d503cec85f8",
         "uncommitted": false,
         "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
         "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
@@ -235,7 +235,7 @@
         "bundle/Demos/logic/orbit.ts": "sha256:e82fae6ad733dbd48c55d74016dd59bd9f24a66a18e36fc58b61949c7ca6e9cb",
         "bundle/Site/DemosPage.qml": "sha256:8cfea7ef0ca778949d9853d19406f4990307059edfb9d4d31eda404da2d435f6",
         "bundle/Demos/later.js": "sha256:7abf3a5f8fd482e17bfecdac9eee2fe6eae5325bc1924fe52183c4ad63140f80",
-        "bundle/Site/DemoFrame.qml": "sha256:ae5d624542bef0667819d683f749661298747c2757df8fceaf0890917e7950ec",
+        "bundle/Site/DemoFrame.qml": "sha256:48812f7a7bc61e1e370e9976990062d130234265dc6881784872bc477591bc42",
         "bundle/tokens.js": "sha256:af7ed9fc37dc5d35ef3c6e18a4dfbde9b4267c8e19c16918ba67825421e5b84e",
         "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
         "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
@@ -248,7 +248,7 @@
       "size": "page",
       "scheme": "dark",
       "drawn": {
-        "commit": "49469fbf9dbbd8a614adc52ce5e9b9d0d3e2d437",
+        "commit": "98df58e0c9113ea660968b24eec23d503cec85f8",
         "uncommitted": false,
         "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
         "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
@@ -259,7 +259,7 @@
         "bundle/Demos/logic/shader.ts": "sha256:dd58245a7be8f2d50159eb51ce9cfa5dbc828bec0f88791cf9ccbc4010d39c0a",
         "bundle/Site/DemosPage.qml": "sha256:8cfea7ef0ca778949d9853d19406f4990307059edfb9d4d31eda404da2d435f6",
         "bundle/Demos/later.js": "sha256:7abf3a5f8fd482e17bfecdac9eee2fe6eae5325bc1924fe52183c4ad63140f80",
-        "bundle/Site/DemoFrame.qml": "sha256:ae5d624542bef0667819d683f749661298747c2757df8fceaf0890917e7950ec",
+        "bundle/Site/DemoFrame.qml": "sha256:48812f7a7bc61e1e370e9976990062d130234265dc6881784872bc477591bc42",
         "bundle/tokens.js": "sha256:af7ed9fc37dc5d35ef3c6e18a4dfbde9b4267c8e19c16918ba67825421e5b84e",
         "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
         "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
@@ -272,7 +272,7 @@
       "size": "page",
       "scheme": "light",
       "drawn": {
-        "commit": "49469fbf9dbbd8a614adc52ce5e9b9d0d3e2d437",
+        "commit": "98df58e0c9113ea660968b24eec23d503cec85f8",
         "uncommitted": false,
         "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
         "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
@@ -283,7 +283,7 @@
         "bundle/Demos/logic/shader.ts": "sha256:dd58245a7be8f2d50159eb51ce9cfa5dbc828bec0f88791cf9ccbc4010d39c0a",
         "bundle/Site/DemosPage.qml": "sha256:8cfea7ef0ca778949d9853d19406f4990307059edfb9d4d31eda404da2d435f6",
         "bundle/Demos/later.js": "sha256:7abf3a5f8fd482e17bfecdac9eee2fe6eae5325bc1924fe52183c4ad63140f80",
-        "bundle/Site/DemoFrame.qml": "sha256:ae5d624542bef0667819d683f749661298747c2757df8fceaf0890917e7950ec",
+        "bundle/Site/DemoFrame.qml": "sha256:48812f7a7bc61e1e370e9976990062d130234265dc6881784872bc477591bc42",
         "bundle/tokens.js": "sha256:af7ed9fc37dc5d35ef3c6e18a4dfbde9b4267c8e19c16918ba67825421e5b84e",
         "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
         "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
@@ -296,7 +296,7 @@
       "size": "compact",
       "scheme": "dark",
       "drawn": {
-        "commit": "0cee026a356d2d0c9b1696fa9f79228931e67338",
+        "commit": "98df58e0c9113ea660968b24eec23d503cec85f8",
         "uncommitted": false,
         "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
         "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
@@ -307,7 +307,7 @@
         "bundle/Demos/pro.json": "sha256:3bfe12499138c0a7435eb79768862c9018c0c47a663108970f2683eca5659751",
         "bundle/Demos/WatchDemo.qml": "sha256:822bd6813becc625365f5515f0a38aff08ccbbab182cef5752266359b1feedb8",
         "bundle/Site/ProDemoPage.qml": "sha256:6eba708d0f0b9191feff5b08e1ada13a6f2a9696e206e0aaf988281be75a0718",
-        "bundle/Site/DemoFrame.qml": "sha256:ae5d624542bef0667819d683f749661298747c2757df8fceaf0890917e7950ec",
+        "bundle/Site/DemoFrame.qml": "sha256:48812f7a7bc61e1e370e9976990062d130234265dc6881784872bc477591bc42",
         "bundle/tokens.js": "sha256:af7ed9fc37dc5d35ef3c6e18a4dfbde9b4267c8e19c16918ba67825421e5b84e",
         "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
         "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
@@ -320,7 +320,7 @@
       "size": "compact",
       "scheme": "light",
       "drawn": {
-        "commit": "0cee026a356d2d0c9b1696fa9f79228931e67338",
+        "commit": "98df58e0c9113ea660968b24eec23d503cec85f8",
         "uncommitted": false,
         "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
         "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
@@ -331,12 +331,12 @@
         "bundle/Demos/pro.json": "sha256:3bfe12499138c0a7435eb79768862c9018c0c47a663108970f2683eca5659751",
         "bundle/Demos/WatchDemo.qml": "sha256:822bd6813becc625365f5515f0a38aff08ccbbab182cef5752266359b1feedb8",
         "bundle/Site/ProDemoPage.qml": "sha256:6eba708d0f0b9191feff5b08e1ada13a6f2a9696e206e0aaf988281be75a0718",
-        "bundle/Site/DemoFrame.qml": "sha256:ae5d624542bef0667819d683f749661298747c2757df8fceaf0890917e7950ec",
+        "bundle/Site/DemoFrame.qml": "sha256:48812f7a7bc61e1e370e9976990062d130234265dc6881784872bc477591bc42",
         "bundle/tokens.js": "sha256:af7ed9fc37dc5d35ef3c6e18a4dfbde9b4267c8e19c16918ba67825421e5b84e",
         "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
         "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
       },
-      "digest": "sha256:63a959a9f19da879565bcebbecf2c7db5f3baf929317140b27f474178a7b4572",
+      "digest": "sha256:42a76e40c77013e09f7a54715cc4a78307d294a41229e52b907c25b88f77e4dd",
       "tolerance": 0.01
     },
     "bundle/assets/demo-watch-dark.webp": {
@@ -344,7 +344,7 @@
       "size": "wide",
       "scheme": "dark",
       "drawn": {
-        "commit": "0cee026a356d2d0c9b1696fa9f79228931e67338",
+        "commit": "98df58e0c9113ea660968b24eec23d503cec85f8",
         "uncommitted": false,
         "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
         "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
@@ -355,12 +355,12 @@
         "bundle/Demos/pro.json": "sha256:3bfe12499138c0a7435eb79768862c9018c0c47a663108970f2683eca5659751",
         "bundle/Demos/WatchDemo.qml": "sha256:822bd6813becc625365f5515f0a38aff08ccbbab182cef5752266359b1feedb8",
         "bundle/Site/ProDemoPage.qml": "sha256:6eba708d0f0b9191feff5b08e1ada13a6f2a9696e206e0aaf988281be75a0718",
-        "bundle/Site/DemoFrame.qml": "sha256:ae5d624542bef0667819d683f749661298747c2757df8fceaf0890917e7950ec",
+        "bundle/Site/DemoFrame.qml": "sha256:48812f7a7bc61e1e370e9976990062d130234265dc6881784872bc477591bc42",
         "bundle/tokens.js": "sha256:af7ed9fc37dc5d35ef3c6e18a4dfbde9b4267c8e19c16918ba67825421e5b84e",
         "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
         "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
       },
-      "digest": "sha256:48c24031faff935ee78bad7d71b98a48b9dca4843919266cc42b3250d12ab47e",
+      "digest": "sha256:9753b379a4e5d88f0d55c3355fe7bd27058fd1f431b36ec35863ceb85bf212a7",
       "tolerance": 0.01
     },
     "bundle/assets/demo-watch.webp": {
@@ -368,7 +368,7 @@
       "size": "wide",
       "scheme": "light",
       "drawn": {
-        "commit": "0cee026a356d2d0c9b1696fa9f79228931e67338",
+        "commit": "98df58e0c9113ea660968b24eec23d503cec85f8",
         "uncommitted": false,
         "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
         "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
@@ -379,12 +379,12 @@
         "bundle/Demos/pro.json": "sha256:3bfe12499138c0a7435eb79768862c9018c0c47a663108970f2683eca5659751",
         "bundle/Demos/WatchDemo.qml": "sha256:822bd6813becc625365f5515f0a38aff08ccbbab182cef5752266359b1feedb8",
         "bundle/Site/ProDemoPage.qml": "sha256:6eba708d0f0b9191feff5b08e1ada13a6f2a9696e206e0aaf988281be75a0718",
-        "bundle/Site/DemoFrame.qml": "sha256:ae5d624542bef0667819d683f749661298747c2757df8fceaf0890917e7950ec",
+        "bundle/Site/DemoFrame.qml": "sha256:48812f7a7bc61e1e370e9976990062d130234265dc6881784872bc477591bc42",
         "bundle/tokens.js": "sha256:af7ed9fc37dc5d35ef3c6e18a4dfbde9b4267c8e19c16918ba67825421e5b84e",
         "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
         "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
       },
-      "digest": "sha256:cab68c35d1130f9e45aa88e40d3e85544e66743ac77ec2ef2ffa58874bc0d653",
+      "digest": "sha256:fa793f98c3c568bb127d00f7c1853db6003146b63cfad33ee5c7bd5bbdf68161",
       "tolerance": 0.01
     }
   },
