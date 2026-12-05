@@ -18,11 +18,11 @@ import { fileURLToPath } from "node:url";
 import { docsDir } from "../../scripts/docs-dir.mjs";
 import { chromium } from "@playwright/test";
 import { createRequire } from "node:module";
-import { highlight, readMarkdownSite } from "ljos-web/markdown";
+import { highlight, inline, readMarkdownSite } from "ljos-web/markdown";
 import { askedJobs, buildSite, pooled } from "ljos-web/site";
 import { measureIn } from "ljos-web/measure";
 import { checkExamplesAll, hashExample, loadHarnesses, loadPrerenders, pruneCache, renderPrerenders, siteFiles } from "ljos-web/codeblocks";
-import { assemble, packGiven, tagged } from "ljos-web/codeblocks/parse";
+import { assemble, listedTwice, packGiven, placeExamples, pointerWords, shownListings, tagged } from "ljos-web/codeblocks/parse";
 import { kernelNamed } from "ljos-web/vite";
 import { packRich } from "ljos-web/codeblock/rich";
 import * as Pro from "./pro.mjs";
@@ -123,6 +123,10 @@ const qmlc = process.env.QMLC ?? join(repo, "target/debug/qmlc");
 const harnesses = loadHarnesses(join(docs, "harness"));
 const siteHeld = siteFiles(join(docs, "files"));
 const liveAt = new Map(); // a page's code block -> its live payload
+// A page's code block an example took out of the flow: null where the
+// figure beside it stands for it, a line naming its tab where prose
+// stood between them (`placeExamples` in ljos-web/codeblocks/parse).
+const unlisted = new Map();
 // For the desktop (`mise run site:native`): LJOS_SITE_NATIVE names a
 // directory, and the build writes only what the bundle reads as it runs
 // (the generated QML beside the shell) and each docs page's reading
@@ -150,7 +154,7 @@ if (!native) {
     }));
     const { examples } = assemble(said, { harnesses, files: siteHeld });
     giveFiles(pageOfRoute(page.route), said, examples, given);
-    onPages.push({ page: pageOfRoute(page.route), fences: said, examples });
+    onPages.push({ page: pageOfRoute(page.route), held: page, fences: said, examples });
     for (const example of examples) gathered.push({ page, example });
   }
   // One stamp's answers to a directory, and this site is built on
@@ -291,6 +295,7 @@ if (!native) {
     keep: new Set(live.flatMap(({ example }) => SCHEMES.map((scheme) => kept(hashExample(example), scheme)))),
     pattern: /^[0-9a-f]{16}(-dark)?-[0-9a-f]{12}\.png$/,
   });
+  const payloads = new Map(); // a pictured example -> its live payload
   for (const { example } of live) {
     const hash = hashExample(example);
     const picture = `${hash.slice(0, 16)}.png`;
@@ -303,10 +308,9 @@ if (!native) {
     if (pictureDark) cpSync(keptDark, join(pictures, pictureDark));
     const width = prerendered[hash].width > 0 ? prerendered[hash].width : 320;
     const height = prerendered[hash].height > 0 ? prerendered[hash].height : 180;
-    // The figure stands at the example's entry fence; its other
-    // fences stay in the flow as code.
-    const entryFence = example.blocks.find((block) => (block.file ?? "Main.qml") === example.entry) ?? example.blocks[0];
-    liveAt.set(entryFence.of, {
+    // Where it stands is the page's to say, once all its examples
+    // are known (below).
+    payloads.set(example, {
       hash: hash.slice(0, 16),
       entry: example.entry,
       before: example.before,
@@ -326,6 +330,34 @@ if (!native) {
       ...(prerendered[hash].logged?.length ? { logged: prerendered[hash].logged } : {}),
     });
   }
+  // Each page shows each listing once: an example stands at its entry
+  // fence in place of the run of its fences beside it, a fence of one
+  // of its files that prose stands apart from becomes a line naming the
+  // tab that holds it, and a plain listing of a file a tabbed example
+  // holds, the same code, goes. The pages where that took a listing
+  // out, with what they showed before and after, are in listings.json
+  // beside the report.
+  const placings = [];
+  for (const { held, fences, examples } of onPages) {
+    const figures = examples.filter((example) => payloads.has(example));
+    if (figures.length === 0) continue;
+    const slot = (fence) => ({ parent: held, index: held.blocks.indexOf(fence.of) });
+    const { placed, warnings } = placeExamples(figures, fences, slot);
+    for (const warning of warnings) console.warn(`site-ljos: ${held.route}: ${warning}`);
+    for (const { example, at, replaces, points } of placed) {
+      liveAt.set(at.of, payloads.get(example));
+      for (const fence of replaces) if (fence !== at) unlisted.set(fence.of, null);
+      for (const point of points) unlisted.set(point.fence.of, { kind: "para", rich: inline(pointerWords(point)) });
+    }
+    // What a reader saw before: every fence as code but each figure's
+    // entry, and each figure's every file as a tab.
+    const before = fences.length + figures.reduce((sum, example) => sum + example.display.length - 1, 0);
+    const after = shownListings(placed, fences).length;
+    if (after < before) placings.push({ route: held.route, before, after, pointers: placed.flatMap(({ points }) => points.map(({ name }) => name)) });
+  }
+  writeFileSync(join(cacheDir, "listings.json"), `${JSON.stringify(placings, null, 2)}\n`);
+  const [before, after] = ["before", "after"].map((key) => placings.reduce((sum, page) => sum + page[key], 0));
+  console.log(`site-ljos: ${before - after} listings shown twice taken out on ${placings.length} pages (${before} listings there before, ${after} after)`);
   // Every example, page by page, as it stands: what the suite holds
   // to the ledger of plain examples (site/scripts/codeblocks-ledger.mjs).
   const liveSet = new Set(live.map(({ example }) => example));
@@ -524,14 +556,30 @@ const slim = site.pages.map(({ route, title, description, headings, blocks }, i)
   // A picture's address is the page's own: from its route's depth
   // back to the site's root, where the pictures stand.
   // A code block's colouring is packed (`ljos-web/codeblock/rich`).
-  blocks: blocks.map((block) =>
-    liveAt.has(block)
-      ? { kind: "live", lang: block.lang, rich: packRich(block.rich), live: pictured(liveAt.get(block), "../".repeat(route.split("/").filter(Boolean).length)) }
-      : block.kind === "code"
-        ? { ...block, rich: packRich(block.rich) }
-        : rooted(block),
+  blocks: blocks.filter((block) => unlisted.get(block) !== null).map((block) =>
+    unlisted.has(block)
+      ? unlisted.get(block)
+      : liveAt.has(block)
+        ? { kind: "live", lang: block.lang, rich: packRich(block.rich), live: pictured(liveAt.get(block), "../".repeat(route.split("/").filter(Boolean).length)) }
+        : block.kind === "code"
+          ? { ...block, rich: packRich(block.rich) }
+          : rooted(block),
   ),
 }));
+// No page shows the same code twice: a plain block, or a file in a
+// live example's tabs (tests/listings.spec.js reads the built pages
+// for the same).
+const twice = slim.flatMap(({ route, blocks }) =>
+  listedTwice(
+    blocks.flatMap((block, at) =>
+      block.kind === "code" ? [{ code: block.code, line: block.line, at }] : block.kind === "live" ? block.live.display.map((file) => ({ code: file.code, at })) : [],
+    ),
+  ).map(([first, again]) => `${route}: block ${again.at} shows the same code as block ${first.at}${first.line ? ` (line ${first.line} of its Markdown)` : ""}`),
+);
+if (twice.length > 0) {
+  console.error(`site-ljos: a page shows a listing twice:\n  ${twice.join("\n  ")}`);
+  process.exit(1);
+}
 writeFileSync(
   join(bundle, "Site/Content.qml"),
   `pragma Singleton
