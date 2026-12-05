@@ -2,7 +2,6 @@ pragma Scripts: JavaScript
 import Ljos.Core
 import Ljos.Ui
 import Ljos.Layout
-import QtQuick as Q
 import Ljos.Blocks
 import Site
 import "../live.js" as Live
@@ -1136,7 +1135,7 @@ Column {
                                     // Shown only when it holds a window: an empty one would
                                     // lie over the example the stage runs and take a
                                     // reader's press from its text fields.
-                                    Q.WindowContainer {
+                                    StageWindow {
                                         visible: window !== null
                                         x: frame.appX
                                         y: frame.appY

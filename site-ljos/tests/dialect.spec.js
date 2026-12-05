@@ -49,12 +49,13 @@ const site = (names, reason) => Object.fromEntries(names.map((name) => [`site-lj
 // Files that import QtQuick itself, and why.
 const qtQuick = {
   ...site(["Site/MotionToggle"], firstLoad),
-  // By name only (`import QtQuick as Q`), for the one Qt type it still
-  // makes: the window that holds what an example opens.
-  ...site(["Site/CodeBlock"], "Ljos.Ui has no WindowContainer"),
-  // By name only (`import QtQuick as Q`), for the types Ljos.Ui lacks.
-  ...site(["Demos/Lottie"], "Ljos.Ui has no Item.TopLeft for the transformOrigin its avatars scale about"),
-  ...site(["Demos/Shader"], "Ljos.Ui has no ShaderEffect"),
+  // A Qt type Ljos.Ui lacks, in a file of Qt's API of its own: a `.ljos`
+  // file may not import QtQuick (ljos-qt-import), so CodeBlock.ljos and
+  // Shader.ljos name these instead.
+  ...site(["Site/StageWindow"], "Ljos.Ui has no WindowContainer"),
+  ...site(["Demos/ShaderSurface"], "Ljos.Ui has no ShaderEffect"),
+  // With Qt Quick Controls (below), which a `.ljos` file may not import.
+  ...site(["Site/ControlsHost"], "it builds the page with Qt Quick Controls, which readers' in-page compiles import"),
   // ShowcaseApp's recording, loaded when a reader asks (Loader.source given
   // an import), with what it sets on the item loaded and reads of it;
   // Ljos.Ui's Loader takes a url only and its item is a QtObject with none

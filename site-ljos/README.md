@@ -10,7 +10,7 @@ and is built and tested, never deployed.
   content, an "On this page" contents list, footer; the landing
   page; the demos page; a docs page that shows Markdown blocks.
   Every fence goes through the one code-block face
-  (`Site/CodeBlock.qml`): live where the build ran it — an editor
+  (`Site/CodeBlock.ljos`): live where the build ran it — an editor
   beside its running result, edits recompiled in the page with
   state kept, a picture of the result standing in the prerendered
   HTML — and highlighted static code where it did not.

@@ -1,5 +1,5 @@
 .pragma library
-// What the Kestrel demo (WatchDemo.qml) asks of the browser it runs in:
+// What the Kestrel demo (WatchDemo.ljos) asks of the browser it runs in:
 // the page's session storage and how it treats a picture of its own
 // elements. A native run has no page: it keeps nothing and can always
 // picture.

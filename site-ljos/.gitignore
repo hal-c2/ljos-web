@@ -12,7 +12,7 @@ bundle/Site/LightData.qml
 bundle/Charts/
 bundle/Site/ComponentsData.qml
 bundle/Site/ComponentsIndex.qml
-bundle/Site/ComponentSamples.qml
+bundle/Site/ComponentSamples.ljos
 bundle/Site/components-files.json
 bundle/Site/ComponentsDeck.ljos
 bundle/Site/ComponentCard.ljos

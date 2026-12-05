@@ -5,9 +5,9 @@
 // imports it, and what these draw with (the 3D scene's renderer, a
 // shader's) would then be in the files every page loads first.
 
-function orbit() { return import("./Orbit.qml"); }
-function watch() { return import("./WatchDemo.qml"); }
-function shader() { return import("./Shader.qml"); }
+function orbit() { return import("./Orbit.ljos"); }
+function watch() { return import("./WatchDemo.ljos"); }
+function shader() { return import("./Shader.ljos"); }
 function fieldGuide() { return import("./FieldGuide.ljos"); }
 function motion() { return import("./Motion.ljos"); }
 function lottie() { return import("./Lottie.ljos"); }
