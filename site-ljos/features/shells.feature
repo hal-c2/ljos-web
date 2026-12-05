@@ -417,6 +417,17 @@ Feature: The site is shown in a shell the reader picks
     When the connection is back and they press "Retry"
     Then the Source shows "first-app.md", and the message is gone
 
+  Scenario Outline: Workbench's Source starts at the chosen file's tab, on whichever side the page starts
+    Given a reader in the Workbench shell at a desktop's width, whose inspector is narrower than the tabs of "/charts/"'s files
+    When they open "/charts/" <how>
+    Then the tab "ChartsPage.qml" is chosen, and stands whole inside the inspector
+
+    Examples:
+      | how                                      |
+      | in English                               |
+      | in Arabic                                |
+      | in English, then turn the page to Arabic |
+
   Scenario: A page's own source comes only when a Source shows it
     Given a reader on any page in the Elegant shell
     Then no page's source has been fetched
