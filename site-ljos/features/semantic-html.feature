@@ -39,8 +39,9 @@ Feature: An item is the HTML element its role names
 
   Covered by packages/runtime/tests/semantic.spec.js, by
   packages/runtime/tests/hydrate.spec.js for a live page beside one
-  being taken over and for a retagged heading taken out of its parent, by packages/runtime/tests/links.spec.js for a button
-  with an `href`, and for the prerendered page by
+  being taken over and for a retagged heading taken out of its parent,
+  by packages/runtime/tests/links.spec.js for a button with an `href`,
+  and for the prerendered page by
   packages/runtime/site-tests/semantic.spec.js.
 
   Scenario: A Heading of level 2 is an h2
