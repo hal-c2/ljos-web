@@ -6,7 +6,7 @@ import { shellShown } from "../guard.js";
 import { css } from "./color.ts";
 import { rules } from "./compute.ts";
 import { dress, fonts, metrics, resized } from "./font.ts";
-import { flush, outsideTheCount } from "../object.ts";
+import { awaited as counted, awaitedLoad, flush, outsideTheCount, whenAwaited } from "../object.ts";
 import { signal, untrack } from "#kernel";
 
 // Qt's line is its font's height rounded up, which CSS computes per element
@@ -147,7 +147,7 @@ const SIZES = [0.7, 0.8, 1, 1.2, 1.5, 2, 2.4];
 
 const pixels = (value) => (/^\d+$/.test(value) ? `${value}px` : /^\d+%$/.test(value) ? value : "");
 
-function copy(from, to, name, inert) {
+function copy(from, to, name, inert, qt) {
   const style = to.style;
   const read = (attribute) => from.getAttribute(attribute);
   for (const property of STYLES) {
@@ -163,6 +163,7 @@ function copy(from, to, name, inert) {
     const tokens = (read("class") ?? "").split(/\s+/).filter((token) => /^tok-[A-Za-z]+$/.test(token));
     if (tokens.length) to.className = tokens.join(" ");
   }
+  qt?.lineHeight(from, style, name);
   if (read("align") && name !== "img") style.textAlign = read("align");
   if (read("bgcolor")) style.backgroundColor = css(read("bgcolor"));
   if (name === "font") {
@@ -230,22 +231,57 @@ function copy(from, to, name, inert) {
   }
 }
 
-function rebuild(from, to, inert) {
+function rebuild(from, to, inert, qt) {
   for (const node of from.childNodes) {
     if (node.nodeType === 3) to.append(node.data);
     if (node.nodeType !== 1) continue;
     const name = node.localName;
     if (DROPPED.has(name) || (name === "source" && !pictured(node))) continue;
     if (!KEPT.has(name)) {
-      rebuild(node, to, inert);
+      rebuild(node, to, inert, qt);
       continue;
     }
     const made = outsideTheCount(() => to.ownerDocument.createElement(AS[name] ?? name));
-    copy(node, made, name, inert);
-    rebuild(node, made, inert);
+    copy(node, made, name, inert, qt);
+    rebuild(node, made, inert, qt);
     to.append(made);
   }
 }
+
+// Rich text's other half (richedit.js): a TextEdit's rich text, and what Qt
+// reads of a style that the browser does not, a head's `<style>` and a
+// block's line height. Most pages have none of these, so it is loaded when
+// one is first wanted, and what was built without it is built again once it
+// has come (`styledYet` is read, and so heard, only by markup that has
+// either). What a page's making asks for it waits for (`awaitedLoad`), so a
+// prerender writes it as it will be and a hydration takes it over as
+// written; what waits for the scene (`busy`) waits for it too.
+const QT_STYLED = /<style|line-height/i;
+let half = null;
+let asked = null;
+const [came, come] = signal(false);
+export function richHalf() {
+  if (came()) return half;
+  if (!asked) {
+    asked = counted(import("./richedit.js"));
+    const pending = asked;
+    pending.then(
+      (module) =>
+        whenAwaited(pending, () => {
+          half = module;
+          come(true);
+          flush();
+        }),
+      (error) => console.error("ljos-web: rich text's other half could not be loaded:", error),
+    );
+  }
+  awaitedLoad(asked);
+  return null;
+}
+// The half once it has come, read by nothing that is to hear it come.
+export const loaded = () => half;
+export const styledYet = (markup) => QT_STYLED.test(markup) && came();
+const qtStyles = (markup) => (QT_STYLED.test(markup) ? (half ?? untrack(richHalf)) : null);
 
 const parser = new DOMParser();
 const built = new Map();
@@ -266,11 +302,14 @@ export { markupInert };
 export function elements(markup) {
   // A caller that sets markup is asked again by what it surveyed, which reads it.
   const inert = untrack(markupInert);
-  const key = `${inert}|${markup}`;
+  const styles = qtStyles(markup);
+  const key = `${inert}|${styles !== null}|${markup}`;
   let fragment = built.get(key);
   if (!fragment) {
     fragment = aside().createDocumentFragment();
-    rebuild(parser.parseFromString(markup, "text/html").body, fragment, inert);
+    const parsed = parser.parseFromString(markup, "text/html");
+    styles?.cascade(parsed);
+    rebuild(parsed.body, fragment, inert, styles);
     if (built.size > 256) built.clear();
     built.set(key, fragment);
   }
@@ -441,7 +480,7 @@ export function survey(markup, look) {
   // Only markup with a picture in it is measured again when one arrives:
   // the count is read, and so heard, by nothing else, so the text of a
   // page is not laid out anew for each picture its header loads.
-  const key = [inert, fonts(), PICTURED.test(markup) ? pictures() : -1, kind, font.face, line, limit, mode, most, elide, markup].join("|");
+  const key = [inert, fonts(), PICTURED.test(markup) ? pictures() : -1, styledYet(markup), kind, font.face, line, limit, mode, most, elide, markup].join("|");
   let found = surveys.get(key);
   if (found) return found;
   if (!bench) {
@@ -465,12 +504,19 @@ export function survey(markup, look) {
   const range = document.createRange();
   const boxes = [];
   const runs = [];
+  // A box with no width is no line of its own, but in text that keeps its
+  // line breaks it is an empty line, which Qt counts.
+  const empty = new Set();
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     if (node.nodeType === 3) {
       range.selectNodeContents(node);
       const found = range.getClientRects();
       if (found.length) runs.push({ node, box: found[0] });
       boxes.push(...found);
+      const flat = [...found].filter((each) => each.width === 0);
+      if (flat.length && /^(pre|pre-wrap|pre-line|break-spaces)$/.test(getComputedStyle(node.parentElement).whiteSpace)) {
+        for (const each of flat) empty.add(each);
+      }
     } else if ((node.localName === "img" && node.style.display !== "none") || node.localName === "canvas") {
       boxes.push(node.getBoundingClientRect()); // a picture, or what stands in for one
     }
@@ -481,7 +527,7 @@ export function survey(markup, look) {
   let count = 0;
   let bottom = -Infinity;
   for (const each of boxes) {
-    if (each.width === 0) continue;
+    if (each.width === 0 && !empty.has(each)) continue;
     if (each.top >= bottom - 1) count++;
     bottom = Math.max(bottom, each.bottom);
   }
@@ -509,12 +555,16 @@ export function survey(markup, look) {
     ascent = top - frame.top + metrics(resized(look.font, size || look.font.size)).ascent;
   }
   const cut = box.style.overflow === "hidden";
-  // Qt counts no lines in rich text, and does not say when it is cut.
+  // Qt's Text counts no lines in rich text, and does not say when it is
+  // cut; a TextEdit counts them (`lines`).
   found = {
     inert,
+    // Built before Qt's style sheets came, it is built again once they do.
+    styled: QT_STYLED.test(markup) && half !== null,
     width: look.limit === Infinity ? frame.width : right - frame.left,
     height: frame.height,
     count: look.kind === 2 ? 1 : Math.max(count, 1),
+    lines: Math.max(count, 1),
     truncated: cut && (box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1),
     ascent,
   };

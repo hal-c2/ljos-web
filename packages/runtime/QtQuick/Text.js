@@ -225,7 +225,7 @@ export function arrange(text, font, limit, mode, elide, most, ceiling, pitch, al
 
 // The line height as CSS, for markup: Qt's is the font's height rounded up,
 // times `lineHeight`, whatever the size of the element it is in.
-function leading(font, factor, fixed) {
+export function leading(font, factor, fixed) {
   if (fixed) return `${factor}px`;
   const face = metrics(font);
   const ratio = font.size ? (face.ascent + face.descent) / font.size : 0;
@@ -648,7 +648,7 @@ export const Text = defineType("Text", Item, {
         const style = content.style;
         if (content.dir !== next.dir) content.dir = next.dir;
         if (made.kind) {
-          if (shown.kind !== made.kind || shown.text !== made.text || shown.inert !== made.inert) {
+          if (shown.kind !== made.kind || shown.text !== made.text || shown.inert !== made.inert || shown.styled !== made.styled) {
             const fresh = elements(made.text);
             if (shown.kind !== undefined || !same(content, fresh)) content.replaceChildren(fresh);
             watchPictures();
@@ -677,7 +677,7 @@ export const Text = defineType("Text", Item, {
         style.textAlign = next.align;
         style.color = next.color;
         style.textShadow = next.shadow;
-        shown = { kind: made.kind, text: made.text, inert: made.inert, font: made.font, pitch: made.pitch, justified: next.justified, marks: next.marks };
+        shown = { kind: made.kind, text: made.text, inert: made.inert, styled: made.styled, font: made.font, pitch: made.pitch, justified: next.justified, marks: next.marks };
       },
     );
   },
