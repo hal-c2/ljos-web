@@ -398,6 +398,13 @@ Feature: The site is shown in a shell the reader picks
     When they pick Elegant, which has no Source, follow its link "Showcase" and pick Workbench again
     Then the Source shows "ShowcasePage.qml"
 
+  Scenario: Workbench's Source says when it could not be fetched, and fetches it again
+    Given a reader in the Workbench shell whose connection drops as the Source is fetched
+    Then the inspector says "The Source could not be loaded." where the Source would stand
+    And offers "Retry", named "Retry loading the Source" to a screen reader
+    When the connection is back and they press "Retry"
+    Then the Source shows "first-app.md", and the message is gone
+
   Scenario: A page's own source comes only when a Source shows it
     Given a reader on any page in the Elegant shell
     Then no page's source has been fetched
