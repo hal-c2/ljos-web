@@ -765,7 +765,7 @@ export const TextEdit = defineType("TextEdit", Item, {
       self.linkHovered(link);
     });
     let listening = false;
-    const listen = () => {
+    const hearLinks = () => {
       listening = true;
       receive(self);
       const linked = (event) => event.target.closest?.("a[data-link]")?.dataset.link;
@@ -834,7 +834,7 @@ export const TextEdit = defineType("TextEdit", Item, {
         style.setProperty("--qq-link", "#0000ff");
         style.setProperty("--qq-selection", next.selection);
         style.setProperty("--qq-selected", next.selected);
-        if (!listening) listen();
+        if (!listening) hearLinks();
         const { start, end, cursor } = next;
         if (start === end) {
           if (ours()) selection.removeAllRanges();
