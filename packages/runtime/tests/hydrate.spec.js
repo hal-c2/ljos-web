@@ -220,3 +220,20 @@ test("a part loaded by address is written and taken over with the page, and one 
   await expect(page.locator("#one")).toContainText("Loaded with the page");
   expect(warnings).toEqual([]);
 });
+
+// A border is dashed or not by what the page is given, which can differ
+// between the prerender and the browser (a pattern that follows the
+// width, say): the dashes the page was written with go once the border
+// is solid.
+test("a border written dashed and taken over solid keeps no dashes", async ({ page }) => {
+  const warnings = await open(page);
+  const taken = await page.evaluate(async () => {
+    const one = document.getElementById("one");
+    await prerender(one, DashedBorder);
+    const written = one.querySelectorAll("svg.qq-dash").length;
+    await hydrate(SolidBorder, one).hydrated;
+    return { written, left: one.querySelectorAll("svg.qq-dash").length };
+  });
+  expect(taken).toEqual({ written: 1, left: 0 });
+  expect(warnings).toEqual([]);
+});

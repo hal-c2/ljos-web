@@ -43,11 +43,14 @@ const corners = (self) => ["topLeftRadius", "topRightRadius", "bottomRightRadius
 // makes it: one the page was written with is taken over.
 function dash(self, dashes) {
   const node = self.$node;
+  // Looked for once, the first time either way: a page written dashed
+  // can be taken over solid. null is looked for and not there.
+  if (self.$dash === undefined) self.$dash = [...node.childNodes].find((child) => child.localName === "svg" && child.getAttribute("class") === "qq-dash") ?? null;
   if (!dashes) {
     self.$dash?.remove();
     return;
   }
-  self.$dash ??= [...node.childNodes].find((child) => child.localName === "svg" && child.getAttribute("class") === "qq-dash") ?? outsideTheCount(() => {
+  self.$dash ??= outsideTheCount(() => {
     const picture = document.createElementNS(SVG, "svg");
     picture.setAttribute("class", "qq-dash");
     picture.setAttribute("aria-hidden", "true");
