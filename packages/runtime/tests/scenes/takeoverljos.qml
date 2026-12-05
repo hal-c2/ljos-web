@@ -10,6 +10,8 @@ Item {
     property alias inner: inner
     property alias outerDrag: outerDrag
     property alias innerDrag: innerDrag
+    property bool greedy: false
+    property alias boundDrag: boundDrag
     Rectangle {
         id: outer
         width: 200; height: 200
@@ -25,5 +27,10 @@ Item {
             fill: "tomato"
             Drag { id: innerDrag; onActiveChanged: root.log += "inner.active=" + active + " " }
         }
+    }
+    // A takeOver bound to a property, outside where the drags are.
+    Item {
+        x: 240; width: 40; height: 40
+        Drag { id: boundDrag; takeOver: root.greedy }
     }
 }
