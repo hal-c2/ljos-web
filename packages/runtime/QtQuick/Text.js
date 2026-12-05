@@ -32,36 +32,14 @@ import { arrive, clothe, elements, mightBeRichText, survey } from "./richtext.js
 
 const MANY = 2147483647;
 
-// The anchor of a text's markup under a point, as the page has drawn it (a
-// text turned or scaled too), or null: the topmost of the text's own
-// elements there decides.
-export function anchorUnder(self, point) {
+// The link of a text's markup under a point, as the page has drawn it (a
+// text turned or scaled too), or an empty string: the topmost of the
+// text's own elements there decides.
+function linkUnder(self, point) {
   for (const element of document.elementsFromPoint(point.clientX, point.clientY)) {
     if (!self.$markup.contains(element)) continue;
     const anchor = element.closest("a[data-link]");
-    return anchor && self.$markup.contains(anchor) ? anchor : null;
-  }
-  return null;
-}
-export const linkUnder = (self, point) => anchorUnder(self, point)?.dataset.link ?? "";
-
-// The link at a point of the item, or an empty string: `linkAt`. A
-// document (a TextEdit's) hit-tests its characters as Qt's does: one is
-// from just past its left edge to its right one, but a line ends at its end.
-export function linkAt(self, x, y, document = false) {
-  const frame = self.$node.getBoundingClientRect();
-  const markup = self.$markup.getBoundingClientRect();
-  for (const anchor of self.$markup.querySelectorAll("a[data-link]")) {
-    for (const box of anchor.getClientRects()) {
-      const left = box.left - frame.left;
-      const right = left + box.width;
-      const top = box.top - frame.top;
-      if (y < top || y >= top + box.height) continue;
-      const across = document
-        ? x > left && (x < right || (x === right && box.right < markup.right))
-        : x >= left && x < right;
-      if (across) return anchor.dataset.link;
-    }
+    return anchor && self.$markup.contains(anchor) ? anchor.dataset.link : "";
   }
   return "";
 }
@@ -524,7 +502,15 @@ export const Text = defineType("Text", Item, {
     },
     // The link at a point of the item, or an empty string.
     linkAt(x, y) {
-      return linkAt(this, x, y);
+      const frame = this.$node.getBoundingClientRect();
+      for (const anchor of this.$markup.querySelectorAll("a[data-link]")) {
+        for (const box of anchor.getClientRects()) {
+          const left = box.left - frame.left;
+          const top = box.top - frame.top;
+          if (x >= left && x < left + box.width && y >= top && y < top + box.height) return anchor.dataset.link;
+        }
+      }
+      return "";
     },
     // As in Qt, a left press that lands on one of the text's links is the
     // text's, and the link is followed if it is let go over that link
@@ -662,7 +648,7 @@ export const Text = defineType("Text", Item, {
         const style = content.style;
         if (content.dir !== next.dir) content.dir = next.dir;
         if (made.kind) {
-          if (shown.kind !== made.kind || shown.text !== made.text || shown.inert !== made.inert) {
+          if (shown.kind !== made.kind || shown.text !== made.text || shown.inert !== made.inert || shown.styled !== made.styled) {
             const fresh = elements(made.text);
             if (shown.kind !== undefined || !same(content, fresh)) content.replaceChildren(fresh);
             watchPictures();
@@ -691,7 +677,7 @@ export const Text = defineType("Text", Item, {
         style.textAlign = next.align;
         style.color = next.color;
         style.textShadow = next.shadow;
-        shown = { kind: made.kind, text: made.text, inert: made.inert, font: made.font, pitch: made.pitch, justified: next.justified, marks: next.marks };
+        shown = { kind: made.kind, text: made.text, inert: made.inert, styled: made.styled, font: made.font, pitch: made.pitch, justified: next.justified, marks: next.marks };
       },
     );
   },
