@@ -71,4 +71,13 @@ Rectangle {
         border.width: 16; border.color: "#ff0000"
         border.dash: [8, 1]
     }
+    // Rounded at the top only: the line around is the top's straight,
+    // the bottom's longer one, the sides and two arcs.
+    Rectangle {
+        x: 270; y: 180; width: 120; height: 40
+        color: "transparent"
+        topLeftRadius: 20; topRightRadius: 20
+        border.width: 4; border.color: "#ff0000"
+        border.dash: [2, 2]
+    }
 }
