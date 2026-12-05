@@ -10,13 +10,13 @@ use ljos::item::{self, DisplayListBuilder, ItemPaint, Rgba, TextEngine, kurbo};
 use ljos::prelude::*;
 
 /// A bar that shows how full something is.
-#[derive(Debug, Default, QmlObject)]
-#[qml(module = "Example", name = "Gauge", extends = Item)]
+#[derive(Debug, Default, LjosObject)]
+#[ljos(module = "Example", name = "Gauge", extends = Item)]
 pub struct Gauge {
-    #[qml(base)]
+    #[ljos(base)]
     pub item: Item,
     /// How full, 0 to 1.
-    #[qml(notify)]
+    #[ljos(notify)]
     pub value: f64,
 }
 
@@ -35,40 +35,40 @@ fn read(engine: &Engine, gauge: ObjectId) -> Rc<dyn ItemPaint> {
 }
 
 /// All a hook can do. What it was told shows in its properties, for QML.
-#[derive(Debug, Default, QmlObject)]
-#[qml(module = "Example.Dials", name = "Dial", extends = Item)]
+#[derive(Debug, Default, LjosObject)]
+#[ljos(module = "Example.Dials", name = "Dial", extends = Item)]
 pub struct Dial {
-    #[qml(base)]
+    #[ljos(base)]
     pub item: Item,
-    #[qml(notify)]
+    #[ljos(notify)]
     pub turns: f64,
-    #[qml(notify)]
+    #[ljos(notify)]
     pub label: String,
-    #[qml(notify)]
+    #[ljos(notify)]
     pub presses: i32,
-    #[qml(notify)]
+    #[ljos(notify)]
     pub releases: i32,
-    #[qml(notify)]
+    #[ljos(notify)]
     pub hovered: bool,
-    #[qml(notify)]
+    #[ljos(notify)]
     pub keys: i32,
     /// Where the press was, in the item.
-    #[qml(notify)]
+    #[ljos(notify)]
     pub press_x: f64,
     /// A picture's address; shown at the corner once it has come.
-    #[qml(notify)]
+    #[ljos(notify)]
     pub loaded: bool,
-    #[qml(skip)]
+    #[ljos(skip)]
     pub picture: Option<item::ImageHandle>,
 }
 
-#[qml_impl]
+#[ljos_impl]
 impl Dial {
-    #[qml(signal)]
+    #[ljos(signal)]
     fn pressed_at(x: f64);
 
     /// Fetches a picture and shows it.
-    #[qml(invokable)]
+    #[ljos(invokable)]
     fn load(cx: &Cx, url: String) {
         let dial = cx.this;
         item::load_image(cx.engine, &url, move |engine, got| {
@@ -158,14 +158,14 @@ fn shelf_enums() -> Vec<(&'static str, Vec<(&'static str, i64)>)> {
 
 /// What a non-visual type can say of itself: a setter, a read-only property,
 /// a group, an enum, an attached type, and a method that can fail.
-#[derive(Debug, Default, QmlObject)]
-#[qml(module = "Example.Facets", name = "Shelf", enums = shelf_enums, attached = Tag)]
+#[derive(Debug, Default, LjosObject)]
+#[ljos(module = "Example.Facets", name = "Shelf", enums = shelf_enums, attached = Tag)]
 pub struct Shelf {
-    #[qml(notify, write = Self::not_below_zero)]
+    #[ljos(notify, write = Self::not_below_zero)]
     pub level: i32,
-    #[qml(readonly, notify)]
+    #[ljos(readonly, notify)]
     pub total: i32,
-    #[qml(group)]
+    #[ljos(group)]
     pub limits: Limits,
 }
 
@@ -175,60 +175,60 @@ impl Shelf {
     }
 }
 
-#[qml_impl]
+#[ljos_impl]
 impl Shelf {
-    #[qml(invokable)]
+    #[ljos(invokable)]
     fn add(cx: &Cx, n: i32) -> Result<i32, EngineError> {
         let total = cx.get(Shelf::TOTAL)? + n;
         cx.set(Shelf::TOTAL, total)?;
         Ok(total)
     }
 
-    #[qml(invokable)]
+    #[ljos(invokable)]
     fn raise(cx: &Cx) -> Result<(), EngineError> {
         let level = cx.get(Shelf::LEVEL)?;
         cx.set(Shelf::LEVEL, level + 1)
     }
 
-    #[qml(invokable)]
+    #[ljos(invokable)]
     fn max_of_limits(&self) -> i32 {
         self.limits.max
     }
 }
 
 /// `Shelf`'s `limits` group.
-#[derive(Debug, Default, QmlObject)]
-#[qml(name = "ShelfLimits", uncreatable)]
+#[derive(Debug, Default, LjosObject)]
+#[ljos(name = "ShelfLimits", uncreatable)]
 pub struct Limits {
-    #[qml(notify)]
+    #[ljos(notify)]
     pub max: i32,
 }
 
 /// What `Shelf.` attaches to an object.
-#[derive(Debug, Default, QmlObject)]
-#[qml(name = "ShelfTag", uncreatable)]
+#[derive(Debug, Default, LjosObject)]
+#[ljos(name = "ShelfTag", uncreatable)]
 pub struct Tag {
-    #[qml(notify)]
+    #[ljos(notify)]
     pub weight: i32,
 }
 
-#[qml_impl]
+#[ljos_impl]
 impl Tag {
-    #[qml(signal)]
+    #[ljos(signal)]
     fn tallied();
 
-    #[qml(invokable)]
+    #[ljos(invokable)]
     fn tally(cx: &Cx) -> Result<(), EngineError> {
         Tag::emit_tallied(cx)
     }
 }
 
 /// One object the page shares, which QML reads and doesn't make.
-#[derive(Debug, QmlObject)]
-#[qml(module = "Example.Facets", name = "Store", uncreatable)]
-#[qml_singleton]
+#[derive(Debug, LjosObject)]
+#[ljos(module = "Example.Facets", name = "Store", uncreatable)]
+#[ljos_singleton]
 pub struct Store {
-    #[qml(notify)]
+    #[ljos(notify)]
     pub start: i32,
 }
 
@@ -242,37 +242,37 @@ impl Default for Store {
 /// heard from Rust, and a structured value, each read with the same Rust as
 /// on the desktop. What it read shows in its properties once `measure` is
 /// called, for QML and the tests.
-#[derive(Debug, Default, QmlObject)]
-#[qml(module = "Example.Plots", name = "Plot", extends = Item, default = "marks")]
+#[derive(Debug, Default, LjosObject)]
+#[ljos(module = "Example.Plots", name = "Plot", extends = Item, default = "marks")]
 pub struct Plot {
-    #[qml(base)]
+    #[ljos(base)]
     pub item: Item,
-    #[qml(notify, list, append = mark_added)]
-    pub marks: QmlList,
-    #[qml(notify, change = Self::model_changed)]
+    #[ljos(notify, list, append = mark_added)]
+    pub marks: LjosList,
+    #[ljos(notify, change = Self::model_changed)]
     pub model: Value,
-    #[qml(notify)]
+    #[ljos(notify)]
     pub info: serde_json::Value,
-    #[qml(readonly, notify)]
+    #[ljos(readonly, notify)]
     pub appended: i32,
-    #[qml(readonly, notify)]
+    #[ljos(readonly, notify)]
     pub mark_count: i32,
-    #[qml(readonly, notify)]
+    #[ljos(readonly, notify)]
     pub mark_total: f64,
-    #[qml(readonly, notify)]
+    #[ljos(readonly, notify)]
     pub painted_total: f64,
-    #[qml(readonly, notify)]
+    #[ljos(readonly, notify)]
     pub rows: i32,
-    #[qml(readonly, notify)]
+    #[ljos(readonly, notify)]
     pub day_total: f64,
-    #[qml(readonly, notify)]
+    #[ljos(readonly, notify)]
     pub inserted: i32,
-    #[qml(readonly, notify)]
+    #[ljos(readonly, notify)]
     pub info_summary: String,
     /// What the last paint added up.
-    #[qml(skip)]
+    #[ljos(skip)]
     painted: Cell<f64>,
-    #[qml(skip)]
+    #[ljos(skip)]
     heard: Option<Heard>,
 }
 
@@ -317,10 +317,10 @@ impl Plot {
     }
 }
 
-#[qml_impl]
+#[ljos_impl]
 impl Plot {
     /// Reads the marks, the model and the structured value from Rust.
-    #[qml(invokable)]
+    #[ljos(invokable)]
     fn measure(cx: &Cx) -> Result<(), EngineError> {
         let engine = cx.engine;
         let marks = cx.get(Plot::MARKS)?;
@@ -348,17 +348,17 @@ impl Plot {
     }
 
     /// A value as a number, as `Value::to_number` reads it.
-    #[qml(invokable)]
+    #[ljos(invokable)]
     fn number(_cx: &Cx, value: Value) -> f64 {
         value.to_number()
     }
 }
 
 /// One mark of a plot: a plain object, declared inside one.
-#[derive(Debug, Default, QmlObject)]
-#[qml(module = "Example.Plots", name = "Mark")]
+#[derive(Debug, Default, LjosObject)]
+#[ljos(module = "Example.Plots", name = "Mark")]
 pub struct Mark {
-    #[qml(notify)]
+    #[ljos(notify)]
     pub value: f64,
 }
 
@@ -385,22 +385,22 @@ fn read_plot(engine: &Engine, plot: ObjectId) -> Rc<dyn ItemPaint> {
 
 /// A chart as Ljos.Charts has it: an item that keeps the item's default
 /// property, whose plain objects are in its `resources`.
-#[derive(Debug, Default, QmlObject)]
-#[qml(module = "Example.Plots", name = "Chart", extends = Item)]
+#[derive(Debug, Default, LjosObject)]
+#[ljos(module = "Example.Plots", name = "Chart", extends = Item)]
 pub struct Chart {
-    #[qml(base)]
+    #[ljos(base)]
     pub item: Item,
-    #[qml(readonly, notify)]
+    #[ljos(readonly, notify)]
     pub series_count: i32,
-    #[qml(readonly, notify)]
+    #[ljos(readonly, notify)]
     pub child_count: i32,
-    #[qml(readonly, notify)]
+    #[ljos(readonly, notify)]
     pub labels: String,
 }
 
-#[qml_impl]
+#[ljos_impl]
 impl Chart {
-    #[qml(invokable)]
+    #[ljos(invokable)]
     fn measure(cx: &Cx) -> Result<(), EngineError> {
         let engine = cx.engine;
         let resources = item::prop(engine, cx.this, Item::RESOURCES);
@@ -420,23 +420,23 @@ impl Chart {
 
 /// One series of a chart, with the kinds of property Ljos.Charts' elements
 /// have, each told to Rust when it changes, its first value too.
-#[derive(Debug, Default, QmlObject)]
-#[qml(module = "Example.Plots", name = "Series")]
+#[derive(Debug, Default, LjosObject)]
+#[ljos(module = "Example.Plots", name = "Series")]
 pub struct Series {
-    #[qml(notify, change = Self::changed)]
+    #[ljos(notify, change = Self::changed)]
     pub label: Option<String>,
-    #[qml(notify, change = Self::changed)]
+    #[ljos(notify, change = Self::changed)]
     pub top: Option<f64>,
-    #[qml(notify, change = Self::changed)]
+    #[ljos(notify, change = Self::changed)]
     pub shown: Option<bool>,
-    #[qml(notify, change = Self::changed)]
+    #[ljos(notify, change = Self::changed)]
     pub values: Vec<f64>,
-    #[qml(notify, change = Self::changed)]
+    #[ljos(notify, change = Self::changed)]
     pub names: Vec<String>,
-    #[qml(notify, change = Self::changed)]
+    #[ljos(notify, change = Self::changed)]
     pub axis: Option<ObjectId>,
     /// How many times a property changed.
-    #[qml(readonly, notify)]
+    #[ljos(readonly, notify)]
     pub changes: i32,
 }
 

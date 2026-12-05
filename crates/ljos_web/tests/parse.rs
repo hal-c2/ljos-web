@@ -1,12 +1,12 @@
 //! The QML mode of the parser: the tree it builds and what it rejects.
 
+use ljos_syntax::ast::{LjosBindingValue, LjosDocument, LjosImportSource, LjosMember, LjosObject};
 use oxc_allocator::Allocator;
 use oxc_ast::ast::{Expression, Statement};
 use oxc_span::{GetSpan, Span};
-use qml_syntax::ast::{QmlBindingValue, QmlDocument, QmlImportSource, QmlMember, QmlObject};
 
-fn parse<'a>(allocator: &'a Allocator, source: &'a str) -> QmlDocument<'a> {
-    let parsed = qml_syntax::parse(allocator, source);
+fn parse<'a>(allocator: &'a Allocator, source: &'a str) -> LjosDocument<'a> {
+    let parsed = ljos_syntax::parse(allocator, source);
     let messages: Vec<_> = parsed
         .diagnostics
         .iter()
@@ -19,7 +19,7 @@ fn parse<'a>(allocator: &'a Allocator, source: &'a str) -> QmlDocument<'a> {
 
 fn diagnostics(source: &str) -> Vec<String> {
     let allocator = Allocator::default();
-    let parsed = qml_syntax::parse(&allocator, source);
+    let parsed = ljos_syntax::parse(&allocator, source);
     parsed
         .diagnostics
         .iter()
@@ -32,23 +32,23 @@ fn text(source: &str, span: Span) -> &str {
 }
 
 /// The members of `object` as `kind name` lines.
-fn members(object: &QmlObject<'_>) -> Vec<String> {
+fn members(object: &LjosObject<'_>) -> Vec<String> {
     object
         .members
         .iter()
         .map(|member| match member {
-            QmlMember::Object(object) => format!("object {}", object.type_name),
-            QmlMember::Binding(binding) => format!("binding {}", binding.name),
-            QmlMember::Property(property) => format!("property {}", property.name.name),
-            QmlMember::Signal(signal) => format!("signal {}", signal.name.name),
-            QmlMember::Function(function) => {
+            LjosMember::Object(object) => format!("object {}", object.type_name),
+            LjosMember::Binding(binding) => format!("binding {}", binding.name),
+            LjosMember::Property(property) => format!("property {}", property.name.name),
+            LjosMember::Signal(signal) => format!("signal {}", signal.name.name),
+            LjosMember::Function(function) => {
                 format!(
                     "function {}",
                     function.id.as_ref().map_or("", |id| id.name.as_str())
                 )
             }
-            QmlMember::InlineComponent(inline) => format!("component {}", inline.name.name),
-            QmlMember::Enum(declaration) => {
+            LjosMember::InlineComponent(inline) => format!("component {}", inline.name.name),
+            LjosMember::Enum(declaration) => {
                 let keys: Vec<_> = declaration
                     .members
                     .iter()
@@ -78,8 +78,8 @@ fn header() {
         .iter()
         .map(|import| {
             let source = match &import.source {
-                QmlImportSource::Module(name) => name.to_string(),
-                QmlImportSource::Path(path) => format!("path {path}"),
+                LjosImportSource::Module(name) => name.to_string(),
+                LjosImportSource::Path(path) => format!("path {path}"),
             };
             (
                 source,
@@ -143,7 +143,7 @@ fn members_of_an_object() {
             .members
             .iter()
             .find_map(|member| match member {
-                QmlMember::Property(property) if property.name.name == name => Some(property),
+                LjosMember::Property(property) if property.name.name == name => Some(property),
                 _ => None,
             })
             .unwrap()
@@ -154,13 +154,13 @@ fn members_of_an_object() {
     let rows = property("rows").type_name.as_ref().unwrap();
     assert!(rows.is_list && rows.name.as_simple() == Some("Item"));
 
-    let QmlMember::Signal(signal) = &document.root.members[6] else {
+    let LjosMember::Signal(signal) = &document.root.members[6] else {
         panic!()
     };
     let parameters: Vec<_> = signal.params.iter().map(|p| p.name.name.as_str()).collect();
     assert_eq!(parameters, ["index", "name"]);
 
-    let QmlMember::Object(behavior) = &document.root.members[12] else {
+    let LjosMember::Object(behavior) = &document.root.members[12] else {
         panic!()
     };
     assert_eq!(behavior.on.as_ref().unwrap().to_string(), "width");
@@ -210,14 +210,14 @@ fn binding_values() {
 }"#;
     let document = parse(&allocator, source);
     let value = |index: usize| {
-        let QmlMember::Binding(binding) = &document.root.members[index] else {
+        let LjosMember::Binding(binding) = &document.root.members[index] else {
             panic!()
         };
         &binding.value
     };
 
     // Values are Oxc's own nodes, with spans into the QML file.
-    let QmlBindingValue::Expression(width) = value(0) else {
+    let LjosBindingValue::Expression(width) = value(0) else {
         panic!()
     };
     assert!(matches!(width, Expression::BinaryExpression(_)));
@@ -229,66 +229,66 @@ fn binding_values() {
 
     assert!(matches!(
         value(1),
-        QmlBindingValue::Expression(Expression::TemplateLiteral(_))
+        LjosBindingValue::Expression(Expression::TemplateLiteral(_))
     ));
     assert!(matches!(
         value(2),
-        QmlBindingValue::Expression(Expression::StaticMemberExpression(_))
+        LjosBindingValue::Expression(Expression::StaticMemberExpression(_))
     ));
     assert!(matches!(
         value(3),
-        QmlBindingValue::Expression(Expression::AssignmentExpression(_))
+        LjosBindingValue::Expression(Expression::AssignmentExpression(_))
     ));
     assert!(matches!(
         value(4),
-        QmlBindingValue::Statement(Statement::BlockStatement(_))
+        LjosBindingValue::Statement(Statement::BlockStatement(_))
     ));
     assert!(matches!(
         value(5),
-        QmlBindingValue::Statement(Statement::IfStatement(_))
+        LjosBindingValue::Statement(Statement::IfStatement(_))
     ));
     assert!(matches!(
         value(6),
-        QmlBindingValue::Expression(Expression::ArrowFunctionExpression(_))
+        LjosBindingValue::Expression(Expression::ArrowFunctionExpression(_))
     ));
-    let QmlBindingValue::Object(delegate) = value(7) else {
+    let LjosBindingValue::Object(delegate) = value(7) else {
         panic!()
     };
     assert_eq!(members(delegate), ["binding text"]);
-    let QmlBindingValue::Objects(states) = value(8) else {
+    let LjosBindingValue::Objects(states) = value(8) else {
         panic!()
     };
     assert_eq!(states.len(), 2);
     assert!(matches!(
         value(9),
-        QmlBindingValue::Expression(Expression::ArrayExpression(_))
+        LjosBindingValue::Expression(Expression::ArrayExpression(_))
     ));
     assert!(matches!(
         value(10),
-        QmlBindingValue::Expression(Expression::ParenthesizedExpression(_))
+        LjosBindingValue::Expression(Expression::ParenthesizedExpression(_))
     ));
     // Braces are an object only when they start as JSON does: a string or
     // number key, and then every key is one (as Qt reads them).
     assert!(matches!(
         value(11),
-        QmlBindingValue::Expression(Expression::ObjectExpression(_))
+        LjosBindingValue::Expression(Expression::ObjectExpression(_))
     ));
     assert!(matches!(
         value(12),
-        QmlBindingValue::Statement(Statement::BlockStatement(_))
+        LjosBindingValue::Statement(Statement::BlockStatement(_))
     ));
     assert!(matches!(
         value(13),
-        QmlBindingValue::Statement(Statement::BlockStatement(_))
+        LjosBindingValue::Statement(Statement::BlockStatement(_))
     ));
     // A statement written as a call and a block is no method of that name.
     assert!(matches!(
         value(14),
-        QmlBindingValue::Statement(Statement::BlockStatement(_))
+        LjosBindingValue::Statement(Statement::BlockStatement(_))
     ));
     assert!(matches!(
         value(15),
-        QmlBindingValue::Statement(Statement::BlockStatement(_))
+        LjosBindingValue::Statement(Statement::BlockStatement(_))
     ));
 }
 
