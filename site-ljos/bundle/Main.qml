@@ -793,16 +793,17 @@ Rectangle {
                     id: sourceLoader
                     anchors.fill: parent
                     source: SiteLater.pageSource
-                    // Retry pressed from the keyboard: the keys go on from
-                    // the Source's first stop once it is in, else from
-                    // Retry again (as the page's Try again, PageView).
+                    // Retry pressed from the keyboard: the keys go to the
+                    // Source, which has no stop until its page's files are
+                    // in and passes them on to its first one then
+                    // (PageSource `takeKeys`), else to Retry again (as the
+                    // page's Try again, PageView).
                     property bool byKey: false
                     onLoaded: {
                         item.site = main;
                         if (sourceLoader.byKey) {
                             sourceLoader.byKey = false;
-                            const first = item.nextItemInFocusChain(true);
-                            later(() => (first && first !== sourceRetry ? first : item).forceActiveFocus(FocusReason.Other));
+                            later(() => item.takeKeys());
                         }
                     }
                     onStatusChanged: if (status === Loader.Error && sourceLoader.byKey) {

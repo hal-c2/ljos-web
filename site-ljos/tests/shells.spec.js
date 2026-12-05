@@ -3441,6 +3441,48 @@ test("Workbench's Source says when it could not be fetched, and fetches it again
   }
 });
 
+// Retry pressed with the keyboard: the Source module is in before the
+// page's files are, and until they come it has no stop of its own. The
+// keys stay on it (not on whatever follows it in the window) and go on
+// to its first stop once its files are in.
+test("Retry pressed from the keyboard keeps the keys in the Source while its files come", async ({ browser }) => {
+  const context = await reader(browser, { kept: "workbench" });
+  try {
+    const page = await context.newPage();
+    let down = true;
+    await page.route("**/PageSource-*.js", (route) => (down ? route.abort("connectionreset") : route.continue()));
+    // The page's files, held until the keys have been seen where they are.
+    let come;
+    const held = new Promise((resolve) => { come = resolve; });
+    await page.route("**/sources/start/first-app/index.json", async (route) => { await held; await route.continue(); });
+    const failed = page.waitForEvent("requestfailed", (request) => /PageSource-/.test(request.url()));
+    await open(page, "/start/first-app/");
+    await failed;
+    const inspector = inspectorOf(page);
+    const retry = inspector.getByRole("button", { name: "Retry loading the Source", exact: true });
+    await expect(retry).toBeVisible({ timeout: 30_000 });
+    await retry.focus();
+    down = false;
+    const asked = page.waitForRequest((request) => /\/sources\/start\/first-app\/index\.json$/.test(request.url()));
+    await page.keyboard.press("Enter");
+    await asked;
+    const pending = inspector.getByRole("region", { name: "Source", exact: true });
+    await expect(pending).toContainText("Loading the source…");
+    // Named as a screen reader says it, so a miss says where the keys went.
+    const focused = () => page.evaluate(() => [document.activeElement?.getAttribute("role"), document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent.slice(0, 60)].join(" "));
+    const inSource = () => pending.evaluate((region) => region.contains(document.activeElement));
+    await expect.poll(async () => ((await inSource()) ? "in the Source" : await focused()), { message: "the keys stay on the Source while its files are on their way" }).toBe("in the Source");
+    // Long enough for a later turn to have moved them, had it.
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    expect(await inSource(), `still in the Source, not on ${await focused()}`).toBe(true);
+    come();
+    await expect(codeOf(page, "docs/site/start/first-app.md")).toContainText("title: Your First App", { timeout: 30_000 });
+    await expect.poll(focused, { message: "the keys go on to the Source's first stop, the chosen file's tab" }).toBe("tab first-app.md");
+  } finally {
+    await context.close();
+  }
+});
+
 test("a page's own source comes only when a Source shows it", async ({ browser }) => {
   const context = await reader(browser);
   try {
