@@ -378,6 +378,10 @@ const STILL = new Set([
   // Scroll bars show while pointed at, after the picture is taken.
   "scroll-area ink",
   "scroll-area thickness",
+  // A test is offline, so the picture never loads and the initials stay:
+  // what setting a source changes is a few pixels of the avatar's
+  // anti-aliased corners, which a reader does not see.
+  "avatar source",
 ]);
 
 test.describe.configure({ mode: "parallel", timeout: 900_000 });
