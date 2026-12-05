@@ -75,6 +75,20 @@ async function codeEditor(page, name) {
   return editor;
 }
 
+// The code in an editor `codeEditor` answered, all of it, as a fill
+// replaces it. CodeMirror writes only the lines near the window into
+// the page, a gap standing for the rest, and a fill begins where the
+// first line written is: the lines of a gap above it would stay, above
+// the new text. The editor brought in by a press in the middle of a
+// long file draws from there. From its top, its first line is written,
+// and the fill takes the whole file.
+async function replaceCode(page, editor, text) {
+  await editor.focus();
+  await page.keyboard.press("Control+Home");
+  await expect(editor.locator(":scope > :first-child"), "the editor's first line is drawn").toHaveClass(/\bcm-line\b/);
+  await editor.fill(text);
+}
+
 // The size the build prerenders at: with no script there is no
 // relayout, and the page keeps the build's geometry (docs/LJOS_WEB.md
 // A26 — hydration settles the exact numbers in place).
@@ -752,10 +766,8 @@ test("the flagship: rewrite the Pantry's shell and its state survives", async ({
 
   const editor = await codeEditor(page, "Edit the Pantry's Shell.qml");
   const app = APP_SHELL;
-  // The editor draws the lines in view: its first ones, from the top.
-  await page.keyboard.press("Control+Home");
   await expect(editor).toContainText("import Pantry");
-  await editor.fill(MY_SHELL);
+  await replaceCode(page, editor, MY_SHELL);
   await expect(page.getByText("My Pantry", { exact: true })).toBeVisible({ timeout: 30_000 });
   // What the app held, it still holds — and still works.
   await expect(page.getByText("1 in the basket · £3.50").first()).toBeVisible();
@@ -786,7 +798,7 @@ test("the flagship: rewrite the Pantry's shell and its state survives", async ({
   await expect(page.getByText("2 in the basket · £7.00").first()).toBeVisible();
   // A broken edit refused, then undone: the refusal clears and
   // the good shell stands again.
-  await editor.fill("import Ljos.Ui\nimport Pantry\n\nRectangle {\n    Basket {\n}\n");
+  await replaceCode(page, editor, "import Ljos.Ui\nimport Pantry\n\nRectangle {\n    Basket {\n}\n");
   await expect(page.getByText(/Shell\.qml:\d+:\d+:/)).toBeVisible({ timeout: 30_000 });
   await editor.fill(app);
   await expect(page.getByText("The Corner Pantry", { exact: true })).toBeVisible({ timeout: 30_000 });
@@ -829,7 +841,7 @@ test("Reset applies the app's shell once over the visitor's, keeps the basket, a
     // filled, and shows it.
     let basket = "1 in the basket · £3.50";
     const landedEdit = async () => {
-      await editor.fill(MY_SHELL);
+      await replaceCode(page, editor, MY_SHELL);
       await pastDebounce(page);
       await shownInHeldTime(page, page.getByText("My Pantry", { exact: true }));
       await shownInHeldTime(page, page.getByText(basket).first());
@@ -886,7 +898,7 @@ test("Reset applies the app's shell once over the visitor's, keeps the basket, a
     // the keyboard: the armed apply is stopped, the reset applies
     // once, and the typed edit never lands.
     before = await applies(page);
-    await editor.fill(typed);
+    await replaceCode(page, editor, typed);
     // Measured after the fill, which may scroll the page.
     await resetWords.scrollIntoViewIfNeeded();
     await pressWords(page, "Reset");
@@ -897,7 +909,7 @@ test("Reset applies the app's shell once over the visitor's, keeps the basket, a
     await expect(page.getByText("Never Landed", { exact: true })).toHaveCount(0);
 
     before = await applies(page);
-    await editor.fill(typed);
+    await replaceCode(page, editor, typed);
     await resetFromKeyboard(page, before);
     expect(await applies(page), "Return on Reset, with an edit pending, applies the app's shell").toBe(before + 1);
     await pastDebounce(page);
@@ -923,7 +935,7 @@ test("a visitor's front page holds no test hook", async ({ page }) => {
   await (await stageButton(page, "Add tea")).click();
   await expect(page.getByText("1 in the basket · £3.50").first()).toBeVisible();
   // An edit applies a shell, the path that would count.
-  await (await codeEditor(page, "Edit the Pantry's Shell.qml")).fill(MY_SHELL);
+  await replaceCode(page, await codeEditor(page, "Edit the Pantry's Shell.qml"), MY_SHELL);
   await expect(page.getByText("My Pantry", { exact: true })).toBeVisible({ timeout: 30_000 });
   expect(await page.evaluate(() => ["__ljosTest", "ljosPantryApplies"].filter((name) => name in globalThis))).toEqual([]);
 });
