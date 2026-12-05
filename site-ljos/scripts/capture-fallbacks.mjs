@@ -31,7 +31,10 @@
 // moves only a frame at a time, and only once what the page asked for
 // has come, so a demo is as far along in every drawing. Reduced motion
 // is not asked for: it slows the site's motion rather than stopping it,
-// and the clock is what holds the picture still.
+// and the clock is what holds the picture still. A picture with a glyph
+// the face its text asks for lacks is refused, naming the text, the
+// glyph and the machine's font it fell back to (picture-fonts.mjs),
+// since each machine falls back to a font of its own.
 //
 // The browser encodes the WebP itself (a canvas), so no image tool is
 // needed beside Playwright.
@@ -39,7 +42,8 @@ import { chromium } from "@playwright/test";
 import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
-import { digestOf, drawnByAnother, inputsOf, manifestPath, readManifest, recipes, shots as allShots, siteRoot } from "./made-pictures.mjs";
+import { digestOf, drawnByAnother, frameAround, inputsOf, manifestPath, readManifest, recipes, shots as allShots, siteRoot } from "./made-pictures.mjs";
+import { refusal, textInOtherFonts } from "./picture-fonts.mjs";
 
 const args = process.argv.slice(2);
 const check = args.includes("--check");
@@ -76,6 +80,7 @@ const git = (...rest) => execFileSync("git", rest, { cwd: siteRoot, encoding: "u
 
 const server = spawn(process.execPath, [join(siteRoot, "scripts/serve.mjs"), join(siteRoot, "dist"), String(port), "/"], { stdio: "ignore" });
 const differing = [];
+const refused = [];
 const drawn = [];
 let browserVersion = null;
 let drawnElsewhere = null;
@@ -96,9 +101,15 @@ try {
   }
   for (const shot of drawnElsewhere ? [] : shots) {
     const started = Date.now();
-    const { png, renderer, frames } = await draw(browser, shot);
-    const webp = await encode(browser, png, shot.at.width);
+    const { png, renderer, frames, strays } = await draw(browser, shot);
     const name = basename(shot.file);
+    // Neither written nor compared: it would differ on the next machine.
+    if (strays.length) {
+      refused.push(`${name}: ${refusal(strays)}`);
+      console.log(`REFUSE ${refused.at(-1)}`);
+      continue;
+    }
+    const webp = await encode(browser, png, shot.at.width);
     if (check) {
       writeFileSync(join(outDir, name), webp);
       const found = await compare(browser, readFileSync(join(siteRoot, shot.file)), webp);
@@ -149,11 +160,14 @@ if (drawnElsewhere) {
   console.error(`site:pictures --check: ${drawnElsewhere}`);
   process.exit(1);
 }
+if (refused.length) {
+  console.error(`\nsite:pictures: ${refused.length} of ${shots.length} pictures refused, their text drawn in a font the site does not ship:\n  ${refused.join("\n  ")}`);
+}
 if (differing.length) {
   console.error(`\nsite:pictures --check: ${differing.length} of ${shots.length} pictures differ from what the build draws now:\n  ${differing.join("\n  ")}`);
   console.error("Draw them again with `mise run site:pictures`, look at them, and commit them with pictures.json.");
-  process.exit(1);
 }
+if (refused.length || differing.length) process.exit(1);
 if (check) console.log(`site:pictures --check: all ${shots.length} pictures are what the build draws`);
 
 // One picture: the demo run in its frame on a held clock, the frame's
@@ -195,30 +209,9 @@ async function draw(browser, { recipe, at, shape, scheme }) {
     await page.clock.pauseAt(HELD_AT + 60_000);
     const run = page.getByRole("button", { name: `Run ${recipe.what}` });
     await run.scrollIntoViewIfNeeded();
-    // The demo's frame is the box around Run: the demo's own shape over
-    // the toolbar Run is in. The picture is the part above the toolbar;
-    // the page does not move once it is laid out. A shot is cut at the
-    // viewport, so the frame is scrolled to just below the site's bar
-    // first, and must then be wholly in view. The page scrolls in its own
-    // Flickable, not the window.
-    const frame = await run.evaluate(
-      (node, { width, height }) => {
-        for (let box = node.parentElement; box; box = box.parentElement) {
-          const found = box.getBoundingClientRect();
-          const surface = (found.width * height) / width;
-          if (found.width > 300 && found.height > surface && found.height - surface < 120) {
-            let scroller = box.parentElement;
-            while (scroller && scroller.scrollHeight <= scroller.clientHeight) scroller = scroller.parentElement;
-            (scroller || document.scrollingElement).scrollTop += found.top - 72;
-            const shown = box.getBoundingClientRect();
-            if (shown.top < 64 || shown.top + surface > window.innerHeight) throw new Error(`the demo's frame (${Math.round(surface)} high) does not fit in the viewport`);
-            return { x: shown.x, y: shown.y, width: shown.width, height: Math.round(surface) };
-          }
-        }
-        throw new Error("no frame of the demo's shape around its Run");
-      },
-      { width: shape.width, height: shape.height },
-    );
+    // The picture is the demo's frame above its toolbar (frameAround),
+    // in view; the page does not move once it is laid out.
+    const frame = await run.evaluate(frameAround, { width: shape.width, height: shape.height });
     await run.click();
     // Once it is drawn the toolbar's Run is its Pause; until then the
     // clock moves a frame at a time, once what was asked for has come.
@@ -243,7 +236,11 @@ async function draw(browser, { recipe, at, shape, scheme }) {
     }
     const renderer = await page.evaluate(rendererOf);
     const png = await page.screenshot({ clip: frame, animations: "allow" });
-    return { png, renderer, frames };
+    // A glyph that fell back to a font of this machine's is drawn
+    // otherwise on the next, so the picture would never match a drawing
+    // elsewhere.
+    const strays = await textInOtherFonts(page, frame);
+    return { png, renderer, frames, strays };
   } catch (error) {
     throw new Error(`${recipe.name} (${scheme}, ${at.viewport.width} wide): ${error.message}${said.length ? `\nwhat the page said:\n${said.slice(-20).join("\n")}` : ""}`, { cause: error });
   } finally {
