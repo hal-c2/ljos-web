@@ -783,11 +783,62 @@ Rectangle {
         slot: "site.source"
         // Its own module (Site/later.js): only a shell with a Source has
         // the place for it, so no page's first load carries it.
+        // One that could not be fetched says so where it would stand, and
+        // is asked for again by Retry: the rest of the shell goes on.
         delegate: Component {
-            Loader {
+            Item {
                 anchors.fill: parent
-                source: SiteLater.pageSource
-                onLoaded: item.site = main
+
+                Loader {
+                    id: sourceLoader
+                    anchors.fill: parent
+                    source: SiteLater.pageSource
+                    // Retry pressed from the keyboard: the keys go on from
+                    // the Source's first stop once it is in, else from
+                    // Retry again (as the page's Try again, PageView).
+                    property bool byKey: false
+                    onLoaded: {
+                        item.site = main;
+                        if (sourceLoader.byKey) {
+                            sourceLoader.byKey = false;
+                            const first = item.nextItemInFocusChain(true);
+                            later(() => (first && first !== sourceRetry ? first : item).forceActiveFocus(FocusReason.Other));
+                        }
+                    }
+                    onStatusChanged: if (status === Loader.Error && sourceLoader.byKey) {
+                        sourceLoader.byKey = false;
+                        later(() => sourceRetry.forceActiveFocus(FocusReason.Other));
+                    }
+                }
+                Text {
+                    id: sourceFailed
+                    visible: sourceLoader.status === Loader.Error
+                    // Where it starts, read from the left; a right-to-left
+                    // page sets it as far from the right (LayoutMirroring).
+                    readonly property real startX: Theme.s
+                    x: App.layoutDirection === Direction.RightToLeft ? parent.width - width - startX : startX
+                    y: Theme.s
+                    width: parent.width - 2 * Theme.s
+                    text: t`The Source could not be loaded.`
+                    color: Theme.textMuted
+                    font.size: Theme.captionSize
+                    wrap: Text.Wrap
+                    Accessible.role: Accessible.AlertMessage
+                    Accessible.name: text
+                }
+                StageButton {
+                    id: sourceRetry
+                    visible: sourceFailed.visible
+                    readonly property real startX: Theme.s
+                    x: App.layoutDirection === Direction.RightToLeft ? parent.width - width - startX : startX
+                    y: sourceFailed.y + sourceFailed.height + Theme.xs
+                    text: t`Retry`
+                    label: t`Retry loading the Source`
+                    onPressed: {
+                        sourceLoader.byKey = sourceRetry.activeFocus;
+                        sourceLoader.setSource(SiteLater.pageSource);
+                    }
+                }
             }
         }
     }
