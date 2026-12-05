@@ -43,6 +43,12 @@ Feature: Every picture the site shows comes from the build it ships with
     And `mise run site:pictures --check` finds each committed picture within its tolerance of the new one
     And where one is not, it fails, naming the picture, and writes the difference as an image beside the new one
 
+  Scenario: A check in another Chromium than drew the pictures says so once
+    Given the manifest records the Chromium and the renderer that drew each made picture
+    When `mise run site:pictures --check` runs in another Chromium, or on another renderer
+    Then it fails before comparing a picture, with one message naming the Chromium and renderer that drew them and the ones it has
+    And it says to draw them again with `mise run site:pictures`, rather than failing each picture as drift
+
   Scenario: The site is never deployed with a picture its build would not draw
     When a change reaches main
     Then CI draws every made picture again from the site it built and compares each with the committed one
