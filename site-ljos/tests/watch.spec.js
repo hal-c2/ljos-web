@@ -3,6 +3,7 @@
 // Here, the watch the page runs is the one the reader's edits make. Its
 // files are read as the built site serves them.
 import { expect, test } from "@playwright/test";
+import { leaves, took } from "./keys.js";
 import { demos, sourceAt } from "../scripts/pro.mjs";
 
 const source = `/${sourceAt(demos.find((demo) => demo.name === "watch"))}`;
@@ -191,6 +192,31 @@ test("on a narrow page the watch's picture is its compact one, unstretched", asy
 // Enter shows the one reached.
 // The keyboard's place is read from the ring drawn round a tab (its
 // border, two pixels wide while it has the focus).
+// The file tabs leave a key held with Alt, Ctrl or Cmd to the browser:
+// Alt+Right is its Forward, Ctrl+PageDown its next tab, Cmd+Enter no
+// choice of the row's (#360). The ring stays on the chosen file's tab and
+// no other file is chosen; the arrow alone still goes along.
+test("the watch's file tabs leave a key held with Alt, Ctrl or Cmd to the browser", async ({ page }) => {
+  await page.goto("/demos/watch/");
+  await page.waitForSelector('#app[data-ljos-hydrated="true"]');
+  const tabs = page.getByRole("tablist", { name: /^The files of/ }).getByRole("tab");
+  const ringed = () => tabs.evaluateAll((all) => all.filter((tab) => / 2px inset/u.test(tab.style.boxShadow)).map((tab) => tab.getAttribute("aria-label")));
+  const chosen = () => tabs.evaluateAll((all) => all.filter((tab) => tab.getAttribute("aria-selected") === "true").map((tab) => tab.getAttribute("aria-label")));
+  const names = await tabs.evaluateAll((all) => all.map((tab) => tab.getAttribute("aria-label")));
+  const shown = (await chosen())[0];
+  expect(shown).toBeTruthy();
+  for (let n = 0; (await ringed()).length === 0; n++) {
+    expect(n, "Tab comes to the file tabs").toBeLessThan(60);
+    await page.keyboard.press("Tab");
+  }
+  expect(await ringed()).toEqual([shown]);
+  await leaves(page, ["Alt+ArrowRight", "Meta+ArrowRight", "Control+ArrowLeft", "Control+PageDown", "Control+End", "Meta+Enter"], "the watch's file tabs");
+  expect(await ringed(), "the ring stays").toEqual([shown]);
+  expect(await chosen(), "and so does the file").toEqual([shown]);
+  expect(await took(page, "ArrowRight"), "Right alone is the row's").toBe(true);
+  await expect.poll(ringed).toEqual([names[(names.indexOf(shown) + 1) % names.length]]);
+});
+
 test("the watch's file tabs are one tab stop, and the arrows go along them", async ({ page }) => {
   await page.goto("/demos/watch/");
   await page.waitForSelector('#app[data-ljos-hydrated="true"]');

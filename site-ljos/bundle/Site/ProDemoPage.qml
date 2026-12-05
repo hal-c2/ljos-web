@@ -6,6 +6,7 @@ import Site
 import "../Demos/pro-live.js" as Live
 import "../nav.js" as Nav
 import "logic/place.ts" as Place
+import "../chord.ts" as Chord
 
 // A pro demo's page (Demos/pro.json, `demo` its entry): a whole app
 // running in the page, with its files below it to read, change and
@@ -311,6 +312,8 @@ Column {
                     Accessible.selected: chosen
                     Accessible.onPressAction: () => page.show(modelData)
                     Keys.onPressed: (event) => {
+                        if (Chord.held(event))
+                            return;
                         if (event.key === Key.Right || event.key === Key.Left) {
                             // Along the row as it is drawn: on a right-to-left
                             // page Right goes back. Past either end, round.

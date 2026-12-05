@@ -2,6 +2,7 @@ import Ljos.Ui
 import Ljos.Core
 import Ljos.Layout
 import Site
+import "../chord.ts" as Chord
 
 // A framed "device" holding a live app: a title bar that says it runs,
 // the app on its stage, and under it a row of tabs over the panels that
@@ -219,6 +220,8 @@ Panel {
                             }
                         }
                         Keys.onPressed: (event: KeyEvent) => {
+                            if (Chord.held(event))
+                                return;
                             if (event.key === Key.Right || event.key === Key.Left) {
                                 frame.walk(index + (event.key === Key.Right ? 1 : -1));
                                 event.accepted = true;

@@ -3,6 +3,7 @@ import Ljos.Core
 import Ljos.Layout
 import Site
 import "logic/review.ts" as Review
+import "../chord.ts" as Chord
 
 // One choice of a row, as radio buttons: the pass the numbers are shown
 // in, the message the pictures show, their theme. One stop on Tab for
@@ -69,6 +70,8 @@ Column {
                 Accessible.checked: choice.picked
                 Accessible.onPressAction: () => group.choose(choice.modelData.id)
                 Keys.onPressed: (event) => {
+                    if (Chord.held(event))
+                        return;
                     if (event.key === Key.Right || event.key === Key.Left || event.key === Key.Down || event.key === Key.Up) {
                         // Along the row as it is drawn: on a right-to-left
                         // page Right goes back. Past either end, round.

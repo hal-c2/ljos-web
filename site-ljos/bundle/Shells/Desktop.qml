@@ -4,6 +4,7 @@ import Ljos.Layout
 import Ljos.Blocks
 import Ljos.Controls as C
 import "logic/shell-site.ts" as L
+import "../chord.ts" as Chord
 
 // The site as a desktop app: a menu bar whose menus do what they say
 // (open a page, change the scheme, the motion and the shell), a toolbar
@@ -141,6 +142,8 @@ Rectangle {
         Accessible.name: label
         Accessible.onPressAction: () => title.toggle()
         Keys.onPressed: (event: KeyEvent) => {
+            if (Chord.held(event))
+                return;
             if (event.key === Key.Return || event.key === Key.Enter || event.key === Key.Space || event.key === Key.Down) {
                 title.toggle();
                 event.accepted = true;
