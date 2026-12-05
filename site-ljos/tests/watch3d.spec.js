@@ -461,13 +461,13 @@ test("asked for less motion, the watch starts held, its light still drifting", a
 // moves, that clock is advanced only at a frame. A frame of the 3D watch
 // drawn without a GPU (SwiftShader) on a busy machine takes seconds, and
 // a window of `ms` alone, which ends before the next frame comes, would
-// see no tick for that. The second hand (FacePulse.qml) is the box that
+// see no tick for that. The second hand (FacePulse.ljos) is the box that
 // turns whose first child, the hand, is 2.5 wide: not the light, the
 // turntable or anything else that turns.
 //
 // What it gives says why, when nothing turned: the frames the window
 // saw and the longest wait for one, whether the tab is shown, and the
-// watch's own reasons to tick (Main.qml `tick`): `shown`, as the demo
+// watch's own reasons to tick (Main.ljos `tick`): `shown`, as the demo
 // (`active`) hands it on, and `ticking`, awake on a face that changes.
 const turns = (page, ms, least = 2) =>
   page

@@ -57,15 +57,15 @@ test("with WebGPU the cockpit runs, opens a door, and is made again from an edit
     await door.click();
     await expect(door).toHaveAttribute("aria-pressed", "true");
 
-    const cockpit = await (await page.request.get(`${source}/Cockpit.qml`)).text();
+    const cockpit = await (await page.request.get(`${source}/Cockpit.ljos`)).text();
     expect(cockpit).toContain("t`Climate`");
-    await page.getByRole("tab", { name: "Cockpit.qml", exact: true }).click();
-    await page.getByRole("textbox", { name: "Edit Cockpit.qml of the cockpit" }).first().click();
-    const editor = page.locator(`.cm-content[aria-label="Edit Cockpit.qml of the cockpit"]`).first();
+    await page.getByRole("tab", { name: "Cockpit.ljos", exact: true }).click();
+    await page.getByRole("textbox", { name: "Edit Cockpit.ljos of the cockpit" }).first().click();
+    const editor = page.locator(`.cm-content[aria-label="Edit Cockpit.ljos of the cockpit"]`).first();
     await expect(editor).toBeFocused({ timeout: 30_000 });
     await replaceEditor(page, editor, cockpit.replace("t`Climate`", "t`Cabin`"));
     // Turning to another file before the edit compiles still runs it.
-    await page.getByRole("tab", { name: "Main.qml", exact: true }).click();
+    await page.getByRole("tab", { name: "Main.ljos", exact: true }).click();
     await expect(button("Cabin"), "the edited cockpit names its page as the edit says").toHaveCount(1, { timeout: 60_000 });
     await expect(button("Climate")).toHaveCount(0);
   } catch (error) {
@@ -110,7 +110,7 @@ test("the cockpit's frame is ready only once its app is", async ({ playwright, b
   }
 });
 
-// Holds the app's own module, the chunk examples.js imports (Main.qml,
+// Holds the app's own module, the chunk examples.js imports (Main.ljos,
 // built as Main-<hash>.js), until `release()`; `asked` settles once the
 // page has asked for it. Set after the page has hydrated, so only the
 // demo's import is held.
