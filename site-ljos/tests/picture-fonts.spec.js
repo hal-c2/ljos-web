@@ -48,7 +48,16 @@ test("text with a glyph the site's fonts lack is named, with the glyph and the f
 // the picture, and their labels in the site's fonts. The scheme does not
 // change the fonts, so the light one stands for both. The clock is held
 // as the drawing holds it, so the text asked about is the picture's.
+//
+// The text asked about is the page's, not the 3D view's (a canvas's
+// pixels, which this does not read), and none of it waits on the view's
+// frames, only on the clock. So the time the drawing settles for is
+// jumped (fastForward: what is due runs once) and drawn in a frame, not
+// run a frame at a time: SwiftShader on a busy runner draws the wide
+// watch about once in 3 s, and the ~94 frames of 1.5 s ran past the
+// test's time (#364).
 const HELD_AT = Date.UTC(2026, 0, 1, 9, 41);
+const SETTLE = 1500;
 for (const shot of shots.filter(({ recipe, scheme }) => recipe.name === "watch" && scheme === "light")) {
   test(`the watch's ${shot.size} picture draws its text only in the site's fonts`, async ({ browser }) => {
     test.setTimeout(240_000);
@@ -56,21 +65,29 @@ for (const shot of shots.filter(({ recipe, scheme }) => recipe.name === "watch" 
     try {
       await context.clock.install({ time: HELD_AT });
       const page = await context.newPage();
-      await page.goto(shot.recipe.route);
-      await page.waitForSelector('#app[data-ljos-hydrated="true"]', { timeout: 120_000 });
-      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      await test.step("the page is hydrated", async () => {
+        await page.goto(shot.recipe.route);
+        await page.waitForSelector('#app[data-ljos-hydrated="true"]', { timeout: 120_000 });
+        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      });
       await page.clock.pauseAt(HELD_AT + 60_000);
       const run = page.getByRole("button", { name: `Run ${shot.recipe.what}` });
       await run.scrollIntoViewIfNeeded();
       const frame = await run.evaluate(frameAround, shot.shape);
       await run.click();
       const pause = page.getByRole("button", { name: `Pause ${shot.recipe.what}` });
-      for (let frames = 0; !(await pause.isVisible()); frames++) {
-        expect(frames, `${shot.recipe.what} is drawn`).toBeLessThan(3000);
+      await test.step(`${shot.recipe.what} is drawn, a frame at a time`, async () => {
+        const started = Date.now();
+        for (let frames = 0; !(await pause.isVisible()); frames++) {
+          expect(frames, `${shot.recipe.what} is drawn (${frames} frames in ${Date.now() - started} ms)`).toBeLessThan(3000);
+          await page.clock.runFor(16);
+        }
+      });
+      await test.step(`${SETTLE} ms on, as the picture is held, in one frame`, async () => {
+        await page.clock.fastForward(SETTLE);
         await page.clock.runFor(16);
-      }
-      await page.clock.runFor(1500);
-      const strays = await textInOtherFonts(page, frame);
+      });
+      const strays = await test.step("the fonts that drew the picture's text", () => textInOtherFonts(page, frame));
       expect(strays, strays.length ? refusal(strays) : "").toEqual([]);
     } finally {
       await context.close();
