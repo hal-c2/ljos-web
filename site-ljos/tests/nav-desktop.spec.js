@@ -2,7 +2,7 @@
 // where host.native.js keeps the list of pages: run in node, with a
 // shell and the files it reads made up here, as no browser loads it.
 import { test, expect } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
@@ -25,20 +25,19 @@ function desktop({ missing = [] } = {}) {
   // Qt.callLater's turns, run when the test says (`later`).
   const laters = [];
   let scrolled = 0;
-  class XMLHttpRequest {
-    static DONE = 4;
-    open(method, file) {
-      this.file = file;
-    }
-    send() {
+  // Ljós's API reads a file with `fetch` (DIALECT §4.19); it has no
+  // XMLHttpRequest, so none is given here.
+  const fetch = (file) =>
+    new Promise((resolve) => {
       waiting.push(() => {
-        const route = this.file.replace("file:///site", "").replace(/page\.json$/, "");
-        this.responseText = missing.includes(route) ? "" : JSON.stringify({ route });
-        this.readyState = 4;
-        this.onreadystatechange();
+        const route = String(file).replace("file:///site", "").replace(/page\.json$/, "");
+        resolve(
+          missing.includes(route)
+            ? { ok: false, status: 404, statusText: "Not Found", json: () => Promise.reject(new SyntaxError("no body")) }
+            : { ok: true, status: 200, statusText: "OK", json: () => Promise.resolve({ route }) },
+        );
       });
-    }
-  }
+    });
   const shell = {
     title: (route) => (["/", "/a/", "/b/", "/c/"].includes(route) ? route : null),
     reading: () => "page.json",
@@ -50,7 +49,7 @@ function desktop({ missing = [] } = {}) {
     JSON,
     String,
     Error,
-    XMLHttpRequest,
+    fetch,
     console: { warn: (said) => warned.push(said), log() {} },
     Qt: {
       application: { arguments: ["ljos", "--site=/site"] },
@@ -179,4 +178,17 @@ test("on the desktop a file named from the site's root, and the search, are in t
   site.nav.searchIndex("/").then((value) => (got = value));
   await site.answer();
   expect(got).toEqual({ route: "/search.json" });
+});
+
+// Ljós's checker refuses `XMLHttpRequest` in any script a file of its API
+// reaches (`` use `fetch` ``), and the desktop runs the bundle's scripts
+// under it: one left there stopped `site:native` at its first read.
+test("no script the desktop's bundle runs reads a file with XMLHttpRequest", () => {
+  const bundle = join(here, "../bundle");
+  const scripts = readdirSync(bundle, { recursive: true })
+    .map(String)
+    .filter((file) => /\.(js|mjs|ts)$/.test(file) && !/(^|\/)(node_modules|target)\//.test(file));
+  expect(scripts.length).toBeGreaterThan(0);
+  const using = scripts.filter((file) => readFileSync(join(bundle, file), "utf8").includes("XMLHttpRequest"));
+  expect(using).toEqual([]);
 });
