@@ -9,6 +9,6 @@ export const Tap = /* @__PURE__ */ gesture("Tap", TapHandler);
 export const Hover = /* @__PURE__ */ gesture("Hover", HoverHandler);
 export const Drag = /* @__PURE__ */ gesture("Drag", DragHandler);
 export const Wheel = /* @__PURE__ */ gesture("Wheel", WheelHandler);
-// Not here: `Pointer`, the face of Qt's PointHandler, which the runtime
-// does not have in `QtQuick` either. A dialect file that names it says
-// so at load, by the import it cannot make.
+// Not here yet: `Pointer`, the face of Qt's PointHandler (the runtime has
+// `QtQuick`'s own). A dialect file that names it says so at load, by the
+// import it cannot make.
