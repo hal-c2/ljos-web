@@ -1,6 +1,6 @@
 .pragma library
 // The site's look, in one place: for each shell its colours in both
-// schemes, its fonts, its type steps and its shape. Site/Theme.qml gives
+// schemes, its fonts, its type steps and its shape. Site/Theme.ljos gives
 // the look of the shell shown to every page as roles, so a page never
 // knows which shell frames it; the build writes each table into the
 // page's head as CSS custom properties (`--ljos-<role>`, and

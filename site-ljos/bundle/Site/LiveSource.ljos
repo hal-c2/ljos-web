@@ -10,7 +10,7 @@ import "logic/shells.ts" as Sources
 // as the reader pauses, and one that compiles is the shell from then on,
 // with no press, the page and what runs on it kept. One that does not
 // says what broke (`broke`), and the shell stays the last that compiled.
-// Made once (Main.qml) and moved into each shell that has a place for it
+// Made once (Main.ljos) and moved into each shell that has a place for it
 // (`site.source.live`), so the editor, its text and the reader's cursor
 // stay as the shell it edits is swapped for the edit.
 Item {
@@ -59,7 +59,7 @@ Item {
                 editor.text = live.source.text;
                 Shells.editorHeld(live.name);
             } else
-                live.failed = t`There is no ${live.name}.qml to edit.`;
+                live.failed = t`There is no ${live.name}.ljos to edit.`;
         }, (why: unknown) => {
             console.warn(`LiveSource: ${Sources.whyOf(why)}`);
             live.failed = Sources.whyOf(why);

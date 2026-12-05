@@ -1,5 +1,5 @@
-// The agent replay's recorded session (AgentReplay.qml) and what the stage
-// and its view read of it (AgentStage.qml, AgentView.qml): the steps, the
+// The agent replay's recorded session (AgentReplay.ljos) and what the stage
+// and its view read of it (AgentStage.ljos, AgentView.ljos): the steps, the
 // states the card can reach, and the inspector session the stage asks.
 
 import type { Crews, Ticket } from "./dispatch.ts"

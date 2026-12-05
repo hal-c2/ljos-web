@@ -2511,8 +2511,8 @@ msgid "There is no page at this address. The address may have moved — search, 
 msgstr "Engin síða er á þessari slóð. Hún gæti hafa færst — leitaðu, eða byrjaðu á {0}."
 
 #: ../Site/LiveSource.qml:62
-msgid "There is no {0}.qml to edit."
-msgstr "Engin {0}.qml til að breyta."
+msgid "There is no {0}.ljos to edit."
+msgstr "Engin {0}.ljos til að breyta."
 
 #: ../Main.qml:849
 msgid "This edit has no site.source.live, where its editor is shown, so the last edit that ran stays."

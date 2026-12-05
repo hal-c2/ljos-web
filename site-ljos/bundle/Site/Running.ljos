@@ -29,7 +29,7 @@ Object {
     readonly property bool shown: App.state !== ApplicationState.Hidden && App.state !== ApplicationState.Suspended
 
     // The page is taken over and its kept shell in, or given up on
-    // (Main.qml `settle`, `late`). What starts itself waits for it: the
+    // (Main.ljos `settle`, `late`). What starts itself waits for it: the
     // head holds the page back for the kept shell only so long, and work
     // started under the swap takes that time from it.
     property bool settled: false

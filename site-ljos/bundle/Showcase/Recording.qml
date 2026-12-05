@@ -3,7 +3,7 @@ import Ljos.Core
 import QtMultimedia
 
 // A recording of an app built with Ljós, played over its poster
-// (Site/ShowcaseApp.qml) in the reader's browser. Muted and looping,
+// (Site/ShowcaseApp.ljos) in the reader's browser. Muted and looping,
 // as a picture that moves: it plays only while `wanted` (the reader
 // allows it, it is seen, its tab is shown) and keeps its place when
 // paused, so it goes on from there.

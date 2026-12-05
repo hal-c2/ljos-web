@@ -1,4 +1,4 @@
-// The dispatch card's data (DispatchCard.qml): its tickets, the crews given
+// The dispatch card's data (DispatchCard.ljos): its tickets, the crews given
 // here, and the lanes a board module lays them in. An agent sets these over
 // MCP as plain JSON, so the types are what the card reads, not a promise of
 // what it is sent.

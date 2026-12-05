@@ -21,19 +21,19 @@ Object {
     // its own, so no page loads another page's text. Null elsewhere.
     property var page: null
     // Where the page is read: the view whose scroll a reader's place is,
-    // and the docs page that lands on a heading (Site/PageView.qml).
+    // and the docs page that lands on a heading (Site/PageView.ljos).
     property var view: null
 
     readonly property bool demosRoute: route.startsWith("/demos/")
-    // The apps built with Ljós (Site/ShowcasePage.qml).
+    // The apps built with Ljós (Site/ShowcasePage.ljos).
     readonly property bool showcaseRoute: route === "/showcase/"
-    // The framework review (Site/ReviewPage.qml).
+    // The framework review (Site/ReviewPage.ljos).
     readonly property bool reviewRoute: route === "/review/"
-    // Ljos.Components, each live (Site/ComponentsPage.qml).
+    // Ljos.Components, each live (Site/ComponentsPage.ljos).
     readonly property bool componentsRoute: route === "/components/"
-    // Ljos.Charts, each chart live (Site/ChartsPage.qml).
+    // Ljos.Charts, each chart live (Site/ChartsPage.ljos).
     readonly property bool chartsRoute: route === "/charts/"
-    // How light a Ljós app is, measured in a Linux guest (Site/LightPage.qml).
+    // How light a Ljós app is, measured in a Linux guest (Site/LightPage.ljos).
     readonly property bool lightRoute: route === "/light/"
     readonly property bool docsRoute: route !== "/" && !demosRoute && !showcaseRoute && !reviewRoute && !componentsRoute && !chartsRoute && !lightRoute
     // The pro demo this route is the page of (Demos/pro.json), or null.
@@ -72,19 +72,19 @@ Object {
     // be the component and not its name.
     function fileOf(to) {
         if (to === "/")
-            return ["Landing", "qml"].join(".");
+            return ["Landing", "ljos"].join(".");
         if (to === "/demos/")
-            return ["DemosPage", "qml"].join(".");
+            return ["DemosPage", "ljos"].join(".");
         if (to === "/showcase/")
-            return ["ShowcasePage", "qml"].join(".");
+            return ["ShowcasePage", "ljos"].join(".");
         if (to === "/review/")
-            return ["ReviewPage", "qml"].join(".");
+            return ["ReviewPage", "ljos"].join(".");
         if (to === "/components/")
-            return ["ComponentsPage", "qml"].join(".");
+            return ["ComponentsPage", "ljos"].join(".");
         if (to === "/charts/")
-            return ["ChartsPage", "qml"].join(".");
+            return ["ChartsPage", "ljos"].join(".");
         if (to === "/light/")
-            return ["LightPage", "qml"].join(".");
+            return ["LightPage", "ljos"].join(".");
         var demo = Content.pro.find((one) => one.route === to);
         if (demo)
             return demo.app;

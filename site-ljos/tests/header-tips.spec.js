@@ -1,4 +1,4 @@
-// The header's choices (Site/HeaderTip.qml): the shell, the language,
+// The header's choices (Site/HeaderTip.ljos): the shell, the language,
 // reduced motion and the theme each say what they do and how they stand,
 // in a tip that comes a moment after a pointer rests on them and at once
 // when the keyboard reaches them, inside the window, and goes on Escape.

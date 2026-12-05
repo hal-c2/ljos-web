@@ -1,4 +1,4 @@
-// The charts page (Site/ChartsPage.qml): every series type Ljos.Charts
+// The charts page (Site/ChartsPage.ljos): every series type Ljos.Charts
 // has, each a chart the page writes as Ljós code from its knobs, then
 // compiles and runs. The code a knob makes is the code the reader sees,
 // edits and runs: the page has no other way of drawing a chart.

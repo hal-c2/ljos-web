@@ -20,7 +20,7 @@ import "chord.ts" as Chord
 //
 // The state is blocks (docs/adr/0003-blocks-and-shells.md): the Router
 // (where the reader is and how they move), the Preferences (scheme,
-// motion, shell) and the page itself (Site/PageView.qml). The pieces a
+// motion, shell) and the page itself (Site/PageView.ljos). The pieces a
 // shell shows (the name, where to go, search, the page, the docs, what is
 // on the page) are contributions to slots named `site.*`; the shell
 // (Shells/) only says where each goes. So a shell is swapped live, or
@@ -88,12 +88,12 @@ Rectangle {
     property real pageWidth: 0
     property real pageHeight: 0
     // How much of the right the Observer a stage opened is docked over
-    // (Site/ObserverDock.qml): the page gives it the room, and a shell
+    // (Site/ObserverDock.ljos): the page gives it the room, and a shell
     // lets what else is beside the page go (Elegant's contents).
     readonly property var dock: observerDock.item
     readonly property int docked: dock && dock.open && !dock.sheet ? dock.panelWidth : 0
     // The shell framing the page, by name, and one the reader wrote and
-    // applied (Site/ShellSource.qml), which is shown over it.
+    // applied (Site/ShellSource.ljos), which is shown over it.
     property string framed: Frames.startsIn()
     property var userShell: null
     // Called once the next shell is in, to let a swap's transition go.
@@ -220,10 +220,10 @@ Rectangle {
     }
 
     // What is wrong with the running shell's QML as the reader edits it
-    // in place (Site/LiveSource.qml), each `{ file, line, column,
+    // in place (Site/LiveSource.ljos), each `{ file, line, column,
     // message, text }`: a shell's Problems and its count of diagnostics.
     property var problems: []
-    // The calls the front page's recorded agent sent (Site/Running.qml):
+    // The calls the front page's recorded agent sent (Site/Running.ljos):
     // a shell's MCP log, and its Clear log.
     readonly property var calls: Running.calls
     function clearCalls() {
@@ -396,7 +396,7 @@ Rectangle {
         later(() => Frames.madeFresh());
     }
 
-    // Ljós's own controls draw in the shell's look (Site/ControlsLook.qml)
+    // Ljós's own controls draw in the shell's look (Site/ControlsLook.ljos)
     // from the first time the site shows one: a shell other than
     // Elegant, the shell choices or a shell's source, or an example or
     // demo the reader asks to run, each of which comes after a page's
@@ -784,9 +784,9 @@ Rectangle {
     // picked (Shells/later.js) and, as a shell the reader wrote, are
     // given it once they are in.
     // The shell every page is written in, as the loader takes it
-    // (Native.qml gives it by its address).
+    // (Native.ljos gives it by its address).
     property var elegant: elegantShell
-    // The Observer's dock, as the loader takes it (Native.qml gives it by
+    // The Observer's dock, as the loader takes it (Native.ljos gives it by
     // its address).
     property var observerDockSource: Observing.dockSource
     Component {
@@ -796,7 +796,7 @@ Rectangle {
         }
     }
 
-    // The running shell's QML, edited in place (Site/LiveSource.qml): it
+    // The running shell's QML, edited in place (Site/LiveSource.ljos): it
     // comes the first time a shell has a place for it, and stays.
     Loader {
         id: liveSource
@@ -824,7 +824,7 @@ Rectangle {
         height: main.height
         source: main.userShell ?? (main.framed === "cyberpunk" ? Later.cyberpunk : main.framed === "workbench" ? Later.workbench : main.framed === "desktop" ? Later.desktop : main.elegant)
         // A shell that does not work gives way to the one every page is
-        // written in, and says why (Site/ShellSource.qml shows it).
+        // written in, and says why (Site/ShellSource.ljos shows it).
         fallback: main.alone ? null : main.elegant
 
         // The kept shell failed with nothing to fall back on: the page
@@ -917,7 +917,7 @@ Rectangle {
         easing.type: Easing.OutCubic
     }
 
-    // A shell's own QML, to read and change (Site/ShellSource.qml): it
+    // A shell's own QML, to read and change (Site/ShellSource.ljos): it
     // comes the first time a reader asks for it.
     Loader {
         id: shellSource

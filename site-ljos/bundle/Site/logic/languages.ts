@@ -1,4 +1,4 @@
-// The site's languages (Site/Preferences.qml), narrowed for the files in
+// The site's languages (Site/Preferences.ljos), narrowed for the files in
 // Ljós's API that list them.
 
 // A language the site is read in: its tag and its name as it names itself.

@@ -97,4 +97,4 @@ done
 cd "$bundle"
 # The pages and the bundle's JSON are read with `fetch`, which reads only
 # where `--allow-read` lets it.
-exec "$ljos" run --allow-read="$site" --allow-read="$bundle" ${pass[@]+"${pass[@]}"} Native.qml -- --site="$site"
+exec "$ljos" run --allow-read="$site" --allow-read="$bundle" ${pass[@]+"${pass[@]}"} Native.ljos -- --site="$site"

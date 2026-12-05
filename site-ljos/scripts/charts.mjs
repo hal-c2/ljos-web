@@ -1,4 +1,4 @@
-// What the /charts/ page (Site/ChartsPage.qml) is built from: the
+// What the /charts/ page (Site/ChartsPage.ljos) is built from: the
 // ljos-charts checkout scripts/charts-dir.mjs finds, at the pinned
 // commit. Its web build (`mise run web:prebuilt` there) is copied into
 // bundle/Charts as the page's compiler is given it: the faces of the

@@ -1,4 +1,4 @@
-// Pure helpers for the agent replay (AgentStage.qml): what a step sends,
+// Pure helpers for the agent replay (AgentStage.ljos): what a step sends,
 // how its arguments and the inspector's answer read in the log, and the
 // card's state written back as the declarative source it amounts to. The
 // stage holds the state; nothing here keeps any.
