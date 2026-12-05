@@ -3368,6 +3368,31 @@ test("a file picked in Workbench gives way to the page gone to, in any shell", a
   }
 });
 
+// The Source is a module of its own (Site/later.js): one that did not
+// come says so where the Source would stand, with a Retry that asks for
+// it again, and the rest of the workbench goes on.
+test("Workbench's Source says when it could not be fetched, and fetches it again", async ({ browser }) => {
+  const context = await reader(browser, { kept: "workbench" });
+  try {
+    const page = await context.newPage();
+    let down = true;
+    await page.route("**/PageSource-*.js", (route) => (down ? route.abort("connectionreset") : route.continue()));
+    const failed = page.waitForEvent("requestfailed", (request) => /PageSource-/.test(request.url()));
+    await open(page, "/start/first-app/");
+    await failed;
+    const inspector = inspectorOf(page);
+    await expect(inspector.getByRole("alert").filter({ hasText: /^The Source could not be loaded\./ }), "why the Source is not there").toBeVisible({ timeout: 30_000 });
+    const retry = inspector.getByRole("button", { name: "Retry loading the Source", exact: true });
+    await expect(retry).toHaveText("Retry");
+    down = false;
+    await press(retry);
+    await expect(codeOf(page, "docs/site/start/first-app.md"), "the Source, asked for again").toContainText("title: Your First App", { timeout: 30_000 });
+    await expect(inspector.getByRole("alert")).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
 test("a page's own source comes only when a Source shows it", async ({ browser }) => {
   const context = await reader(browser);
   try {
