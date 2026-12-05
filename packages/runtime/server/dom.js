@@ -23,6 +23,10 @@ const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input"
 // starts on a line of its own.
 const BLOCKS = new Set(["address", "blockquote", "caption", "dd", "div", "dl", "dt", "h1", "h2", "h3", "h4", "h5", "h6", "li", "ol", "p", "pre", "table", "tr", "ul"]);
 const XHTML = "http://www.w3.org/1999/xhtml";
+// An HTML element of an HTML document: its name is in any case, kept
+// lower, and it is written as HTML writes it. Any other element's name
+// is the one it was made with, an XML document's XHTML element's too.
+const htmlElement = (node) => node.namespaceURI === XHTML && (node.ownerDocument?.contentType ?? "text/html") === "text/html";
 // Where the runtime says what type it is making, while it makes it
 // (`object.ts`): read here as an element is made.
 const MAKING_KIND = Symbol.for("ljos-web.making-kind");
@@ -400,7 +404,7 @@ function matches(element, selector) {
       const [, name, value] = /^\[([\w-]+)(?:\s*=\s*["']?([^"'\]]*)["']?)?\]$/.exec(part);
       if (!element.hasAttribute(name)) return false;
       if (value !== undefined && element.getAttribute(name) !== value) return false;
-    } else if (element.localName !== part.toLowerCase()) return false;
+    } else if (element.localName !== (htmlElement(element) ? part.toLowerCase() : part)) return false;
   }
   return true;
 }
@@ -414,7 +418,7 @@ function byTagName(root, name) {
   const walk = (node) => {
     for (const child of node.childNodes ?? []) {
       if (child.nodeType !== 1) continue;
-      if (name === "*" || (child.namespaceURI === XHTML ? child.localName === lower : child.tagName === name)) found.push(child);
+      if (name === "*" || (htmlElement(child) ? child.localName === lower : child.tagName === name)) found.push(child);
       walk(child);
     }
   };
@@ -443,8 +447,12 @@ function selectAll(root, selector) {
 class Element {
   constructor(tag = "", namespace = XHTML) {
     this.nodeType = 1;
-    this.localName = String(tag).toLowerCase();
-    this.tagName = this.localName.toUpperCase();
+    // An HTML element's name is in any case; any other keeps the name it
+    // is made with, as `createElementNS(SVG, "linearGradient")` makes a
+    // linearGradient, and a prefix is no part of its local name.
+    const name = String(tag);
+    this.localName = namespace === XHTML ? name.toLowerCase() : name.slice(name.indexOf(":") + 1);
+    this.tagName = namespace === XHTML ? this.localName.toUpperCase() : name;
     this.namespaceURI = namespace;
     this.childNodes = [];
     this.parentNode = null;
@@ -632,7 +640,9 @@ class Element {
     return false;
   }
   cloneNode(deep = false) {
-    const made = this.nodeType === 11 ? new Fragment() : new Element(this.localName, this.namespaceURI);
+    // Named as this is, a prefix and its case kept: made again from its
+    // local name, an XML element would lose both.
+    const made = this.nodeType === 11 ? new Fragment() : Object.assign(new Element("", this.namespaceURI), { localName: this.localName, tagName: this.tagName });
     // A copy is not what was made where this was: it has no number of
     // its own to be taken over by, and the making of it is not a
     // making the client counts either.
@@ -837,26 +847,24 @@ export function serialize(node) {
   // parser drops one newline after the opening tag, so the first
   // written is the renderer's and the field's own leading blank
   // line survives it.
-  if (node.localName === "textarea") {
+  const html = htmlElement(node);
+  if (html && node.localName === "textarea") {
     const attributes = [...node.attributes].filter(([name]) => name !== "value").map(([name, value]) => ` ${name}="${escapeAttribute(value)}"`).join("");
     const style = node.style.cssText ? ` style="${escapeAttribute(node.style.cssText)}"` : "";
     return `<textarea${attributes}${style}>\n${escapeText(node.getAttribute("value") ?? node.textContent)}</textarea>`;
   }
   const attributes = [...node.attributes].map(([name, value]) => ` ${name}="${escapeAttribute(value)}"`).join("");
   const style = node.style.cssText ? ` style="${escapeAttribute(node.style.cssText)}"` : "";
-  // An element of an XML document is written by its name as written,
-  // and none is void.
-  const xml = node.namespaceURI === null;
-  const name = xml ? node.tagName : node.localName;
-  if (!xml && VOID.has(name)) return `<${name}${attributes}${style}>`;
+  // Any other element is written by the name it was made with, and none
+  // is void.
+  const name = html ? node.localName : node.tagName;
+  if (html && VOID.has(name)) return `<${name}${attributes}${style}>`;
   return `<${name}${attributes}${style}>${node.childNodes.map(serialize).join("")}</${name}>`;
 }
 
 // The markup a string of HTML is, for `DOMParser` and `innerHTML`:
-// well-formed enough for what QML's rich text writes. As `xml`, names
-// are as written (a prefix is not the local name), no element is void,
-// and a CDATA section is its text.
-function parse(markup, document, xml = false) {
+// well-formed enough for what QML's rich text writes.
+function parse(markup, document) {
   const root = new Fragment();
   const stack = [root];
   const top = () => stack.at(-1);
@@ -875,21 +883,14 @@ function parse(markup, document, xml = false) {
       at = end < 0 ? source.length : end + 3;
       continue;
     }
-    if (xml && source.startsWith("<![CDATA[", at)) {
-      const end = source.indexOf("]]>", at);
-      const text = source.slice(at + 9, end < 0 ? source.length : end);
-      if (text) top().appendChild(new TextNode(text));
-      at = end < 0 ? source.length : end + 3;
-      continue;
-    }
     const end = source.indexOf(">", at);
     if (end < 0) break;
     const whole = source.slice(at + 1, end);
     at = end + 1;
     if (whole.startsWith("/")) {
-      const name = xml ? whole.slice(1).trim() : whole.slice(1).trim().toLowerCase();
+      const name = whole.slice(1).trim().toLowerCase();
       for (let index = stack.length - 1; index > 0; index--) {
-        if ((xml ? stack[index].tagName : stack[index].localName) === name) {
+        if (stack[index].localName === name) {
           stack.length = index;
           break;
         }
@@ -898,23 +899,235 @@ function parse(markup, document, xml = false) {
     }
     const selfClosing = whole.endsWith("/");
     const body = selfClosing ? whole.slice(0, -1) : whole;
-    const [, name, rest = ""] = (xml ? /^([\w:.-]+)(.*)$/s : /^([\w-]+)(.*)$/s).exec(body.trim()) ?? [];
+    const [, name, rest = ""] = /^([\w-]+)(.*)$/s.exec(body.trim()) ?? [];
     if (!name) continue;
     // What a parser makes is not a making the client counts either:
     // its browser's parser makes these, and the runtime then copies
     // them with `createElement`, which is counted on both sides.
-    const element = xml ? new Element(name, null) : new Element(name);
-    if (xml) {
-      element.localName = name.slice(name.indexOf(":") + 1);
-      element.tagName = name;
-    }
+    const element = new Element(name);
     element.ownerDocument = document ?? null;
-    for (const [, key, doubleQuoted, singleQuoted, bare] of rest.matchAll(xml ? /([\w:.-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|(\S+)))?/g : /([\w-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|(\S+)))?/g)) {
+    for (const [, key, doubleQuoted, singleQuoted, bare] of rest.matchAll(/([\w-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|(\S+)))?/g)) {
       element.setAttribute(key, unescape(doubleQuoted ?? singleQuoted ?? bare ?? ""));
     }
     top().appendChild(element);
-    if (!selfClosing && (xml || !VOID.has(element.localName))) stack.push(element);
+    if (!selfClosing && !VOID.has(element.localName)) stack.push(element);
   }
+  return root;
+}
+
+// An XML document as a browser's DOMParser reads one: its element, the
+// names as written in the namespaces declared, or, where the markup is
+// not well formed, a <parsererror> saying what is wrong and where, as
+// the HTML standard has it. Nothing is recovered as HTML recovers it:
+// an unclosed element is the error, and XmlListModel says so instead of
+// listing rows.
+function parseXml(markup, document) {
+  const source = String(markup).replace(/^﻿/, "").replace(/\r\n?/g, "\n");
+  try {
+    return readXml(source, document);
+  } catch (error) {
+    if (!(error instanceof NotWellFormed)) throw error;
+    const before = source.slice(0, error.at);
+    const line = before.split("\n").length;
+    const column = error.at - before.lastIndexOf("\n");
+    const complaint = new Element("parsererror", PARSER_ERROR);
+    complaint.ownerDocument = document;
+    complaint.appendChild(new TextNode(`error on line ${line} at column ${column}: ${error.message}`));
+    return complaint;
+  }
+}
+
+const XML_NAMESPACE = "http://www.w3.org/XML/1998/namespace";
+const PARSER_ERROR = "http://www.mozilla.org/newlayout/xml/parsererror.xml";
+// The prefixes every XML document has declared.
+const DECLARED = new Map([
+  ["xml", XML_NAMESPACE],
+  ["xmlns", "http://www.w3.org/2000/xmlns/"],
+]);
+// A name as XML writes one, with a prefix or without.
+const QNAME = /[\p{L}_][\p{L}\p{N}_.·-]*(?::[\p{L}_][\p{L}\p{N}_.·-]*)?/uy;
+const PREDEFINED = { lt: "<", gt: ">", amp: "&", quot: '"', apos: "'" };
+
+class NotWellFormed extends Error {
+  constructor(message, at) {
+    super(message);
+    this.at = at;
+  }
+}
+
+function readXml(source, document) {
+  const fail = (message, where) => {
+    throw new NotWellFormed(message, where);
+  };
+  // The elements open, each with the prefixes declared where it is.
+  const stack = [];
+  const top = () => stack.at(-1);
+  // What the document type declares, `&name;` in text and values.
+  const entities = new Map();
+  let root = null;
+  let doctype = false;
+  let at = 0;
+  const space = () => {
+    const from = at;
+    while (source[at] === " " || source[at] === "\t" || source[at] === "\n") at++;
+    return at > from;
+  };
+  const name = () => {
+    QNAME.lastIndex = at;
+    const found = QNAME.exec(source)?.[0] ?? null;
+    if (found) at += found.length;
+    return found;
+  };
+  const decode = (text, where) =>
+    text.includes("&")
+      ? text.replace(/&[^;&<]*;?/g, (reference, index) => {
+          const [, named, decimal, hex] = /^&(?:([^#;]+)|#([0-9]+)|#x([0-9a-fA-F]+));$/.exec(reference) ?? [];
+          if (named !== undefined && Object.hasOwn(PREDEFINED, named)) return PREDEFINED[named];
+          if (named !== undefined && entities.has(named)) return entities.get(named);
+          const code = decimal ? Number.parseInt(decimal, 10) : hex ? Number.parseInt(hex, 16) : -1;
+          if (!(code > 0 && code <= 0x10ffff)) fail(`the reference ${reference} is to nothing declared`, where + index);
+          return String.fromCodePoint(code);
+        })
+      : text;
+
+  while (at < source.length) {
+    const open = source.indexOf("<", at);
+    const end = open < 0 ? source.length : open;
+    if (end > at) {
+      const text = source.slice(at, end);
+      if (!stack.length) {
+        const ink = text.search(/[^ \t\n]/);
+        if (ink >= 0) fail(root ? "text after the document's element" : "text before the document's element", at + ink);
+      } else {
+        if (text.includes("]]>")) fail("]]> in text", at + text.indexOf("]]>"));
+        top().element.appendChild(new TextNode(decode(text, at)));
+      }
+      at = end;
+      continue;
+    }
+    const start = at;
+    if (source.startsWith("<?", at)) {
+      const close = source.indexOf("?>", at + 2);
+      if (close < 0) fail("a processing instruction with no end", start);
+      const target = /^[^\s?]*/.exec(source.slice(at + 2, close))[0];
+      if (!target) fail("a processing instruction with no target", start);
+      if (target.toLowerCase() === "xml" && at !== 0) fail("an XML declaration after the start", start);
+      at = close + 2;
+      continue;
+    }
+    if (source.startsWith("<!--", at)) {
+      const close = source.indexOf("-->", at + 4);
+      if (close < 0) fail("a comment with no end", start);
+      if (source.slice(at + 4, close).includes("--")) fail("-- in a comment", start);
+      at = close + 3;
+      continue;
+    }
+    if (source.startsWith("<![CDATA[", at)) {
+      if (!stack.length) fail("a CDATA section outside the document's element", start);
+      const close = source.indexOf("]]>", at + 9);
+      if (close < 0) fail("a CDATA section with no end", start);
+      const text = source.slice(at + 9, close);
+      if (text) top().element.appendChild(new TextNode(text));
+      at = close + 3;
+      continue;
+    }
+    if (source.startsWith("<!DOCTYPE", at)) {
+      if (doctype || root) fail("a document type declaration out of place", start);
+      doctype = true;
+      // To its end: past what its quotes and its internal subset hold.
+      let depth = 0;
+      let quote = null;
+      let index = at + 9;
+      for (; index < source.length; index++) {
+        const c = source[index];
+        if (quote) {
+          if (c === quote) quote = null;
+        } else if (c === '"' || c === "'") quote = c;
+        else if (c === "[") depth++;
+        else if (c === "]") depth--;
+        else if (c === ">" && depth <= 0) break;
+      }
+      if (index >= source.length) fail("a document type declaration with no end", start);
+      for (const [, key, , value] of source.slice(at, index).matchAll(/<!ENTITY\s+([^\s%]+)\s+(["'])(.*?)\2\s*>/gs)) {
+        if (!entities.has(key)) entities.set(key, decode(value, at));
+      }
+      at = index + 1;
+      continue;
+    }
+    if (source.startsWith("</", at)) {
+      at += 2;
+      const closed = name();
+      space();
+      if (!closed || source[at] !== ">") fail("an end tag that is not one", start);
+      at++;
+      if (!top()) fail(`</${closed}> ends no element`, start);
+      if (top().element.tagName !== closed) fail(`</${closed}> where <${top().element.tagName}> ends`, start);
+      stack.pop();
+      continue;
+    }
+    at++;
+    const tag = name();
+    if (!tag) fail("< that starts no tag", start);
+    if (!stack.length && root) fail("a second element after the document's element", start);
+    const attributes = [];
+    for (;;) {
+      const spaced = space();
+      if (at >= source.length) fail(`<${tag} with no end`, start);
+      if (source[at] === ">" || source.startsWith("/>", at)) break;
+      if (!spaced) fail(`<${tag}>'s attributes run together`, at);
+      const from = at;
+      const key = name();
+      if (!key) fail(`<${tag}> holds what is no attribute`, at);
+      space();
+      if (source[at] !== "=") fail(`the attribute ${key} has no value`, at);
+      at++;
+      space();
+      const quote = source[at];
+      if (quote !== '"' && quote !== "'") fail(`the value of ${key} is not quoted`, at);
+      const close = source.indexOf(quote, at + 1);
+      if (close < 0) fail(`<${tag} with no end`, start);
+      const value = source.slice(at + 1, close);
+      if (value.includes("<")) fail(`< in the value of ${key}`, at + 1 + value.indexOf("<"));
+      if (attributes.some(([other]) => other === key)) fail(`the attribute ${key} twice`, from);
+      // A value's white space is read as spaces, where a reference
+      // does not say otherwise.
+      attributes.push([key, decode(value.replace(/[\t\n]/g, " "), at + 1)]);
+      at = close + 1;
+    }
+    const empty = source.startsWith("/>", at);
+    at += empty ? 2 : 1;
+    let scope = top()?.scope ?? DECLARED;
+    for (const [key, value] of attributes) {
+      if (key !== "xmlns" && !key.startsWith("xmlns:")) continue;
+      const prefix = key === "xmlns" ? "" : key.slice(6);
+      if (prefix === "xmlns" || (prefix === "xml") !== (value === XML_NAMESPACE)) fail(`${key} declares a prefix XML keeps`, start);
+      if (prefix && value === "") fail(`${key} declares no namespace`, start);
+      if (scope === top()?.scope || scope === DECLARED) scope = new Map(scope);
+      scope.set(prefix, value || null);
+    }
+    const namespaceOf = (qualified, unprefixed) => {
+      const colon = qualified.indexOf(":");
+      if (colon < 0) return unprefixed;
+      const prefix = qualified.slice(0, colon);
+      if (!scope.has(prefix)) fail(`the prefix ${prefix} of ${qualified} is not declared`, start);
+      return scope.get(prefix);
+    };
+    // Its name as written, whatever its namespace: an XML document's
+    // XHTML element too keeps its case.
+    const element = new Element("", namespaceOf(tag, scope.get("") ?? null));
+    element.localName = tag.slice(tag.indexOf(":") + 1);
+    element.tagName = tag;
+    element.ownerDocument = document;
+    for (const [key, value] of attributes) {
+      if (key !== "xmlns" && !key.startsWith("xmlns:")) namespaceOf(key, null);
+      element.setAttribute(key, value);
+    }
+    if (top()) top().element.appendChild(element);
+    else root = element;
+    if (!empty) stack.push({ element, scope });
+  }
+  if (top()) fail(`<${top().element.tagName}> is not closed`, source.length);
+  if (!root) fail("no element", source.length);
   return root;
 }
 
@@ -937,6 +1150,8 @@ class Range {
 export class ServerDocument {
   constructor() {
     this.nodeType = 9;
+    // A page; DOMParser says when it is an XML document instead.
+    this.contentType = "text/html";
     this._sequence = 0;
     this._custom = new Map();
     this.documentElement = new Element("html");
@@ -1050,7 +1265,8 @@ export class ServerDocument {
     return this.querySelectorAll(selector)[0] ?? null;
   }
   querySelectorAll(selector) {
-    return selectAll(this.documentElement, selector);
+    // From the document: its element is among what a selector finds.
+    return selectAll(this, selector);
   }
   getElementsByTagName(name) {
     return byTagName(this, name);
@@ -1066,14 +1282,16 @@ class ServerDOMParser {
   parseFromString(markup, type) {
     const document = new ServerDocument();
     if (XML_TYPES.test(String(type))) {
-      // An XML document is the element written, with no page around it.
-      const root = parse(markup, document, true).children[0] ?? null;
+      // An XML document is the element written, with no page around it,
+      // or the parser's complaint (`parseXml`).
+      document.contentType = String(type);
+      const root = parseXml(markup, document);
       document.documentElement = root;
       document.head = null;
       document.body = null;
       document.activeElement = null;
-      document.childNodes = root ? [root] : [];
-      if (root) root.parentNode = document;
+      document.childNodes = [root];
+      root.parentNode = document;
       return document;
     }
     const fragment = parse(markup, document);
