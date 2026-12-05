@@ -409,6 +409,12 @@ Feature: The site is shown in a shell the reader picks
     Then the code is not scrolled, and the browser is left the key
     And the arrows and Page Down alone still go along the tabs and scroll the code
 
+  Scenario: Workbench's Source shows each file from its top
+    Given a reader in the Workbench shell at a desktop's width, showing "ChartsPage.qml"
+    When they choose the tab "charts.ts" and scroll its code to the end
+    And they choose the tab "place.ts", a file far shorter
+    Then the Source shows "place.ts" from its first line, not an empty pane scrolled past its end
+
   Scenario: A file picked in Workbench gives way to the page gone to, in any shell
     Given a reader in the Workbench shell, on "/start/first-app/"
     When they press "Desktop.qml" under "Shells/" and then follow the page's own link "Hot reload"

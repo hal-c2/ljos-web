@@ -3386,6 +3386,41 @@ test("Workbench's Source leaves the browser's shortcuts to it", async ({ browser
   }
 });
 
+// A file is shown from its top. A view keeps where it was scrolled to past
+// the end of what it holds (Flickable, as Qt's), so a shorter file chosen
+// after a longer one was scrolled down would stand past its own end, the
+// pane empty.
+test("Workbench's Source shows each file from its top", async ({ browser }) => {
+  const context = await reader(browser, { kept: "workbench" });
+  try {
+    const page = await context.newPage();
+    await open(page, "/start/first-app/");
+    await press(explorerOf(page).getByRole("link", { name: "ChartsPage.qml", exact: true }));
+    const tabs = inspectorOf(page).getByRole("tablist", { name: "Files of this page", exact: true }).getByRole("tab");
+    await expect(tabs).toHaveText(["ChartsPage.qml", "place.ts", "charts.ts", "charts-live.js"], { timeout: 30_000 });
+    await press(tabs.nth(2));
+    const charts = codeOf(page, "Site/logic/charts.ts");
+    await expect(charts).toContainText(firstLines("Site/logic/charts.ts", 3));
+    // Where a code's first word stands in its pane: inside it, or how far out.
+    const firstWord = async (code) => {
+      const pane = await code.boundingBox();
+      const word = await code.locator("[class*=tok-]").first().boundingBox();
+      return word.y >= pane.y && word.y + word.height <= pane.y + pane.height ? "in the pane" : `${Math.round(pane.y - word.y)}px above the pane`;
+    };
+    await page.keyboard.press("Tab");
+    await expect(charts).toBeFocused();
+    await page.keyboard.press("End");
+    await expect.poll(() => firstWord(charts), { message: "charts.ts scrolled to its end" }).not.toBe("in the pane");
+
+    await press(tabs.nth(1));
+    const place = codeOf(page, "Site/logic/place.ts");
+    await expect(place).toContainText(firstLines("Site/logic/place.ts", 3));
+    await expect.poll(() => firstWord(place), { message: "place.ts, 22 lines, from its first line" }).toBe("in the pane");
+  } finally {
+    await context.close();
+  }
+});
+
 // What was picked is kept by Main, not by a Source, so it outlasts a swap
 // of shells: it gives way to the page the reader goes to however they go
 // there, in a shell with no Source (Elegant) too.

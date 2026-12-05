@@ -31,6 +31,10 @@ Item {
     property int chosen: 0
     readonly property var file: files.length > 0 ? files[Math.min(chosen, files.length - 1)] : null
     readonly property string path: file ? file.file : ""
+    // Each file from its top. The code's view keeps where it was scrolled
+    // to past the end of what it holds (as Qt's Flickable does), so a
+    // shorter file would otherwise stand past its own end, the pane empty.
+    onFileChanged: codeView.scrollTo(0, 0)
     // What was last asked for: an answer to an earlier ask is dropped.
     property string asked: ""
     // Why it did not come, with a Retry.
