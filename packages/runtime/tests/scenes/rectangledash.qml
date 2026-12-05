@@ -80,4 +80,13 @@ Rectangle {
         border.width: 4; border.color: "#ff0000"
         border.dash: [2, 2]
     }
+    // A corner rounded past what the line through the border's middle
+    // has room for: 32 there, beside a left side 24 long.
+    Rectangle {
+        x: 10; y: 240; width: 120; height: 40
+        color: "transparent"
+        topLeftRadius: 40
+        border.width: 16; border.color: "#ff0000"
+        border.dash: [2, 2]
+    }
 }

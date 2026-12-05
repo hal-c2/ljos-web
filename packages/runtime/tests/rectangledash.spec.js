@@ -57,7 +57,7 @@ test("a border too wide to leave a line to dash is drawn solid", async ({ page }
   expect(await at(page, [10, 180], [[25, 21], [33, 21], [80, 40], [139, 59]])).toEqual([RED, RED, RED, RED]);
 });
 
-test("the dashes keep their length on a box rounded at the top and square at the bottom", async ({ page }) => {
+test("the dashes keep their length whatever the corners: round at the top only, or rounded past the border's middle", async ({ page }) => {
   await open(page, "rectangledash");
   // What the path is told its length is (`pathLength`) against what it
   // measures: where they differ, the browser scales every dash and gap
