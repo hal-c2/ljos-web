@@ -12,7 +12,9 @@ const CHOSEN = ["selectionStart", "selectionEnd", "selectedText", "cursorPositio
 
 async function boxes(page) {
   await open(page, "richedit");
-  await page.waitForFunction(() => window.objects.boxes.status === 1 && window.objects.bold.status === 1);
+  // Rich text's half of a TextEdit, and Qt's style sheets, are loaded when
+  // first shown: the scene is as Qt shows it once nothing is awaited.
+  await page.waitForFunction(() => window.objects.boxes.status === 1 && window.objects.bold.status === 1 && window.busy() === 0);
 }
 
 // Where a point of the scene is on the page.

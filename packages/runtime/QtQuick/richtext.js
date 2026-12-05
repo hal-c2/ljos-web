@@ -6,7 +6,7 @@ import { shellShown } from "../guard.js";
 import { css } from "./color.ts";
 import { rules } from "./compute.ts";
 import { dress, fonts, metrics, resized } from "./font.ts";
-import { flush, outsideTheCount } from "../object.ts";
+import { awaited as counted, awaitedLoad, flush, outsideTheCount, whenAwaited } from "../object.ts";
 import { signal, untrack } from "#kernel";
 
 // Qt's line is its font's height rounded up, which CSS computes per element
@@ -147,54 +147,7 @@ const SIZES = [0.7, 0.8, 1, 1.2, 1.5, 2, 2.4];
 
 const pixels = (value) => (/^\d+$/.test(value) ? `${value}px` : /^\d+%$/.test(value) ? value : "");
 
-// The elements Qt sets a line height on: blocks only.
-const BLOCKS = new Set(["p", "h1", "h2", "h3", "h4", "h5", "h6", "li", "div", "pre", "blockquote", "dt", "dd", "center", "address", "td", "th"]);
-
-// The declarations of a style attribute or a rule, in order: the browser's
-// own reading drops the ones only Qt knows.
-function declarations(text) {
-  const said = [];
-  for (const part of text.split(";")) {
-    const colon = part.indexOf(":");
-    if (colon > 0) said.push([part.slice(0, colon).trim().toLowerCase(), part.slice(colon + 1).trim()]);
-  }
-  return said;
-}
-
-// What a block's lines are, as Qt's `-qt-line-height-type` says: at least
-// so many pixels (a length alone), exactly so many, a share of the font's
-// line (a percentage or a number alone), or so much more than it.
-function lineHeight(said) {
-  let height = null;
-  for (const [name, value] of said) {
-    if (name === "line-height") {
-      const read = /^(\d*\.?\d+)(px|%)?$/i.exec(value);
-      if (/^normal$/i.test(value)) height = null;
-      else if (read) {
-        const unit = read[2]?.toLowerCase();
-        const amount = Number(read[1]);
-        height = unit === "px" ? { amount, type: "minimum" } : { amount: unit ? amount : amount * 100, type: "proportional" };
-      }
-    } else if (name === "-qt-line-height-type" && height) {
-      const type = value.toLowerCase();
-      if (["fixed", "minimum", "proportional", "line-distance"].includes(type)) height.type = type;
-    }
-  }
-  return height;
-}
-
-function leading(style, height) {
-  const { amount, type } = height;
-  if (type === "fixed") {
-    // What is in the block is set on its lines too.
-    style.lineHeight = `${amount}px`;
-    style.setProperty("--qq-line", `${amount}px`);
-  } else if (type === "minimum") style.lineHeight = `max(${amount}px, var(--qq-line))`;
-  else if (type === "line-distance") style.lineHeight = `calc(var(--qq-line) + ${amount}px)`;
-  else style.lineHeight = `calc(var(--qq-line) * ${amount / 100})`;
-}
-
-function copy(from, to, name, inert) {
+function copy(from, to, name, inert, qt) {
   const style = to.style;
   const read = (attribute) => from.getAttribute(attribute);
   for (const property of STYLES) {
@@ -210,10 +163,7 @@ function copy(from, to, name, inert) {
     const tokens = (read("class") ?? "").split(/\s+/).filter((token) => /^tok-[A-Za-z]+$/.test(token));
     if (tokens.length) to.className = tokens.join(" ");
   }
-  if (BLOCKS.has(name)) {
-    const height = lineHeight(declarations(read("style") ?? ""));
-    if (height) leading(style, height);
-  }
+  qt?.lineHeight(from, style, name);
   if (read("align") && name !== "img") style.textAlign = read("align");
   if (read("bgcolor")) style.backgroundColor = css(read("bgcolor"));
   if (name === "font") {
@@ -281,101 +231,57 @@ function copy(from, to, name, inert) {
   }
 }
 
-function rebuild(from, to, inert) {
+function rebuild(from, to, inert, qt) {
   for (const node of from.childNodes) {
     if (node.nodeType === 3) to.append(node.data);
     if (node.nodeType !== 1) continue;
     const name = node.localName;
     if (DROPPED.has(name) || (name === "source" && !pictured(node))) continue;
     if (!KEPT.has(name)) {
-      rebuild(node, to, inert);
+      rebuild(node, to, inert, qt);
       continue;
     }
     const made = outsideTheCount(() => to.ownerDocument.createElement(AS[name] ?? name));
-    copy(node, made, name, inert);
-    rebuild(node, made, inert);
+    copy(node, made, name, inert, qt);
+    rebuild(node, made, inert, qt);
     to.append(made);
   }
 }
 
-// How much a selector weighs against another: its ids, then its classes,
-// attributes and pseudo-classes, then its element names.
-const ID = /#[\w-]+/g;
-const CLASS = /\.[\w-]+|\[[^\]]*\]|:+[\w-]+(\([^)]*\))?/g;
-function weight(selector) {
-  const ids = selector.match(ID)?.length ?? 0;
-  const classes = selector.replace(ID, " ").match(CLASS)?.length ?? 0;
-  const names = selector.replace(ID, " ").replace(CLASS, " ").match(/[a-z][\w-]*/gi)?.length ?? 0;
-  return ids * 10000 + classes * 100 + names;
-}
-
-// A style sheet without its comments. An unclosed one is left in, and
-// read past as any other text.
-function uncommented(sheet) {
-  let kept = "";
-  let at = 0;
-  for (let open = sheet.indexOf("/*"); open >= 0; open = sheet.indexOf("/*", at)) {
-    const close = sheet.indexOf("*/", open + 2);
-    if (close < 0) break;
-    kept += sheet.slice(at, open);
-    at = close + 2;
+// Rich text's other half (richedit.js): a TextEdit's rich text, and what Qt
+// reads of a style that the browser does not, a head's `<style>` and a
+// block's line height. Most pages have none of these, so it is loaded when
+// one is first wanted, and what was built without it is built again once it
+// has come (`styledYet` is read, and so heard, only by markup that has
+// either). What a page's making asks for it waits for (`awaitedLoad`), so a
+// prerender writes it as it will be and a hydration takes it over as
+// written; what waits for the scene (`busy`) waits for it too.
+const QT_STYLED = /<style|line-height/i;
+let half = null;
+let asked = null;
+const [came, come] = signal(false);
+export function richHalf() {
+  if (came()) return half;
+  if (!asked) {
+    asked = counted(import("./richedit.js"));
+    const pending = asked;
+    pending.then(
+      (module) =>
+        whenAwaited(pending, () => {
+          half = module;
+          come(true);
+          flush();
+        }),
+      (error) => console.error("ljos-web: rich text's other half could not be loaded:", error),
+    );
   }
-  return kept + sheet.slice(at);
+  awaitedLoad(asked);
+  return null;
 }
-
-// A sheet's rules, each its selectors and its declarations: a block with
-// no block inside it, after what follows the last `{`, `}`, `@` or `;`.
-// An at-rule's own head is no rule's, and the rules inside its block are
-// read as any other. In one pass, so a long sheet takes no longer than it
-// is long: it comes with text that may be anyone's.
-function* rulesOf(sheet) {
-  let from = 0; // where the selectors after this point begin
-  let selectors = null; // those of the block open now
-  let open = -1;
-  for (let i = 0; i < sheet.length; i++) {
-    const c = sheet[i];
-    if (c === "{") {
-      selectors = sheet.slice(from, i);
-      open = i;
-      from = i + 1;
-    } else if (c === "}") {
-      if (open >= 0 && selectors) yield [selectors, sheet.slice(open + 1, i)];
-      open = -1;
-      from = i + 1;
-    } else if (c === "@" || c === ";") {
-      from = i + 1;
-    }
-  }
-}
-
-// The head's `<style>`, which Qt reads into the document: what its rules
-// say of an element is written into the element's own style, under what
-// that says, so it is kept as a style attribute is. The rules are matched
-// by the parsed document, which runs nothing.
-function cascade(parsed) {
-  const sheet = uncommented([...parsed.querySelectorAll("style")].map((style) => style.textContent).join("\n"));
-  if (!sheet.trim()) return;
-  const found = new Map();
-  let order = 0;
-  for (const [selectors, body] of rulesOf(sheet)) {
-    const said = declarations(body);
-    for (const selector of selectors.split(",").map((each) => each.trim())) {
-      let matched;
-      try {
-        matched = parsed.body.querySelectorAll(selector);
-      } catch {
-        continue;
-      }
-      const rule = { weight: weight(selector), order: order++, said };
-      for (const element of matched) found.get(element)?.push(rule) ?? found.set(element, [rule]);
-    }
-  }
-  for (const [element, ruled] of found) {
-    ruled.sort((a, b) => a.weight - b.weight || a.order - b.order);
-    const said = [...ruled.flatMap((rule) => rule.said), ...declarations(element.getAttribute("style") ?? "")];
-    element.setAttribute("style", said.map(([name, value]) => `${name}: ${value}`).join("; "));
-  }
-}
+// The half once it has come, read by nothing that is to hear it come.
+export const loaded = () => half;
+export const styledYet = (markup) => QT_STYLED.test(markup) && came();
+const qtStyles = (markup) => (QT_STYLED.test(markup) ? (half ?? untrack(richHalf)) : null);
 
 const parser = new DOMParser();
 const built = new Map();
@@ -396,13 +302,14 @@ export { markupInert };
 export function elements(markup) {
   // A caller that sets markup is asked again by what it surveyed, which reads it.
   const inert = untrack(markupInert);
-  const key = `${inert}|${markup}`;
+  const styles = qtStyles(markup);
+  const key = `${inert}|${styles !== null}|${markup}`;
   let fragment = built.get(key);
   if (!fragment) {
     fragment = aside().createDocumentFragment();
     const parsed = parser.parseFromString(markup, "text/html");
-    cascade(parsed);
-    rebuild(parsed.body, fragment, inert);
+    styles?.cascade(parsed);
+    rebuild(parsed.body, fragment, inert, styles);
     if (built.size > 256) built.clear();
     built.set(key, fragment);
   }
@@ -573,7 +480,7 @@ export function survey(markup, look) {
   // Only markup with a picture in it is measured again when one arrives:
   // the count is read, and so heard, by nothing else, so the text of a
   // page is not laid out anew for each picture its header loads.
-  const key = [inert, fonts(), PICTURED.test(markup) ? pictures() : -1, kind, font.face, line, limit, mode, most, elide, markup].join("|");
+  const key = [inert, fonts(), PICTURED.test(markup) ? pictures() : -1, styledYet(markup), kind, font.face, line, limit, mode, most, elide, markup].join("|");
   let found = surveys.get(key);
   if (found) return found;
   if (!bench) {
@@ -652,6 +559,8 @@ export function survey(markup, look) {
   // cut; a TextEdit counts them (`lines`).
   found = {
     inert,
+    // Built before Qt's style sheets came, it is built again once they do.
+    styled: QT_STYLED.test(markup) && half !== null,
     width: look.limit === Infinity ? frame.width : right - frame.left,
     height: frame.height,
     count: look.kind === 2 ? 1 : Math.max(count, 1),
