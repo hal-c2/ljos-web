@@ -198,7 +198,7 @@ const states: readonly (readonly [name: string, attribute: string, has: (own: Ow
 // bar under way at a pace it cannot tell has no value to say, as ARIA
 // asks of one. A combo box always says whether it is open.
 const HEADING_LEVEL = "2";
-function levelOf(item: Dynamic | null): string {
+export function levelOf(item: Dynamic | null): string {
   const level = Number(item?.headingLevel);
   return Number.isInteger(level) && level >= 1 ? String(level) : HEADING_LEVEL;
 }

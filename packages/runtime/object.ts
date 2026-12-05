@@ -3889,8 +3889,6 @@ const taking: Taking[] = [];
 // it makes its root, or a plain mount's (null), whose makings are new
 // whatever is still settling. Undefined between mounts.
 let mounting: Taking | null | undefined;
-// The documents a hydration answers for.
-const answered = new Set<Document>();
 // Every element a root was mounted into, hydrated or not: a making
 // whose item stands in one of them is that page's, wherever the page
 // is (in a detached element, or inside another page's).
@@ -3906,7 +3904,13 @@ function answer(document: Document, tag: string): Element | null {
 function takerOf(document: Document): Taking | null {
   if (mounting === null) return null;
   if (mounting) return mounting.element.ownerDocument === document ? mounting : null;
-  return pageOf(taking.filter((one) => one.element.ownerDocument === document));
+  return pageOf(takingIn(document));
+}
+
+// The hydrations still taking over in `document`: while there is one,
+// the document's `createElement` answers for them (`answering`).
+function takingIn(document: Document): Taking[] {
+  return taking.filter((one) => one.element.ownerDocument === document);
 }
 
 // Runs `work` once the hydration taking `node`'s page over is done, its
@@ -3918,10 +3922,9 @@ function takerOf(document: Document): Taking | null {
 // hydrating changes its own at once. A node in no host is the making's
 // while it is not yet placed, and no page's once it is.
 export function whenTakenOver(node: Element, work: () => void): void {
-  let taker = hostOf(node, taking);
-  if (taker === undefined) taker = node.isConnected ? null : takerOf(node.ownerDocument);
+  const taker = hostOf(node, taking);
   // `push` gives a length, never nullish.
-  taker?.after.push(work) ?? work();
+  (taker === undefined ? takerOf(node.ownerDocument) : taker)?.after.push(work) ?? work();
 }
 
 // Which page still settling a making between mounts is of: the page
@@ -3941,30 +3944,29 @@ function pageOf(settling: Taking[]): Taking | null {
     if (!node) continue;
     const page = hostOf(node, settling);
     if (page !== undefined) return page;
-    if (node.isConnected) return null;
   }
   return settling.length === 1 ? (settling[0] ?? null) : null;
 }
 
 // The page of `settling` whose host `node` stands in, up to the nearest
-// host: null where that host is another page's, undefined where `node`
-// stands in no host at all.
+// host: null where that host is another page's, or where `node` stands
+// in no host but is in the document; undefined where it is in neither,
+// not yet placed.
 function hostOf(node: Node, settling: Taking[]): Taking | null | undefined {
   for (let up: Node | null = node; up; up = up.parentNode) {
     const page = settling.find((one) => one.element === up);
     if (page) return page;
     if (hosts.has(up as Element)) return null;
   }
-  return undefined;
+  return node.isConnected ? null : undefined;
 }
 
 function answering(taker: Taking): void {
-  taking.push(taker);
   const document = taker.element.ownerDocument;
-  if (answered.has(document)) return;
+  taking.push(taker);
+  if (takingIn(document).length > 1) return;
   const createElement = document.createElement.bind(document);
   const createElementNS = document.createElementNS.bind(document);
-  answered.add(document);
   document.createElement = ((tag: string, given?: ElementCreationOptions) => answer(document, tag) ?? createElement(tag, given)) as Document["createElement"];
   document.createElementNS = ((namespace: string | null, tag: string, given?: ElementCreationOptions) =>
     answer(document, tag) ?? createElementNS(namespace, tag, given)) as Document["createElementNS"];
@@ -3974,8 +3976,7 @@ function doneAnswering(taker: Taking): void {
   const at = taking.indexOf(taker);
   if (at >= 0) taking.splice(at, 1);
   const document = taker.element.ownerDocument;
-  if (taking.some((one) => one.element.ownerDocument === document) || !answered.has(document)) return;
-  answered.delete(document);
+  if (takingIn(document).length > 0) return;
   delete (document as Partial<Document>).createElement;
   delete (document as Partial<Document>).createElementNS;
 }
@@ -3991,8 +3992,6 @@ function mountAs(taker: Taking | null, make: () => Root | Mounted): Root | Mount
     mounting = was;
   }
 }
-
-const HEADING_TAG = /^h[1-6]$/;
 
 // Puts a component's object in the page over what a prerender of it
 // wrote there (`renderToString` of `ljos-web/server`), taking the
@@ -4025,22 +4024,19 @@ const HEADING_TAG = /^h[1-6]$/;
 export function hydrate(Component: Mountable, element: Element, props: Props = {}, options: MountOptions = {}): Hydrated {
   const marked = element.querySelectorAll("[data-hk]");
   if (marked.length === 0) return Object.assign(mount(Component, element, props, options), { hydrated: Promise.resolve() });
-  const keyed = (node: Element): [number: number, kind: string] => {
-    const said = node.getAttribute("data-hk") ?? "";
-    const at = said.indexOf(":");
-    return at < 0 ? [Number(said), ""] : [Number(said.slice(0, at)), said.slice(at + 1)];
-  };
+  // `number:Type`, the type everything after the first colon.
   const waiting = new Map(
-    [...marked]
-      .map((node): [number, string, Element] => [...keyed(node), node])
-      .map(([number, kind, node]): [number, { kind: string; node: Element }] => [number, { kind, node }]),
+    [...marked].map((node): [number, { kind: string; node: Element }] => {
+      const [number, kind = ""] = (node.getAttribute("data-hk") ?? "").split(/:(.*)/s);
+      return [Number(number), { kind, node }];
+    }),
   );
   // A canvas is no making in the count, on either side (dom.js): the
   // measuring canvas is made at whatever making first measures, which
   // an anchored text's layout read decides differently here than the
   // prerender decided it. The prerendered ones are taken out below;
   // what paints into a canvas paints when the page runs.
-  const staleCanvases = [...element.querySelectorAll("canvas")];
+  const staleCanvases = element.querySelectorAll("canvas");
   let made = 0;
   let told = false;
   const taker: Taking = {
@@ -4050,13 +4046,11 @@ export function hydrate(Component: Mountable, element: Element, props: Props = {
       // Once the makings have parted, no later number can be trusted to
       // name the same making: the rest is made again, and what was
       // prerendered of it is taken out below.
-      if (told) return null;
-      const held = waiting.get(++made);
-      if (!held) return null;
+      const { kind, node } = (!told && waiting.get(++made)) || {};
+      if (!node) return null;
       // An item made a `div` where it was put after it was made (`placed` in
       // QtQuick/tags.js) is one wherever it is made again: the making's own.
-      if (held.node.localName === "div" && /^(a|button|h[1-6]|form|li)$/.test(tag)) tag = "div";
-      const { kind, node } = held;
+      if (node.localName === "div" && /^(a|button|h[1-6]|form|li)$/.test(tag)) tag = "div";
       const asked = String(tag).toLowerCase();
       // Every making is a type's (`unnumbered`), and its type is the
       // one the key names, however alike the tags are: where they
@@ -4064,7 +4058,7 @@ export function hydrate(Component: Mountable, element: Element, props: Props = {
       // level, which may settle after the heading is made (tags.js,
       // `leveled`): the prerender wrote it at the level it settled at,
       // so a heading of any level is the heading asked for.
-      const same = node.localName === asked || (HEADING_TAG.test(node.localName) && HEADING_TAG.test(asked));
+      const same = node.localName === asked || /^h[1-6]h[1-6]$/.test(node.localName + asked);
       const off = !same ? `a <${asked}> where the prerendered page has a <${node.localName}>` : kind && kind !== makingKind ? `an element for ${makingKind} where the prerendered page has one for ${kind}` : null;
       if (off) {
         told = true;
@@ -4089,12 +4083,10 @@ export function hydrate(Component: Mountable, element: Element, props: Props = {
     // What no type took over is not the page's: a part the prerender
     // had and this making does not. It is told of, as a mismatch is,
     // unless that parting was already told of.
-    if (waiting.size > 0) {
-      if (!told) console.warn(`ljos-web: hydration mismatch: ${waiting.size} prerendered element${waiting.size === 1 ? "" : "s"} the page did not ask for; what does not match is made again`);
-      for (const { node } of waiting.values()) node.remove();
-    }
+    if (waiting.size > 0 && !told) console.warn(`ljos-web: hydration mismatch: the page did not ask for ${waiting.size} of the prerendered elements; what does not match is made again`);
+    for (const { node } of waiting.values()) node.remove();
     for (const node of staleCanvases) node.remove();
-    taker.after.forEach((work) => work());
+    for (const work of taker.after) work();
     element.setAttribute("data-ljos-hydrated", "true");
   };
   const hydrated = settleMaking(() => told || waiting.size === 0).then(finish, (error: unknown) => {

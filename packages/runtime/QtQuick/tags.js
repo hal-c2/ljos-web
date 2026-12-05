@@ -26,7 +26,7 @@
 // paragraph: any `div` in a `p` closes it.
 import { untrack } from "#kernel";
 import { currentParent, effect, outsideTheCount, whenTakenOver } from "../object.ts";
-import { Role, roleOf } from "./Accessible.ts";
+import { levelOf, Role, roleOf } from "./Accessible.ts";
 import { receivers } from "./receivers.js";
 
 // The elements HTML's parser places by what they are in (`stands`), as
@@ -198,10 +198,7 @@ export function placed(self) {
       // What only a button or a link reads goes; a level is ARIA's to say.
       self.$node.removeAttribute("type");
       self.$node.removeAttribute("href");
-      if (HEADINGS.test(was.localName)) {
-        const level = Number(untrack(() => self.headingLevel));
-        self.$node.setAttribute("aria-level", Number.isInteger(level) && level >= 1 ? String(level) : "2");
-      }
+      if (HEADINGS.test(was.localName)) self.$node.setAttribute("aria-level", untrack(() => levelOf(self)));
     },
   );
 }
