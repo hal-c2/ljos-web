@@ -1,0 +1,115 @@
+// The pictures of the site's own demos, which scripts/capture-fallbacks.mjs
+// draws from the built site, and the manifest (pictures.json) that says of
+// every picture the site ships where it came from. Shared by the script,
+// which writes the manifest, and tests/made-pictures.spec.js, which reads
+// it beside the files: a picture is stale once a file it was drawn from
+// has changed and it has not been drawn again.
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { dirname, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { demos, route } from "./pro.mjs";
+
+export const siteRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+export const manifestPath = join(siteRoot, "pictures.json");
+
+// Where a picture stands decides how it is drawn: in a frame as wide as
+// the page's measure at a desktop's width, or on a narrow page whose
+// frame is a phone's width. `scale` is the screen's density it is drawn
+// at, `width` the file's width.
+//   wide: a pro demo's own page, twice the frame for dense screens.
+//   compact: a pro demo's page on a phone, three times.
+//   page: a frame on /demos/, at the width its pictures have always had
+//   there (the frame is 1280 wide; a reader on a dense screen gets the
+//   demo itself, not its picture, once it runs).
+export const SIZES = {
+  wide: { suffix: "", viewport: { width: 1440, height: 900 }, scale: 2, width: 1600 },
+  compact: { suffix: "-compact", viewport: { width: 400, height: 900 }, scale: 3, width: 1100 },
+  page: { suffix: "", viewport: { width: 1440, height: 900 }, scale: 1, width: 1040 },
+};
+
+// What every picture is drawn from beside its demo: the frame that holds
+// it, the site's tokens and fonts, the page's own look.
+const SHARED = ["bundle/Site/DemoFrame.qml", "bundle/tokens.js", "bundle/looks.ts", "bundle/assets/fonts"];
+
+// The frames on /demos/ (Site/DemosPage.qml), each a demo of its own file.
+const PAGE = { route: "/demos/", shape: { width: 720, height: 420 }, inputs: ["bundle/Site/DemosPage.qml", "bundle/Demos/later.js"] };
+const onDemosPage = [
+  { name: "lottie", what: "the Lottie demo", picture: "demo-lottie", inputs: ["bundle/Demos/Lottie.qml", "bundle/Demos/lottie"] },
+  { name: "orbit", what: "the 3D demo", picture: "demo-orbit", inputs: ["bundle/Demos/Orbit.qml", "bundle/Demos/logic/orbit.ts"] },
+  { name: "shader", what: "the shader demo", picture: "demo-shader", inputs: ["bundle/Demos/Shader.qml", "bundle/Demos/logic/shader.ts"] },
+  { name: "field-guide", what: "the field guide", picture: "demo-app", inputs: ["bundle/Demos/FieldGuide.qml", "bundle/Demos/logic/fieldGuide.ts"] },
+  { name: "motion", what: "the motion demo", picture: "demo-motion", inputs: ["bundle/Demos/Motion.qml", "bundle/Demos/logic/motion.ts", "bundle/motion.js"] },
+].map((demo) => ({ ...demo, route: PAGE.route, sizes: [["page", PAGE.shape]], inputs: [...demo.inputs, ...PAGE.inputs, ...SHARED] }));
+
+// The pro demos (Demos/pro.json): their apps come from ljos-ui at the
+// commit site-ljos/ljos-ui.sha pins, so the pin is what they are drawn
+// from, with the file that runs each in its frame.
+const pro = demos.map((demo) => ({
+  name: demo.name,
+  what: demo.what,
+  picture: demo.picture,
+  route: route(demo),
+  scheme: demo.scheme,
+  sizes: [["wide", { width: demo.width, height: demo.height }], ...(demo.compact ? [["compact", demo.compact]] : [])],
+  inputs: ["ljos-ui.sha", "bundle/Demos/pro.json", `bundle/Demos/${demo.app}`, "bundle/Site/ProDemoPage.qml", ...SHARED],
+}));
+
+export const recipes = [...pro, ...onDemosPage];
+
+// Each picture a recipe makes: one per size and scheme.
+export const shotsOf = (recipe) =>
+  recipe.sizes.flatMap(([size, shape]) =>
+    ["light", "dark"].map((scheme) => ({
+      recipe,
+      size,
+      at: SIZES[size],
+      shape,
+      scheme,
+      file: `bundle/assets/${recipe.picture}${SIZES[size].suffix}${scheme === "dark" ? "-dark" : ""}.webp`,
+    })),
+  );
+export const shots = recipes.flatMap(shotsOf);
+
+const filesUnder = (path) =>
+  statSync(path).isDirectory()
+    ? readdirSync(path)
+        .sort()
+        .flatMap((name) => filesUnder(join(path, name)))
+    : [path];
+
+// What a recipe is drawn from, input by input: each file under it by
+// path and content (a moved file counts as an edited one does), so a
+// stale picture names the input that changed.
+export function inputsOf(recipe) {
+  return Object.fromEntries(
+    recipe.inputs.map((input) => {
+      const path = join(siteRoot, input);
+      if (!existsSync(path)) throw new Error(`${recipe.name} is drawn from ${input}, which is not there`);
+      const hash = createHash("sha256");
+      for (const file of filesUnder(path)) {
+        hash.update(relative(siteRoot, file).split(sep).join("/"));
+        hash.update("\0");
+        hash.update(readFileSync(file));
+        hash.update("\0");
+      }
+      return [input, `sha256:${hash.digest("hex")}`];
+    }),
+  );
+}
+
+export const digestOf = (path) => `sha256:${createHash("sha256").update(readFileSync(path)).digest("hex")}`;
+
+// The pictures the build copies into the site (scripts/build.mjs,
+// writeShared): the assets' pictures, the brand's rasters and the
+// showcase's media. The SVG marks are drawn by hand, as sources.
+export function shippedPictures() {
+  const assets = readdirSync(join(siteRoot, "bundle/assets"))
+    .filter((name) => /^(demo|light)-.*\.webp$|^built-.*\.(webp|png)$|^(og-image|apple-touch-icon)\.png$/.test(name))
+    .map((name) => `bundle/assets/${name}`);
+  const media = readdirSync(join(siteRoot, "bundle/Showcase/media")).map((name) => `bundle/Showcase/media/${name}`);
+  return [...assets, ...media].sort();
+}
+
+// The manifest, or an empty one before any picture is in it.
+export const readManifest = () => (existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, "utf8")) : { made: {}, external: {} });

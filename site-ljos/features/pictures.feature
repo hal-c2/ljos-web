@@ -1,0 +1,49 @@
+Feature: Every picture the site shows comes from the build it ships with
+  A demo's picture is what a reader sees before it runs, and instead of it
+  where it cannot run, so a picture from an older build shows a demo that
+  is no longer there. One task draws every picture the site can make from
+  the site it builds, and a manifest (site-ljos/pictures.json) says of
+  each where it came from: the commit and the ljos-ui pin it was drawn at
+  and a digest of what it was drawn from. Pictures of programs the site
+  cannot build (HAL-C2, Ljós Hof, Ljós Studio, Eldur, ljos-play, the apps
+  measured in a guest on /light/) are kept as they were captured and
+  listed as external, each with its source and when it was taken; none is
+  faked.
+
+  Covered by site-ljos/tests/made-pictures.spec.js; the drawing itself by
+  `mise run site:pictures`, whose --check draws them again and compares.
+
+  Background:
+    Given the site is built
+
+  Scenario: Every picture the site ships is in the manifest
+    When the manifest is read beside the site's pictures
+    Then every picture under bundle/assets and bundle/Showcase/media that the build copies is listed, once
+    And each is either made by the task or external, and nothing is listed that is not there
+
+  Scenario: A made picture says what it was drawn from
+    When a picture the task makes is read in the manifest
+    Then it names the commit and the ljos-ui pin it was drawn at, and the recipe that drew it
+    And its digest is the file's, so a picture changed by hand is found
+
+  Scenario: An external picture says where it came from
+    When a picture of another program is read in the manifest
+    Then it names that program's repository, the commit it was captured at and the date it was captured
+    And it is never drawn again by the task
+
+  Scenario: A picture whose sources have changed is stale
+    Given a made picture was drawn from a demo, its frame and the site's tokens
+    When one of those files changes and the picture is not drawn again
+    Then the manifest check names the picture and the file, and says to run `mise run site:pictures`
+
+  Scenario: The task draws the same picture twice
+    When `mise run site:pictures` draws the pictures on any machine
+    Then it draws in software at a fixed size, scale and clock, with the site's own fonts
+    And `mise run site:pictures --check` finds each committed picture within its tolerance of the new one
+    And where one is not, it fails, naming the picture, and writes the difference as an image beside the new one
+
+  Scenario: The site is never deployed with a picture its build would not draw
+    When a change reaches main
+    Then CI draws every made picture again from the site it built and compares each with the committed one
+    And the site deploys only once they match
+    And a run that finds a difference keeps the new pictures and their differences for download
