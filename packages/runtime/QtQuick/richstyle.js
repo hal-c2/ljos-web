@@ -6,13 +6,32 @@
 const BLOCKS = new Set(["p", "h1", "h2", "h3", "h4", "h5", "h6", "li", "div", "pre", "blockquote", "dt", "dd", "center", "address", "td", "th"]);
 
 // The declarations of a style attribute or a rule, in order: the browser's
-// own reading drops the ones only Qt knows.
+// own reading drops the ones only Qt knows. A `;` in quotes or brackets
+// (`"a;b"`, `url(x?a;b)`) is the value's: the declarations are written back
+// joined by `;`, so one cut there would end its string and take the rest.
 function declarations(text) {
   const said = [];
-  for (const part of text.split(";")) {
+  const take = (part) => {
     const colon = part.indexOf(":");
     if (colon > 0) said.push([part.slice(0, colon).trim().toLowerCase(), part.slice(colon + 1).trim()]);
+  };
+  let from = 0;
+  let quote = null;
+  let depth = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quote) {
+      if (c === "\\") i++;
+      else if (c === quote) quote = null;
+    } else if (c === '"' || c === "'") quote = c;
+    else if (c === "(") depth++;
+    else if (c === ")") depth = Math.max(0, depth - 1);
+    else if (c === ";" && depth === 0) {
+      take(text.slice(from, i));
+      from = i + 1;
+    }
   }
+  take(text.slice(from));
   return said;
 }
 
