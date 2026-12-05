@@ -20,6 +20,7 @@ pub mod given;
 pub use qml_front::discover;
 mod lower;
 pub mod message;
+pub mod migrate;
 mod project;
 mod quick;
 mod registry;

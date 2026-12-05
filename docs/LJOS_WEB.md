@@ -3810,8 +3810,8 @@ list, filed as such.
 - A29's unmapped names (`Pointer`, `DelegateChooser`, the `Ljos`
   module, `KeyEvent`, ListView's enter and exit, `Screen.points`)
   break a lowered file that uses them, where ljos-ui runs it.
-- No `ljos migrate` on the web: the page's compiler lowers in memory
-  and writes nothing.
+- The page's compiler lowers in memory and writes nothing; `qmlc
+  --migrate` writes the lowered files to a disk (A38).
 
 `crates/ljos_web/tests/compat.rs` holds the scenarios on the Rust
 side: a Qt file is lowered with the files it names, a kept group
@@ -3927,3 +3927,91 @@ it writes to no item, so nothing makes it unseen.
   painting. The web does not do that yet; a binding that reads such a
   value from outside the skipped part sees it stand still until the
   part is shown.
+
+### A38. Migrating: the lowered files written in Ljós's API
+
+`qmlc --migrate PATH…` and `ljos-web migrate PATH…` do on the web what
+ljos-ui's `ljos migrate` does: they write each `.qml` file that
+`--compat lower` lowers in Ljós's API, so the project is then built as
+it is written. They print what they would do; `--write` does it. The
+pass is A35's, at the same pin, so a migrated file is the text the
+lowered build compiled, and the site built from it draws the same.
+
+For each file the pass lowers, in order of its full path:
+
+- `lowered <file> (N edits)` (`would lower`), then `wrote <module>`
+  (`would write`) for each rows module the lowered text imports that
+  is not there yet. A module that is there with other bytes, or that
+  cannot be read, is never overwritten: `<module>: is there already,
+  and is not the module <file> would import; neither is written` on
+  stderr, and the file is left as it was. Modules are written before
+  the file, so a file never imports a module that is not there.
+- `renamed <file> to <Name>.ljos, and what names it in <files>; files
+  outside <directory> were not looked in` (`would rename`). The
+  rename fixes what names the file: a `qmldir` entry, a directory or
+  path import, a `CMakeLists.txt` word, a string in a script. It is
+  also done for a `.qml` file already in Ljós's API. A file whose
+  `.ljos` name is taken is `kept <file>: it would be renamed to
+  <Name>.ljos, but <Name>.ljos is in the way`, lowered but not renamed.
+- `kept <file>:<line>:<column>: <why>` for a file the pass keeps, as
+  the lowered build compiles it as written.
+
+Then `N files, M lowered, K kept`, a file named twice (by its directory
+and by itself) counted once. The status is 0, or 2 when a file
+could not be read or written; the other files are still done.
+
+The lowered text is written as `qml_compat::migrated` makes it, with
+`pragma Scripts: JavaScript`. DECISION: on the web the scripts always
+stay JavaScript and the pragma stays. ljos-ui takes it out where
+`ljos check` finds the scripts keep the typed dialect's rules, and the
+web has no checker to ask. So the `scripts of <file> stay JavaScript`
+line is never printed, and `--catalogue`, `--types`, the `.ts` to
+`.lts` renames and the `tsconfig.json` changes are not on the web.
+
+**Groups.** Each file is lowered with the group the lowered build
+lowers it with: the project `qmlc --compat lower` compiles it in,
+under the same `--root`, `-I`, `--with` and `--qt`, from the file as
+the entry. The pass may write only the files named; the others are
+read as they are. A file named that a file not named uses is kept,
+with the cause saying which file to name too, since that file stays
+Qt's and reads it as Qt's. A file named that uses one not named is
+lowered against it as it is, as ljos-ui's `ljos migrate` does. A
+`.ljos` file is no such file: the pass never reads it (A35), so a
+project migrated a file at a time lowers the next file named, not
+keeps it for the one migrated before. A file kept is one the lowered
+build reports kept (`--compat-report`, `--compat-report-json`), with
+the same cause: the two are one pass.
+DECISION: the group comes from `Load`'s project walk, where
+ljos-ui looks for importers below the directory it runs in. The two
+agree on a project whose files are below its root.
+
+**Order.** DECISION: every file is lowered before any is written, and
+every rename comes after every write. A pass that read a file written
+by an earlier one would see Ljós's API and lower another group. A
+rename that fixed what names a file, written after it by a later
+file's write, would be undone. ljos-ui renames each file as it
+writes it; its output is the same where no named file names another
+renamed one.
+
+**Ported.** DECISION: the rename (`migrate/rename.rs`) is a port of
+`ljos_compiler::rename`'s `.ljos` half at the pin, not a dependency.
+The web links no `ljos_compiler`. The `ljos-site.json` of a bundle is
+not rewritten: a bundle is exported again after a migration.
+
+**After ljos-ui's `.ljos` switch-over** (ljos-ui PR #945), this section
+follows it. The output's words, which files are `.qml` and which are
+`.ljos`, the rename's rules and what the written file looks like are
+ljos-ui's at the pin today.
+
+`crates/ljos_web/tests/migrate.rs` holds the scenarios: a dry run
+writes nothing, a written file starts with the pragma and `import
+Ljos.Ui` and compiles, a `.ljos` file is left alone, a kept group is
+untouched and says where, a file used by one not named is kept,
+rows modules are written once and never over another file, a renamed
+module file is renamed in its `qmldir`, a file that cannot be written
+is status 2, a file used by a `.ljos` one, migrated or written by
+hand, is lowered, and what it keeps is what `--compat-report-json`
+reports kept, file for file and cause for cause.
+`site-tests/compat.spec.js` migrates the compat fixture with `ljos-web
+migrate --write` and checks that its `Shell.ljos` site draws and acts
+as the lowered build does, on both kernels.

@@ -61,11 +61,67 @@ pub struct Lowered {
 /// Lowers the project the file `entry` is compiled with, as [`Load`] finds
 /// it. `style` is what `import QtQuick.Controls` is (Basic when none).
 pub fn lower(load: &Load, entry: &Path, qt: &[PathBuf], style: Option<&str>) -> Lowered {
-    let mut warnings = Vec::new();
-    let project = load.project(entry, qt, &mut warnings);
-    let Some(base) = load.files.canonicalize(directory(entry)) else {
+    let Some(pass) = pass(load, entry, qt, style, &|_| true) else {
         return Lowered::default();
     };
+    let mut done = Lowered::default();
+    for edit in pass.edits {
+        // Nothing was written before, so there is nothing to drop.
+        if let qml_compat::ScriptEdit::Put { path, text } = edit
+            && let Some(path) = normalized(&pass.base.join(path))
+        {
+            done.texts.insert(path, text);
+        }
+    }
+    for key in &pass.lowered {
+        let Some(path) = pass.paths.get(key) else {
+            continue;
+        };
+        match pass.lowering.lowering(key) {
+            Some(qml_compat::Outcome::Kept(kept)) => {
+                done.kept.push((path.clone(), kept.cause.to_string()));
+            }
+            _ => {
+                if let Some(text) = pass.lowering.compiled(key)
+                    && pass.sources.get(key).map(String::as_str) != Some(text)
+                {
+                    done.texts.insert(path.clone(), text.to_string());
+                }
+            }
+        }
+    }
+    done
+}
+
+/// The pass over the project the file `entry` is compiled with, settled.
+pub(crate) struct Pass {
+    pub lowering: Lowering,
+    /// The file read for each key: the one a selector chose, by its
+    /// canonical path.
+    pub paths: HashMap<String, PathBuf>,
+    pub sources: HashMap<String, String>,
+    /// The files the pass was free to write.
+    pub lowered: BTreeSet<String>,
+    /// The rows modules it wrote, by their paths from `base`.
+    pub edits: Vec<qml_compat::ScriptEdit>,
+    /// The canonical directory of `entry`, which the keys are from.
+    pub base: PathBuf,
+}
+
+/// [`lower`]'s pass, free to write only the project's own `.qml` files
+/// that `writable` takes (by their canonical paths). The others are read:
+/// a group that holds one is kept whole, as `ljos migrate` keeps a group
+/// with a file it was not given.
+pub(crate) fn pass(
+    load: &Load,
+    entry: &Path,
+    qt: &[PathBuf],
+    style: Option<&str>,
+    writable: &dyn Fn(&Path) -> bool,
+) -> Option<Pass> {
+    let mut warnings = Vec::new();
+    let project = load.project(entry, qt, &mut warnings);
+    let base = load.files.canonicalize(directory(entry))?;
     let root = load
         .root
         .clone()
@@ -109,10 +165,11 @@ pub fn lower(load: &Load, entry: &Path, qt: &[PathBuf], style: Option<&str>) -> 
         }
         // A `.ljos` file is Ljós's API already: the pass never sees it, as
         // ljos-ui's never does. Held read-only it would be a file that
-        // stays Qt's, and every `.qml` file it uses would be kept to match.
+        // stays Qt's, and every `.qml` file it uses would be kept to match
+        // (a migration done a file at a time would keep the next file).
         match project.dialect(key) {
             Dialect::Ljos => {}
-            Dialect::Qml if own(&path) => {
+            Dialect::Qml if own(&path) && writable(&path) => {
                 lowering.put(key, text.clone());
                 lowered.insert(key.clone());
             }
@@ -141,33 +198,15 @@ pub fn lower(load: &Load, entry: &Path, qt: &[PathBuf], style: Option<&str>) -> 
         style: style.unwrap_or(qml_compat::CONTROLS_STYLE),
     };
 
-    let mut done = Lowered::default();
-    for edit in lowering.settle(&around) {
-        // Nothing was written before, so there is nothing to drop.
-        if let qml_compat::ScriptEdit::Put { path, text } = edit
-            && let Some(path) = normalized(&base.join(path))
-        {
-            done.texts.insert(path, text);
-        }
-    }
-    for key in &lowered {
-        let Some(path) = paths.get(key) else {
-            continue;
-        };
-        match lowering.lowering(key) {
-            Some(qml_compat::Outcome::Kept(kept)) => {
-                done.kept.push((path.clone(), kept.cause.to_string()));
-            }
-            _ => {
-                if let Some(text) = lowering.compiled(key)
-                    && sources.get(key).map(String::as_str) != Some(text)
-                {
-                    done.texts.insert(path.clone(), text.to_string());
-                }
-            }
-        }
-    }
-    done
+    let edits = lowering.settle(&around);
+    Some(Pass {
+        lowering,
+        paths,
+        sources,
+        lowered,
+        edits,
+        base,
+    })
 }
 
 /// The files of a project with the pass's texts in place of the ones it
