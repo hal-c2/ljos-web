@@ -61,6 +61,7 @@ const SETTLE = 1500;
 for (const shot of shots.filter(({ recipe, scheme }) => recipe.name === "watch" && scheme === "light")) {
   test(`the watch's ${shot.size} picture draws its text only in the site's fonts`, async ({ browser }) => {
     test.setTimeout(240_000);
+    const began = Date.now();
     const context = await browser.newContext({ viewport: shot.at.viewport, colorScheme: "light", locale: "en-US", timezoneId: "UTC" });
     try {
       await context.clock.install({ time: HELD_AT });
@@ -76,10 +77,13 @@ for (const shot of shots.filter(({ recipe, scheme }) => recipe.name === "watch" 
       const frame = await run.evaluate(frameAround, shot.shape);
       await run.click();
       const pause = page.getByRole("button", { name: `Pause ${shot.recipe.what}` });
+      // Given up on before the test's own time runs out, so the failure
+      // says how far it got, and not only that time ran out.
       await test.step(`${shot.recipe.what} is drawn, a frame at a time`, async () => {
         const started = Date.now();
         for (let frames = 0; !(await pause.isVisible()); frames++) {
-          expect(frames, `${shot.recipe.what} is drawn (${frames} frames in ${Date.now() - started} ms)`).toBeLessThan(3000);
+          const drawn = `${shot.recipe.what} is drawn in 3000 frames and 200 s of the test (${frames} frames in ${Date.now() - started} ms)`;
+          expect(frames < 3000 && Date.now() - began < 200_000, drawn).toBe(true);
           await page.clock.runFor(16);
         }
       });
