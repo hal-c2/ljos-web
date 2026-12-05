@@ -3956,7 +3956,8 @@ For each file the pass lowers, in order of its full path:
 - `kept <file>:<line>:<column>: <why>` for a file the pass keeps, as
   the lowered build compiles it as written.
 
-Then `N files, M lowered, K kept`. The status is 0, or 2 when a file
+Then `N files, M lowered, K kept`, a file named twice (by its directory
+and by itself) counted once. The status is 0, or 2 when a file
 could not be read or written; the other files are still done.
 
 The lowered text is written as `qml_compat::migrated` makes it, with

@@ -93,8 +93,15 @@ impl Migrate<'_> {
         // Every file is lowered before any is written: a file written would
         // be read by the pass of the next, which then lowers another group.
         let mut decided = Vec::new();
+        // A file named by its directory and by itself is done, and
+        // counted, once; one that cannot be resolved is still counted by
+        // its path, as one that fails is.
         let mut seen = BTreeSet::new();
         for (file, root) in &files {
+            let canonical = self.load.files.canonicalize(file);
+            if !seen.insert(canonical.clone().unwrap_or_else(|| absolute(file))) {
+                continue;
+            }
             let text = match std::fs::read_to_string(file) {
                 Ok(text) => text,
                 Err(e) => {
@@ -103,12 +110,9 @@ impl Migrate<'_> {
                     continue;
                 }
             };
-            let Some(canonical) = self.load.files.canonicalize(file) else {
+            let Some(canonical) = canonical else {
                 continue;
             };
-            if !seen.insert(canonical.clone()) {
-                continue;
-            }
             // The pass whose entry is the file: the one a lowered run of it
             // compiles it from.
             let writable = |path: &Path| named.contains(path);
@@ -238,7 +242,7 @@ impl Migrate<'_> {
         for line in said.into_iter().flatten() {
             let _ = writeln!(out, "{line}");
         }
-        let _ = writeln!(out, "{} files, {lowered} lowered, {kept} kept", files.len());
+        let _ = writeln!(out, "{} files, {lowered} lowered, {kept} kept", seen.len());
         if failed { 2 } else { 0 }
     }
 }
