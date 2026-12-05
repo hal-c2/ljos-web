@@ -164,7 +164,10 @@ for (const shell of SHELLS)
       const components = await look(shown.getByRole("textbox", { name: "Email" }).first());
       await context.close();
 
-      expect(staged, "the stage's TextField wears the shell's small radius and face").toMatchObject({ radius, family: sans });
+      // Its ink is the shell's text too: the demo's and the gallery's are
+      // compared with the stage's, so a wrong ink shared by all three would
+      // pass those alone.
+      expect(staged, "the stage's TextField wears the shell's small radius, face and ink").toMatchObject({ radius, family: sans, ink: rgb(tone.text) });
       expect(demo, "the demo's TextField is the stage's").toMatchObject({ radius: staged.radius, family: staged.family, ink: staged.ink, size: staged.size, height: staged.height, inset: staged.inset });
       // Its face is not compared: Ljos.Components' Input takes the face
       // the file using it gives (its own `font`), not the one around it,
