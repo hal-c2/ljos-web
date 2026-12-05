@@ -385,7 +385,16 @@ test("no page's first load holds the Binding type", () => {
 // (Rectangle.js +1,192 B) and its rule in the page's head (+22 B).
 // With main's qmlc, main's own / already loaded 418,177 B; with the
 // dashes, 419,406 B. The ceiling rose to 409.6, the next tenth above.
-const CEILING_KB = 409.6;
+// It went up again, from 409.6 kB, for a ScrollBar that remembers only
+// the positions it wrote, through the latest, and does not send them
+// back to a ListView whose rows grow (Templates/scrolling.js), which
+// came in beside the dashes: their build had / at 419,413 B, and with
+// the ScrollBar, ToolTip's chunk, which carries it, +68 B, / loads
+// 419,469 B, 39 B over 409.6 kB. No cut of that size was in reach: /
+// carries the ScrollBar only because its first load holds every
+// Controls template (#351). The ceiling rose to 409.7, the next tenth
+// above.
+const CEILING_KB = 409.7;
 
 test(`no page's first load is over ${CEILING_KB} kB gzip`, () => {
   const over = report.filter(({ first }) => first.total.gzip > CEILING_KB * 1024).map(({ route, first }) => `${route}: ${kB(first.total.gzip)} kB`);
