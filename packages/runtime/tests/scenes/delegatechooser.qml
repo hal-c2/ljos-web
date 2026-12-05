@@ -25,6 +25,9 @@ Item {
 
     function setKind(row, kind) { kinds.setProperty(row, "kind", kind) }
     function setNumber(row, n) { kinds.setProperty(row, "n", n) }
+    function setKindBySet(row, kind) { kinds.set(row, { kind: kind }) }
+    function setKindOnElement(row, kind) { kinds.get(row).kind = kind }
+    function setNumberOnElement(row, n) { kinds.get(row).n = n }
     function insertFirst() { kinds.insert(0, { kind: "c", n: 0 }) }
     function useRole(role) { chooser.role = role }
     function reset() { rep.model = 0; rep.model = kinds }

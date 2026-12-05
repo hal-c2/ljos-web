@@ -155,11 +155,12 @@ function defineRole(model, name, value) {
       const held = this[VALUES][name];
       return held === undefined ? model.$blank[name] : held;
     },
-    // `model.get(0).name = "x"` changes the model.
+    // `model.get(0).name = "x"` changes the model; at the value it had it
+    // is still a write, as through `set()` and `setProperty()`.
     set(given) {
-      if (!store(model, this, name, given)) return;
+      const stored = store(model, this, name, given);
       const row = model.$elements.indexOf(this);
-      if (row >= 0) changed(model, row, [name]);
+      if (row >= 0) (stored ? changed : written)(model, row, [name]);
       settle();
     },
     enumerable: true,
