@@ -36,8 +36,8 @@ const SHARED = ["bundle/Site/DemoFrame.ljos", "bundle/tokens.js", "bundle/looks.
 const PAGE = { route: "/demos/", shape: { width: 720, height: 420 }, inputs: ["bundle/Site/DemosPage.ljos", "bundle/Demos/later.js"] };
 const onDemosPage = [
   { name: "lottie", what: "the Lottie demo", picture: "demo-lottie", inputs: ["bundle/Demos/Lottie.ljos", "bundle/Demos/lottie"] },
-  { name: "orbit", what: "the 3D demo", picture: "demo-orbit", inputs: ["bundle/Demos/Orbit.qml", "bundle/Demos/logic/orbit.ts"] },
-  { name: "shader", what: "the shader demo", picture: "demo-shader", inputs: ["bundle/Demos/Shader.qml", "bundle/Demos/logic/shader.ts"] },
+  { name: "orbit", what: "the 3D demo", picture: "demo-orbit", inputs: ["bundle/Demos/Orbit.ljos", "bundle/Demos/logic/orbit.ts"] },
+  { name: "shader", what: "the shader demo", picture: "demo-shader", inputs: ["bundle/Demos/Shader.ljos", "bundle/Demos/logic/shader.ts"] },
   { name: "field-guide", what: "the field guide", picture: "demo-app", inputs: ["bundle/Demos/FieldGuide.ljos", "bundle/Demos/logic/fieldGuide.ts"] },
   { name: "motion", what: "the motion demo", picture: "demo-motion", inputs: ["bundle/Demos/Motion.ljos", "bundle/Demos/logic/motion.ts", "bundle/motion.js"] },
 ].map((demo) => ({ ...demo, route: PAGE.route, sizes: [["page", PAGE.shape]], inputs: [...demo.inputs, ...PAGE.inputs, ...SHARED] }));

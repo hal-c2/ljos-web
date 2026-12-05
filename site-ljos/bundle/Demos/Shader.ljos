@@ -1,8 +1,6 @@
 import Ljos.Ui
 import Ljos.Core
 import Ljos.Layout
-// Ljos.Ui has no `ShaderEffect` yet: it comes from QtQuick, by name.
-import QtQuick as Q
 import Site
 import "logic/shader.ts" as ShaderLogic
 
@@ -35,12 +33,12 @@ Rectangle {
     readonly property real pace: ShaderLogic.radiansPerSecond(calm, loopSeconds, calmLoopSeconds)
     // The poster holds until the shader compiles; a broken edit later
     // keeps the picture before it, which is the last that did.
-    readonly property bool ready: effect.status === Q.ShaderEffect.Compiled || kept.status === Q.ShaderEffect.Compiled
+    readonly property bool ready: effect.compiled || kept.compiled
 
     // The source the reader is writing, and the last of it that compiled.
     property string draft: ShaderLogic.SOURCE
     property string good: ShaderLogic.SOURCE
-    readonly property bool broken: effect.status === Q.ShaderEffect.Error
+    readonly property bool broken: effect.failed
     readonly property list<ShaderLogic.Diagnostic> diagnostics: broken ? ShaderLogic.diagnosticsOf(effect.log, draft) : ShaderLogic.NO_DIAGNOSTICS
     property bool editing: false
     readonly property bool beside: width >= besideFrom
@@ -58,7 +56,7 @@ Rectangle {
 
     onDraftChanged: later(root.settle)
     function settle(): void {
-        if (effect.status === Q.ShaderEffect.Compiled)
+        if (effect.compiled)
             good = draft;
     }
     function rippleAt(x: real, y: real): void {
@@ -92,7 +90,7 @@ Rectangle {
         readonly property color error: dark ? "#ff9a8a" : "#a3271a"
     }
 
-    Q.ShaderEffect {
+    ShaderSurface {
         id: effect
         anchors.fill: parent
         // Each uniform the shader declares, by its name.
@@ -125,7 +123,7 @@ Rectangle {
     }
     // The last source that compiled, while the one being written does
     // not: no size, so nothing drawn, otherwise.
-    Q.ShaderEffect {
+    ShaderSurface {
         id: kept
         width: root.broken ? root.width : 0
         height: root.broken ? root.height : 0

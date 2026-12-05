@@ -6,7 +6,7 @@
 // video, or a world and its engine, would then be in the files every page
 // loads first.
 
-function recording() { return import("./Recording.qml"); }
+function recording() { return import("./Recording.ljos"); }
 
 function example(name) {
     switch (name) {

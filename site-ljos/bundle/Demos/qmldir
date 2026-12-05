@@ -16,3 +16,4 @@ AgentPoster 1.0 AgentPoster.ljos
 ModuleLoader 1.0 ModuleLoader.ljos
 HeldBinding 1.0 HeldBinding.qml
 DispatchShell 1.0 DispatchShell.ljos
+ShaderSurface 1.0 ShaderSurface.qml

@@ -432,7 +432,7 @@ Object {
 }
 `,
   );
-  writeFileSync(join(bundle, "Site/ComponentSamples.qml"), sampleQml(catalogue));
+  writeFileSync(join(bundle, "Site/ComponentSamples.ljos"), sampleQml(catalogue));
   // The page's files that are drawn with the module, put beside it with
   // it: the bundle as committed has no Ljos.Components to check them
   // against.

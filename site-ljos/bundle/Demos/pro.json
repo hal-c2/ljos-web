@@ -33,7 +33,7 @@
   {
     "name": "watch",
     "dir": "Watch",
-    "app": "WatchDemo.qml",
+    "app": "WatchDemo.ljos",
     "entry": "Main.ljos",
     "upstream": {
       "repository": "hal-c2/ljos-ui",
