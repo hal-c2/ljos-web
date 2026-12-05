@@ -411,6 +411,32 @@ jobs:
         with:
           name: site-ljos-e2e-wasm-${{ matrix.part }}-test-results
           path: site-ljos/test-results
+  # The pictures of the site's own demos (site-ljos/pictures.json's
+  # `made`), drawn again from this build as `mise run site:pictures`
+  # draws them (in software, on a held clock) and compared with the
+  # committed ones. A change that moves what a demo looks like fails
+  # here, the new pictures and the differences uploaded, until they
+  # are drawn again; the deploy waits on it, so the site never ships a
+  # picture of a demo that is no longer there. Beside the e2e parts,
+  # which take longer, so the run waits no longer for it.
+  pictures:
+    needs: site-ljos
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: ./.github/actions/site-setup
+        with:
+          browser: "true"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site-ljos-root
+          path: site-ljos/dist
+      - run: mise run site:pictures --built --check
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ failure() }}
+        with:
+          name: site-ljos-pictures
+          path: site-ljos/test-results/pictures
   # The Astro site, the reference the Ljós site is held to, built and
   # tested here; then the root build's own suite, which holds the Ljós
   # site to it (parity with the Astro site and the docs, the brand, the
@@ -664,7 +690,7 @@ jobs:
   # concurrency of its own: it takes seconds and waits for no one.
   fresh:
     if: ${{ needs.build.outputs.deploy == 'true' }}
-    needs: [build, check, astro, e2e, e2e-wasm]
+    needs: [build, check, astro, e2e, e2e-wasm, pictures]
     runs-on: ubuntu-24.04
     permissions:
       # The checkout, and its branch's head.
@@ -685,10 +711,10 @@ jobs:
         run: .github/scripts/fresh-head.sh
   deploy:
     if: ${{ needs.fresh.outputs.fresh == 'true' }}
-    # Nothing is published that `ljos check` refused, while the
-    # freshness guard fails its own test, or that is no longer the
-    # newest site.
-    needs: [build, check, astro, e2e, e2e-wasm, fresh]
+    # Nothing is published that `ljos check` refused, whose demos'
+    # pictures are not what it draws, while the freshness guard fails
+    # its own test, or that is no longer the newest site.
+    needs: [build, check, astro, e2e, e2e-wasm, pictures, fresh]
     runs-on: ubuntu-24.04
     # One deploy at a time to each place Pages serves, and one in
     # flight is never cancelled. A waiting one is replaced by a newer
