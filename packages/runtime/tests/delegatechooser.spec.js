@@ -93,3 +93,17 @@ test("an Instantiator, a ListView and a GridView take a chooser, and make a row'
   await page.evaluate(() => window.objects.clock?.advance?.(50));
   expect(await read(page, "listed", "gridded", "instantiated")).toEqual(["A0,A1,D2", "A0,A1,D2", "A0,A1"]);
 });
+
+// qml6 (Qt 6.12) of scenes/chooser3d.qml: a Repeater3D's row that no choice
+// matches counts and has no node, from the start or once a write of its
+// role leaves it unmatched, and the nodes of the others are its children.
+test("a Repeater3D's row that no choice matches has no node, and its others are its children still", async ({ page }) => {
+  await open(page, "chooser3d");
+  expect(await call(page, "read")).toEqual({ count: 3, objects: ["A0", null, "B2"], children: "rep", own: "A0,B2" });
+  await call(page, "setKind", 0, "z");
+  expect(await call(page, "read")).toEqual({ count: 3, objects: [null, null, "B2"], children: "rep", own: "B2" });
+  // The scene is drawn again with the node gone, and nothing is said.
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await call(page, "setKind", 0, "a");
+  expect((await call(page, "read")).objects).toEqual(["A0", null, "B2"]);
+});
