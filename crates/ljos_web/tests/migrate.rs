@@ -194,6 +194,29 @@ fn a_file_used_by_one_not_named_is_kept() {
     assert_eq!(status, 0, "{err}");
 }
 
+/// A file named twice, by its directory and by itself, is migrated and
+/// counted once: the total is of the files done, so it is what the lines
+/// above it add up to.
+#[test]
+fn a_file_named_twice_is_counted_once() {
+    let dir = scratch("twice");
+    let main = "import QtQuick\nItem {\n    Button { }\n}\n";
+    write(&dir, "app/Main.qml", main);
+    write(&dir, "app/Button.qml", BUTTON);
+    let (status, out, err) = migrate(&dir, &["app", "app/Button.qml"]);
+    assert_eq!(status, 0, "{out}{err}");
+    assert_eq!(
+        out.matches("would lower app/Button.qml").count(),
+        1,
+        "{out}"
+    );
+    let tally: Vec<usize> = (out.lines().last().expect("a tally").split(", "))
+        .filter_map(|part| part.split_once(' ')?.0.parse().ok())
+        .collect();
+    assert_eq!(tally[0], tally[1] + tally[2], "{out}");
+    assert!(out.ends_with("2 files, 2 lowered, 0 kept\n"), "{out}");
+}
+
 /// A migration done a file at a time: a `.ljos` file is Ljós's API by its
 /// name, which the pass never reads as a file that stays Qt's, so the
 /// file it uses is lowered when it is named next, not kept to match it.
