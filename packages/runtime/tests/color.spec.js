@@ -180,15 +180,20 @@ test("in a dark scheme a palette nobody set, and the system's, are the dark ones
   expect(await roles(page, "tinted", ["button", "text"])).toBe("button:#ff0000 text:#eff0f2");
   // And it changes as the scheme does.
   await page.emulateMedia({ colorScheme: "light" });
-  await expect.poll(() => roles(page, "plain", ["window", "windowText"])).toBe("window:#efefef windowText:#000000");
+  // Qt 6.11: "window:#efefef windowText:#000000", the platform's light one.
+  await expect.poll(() => roles(page, "plain", ["window", "windowText"])).toBe("window:#ffffff windowText:#26282a");
 });
 
-test("a palette has Qt's colours in three groups, and a role set on it is set in all", async ({ page }) => {
+// A palette nobody set has the Basic style's colours, as ljos-ui's does
+// (#306): Qt answers with the platform's, which differ from system to
+// system, so an app looked different on each.
+// Qt 6.11: the platform's light palette, the system palette's numbers above.
+test("a palette has the style's colours in three groups, and a role set on it is set in all", async ({ page }) => {
   await open(page, "palette");
   const active =
-    "alternateBase:#f7f7f7 base:#ffffff brightText:#ffffff button:#efefef buttonText:#000000 dark:#9f9f9f highlight:#308cc6 highlightedText:#ffffff light:#ffffff link:#0000ff linkVisited:#ff00ff mid:#b8b8b8 midlight:#cacaca shadow:#767676 text:#000000 toolTipBase:#ffffdc toolTipText:#000000 window:#efefef windowText:#000000 placeholderText:#80000000 accent:#308cc6";
+    "alternateBase:#f7f7f7 base:#ffffff brightText:#ffffff button:#e0e0e0 buttonText:#26282a dark:#353637 highlight:#0066ff highlightedText:#090909 light:#f6f6f6 link:#45a7d7 linkVisited:#ff00ff mid:#bdbdbd midlight:#e4e4e4 shadow:#28282a text:#353637 toolTipBase:#ffffff toolTipText:#000000 window:#ffffff windowText:#26282a placeholderText:#88353637 accent:#308cc6";
   const disabled =
-    "alternateBase:#f7f7f7 base:#efefef brightText:#ffffff button:#efefef buttonText:#bebebe dark:#bebebe highlight:#919191 highlightedText:#ffffff light:#ffffff link:#0000ff linkVisited:#ff00ff mid:#b8b8b8 midlight:#cacaca shadow:#b1b1b1 text:#bebebe toolTipBase:#ffffdc toolTipText:#000000 window:#efefef windowText:#bebebe placeholderText:#80000000 accent:#919191";
+    "alternateBase:#f7f7f7 base:#d6d6d6 brightText:#4dffffff button:#e0e0e0 buttonText:#4d26282a dark:#353637 highlight:#f0f6ff highlightedText:#090909 light:#f6f6f6 link:#45a7d7 linkVisited:#ff00ff mid:#bdbdbd midlight:#e4e4e4 shadow:#28282a text:#7f353637 toolTipBase:#ffffff toolTipText:#000000 window:#ffffff windowText:#bdbebf placeholderText:#88353637 accent:#919191";
   expect(await roles(page, "plain", ROLES)).toBe(active);
   expect(await roles(page, "plain.active", ROLES)).toBe(active);
   expect(await roles(page, "plain.inactive", ROLES)).toBe(active);
@@ -204,7 +209,8 @@ test("a palette has Qt's colours in three groups, and a role set on it is set in
       return [before, read(), String(group.window), String(group.base), tinted.button.b];
     }),
   ).toEqual([
-    "#ff0000,#ff0000,#ff0000,#ff0000,#0000ff,#000000,#000000",
+    // Qt 6.11: "#000000" for the text nobody set.
+    "#ff0000,#ff0000,#ff0000,#ff0000,#0000ff,#353637,#353637",
     "#010203,#010203,#010203,#010203,#0000ff,#ffffff,#ffffff",
     "#123456",
     "#ffffff",
@@ -220,11 +226,13 @@ test("a palette that follows another answers with its colours, for the group in 
       return [follower.button, follower.disabled.text, follower.text, follower.active.text, follower.window, follower.disabled.window, follower.base].join();
     });
   // What Qt answers for an item inside one with `palette.button: "red"` and
-  // `palette.disabled.text: "blue"`, enabled and then not.
-  expect(await read()).toBe("#ff0000,#0000ff,#000000,#000000,#00ff00,#00ff00,#ffffff");
+  // `palette.disabled.text: "blue"`, enabled and then not, with the Basic
+  // style's colours where nobody set one.
+  // Qt 6.11: text "#000000", and a disabled base of "#efefef".
+  expect(await read()).toBe("#ff0000,#0000ff,#353637,#353637,#00ff00,#00ff00,#ffffff");
   await page.evaluate(() => {
     window.objects.setGroup("disabled");
     window.flush();
   });
-  expect(await read()).toBe("#ff0000,#0000ff,#0000ff,#000000,#00ff00,#00ff00,#efefef");
+  expect(await read()).toBe("#ff0000,#0000ff,#0000ff,#353637,#00ff00,#00ff00,#d6d6d6");
 });

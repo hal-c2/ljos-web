@@ -32,7 +32,10 @@ test("QtQuick.Templates lays a control out, and hands down its font and colours,
     [70, 30, 70, 30],
     [94, 54, 94, 54],
     [12, 12, 70, 30],
-    [0, 0, 94, 54, "#efefef"],
+    // Qt 6.11: "#efefef" here and in the colours below, Qt's platform
+    // palette; with no style a control has the Basic style's, as in ljos-ui
+    // (#306).
+    [0, 0, 94, 54, "#ffffff"],
     [0, 0, 10, 10, 2],
     [true, true],
     [true, 10, 4, 4, 112, 72],
@@ -51,9 +54,9 @@ test("QtQuick.Templates lays a control out, and hands down its font and colours,
     [300, 145, true, false],
     [0, 0, 300, 200, -1],
     ["#112233", "#112233", "#112233"],
-    ["#000000", "#445566", "#445566", "#000000"],
-    ["#010203", "#010203", "#010203", "#efefef"],
-    ["#bebebe", "#000000", "#000000"],
+    ["#353637", "#445566", "#445566", "#353637"],
+    ["#010203", "#010203", "#010203", "#e0e0e0"],
+    ["#4d26282a", "#26282a", "#26282a"],
   ]);
 });
 
@@ -63,22 +66,29 @@ const COMMON = [
   ["#7f308cc6", "#7f308cc6", "#ff0000", "#00ff0000"],
   [true],
 ];
-const OWN = [
+// Fusion's own colours. Material and Universal set none a control reads
+// here, so as in ljos-ui those are the Basic style's (#306).
+// Qt 6.11: Material and Universal answer with Fusion's numbers, the
+// platform's palette, and Basic's second colour is "#efefef".
+const FUSION = [
   ["#efefef", "#efefef", "#efefef", "#000000"],
   ["#bebebe", "#000000", "#919191"],
   ["#010203", "#010203", "#000000"],
+];
+const BASIC = [
+  ["#e0e0e0", "#e0e0e0", "#e0e0e0", "#353637"],
+  ["#7f353637", "#353637", "#919191"],
+  ["#010203", "#010203", "#26282a"],
 ];
 const STYLES = {
   Basic: [
     [12, 400, 12, 400],
     [21, 400, 21, 400, 21, 400, 21, 400],
-    ["#e0e0e0", "#efefef", "#e0e0e0", "#353637"],
-    ["#7f353637", "#353637", "#919191"],
-    ["#010203", "#010203", "#26282a"],
+    ...BASIC,
   ],
-  Fusion: [[12, 400, 12, 400], [21, 400, 21, 400, 21, 400, 21, 400], ...OWN],
-  Material: [[14, 400, 14, 400], [21, 500, 21, 400, 21, 400, 21, 500], ...OWN],
-  Universal: [[15, 400, 15, 400], [21, 400, 21, 600, 21, 400, 21, 300], ...OWN],
+  Fusion: [[12, 400, 12, 400], [21, 400, 21, 400, 21, 400, 21, 400], ...FUSION],
+  Material: [[14, 400, 14, 400], [21, 500, 21, 400, 21, 400, 21, 500], ...BASIC],
+  Universal: [[15, 400, 15, 400], [21, 400, 21, 600, 21, 400, 21, 300], ...BASIC],
 };
 
 for (const [style, expected] of Object.entries(STYLES)) {
