@@ -194,6 +194,100 @@ fn a_file_used_by_one_not_named_is_kept() {
     assert_eq!(status, 0, "{err}");
 }
 
+/// A migration done a file at a time: a `.ljos` file is Ljós's API by its
+/// name, which the pass never reads as a file that stays Qt's, so the
+/// file it uses is lowered when it is named next, not kept to match it.
+/// That holds for one written by hand that still imports QtQuick, as one
+/// migrated before does.
+#[test]
+fn a_file_used_by_a_ljos_file_is_lowered() {
+    let dir = scratch("stepwise");
+    let main = "import QtQuick\nItem {\n    Button { }\n}\n";
+    write(&dir, "app/Main.qml", main);
+    write(&dir, "app/Button.qml", BUTTON);
+    let (status, out, err) = migrate(&dir, &["--write", "app/Main.qml"]);
+    assert_eq!(status, 0, "{out}{err}");
+    assert!(out.ends_with("1 files, 1 lowered, 0 kept\n"), "{out}");
+    assert!(dir.join("app/Main.ljos").exists(), "{out}");
+    write(&dir, "app/Panel.ljos", main);
+
+    let (status, out, err) = migrate(&dir, &["--write", "app/Button.qml"]);
+    assert_eq!(status, 0, "{out}{err}");
+    assert_eq!(
+        out,
+        "lowered app/Button.qml (2 edits)\n\
+         renamed app/Button.qml to Button.ljos; files outside . were not looked in\n\
+         1 files, 1 lowered, 0 kept\n"
+    );
+    assert!(
+        read(&dir, "app/Button.ljos").contains("fill: \"red\""),
+        "{}",
+        read(&dir, "app/Button.ljos")
+    );
+    for file in ["app/Main.ljos", "app/Panel.ljos"] {
+        let (status, _, err) = run(&dir, &["--root", "app", file]);
+        assert_eq!(status, 0, "{file}: {err}");
+    }
+}
+
+/// What `--migrate` keeps is what `--compat lower --compat-report-json`
+/// says the lowered build kept, file for file and cause for cause: the
+/// two are one pass, so a file reported kept is one migrate leaves as it
+/// is, and one migrate writes is one the build lowered.
+#[test]
+fn what_migrate_keeps_is_what_the_lowered_build_reports_kept() {
+    let dir = scratch("kept-report");
+    write(&dir, "app/Main.qml", MAIN);
+    write(&dir, "app/Button.qml", BUTTON);
+    write(&dir, "app/Lone.qml", BUTTON);
+    let (status, out, err) = migrate(&dir, &["app"]);
+    assert_eq!(status, 0, "{out}{err}");
+    let mut migrated: Vec<(String, String)> = out
+        .lines()
+        .filter_map(|line| {
+            let (file, rest) = line.strip_prefix("kept ")?.split_once(':')?;
+            // `<line>:<column>: <why>`
+            let (_, why) = rest.split_once(": ")?;
+            Some((file.trim_start_matches("app/").to_owned(), why.to_owned()))
+        })
+        .collect();
+    migrated.sort();
+
+    let mut reported: Vec<(String, String)> = Vec::new();
+    for file in ["app/Main.qml", "app/Button.qml", "app/Lone.qml"] {
+        let (status, _, said) = run(
+            &dir,
+            &[
+                "--root",
+                "app",
+                "--compat",
+                "lower",
+                "--compat-report-json",
+                file,
+            ],
+        );
+        assert_eq!(status, 0, "{said}");
+        let home = dir.join("app").canonicalize().expect("there");
+        for line in said.lines().filter(|line| line.starts_with('{')) {
+            let record: serde_json::Value =
+                serde_json::from_str(line).unwrap_or_else(|e| panic!("{line}: {e}"));
+            let path = Path::new(record["kept"].as_str().expect("a path"));
+            let file = path.strip_prefix(&home).expect("in the project");
+            let kept = (
+                file.display().to_string(),
+                record["cause"].as_str().expect("a cause").to_owned(),
+            );
+            if !reported.contains(&kept) {
+                reported.push(kept);
+            }
+        }
+    }
+    reported.sort();
+    assert_eq!(migrated.len(), 2, "{out}");
+    assert_eq!(migrated, reported, "{out}");
+    assert!(out.contains("would lower app/Lone.qml"), "{out}");
+}
+
 /// The rows of a constant `ListModel` are written as the module beside the
 /// file the lowered text imports; one there already with other bytes is
 /// never overwritten.
