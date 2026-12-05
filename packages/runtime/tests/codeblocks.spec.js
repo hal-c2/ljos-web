@@ -102,6 +102,29 @@ plain.describe("a page shows each listing once", () => {
     expect(listedTwice(shownListings(placed, blocks))).toEqual([]);
   });
 
+  plain("a listing that runs with other files than the example's stays, and is warned of", () => {
+    const markdown = ["```qml", "Rectangle { Panel {} }", "```", "", "With a panel of its own:", "", "```qml group=pair", "Rectangle { Panel {} }", "```", "```qml file=Panel.qml group=pair", 'Rectangle { color: "blue" }', "```", ""].join("\n");
+    // What a site gives the listing to run (`files=`), as its host
+    // would before placing: a red panel the page does not show.
+    const red = page(markdown);
+    red.examples[0].given = { "Panel.qml": 'Rectangle { color: "red" }' };
+    const kept = placeExamples(red.examples, red.blocks, red.slot);
+    expect(kept.dropped).toEqual([]);
+    expect(kept.placed.map(({ example }) => example)).toEqual(red.examples);
+    expect(kept.placed.flatMap(({ points }) => points)).toEqual([]);
+    expect(kept.warnings).toEqual(["line 1 runs Main.qml with other files than the example at line 7, which shows the same Main.qml: both are shown"]);
+    // Both runs are on the page, so its code is shown twice and the
+    // build stops on it.
+    expect(listedTwice(shownListings(kept.placed, red.blocks)).map(([first, again]) => [first.line, again.line])).toEqual([[1, 7]]);
+    // Given the panel the example shows, the listing runs nothing the
+    // example does not: it goes.
+    const same = page(markdown);
+    same.examples[0].given = { "Panel.qml": 'Rectangle {\n    color: "blue"\n}\n' };
+    const gone = placeExamples(same.examples, same.blocks, same.slot);
+    expect(gone.dropped).toEqual([same.examples[0]]);
+    expect(gone.warnings).toEqual([]);
+  });
+
   plain("a file of the same name with other code stays, and is warned of", () => {
     const { blocks, examples, slot } = page(
       [
@@ -1339,7 +1362,7 @@ plain("static HTML shows code and the prerendered result and carries the payload
         { type: "code", lang: "sh", meta: null, value: "ljos  test\n", position: { start: { line: 7 } } },
       ],
     };
-    expect(() => liveCodeBlocks({ qmlc })(tree, { path: "start/twice.md" })).toThrow(/start\/twice\.md: line 7 shows the same code as line 1/);
+    expect(() => liveCodeBlocks({ qmlc })(tree, { path: "start/twice.md" })).toThrow(/start\/twice\.md: line 7 \(sh\) shows the same code as line 1 \(sh\)/);
   });
 
   plain("a tagged block that cannot compile fails the build", () => {
