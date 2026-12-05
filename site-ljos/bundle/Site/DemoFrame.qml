@@ -224,6 +224,12 @@ Item {
         onLoaded: {
             item.active = bind(() => runner.running);
             item.calm = bind(() => Theme.calm);
+            // The shell's face, for a demo whose controls are set in one: a
+            // control takes the font of the nearest control around it, and
+            // the frame holds none, so Ljós's controls stay out of the
+            // landing page's first load.
+            if (item.face !== undefined)
+                item.face = bind(() => Theme.sans);
         }
     }
 
