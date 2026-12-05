@@ -9,7 +9,8 @@ Feature: A page shows each listing once
   Astro site and ljos.dev place every example the same way. Covered by
   packages/runtime/tests/codeblocks.spec.js for the rule,
   site-ljos/scripts/build.mjs for the build's check, and
-  site-ljos/tests/listings.spec.js for every built page.
+  site-ljos/tests/listings.spec.js for every built page, and
+  site-ljos/tests/payload.spec.js for what a reader's browser loads.
 
   Scenario: An example replaces the listings of its files beside it
     Given a page with a listing of "filter.ts" and right under it an example of "filter.ts" and "Main.qml"
@@ -46,3 +47,8 @@ Feature: A page shows each listing once
     Given every page the site builds
     When a page would show the same code in two places
     Then the build stops and names the page and both places
+
+  Scenario: Where examples stand is decided by the build, not in the reader's browser
+    Given the built site
+    When a reader's browser loads what reruns an edited example
+    Then it loads none of what places a page's examples
