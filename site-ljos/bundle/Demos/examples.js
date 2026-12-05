@@ -6,7 +6,7 @@
 // import made when its frame asks for it, and `ljos check` of a checkout
 // not yet built checks everything else as it is.
 
-function cockpit() { return import("./Cockpit/Main.qml"); }
-function watch() { return import("./Watch/Main.qml"); }
+function cockpit() { return import("./Cockpit/Main.ljos"); }
+function watch() { return import("./Watch/Main.ljos"); }
 // The watch in 3D, WatchDemo's right half.
 function watchScene() { return import("./Watch/WatchScene.qml"); }
