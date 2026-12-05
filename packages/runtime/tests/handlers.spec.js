@@ -788,3 +788,21 @@ test("a point handler follows its point out of the item until it is let go", asy
   await page.mouse.up();
   expect(await log(page)).toEqual(["p6 active false", "p6 tr 240,110", "p6 point 0,0", "p6 grab 2"]);
 });
+
+// A cancelled grab ends it as it ends the other handlers: inactive, then
+// `canceled` and the grab, and no last move. Qt 6.12, given a touch
+// cancel, tells a passive grabber UngrabPassive (`active false`, `grab
+// 2`), but the page's `pointercancel` is the browser taking the touch for
+// a scroll of its own, which ljos-web makes CancelGrabPassive so that no
+// handler is left pressed by it.
+test("a point handler whose point is cancelled ends without a last move", async ({ page }) => {
+  await open(page, "handlers-point");
+  const touch = await fingers(page);
+  await touch("touchStart", [1, 10, 160]);
+  expect(await log(page)).toEqual(["p6 grab 1", "p6 active true", "p6 tr 0,0", "p6 point 10,10"]);
+  await touch("touchMove", [1, 20, 170]);
+  expect(await log(page)).toEqual(["p6 tr 10,10", "p6 point 20,20"]);
+  await touch("touchCancel", [1, 20, 170]);
+  expect(await log(page)).toEqual(["p6 active false", "p6 canceled", "p6 grab 3"]);
+  expect(await page.evaluate(() => window.objects.follow.active)).toBe(false);
+});
