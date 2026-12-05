@@ -135,6 +135,15 @@ for (const protocol of ["HTTP/1.1", "HTTP/2"]) {
         null,
         { timeout: 40_000 },
       );
+      // The watchdog says the page is late at its deadline whether or not
+      // the shell's module has come, and a resource entry is listed only
+      // once its response has. Wait for that entry; if it never comes,
+      // `why` below says it was not asked for.
+      await page
+        .waitForFunction(() => performance.getEntriesByType("resource").some((entry) => /\/Workbench-[^/]+\.js$/.test(entry.name)), null, {
+          timeout: 40_000,
+        })
+        .catch(() => {});
       const arrival = await page.evaluate(() => {
         const at = window.__arrival;
         const entries = performance.getEntriesByType("resource");
