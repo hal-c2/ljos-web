@@ -38,6 +38,7 @@ import { ljosUiDir, ljosUiRev } from "./ljos-ui-dir.mjs";
 import { exampleLink, ljosPlayDir, ljosPlayRev } from "./ljos-play-dir.mjs";
 import { moduleFiles, readCatalogue, writeComponents } from "./components.mjs";
 import { readFiles } from "./read-files.mjs";
+import { earlyFace, faces } from "./faces.mjs";
 import * as Cards from "../bundle/Site/logic/components.ts";
 
 const here = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -1122,29 +1123,7 @@ function pictured(live, up) {
 // writes beside the pages.
 let looksSheet;
 
-// The site's own faces (bundle/assets/fonts, served at the base's
-// fonts/): the default shell's are fetched with the page, so its first
-// lines are set in them; another shell's come when it shows. Its code
-// too (a front page's hero, a docs page's blocks): the prerender lays
-// code out in JetBrains Mono's measures, so code first drawn in a
-// fallback is narrower than the page it hydrates into, and the replay
-// that types it again paints larger than it first did (SITE-CLS).
-const faces = [
-  { family: "Inter", file: "inter-var.woff2", weight: "100 900", style: "normal", early: true },
-  { family: "JetBrains Mono", file: "jetbrains-mono-var.woff2", weight: "100 800", style: "normal", early: true },
-  { family: "Chakra Petch", file: "chakra-petch-400.woff2", weight: "400", style: "normal" },
-  { family: "Chakra Petch", file: "chakra-petch-600.woff2", weight: "600", style: "normal" },
-];
 const latin = "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD";
-// The family named, as one of the faces every page fetches first: a face
-// fetched later would set the first lines in the machine's face, and the
-// prerender measures them in the site's.
-function earlyFace(family) {
-  if (!faces.some((face) => face.early && face.family === family)) {
-    throw new Error(`bundle/tokens.js: defaultFamily ${JSON.stringify(family)} is not one of the faces every page fetches first (${faces.filter((face) => face.early).map((face) => face.family).join(", ")})`);
-  }
-  return family;
-}
 // Their @font-face rules, each face's file at the address `at` gives it.
 const faceRules = (at) =>
   faces

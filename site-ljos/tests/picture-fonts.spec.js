@@ -10,6 +10,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
+import { earlyFace } from "../scripts/faces.mjs";
 import { frameAround, shots, siteRoot } from "../scripts/made-pictures.mjs";
 import { refusal, textInOtherFonts } from "../scripts/picture-fonts.mjs";
 
@@ -59,6 +60,25 @@ test("text that asks first for a face the page does not ship is refused by that 
   ]);
   expect(refusal(strays)).toContain('"Speed 12" asks first for sans-serif, a face the page does not ship');
   expect(await page.locator("[data-picture-font], [data-picture-font-glyph]").count(), "the page as it was").toBe(0);
+});
+
+// The face a demo's unnamed text is set in (bundle/tokens.js,
+// `defaultFamily`) is one every page fetches with its first lines: a face
+// the page fetches later, or not at all, would set those lines in the
+// machine's face first, and the prerender measured them in the site's.
+// The build stops on such a name (scripts/build.mjs gives buildSite
+// `earlyFace(defaultFamily)`) rather than ship pages that move.
+test("the site's default family is a face every page fetches first, and the build refuses any other", () => {
+  const tokens = readFileSync(join(siteRoot, "bundle/tokens.js"), "utf8").replace(/^\.pragma library$/m, "");
+  const defaultFamily = new Function(`${tokens}\nreturn defaultFamily;`)();
+  expect(earlyFace(defaultFamily), "bundle/tokens.js's own").toBe("Inter");
+  expect(earlyFace("Inter")).toBe("Inter");
+  expect(earlyFace("JetBrains Mono")).toBe("JetBrains Mono");
+  // Shipped, but fetched only when another shell shows.
+  expect(() => earlyFace("Chakra Petch")).toThrow('bundle/tokens.js: defaultFamily "Chakra Petch" is not one of the faces every page fetches first (Inter, JetBrains Mono)');
+  // Not shipped at all: QML's own default name, and the machine's.
+  expect(() => earlyFace("Sans Serif")).toThrow(/defaultFamily "Sans Serif" is not one of the faces every page fetches first/);
+  expect(() => earlyFace("sans-serif")).toThrow(/defaultFamily "sans-serif" is not one/);
 });
 
 // Each demo's pictures, at each size they are drawn at: their text, a
