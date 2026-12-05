@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+#MISE description="Draw the pictures of ljos.dev's own demos (site-ljos/bundle/assets/demo-*.webp) from the site as built, in software on a held clock, and record each in site-ljos/pictures.json; --check draws them again and fails, writing the difference as an image, where a committed one is not what the build draws"
+#USAGE arg "[name]..." var=#true help="The demos to draw (recipes in site-ljos/scripts/made-pictures.mjs: cockpit, watch, lottie, orbit, shader, field-guide, motion); default every one"
+#USAGE flag "--check" help="Draw into site-ljos/test-results/pictures and compare with the committed pictures instead of replacing them; non-zero when one differs by more than its tolerance"
+#USAGE flag "--built" help="Draw from the site already in site-ljos/dist (as CI downloads it) instead of building it first"
+set -euo pipefail
+
+# --built is this task's; the names and --check are the script's.
+built=false
+args=()
+for arg in "$@"; do
+  if [ "$arg" = --built ]; then built=true; else args+=("$arg"); fi
+done
+
+# The pictures are of the site as it is now, so it is built first, at /,
+# as deployed: `mise run site --build` builds what that needs.
+if [ "$built" = false ]; then
+  mise run site --build --base /
+elif [ ! -f site-ljos/dist/index.html ]; then
+  echo "site:pictures: --built, but there is no site in site-ljos/dist; build it with mise run site --build" >&2
+  exit 1
+fi
+
+# Chromium in a network of its own where the machine allows it.
+scripts/isolated node site-ljos/scripts/capture-fallbacks.mjs "${args[@]}"

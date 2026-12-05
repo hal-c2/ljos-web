@@ -49,6 +49,7 @@ site|dry|--build||builds the compilers, the kernel and ljos.dev (minutes); site.
 site:test|dry|||site.yml's suites (many minutes); site.yml runs them
 site:astro:test|dry|||site.yml's suites for the Astro site (minutes); site.yml runs them
 site:native|dry|--check||builds ljos from ljos-ui at the pinned commit (minutes); site.yml's site-native job runs it
+site:pictures|dry|--check||builds ljos.dev and draws its demos in software (minutes), and without --check rewrites the pictures; site.yml's pictures job runs --check
 types|dry|||needs Qt 6 and cargo-installs the generator, and rewrites crates/ljos_web/types.txt
 test|dry|||every test task (an hour)
 test:compiler|dry|||cargo test (minutes); ci.yml's check job runs the workspace's tests

@@ -104,6 +104,16 @@ One place holds each decision; everything else reads it.
     over the picture, and runs only while it is on screen.
   - A browser without what a demo needs (WebGL 2, WebGPU or wasm)
     keeps the picture and says why.
+  - The pictures are the demos as this build draws them:
+    `mise run site:pictures` draws each in software on a held clock
+    and records where it came from in `pictures.json`, beside the
+    pictures of other programs (HAL-C2, Hof, the apps on /light/),
+    which are listed as captured and never drawn again.
+    `tests/made-pictures.spec.js` fails on a picture whose demo, frame
+    or tokens changed after it was drawn, and site.yml's `pictures`
+    job draws them all again and fails, with the new pictures and the
+    differences in its artifact, where one has moved; the deploy waits
+    on it.
   - Layout shift on the landing, demos and a docs page is held
     under 0.01 by a test.
 - **Reduced motion** reduces movement and never removes feedback.
