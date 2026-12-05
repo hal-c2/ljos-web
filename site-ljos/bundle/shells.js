@@ -1,9 +1,8 @@
 .pragma library
-.import "host.js" as Host
 // The shell a reader picked for this site, kept as their scheme is
 // (scheme.js), and what a shell needs of the page around it: when the
-// page has been taken over, how long that took, and the source of
-// each shell the site ships.
+// page has been taken over, and how long that took. The shells' source,
+// and a shell the reader wrote, are the editors' (sources.js).
 //
 // The build prerenders every page in the default shell only: a page
 // written in each of three would be three times the HTML for what the
@@ -123,128 +122,6 @@ function alive(root) {
                 stack.push(held[j]);
     }
     return count;
-}
-
-// The source of each shell the site ships, `{ Elegant: { text, rich } … }`,
-// written by the build beside the pages (scripts/build.mjs), at the
-// site's `base`. Fetched when a reader asks to see one, so no page loads
-// them before. Fetched as data, not imported: a browser may keep a
-// module that failed to come as failed, so a Retry would fail again,
-// where a fetch is made anew. Only an answer that came, and holds the
-// shells and pages, is kept: anything else is thrown, so it is asked for
-// again and the editor offers its Retry.
-var catalog = null;
-function sources(base) {
-    if (catalog === null) {
-        // On the desktop the build wrote it into the site's directory.
-        var read = Host.desktop ? Host.desktop.site("shell-sources.json") : globalThis.fetch(base.slice(0, -1) + "/shell-sources.json").then(function (response) {
-            if (!response.ok)
-                throw new Error("shell-sources.json: " + response.status);
-            return response.json();
-        });
-        catalog = read.then(function (all) {
-            if (!all || typeof all.shells !== "object" || all.shells === null || typeof all.pages !== "object" || all.pages === null)
-                throw new Error("shell-sources.json holds no shells");
-            return all;
-        });
-        catalog.catch(function () {
-            catalog = null;
-        });
-    }
-    return catalog;
-}
-
-// A shell the reader wrote, compiled in the page as the Pantry demo's
-// is (Demos/pantry-live.js): against the page's own modules, so the
-// controls it draws with and the slots it places are the page's, and
-// the site's pieces stand in them. Answers the loader's module, or
-// throws with what broke and where.
-var compiler = null;
-function made(file, text) {
-    var compile = compiler ? Promise.resolve(compiler) : Promise.all([import("ljos-web/compiler"), import("ljos-web/compiler/modules")]).then(function (made) {
-        // As bundle/live.js gives an example's: Ljós's own controls
-        // are QML that comes with the runtime, so the compiler is
-        // told where they are; the rest is the page's module map.
-        var modules = Object.assign({}, made[1].modules, {
-            "ljos-web/Ljos/Controls": function () {
-                return import("ljos-web/Ljos/Controls");
-            },
-            "ljos-web/Ljos/Controls/Basic": function () {
-                return import("ljos-web/Ljos/Controls/Basic");
-            },
-            "ljos-web/Ljos/Design": function () {
-                return import("ljos-web/Ljos/Design");
-            }
-        });
-        compiler = made[0].createCompiler({ modules: modules });
-        return compiler;
-    });
-    // The scripts a shell imports (Shells/logic) come with the shells'
-    // sources, which the editor that asks for this has already fetched.
-    var scripts = catalog ? catalog.then(function (all) { return all.scripts || {}; }, function () { return {}; }) : Promise.resolve({});
-    return Promise.all([compile, scripts]).then(function (both) {
-        var run = both[0];
-        var files = Object.assign({}, both[1]);
-        files[file] = text;
-        return run.compile({ files: files, entry: file });
-    });
-}
-// What a diagnostic says, where it is: "file:line:column: message".
-function said(file, d) {
-    return d.line ? (d.file || file) + ":" + d.line + ":" + (d.column || 1) + ": " + d.message : (d.file || file) + ": " + d.message;
-}
-function compiled(file, text) {
-    return function () {
-        return made(file, text).then(function (made) {
-            if (made.diagnostics)
-                throw new Error(made.diagnostics.map(function (d) { return said(file, d); }).join("\n"));
-            return { "default": made.component };
-        });
-    };
-}
-
-// Which shell's QML the editor took, for the site's own test, which opts
-// in as it does for `checked` below: the editor may come while another
-// shell is shown, and is still of the shell that asked for it.
-function editorHeld(name) {
-    var probe = globalThis.__ljosTest;
-    if (probe)
-        probe.liveHeld = name;
-}
-
-// The same, for an editor that runs each edit as it is typed (Site/
-// LiveSource.qml): answers what is wrong with it, each with where and
-// the words to show, or the shell it makes, for a loader to show. Never
-// throws: a broken edit is the reader's to mend, not an error.
-//
-// The site's own test counts the edits asked of the compiler (`liveAsks`)
-// and the answers given (`liveAnswers`), so one that is to change nothing
-// can be waited for, and one asked again told from one answered: it opts in by putting
-// `__ljosTest` on the page before it loads, as the Pantry demo's does
-// (Demos/pantry-live.js); a visitor's page records nothing.
-function checked(file, text) {
-    var asking = globalThis.__ljosTest;
-    if (asking)
-        asking.liveAsks = (asking.liveAsks || 0) + 1;
-    return made(file, text).then(function (made) {
-        var probe = globalThis.__ljosTest;
-        if (probe)
-            probe.liveAnswers = (probe.liveAnswers || 0) + 1;
-        if (made.diagnostics)
-            return {
-                diagnostics: made.diagnostics.map(function (d) {
-                    return { file: d.file || file, line: d.line || 0, column: d.column || 0, endLine: d.endLine, endColumn: d.endColumn, message: d.message, text: said(file, d) };
-                })
-            };
-        var module = { "default": made.component };
-        return {
-            shell: function () {
-                return Promise.resolve(module);
-            }
-        };
-    }, function (error) {
-        return { diagnostics: [{ file: file, line: 0, column: 0, message: String(error && error.message || error), text: file + ": " + String(error && error.message || error) }] };
-    });
 }
 
 // Swaps the shell (`change()`, which sets what the loader shows) as one
