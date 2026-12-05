@@ -1,6 +1,7 @@
 # Written by ljos-web (packages/runtime/controls.js) for Ljós's own QML: not Qt's.
 module Ljos.Design
 singleton Colors 1.0 Colors.qml
+singleton Corners 1.0 Corners.qml
 EnterTransition 1.0 EnterTransition.qml
 ExitTransition 1.0 ExitTransition.qml
 singleton Motion 1.0 Motion.qml

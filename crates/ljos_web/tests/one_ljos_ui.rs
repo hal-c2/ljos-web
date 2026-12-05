@@ -194,3 +194,24 @@ fn ljos_ui_is_pinned_at_one_commit_everywhere() {
         listed.join("\n  ")
     );
 }
+
+/// ljos-ui renamed its parser's crates away from "QML" (its
+/// scripts/rename-qml.py) and kept the old names as shim crates that
+/// re-export the new ones for one release. ljos-web takes the crates
+/// themselves, so it builds when the shims go; a shim back in the lockfile
+/// means something here named an old crate again.
+const SHIMS: [&str; 4] = ["qml_syntax", "qml_front", "qml_fmt", "qml_edit"];
+
+#[test]
+fn the_renamed_crates_are_taken_not_their_shims() {
+    let lock = PINNED[0].1;
+    let found: Vec<&str> = SHIMS
+        .into_iter()
+        .filter(|shim| lock.contains(&format!("name = \"{shim}\"\n")))
+        .collect();
+    assert!(
+        found.is_empty(),
+        "Cargo.lock has ljos-ui's shim crates {found:?}; depend on what they were renamed to \
+         (ljos_syntax, ljos_front, ljos_fmt, ljos_edit)"
+    );
+}

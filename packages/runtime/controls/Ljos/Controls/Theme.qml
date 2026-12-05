@@ -52,11 +52,17 @@ QtObject {
     readonly property bool dark: luminance(canvas) < luminance(text)
 
     // Sizes: a compact desktop scale, every target at least 24 pixels.
-    property real radius: 8
-    readonly property real radiusSmall: Math.round(radius * 0.5)
+    // The corners are Ljos.Design's Corners roles, so a theme.json rounds
+    // them: a control's is Corners.medium, what sits inside one
+    // Corners.small and a surface Corners.large. An app that sets its own radius keeps
+    // the others in proportion to it, as before there were roles.
+    property real radius: Corners.medium
+    readonly property real radiusSmall: radius === Corners.medium ? Corners.small : Math.round(radius * 0.5)
     // Between the two: a part inside a strip, such as a tab, or a note.
-    readonly property real radiusMedium: Math.round(radius * 0.75)
-    readonly property real radiusLarge: Math.round(radius * 1.5)
+    // With the roles it is halfway; an app's own radius keeps the three
+    // quarters it always had.
+    readonly property real radiusMedium: radius === Corners.medium ? Math.round((radiusSmall + radius) / 2) : Math.round(radius * 0.75)
+    readonly property real radiusLarge: radius === Corners.medium ? Corners.large : Math.round(radius * 1.5)
     property int controlHeight: 28
     readonly property int spacingSmall: 4
     readonly property int spacing: 8
