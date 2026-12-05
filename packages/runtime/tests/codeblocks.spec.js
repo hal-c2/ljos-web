@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test as plain } from "@playwright/test";
 import { Text } from "@codemirror/state";
-import { assemble, displayPosition, exampleFiles, extractBlocks, parseInfo, spliceHarness } from "../codeblocks/parse.js";
+import { assemble, displayPosition, exampleFiles, extractBlocks, listedTwice, parseInfo, placeExamples, pointerWords, shownListings, spliceHarness } from "../codeblocks/parse.js";
 import { checkExamples, checkExamplesAll, hashExample, loadHarnesses, loadPrerenders, prerenderSize, prerenderStamp, pruneCache, renderCode, renderPrerenders, renderStatic } from "../codeblocks/build.js";
 import { toDiagnostics } from "../codeblocks/editor.js";
 import { PACKED, packRich, unpackRich } from "../codeblocks/rich.js";
@@ -20,6 +20,119 @@ import { COUNTER, DOC, GROUP_MAIN, PANEL, SHELL_DOC, SNIPPET, WINDOW } from "./c
 import { expect, test } from "./open.js";
 
 const qmlc = process.env.QMLC ?? join(import.meta.dirname, "../../../target/debug/qmlc");
+
+plain.describe("a page shows each listing once", () => {
+  // A page's fences as extractBlocks reads them, each where the page
+  // holds it: prose between two fences leaves a gap in their places.
+  const page = (markdown) => {
+    const blocks = extractBlocks(markdown);
+    const lines = markdown.split("\n");
+    let index = 0;
+    const slots = new Map();
+    blocks.forEach((block, i) => {
+      if (i > 0) {
+        const before = blocks[i - 1];
+        const closed = before.line + before.code.split("\n").length;
+        if (lines.slice(closed, block.line - 1).some((line) => line.trim() !== "")) index++;
+      }
+      slots.set(block, { parent: "page", index: index++ });
+    });
+    const { examples } = assemble(blocks);
+    return { blocks, examples, slot: (block) => slots.get(block) };
+  };
+  const lines = (fences) => fences.map((fence) => fence.line);
+
+  plain("an example replaces the listings of its files beside it", () => {
+    const { blocks, examples, slot } = page(
+      ["```ts file=filter.ts group=filter", "export const only = 2", "```", "", "```qml group=filter", 'import "filter.ts" as Logic', "Text {}", "```", ""].join("\n"),
+    );
+    const { placed, dropped, warnings } = placeExamples(examples, blocks, slot);
+    expect(placed).toHaveLength(1);
+    expect(placed[0].at).toBe(blocks[1]);
+    expect(lines(placed[0].replaces)).toEqual([1, 5]);
+    expect(placed[0].points).toEqual([]);
+    expect(dropped).toEqual([]);
+    expect(warnings).toEqual([]);
+    expect(listedTwice(shownListings(placed, blocks))).toEqual([]);
+  });
+
+  plain("a file introduced apart from its example points to its tab", () => {
+    const { blocks, examples, slot } = page(
+      ["```qml group=shell", "Item {}", "```", "", "The app's own shell:", "", "```qml file=AppShell.qml group=shell", "Column {}", "```", ""].join("\n"),
+    );
+    const { placed } = placeExamples(examples, blocks, slot);
+    expect(placed[0].at).toBe(blocks[0]);
+    expect(placed[0].replaces).toEqual([blocks[0]]);
+    expect(placed[0].points).toEqual([{ fence: blocks[1], name: "AppShell.qml", above: true }]);
+    expect(pointerWords(placed[0].points[0])).toBe("`AppShell.qml` is a tab of the example above.");
+    expect(listedTwice(shownListings(placed, blocks))).toEqual([]);
+  });
+
+  plain("a standalone listing of a file an example holds is dropped, whitespace aside", () => {
+    const { blocks, examples, slot } = page(
+      [
+        "```qml",
+        "Rectangle { Panel {} }",
+        "```",
+        "",
+        "Now with its panel:",
+        "",
+        "```qml group=pair",
+        "Rectangle {",
+        "    Panel {}",
+        "}",
+        "```",
+        "",
+        "```qml file=Panel.qml group=pair",
+        "Text {}",
+        "```",
+        "",
+      ].join("\n"),
+    );
+    const { placed, dropped } = placeExamples(examples, blocks, slot);
+    // The listing's own one-file figure stands nowhere: the example
+    // below holds its code.
+    expect(dropped).toEqual([examples[0]]);
+    expect(placed.map(({ example }) => example)).toEqual([examples[1]]);
+    expect(lines(placed[0].replaces)).toEqual([7, 13]);
+    expect(placed[0].points).toEqual([{ fence: blocks[0], name: "Main.qml", above: false }]);
+    // Before the rule, the page showed that code twice.
+    const unplaced = examples.map((example) => ({ example, at: example.blocks[0], replaces: example.blocks, points: [] }));
+    expect(listedTwice(shownListings(unplaced, blocks)).map(([first, again]) => [first.line, again.line])).toEqual([[1, 7]]);
+    expect(listedTwice(shownListings(placed, blocks))).toEqual([]);
+  });
+
+  plain("a file of the same name with other code stays, and is warned of", () => {
+    const { blocks, examples, slot } = page(
+      [
+        "```json file=theme.json",
+        '{ "accent": "red" }',
+        "```",
+        "",
+        "An app that reads it:",
+        "",
+        "```qml group=themed",
+        "Item {}",
+        "```",
+        "```json file=theme.json group=themed",
+        '{ "accent": "blue" }',
+        "```",
+        "",
+      ].join("\n"),
+    );
+    const { placed, warnings } = placeExamples(examples, blocks, slot);
+    expect(placed[0].points).toEqual([]);
+    expect(warnings).toEqual(["line 1 lists theme.json, and the example at line 7 holds a different theme.json: both are shown"]);
+    expect(shownListings(placed, blocks).map(({ line }) => line)).toEqual([7, 10, 1]);
+  });
+
+  plain("two examples that each name Main.qml are different apps, not a warning", () => {
+    const { blocks, examples, slot } = page(["```qml", "Item {}", "```", "", "Two files:", "", "```qml group=pair", "Rectangle {}", "```", "```qml file=Panel.qml group=pair", "Text {}", "```", ""].join("\n"));
+    const { placed, warnings } = placeExamples(examples, blocks, slot);
+    expect(placed).toHaveLength(2);
+    expect(warnings).toEqual([]);
+  });
+});
 
 plain.describe("the fence contract", () => {
   plain("a compiler's position in a harnessed snippet is moved back into the snippet", () => {
@@ -1159,7 +1272,7 @@ plain("static HTML shows code and the prerendered result and carries the payload
     expect(tree.children.at(-1).lang).toBe("sh");
   });
 
-  plain("a group spread through prose is one figure at its entry, the rest staying code", () => {
+  plain("a group spread through prose is one figure at its entry, and a file apart from it is a pointer to its tab", () => {
     const code = (lang, meta, value) => ({ type: "code", lang, meta, value });
     const prose = (value) => ({ type: "paragraph", children: [{ type: "text", value }] });
     const tree = {
@@ -1173,13 +1286,60 @@ plain("static HTML shows code and the prerendered result and carries the payload
     };
     // A host that colours its code at build time asks for it.
     liveCodeBlocks({ qmlc, highlight: true })(tree);
-    expect(tree.children.map((n) => n.type)).toEqual(["paragraph", "html", "paragraph", "html"]);
+    expect(tree.children.map((n) => n.type)).toEqual(["paragraph", "html", "paragraph", "paragraph"]);
     // The one figure's editor carries both files.
     expect(tree.children[1].value).toContain("Panel.qml");
     expect(tree.children[1].value).toContain("data-ljos-codeblock");
-    // The fence left in the flow is code, highlighted, not a figure.
-    expect(tree.children[3].value).toMatch(/^<pre class="ljos-code"><code class="language-qml">/);
-    expect(tree.children[3].value).not.toContain("data-ljos-codeblock");
+    // Panel.qml is not listed again: the prose that introduced it
+    // points at its tab.
+    expect(tree.children[3].children).toEqual([
+      { type: "inlineCode", value: "Panel.qml" },
+      { type: "text", value: " is a tab of the example above." },
+    ]);
+    expect(JSON.stringify(tree.children.slice(2))).not.toContain("Rectangle");
+  });
+
+  plain("a listing right above the example that holds it is not shown twice (the filter.ts on /start/)", () => {
+    const code = (lang, meta, value) => ({ type: "code", lang, meta, value });
+    const tree = {
+      type: "root",
+      children: [
+        code("qml", "file=Panel.qml group=pair", PANEL.trimEnd()),
+        code("qml", "group=pair", GROUP_MAIN.trimEnd()),
+        { type: "paragraph", children: [{ type: "text", value: "after" }] },
+      ],
+    };
+    liveCodeBlocks({ qmlc })(tree);
+    expect(tree.children.map((n) => n.type)).toEqual(["html", "paragraph"]);
+    expect(tree.children[0].value).toContain("Panel.qml");
+  });
+
+  plain("a standalone listing of a file an example holds gives way to its tab", () => {
+    const code = (lang, meta, value) => ({ type: "code", lang, meta, value });
+    const tree = {
+      type: "root",
+      children: [
+        code("qml", "file=Panel.qml", PANEL.trimEnd()),
+        { type: "paragraph", children: [{ type: "text", value: "and the app that uses it:" }] },
+        code("qml", "file=Panel.qml group=pair", PANEL.trimEnd()),
+        code("qml", "group=pair", GROUP_MAIN.trimEnd()),
+      ],
+    };
+    liveCodeBlocks({ qmlc })(tree);
+    expect(tree.children.map((n) => n.type)).toEqual(["paragraph", "paragraph", "html"]);
+    expect(tree.children[0].children.map((n) => n.value)).toEqual(["Panel.qml", " is a tab of the example below."]);
+  });
+
+  plain("a page that would show the same code twice fails the build", () => {
+    const tree = {
+      type: "root",
+      children: [
+        { type: "code", lang: "sh", meta: null, value: "ljos test", position: { start: { line: 1 } } },
+        { type: "paragraph", children: [{ type: "text", value: "again" }] },
+        { type: "code", lang: "sh", meta: null, value: "ljos  test\n", position: { start: { line: 7 } } },
+      ],
+    };
+    expect(() => liveCodeBlocks({ qmlc })(tree, { path: "start/twice.md" })).toThrow(/start\/twice\.md: line 7 shows the same code as line 1/);
   });
 
   plain("a tagged block that cannot compile fails the build", () => {
