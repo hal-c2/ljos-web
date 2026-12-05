@@ -379,6 +379,12 @@ var toolDark = {
 // face (bundle/assets/fonts, declared in the head) first and the
 // system's after it, so a face that has not come yet only changes how
 // the words look, never what they say.
+// The face a demo's text that names no family (Qt's default font) is set
+// in, under every shell: the default shell's own, which every page fetches
+// first (scripts/build.mjs gives it to the build as `defaultFamily`). Not
+// the reader's machine's sans-serif, so a picture of a demo is the same
+// picture on any machine (#356), and a demo looks the same in each shell.
+var defaultFamily = "Inter";
 var systemSans = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 var systemMono = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace";
 var families = {

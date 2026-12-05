@@ -1045,10 +1045,11 @@ const pages = [
   // (Shells/Elegant.qml): its renders are not centred.
   ...site.pages.map((page, i) => ({ route: page.route, title: titles[page.route], description: describe(page), centred: false, props: { route: page.route, page: slim[i] } })),
 ];
-// bundle/tokens.js's two tones and each look's, the table Site/Theme.qml reads.
+// bundle/tokens.js's two tones and each look's, the table Site/Theme.qml
+// reads, and the face a text that names no family is set in.
 function tones() {
   const source = readFileSync(join(bundle, "tokens.js"), "utf8").replace(/^\.pragma library$/m, "");
-  return new Function(`${source}\nreturn { light, dark, looks };`)();
+  return new Function(`${source}\nreturn { light, dark, looks, defaultFamily };`)();
 }
 
 // An app's engine as the showcase shows it: each snippet of its
@@ -1135,6 +1136,15 @@ const faces = [
   { family: "Chakra Petch", file: "chakra-petch-600.woff2", weight: "600", style: "normal" },
 ];
 const latin = "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD";
+// The family named, as one of the faces every page fetches first: a face
+// fetched later would set the first lines in the machine's face, and the
+// prerender measures them in the site's.
+function earlyFace(family) {
+  if (!faces.some((face) => face.early && face.family === family)) {
+    throw new Error(`bundle/tokens.js: defaultFamily ${JSON.stringify(family)} is not one of the faces every page fetches first (${faces.filter((face) => face.early).map((face) => face.family).join(", ")})`);
+  }
+  return family;
+}
 // Their @font-face rules, each face's file at the address `at` gives it.
 const faceRules = (at) =>
   faces
@@ -1309,6 +1319,14 @@ try {
     // the languages bundle/i18n has a catalogue for; the reader's pick is
     // kept beside their scheme's (scheme.js).
     languages: { source: "en", key: "ljos.dev:language" },
+    // DECISION (#356): a demo's text that names no family (Qt's default
+    // font) is set in the default shell's body face (tokens.js
+    // `defaultFamily`), which every page fetches early, rather than in
+    // the reader's machine's sans-serif: a picture of it is then the same
+    // picture on any machine, and the page fetches nothing more. Every
+    // picture is drawn from tokens.js, so changing the face makes them
+    // all stale (scripts/made-pictures.mjs).
+    defaultFamily: earlyFace(tones().defaultFamily),
     // DECISION (SITE-6 PR D): the Pantry is the app a reader opens the
     // Observer on from the landing, so its shell and blocks say where each
     // object is written (the tree names Basket, not the Rectangle it is
