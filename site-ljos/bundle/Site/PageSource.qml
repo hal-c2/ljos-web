@@ -42,10 +42,11 @@ Item {
     Accessible.role: Accessible.Section
     Accessible.name: path !== "" ? t`Source of ${path}` : t`Source`
 
-    // An arrow with Alt, Ctrl or Cmd is a shortcut, not a step: Alt+Left
-    // and Alt+Right (Cmd on a Mac) are Back and Forward, a browser's and
-    // on the desktop the site's own (Native.qml). The tabs and the code
-    // take the arrows alone, and leave those to go on up.
+    // A key with Alt, Ctrl or Cmd is a shortcut, not a step: Alt+Left and
+    // Alt+Right (Cmd on a Mac) are Back and Forward, a browser's and on the
+    // desktop the site's own (Native.qml); Ctrl+PageDown and Ctrl+PageUp go
+    // between a browser's tabs. The tabs and the code take their keys alone,
+    // and leave every chord to go on up.
     function chord(event) {
         return (event.modifiers & (Modifier.Control | Modifier.Alt | Modifier.Meta)) !== 0;
     }
@@ -188,7 +189,9 @@ Item {
                     Accessible.selected: current
                     Accessible.onPressAction: () => source.chosen = index
                     Keys.onPressed: (event) => {
-                        if ((event.key === Key.Right || event.key === Key.Left) && !source.chord(event)) {
+                        if (source.chord(event))
+                            return;
+                        if (event.key === Key.Right || event.key === Key.Left) {
                             // Along the row as it is drawn: on a right-to-left
                             // page Right goes back. Past either end, round.
                             const forward = (event.key === Key.Right) !== (App.layoutDirection === Direction.RightToLeft);
@@ -316,7 +319,7 @@ Item {
                 [Key.End]: [0, codeView.contentHeight]
             };
             const step = steps[event.key];
-            if (step === undefined || (source.chord(event) && (event.key === Key.Left || event.key === Key.Right)))
+            if (step === undefined || source.chord(event))
                 return;
             codeView.scrollTo(codeView.contentX + step[0], codeView.contentY + step[1]);
             event.accepted = true;

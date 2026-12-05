@@ -3328,11 +3328,11 @@ test("Workbench's Source follows the keyboard, and has its own pane on a phone",
 });
 
 // Alt+Left and Alt+Right are Back and Forward (Cmd on a Mac): a
-// browser's, and on the desktop the site's own (Native.qml). The
-// Source's file tabs and code take an arrow only with none of those held.
-// Right is pressed, not Left, so a browser that does go forward has
-// nowhere to go.
-test("Workbench's Source leaves Back and Forward to the browser", async ({ browser }) => {
+// browser's, and on the desktop the site's own (Native.qml); Ctrl+PageDown
+// and Ctrl+PageUp go between a browser's tabs. The Source's file tabs and
+// code take a key only with none of Alt, Ctrl or Cmd held. Right is
+// pressed, not Left, so a browser that does go forward has nowhere to go.
+test("Workbench's Source leaves the browser's shortcuts to it", async ({ browser }) => {
   const context = await reader(browser, { kept: "workbench" });
   try {
     const page = await context.newPage();
@@ -3358,6 +3358,10 @@ test("Workbench's Source leaves Back and Forward to the browser", async ({ brows
     await expect(tabs.first(), "and the keys stay on that tab").toBeFocused();
     expect(await took("ArrowRight"), "Right alone goes along the tabs").toBe(true);
     await expect(tabs.nth(1)).toBeFocused();
+    // The arrows bring the keys to a tab without choosing it.
+    await expect(tabs.nth(1)).not.toHaveAttribute("aria-selected", "true");
+    expect(await took("Control+Enter"), "Ctrl+Enter on a file tab is the browser's").toBe(false);
+    await expect(tabs.nth(1), "and does not choose it").not.toHaveAttribute("aria-selected", "true");
 
     await page.keyboard.press("Tab");
     await expect(code).toBeFocused();
@@ -3367,9 +3371,16 @@ test("Workbench's Source leaves Back and Forward to the browser", async ({ brows
     expect(await took("Alt+ArrowRight"), "Alt+Right on the code is the browser's").toBe(false);
     expect(await took("Meta+ArrowRight"), "and so is Cmd+Right").toBe(false);
     expect(await across(), "the code is not scrolled by them").toBe(before);
+    // How far down the code's first word has gone.
+    const down = async () => -(await code.locator("[class*=tok-]").first().boundingBox()).y;
+    const above = await down();
+    expect(await took("Control+PageDown"), "Ctrl+PageDown on the code is the browser's").toBe(false);
+    expect(await down(), "the code is not scrolled by it").toBe(above);
     await expect(code).toBeFocused();
     expect(await took("ArrowRight"), "Right alone scrolls the code").toBe(true);
     await expect.poll(across, { message: "across" }).toBeGreaterThan(before);
+    expect(await took("PageDown"), "Page Down alone scrolls the code").toBe(true);
+    await expect.poll(down, { message: "down" }).toBeGreaterThan(above);
   } finally {
     await context.close();
   }
