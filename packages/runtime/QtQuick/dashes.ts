@@ -24,16 +24,18 @@ export interface Dashed {
 
 // The corners' radii as the page rounds them: CSS shrinks them all by
 // one factor where two on a side add up to more than the side.
-function fitted(width: number, height: number, [tl, tr, br, bl]: number[]): number[] {
-  const radii = [tl, tr, br, bl].map((r) => (Number.isFinite(r) && r > 0 ? r : 0));
-  const sums = [
-    [width, radii[0] + radii[1]],
-    [height, radii[1] + radii[2]],
-    [width, radii[2] + radii[3]],
-    [height, radii[3] + radii[0]],
+type Corners = [number, number, number, number];
+function fitted(width: number, height: number, radii: readonly number[]): Corners {
+  const one = (r: number | undefined) => (r !== undefined && Number.isFinite(r) && r > 0 ? r : 0);
+  const [tl, tr, br, bl] = [one(radii[0]), one(radii[1]), one(radii[2]), one(radii[3])];
+  const sums: [number, number][] = [
+    [width, tl + tr],
+    [height, tr + br],
+    [width, br + bl],
+    [height, bl + tl],
   ];
   const factor = Math.min(1, ...sums.filter(([, sum]) => sum > 0).map(([side, sum]) => side / sum));
-  return radii.map((r) => r * factor);
+  return [tl * factor, tr * factor, br * factor, bl * factor];
 }
 
 // The dashes of a border `border` wide around a box `width` by `height`
@@ -52,7 +54,10 @@ export function dashed(width: number, height: number, radii: number[], border: n
   if (!(x1 > x0) || !(y1 > y0)) return null;
   const period = lengths.reduce((sum, each) => sum + each, 0) * border;
   if (!lengths.some((each, at) => at % 2 === 0 && each > 0)) return "none";
-  const [tl, tr, br, bl] = fitted(width, height, radii).map((r) => Math.max(0, r - half));
+  // Each corner's arc through the middle of the border.
+  const middle = (r: number) => Math.max(0, r - half);
+  const [outerTl, outerTr, outerBr, outerBl] = fitted(width, height, radii);
+  const [tl, tr, br, bl] = [middle(outerTl), middle(outerTr), middle(outerBr), middle(outerBl)];
   const quarter = Math.PI / 2;
   const left = y1 - bl - (y0 + tl);
   const around = 2 * (x1 - x0 - tl - tr) + (y1 - y0 - tr - br) + left + quarter * (tl + tr + br + bl);
