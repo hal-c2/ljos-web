@@ -229,7 +229,8 @@ function finish(example) {
 // between. Answers `{ placed, dropped, warnings }`: `placed` is
 // `[{ example, at, replaces, points }]` in page order, each point
 // `{ fence, name, above }`; `dropped` the figures of one file that
-// stand nowhere, as each would repeat a file a tabbed example holds.
+// stand nowhere, as each would repeat a file a tabbed example holds and
+// runs with the same files around it.
 export function placeExamples(figures, fences, slot) {
   const order = new Map(fences.map((fence, i) => [fence, i]));
   const tabbed = figures.filter((example) => example.display.length > 1);
@@ -251,7 +252,23 @@ export function placeExamples(figures, fences, slot) {
       if (example.display.some((file) => file.name === name))
         warnings.push(`line ${fence.line} lists ${name}, and the example at line ${entryFence(example).line} holds a different ${name}: both are shown`);
   }
-  const dropped = figures.filter((example) => example.display.length === 1 && example.blocks.some((fence) => holder.has(fence)));
+  // A figure of one file goes only where the tab's run is its run too:
+  // the files it reads beside the one it shows (`files=`, a harness
+  // around it) are the same in the example that holds it. Where they
+  // differ it is another run of the same listing: it stays, the page
+  // shows that code twice, and the build says why before it stops.
+  const dropped = figures.filter((example) => {
+    if (example.display.length !== 1) return false;
+    const fence = example.blocks.find((block) => holder.has(block));
+    if (!fence) return false;
+    const held = holder.get(fence);
+    if (runsWithin(example, held)) return true;
+    holder.delete(fence);
+    warnings.push(
+      `line ${fence.line} runs ${listedName(fence)} with other files than the example at line ${entryFence(held).line}, which shows the same ${listedName(fence)}: both are shown`,
+    );
+    return false;
+  });
   const placed = [];
   for (const example of figures) {
     if (dropped.includes(example)) continue;
@@ -303,11 +320,24 @@ export function shownListings(placed, fences) {
     ...placed.flatMap(({ example }) =>
       example.display.map((file, i) => ({ code: file.code, name: file.name, line: example.blocks[i]?.line ?? 0 })),
     ),
-    ...fences.filter((fence) => !gone.has(fence)).map((fence) => ({ code: fence.code, name: listedName(fence), line: fence.line })),
+    ...fences.filter((fence) => !gone.has(fence)).map((fence) => ({ code: fence.code, name: listedName(fence) ?? fence.lang ?? "code", line: fence.line })),
   ];
 }
 
 const squeezed = (code) => String(code).replace(/\s+/g, " ").trim();
+
+// Whether every file `one` reads, with its harness spliced in, is the
+// same file in what `holder` runs: then running `holder` runs `one`'s
+// listing as `one` would, and `one` adds nothing a reader could miss.
+function runsWithin(one, holder) {
+  const theirs = exampleFiles(holder).files;
+  return Object.entries(exampleFiles(one).files).every(([name, content]) => name in theirs && sameContent(content, theirs[name]));
+}
+
+const sameContent = (a, b) =>
+  typeof a === "string" || typeof b === "string"
+    ? typeof a === typeof b && squeezed(a) === squeezed(b)
+    : a.length === b.length && a.every((byte, i) => byte === b[i]);
 
 // The file a fence lists: the name it writes, or a QML fence's
 // `Main.qml`; a fence of any other language that names none lists no

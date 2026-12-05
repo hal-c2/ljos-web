@@ -29,6 +29,13 @@ Feature: A page shows each listing once
     When the site is built
     Then only the example shows that code
 
+  Scenario: A listing that runs with other files than the example's is not dropped
+    Given a page with a listing of "Main.qml" that runs with a red "Panel.qml" the site gives it
+    And an example whose "Main.qml" has the same code and whose "Panel.qml" is blue
+    When the site is built
+    Then the listing is not dropped for the example
+    And the build says the two run with different files before it stops on the code shown twice
+
   Scenario: A file of the same name with other code stays, and the build says so
     Given a page with a listing of "theme.json" and an example whose "theme.json" has other code
     When the site is built

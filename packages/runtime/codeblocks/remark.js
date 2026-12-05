@@ -161,7 +161,7 @@ export function liveCodeBlocks(options = {}) {
     for (const warning of warnings) onWarning(`${file?.path ?? "a Markdown page"}: ${warning}`);
     const twice = listedTwice(shownListings(placed, blocks));
     if (twice.length > 0)
-      fail(twice.map(([first, again]) => `line ${again.line} shows the same code as line ${first.line}`).join("; "));
+      fail(twice.map(([first, again]) => `line ${again.line} (${again.name}) shows the same code as line ${first.line} (${first.name})`).join("; "));
     const made = new Map(figures.map(({ example, had }) => [example, had]));
     const actions = [];
     for (const { example, replaces, points } of placed) {
