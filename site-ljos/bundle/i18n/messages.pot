@@ -504,11 +504,11 @@ msgid "Copy {0}"
 msgstr ""
 
 #: ../Demos/WatchDemo.qml:214
-msgid "Crown ▲"
+msgid "Crown ↑"
 msgstr ""
 
 #: ../Demos/WatchDemo.qml:221
-msgid "Crown ▼"
+msgid "Crown ↓"
 msgstr ""
 
 #: ../Site/ShellSwitcher.qml:56

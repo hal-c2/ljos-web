@@ -505,12 +505,12 @@ msgid "Copy {0}"
 msgstr "Копировать {0}"
 
 #: ../Demos/WatchDemo.qml:214
-msgid "Crown ▲"
-msgstr "Колёсико ▲"
+msgid "Crown ↑"
+msgstr "Колёсико ↑"
 
 #: ../Demos/WatchDemo.qml:221
-msgid "Crown ▼"
-msgstr "Колёсико ▼"
+msgid "Crown ↓"
+msgstr "Колёсико ↓"
 
 #: ../Site/ShellSwitcher.qml:56
 msgid "Current shell: {label}"
