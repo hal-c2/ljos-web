@@ -23,6 +23,21 @@ test("a write of the chooser's role makes the row's delegate again, even of the 
   expect(await read(page, "made")).toEqual([5]);
 });
 
+// qml6 (Qt 6.12) makes the row again at the same value written through
+// `set()` and through the element `get()` returns, as through
+// `setProperty()`; another role's write at its value keeps it.
+test("a write of the chooser's role through set() or the row's element makes the delegate again, even of the value it had", async ({ page }) => {
+  await open(page, "delegatechooser");
+  await call(page, "setKindBySet", 0, "a");
+  expect(await read(page, "repeated", "made")).toEqual(["A0,D1,I2c", 4]);
+  await call(page, "setKindOnElement", 0, "a");
+  expect(await read(page, "repeated", "made")).toEqual(["A0,D1,I2c", 5]);
+  await call(page, "setKindOnElement", 1, "a");
+  expect(await read(page, "repeated", "made")).toEqual(["A0,A1,I2c", 6]);
+  await call(page, "setNumberOnElement", 0, 1);
+  expect(await read(page, "made")).toEqual([6]);
+});
+
 test("a choice by index is made with the delegate and kept when the row moves", async ({ page }) => {
   await open(page, "delegatechooser");
   await call(page, "insertFirst");
