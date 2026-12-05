@@ -25,6 +25,8 @@ test("modules.json is what the package exports, with what is compiled from Qt an
   // Ljós's QML, and an installed Qt's for a style Ljós has none of.
   expect(list.modules).toContainEqual({ module: "QtQuick.Controls.Material", from: "runtime", needs: [] });
   expect(list.modules).toContainEqual({ module: "QtQuick.Controls.Imagine", from: "runtime", needs: ["qt"] });
+  // Ljós's macOS style, which Qt has only on macOS, is on the web too (#313).
+  expect(list.modules).toContainEqual({ module: "QtQuick.Controls.macOS", from: "runtime", needs: [] });
   // Nothing that is no module: the kernel, the plugin, the builder.
   for (const name of ["runtime", "object", "vite", "site"]) expect(list.modules.map(({ module }) => module)).not.toContain(name);
 });

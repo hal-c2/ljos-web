@@ -70,6 +70,7 @@
     "./QtQuick/Controls/Material/impl": "./QtQuick/Controls/Material/impl/index.js",
     "./QtQuick/Controls/Universal": "./QtQuick/Controls/Universal/index.js",
     "./QtQuick/Controls/Universal/impl": "./QtQuick/Controls/Universal/impl/index.js",
+    "./QtQuick/Controls/macOS": "./QtQuick/Controls/macOS/index.js",
     "./QtQuick/LocalStorage": "./QtQuick/LocalStorage/index.js",
     "./QtQuick/Dialogs": "./QtQuick/Dialogs/index.js",
     "./QtQuick3D": "./QtQuick3D/index.js",
