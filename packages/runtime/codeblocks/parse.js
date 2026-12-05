@@ -262,7 +262,7 @@ export function placeExamples(figures, fences, slot) {
     const fence = example.blocks.find((block) => holder.has(block));
     if (!fence) return false;
     const held = holder.get(fence);
-    if (runsWithin(example, held)) return true;
+    if (runsWithin(example, held, listedName(fence))) return true;
     holder.delete(fence);
     warnings.push(
       `line ${fence.line} runs ${listedName(fence)} with other files than the example at line ${entryFence(held).line}, which shows the same ${listedName(fence)}: both are shown`,
@@ -329,14 +329,19 @@ const squeezed = (code) => String(code).replace(/\s+/g, " ").trim();
 // Whether every file `one` reads, with its harness spliced in, is the
 // same file in what `holder` runs: then running `holder` runs `one`'s
 // listing as `one` would, and `one` adds nothing a reader could miss.
-function runsWithin(one, holder) {
+// `listed` is the file the page matched, whitespace aside, as a reader
+// reads a listing; every other file is what the run reads, and a space
+// inside a string there is another run, so it is compared as written.
+function runsWithin(one, holder, listed) {
   const theirs = exampleFiles(holder).files;
-  return Object.entries(exampleFiles(one).files).every(([name, content]) => name in theirs && sameContent(content, theirs[name]));
+  return Object.entries(exampleFiles(one).files).every(
+    ([name, content]) => Object.hasOwn(theirs, name) && sameContent(content, theirs[name], name === listed),
+  );
 }
 
-const sameContent = (a, b) =>
+const sameContent = (a, b, loosely) =>
   typeof a === "string" || typeof b === "string"
-    ? typeof a === typeof b && squeezed(a) === squeezed(b)
+    ? typeof a === typeof b && (loosely ? squeezed(a) === squeezed(b) : ended(a) === ended(b))
     : a.length === b.length && a.every((byte, i) => byte === b[i]);
 
 // The file a fence lists: the name it writes, or a QML fence's
