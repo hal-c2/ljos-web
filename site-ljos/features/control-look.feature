@@ -48,3 +48,11 @@ Feature: Ljós's controls wear the shell's look everywhere on the site
     Given a stage holds its example in the shell's face
     When the reader runs an example whose root is a Menu nothing opens
     Then nothing on the stage holds anything the reader sees
+
+  # Covered by site-ljos/e2e/windows.spec.js ("only the window stands on the stage")
+  # and site-ljos/e2e/media.spec.js ("an example's own pictures are drawn").
+  Scenario: A window example's stage shows its window and nothing beside it
+    Given a stage holds its example in the shell's face
+    When the reader runs an example whose root is a Window or an ApplicationWindow
+    Then the window is the one thing on the stage that holds anything the reader sees
+    And the pictures the example names are drawn in it
