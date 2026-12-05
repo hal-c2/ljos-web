@@ -27,13 +27,13 @@ test("an edit to the watch's files is the watch the page runs", async ({ page })
   await page.getByRole("button", { name: /^Round, 454/ }).click();
   await expect(page.getByText(/^[\d,]+ steps$/).first()).toBeVisible({ timeout: 30_000 });
 
-  await page.getByRole("tab", { name: "FacePulse.qml", exact: true }).click();
-  const name = "Edit FacePulse.qml of the watch";
+  await page.getByRole("tab", { name: "FacePulse.ljos", exact: true }).click();
+  const name = "Edit FacePulse.ljos of the watch";
   await page.getByRole("textbox", { name }).first().click();
   const editor = page.locator(`.cm-content[aria-label="${name}"]`).first();
   await expect(editor).toBeFocused({ timeout: 30_000 });
   // The line that names the steps, its last word chosen and written over.
-  const line = (await (await page.request.get(`${source}/FacePulse.qml`)).text()).split("\n").findIndex((text) => text.includes(" steps`"));
+  const line = (await (await page.request.get(`${source}/FacePulse.ljos`)).text()).split("\n").findIndex((text) => text.includes(" steps`"));
   expect(line).toBeGreaterThan(0);
   await page.keyboard.press("Control+Home");
   for (let i = 0; i < line; i++) await page.keyboard.press("ArrowDown");
@@ -46,7 +46,7 @@ test("an edit to the watch's files is the watch the page runs", async ({ page })
 
   await page.keyboard.press("Control+Home");
   await page.keyboard.type("Broken {");
-  await expect(page.getByText(/FacePulse\.qml:\d+/).first()).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText(/FacePulse\.ljos:\d+/).first()).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText(/^[\d,]+ paces$/).first(), "the last watch that compiled stays").toBeVisible();
   await expect(editor.locator(".cm-lintRange-error").first()).toBeVisible();
 
@@ -54,7 +54,7 @@ test("an edit to the watch's files is the watch the page runs", async ({ page })
   await expect(page.getByText(/^[\d,]+ steps$/).first(), "the watch as it shipped").toBeVisible({ timeout: 30_000 });
   await expect(editor).not.toContainText("Broken");
   await expect(editor.locator(".cm-lintRange-error"), "nothing the broken edit said").toHaveCount(0);
-  await expect(page.getByText(/FacePulse\.qml:\d+/)).toHaveCount(0);
+  await expect(page.getByText(/FacePulse\.ljos:\d+/)).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -117,7 +117,7 @@ test("a broken compile that lands after Reset leaves no squiggles", async ({ pag
       const exports = Object.assign({}, made.exports, {
         compile: (at, length) => {
           const asked = JSON.parse(new TextDecoder().decode(new Uint8Array(made.exports.memory.buffer, at, length)));
-          broken = String(asked.files["FacePulse.qml"] ?? "").startsWith("} ");
+          broken = String(asked.files["FacePulse.ljos"] ?? "").startsWith("} ");
           return made.exports.compile(at, length);
         },
         answer_len: () => {
@@ -131,8 +131,8 @@ test("a broken compile that lands after Reset leaves no squiggles", async ({ pag
   await page.goto("/demos/watch/");
   await page.waitForSelector('#app[data-ljos-hydrated="true"]');
   const tab = (path) => page.getByRole("tab", { name: path, exact: true });
-  await tab("FacePulse.qml").click();
-  const name = "Edit FacePulse.qml of the watch";
+  await tab("FacePulse.ljos").click();
+  const name = "Edit FacePulse.ljos of the watch";
   const editor = page.locator(`.cm-content[aria-label="${name}"]`).first();
   await page.getByRole("textbox", { name }).first().click();
   await expect(editor).toBeFocused({ timeout: 30_000 });
@@ -154,12 +154,12 @@ test("a broken compile that lands after Reset leaves no squiggles", async ({ pag
   // pro-live.js did, this test fails below.)
   await page.waitForFunction(() => globalThis.brokenAnswers > 0, null, { timeout: 60_000 });
   await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 250)));
-  await tab("Main.qml").click();
-  await tab("FacePulse.qml").click();
+  await tab("Main.ljos").click();
+  await tab("FacePulse.ljos").click();
   await expect(editor).not.toContainText("} import");
   await expect(editor).toContainText("import Ljos.Ui");
   await expect(editor.locator(".cm-lintRange-error"), "nothing the late compile said").toHaveCount(0);
-  await expect(page.getByText(/FacePulse\.qml:\d+/)).toHaveCount(0);
+  await expect(page.getByText(/FacePulse\.ljos:\d+/)).toHaveCount(0);
 });
 
 // On a narrow page the watch's frame takes its compact shape, and the
@@ -282,15 +282,15 @@ test("the watch's file tabs are one tab stop, and the arrows go along them", asy
 
   // The pro demos are one page given the other demo: the cockpit comes in
   // at its own entry file on Tab, not at the place the watch's keyboard had.
-  // The watch is on Main.qml, as the cockpit starts, with the keyboard
+  // The watch is on Main.ljos, as the cockpit starts, with the keyboard
   // on the first tab; it leaves the row, so it is Tab that brings it back.
-  await tabs.nth(names.indexOf("Main.qml")).click();
-  await expect.poll(chosen).toEqual(["Main.qml"]);
+  await tabs.nth(names.indexOf("Main.ljos")).click();
+  await expect.poll(chosen).toEqual(["Main.ljos"]);
   await page.keyboard.press("Shift+Tab");
   await expect.poll(ringed).toEqual([]);
   await page.keyboard.press("Tab");
-  await expect.poll(ringed).toEqual(["Main.qml"]);
-  for (let at = names.indexOf("Main.qml"); at > 0; at--) await page.keyboard.press("ArrowLeft");
+  await expect.poll(ringed).toEqual(["Main.ljos"]);
+  for (let at = names.indexOf("Main.ljos"); at > 0; at--) await page.keyboard.press("ArrowLeft");
   await expect.poll(ringed).toEqual([first]);
   await page.keyboard.press("Shift+Tab");
   await expect.poll(ringed).toEqual([]);

@@ -1,5 +1,5 @@
 // What the Kestrel demo (WatchDemo.qml) reads of the watch it frames
-// (Demos/Watch/Watch.qml, the state its Pages hold) and of the watch in
+// (Demos/Watch/Watch.ljos, the state its Pages hold) and of the watch in
 // 3D (Demos/Watch/WatchScene.qml), what its 3D screen's canvas draws
 // with, and where its row of keys stands.
 
