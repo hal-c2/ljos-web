@@ -32,6 +32,23 @@ function texts() {
   return [...found];
 }
 
+// Keeps `measure()`'s lines from the moment the page goes live: the live
+// page has taken over (`data-ljos-hydrated`) and the page as written is
+// gone from over it (no `[inert]`). What the live page then starts by
+// itself, as a replay that runs once the page is settled and fades over
+// its poster, is no part of the load, and a measure made after the
+// moment would race it. It runs before the page's own scripts, so its
+// observer hears the takeover before the page's do.
+function keepAtLive(measure) {
+  const live = () => document.querySelector('#app[data-ljos-hydrated="true"]') && !document.querySelector("#app [inert]");
+  const observer = new MutationObserver(() => {
+    if (!live()) return;
+    observer.disconnect();
+    globalThis.steadyAtLive = measure();
+  });
+  observer.observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-ljos-hydrated", "inert"] });
+}
+
 for (const size of SIZES) {
   for (const route of PAGES) {
     // With and without WebAssembly: the page as written is the same, the
@@ -45,11 +62,14 @@ for (const size of SIZES) {
       await still.close();
 
       await page.setViewportSize(size);
+      await page.addInitScript({ content: `(${keepAtLive})(${texts})` });
       await page.goto(url(route));
       await page.waitForSelector(HYDRATED, { timeout: 40_000 });
       // The page as written stays over the live one until it is live.
       await expect(page.locator("#app [inert]")).toHaveCount(0);
-      const after = new Map((await page.evaluate(texts)).map(([words, at]) => [words, at?.[0] ?? null]));
+      const atLive = await page.evaluate(() => globalThis.steadyAtLive);
+      expect(atLive, "the lines as the page went live").toBeTruthy();
+      const after = new Map(atLive.map(([words, at]) => [words, at?.[0] ?? null]));
 
       expect(before.size, "lines of text in the window").toBeGreaterThan(3);
       // Every line that was in the window is on the live page: one moved
