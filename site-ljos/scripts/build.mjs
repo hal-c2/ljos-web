@@ -13,7 +13,7 @@ import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { docsDir } from "../../scripts/docs-dir.mjs";
 import { chromium } from "@playwright/test";
@@ -1278,12 +1278,12 @@ for (const file of htmlUnder(out)) {
 }
 
 // What each shell other than Elegant needs that a page does not load
-// already: the shell's module and the modules it alone imports, named
-// in the page's head as its own scripts are. The head's script asks for
-// the kept shell's as the page starts (assets/head.html), so they come
-// while the page is being taken over, not after it: Shells/later.js then
-// finds them in. A page read in Elegant asks for none of them; they are
-// names in a meta, not links.
+// already: the shell's module and the modules it alone imports, listed
+// beside the page as its own modules are (`<page>.modules.json`, named in
+// its head). The head's script asks for the kept shell's as the page
+// starts (assets/head.html), so they come while the page is being taken
+// over, not after it: Shells/later.js then finds them in. A page read in
+// Elegant asks for neither the list nor the modules.
 const assetsDir = join(out, "assets");
 const chunks = readdirSync(assetsDir).filter((name) => name.endsWith(".js"));
 const importsOf = new Map();
@@ -1366,15 +1366,24 @@ for (const file of htmlUnder(out)) {
   // gains nothing from the entry coming after it, and the head's
   // watchdog counts every module still on its way.
   const own = closureOf([...scripts.map((match) => match[2]), ...awaitedChunks(routeOf.get(file))]);
-  const metas = [
-    `<meta name="ljos-page" content="${[...own].map((name) => `${prefix}assets/${name}`).join(" ")}">`,
-    ...Object.entries(shellChunks).map(([shell, closure]) => {
-      const names = [...closure].filter((name) => !own.has(name)).map((name) => `${prefix}assets/${name}`);
-      return `<meta name="ljos-shell-${shell}" content="${names.join(" ")}">`;
-    }),
-  ].join("\n    ");
+  // Written beside the page, not in it: seventy-odd hashed names a shell
+  // is a kilobyte and more of every page's first load, gzip or not (a
+  // hash does not compress), for the few readers who kept a shell. They
+  // ask for this file once, from the head; the rest never do.
+  const modules = {
+    page: [...own].map((name) => `${prefix}assets/${name}`),
+    ...Object.fromEntries(
+      Object.entries(shellChunks).map(([shell, closure]) => [
+        shell,
+        [...closure].filter((name) => !own.has(name)).map((name) => `${prefix}assets/${name}`),
+      ]),
+    ),
+  };
+  const sidecar = file.replace(/\.html$/, ".modules.json");
+  writeFileSync(sidecar, JSON.stringify(modules));
+  const meta = `<meta name="ljos-modules" content="${prefix}${relative(out, sidecar).split(sep).join("/")}">`;
   const at = html.indexOf("<head>");
-  writeFileSync(file, `${html.slice(0, at + 6)}\n    ${metas}${html.slice(at + 6)}`);
+  writeFileSync(file, `${html.slice(0, at + 6)}\n    ${meta}${html.slice(at + 6)}`);
 }
 
 // Each page's icon is named in its head, at the base: a page that names
