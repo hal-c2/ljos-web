@@ -60,7 +60,7 @@ export function dashed(width: number, height: number, radii: number[], border: n
   const [tl, tr, br, bl] = [middle(outerTl), middle(outerTr), middle(outerBr), middle(outerBl)];
   const quarter = Math.PI / 2;
   const left = y1 - bl - (y0 + tl);
-  const around = 2 * (x1 - x0 - tl - tr) + (y1 - y0 - tr - br) + left + quarter * (tl + tr + br + bl);
+  const around = (x1 - x0 - tl - tr) + (y1 - y0 - tr - br) + (x1 - x0 - br - bl) + left + quarter * (tl + tr + br + bl);
   const times = Math.max(1, Math.round(around / period));
   const stretch = around / (times * period);
   // A segment to where the path already is is left out: the browser's

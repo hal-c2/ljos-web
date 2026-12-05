@@ -56,3 +56,15 @@ test("a border too wide to leave a line to dash is drawn solid", async ({ page }
   await open(page, "rectangledash");
   expect(await at(page, [10, 180], [[25, 21], [33, 21], [80, 40], [139, 59]])).toEqual([RED, RED, RED, RED]);
 });
+
+test("the dashes keep their length on a box rounded at the top and square at the bottom", async ({ page }) => {
+  await open(page, "rectangledash");
+  // What the path is told its length is (`pathLength`) against what it
+  // measures: where they differ, the browser scales every dash and gap
+  // by the one over the other.
+  const lengths = await page.evaluate(() =>
+    [...document.querySelectorAll("svg.qq-dash path")].map((path) => [Number(path.getAttribute("pathLength")), path.getTotalLength()]),
+  );
+  expect(lengths.length, "a path for each dashed box").toBeGreaterThan(0);
+  for (const [told, measured] of lengths) expect(told, `a path ${measured.toFixed(1)} long`).toBeCloseTo(measured, 0);
+});
