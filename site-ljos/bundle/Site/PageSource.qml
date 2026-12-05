@@ -50,6 +50,27 @@ Item {
         return (event.modifiers & (Modifier.Control | Modifier.Alt | Modifier.Meta)) !== 0;
     }
 
+    // Keys given to the Source as a whole (Main.qml's Retry, pressed from
+    // the keyboard) before it has a stop of its own: they stay on it, not
+    // on whatever follows it in the window, and go on to its first stop
+    // once its files, or why they did not come, are in.
+    function takeKeys() {
+        source.forceActiveFocus(FocusReason.Other);
+        passKeys();
+    }
+    function passKeys() {
+        if (!source.activeFocus)
+            return;
+        const first = source.nextItemInFocusChain(true);
+        let at = first;
+        while (at && at !== source)
+            at = at.parent;
+        if (first && first !== source && at === source)
+            first.forceActiveFocus(FocusReason.Other);
+    }
+    onFilesChanged: later(passKeys)
+    onFailedChanged: later(passKeys)
+
     // Read where there are files to read: a browser fetches them, the
     // desktop reads them from the site's directory (sources.js). Not the
     // prerender, which ships no page's source.
