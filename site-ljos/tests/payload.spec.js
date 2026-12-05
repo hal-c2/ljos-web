@@ -379,7 +379,13 @@ test("no page's first load holds the Binding type", () => {
 // they import, / went from 416,966 B to 417,244 B (+278 B), 271 B over
 // 407.2 kB. The router itself is not in it: / loads it later. The
 // ceiling rose to 407.5, the next tenth above what / then loaded.
-const CEILING_KB = 407.5;
+// It went up again, from 407.5 kB, for a Rectangle's dashed border,
+// which every page's Rectangle carries: the dash pattern laid along
+// the border (QtQuick/dashes.ts) and the path that draws it
+// (Rectangle.js +1,192 B) and its rule in the page's head (+22 B).
+// With main's qmlc, main's own / already loaded 418,177 B; with the
+// dashes, 419,406 B. The ceiling rose to 409.6, the next tenth above.
+const CEILING_KB = 409.6;
 
 test(`no page's first load is over ${CEILING_KB} kB gzip`, () => {
   const over = report.filter(({ first }) => first.total.gzip > CEILING_KB * 1024).map(({ route, first }) => `${route}: ${kB(first.total.gzip)} kB`);
