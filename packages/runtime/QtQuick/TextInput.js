@@ -10,11 +10,10 @@ import { forceActiveFocus, MouseFocusReason, setFocus } from "./focus.ts";
 import { advance, capitalized, describe, dress, font, fonts, metrics, overhang } from "./font.ts";
 import { Item } from "./Item.js";
 import { alignment } from "./LayoutMirroring.ts";
-import { AltModifier, ControlModifier, Key, LeftButton, MetaModifier, ShiftModifier } from "./keycodes.ts";
-import { CancelGrabExclusive, pressTaken, receive } from "./pointer.js";
-import { offsetOf, plain, pointOf, wordAt } from "./richedit.js";
-import { arrive, clothe, elements, markupInert, mightBeRichText, survey } from "./richtext.js";
-import { anchorUnder, arrange, leading, linkAt } from "./Text.js";
+import { AltModifier, ControlModifier, Key, MetaModifier, ShiftModifier } from "./keycodes.ts";
+import { pressTaken } from "./pointer.js";
+import { loaded, mightBeRichText, richHalf } from "./richtext.js";
+import { arrange } from "./Text.js";
 import { listen } from "./tags.js";
 import { untrack } from "#kernel";
 
@@ -23,13 +22,13 @@ rules(`
   position: absolute; box-sizing: border-box; margin: 0; padding: 0; border: 0; border-radius: 0; outline: 0;
   background: none; appearance: none; resize: none; overflow: hidden;
 }
-.qq-edit::selection, .qq-chosen ::selection { background: var(--qq-selection); color: var(--qq-selected); }
+.qq-edit::selection { background: var(--qq-selection); color: var(--qq-selected); }
 `);
 
 const MANY = 2147483647;
 // What of the page's own takes its own presses.
 const NATIVE = "input,textarea,select,button,[contenteditable]";
-const ALIGNS = { 1: "left", 2: "right", 4: "center", 8: "justify" };
+export const ALIGNS = { 1: "left", 2: "right", 4: "center", 8: "justify" };
 const CAPITALS = ["", "uppercase", "lowercase", "", "capitalize"];
 
 // `Qt.ImhDigitsOnly` and the like, as the keyboard a touch screen shows.
@@ -307,7 +306,6 @@ const LINES = [Key.Key_Up, Key.Key_Down, Key.Key_PageUp, Key.Key_PageDown];
 const ERASES = [Key.Key_Backspace, Key.Key_Delete];
 // Select all, copy, paste, cut, undo, redo.
 const COMMANDS = [..."ACVXZY"].map((letter) => letter.charCodeAt(0));
-const [SELECT_ALL, COPY] = COMMANDS;
 
 // Whether a key is one the field itself does something with, as Qt's does:
 // it is accepted, and what the browser does with it is what was done. Any
@@ -368,7 +366,7 @@ const ALIGNMENTS = {
 };
 
 // How far down the room the text starts: `verticalAlignment`.
-const dropped = (align, room) => (align === 64 ? room : align === 128 ? room / 2 : 0);
+export const dropped = (align, room) => (align === 64 ? room : align === 128 ? room / 2 : 0);
 
 // What an echo mode shows of the text.
 function displayed(self) {
@@ -507,45 +505,9 @@ function richness(self) {
   return Boolean(self.readOnly) && (format === 1 || (format === 2 && mightBeRichText(string(self))));
 }
 
-// Rich text laid out as Text lays it out, `limit` wide. The survey is held
-// with it, and so the copies of the pictures it made (richtext.js).
-function surveyed(self, limit) {
-  fonts();
-  const font = self.$edit.font();
-  const mode = limit === Infinity ? 0 : self.wrapMode;
-  const look = { kind: 2, font, line: leading(font, 1, false), pitch: metrics(font).height, limit, mode, most: MANY, elide: 3 };
-  const found = survey(string(self), look);
-  return { found, look, width: found.width, height: found.height, count: found.lines, ascent: found.ascent };
-}
-
 // What the TextEdit counts its characters in: the plain text of what it
 // shows, which is what it was given unless that is rich text.
 const whole = (self) => self.$edit.plain()?.text ?? string(self);
-
-// Where in the text a point of the page is, as a press or a drag puts the
-// cursor there: above the text is its start, below it its end, beside a
-// line the end of that line nearest it.
-function caretAt(self, point) {
-  const content = self.$markup;
-  const made = self.$edit.plain();
-  const frame = content.getBoundingClientRect();
-  if (point.clientY < frame.top) return 0;
-  if (point.clientY >= frame.bottom) return made.text.length;
-  const x = Math.min(Math.max(point.clientX, frame.left), frame.right - 0.5);
-  let node = null;
-  let offset = 0;
-  if (document.caretPositionFromPoint) {
-    const found = document.caretPositionFromPoint(x, point.clientY);
-    node = found?.offsetNode;
-    offset = found?.offset ?? 0;
-  } else {
-    const found = document.caretRangeFromPoint?.(x, point.clientY);
-    node = found?.startContainer;
-    offset = found?.startOffset ?? 0;
-  }
-  if (node && content.contains(node)) return offsetOf(made, node, offset);
-  return x <= frame.left ? 0 : made.text.length;
-}
 
 const WRAPS = {
   0: ["pre", "normal", "normal"],
@@ -594,11 +556,7 @@ export const TextEdit = defineType("TextEdit", Item, {
     ...methods,
     // Rich text is selected in its plain text's characters.
     select(start, end) {
-      const state = this.$edit;
-      if (!state.rich()) return methods.select.call(this, start, end);
-      const length = this.length;
-      if (!(start >= 0 && end >= 0 && start <= length && end <= length)) return;
-      state.choose(start, end);
+      return this.$edit.rich() ? loaded().select(this, start, end) : methods.select.call(this, start, end);
     },
     selectAll() {
       this.select(0, this.length);
@@ -607,22 +565,10 @@ export const TextEdit = defineType("TextEdit", Item, {
       return whole(this).slice(Math.min(start, end), Math.max(start, end));
     },
     linkAt(x, y) {
-      return this.$edit.rich() ? linkAt(this, x, y, true) : "";
+      return this.$edit.rich() ? loaded().linkAt(this, x, y) : "";
     },
     $keyPressed(event) {
-      if (this.$edit.rich()) {
-        // Shown, not edited: what is selected can be copied, and all of it
-        // selected. The browser copies what the page has selected, which
-        // is what is shown selected here.
-        const command = event.modifiers & (ControlModifier | MetaModifier) && !(event.modifiers & AltModifier);
-        if (command && event.key === SELECT_ALL) {
-          this.selectAll();
-          event.accepted = true;
-          return true;
-        }
-        event.accepted = Boolean(command && event.key === COPY);
-        return;
-      }
+      if (this.$edit.rich()) return loaded().keyPressed(this, event);
       const enter = event.key === Key.Key_Return || event.key === Key.Key_Enter;
       event.accepted = enter ? !this.readOnly : edits(this, event, true);
     },
@@ -637,79 +583,35 @@ export const TextEdit = defineType("TextEdit", Item, {
         field.selectionDirection === "backward",
       );
     },
-    // Rich text takes a left press, as Qt's does: to select what is
-    // dragged over, a word on a double click, and to follow a link that
-    // is let go over again with nothing selected. A Flickable around it
-    // still sees the press, and takes it once it drags. What was selected
-    // when it was pressed (the link last followed, which a press without
-    // selectByMouse leaves selected) does not stop it, as in Qt.
+    // Rich text takes a left press, and what follows it (richedit.js).
     $press(point) {
-      const state = this.$edit;
-      if (!state.rich() || point.button !== LeftButton) return false;
-      state.pressed = anchorUnder(this, point);
-      state.had = this.selectionStart !== this.selectionEnd;
-      if (this.activeFocusOnPress && this.enabled) forceActiveFocus(this, MouseFocusReason);
-      if (!this.selectByMouse) return state.pressed !== null;
-      const at = caretAt(this, point);
-      if (point.double) {
-        const [start, end] = wordAt(whole(this), at);
-        state.choose(start, end);
-        return true;
-      }
-      const anchor = point.modifiers & ShiftModifier ? (this.cursorPosition === this.selectionStart ? this.selectionEnd : this.selectionStart) : at;
-      state.selecting = anchor;
-      state.choose(anchor, at);
-      return true;
+      return this.$edit.rich() && loaded().press(this, point);
     },
     $move(point) {
-      const state = this.$edit;
-      // Text that turned plain meanwhile has no markup to point into.
-      if (state.selecting !== null && state.rich()) state.choose(state.selecting, caretAt(this, point));
+      if (this.$edit.rich()) loaded().move(this, point);
     },
     $release(point) {
-      const state = this.$edit;
-      const pressed = state.pressed;
-      state.pressed = null;
-      state.selecting = null;
-      const anchor = state.rich() ? anchorUnder(this, point) : null;
-      if (pressed && anchor === pressed && (state.had || this.selectionStart === this.selectionEnd)) {
-        // Qt selects the link it follows.
-        const mark = state.plain()?.marks.get(anchor);
-        if (mark) state.choose(mark.start, mark.end);
-        this.linkActivated(anchor.dataset.link);
-      }
-      state.hover(anchor?.dataset.link ?? "");
+      // Nothing was pressed before the rich half came.
+      loaded()?.release(this, point);
     },
     $grab(transition) {
-      if (transition !== CancelGrabExclusive) return;
-      const state = this.$edit;
-      state.pressed = null;
-      state.selecting = null;
-      state.hover("");
+      loaded()?.grab(this, transition);
     },
   },
   setup(self) {
     const field = document.createElement("textarea");
     // What is typed runs the way it is written (see Text.js).
     field.dir = "auto";
-    const rich = lazy(self, () => richness(self));
+    const rich = lazy(self, () => richness(self) && richHalf() !== null);
     editor(self, field, { home: () => 0, finished: () => self.editingFinished(), rich });
     const state = self.$edit;
     // The nodes rich text is shown in, and its plain text.
-    state.plain = lazy(self, () => {
-      if (!rich()) return null;
-      markupInert();
-      const nodes = [...elements(string(self)).childNodes];
-      return { ...plain(nodes), nodes };
-    });
-    state.layout = lazy(self, () => {
-      if (!rich()) return laid(self);
-      return surveyed(self, sized(self, "width") ? Math.max(self.width - self.leftPadding - self.rightPadding, 0) : Infinity);
-    });
+    state.plain = lazy(self, () => (rich() ? loaded().model(string(self)) : null));
+    state.layout = lazy(self, () => (rich() ? loaded().layout(self) : laid(self)));
     // Apart from the layout, which depends on the width: a binding of
     // `width` may read this one.
     state.natural = lazy(self, () => {
-      if (rich()) return surveyed(self, Infinity).width;
+      if (rich()) return loaded().layout(self, Infinity).width;
       fonts();
       const spec = tabbing(self);
       let width = 0;
@@ -745,105 +647,15 @@ export const TextEdit = defineType("TextEdit", Item, {
       },
     );
 
-    // Rich text is shown as Text shows it (Text.js), and what is selected
-    // of it as the page's selection. Plain text has no markup: only the
-    // field.
+    // Rich text is shown as Text shows it (richedit.js `show`), in an
+    // element made with the item, as a prerender numbered it. Plain text has
+    // no markup: only the field.
     const content = document.createElement("div");
-    content.className = "qq-text";
-    state.pressed = null;
-    state.selecting = null;
-    state.had = false;
-    state.choose = (anchor, cursor) => {
-      const first = slot(self, "selectionStart").write(Math.min(anchor, cursor));
-      const last = slot(self, "selectionEnd").write(Math.max(anchor, cursor));
-      const moved = slot(self, "cursorPosition").write(cursor);
-      if (first || last || moved) flush();
-    };
-    const hover = (state.hover = (link) => {
-      if (!slot(self, "hoveredLink").write(link)) return;
-      flush();
-      self.linkHovered(link);
-    });
-    let listening = false;
-    const hearLinks = () => {
-      listening = true;
-      receive(self);
-      const linked = (event) => event.target.closest?.("a[data-link]")?.dataset.link;
-      // A pointer's press is the TextEdit's ($press): what comes here to
-      // be followed is a click no pointer made, as on a Text.
-      content.addEventListener("click", (event) => {
-        const link = linked(event);
-        if (link === undefined || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        if (event.detail === 0) self.linkActivated(link);
-      });
-      content.addEventListener("mouseover", (event) => state.pressed || hover(linked(event) ?? ""));
-      content.addEventListener("mouseout", () => state.pressed || hover(""));
-      // A load doesn't bubble: it is heard on its way down.
-      content.addEventListener("load", arrive, true);
-    };
     let shown = null;
     effect(
-      () => {
-        if (!rich()) return null;
-        const made = state.layout();
-        const room = self.height - self.topPadding - self.bottomPadding;
-        return {
-          made,
-          model: state.plain(),
-          left: self.leftPadding,
-          top: self.topPadding + Math.max(dropped(self.verticalAlignment, room - made.height), 0),
-          align: ALIGNS[self.effectiveHorizontalAlignment] ?? "left",
-          color: css(self.color),
-          selection: css(self.selectionColor),
-          selected: css(self.selectedTextColor),
-          start: self.selectionStart,
-          end: self.selectionEnd,
-          cursor: self.cursorPosition,
-        };
-      },
+      () => (rich() ? loaded().look(self) : null),
       (next) => {
-        // A prerender's document has no selection: what is selected is
-        // shown once the page runs.
-        const selection = content.ownerDocument.getSelection?.() ?? null;
-        const ours = () => selection !== null && selection.rangeCount > 0 && content.contains(selection.anchorNode);
-        if (!next) {
-          if (!shown) return;
-          if (ours()) selection.removeAllRanges();
-          content.replaceChildren();
-          content.remove();
-          delete self.$markup;
-          field.style.display = "";
-          hover("");
-          shown = null;
-          return;
-        }
-        field.style.display = "none";
-        if (!shown) {
-          self.$node.append(content);
-          self.$markup = content;
-        }
-        if (shown?.model !== next.model) content.replaceChildren(...next.model.nodes);
-        clothe(content, next.made.look);
-        content.classList.add("qq-chosen");
-        const style = content.style;
-        style.left = `${next.left}px`;
-        style.top = `${next.top}px`;
-        style.textAlign = next.align;
-        style.color = next.color;
-        style.setProperty("--qq-link", "#0000ff");
-        style.setProperty("--qq-selection", next.selection);
-        style.setProperty("--qq-selected", next.selected);
-        if (!listening) hearLinks();
-        const { start, end, cursor } = next;
-        if (start === end) {
-          if (ours()) selection.removeAllRanges();
-        } else if (selection) {
-          const [anchorNode, anchorOffset] = pointOf(next.model, cursor === start ? end : start, content);
-          const [focusNode, focusOffset] = pointOf(next.model, cursor, content);
-          selection.setBaseAndExtent(anchorNode, anchorOffset, focusNode, focusOffset);
-        }
-        shown = next;
+        shown = loaded()?.show(self, content, shown, next) ?? null;
       },
     );
     // Qt lets what was selected go with the focus, unless it persists.

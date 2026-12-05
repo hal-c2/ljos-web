@@ -146,6 +146,40 @@ test("a page with a text editor prerenders, its text in the HTML", async () => {
   }
 });
 
+// A TextEdit's rich text is drawn by a half loaded the first time some
+// markup needs it: the prerender waits for that half, so the HTML holds
+// the styled words, and hydration then loads it again and adopts them.
+test("a page with rich text in a TextEdit prerenders it styled, and hydrates", async ({ page }) => {
+  const markup = "<style>.loud { font-weight: bold }</style><p>Rich <span class=\\\"loud\\\">loud</span> words</p>";
+  const src = `import QtQuick\n\nColumn {\n    TextEdit { width: 300; readOnly: true; textFormat: TextEdit.RichText; text: "${markup}" }\n}\n`;
+  const made = bundle("pages", (dir, written) => {
+    writeFileSync(join(dir, "Shell.qml"), src);
+    written.files = written.files.map((file) => (file.path === "Shell.qml" ? { path: file.path, bytes: Buffer.byteLength(src) } : file));
+    written.imports = ["QtQuick"];
+  });
+  let server;
+  try {
+    await part("build the site", () => buildSite({ dir: made.dir, out: made.out, qmlc, prerender: true }));
+    const html = readFileSync(join(made.out, "index.html"), "utf8");
+    // The class rule became the word's own weight, so the prerender
+    // had the style half when it drew the markup.
+    expect(html).toMatch(/font-weight: ?(bold|700)[^>]*>loud</);
+    server = await part("serve it", () => serve(made.out));
+    const warnings = [];
+    page.on("console", (message) => {
+      if (["warning", "error"].includes(message.type())) warnings.push(message.text());
+    });
+    page.on("pageerror", (error) => warnings.push(error.message));
+    await page.goto(`${server.origin}/`);
+    await page.waitForSelector('#app[data-ljos-hydrated="true"]');
+    await expect(page.locator("#app")).toContainText("Rich loud words");
+    expect(warnings).toEqual([]);
+  } finally {
+    await server?.stop();
+    made.remove();
+  }
+});
+
 test("a page that carries its words as data, larger than a pipe holds by default, still builds", async () => {
   const words = "word ".repeat(80_000);
   const made = bundle("pages", (dir, written) => {
