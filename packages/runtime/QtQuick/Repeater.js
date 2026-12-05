@@ -65,8 +65,10 @@ export function repeating(name, base, { at, added, removed, own = false }) {
           }
         },
         moved: changed,
+        // A row no DelegateChoice matches has no object, and is in it as
+        // nothing.
         created(row) {
-          if (own) self.$add(row.$item);
+          if (own && row.$item) self.$add(row.$item);
           self[added](row.$index, row.$item);
         },
         // A DelegateChooser chose again: the old item is gone and the new
@@ -75,7 +77,7 @@ export function repeating(name, base, { at, added, removed, own = false }) {
           changed();
           if (own) self.$remove(old);
           self[removed](row.$index, old);
-          if (own) self.$add(row.$item);
+          if (own && row.$item) self.$add(row.$item);
           self[added](row.$index, row.$item);
         },
       });
