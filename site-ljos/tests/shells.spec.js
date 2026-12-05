@@ -9,6 +9,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { axe } from "./axe.js";
 import { replaceEditor } from "./code-editor.js";
+import { leaves, took } from "./keys.js";
 import { expect, test } from "@playwright/test";
 
 const base = (process.env.LJOS_SITE_BASE ?? "/").replace(/\/?$/, "/");
@@ -2043,6 +2044,27 @@ test("the arrow keys walk the live app's tabs one after another", async ({ brows
   }
 });
 
+// The live app's tabs leave a key held with Alt, Ctrl or Cmd to the
+// browser: Alt+Right is its Forward, Ctrl+PageDown its next tab, and
+// Ctrl+End or Cmd+Down a page's end (#360). The chosen tab stays; the
+// arrow alone still walks on.
+test("the live app's tabs leave a key held with Alt, Ctrl or Cmd to the browser", async ({ browser }) => {
+  const context = await reader(browser);
+  try {
+    const page = await context.newPage();
+    await open(page, "/");
+    const device = page.getByRole("tablist", { name: "Live app" }).filter({ visible: true });
+    const tab = (name) => device.getByRole("tab", { name, exact: true });
+    await press(tab("Source"));
+    await leaves(page, ["Alt+ArrowRight", "Meta+ArrowRight", "Control+ArrowRight", "Control+PageDown", "Control+End", "Meta+ArrowDown"], "the live app's tabs");
+    await expect(tab("Source"), "Source stays chosen").toHaveAttribute("aria-selected", "true");
+    expect(await took(page, "ArrowRight"), "Right alone is the tabs'").toBe(true);
+    await expect(tab("Observer")).toHaveAttribute("aria-selected", "true");
+  } finally {
+    await context.close();
+  }
+});
+
 // Tab goes from the live app's chosen tab into that tab's panel: the
 // panels follow the tabs in the order Tab takes. A console has no tabs:
 // there Tab goes through the app first, then the regions beside it. The
@@ -3215,6 +3237,34 @@ test("the arrows go along Desktop's menu bar", async ({ browser }) => {
     // Down opens the title's menu, as before.
     await page.keyboard.press("ArrowDown");
     await expect(page.getByRole("menuitem", { name: "Open demos", exact: true }).filter({ visible: true })).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
+// A key held with Alt, Ctrl or Cmd is not a step along Desktop's bar:
+// Alt+Right is the browser's Forward, Ctrl+PageDown its next tab (#360).
+// The ring stays on its title and no menu opens; the arrow alone still
+// moves it. Right, not Left: a browser that did go forward has nowhere
+// to go.
+test("Desktop's menu bar leaves a key held with Alt, Ctrl or Cmd to the browser", async ({ browser }) => {
+  const context = await reader(browser, { kept: "desktop" });
+  try {
+    const page = await context.newPage();
+    await open(page, "/start/first-app/");
+    const titles = page.getByRole("menubar", { name: "Menu bar", exact: true }).getByRole("menuitem");
+    await expect(titles).toHaveText(["File", "View", "Go", "Help"]);
+    const ringed = () => titles.evaluateAll((all) => all.filter((title) => !/^(transparent|rgba\(0, 0, 0, 0\))/.test(title.style.boxShadow)).map((title) => title.getAttribute("aria-label")));
+    for (let tabs = 0; (await ringed()).length === 0; tabs++) {
+      expect(tabs, "Tab comes to the menu bar").toBeLessThan(40);
+      await page.keyboard.press("Tab");
+    }
+    expect(await ringed()).toEqual(["File"]);
+    await leaves(page, ["Alt+ArrowRight", "Meta+ArrowRight", "Control+ArrowLeft", "Control+ArrowDown", "Control+PageDown", "Meta+Enter"], "Desktop's menu bar");
+    expect(await ringed(), "the ring stays on File").toEqual(["File"]);
+    await expect(page.getByRole("menuitem", { name: "Open demos", exact: true }).filter({ visible: true }), "and File's menu stays shut").toBeHidden();
+    expect(await took(page, "ArrowRight"), "Right alone is the bar's").toBe(true);
+    await expect.poll(ringed).toEqual(["View"]);
   } finally {
     await context.close();
   }

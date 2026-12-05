@@ -10,6 +10,7 @@ import "shells.js" as Frames
 import "observing.js" as Observing
 import "Shells/later.js" as Later
 import "Site/later.js" as SiteLater
+import "chord.ts" as Chord
 
 // ljos.dev: the site's state and its pieces, and the shell that places
 // them. Which page is shown is the `route` the build prerendered this
@@ -419,7 +420,7 @@ Rectangle {
 
     Keys.onEscapePressed: main.menuOpen = false
     Keys.onPressed: (event) => {
-        if (event.text === "/" && !(event.modifiers & (Modifier.Control | Modifier.Alt | Modifier.Meta))) {
+        if (event.text === "/" && !Chord.held(event)) {
             main.find();
             event.accepted = true;
         }

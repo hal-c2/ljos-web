@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
+import { leaves, took } from "./keys.js";
 
 const here = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const review = JSON.parse(readFileSync(join(here, "bundle/Review/review.json"), "utf8"));
@@ -611,6 +612,24 @@ test.describe("the tabs", () => {
       }
       await keys(page, features);
       await keys(page, entries);
+    } finally {
+      await context.close();
+    }
+  });
+
+  // A key held with Alt, Ctrl or Cmd is the browser's, not the tabs':
+  // Alt+Right its Forward, Ctrl+PageDown its next tab, Ctrl+Home a page's
+  // top (#360). The chosen tab stays; the arrow alone still chooses.
+  test("a tablist leaves a key held with Alt, Ctrl or Cmd to the browser", async ({ browser }) => {
+    const { context, page } = await live(browser);
+    try {
+      const tabs = page.getByRole("tablist", { name: "Feature", exact: true }).getByRole("tab");
+      await tabs.first().click();
+      await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
+      await leaves(page, ["Alt+ArrowRight", "Meta+ArrowRight", "Control+ArrowLeft", "Control+PageDown", "Control+End", "Meta+Home"], "the Feature tabs");
+      await expect(tabs.first(), "the first tab stays chosen").toHaveAttribute("aria-selected", "true");
+      expect(await took(page, "ArrowRight"), "Right alone is the tabs'").toBe(true);
+      await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
     } finally {
       await context.close();
     }

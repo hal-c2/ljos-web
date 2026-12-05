@@ -3,6 +3,7 @@ import Ljos.Core
 import Ljos.Layout
 import Site
 import "logic/review.ts" as Review
+import "../chord.ts" as Chord
 
 // A row of tabs (the ARIA tab pattern): one Tab stop, the chosen tab;
 // the arrows go along the row and round past either end, Home and End
@@ -47,6 +48,8 @@ Flow {
             Accessible.selected: tab.chosen
             Accessible.onPressAction: () => row.choose(tab.modelData.id)
             Keys.onPressed: (event) => {
+                if (Chord.held(event))
+                    return;
                 if (event.key === Key.Right || event.key === Key.Left) {
                     // Along the row as it is drawn: on a right-to-left
                     // page Right goes back.

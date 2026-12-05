@@ -3,6 +3,7 @@
 // demo never draws over the page around it, and no two of its words
 // are drawn over each other (a hint over a badge).
 import { expect, test } from "@playwright/test";
+import { leaves, took } from "./keys.js";
 
 const SIZES = [
   ["phone", { width: 390, height: 844 }],
@@ -158,6 +159,23 @@ function pastStage(stage) {
   }
   return worst;
 }
+
+// Motion's stage takes the arrows alone, to lead its ring: a key held
+// with Alt, Ctrl or Cmd is the browser's, Alt+Right its Forward and
+// Ctrl+Down or Cmd+Down a page's end (#360). The ring hops by itself, so
+// the test reads only whom the key went to.
+test("Motion's stage leaves a key held with Alt, Ctrl or Cmd to the browser", async ({ page }) => {
+  await page.goto("/demos/");
+  await page.waitForSelector('#app[data-ljos-hydrated="true"]');
+  await runDemo(page, "the motion demo");
+  const stage = page.getByRole("group", { name: /^Spring stage/ });
+  await stage.scrollIntoViewIfNeeded();
+  const box = await stage.boundingBox();
+  // A press on the stage gives it the keys.
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await leaves(page, ["Alt+ArrowRight", "Meta+ArrowRight", "Control+ArrowLeft", "Control+ArrowDown", "Meta+ArrowUp"], "Motion's stage");
+  expect(await took(page, "ArrowRight"), "Right alone leads the ring").toBe(true);
+});
 
 // The ring a reader leads into a corner stays in reach of its stage when
 // the frame narrows (a turned phone, a narrowed window): it is kept where

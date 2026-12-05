@@ -14,6 +14,7 @@ import { spawnSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
+import { leaves, took } from "./keys.js";
 import { CAUSES, metricsOf, passesOf, metricWordsOf } from "../scripts/review-results.mjs";
 import { unnumbered } from "../scripts/review-check.mjs";
 
@@ -994,6 +995,31 @@ test.describe("the charts on the page", () => {
           expect(flat(await chart.textContent()), `${metric.id} ${pass.id}`).not.toMatch(/Measured with|LP_NUM_THREADS|__EGL_VENDOR/u);
         }
       }
+    } finally {
+      await context.close();
+    }
+  });
+
+  // The row of passes leaves a key held with Alt, Ctrl or Cmd to the
+  // browser: Alt+Right its Forward, Ctrl+PageDown its next tab, Cmd+Down
+  // a page's end (#360). The chosen pass stays; the arrow alone still
+  // chooses the next.
+  test("the row of passes leaves a key held with Alt, Ctrl or Cmd to the browser", async ({ browser }) => {
+    const { context, page } = await live(browser);
+    try {
+      const passes = page.getByRole("group", { name: "Pass", exact: true });
+      const first = passes.getByRole("radio", { name: review.passes[0].label, exact: true });
+      await expect(first).toHaveAttribute("aria-checked", "true");
+      const ringed = () => first.evaluate((node) => /0px 0px 0px 2px inset/u.test(node.style.boxShadow));
+      for (let tabs = 0; !(await ringed()); tabs++) {
+        expect(tabs, "Tab comes to the chosen pass").toBeLessThan(120);
+        await page.keyboard.press("Tab");
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      }
+      await leaves(page, ["Alt+ArrowRight", "Meta+ArrowRight", "Control+ArrowRight", "Control+PageDown", "Meta+ArrowDown", "Control+End"], "the row of passes");
+      await expect(first, "the first pass stays chosen").toHaveAttribute("aria-checked", "true");
+      expect(await took(page, "ArrowRight"), "Right alone is the row's").toBe(true);
+      await expect(passes.getByRole("radio", { name: review.passes[1].label, exact: true })).toHaveAttribute("aria-checked", "true");
     } finally {
       await context.close();
     }

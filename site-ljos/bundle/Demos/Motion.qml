@@ -2,6 +2,7 @@ import Ljos.Ui
 import Ljos.Core
 import Ljos.Layout
 import "logic/motion.ts" as MotionLogic
+import "../chord.ts" as Chord
 
 // Three springs, one ring. Each ball is pulled to where the ring is, a
 // frame at a time, by a spring of its own (logic/motion.ts's `step`, the
@@ -171,6 +172,8 @@ Rectangle {
         }
 
         Keys.onPressed: (event: KeyEvent) => {
+            if (Chord.held(event))
+                return;
             const step = 0.12;
             if (event.key === Key.Left) stage.nudge(-step, 0);
             else if (event.key === Key.Right) stage.nudge(step, 0);
