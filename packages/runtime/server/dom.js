@@ -405,6 +405,23 @@ function matches(element, selector) {
   return true;
 }
 
+// What `getElementsByTagName(name)` finds under `root`, in document
+// order: an HTML element by its name in any case, any other by its name
+// as written, and every element for "*".
+function byTagName(root, name) {
+  const lower = String(name).toLowerCase();
+  const found = [];
+  const walk = (node) => {
+    for (const child of node.childNodes ?? []) {
+      if (child.nodeType !== 1) continue;
+      if (name === "*" || (child.namespaceURI === XHTML ? child.localName === lower : child.tagName === name)) found.push(child);
+      walk(child);
+    }
+  };
+  walk(root);
+  return found;
+}
+
 function selectAll(root, selector) {
   const steps = selector.split(/\s+/).filter(Boolean);
   let current = [root];
@@ -455,6 +472,17 @@ class Element {
   }
   get firstElementChild() {
     return this.children[0] ?? null;
+  }
+  get lastElementChild() {
+    return this.children.at(-1) ?? null;
+  }
+  get nextElementSibling() {
+    const siblings = this.parentNode?.childNodes ?? [];
+    return siblings.slice(siblings.indexOf(this) + 1).find((node) => node.nodeType === 1) ?? null;
+  }
+  get previousElementSibling() {
+    const siblings = this.parentNode?.childNodes ?? [];
+    return siblings.slice(0, Math.max(0, siblings.indexOf(this))).findLast((node) => node.nodeType === 1) ?? null;
   }
   get parentElement() {
     return this.parentNode?.nodeType === 1 ? this.parentNode : null;
@@ -619,6 +647,9 @@ class Element {
   }
   querySelectorAll(selector) {
     return selectAll(this, selector);
+  }
+  getElementsByTagName(name) {
+    return byTagName(this, name);
   }
   closest(selector) {
     for (let at = this; at; at = at.parentElement) if (matches(at, selector)) return at;
@@ -799,7 +830,7 @@ class Fragment extends Element {
 
 export function serialize(node) {
   if (node.nodeType === 3) return escapeText(node.data);
-  if (node.nodeType === 11) return node.childNodes.map(serialize).join("");
+  if (node.nodeType === 11 || node.nodeType === 9) return node.childNodes.map(serialize).join("");
   // A textarea's value is its content, as a browser reads it: the
   // reflected `value` attribute (above) is an input's spelling, and
   // a browser given it on a textarea reads an empty field. An HTML
@@ -813,13 +844,19 @@ export function serialize(node) {
   }
   const attributes = [...node.attributes].map(([name, value]) => ` ${name}="${escapeAttribute(value)}"`).join("");
   const style = node.style.cssText ? ` style="${escapeAttribute(node.style.cssText)}"` : "";
-  if (VOID.has(node.localName)) return `<${node.localName}${attributes}${style}>`;
-  return `<${node.localName}${attributes}${style}>${node.childNodes.map(serialize).join("")}</${node.localName}>`;
+  // An element of an XML document is written by its name as written,
+  // and none is void.
+  const xml = node.namespaceURI === null;
+  const name = xml ? node.tagName : node.localName;
+  if (!xml && VOID.has(name)) return `<${name}${attributes}${style}>`;
+  return `<${name}${attributes}${style}>${node.childNodes.map(serialize).join("")}</${name}>`;
 }
 
 // The markup a string of HTML is, for `DOMParser` and `innerHTML`:
-// well-formed enough for what QML's rich text writes.
-function parse(markup, document) {
+// well-formed enough for what QML's rich text writes. As `xml`, names
+// are as written (a prefix is not the local name), no element is void,
+// and a CDATA section is its text.
+function parse(markup, document, xml = false) {
   const root = new Fragment();
   const stack = [root];
   const top = () => stack.at(-1);
@@ -838,14 +875,21 @@ function parse(markup, document) {
       at = end < 0 ? source.length : end + 3;
       continue;
     }
+    if (xml && source.startsWith("<![CDATA[", at)) {
+      const end = source.indexOf("]]>", at);
+      const text = source.slice(at + 9, end < 0 ? source.length : end);
+      if (text) top().appendChild(new TextNode(text));
+      at = end < 0 ? source.length : end + 3;
+      continue;
+    }
     const end = source.indexOf(">", at);
     if (end < 0) break;
     const whole = source.slice(at + 1, end);
     at = end + 1;
     if (whole.startsWith("/")) {
-      const name = whole.slice(1).trim().toLowerCase();
+      const name = xml ? whole.slice(1).trim() : whole.slice(1).trim().toLowerCase();
       for (let index = stack.length - 1; index > 0; index--) {
-        if (stack[index].localName === name) {
+        if ((xml ? stack[index].tagName : stack[index].localName) === name) {
           stack.length = index;
           break;
         }
@@ -854,18 +898,22 @@ function parse(markup, document) {
     }
     const selfClosing = whole.endsWith("/");
     const body = selfClosing ? whole.slice(0, -1) : whole;
-    const [, name, rest = ""] = /^([\w-]+)(.*)$/s.exec(body.trim()) ?? [];
+    const [, name, rest = ""] = (xml ? /^([\w:.-]+)(.*)$/s : /^([\w-]+)(.*)$/s).exec(body.trim()) ?? [];
     if (!name) continue;
     // What a parser makes is not a making the client counts either:
     // its browser's parser makes these, and the runtime then copies
     // them with `createElement`, which is counted on both sides.
-    const element = new Element(name);
+    const element = xml ? new Element(name, null) : new Element(name);
+    if (xml) {
+      element.localName = name.slice(name.indexOf(":") + 1);
+      element.tagName = name;
+    }
     element.ownerDocument = document ?? null;
-    for (const [, key, doubleQuoted, singleQuoted, bare] of rest.matchAll(/([\w-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|(\S+)))?/g)) {
+    for (const [, key, doubleQuoted, singleQuoted, bare] of rest.matchAll(xml ? /([\w:.-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|(\S+)))?/g : /([\w-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|(\S+)))?/g)) {
       element.setAttribute(key, unescape(doubleQuoted ?? singleQuoted ?? bare ?? ""));
     }
     top().appendChild(element);
-    if (!selfClosing && !VOID.has(element.localName)) stack.push(element);
+    if (!selfClosing && (xml || !VOID.has(element.localName))) stack.push(element);
   }
   return root;
 }
@@ -1004,13 +1052,30 @@ export class ServerDocument {
   querySelectorAll(selector) {
     return selectAll(this.documentElement, selector);
   }
+  getElementsByTagName(name) {
+    return byTagName(this, name);
+  }
   addEventListener() {}
   removeEventListener() {}
 }
 
+// The types a browser's DOMParser reads as XML.
+const XML_TYPES = /^(text\/xml|application\/xml|application\/xhtml\+xml|image\/svg\+xml)$/;
+
 class ServerDOMParser {
-  parseFromString(markup, _type) {
+  parseFromString(markup, type) {
     const document = new ServerDocument();
+    if (XML_TYPES.test(String(type))) {
+      // An XML document is the element written, with no page around it.
+      const root = parse(markup, document, true).children[0] ?? null;
+      document.documentElement = root;
+      document.head = null;
+      document.body = null;
+      document.activeElement = null;
+      document.childNodes = root ? [root] : [];
+      if (root) root.parentNode = document;
+      return document;
+    }
     const fragment = parse(markup, document);
     // Markup read as a page: what it holds is the body's, as a
     // browser's parser puts it.
