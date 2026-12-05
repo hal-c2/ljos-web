@@ -41,6 +41,7 @@
     "./code.css": "./codeblocks/code.css",
     "./codeblocks": "./codeblocks/build.js",
     "./codeblocks/parse": "./codeblocks/parse.js",
+    "./codeblocks/place": "./codeblocks/place.js",
     "./codeblocks/remark": "./codeblocks/remark.js",
     "./compiler": "./compiler/index.js",
     "./wasm-check": "./wasm-check.js",

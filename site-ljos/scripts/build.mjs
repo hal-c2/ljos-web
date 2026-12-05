@@ -22,7 +22,8 @@ import { highlight, inline, readMarkdownSite } from "ljos-web/markdown";
 import { askedJobs, buildSite, pooled } from "ljos-web/site";
 import { measureIn } from "ljos-web/measure";
 import { checkExamplesAll, hashExample, loadHarnesses, loadPrerenders, pruneCache, renderPrerenders, siteFiles } from "ljos-web/codeblocks";
-import { assemble, listedTwice, packGiven, placeExamples, pointerWords, shownListings, tagged } from "ljos-web/codeblocks/parse";
+import { assemble, packGiven, tagged } from "ljos-web/codeblocks/parse";
+import { listedTwice, placeExamples, pointerWords, shownListings } from "ljos-web/codeblocks/place";
 import { kernelNamed } from "ljos-web/vite";
 import { packRich } from "ljos-web/codeblock/rich";
 import * as Pro from "./pro.mjs";
@@ -126,7 +127,7 @@ const siteHeld = siteFiles(join(docs, "files"));
 const liveAt = new Map(); // a page's code block -> its live payload
 // A page's code block an example took out of the flow: null where the
 // figure beside it stands for it, a line naming its tab where prose
-// stood between them (`placeExamples` in ljos-web/codeblocks/parse).
+// stood between them (`placeExamples` in ljos-web/codeblocks/place).
 const unlisted = new Map();
 // For the desktop (`mise run site:native`): LJOS_SITE_NATIVE names a
 // directory, and the build writes only what the bundle reads as it runs

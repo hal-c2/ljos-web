@@ -8,7 +8,7 @@
 // (`highlight`).
 //
 // One example becomes one figure, wherever its fences sit, and a page
-// shows each listing once (`placeExamples` in parse.js). The figure
+// shows each listing once (`placeExamples` in place.js). The figure
 // stands at the example's entry file, with every file in its editor,
 // and replaces the run of neighbouring fences around it. Docs introduce
 // a multi-file example's files one by one in prose: a fence that prose
@@ -45,7 +45,8 @@
 //   highlighting (Expressive Code, say) keeps the fences it had.
 import { langOf } from "lezer-ljos";
 import { checkExamples, hashExample, renderCode, renderStatic } from "./build.js";
-import { assemble, listedTwice, parseMeta, placeExamples, pointerRest, shownListings, tagged } from "./parse.js";
+import { assemble, parseMeta, tagged } from "./parse.js";
+import { listedTwice, placeExamples, pointerRest, shownListings } from "./place.js";
 
 // Where a fence of a file an example holds stood apart from it: the
 // file's name and where its tab is, so the prose that introduced the
