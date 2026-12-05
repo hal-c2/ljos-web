@@ -3918,10 +3918,7 @@ function takerOf(document: Document): Taking | null {
 // hydrating changes its own at once. A node in no host is the making's
 // while it is not yet placed, and no page's once it is.
 export function whenTakenOver(node: Element, work: () => void): void {
-  let taker: Taking | null | undefined;
-  for (let up: Node | null = node; up && taker === undefined; up = up.parentNode) {
-    taker = taking.find((one) => one.element === up) ?? (hosts.has(up as Element) ? null : undefined);
-  }
+  let taker = hostOf(node, taking);
   if (taker === undefined) taker = node.isConnected ? null : takerOf(node.ownerDocument);
   // `push` gives a length, never nullish.
   taker?.after.push(work) ?? work();
@@ -3942,14 +3939,23 @@ function pageOf(settling: Taking[]): Taking | null {
   for (let at = parent; at; at = at.$parent ?? at.$declaredIn) {
     const node = at.$node;
     if (!node) continue;
-    for (let up: Node | null = node; up; up = up.parentNode) {
-      const page = settling.find((one) => one.element === up);
-      if (page) return page;
-      if (hosts.has(up as Element)) return null;
-    }
+    const page = hostOf(node, settling);
+    if (page !== undefined) return page;
     if (node.isConnected) return null;
   }
   return settling.length === 1 ? (settling[0] ?? null) : null;
+}
+
+// The page of `settling` whose host `node` stands in, up to the nearest
+// host: null where that host is another page's, undefined where `node`
+// stands in no host at all.
+function hostOf(node: Node, settling: Taking[]): Taking | null | undefined {
+  for (let up: Node | null = node; up; up = up.parentNode) {
+    const page = settling.find((one) => one.element === up);
+    if (page) return page;
+    if (hosts.has(up as Element)) return null;
+  }
+  return undefined;
 }
 
 function answering(taker: Taking): void {
