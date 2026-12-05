@@ -429,7 +429,7 @@ test("a knob's control changes the live component and the code that makes it", a
 // A field the reader typed in shows what the knob holds once they are
 // out of it, as its swatch does: Back to the example takes back the
 // text too, and the same value typed again is a change again. A colour
-// and a text knob each keep their field (ComponentKnob.qml).
+// and a text knob each keep their field (ComponentKnob.ljos).
 const typedFor = {
   color: (example) => (example.toLowerCase() === "#d1307a" ? "#2a7fd4" : "#d1307a"),
   text: (example) => (example === "Typed by the reader" ? "Typed again" : "Typed by the reader"),
