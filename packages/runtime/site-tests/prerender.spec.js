@@ -615,20 +615,20 @@ test("the prerender sets a run in the size it is drawn at, and keeps the spaces 
 // An XmlListModel prerenders its rows: the prerender's DOMParser reads
 // XML as a browser's does, a document whose element is the one written,
 // names kept as written, and walked as XmlListModel walks it; a drawing
-// is written back as it was read. HTML is read as before, into the body. This once threw at the code blocks'
-// prerender (`document.getElementsByTagName is not a function`).
+// is written back as it was read. HTML is read as before, into the body.
+// This once threw at the code blocks' prerender (`document.getElementsByTagName is not a function`).
 test("the prerender reads XML as the document written, and HTML into its body", () => {
   const probe = `
     const { installPrerenderGlobals } = await import(${JSON.stringify(pathToFileURL(join(import.meta.dirname, "../server/dom.js")).href)});
     installPrerenderGlobals({});
-    const xml = new DOMParser().parseFromString('<?xml version="1.0"?>\\n<rss><channel><item id="a1"><title>First</title></item><br/><item id="a2"><pubDate>Mon</pubDate><media:title>Second</media:title></item></channel></rss>', "text/xml");
+    const xml = new DOMParser().parseFromString('<?xml version="1.0"?>\\n<rss xmlns:media="http://search.yahoo.com/mrss/"><channel><item id="a1"><title>First</title></item><br/><item id="a2"><pubDate>Mon</pubDate><media:title>Second</media:title></item></channel></rss>', "text/xml");
     const root = xml.documentElement;
     const channel = root.firstElementChild;
     const first = channel.firstElementChild;
     const br = first.nextElementSibling;
     const second = br.nextElementSibling;
     const html = new DOMParser().parseFromString("<p>One<br>Two</p>", "text/html");
-    const drawing = new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4"><linearGradient id="g"/><use xlink:href="#g"/><text><![CDATA[a < b]]></text></svg>', "image/svg+xml");
+    const drawing = new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 4 4"><linearGradient id="g"/><use xlink:href="#g"/><text><![CDATA[a < b]]></text></svg>', "image/svg+xml");
     console.log(JSON.stringify({
       drawing: [drawing.documentElement.localName, drawing.documentElement.getAttribute("viewBox"), new XMLSerializer().serializeToString(drawing)],
       complaints: xml.getElementsByTagName("parsererror").length,
@@ -664,6 +664,134 @@ test("the prerender reads XML as the document written, and HTML into its body", 
     ],
     up: "rss",
     html: ["html", "p", 1, "OneTwo"],
-    drawing: ["svg", "0 0 4 4", '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4"><linearGradient id="g"></linearGradient><use xlink:href="#g"></use><text>a &lt; b</text></svg>'],
+    drawing: ["svg", "0 0 4 4", '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 4 4"><linearGradient id="g"></linearGradient><use xlink:href="#g"></use><text>a &lt; b</text></svg>'],
   });
+});
+
+// The lines run in a process of their own, over the prerender's globals,
+// and what they log is read back.
+function inPrerender(lines) {
+  const probe = `
+    const { installPrerenderGlobals } = await import(${JSON.stringify(pathToFileURL(join(import.meta.dirname, "../server/dom.js")).href)});
+    installPrerenderGlobals({});
+    ${lines}
+  `;
+  return JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e", probe], { encoding: "utf8" }));
+}
+
+// A drawing's element is named as it was made, `linearGradient` as
+// written: found by that name and not by another case, and written out
+// by it, as a browser has it. An HTML element is found in any case.
+test("the prerender keeps a drawing's element's name as made, and finds an HTML one in any case", () => {
+  const said = inPrerender(`
+    const SVG = "http://www.w3.org/2000/svg";
+    const box = document.body.appendChild(document.createElement("div"));
+    const svg = box.appendChild(document.createElementNS(SVG, "svg"));
+    const gradient = svg.appendChild(document.createElementNS(SVG, "linearGradient"));
+    console.log(JSON.stringify({
+      names: [gradient.localName, gradient.tagName],
+      byName: box.getElementsByTagName("linearGradient").length,
+      otherCase: box.getElementsByTagName("lineargradient").length,
+      selected: [box.querySelectorAll("linearGradient").length, box.querySelectorAll("lineargradient").length],
+      html: [box.localName, box.tagName, document.getElementsByTagName("DIV").length, document.querySelectorAll("DIV").length],
+      written: box.outerHTML,
+    }));
+  `);
+  expect(said).toEqual({
+    names: ["linearGradient", "linearGradient"],
+    byName: 1,
+    otherCase: 0,
+    selected: [1, 0],
+    html: ["div", "DIV", 1, 1],
+    written: "<div><svg><linearGradient></linearGradient></svg></div>",
+  });
+});
+
+// What a textarea writes in place of its content is an HTML textarea's
+// spelling (`serialize`); an XML document's <textarea> is any element.
+test("the prerender writes an XML document's textarea as it was read, and an HTML one by its value", () => {
+  const said = inPrerender(`
+    const form = new DOMParser().parseFromString('<form><textarea value="said">written</textarea></form>', "application/xml");
+    const field = document.createElement("textarea");
+    field.setAttribute("value", "typed");
+    console.log(JSON.stringify({ xml: new XMLSerializer().serializeToString(form), html: field.outerHTML }));
+  `);
+  expect(said).toEqual({ xml: '<form><textarea value="said">written</textarea></form>', html: "<textarea>\ntyped</textarea>" });
+});
+
+// A copy of an element is named as the element is: a prefix, and the
+// case of a name that is not HTML's, are kept.
+test("the prerender copies an XML element with its prefix and its name's case", () => {
+  const said = inPrerender(`
+    const feed = new DOMParser().parseFromString('<feed xmlns:m="urn:example:m"><m:title lang="is">Fréttir</m:title><entry/></feed>', "text/xml");
+    const copy = feed.documentElement.cloneNode(true);
+    const title = copy.firstElementChild;
+    const gradient = document.createElementNS("http://www.w3.org/2000/svg", "linearGradient").cloneNode();
+    console.log(JSON.stringify({
+      title: [title.localName, title.tagName, title.namespaceURI],
+      shallow: feed.documentElement.firstElementChild.cloneNode().tagName,
+      gradient: [gradient.localName, gradient.tagName],
+      written: new XMLSerializer().serializeToString(copy),
+    }));
+  `);
+  expect(said).toEqual({
+    title: ["title", "m:title", "urn:example:m"],
+    shallow: "m:title",
+    gradient: ["linearGradient", "linearGradient"],
+    written: '<feed xmlns:m="urn:example:m"><m:title lang="is">Fréttir</m:title><entry></entry></feed>',
+  });
+});
+
+// XML that is not well formed is no tree at all: a browser's DOMParser
+// gives a document whose element is a <parsererror> saying what is wrong
+// and where, which XmlListModel reports instead of rows (and VectorImage
+// and Image refuse). HTML is read as before, whatever it is.
+test("the prerender's DOMParser reads XML that is not well formed as a parsererror, and HTML however it is", () => {
+  const broken = {
+    unclosed: "<rss><channel><item/></rss>",
+    crossed: "<a><b></a></b>",
+    twoElements: "<a/><b/>",
+    empty: "",
+    textAfter: "<a/>more",
+    lessThan: "<a>1 < 2</a>",
+    undeclared: "<a><m:b/></a>",
+    undeclaredAttribute: '<a m:x="1"/>',
+    unquoted: "<a x=1/>",
+    noValue: "<a hidden/>",
+    twice: '<a x="1" x="2"/>',
+    undefinedEntity: "<a>&nbsp;</a>",
+    unendedComment: "<a><!-- no end</a>",
+    lateDeclaration: '<a><?xml version="1.0"?></a>',
+    unendedTag: '<a x="1"',
+  };
+  const said = inPrerender(`
+    const read = (markup, type) => {
+      const document = new DOMParser().parseFromString(markup, type);
+      const complaint = document.getElementsByTagName("parsererror")[0] ?? null;
+      return { root: document.documentElement.localName, selected: document.querySelector("parsererror") === complaint, said: complaint?.textContent ?? null };
+    };
+    const broken = ${JSON.stringify(broken)};
+    console.log(JSON.stringify({
+      broken: Object.fromEntries(Object.entries(broken).map(([name, markup]) => [name, read(markup, "text/xml")])),
+      where: read("<rss>\\n  <channel>\\n</rss>", "text/xml").said,
+      drawing: read("<svg><g></svg>", "image/svg+xml").root,
+      whole: (() => {
+        const document = new DOMParser().parseFromString('<?xml version="1.0" encoding="UTF-8"?>\\n<!DOCTYPE rss [<!ENTITY x "y">]>\\n<!-- a note --><rss a=\\'1 &amp; 2\\' b="&#65;&#x42;"><x>&lt;&#169;&x;</x></rss>\\n', "text/xml");
+        const root = document.documentElement;
+        return [root.localName, root.getAttribute("a"), root.getAttribute("b"), root.textContent, document.getElementsByTagName("parsererror").length];
+      })(),
+      html: (() => {
+        const document = new DOMParser().parseFromString("<p><b>bold</p><i>more", "text/html");
+        return [document.getElementsByTagName("parsererror").length, document.body.textContent];
+      })(),
+    }));
+  `);
+  for (const [name, read] of Object.entries(said.broken)) {
+    expect(read, name).toMatchObject({ root: "parsererror", selected: true });
+    expect(read.said, name).toMatch(/^error on line \d+ at column \d+: \S/);
+  }
+  expect(said.where).toMatch(/^error on line 3 at column 1: /);
+  expect(said.drawing).toBe("parsererror");
+  expect(said.whole).toEqual(["rss", "1 & 2", "AB", "<©y", 0]);
+  expect(said.html).toEqual([0, "boldmore"]);
 });
