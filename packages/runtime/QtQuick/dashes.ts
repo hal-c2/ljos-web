@@ -54,10 +54,12 @@ export function dashed(width: number, height: number, radii: number[], border: n
   if (!(x1 > x0) || !(y1 > y0)) return null;
   const period = lengths.reduce((sum, each) => sum + each, 0) * border;
   if (!lengths.some((each, at) => at % 2 === 0 && each > 0)) return "none";
-  // Each corner's arc through the middle of the border.
+  // Each corner's arc through the middle of the border, fitted again to
+  // the line there: a corner can be rounded past what its shorter sides
+  // leave room for (40 beside a 24 long side, 16 wide border).
   const middle = (r: number) => Math.max(0, r - half);
   const [outerTl, outerTr, outerBr, outerBl] = fitted(width, height, radii);
-  const [tl, tr, br, bl] = [middle(outerTl), middle(outerTr), middle(outerBr), middle(outerBl)];
+  const [tl, tr, br, bl] = fitted(x1 - x0, y1 - y0, [middle(outerTl), middle(outerTr), middle(outerBr), middle(outerBl)]);
   const quarter = Math.PI / 2;
   const left = y1 - bl - (y0 + tl);
   const around = (x1 - x0 - tl - tr) + (y1 - y0 - tr - br) + (x1 - x0 - br - bl) + left + quarter * (tl + tr + br + bl);
