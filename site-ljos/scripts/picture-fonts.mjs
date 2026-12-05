@@ -17,12 +17,13 @@
 // such a text is then asked about alone, in a span that inherits the
 // text's style, so the refusal names the glyph and not only the text.
 //
-// A demo's own text in the runtime's default family ("Sans Serif", CSS
-// sans-serif) asks for the machine's face, not the site's: that is the
-// face Chromium's dependencies install (fonts-liberation, on CI through
-// `playwright install-deps`, as here), the same on both. What is refused
-// there is the same slip: a glyph that face lacks, drawn in another.
-// The face is the one that draws a Latin letter in that style.
+// Text whose style asks first for a face the page does not ship (the
+// machine's sans-serif, or a family only some machines have) is refused
+// by its family, before any glyph: whatever face the machine finds for it
+// is that machine's. A demo's own text in the runtime's default family
+// ("Sans Serif") asks for the site's face (bundle/tokens.js, `defaultFamily`),
+// so this is a text that names another family, or a site built without it
+// (#356).
 //
 // Only text drawn in the picture counts: inside the clip, laid out, and
 // not hidden or transparent. Text a canvas draws (the 3D view's screen)
@@ -33,8 +34,9 @@ const GLYPH = "data-picture-font-glyph";
 
 // The text drawn inside `clip` ({ x, y, width, height }, in the page's
 // CSS pixels, as a screenshot's clip) in a font the site does not ship:
-// [{ text, glyphs: [{ glyph, codepoint, fonts }] }], empty when every
-// glyph is the site's.
+// [{ text, family, glyphs: [{ glyph, codepoint, fonts }] }], `family` the
+// face it asks for first when that is not the page's (and `glyphs` then
+// empty), empty when every glyph is the site's.
 export async function textInOtherFonts(page, clip) {
   const cdp = await page.context().newCDPSession(page);
   try {
@@ -50,13 +52,14 @@ export async function textInOtherFonts(page, clip) {
         await page.evaluate((as) => document.querySelector(`[${as}]`)?.remove(), GLYPH);
       }
     };
+    const other = ({ isCustomFont }) => !isCustomFont;
     for (let i = 0; i < texts.length; i++) {
-      const { text, sitesFace } = texts[i];
+      const { text, first, sitesFace } = texts[i];
+      if (!sitesFace) {
+        strays.push({ text, family: first, glyphs: [] });
+        continue;
+      }
       const fonts = await fontsOf(cdp, await nodeOf(cdp, `[${MARK}="${i}"]`));
-      // The machine's face the style asks for, when it asks for no face
-      // of the site's: the one its Latin letters are drawn in.
-      const asked = sitesFace ? null : (await fontsOfGlyph(i, "x")).find(({ isCustomFont }) => !isCustomFont)?.familyName;
-      const other = ({ isCustomFont, familyName }) => !isCustomFont && familyName !== asked;
       if (!fonts.some(other)) continue;
       const glyphs = [];
       for (const glyph of new Set([...text].filter((char) => char.trim()))) {
@@ -76,11 +79,14 @@ export async function textInOtherFonts(page, clip) {
   }
 }
 
-// What to say when a picture's text is in another font: each text, each
-// glyph and the machine's font that drew it.
+// What to say when a picture's text is in another font: each text, the
+// family it asks for when that is not the page's, or each glyph and the
+// machine's font that drew it.
 export function refusal(strays) {
-  const lines = strays.flatMap(({ text, glyphs }) =>
-    glyphs.map(({ glyph, codepoint, fonts }) =>
+  const lines = strays.flatMap(({ text, family, glyphs }) =>
+    family !== undefined
+      ? [`"${text}" asks first for ${family}, a face the page does not ship`]
+      : glyphs.map(({ glyph, codepoint, fonts }) =>
       codepoint
         ? `"${text}" draws "${glyph}" (${codepoint}) in ${fonts.join(", ")}`
         : `"${text}" is drawn in part in ${fonts.join(", ")}`,
@@ -88,7 +94,8 @@ export function refusal(strays) {
   );
   return (
     `its text is drawn in a font the site does not ship, so another machine draws it otherwise:\n  ${lines.join("\n  ")}\n` +
-    "The site's fonts (bundle/assets/fonts) are Latin subsets; use a character they have (scripts/build.mjs lists their range), or draw the mark."
+    "The site's fonts (bundle/assets/fonts) are Latin subsets; use a character they have (scripts/build.mjs lists their range), or draw the mark. " +
+    "Name one of the site's families (bundle/tokens.js), or none: a text that names no family is drawn in the site's (bundle/tokens.js, defaultFamily)."
   );
 }
 
@@ -106,7 +113,8 @@ const fontsOf = async (cdp, nodeId) => (await cdp.send("CSS.getPlatformFontsForN
 
 // In the page: marks each element whose own text is drawn inside the
 // clip, numbered in document order, and returns their texts, each with
-// whether its style asks first for one of the page's own faces.
+// the family its style asks for first and whether that is one of the
+// page's own faces.
 function markDrawnText({ clip, mark }) {
   const unquote = (family) => family.trim().replace(/^(["'])(.*)\1$/, "$2").toLowerCase();
   const sitesFaces = new Set([...document.fonts].map(({ family }) => unquote(family)));
@@ -125,7 +133,7 @@ function markDrawnText({ clip, mark }) {
   return [...own].map(([element, text], i) => {
     element.setAttribute(mark, String(i));
     const [first] = getComputedStyle(element).fontFamily.split(",");
-    return { text: text.trim(), sitesFace: sitesFaces.has(unquote(first)) };
+    return { text: text.trim(), first: first.trim(), sitesFace: sitesFaces.has(unquote(first)) };
   });
 }
 

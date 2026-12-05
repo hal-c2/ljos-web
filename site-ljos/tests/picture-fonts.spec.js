@@ -3,7 +3,8 @@
 // glyph they lack falls back to a font of the machine that draws it, and
 // each machine has its own, so a picture drawn on a desktop is never the
 // one CI draws (#350: the watch's "Crown ▲" keys, 1.55 % of the compact
-// picture off on CI). scripts/picture-fonts.mjs asks Chromium which font
+// picture off on CI). So is a text that asks for the machine's face
+// itself (#356). scripts/picture-fonts.mjs asks Chromium which font
 // drew each text in a picture, and scripts/capture-fallbacks.mjs refuses
 // a picture it finds one in. Drawn in software, as the pictures are.
 import { readFileSync } from "node:fs";
@@ -14,40 +15,57 @@ import { refusal, textInOtherFonts } from "../scripts/picture-fonts.mjs";
 
 test.use({ launchOptions: { args: ["--disable-features=WebGPU", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] } });
 
-const base = process.env.LJOS_SITE_BASE ?? "/";
+// A face the test makes from one of the site's files, with a range that
+// leaves out one Latin letter: "x" (U+0078). A text in the face falls
+// back for that letter to the machine's own face, which every machine has
+// and draws a Latin letter in, so the fallback is seen on any machine,
+// whatever else it has installed.
+const FACE = "Picture Test";
+const inter = readFileSync(join(siteRoot, "bundle/assets/fonts/inter-var.woff2")).toString("base64");
+const face = `@font-face { font-family: "${FACE}"; src: url(data:font/woff2;base64,${inter}) format("woff2"); font-weight: 100 900; unicode-range: U+0020-0077, U+0079-007E; }`;
 
-test("text with a glyph the site's fonts lack is named, with the glyph and the font it fell back to", async ({ page }) => {
-  // The site's own @font-face rules, as its pages carry them.
-  const faces = readFileSync(join(siteRoot, "dist/index.html"), "utf8").match(/@font-face[^}]*}/g);
-  expect(faces?.length, "the built site's head names its fonts").toBeGreaterThan(0);
-  await page.goto(`${base}fonts/OFL.txt`);
+test("text with a glyph the page's fonts lack is named, with the glyph and the font it fell back to", async ({ page }) => {
   await page.setContent(
-    `<style>${faces.join("\n")} body { margin: 0; font: 600 16px "Inter" }</style>` +
-      `<p>Crown ↑</p><p>Crown ▲</p><p style="visibility: hidden">Hidden ▼</p><p style="position: absolute; top: 2000px">Far ▼</p>` +
-      // A demo's own text in the default family asks for the machine's
-      // face: drawn in it, it is the same on CI; a glyph that face lacks
-      // falls back all the same.
-      `<p style="font: 16px sans-serif">Speed 12</p><p style="font: 16px sans-serif">Speed 日</p>`,
+    `<style>${face} body { margin: 0; font: 600 16px "${FACE}" }</style>` +
+      `<p>Crown</p><p>Crown box</p><p style="visibility: hidden">Hidden x</p><p style="position: absolute; top: 2000px">Far x</p>`,
   );
-  await page.evaluate(() => document.fonts.load('600 16px "Inter"', "Crown ↑").then(() => undefined));
+  await page.evaluate((family) => document.fonts.load(`600 16px "${family}"`, "Crown").then(() => undefined), FACE);
   const strays = await textInOtherFonts(page, { x: 0, y: 0, width: 800, height: 600 });
   expect(
     strays.map(({ text }) => text),
     "only the text drawn in the picture, and only where a glyph falls back from the face asked for",
-  ).toEqual(["Crown ▲", "Speed 日"]);
-  const [{ glyphs }, { glyphs: inDefault }] = strays;
-  expect(glyphs.map(({ glyph, codepoint }) => [glyph, codepoint])).toEqual([["▲", "U+25B2"]]);
-  expect(inDefault.map(({ glyph, codepoint }) => [glyph, codepoint]), "the glyph the machine's own face lacks").toEqual([["日", "U+65E5"]]);
+  ).toEqual(["Crown box"]);
+  const [{ glyphs }] = strays;
+  expect(glyphs.map(({ glyph, codepoint }) => [glyph, codepoint]), "the glyph the face lacks").toEqual([["x", "U+0078"]]);
   expect(glyphs[0].fonts.length, "the machine's font that drew it").toBeGreaterThan(0);
-  expect(glyphs[0].fonts).not.toContain("Inter");
-  expect(refusal(strays)).toContain(`"Crown ▲" draws "▲" (U+25B2) in ${glyphs[0].fonts[0]}`);
+  expect(glyphs[0].fonts).not.toContain(FACE);
+  expect(refusal(strays)).toContain(`"Crown box" draws "x" (U+0078) in ${glyphs[0].fonts[0]}`);
   expect(await page.locator("[data-picture-font], [data-picture-font-glyph]").count(), "the page as it was").toBe(0);
 });
 
-// The watch's pictures, at each size they are drawn at: its keys are in
-// the picture, and their labels in the site's fonts. The scheme does not
-// change the fonts, so the light one stands for both. The clock is held
-// as the drawing holds it, so the text asked about is the picture's.
+test("text that asks first for a face the page does not ship is refused by that family", async ({ page }) => {
+  await page.setContent(
+    `<style>${face} body { margin: 0; font: 16px "${FACE}" }</style>` +
+      `<p>Crown</p><p style="font-family: sans-serif">Speed 12</p><p style="font-family: 'Only Some Machines', '${FACE}'">Gear 3</p>` +
+      `<p style="font-family: sans-serif; visibility: hidden">Hidden 4</p>`,
+  );
+  await page.evaluate((family) => document.fonts.load(`16px "${family}"`, "Crown").then(() => undefined), FACE);
+  const strays = await textInOtherFonts(page, { x: 0, y: 0, width: 800, height: 600 });
+  // Whatever the machine draws them in is its own: on another it is
+  // another face, so the family is refused before any glyph is looked at.
+  expect(strays.map(({ text, family }) => [text, family])).toEqual([
+    ["Speed 12", "sans-serif"],
+    ["Gear 3", '"Only Some Machines"'],
+  ]);
+  expect(refusal(strays)).toContain('"Speed 12" asks first for sans-serif, a face the page does not ship');
+  expect(await page.locator("[data-picture-font], [data-picture-font-glyph]").count(), "the page as it was").toBe(0);
+});
+
+// Each demo's pictures, at each size they are drawn at: their text, a
+// demo's own and its keys' labels, is in the site's fonts, and a text
+// that names no family is in the site's face too (#356). The scheme does
+// not change the fonts, so the light one stands for both. The clock is
+// held as the drawing holds it, so the text asked about is the picture's.
 //
 // The text asked about is the page's, not the 3D view's (a canvas's
 // pixels, which this does not read), and none of it waits on the view's
@@ -58,8 +76,8 @@ test("text with a glyph the site's fonts lack is named, with the glyph and the f
 // test's time (#364).
 const HELD_AT = Date.UTC(2026, 0, 1, 9, 41);
 const SETTLE = 1500;
-for (const shot of shots.filter(({ recipe, scheme }) => recipe.name === "watch" && scheme === "light")) {
-  test(`the watch's ${shot.size} picture draws its text only in the site's fonts`, async ({ browser }) => {
+for (const shot of shots.filter(({ scheme }) => scheme === "light")) {
+  test(`${shot.recipe.what}'s ${shot.size} picture draws its text only in the site's fonts`, async ({ browser }) => {
     test.setTimeout(240_000);
     const began = Date.now();
     const context = await browser.newContext({ viewport: shot.at.viewport, colorScheme: "light", locale: "en-US", timezoneId: "UTC" });
