@@ -137,7 +137,7 @@ pub(crate) fn declare<'a>(
     let source: &'a str = b
         .allocator()
         .alloc_str(&format!("{}{}", " ".repeat(from), text.source));
-    let parsed = qml_syntax::parse(b.allocator(), source);
+    let parsed = ljos_syntax::parse(b.allocator(), source);
     if !parsed.diagnostics.is_empty() {
         // What was put into the text where QML is read is not there to read.
         let put = |error: &Error| {

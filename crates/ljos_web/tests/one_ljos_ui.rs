@@ -140,7 +140,7 @@ fn a_dependency_in_a_table_of_its_own_is_read_with_its_rev() {
     let manifest = "[dependencies]\n\
         ljos_ir = { git = \"ssh://git@github.com/hal-c2/ljos-ui.git\", rev = \"18f6d6eca7929e8e6c4dd0722c242533bac4b2d4\" }\n\
         \n\
-        [dependencies.qml_front]\n\
+        [dependencies.ljos_front]\n\
         git = \"ssh://git@github.com/hal-c2/ljos-ui.git\"\n\
         rev = \"09ce2bacd77607c852519c34e914f8e6a8bf1dd6\"\n\
         \n\
@@ -200,7 +200,9 @@ fn ljos_ui_is_pinned_at_one_commit_everywhere() {
 /// re-export the new ones for one release. ljos-web takes the crates
 /// themselves, so it builds when the shims go; a shim back in the lockfile
 /// means something here named an old crate again.
+// rename-qml: keep-start (the old names, on purpose)
 const SHIMS: [&str; 4] = ["qml_syntax", "qml_front", "qml_fmt", "qml_edit"];
+// rename-qml: keep-end
 
 #[test]
 fn the_renamed_crates_are_taken_not_their_shims() {

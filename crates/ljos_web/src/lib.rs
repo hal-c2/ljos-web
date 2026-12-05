@@ -17,7 +17,7 @@ mod dialects;
 pub mod dump;
 pub mod files;
 pub mod given;
-pub use qml_front::discover;
+pub use ljos_front::discover;
 mod lower;
 pub mod message;
 pub mod migrate;
@@ -189,8 +189,8 @@ fn place(source: &str, offset: u32) -> (usize, usize) {
     (line, column)
 }
 
-impl From<qml_syntax::Diagnostic> for Error {
-    fn from(diagnostic: qml_syntax::Diagnostic) -> Self {
+impl From<ljos_syntax::Diagnostic> for Error {
+    fn from(diagnostic: ljos_syntax::Diagnostic) -> Self {
         Self::coded(diagnostic.message, diagnostic.span, "syntax")
     }
 }
@@ -261,17 +261,17 @@ pub struct Imports {
 /// project to a list sees what the compiler will read and nothing else.
 pub fn imports(source: &str) -> Result<Imports, Vec<Error>> {
     let allocator = Allocator::default();
-    let parsed = qml_syntax::parse(&allocator, source);
+    let parsed = ljos_syntax::parse(&allocator, source);
     if !parsed.diagnostics.is_empty() {
         return Err(parsed.diagnostics.into_iter().map(Error::from).collect());
     }
     let mut found = Imports::default();
     for import in &parsed.document.imports {
         match &import.source {
-            qml_syntax::ast::QmlImportSource::Module(module) => {
+            ljos_syntax::ast::LjosImportSource::Module(module) => {
                 found.modules.push(module.to_string())
             }
-            qml_syntax::ast::QmlImportSource::Path(path) => found.paths.push(path.to_string()),
+            ljos_syntax::ast::LjosImportSource::Path(path) => found.paths.push(path.to_string()),
         }
     }
     Ok(found)
@@ -299,11 +299,15 @@ pub fn lowered_source(source: &str, options: &Options) -> Result<String, Vec<Err
 /// Solid takes a `ref` prop as where to put what an element or component
 /// makes, never as a value, so a QML property of that name would reach its
 /// object as something else: it is an error instead.
-pub(crate) fn solid_takes(member: &qml_syntax::ast::QmlMember<'_>) -> Option<Error> {
-    use qml_syntax::ast::QmlMember;
+pub(crate) fn solid_takes(member: &ljos_syntax::ast::LjosMember<'_>) -> Option<Error> {
+    use ljos_syntax::ast::LjosMember;
     let span = match member {
-        QmlMember::Binding(binding) if binding.name.as_simple() == Some("ref") => binding.name.span,
-        QmlMember::Property(property) if property.name.name.as_str() == "ref" => property.name.span,
+        LjosMember::Binding(binding) if binding.name.as_simple() == Some("ref") => {
+            binding.name.span
+        }
+        LjosMember::Property(property) if property.name.name.as_str() == "ref" => {
+            property.name.span
+        }
         _ => return None,
     };
     Some(Error::new(
@@ -342,7 +346,7 @@ fn lower<'a>(
     source: &'a str,
     options: &Options,
 ) -> Result<(Program<'a>, Target), Vec<Error>> {
-    let parsed = qml_syntax::parse(allocator, source);
+    let parsed = ljos_syntax::parse(allocator, source);
     if !parsed.diagnostics.is_empty() {
         return Err(parsed.diagnostics.into_iter().map(Error::from).collect());
     }

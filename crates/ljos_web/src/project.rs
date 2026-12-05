@@ -1,6 +1,6 @@
 //! What the QML files of a directory say about each other.
 //!
-//! The project graph itself is Ljós's ([`qml_front::project::Project`]):
+//! The project graph itself is Ljós's ([`ljos_front::project::Project`]):
 //! which files there are, what each imports and what each of its components
 //! declares. What is kept here is only what the Solid lowering asks on top
 //! of it. A component is compiled on its own, but what it has to accept is
@@ -13,11 +13,11 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
+use ljos_front::QtTypeOracle;
+use ljos_syntax::ast::*;
 use oxc_allocator::Allocator;
 use oxc_ast::ast::CallExpression;
 use oxc_ast_visit::{Visit, walk};
-use qml_front::QtTypeOracle;
-use qml_syntax::ast::*;
 
 use crate::{
     Error,
@@ -26,9 +26,9 @@ use crate::{
     scope::{Own, alias_target, classify, object_id},
 };
 
+pub(crate) use ljos_front::project::{Key, Source, Summary, summarize};
+pub(crate) use ljos_front::scope::is_group;
 pub use ljos_ir::files::Dialect;
-pub(crate) use qml_front::project::{Key, Source, Summary, summarize};
-pub(crate) use qml_front::scope::is_group;
 
 /// The components a file can name: its own inline components and the files
 /// next to it. The files and what they declare are the front end's; the
@@ -36,7 +36,7 @@ pub(crate) use qml_front::scope::is_group;
 /// by the key each file was added under.
 #[derive(Debug, Clone, Default)]
 pub struct Project {
-    front: qml_front::project::Project,
+    front: ljos_front::project::Project,
     extras: HashMap<String, Extras>,
     /// The modules the project has, whether or not any of their types is QML.
     modules: HashSet<String>,
@@ -146,7 +146,7 @@ impl Project {
     }
 
     /// The front end's project: what the shared reading of a file asks.
-    pub(crate) fn front(&self) -> &qml_front::project::Project {
+    pub(crate) fn front(&self) -> &ljos_front::project::Project {
         &self.front
     }
 
@@ -174,7 +174,7 @@ impl Project {
     fn add_as(&mut self, name: &str, source: &str, dialect: Dialect) -> Result<(), Vec<Error>> {
         self.ljos.remove(name);
         let allocator = Allocator::default();
-        let parsed = qml_syntax::parse(&allocator, source);
+        let parsed = ljos_syntax::parse(&allocator, source);
         if !parsed.diagnostics.is_empty() {
             self.front.remove(name);
             self.extras.remove(name);
@@ -188,7 +188,7 @@ impl Project {
     }
 
     /// Adds a file that has been parsed, with what the lowering reads of it.
-    pub(crate) fn insert_document(&mut self, name: &str, document: &QmlDocument<'_>) {
+    pub(crate) fn insert_document(&mut self, name: &str, document: &LjosDocument<'_>) {
         self.front.insert(name, summarize(document));
         self.extras.insert(name.to_string(), extras(document));
     }
@@ -517,7 +517,7 @@ impl Project {
 }
 
 /// What the lowering reads of one file beside its front-end summary.
-fn extras(document: &QmlDocument<'_>) -> Extras {
+fn extras(document: &LjosDocument<'_>) -> Extras {
     let mut extras = Extras::default();
     let types = Types::of(&document.imports);
     component(&mut extras, types, None, &document.root);
@@ -527,7 +527,7 @@ fn extras(document: &QmlDocument<'_>) -> Extras {
 
 /// The names the QML a file gives `Qt.createQmlObject` as a text uses and
 /// does not declare, through as many texts as it writes.
-fn sought(document: &QmlDocument<'_>) -> HashSet<String> {
+fn sought(document: &LjosDocument<'_>) -> HashSet<String> {
     let mut sought = Sought::default();
     sought.object(&document.root);
     sought.names
@@ -539,25 +539,25 @@ struct Sought {
 }
 
 impl Sought {
-    fn object(&mut self, object: &QmlObject<'_>) {
+    fn object(&mut self, object: &LjosObject<'_>) {
         for member in &object.members {
             match member {
-                QmlMember::Object(child) => self.object(child),
-                QmlMember::InlineComponent(inline) => self.object(&inline.object),
-                QmlMember::Binding(QmlBinding { value, .. })
-                | QmlMember::Property(QmlPropertyDeclaration {
+                LjosMember::Object(child) => self.object(child),
+                LjosMember::InlineComponent(inline) => self.object(&inline.object),
+                LjosMember::Binding(LjosBinding { value, .. })
+                | LjosMember::Property(LjosPropertyDeclaration {
                     value: Some(value), ..
                 }) => match value {
-                    QmlBindingValue::Expression(expression) => self.visit_expression(expression),
-                    QmlBindingValue::Statement(statement) => self.visit_statement(statement),
-                    QmlBindingValue::Object(child) => self.object(child),
-                    QmlBindingValue::Objects(children) => {
+                    LjosBindingValue::Expression(expression) => self.visit_expression(expression),
+                    LjosBindingValue::Statement(statement) => self.visit_statement(statement),
+                    LjosBindingValue::Object(child) => self.object(child),
+                    LjosBindingValue::Objects(children) => {
                         for child in children {
                             self.object(child);
                         }
                     }
                 },
-                QmlMember::Function(function) => {
+                LjosMember::Function(function) => {
                     if let Some(body) = &function.body {
                         self.visit_function_body(body);
                     }
@@ -572,7 +572,7 @@ impl<'a> Visit<'a> for Sought {
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         if let Some(text) = texts::given(call).and_then(texts::written) {
             let allocator = Allocator::default();
-            let parsed = qml_syntax::parse(&allocator, &text.0);
+            let parsed = ljos_syntax::parse(&allocator, &text.0);
             if parsed.diagnostics.is_empty() {
                 for shape in summarize(&parsed.document).shapes {
                     self.names.extend(shape.mentions);
@@ -592,7 +592,12 @@ struct Aliases<'a> {
     children: Option<&'a str>,
 }
 
-fn component<'a>(extras: &mut Extras, types: Types, inline: Option<&'a str>, root: &QmlObject<'a>) {
+fn component<'a>(
+    extras: &mut Extras,
+    types: Types,
+    inline: Option<&'a str>,
+    root: &LjosObject<'a>,
+) {
     let mut interface = Interface {
         inline: inline.map(str::to_string),
         root: match root.type_name.as_simple() {
@@ -614,7 +619,7 @@ fn component<'a>(extras: &mut Extras, types: Types, inline: Option<&'a str>, roo
     };
     for member in &root.members {
         match member {
-            QmlMember::Property(property) => {
+            LjosMember::Property(property) => {
                 interface.properties.insert(property.name.name.to_string());
                 let is_alias = property
                     .type_name
@@ -629,7 +634,7 @@ fn component<'a>(extras: &mut Extras, types: Types, inline: Option<&'a str>, roo
                     }
                 }
             }
-            QmlMember::Signal(signal) => {
+            LjosMember::Signal(signal) => {
                 interface.signals.insert(
                     signal.name.name.to_string(),
                     signal
@@ -650,7 +655,7 @@ fn object<'a>(
     extras: &mut Extras,
     types: Types,
     aliases: &Aliases<'a>,
-    object: &QmlObject<'a>,
+    object: &LjosObject<'a>,
     is_root: bool,
 ) {
     if let Some(type_name) = object.type_name.as_simple()
@@ -663,24 +668,24 @@ fn object<'a>(
     }
     for member in &object.members {
         match member {
-            QmlMember::Object(child) if !is_group(child) => {
+            LjosMember::Object(child) if !is_group(child) => {
                 self::object(extras, types, aliases, child, false);
             }
-            QmlMember::Binding(QmlBinding { value, .. })
-            | QmlMember::Property(QmlPropertyDeclaration {
+            LjosMember::Binding(LjosBinding { value, .. })
+            | LjosMember::Property(LjosPropertyDeclaration {
                 value: Some(value), ..
             }) => match value {
-                QmlBindingValue::Object(child) => {
+                LjosBindingValue::Object(child) => {
                     self::object(extras, types, aliases, child, false)
                 }
-                QmlBindingValue::Objects(children) => {
+                LjosBindingValue::Objects(children) => {
                     for child in children {
                         self::object(extras, types, aliases, child, false);
                     }
                 }
                 _ => {}
             },
-            QmlMember::InlineComponent(inline) => {
+            LjosMember::InlineComponent(inline) => {
                 component(
                     extras,
                     types,
@@ -696,7 +701,7 @@ fn object<'a>(
 fn instance<'a>(
     aliases: &Aliases<'a>,
     type_name: &str,
-    object: &QmlObject<'a>,
+    object: &LjosObject<'a>,
     is_root: bool,
 ) -> Instance {
     // What the object declares itself is its own, not the component's.
@@ -704,10 +709,10 @@ fn instance<'a>(
     let mut signals = HashSet::new();
     for member in &object.members {
         match member {
-            QmlMember::Property(property) => {
+            LjosMember::Property(property) => {
                 properties.insert(property.name.name.as_str());
             }
-            QmlMember::Signal(signal) => {
+            LjosMember::Signal(signal) => {
                 signals.insert(signal.name.name.as_str());
             }
             _ => {}
@@ -727,20 +732,20 @@ fn instance<'a>(
     let mut children = false;
     for member in &object.members {
         match member {
-            QmlMember::Binding(binding) => {
+            LjosMember::Binding(binding) => {
                 let name = binding.name.to_string();
                 if passed(&name) {
                     names.insert(name);
                 }
             }
-            QmlMember::Object(group) if is_group(group) => {
+            LjosMember::Object(group) if is_group(group) => {
                 for member in &group.members {
-                    if let QmlMember::Binding(binding) = member {
+                    if let LjosMember::Binding(binding) = member {
                         names.insert(format!("{}.{}", group.type_name, binding.name));
                     }
                 }
             }
-            QmlMember::Object(_) => children = true,
+            LjosMember::Object(_) => children = true,
             _ => {}
         }
     }

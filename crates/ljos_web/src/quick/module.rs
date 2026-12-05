@@ -4,7 +4,7 @@
 //! native Ljós runs it.
 //!
 //! An `.lts` module may use Ljós's `match`, `is` and `|>`, which
-//! `qml_syntax::desugar` writes away first, the one desugar every reader of
+//! `ljos_syntax::desugar` writes away first, the one desugar every reader of
 //! a script calls. In a `.ts` module they are an error that names the
 //! rename, since stock TypeScript tools cannot read them there.
 //!
@@ -86,7 +86,7 @@ pub(crate) fn compile(
     options: &Options,
 ) -> Result<String, Vec<Error>> {
     let lts = is_lts(name);
-    let desugared = qml_syntax::desugar(source);
+    let desugared = ljos_syntax::desugar(source);
     let mut errors = Vec::new();
     let (text, map) = if lts {
         if !desugared.diagnostics.is_empty() {
@@ -201,7 +201,7 @@ pub(crate) fn compile(
 /// The paths `source`, the module `name`, imports from and exports from,
 /// read from the TypeScript it is once its Ljós syntax is written away.
 pub(crate) fn imports(source: &str, name: &str) -> Result<crate::Imports, Vec<Error>> {
-    let desugared = qml_syntax::desugar(source);
+    let desugared = ljos_syntax::desugar(source);
     if is_lts(name) && !desugared.diagnostics.is_empty() {
         return Err(desugared.diagnostics.into_iter().map(Error::from).collect());
     }

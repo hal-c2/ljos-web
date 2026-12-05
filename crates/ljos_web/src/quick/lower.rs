@@ -20,12 +20,12 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
+use ljos_front::{TypeOracle, types::Lookup};
+use ljos_syntax::ast::*;
 use oxc_allocator::{ArenaBox, ArenaVec};
 use oxc_ast::ast::*;
 use oxc_ast_visit::Visit;
 use oxc_span::Span;
-use qml_front::{TypeOracle, types::Lookup};
-use qml_syntax::ast::*;
 
 use super::{
     names,
@@ -192,7 +192,7 @@ impl<'a, 's> Lower<'a, 's> {
     pub(crate) fn component(
         &mut self,
         name: &str,
-        root: QmlObject<'a>,
+        root: LjosObject<'a>,
         export: bool,
     ) -> (Statement<'a>, Vec<(String, Expression<'a>)>) {
         let b = self.b;
@@ -295,7 +295,7 @@ impl<'a, 's> Lower<'a, 's> {
         self.frames.pop().unwrap_or_default()
     }
 
-    fn element(&mut self, object: QmlObject<'a>, role: Role<'_>) -> Expression<'a> {
+    fn element(&mut self, object: LjosObject<'a>, role: Role<'_>) -> Expression<'a> {
         let b = self.b;
         let tree = self.tree;
         let index = tree.index_of(&object);
@@ -378,8 +378,8 @@ impl<'a, 's> Lower<'a, 's> {
             .members
             .iter()
             .filter_map(|member| match member {
-                QmlMember::Binding(binding) => binding.name.as_simple(),
-                QmlMember::Property(property) if property.value.is_some() => {
+                LjosMember::Binding(binding) => binding.name.as_simple(),
+                LjosMember::Property(property) if property.value.is_some() => {
                     Some(property.name.name.as_str())
                 }
                 _ => None,
@@ -465,7 +465,7 @@ impl<'a, 's> Lower<'a, 's> {
     /// being the names that lead there.
     fn members(
         &mut self,
-        members: ArenaVec<'a, QmlMember<'a>>,
+        members: ArenaVec<'a, LjosMember<'a>>,
         index: usize,
         group: &[&'a str],
         built: &mut Built<'a>,
@@ -480,17 +480,17 @@ impl<'a, 's> Lower<'a, 's> {
                 continue;
             }
             match member {
-                QmlMember::Object(child) if scope::is_group(&child) => {
+                LjosMember::Object(child) if scope::is_group(&child) => {
                     let mut path = group.to_vec();
                     path.extend(child.type_name.parts.iter().copied());
                     self.members(child.members, index, &path, built);
                 }
-                QmlMember::Object(child) => self.child(child, index, built),
-                QmlMember::Binding(binding) => self.binding(binding, index, group, built),
-                QmlMember::Property(property) => self.property(property, built),
-                QmlMember::Signal(signal) => built.signals.push(signal.name.name.to_string()),
-                QmlMember::Function(function) => self.function(function, index, built),
-                QmlMember::InlineComponent(inline) => {
+                LjosMember::Object(child) => self.child(child, index, built),
+                LjosMember::Binding(binding) => self.binding(binding, index, group, built),
+                LjosMember::Property(property) => self.property(property, built),
+                LjosMember::Signal(signal) => built.signals.push(signal.name.name.to_string()),
+                LjosMember::Function(function) => self.function(function, index, built),
+                LjosMember::InlineComponent(inline) => {
                     // Declared by the name its instances are written with.
                     let name = names::local(inline.name.name.as_str());
                     let root = inline.object.type_name.to_string();
@@ -503,7 +503,7 @@ impl<'a, 's> Lower<'a, 's> {
                         self.module.push(keys);
                     }
                 }
-                QmlMember::Enum(declaration) => {
+                LjosMember::Enum(declaration) => {
                     for member in &declaration.members {
                         #[expect(clippy::cast_precision_loss)]
                         let value = self.b.number(member.value as f64);
@@ -515,7 +515,7 @@ impl<'a, 's> Lower<'a, 's> {
     }
 
     /// An object written inside another.
-    fn child(&mut self, child: QmlObject<'a>, index: usize, built: &mut Built<'a>) {
+    fn child(&mut self, child: LjosObject<'a>, index: usize, built: &mut Built<'a>) {
         let b = self.b;
         let tree = self.tree;
         if let Some(on) = &child.on {
@@ -541,20 +541,20 @@ impl<'a, 's> Lower<'a, 's> {
 
     /// Whether a value is an object, or a list of them, that is made where it
     /// is written: not a `Component`, which is made when something asks.
-    fn makes(&self, value: &QmlBindingValue<'a>) -> bool {
-        let made = |object: &QmlObject<'a>| {
+    fn makes(&self, value: &LjosBindingValue<'a>) -> bool {
+        let made = |object: &LjosObject<'a>| {
             let index = self.tree.index_of(object);
             !self.tree.objects[index].is_template && !self.tree.is_root(index)
         };
         match value {
-            QmlBindingValue::Object(object) => made(object),
-            QmlBindingValue::Objects(objects) => objects.iter().any(made),
+            LjosBindingValue::Object(object) => made(object),
+            LjosBindingValue::Objects(objects) => objects.iter().any(made),
             _ => false,
         }
     }
 
     /// An object where a value goes: the object, or the template it is.
-    fn object_value(&mut self, object: QmlObject<'a>) -> Expression<'a> {
+    fn object_value(&mut self, object: LjosObject<'a>) -> Expression<'a> {
         let index = self.tree.index_of(&object);
         if self.tree.objects[index].is_template {
             self.template(object, index)
@@ -566,7 +566,7 @@ impl<'a, 's> Lower<'a, 's> {
     }
 
     /// `Component { id: name; Object { } }`: the template of the object in it.
-    fn template(&mut self, object: QmlObject<'a>, index: usize) -> Expression<'a> {
+    fn template(&mut self, object: LjosObject<'a>, index: usize) -> Expression<'a> {
         let b = self.b;
         let handle = self.tree.handle(index);
         let has_id = scope::id(&object).is_some();
@@ -574,8 +574,8 @@ impl<'a, 's> Lower<'a, 's> {
         let mut content = None;
         for member in object.members {
             match member {
-                QmlMember::Object(child) if content.is_none() => content = Some(child),
-                QmlMember::Binding(binding) if binding.name.as_simple() == Some("id") => {}
+                LjosMember::Object(child) if content.is_none() => content = Some(child),
+                LjosMember::Binding(binding) if binding.name.as_simple() == Some("id") => {}
                 _ => self.errors.push(Error::new(
                     "a Component holds one object and nothing else",
                     span,
@@ -599,7 +599,7 @@ impl<'a, 's> Lower<'a, 's> {
     }
 
     /// `$component((data) => { const ...; return <Root .../>; })`
-    fn delegate(&mut self, object: QmlObject<'a>, index: usize) -> Expression<'a> {
+    fn delegate(&mut self, object: LjosObject<'a>, index: usize) -> Expression<'a> {
         let b = self.b;
         let tree = self.tree;
         let data = tree.data(tree.objects[index].context).unwrap_or("$data");
@@ -615,7 +615,7 @@ impl<'a, 's> Lower<'a, 's> {
 
     fn binding(
         &mut self,
-        binding: QmlBinding<'a>,
+        binding: LjosBinding<'a>,
         index: usize,
         group: &[&'a str],
         built: &mut Built<'a>,
@@ -692,7 +692,7 @@ impl<'a, 's> Lower<'a, 's> {
                 // property, which are the same: only a script that names
                 // the argument is given it.
                 let takes = match &binding.value {
-                    QmlBindingValue::Expression(
+                    LjosBindingValue::Expression(
                         Expression::FunctionExpression(_) | Expression::ArrowFunctionExpression(_),
                     ) => true,
                     value => parameters.first().is_some_and(|name| mentions(value, name)),
@@ -734,7 +734,7 @@ impl<'a, 's> Lower<'a, 's> {
     fn attached(
         &mut self,
         path: &[&'a str],
-        value: QmlBindingValue<'a>,
+        value: LjosBindingValue<'a>,
         built: &mut Built<'a>,
         span: Span,
     ) {
@@ -797,7 +797,7 @@ impl<'a, 's> Lower<'a, 's> {
     fn change(
         &mut self,
         path: &[&'a str],
-        value: QmlBindingValue<'a>,
+        value: LjosBindingValue<'a>,
         built: &mut Built<'a>,
         span: Span,
     ) {
@@ -839,8 +839,8 @@ impl<'a, 's> Lower<'a, 's> {
             &[]
         };
         let value = match value {
-            QmlBindingValue::Expression(expression) => b.arrow(given, expression),
-            QmlBindingValue::Statement(statement) => b.arrow_block(given, self.worth(statement)),
+            LjosBindingValue::Expression(expression) => b.arrow(given, expression),
+            LjosBindingValue::Statement(statement) => b.arrow_block(given, self.worth(statement)),
             value => {
                 let value = self.value(value, types::no_property());
                 b.arrow(given, value)
@@ -856,7 +856,7 @@ impl<'a, 's> Lower<'a, 's> {
         built.changes.push(b.array(entry));
     }
 
-    fn property(&mut self, property: QmlPropertyDeclaration<'a>, built: &mut Built<'a>) {
+    fn property(&mut self, property: LjosPropertyDeclaration<'a>, built: &mut Built<'a>) {
         let b = self.b;
         let name = property.name.name.as_str();
         let span = property.span;
@@ -869,7 +869,7 @@ impl<'a, 's> Lower<'a, 's> {
         let declared = type_name.name.to_string();
         if declared == "alias" {
             let path = match &property.value {
-                Some(QmlBindingValue::Expression(expression)) => self.alias(expression),
+                Some(LjosBindingValue::Expression(expression)) => self.alias(expression),
                 _ => None,
             };
             match path {
@@ -923,8 +923,8 @@ impl<'a, 's> Lower<'a, 's> {
         declared.split_once('.').is_some_and(|(namespace, _)| {
             matches!(
                 self.types.namespace(namespace),
-                Some(qml_front::project::Source::Path(path))
-                    if qml_front::project::is_script(path)
+                Some(ljos_front::project::Source::Path(path))
+                    if ljos_front::project::is_script(path)
             )
         })
     }
@@ -1156,7 +1156,7 @@ impl<'a, 's> Lower<'a, 's> {
     /// the signal gives them.
     fn handler(
         &mut self,
-        value: QmlBindingValue<'a>,
+        value: LjosBindingValue<'a>,
         parameters: &[String],
         span: Span,
     ) -> Expression<'a> {
@@ -1178,15 +1178,15 @@ impl<'a, 's> Lower<'a, 's> {
             .collect();
         match value {
             // `onClicked: (mouse) => ...` says what its arguments are itself.
-            QmlBindingValue::Expression(
+            LjosBindingValue::Expression(
                 expression @ (Expression::FunctionExpression(_)
                 | Expression::ArrowFunctionExpression(_)),
             ) => expression,
-            QmlBindingValue::Expression(expression) => b.arrow(&parameters, expression),
-            QmlBindingValue::Statement(statement) => {
+            LjosBindingValue::Expression(expression) => b.arrow(&parameters, expression),
+            LjosBindingValue::Statement(statement) => {
                 b.arrow_block(&parameters, self.statements(statement))
             }
-            QmlBindingValue::Object(_) | QmlBindingValue::Objects(_) => {
+            LjosBindingValue::Object(_) | LjosBindingValue::Objects(_) => {
                 self.errors
                     .push(Error::new("a handler is a script, not an object", span));
                 b.void_0()
@@ -1242,14 +1242,14 @@ impl<'a, 's> Lower<'a, 's> {
     /// Whether a value is evaluated as a binding that can fail, and so says
     /// where it is written when the output says so: not a constant, a
     /// script or an object.
-    fn placed(&self, value: &QmlBindingValue<'a>, property: Property) -> bool {
+    fn placed(&self, value: &LjosBindingValue<'a>, property: Property) -> bool {
         self.uses.places.is_some()
             && !property.is_script
             && !self.makes(value)
             && match value {
-                QmlBindingValue::Expression(expression) => !expression.is_literal(),
-                QmlBindingValue::Statement(_) => true,
-                QmlBindingValue::Object(_) | QmlBindingValue::Objects(_) => false,
+                LjosBindingValue::Expression(expression) => !expression.is_literal(),
+                LjosBindingValue::Statement(_) => true,
+                LjosBindingValue::Object(_) | LjosBindingValue::Objects(_) => false,
             }
     }
 
@@ -1266,41 +1266,41 @@ impl<'a, 's> Lower<'a, 's> {
         b.call(b.id("$bound"), [place, b.arrow(&[], value)])
     }
 
-    fn value(&mut self, value: QmlBindingValue<'a>, property: Property) -> Expression<'a> {
+    fn value(&mut self, value: LjosBindingValue<'a>, property: Property) -> Expression<'a> {
         let b = self.b;
         match value {
             // A script is a function of nothing, run when its time comes.
-            QmlBindingValue::Expression(expression) if property.is_script => {
+            LjosBindingValue::Expression(expression) if property.is_script => {
                 b.arrow(&[], expression)
             }
-            QmlBindingValue::Statement(statement) if property.is_script => {
+            LjosBindingValue::Statement(statement) if property.is_script => {
                 b.arrow_block(&[], self.statements(statement))
             }
-            QmlBindingValue::Expression(expression) if property.is_url => self.url(expression),
+            LjosBindingValue::Expression(expression) if property.is_url => self.url(expression),
             // A block that works a URL out is as relative to the file as one
             // that is written.
-            QmlBindingValue::Statement(statement) if property.is_url => {
+            LjosBindingValue::Statement(statement) if property.is_url => {
                 let worth = b.iife(self.worth(statement));
                 self.url(worth)
             }
-            QmlBindingValue::Expression(expression) if property.takes_key => self.key(expression),
+            LjosBindingValue::Expression(expression) if property.takes_key => self.key(expression),
             // The name of a QML file is that file to whatever loads one; a
             // string holds the name. As what was not written, it stays one.
-            QmlBindingValue::Expression(Expression::StringLiteral(mut literal))
+            LjosBindingValue::Expression(Expression::StringLiteral(mut literal))
                 if property.is_text =>
             {
                 literal.span = Span::default();
                 Expression::StringLiteral(literal)
             }
-            QmlBindingValue::Expression(expression) => expression,
+            LjosBindingValue::Expression(expression) => expression,
             // A block is the body of a function whose result is the value.
-            QmlBindingValue::Statement(statement) => b.iife(self.worth(statement)),
+            LjosBindingValue::Statement(statement) => b.iife(self.worth(statement)),
             // `transitions: Transition { }` is a list of one.
-            QmlBindingValue::Object(object) if property.is_list => {
+            LjosBindingValue::Object(object) if property.is_list => {
                 b.array([self.object_value(object)])
             }
-            QmlBindingValue::Object(object) => self.object_value(object),
-            QmlBindingValue::Objects(objects) => {
+            LjosBindingValue::Object(object) => self.object_value(object),
+            LjosBindingValue::Objects(objects) => {
                 let objects: Vec<_> = objects
                     .into_iter()
                     .map(|object| self.object_value(object))
@@ -1504,9 +1504,9 @@ fn default_of<'a>(b: B<'a>, type_name: &str, is_list: bool) -> Expression<'a> {
 /// `default property list<QtObject> things`: the property an instance's
 /// children are the value of, and whether it is a list. An alias names where
 /// they go instead.
-fn default_property(root: &QmlObject<'_>) -> Option<(String, bool)> {
+fn default_property(root: &LjosObject<'_>) -> Option<(String, bool)> {
     root.members.iter().find_map(|member| {
-        let QmlMember::Property(property) = member else {
+        let LjosMember::Property(property) = member else {
             return None;
         };
         let type_name = property.type_name.as_ref()?;
@@ -1517,16 +1517,16 @@ fn default_property(root: &QmlObject<'_>) -> Option<(String, bool)> {
 
 /// `default property alias content: column.children`: the object the
 /// children of an instance are children of.
-fn children_target(root: &QmlObject<'_>) -> Option<String> {
+fn children_target(root: &LjosObject<'_>) -> Option<String> {
     root.members.iter().find_map(|member| {
-        let QmlMember::Property(property) = member else {
+        let LjosMember::Property(property) = member else {
             return None;
         };
         if !property.is_default {
             return None;
         }
         let mut target = match property.value.as_ref()? {
-            QmlBindingValue::Expression(expression) => expression,
+            LjosBindingValue::Expression(expression) => expression,
             _ => return None,
         };
         while let Expression::StaticMemberExpression(member) = target {
@@ -1540,7 +1540,7 @@ fn children_target(root: &QmlObject<'_>) -> Option<String> {
 }
 
 /// Whether a script names `name`.
-fn mentions(value: &QmlBindingValue<'_>, name: &str) -> bool {
+fn mentions(value: &LjosBindingValue<'_>, name: &str) -> bool {
     struct Mentions<'n> {
         name: &'n str,
         found: bool,
@@ -1552,9 +1552,9 @@ fn mentions(value: &QmlBindingValue<'_>, name: &str) -> bool {
     }
     let mut mentions = Mentions { name, found: false };
     match value {
-        QmlBindingValue::Expression(expression) => mentions.visit_expression(expression),
-        QmlBindingValue::Statement(statement) => mentions.visit_statement(statement),
-        QmlBindingValue::Object(_) | QmlBindingValue::Objects(_) => {}
+        LjosBindingValue::Expression(expression) => mentions.visit_expression(expression),
+        LjosBindingValue::Statement(statement) => mentions.visit_statement(statement),
+        LjosBindingValue::Object(_) | LjosBindingValue::Objects(_) => {}
     }
     mentions.found
 }
