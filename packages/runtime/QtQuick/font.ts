@@ -112,6 +112,13 @@ const GENERIC: Readonly<Record<string, string | undefined>> = {
 };
 const GENERICS = new Set<unknown>(Object.values(GENERIC));
 
+// What the default font, Qt's "Sans Serif", is drawn in: the browser's
+// sans-serif, which is the machine's own face and so differs from one
+// machine to the next. A page that ships a face of its own may name it
+// (`setDefaultFamily`), and text that names no family, or one nobody has,
+// is then drawn in that face the same everywhere.
+let sans = "sans-serif";
+
 const stacks = new Map<unknown, string>();
 
 function families(names: unknown): string {
@@ -123,8 +130,23 @@ function families(names: unknown): string {
     .filter(Boolean)
     .map((name) => GENERIC[name.toLowerCase()] ?? `"${name.replace(/["\\]/g, "")}"`);
   if (!list.some((name) => GENERICS.has(name))) list.push("sans-serif");
-  stacks.set(names, (stack = list.join(", ")));
+  // Each family once: the page's face named as well as the default.
+  stack = [...new Set(list.flatMap((name) => (name === "sans-serif" ? sans.split(", ") : [name])))].join(", ");
+  stacks.set(names, stack);
   return stack;
+}
+
+// Names the face the page draws the default font in, before the page is
+// made: a family the page itself loads (its `@font-face`), or null for the
+// browser's sans-serif again. The browser's sans-serif stays after it, for a
+// glyph the face lacks. A text already set keeps its font until it is set
+// again, so a page names it once, before anything of it is made.
+export function setDefaultFamily(family: string | null): void {
+  const next = family ? `"${family.replace(/["\\]/g, "")}", sans-serif` : "sans-serif";
+  if (next === sans) return;
+  sans = next;
+  stacks.clear();
+  fontsChanged();
 }
 
 // `font.styleName: "Bold Italic"`: a face asked for by its name. CSS finds a
@@ -175,7 +197,8 @@ export function describe(font: FontValue): FontSpec {
     italic = /italic|oblique/.test(named);
   }
   const size = Math.max(Number(font.pixelSize) || 0, 0);
-  const family = families(font.family);
+  // A font value that names no family is Qt's default font's, as the rest.
+  const family = families(font.family ?? "Sans Serif");
   const smallCaps = font.capitalization === 3;
   const lines: string[] = [];
   if (font.underline) lines.push("underline");

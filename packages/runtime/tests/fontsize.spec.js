@@ -59,6 +59,50 @@ plain("a font that names only its size is the default font at that size", async 
   });
 });
 
+// Qt's default family ("Sans Serif", what a text that names no family is
+// set in) is the browser's sans-serif: the machine's own face. A page that
+// ships a face of its own may draw it in that instead (`setDefaultFamily`,
+// what a site's build asks for), so its default text looks the same on
+// every machine. A family no one has falls back to it, as in Qt to the
+// default font; the other generics stay the browser's.
+plain("a page that names a face for the default family draws Sans Serif in it", async ({ page }) => {
+  await open(page, "fontsize");
+  const said = await page.evaluate(async () => {
+    const address = performance.getEntriesByType("resource").find(({ name }) => /\/QtQuick\/font\.ts/.test(name)).name;
+    const { describe, setDefaultFamily } = await import(address);
+    const css = (family) => describe({ pixelSize: 12, family }).css;
+    const before = css("Sans Serif");
+    setDefaultFamily("Ljos Test");
+    try {
+      return {
+        before,
+        unnamed: describe({ pixelSize: 12 }).css,
+        sans: [css("Sans Serif"), css("sans-serif"), css("sans")],
+        missing: css("No Such Face"),
+        itself: css("Ljos Test"),
+        others: [css("serif"), css("monospace, Ljos Test")],
+      };
+    } finally {
+      setDefaultFamily(null);
+    }
+  });
+  expect(said).toEqual({
+    before: "400 12px sans-serif",
+    unnamed: '400 12px "Ljos Test", sans-serif',
+    sans: Array(3).fill('400 12px "Ljos Test", sans-serif'),
+    missing: '400 12px "No Such Face", "Ljos Test", sans-serif',
+    itself: '400 12px "Ljos Test", sans-serif',
+    others: ["400 12px serif", '400 12px monospace, "Ljos Test"'],
+  });
+  // Taken back, the default family is the browser's again.
+  expect(
+    await page.evaluate(async () => {
+      const address = performance.getEntriesByType("resource").find(({ name }) => /\/QtQuick\/font\.ts/.test(name)).name;
+      return (await import(address)).describe({ pixelSize: 12, family: "Sans Serif" }).css;
+    }),
+  ).toBe("400 12px sans-serif");
+});
+
 // A file's own `property font` is a font before anything sets it, as Qt's
 // is: reading `root.face.family` is no TypeError, and its members are set
 // one by one, or all at once by a whole font.
