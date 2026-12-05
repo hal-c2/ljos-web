@@ -441,6 +441,18 @@ test("a plain code card carries no live block's toolbar or stage", async ({ brow
   }
 });
 
+// Where a page's examples stand, and what the page says where a file
+// is a tab of one, is decided as the site is built (codeblocks/place.js).
+// What a reader's browser loads to rerun an edit, codeblocks/parse.js,
+// it imports whole, so placing there would load with every live example
+// (features/code-listings.feature). The words are what the build writes
+// where a listing was; minifying keeps them.
+test("no file the reader's browser loads places a page's examples", () => {
+  const assets = join(dist, "assets");
+  const placing = readdirSync(assets).filter((file) => /\.m?js$/.test(file) && readFileSync(join(assets, file), "utf8").includes("is a tab of the example"));
+  expect(placing).toEqual([]);
+});
+
 // A page with no code block asks for what its HTML names and nothing
 // else: no module it fetches on its own once it runs.
 test("a page with nothing to run asks for nothing past its first load", async ({ page }) => {
