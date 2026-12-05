@@ -497,6 +497,58 @@ test("Workbench's open files start on the right when the page turns to Arabic in
   expect(turned.tabs.map(round), "each tab stands as far from the editor's right edge as it does from its left in English").toEqual(english.tabs.map(round));
 });
 
+// Workbench's Source has a tab for each file of the page shown, read
+// from the side the page starts on. At a desktop's width its inspector is
+// narrower than the charts page's four tabs, so the strip scrolls: it
+// starts where the chosen file's tab is, at its right end in Arabic, as
+// the files come and as the page turns in place. `from` is the language
+// the page is opened in; another one is then picked in place.
+async function chosenSourceTab(browser, lang, { from = lang } = {}) {
+  const sayIn = (tag) => (message) => (tag === "en" ? message : translated(tag, message) ?? message);
+  const dir = (tag) => (tag === "ar" ? "rtl" : "ltr");
+  const context = await browser.newContext({ viewport: DESKTOP });
+  await context.addInitScript(() => localStorage.setItem("ljos.dev:shell", "workbench"));
+  const page = await context.newPage();
+  try {
+    await open(page, `/charts/?lang=${from}`);
+    await expect.poll(() => language(page)).toEqual({ lang: from, dir: dir(from) });
+    await inShell(page, "workbench", from);
+    const files = page.getByRole("tablist", { name: "Files of this page", exact: true }).getByRole("tab");
+    await expect(files).toHaveText(["ChartsPage.qml", "place.ts", "charts.ts", "charts-live.js"], { timeout: 30_000 });
+    if (from !== lang) {
+      await visible(page.getByRole("button", { name: sayIn(from)("Appearance settings"), exact: true })).click();
+      await pick(page, { ar: "العربية", en: "English" }[lang]);
+      await expect.poll(() => language(page)).toEqual({ lang, dir: dir(lang) });
+    }
+    const chosen = files.and(page.locator('[aria-selected="true"]'));
+    await expect(chosen).toHaveText("ChartsPage.qml");
+    const inspector = page.getByRole("complementary", { name: sayIn(lang)("Inspector"), exact: true });
+    const span = (locator) => locator.evaluate((node) => { const { left, right } = node.getBoundingClientRect(); return { left: Math.round(left), right: Math.round(right) }; });
+    // Where the chosen tab stands, as far as it is out of the inspector on
+    // either side: 0 and 0 once it is whole inside it.
+    const outside = async () => {
+      const [tab, pane] = [await span(chosen), await span(inspector)];
+      return { left: Math.max(0, pane.left - tab.left), right: Math.max(0, tab.right - pane.right) };
+    };
+    await expect.poll(outside, { message: `${from} → ${lang}: the chosen file's tab stands whole inside the inspector` }).toEqual({ left: 0, right: 0 });
+    // The strip does scroll here: not every tab is inside.
+    const last = await span(files.last());
+    const pane = await span(inspector);
+    expect(last.left < pane.left || last.right > pane.right, "the last file's tab is not whole inside the inspector").toBe(true);
+  } finally {
+    await context.close();
+  }
+}
+test("Workbench's Source starts at the chosen file's tab, in Arabic from the right", async ({ browser }) => {
+  test.setTimeout(120_000);
+  await chosenSourceTab(browser, "en");
+  await chosenSourceTab(browser, "ar");
+});
+test("Workbench's Source keeps the chosen file's tab in view as the page turns to Arabic in place", async ({ browser }) => {
+  test.setTimeout(120_000);
+  await chosenSourceTab(browser, "ar", { from: "en" });
+});
+
 // A catalogue is fetched only when its language is: the first load of a
 // page in English holds none.
 test("no catalogue is in an English page's first load", async ({ page }) => {

@@ -96,6 +96,25 @@ Item {
         acceptedButtons: MouseButton.None
         clip: true
 
+        // The chosen file's tab stands whole in the strip. A right-to-left
+        // page lays the row out from its right end (LayoutMirroring), so a
+        // strip narrower than its tabs would start with the chosen one out
+        // of view: shown again whenever the tabs, the strip or the page's
+        // direction change.
+        readonly property bool mirrored: App.layoutDirection === Direction.RightToLeft
+        function show(tab) {
+            const most = Math.max(0, contentWidth - width);
+            tabsView.contentX = Math.max(0, Math.min(most, Math.min(tab.x, Math.max(contentX, tab.x + tab.width - width))));
+        }
+        function showChosen() {
+            const tab = tabs.itemAt(Math.min(source.chosen, tabs.count - 1));
+            if (tab)
+                tabsView.show(tab);
+        }
+        onWidthChanged: showChosen()
+        onContentWidthChanged: showChosen()
+        onMirroredChanged: showChosen()
+
         Row {
             id: tabRow
             Accessible.role: Accessible.PageTabList
@@ -129,8 +148,12 @@ Item {
                     // The tab with the keyboard is never out of the strip.
                     onActiveFocusChanged: if (activeFocus) {
                         tabs.stop = index;
-                        tabsView.contentX = Math.min(x, Math.max(tabsView.contentX, x + width - tabsView.width));
+                        tabsView.show(tab);
                     }
+                    // Nor is the chosen one, once the row has laid it out.
+                    onCurrentChanged: if (current) tabsView.show(tab)
+                    onXChanged: if (current) tabsView.show(tab)
+                    onWidthChanged: if (current) tabsView.show(tab)
                     Accessible.role: Accessible.PageTab
                     Accessible.name: name
                     Accessible.selected: current
