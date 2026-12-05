@@ -119,10 +119,17 @@ plain.describe("a page shows each listing once", () => {
     // Given the panel the example shows, the listing runs nothing the
     // example does not: it goes.
     const same = page(markdown);
-    same.examples[0].given = { "Panel.qml": 'Rectangle {\n    color: "blue"\n}\n' };
+    same.examples[0].given = { "Panel.qml": 'Rectangle { color: "blue" }' };
     const gone = placeExamples(same.examples, same.blocks, same.slot);
     expect(gone.dropped).toEqual([same.examples[0]]);
     expect(gone.warnings).toEqual([]);
+    // Whitespace aside holds only for the listing a reader compares: a
+    // file the run reads with another space in a string is another run.
+    const spaced = page(markdown.replace('color: "blue"', 'Text { text: "a b" }'));
+    spaced.examples[0].given = { "Panel.qml": 'Rectangle { Text { text: "a  b" } }' };
+    const apart = placeExamples(spaced.examples, spaced.blocks, spaced.slot);
+    expect(apart.dropped).toEqual([]);
+    expect(apart.warnings).toHaveLength(1);
   });
 
   plain("a file of the same name with other code stays, and is warned of", () => {
