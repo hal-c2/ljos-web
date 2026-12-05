@@ -18,8 +18,9 @@ Item {
 
     // The page shown, and what was picked instead of it (Main.qml
     // `picked`): a shell's QML by its file under Shells/, or "" for the
-    // page's own. None until the loader gives it the site: no page is
-    // asked for before.
+    // page's own. Main lets go of what was picked when the reader goes to
+    // another page, in whichever shell they are in. None until the loader
+    // gives it the site: no page is asked for before.
     property var site: null
     readonly property string route: site ? site.router.route : ""
     readonly property string picked: site ? site.picked : ""
@@ -73,15 +74,6 @@ Item {
         });
     }
     onWantedChanged: load()
-    // Going to another page shows that page's files, not a file picked
-    // before. Not the first route it is given: a Source made anew, by an
-    // edit of its shell or a swap back, shows what was picked.
-    property string went: ""
-    onRouteChanged: {
-        if (went !== "" && site)
-            site.picked = "";
-        went = route;
-    }
     onVisibleChanged: load()
     Component.onCompleted: load()
 
