@@ -178,6 +178,19 @@ test("a long style sheet takes no longer than it is long", async ({ page }) => {
   expect(took[1]).toBeLessThan(1000);
 });
 
+test("a quoted or bracketed `;` in a style sheet is part of its value", async ({ page }) => {
+  await boxes(page);
+  const looks = await page.evaluate(() => {
+    const { headed } = window.objects;
+    headed.text =
+      '<html><head><style>p{font-family:"a;b",serif;color:#ff0000}span{background-image:url("x.png?a;b");font-weight:bold}</style></head>' +
+      "<body><p>ab <span>cd</span></p></body></html>";
+    const style = (selector) => getComputedStyle(headed.$markup.querySelector(selector));
+    return { family: style("p").fontFamily, color: style("p").color, bold: style("span").fontWeight };
+  });
+  expect(looks).toEqual({ family: '"a;b", serif', color: "rgb(255, 0, 0)", bold: "700" });
+});
+
 test("an edited text that turns rich keeps the focus", async ({ page }) => {
   await boxes(page);
   const focus = await page.evaluate(() => {
