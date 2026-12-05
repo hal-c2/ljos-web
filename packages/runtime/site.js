@@ -339,7 +339,7 @@ export function replaceSite(from, out, rename = renameSync) {
 // metadata, and a script that says the reader's own scheme before the
 // body is read. A prerendered page's script is asked for once its HTML
 // has been painted. `css`: stylesheets the page carries after the
-// runtime's own (`ljos-web/codeblock.css`, whose `tok-*` rules colour the
+// runtime's own (`ljos-web/code.css`, whose `tok-*` rules colour the
 // code a site's rich text holds through its `--ljos-code-*` theme).
 // `metadata` (`{ origin, name, image, imageAlt, locale, twitter }`) is
 // what a site says of itself to a search engine and to a link's preview,
