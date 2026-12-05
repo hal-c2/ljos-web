@@ -1061,6 +1061,30 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
     // plugin of its own. A file's compile runs beside the others
     // (`compilerRun`, as many as there are cores), and what one build asked
     // of the compiler, or is asking, the other is told (`answers`).
+    // What a dynamic import is preloaded with, named in the file that
+    // imports it (`__vite__mapDeps`): Vite names every file the imported
+    // one imports, where those the importing file imports itself were
+    // loaded before it ran. Naming them loads nothing and costs each page
+    // that loads the importing file their names (tests/payload.spec.js),
+    // so they are left out; a list left with only the imported file is no
+    // list, as Vite makes none for one. The files are read from the
+    // bundle, which this plugin is given before Vite's own asks
+    // (`preloaded`).
+    let output = null;
+    const keepOutput = { name: "ljos-site-output", generateBundle: (_, bundle) => void (output = bundle) };
+    const preloaded = (file, deps, { hostId, hostType }) => {
+      if (hostType !== "js" || !output?.[hostId]) return deps;
+      const loaded = new Set();
+      const stack = [hostId];
+      while (stack.length) {
+        const at = stack.pop();
+        if (loaded.has(at)) continue;
+        loaded.add(at);
+        stack.push(...(output[at]?.imports ?? []));
+      }
+      const left = deps.filter((dep) => !loaded.has(dep));
+      return left.length === 1 && left[0] === file ? [] : left;
+    };
     // What tree shaking leaves in the entry's file beyond the entry itself,
     // which the graph does not tell (`firstOnly`): read from the files a
     // build made, when the entry's imports `site-*` back (`mendOf`).
@@ -1077,7 +1101,7 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
     function clientBuild() {
       return build({
         ...shared,
-        plugins: [plugin(), first],
+        plugins: [plugin(), first, keepOutput],
         // Each file is compiled by qmlc in the plugin's load, so nearly all
         // of a build's time is in callbacks; that is expected, not a warning.
         //
@@ -1113,6 +1137,7 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
           emptyOutDir: true,
           target: "esnext",
           chunkSizeWarningLimit: 4000,
+          modulePreload: { resolveDependencies: preloaded },
           rollupOptions: {
             output: { codeSplitting: { groups: [{ name: "site", test: (id) => firstOnly.has(id) || leftOver.has(id) || bundled.some((at) => id.startsWith(at)), tags: ["$initial"], includeDependenciesRecursively: false }] } },
             checks: { bundlerTimings: false },
