@@ -1,5 +1,5 @@
-// Pointer handlers: TapHandler, DragHandler, HoverHandler, PointHandler,
-// WheelHandler and PinchHandler.
+// Pointer handlers: TapHandler, DragHandler, HoverHandler, WheelHandler and
+// PinchHandler. PointHandler is in a file of its own (PointHandler.js).
 //
 // A handler is not an item: it acts on the item it is declared in, and is
 // asked about a press before that item is. What each makes of a press, a
@@ -39,8 +39,8 @@ const parentOf = (item) => {
   return parent?.$node ? parent : null;
 };
 
-const inside = (item, point) => item.contains(point.in(item));
-const cancelled = (transition) => transition === CancelGrabExclusive || transition === CancelGrabPassive;
+export const inside = (item, point) => item.contains(point.in(item));
+export const cancelled = (transition) => transition === CancelGrabExclusive || transition === CancelGrabPassive;
 
 // `PointerDevice.Mouse`, `PointerDevice.Finger`: what `acceptedDevices` and
 // `acceptedPointerTypes` are made of.
@@ -187,7 +187,7 @@ function eventOf(self, point) {
 
 // Qt's `QQuickPointerDeviceHandler::wantsPointerEvent`. A handler that
 // accepts no button does not care which are held: HoverHandler.
-function wants(self, point) {
+export function wants(self, point) {
   // A gesture of Ljos.Ui that was detached (destroyed) takes nothing more.
   if (!self.enabled || self.$ended) return false;
   const type = point.type;
@@ -200,7 +200,7 @@ function wants(self, point) {
 }
 
 // What a handler says when its grab changes: Qt's `onGrabChanged`.
-function told(self, transition, point) {
+export function told(self, transition, point) {
   const at = eventOf(self, point);
   if (cancelled(transition)) self.canceled(at);
   self.grabChanged(transition, at);
@@ -454,7 +454,7 @@ const translation = () => ({ x: 0, y: 0 });
 // A translation property before anything writes it: one object a handler
 // keeps, since the default is worked out at every read and a new object
 // each time would be a change each time, told at load where Qt tells none.
-const unmoved = () => {
+export const unmoved = () => {
   const kept = new WeakMap();
   return derived((self) => {
     if (!kept.has(self)) kept.set(self, translation());
@@ -800,87 +800,6 @@ export const HoverHandler = defineType("HoverHandler", PointerHandler, {
     );
   },
 });
-
-// Qt's `QQuickPointHandler`: one point, followed from a press on the item
-// until it is let go, wherever it goes. It only watches, so the press goes
-// on to what is under it; a point something already has for its own it
-// leaves be, and of two on one item only the first asked has it.
-// `translation` is how far the point is from where it was pressed. Qt's
-// hover, with `acceptedButtons: Qt.NoButton`, is not here yet.
-export const PointHandler = defineType("PointHandler", PointerHandler, {
-  properties: {
-    translation: unmoved(),
-  },
-  signals: ["pointChanged"],
-  methods: {
-    get point() {
-      return this.$point;
-    },
-    $press(point) {
-      const mine = this.$mine;
-      if (mine.point || point.exclusive || !wants(this, point) || !inside(this.$parent, point)) return false;
-      if (point.passive.some((one) => one !== this && pointers.has(one) && one.$parent === this.$parent)) return false;
-      mine.point = point;
-      this.$point.$press(this.$parent, point.pressX, point.pressY, point);
-      watch(point, this);
-      slot(this, "active").write(true);
-      moved(this, point);
-      return false;
-    },
-    $move(point) {
-      if (this.$mine.point !== point) return;
-      this.$point.$move(this.$parent, point.x, point.y, point);
-      moved(this, point);
-    },
-    $release(point) {
-      if (this.$mine.point !== point) return;
-      // Another of its buttons is still down.
-      if (point.type !== "touch" && point.buttons & native(this, "acceptedButtons")) return;
-      letGo(this, point);
-    },
-    $grab(transition, point) {
-      // Cancelled, it goes inactive and says so as every handler does
-      // (`canceled`, then the grab), with no last move, and only then
-      // forgets the point: Qt's `onGrabChanged`, then its `reset()`.
-      if (cancelled(transition) && this.$mine.point === point) {
-        this.$mine.point = null;
-        slot(this, "active").write(false);
-        settle();
-        told(this, transition, point);
-        this.$point.$reset();
-        return;
-      }
-      told(this, transition, point);
-    },
-  },
-  setup(self) {
-    self.$mine = { point: null };
-    pointers.add(self);
-  },
-});
-
-const pointers = new WeakSet();
-
-// Where the point is now, and how far from where it was pressed, in the
-// handler's item: Qt says both at every move, changed or not.
-function moved(self, point) {
-  const item = self.$parent;
-  const now = sceneToItem(item, point.x, point.y);
-  const from = sceneToItem(item, point.pressX, point.pressY);
-  slot(self, "translation").write({ x: now.x - from.x, y: now.y - from.y });
-  settle();
-  self.pointChanged();
-}
-
-function letGo(self, point) {
-  self.$mine.point = null;
-  slot(self, "active").write(false);
-  settle();
-  slot(self, "translation").write({ ...self.translation });
-  settle();
-  self.$point.$reset();
-  self.pointChanged();
-}
 
 // Qt's `QQuickItemPrivate::adjustedPosForTransform`: where an item that was
 // at (x, y) has to be for the point (cx, cy) of its parent to stay under the
