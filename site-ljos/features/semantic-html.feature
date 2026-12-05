@@ -39,7 +39,7 @@ Feature: An item is the HTML element its role names
 
   Covered by packages/runtime/tests/semantic.spec.js, by
   packages/runtime/tests/hydrate.spec.js for a live page beside one
-  being taken over, by packages/runtime/tests/links.spec.js for a button
+  being taken over and for a retagged heading taken out of its parent, by packages/runtime/tests/links.spec.js for a button
   with an `href`, and for the prerendered page by
   packages/runtime/site-tests/semantic.spec.js.
 
@@ -203,3 +203,9 @@ Feature: An item is the HTML element its role names
     And another page of the same document being hydrated, waiting on a part it loads
     When the live page's heading is given level 4
     Then the live page's heading is an h4 before the other page is taken over
+
+  Scenario: A heading given another level, then taken out of its parent, leaves the page
+    Given a page mounted live with a heading of level 3
+    When the heading is given level 4
+    And the heading is taken out of its parent
+    Then the page holds no heading

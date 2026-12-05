@@ -6,7 +6,8 @@
 // written and taken over with it while what only the browser chooses is
 // not waited for, what a page's own script makes meanwhile is new, a
 // live page's heading takes its new level while another page waits on
-// its part, and a
+// its part, a heading given another element leaves the page when it is
+// taken out of its parent, and a
 // page that throws as it is made leaves the document
 // making its own elements again.
 import { expect, test } from "@playwright/test";
@@ -259,5 +260,23 @@ test("a live page's heading takes its new level at once while another page hydra
     return { before, meanwhile, waiting, hydrated: one.dataset.ljosHydrated };
   });
   expect(tags).toEqual({ before: "h3", meanwhile: "h4", waiting: undefined, hydrated: "true" });
+  expect(warnings).toEqual([]);
+});
+
+test("a heading given another level, then taken out of its parent, leaves the page", async ({ page }) => {
+  const warnings = await open(page);
+  const left = await page.evaluate(async () => {
+    const beside = document.getElementById("beside");
+    const live = mount(LiveHeading, beside);
+    live.object.level = 4;
+    await new Promise(requestAnimationFrame);
+    const shown = beside.querySelector("h1, h2, h3, h4, h5, h6")?.localName;
+    // Its parent placed the element it had before: the one it has now
+    // is what goes.
+    live.object.heading.parent = null;
+    await new Promise(requestAnimationFrame);
+    return { shown, left: beside.querySelectorAll("h1, h2, h3, h4, h5, h6").length };
+  });
+  expect(left).toEqual({ shown: "h4", left: 0 });
   expect(warnings).toEqual([]);
 });
