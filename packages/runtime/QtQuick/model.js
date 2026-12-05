@@ -683,25 +683,11 @@ export class Rows {
     defineRowRole(this.proto, name);
   }
 
-  // A row's roles were written. A DelegateChooser that chooses by one of
-  // them chooses again, and the row's object is made anew, the same choice
-  // or not, as Qt 6.11 does; the index a row moves to it does not choose by.
-  // A view that cannot put a new object in an old one's place (`remade`)
-  // keeps the old.
+  // A row's roles were written: a DelegateChooser may choose again
+  // (DelegateChooser.js's `remake`, there so that only a page with a
+  // chooser loads it).
   changed(index, names) {
-    const chooser = this.component?.$chooser;
-    if (!chooser || !this.view.remade) return;
-    const row = this.live.get(index);
-    if (!row) return;
-    const role = untrack(() => chooser.role);
-    if (role && !names.includes(role)) return;
-    const old = row.$item;
-    const dispose = row.$dispose;
-    const made = instantiate(this.make, row, this.view.parent(), this.view.owner);
-    row.$item = made.object;
-    row.$dispose = made.dispose;
-    this.view.remade(row, old);
-    dispose?.();
+    this.component?.$remake?.(this, index, names);
   }
 
   // An array given in place of another: the values in both keep their rows.

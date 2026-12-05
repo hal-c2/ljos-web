@@ -118,7 +118,8 @@ export const Font = /* @__PURE__ */ Object.freeze({
 // of them loads none of the runtime types they face: a bundler keeps a
 // module whole in one chunk, and one that has them all puts the views'
 // and the pointer handlers' code in the chunk every page loads.
-export { Drag, Hover, Pointer, Tap, Wheel } from "./gestures.js";
+export { Drag, Hover, Tap, Wheel } from "./gestures.js";
+export { Pointer } from "./pointer.js";
 export { GridView, ListView } from "./views.js";
 export { DragSource } from "./drag-source.js";
 
