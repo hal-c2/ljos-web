@@ -6,7 +6,7 @@ msgstr ""
 "Language: pt-BR\n"
 "X-Generator: ljos i18n extract\n"
 
-#: ../Demos/Watch/Watch.qml:160
+#: ../Demos/Watch/Watch.ljos:154
 msgid "1 h ago"
 msgstr "há 1 h"
 
@@ -14,7 +14,7 @@ msgstr "há 1 h"
 msgid "1 match"
 msgstr "1 correspondência"
 
-#: ../Demos/Watch/FaceGrid.qml:120
+#: ../Demos/Watch/FaceGrid.ljos:120
 msgid "10:00 Design review"
 msgstr "10:00 Revisão de design"
 
@@ -42,7 +42,7 @@ msgstr "Um guia de campo de aves. Quando estiver rodando, filtre a lista digitan
 msgid "A control surface for the coding agents on your machine. A browser tab, a terminal and a layout you can edit while it runs share one Ljós window. The <a href=\"/showcase/\">showcase</a> shows it running."
 msgstr "Um painel de controle para os agentes de programação da sua máquina. Uma aba de navegador, um terminal e um layout que você pode editar enquanto ele roda dividem uma janela do Ljós. A <a href=\"/showcase/\">vitrine</a> o mostra em execução."
 
-#: ../Demos/Cockpit/Cluster.qml:94
+#: ../Demos/Cockpit/Cluster.ljos:94
 msgid "A door is open"
 msgstr "Há uma porta aberta"
 
@@ -74,7 +74,7 @@ msgstr "Um efeito de shader"
 msgid "A smartwatch's software beside the watch in 3D. Once it runs, swipe or tap the face, and drag the watch to turn it. The <a href=\"/demos/\">live demos</a> have more, and the <a href=\"/demos/watch/\">watch's own page</a> lets you edit every file. Where the browser lacks the WebAssembly or WebGL 2 it needs, a picture stands in."
 msgstr "O software de um smartwatch ao lado do relógio em 3D. Quando estiver rodando, deslize ou toque no mostrador e arraste o relógio para girá-lo. As <a href=\"/demos/\">demos ao vivo</a> trazem mais, e a <a href=\"/demos/watch/\">própria página do relógio</a> permite editar todos os arquivos. Onde o navegador não tiver o WebAssembly ou WebGL 2 necessários, uma imagem entra no lugar."
 
-#: ../Demos/Watch/Watch.qml:155
+#: ../Demos/Watch/Watch.ljos:149
 msgid "A ten-minute walk after lunch would close your move ring."
 msgstr "Uma caminhada de dez minutos depois do almoço fecharia seu anel de movimento."
 
@@ -90,11 +90,11 @@ msgstr "Um editor visual em que o design é o próprio QML do app. Uma mudança 
 msgid "A whole app"
 msgstr "Um app completo"
 
-#: ../Demos/Watch/Watch.qml:428
+#: ../Demos/Watch/Watch.ljos:422
 msgid "APR"
 msgstr "ABR"
 
-#: ../Demos/Watch/Watch.qml:429
+#: ../Demos/Watch/Watch.ljos:423
 msgid "AUG"
 msgstr "AGO"
 
@@ -146,7 +146,7 @@ msgstr "Registro do agente"
 msgid "Agent: make this a board"
 msgstr "Agente: transforme isto em um quadro"
 
-#: ../Demos/Watch/NoteList.qml:124
+#: ../Demos/Watch/NoteList.ljos:124
 msgid "All caught up"
 msgstr "Tudo em dia"
 
@@ -154,7 +154,7 @@ msgstr "Tudo em dia"
 msgid "All demos"
 msgstr "Todas as demos"
 
-#: ../Demos/Cockpit/Cluster.qml:94
+#: ../Demos/Cockpit/Cluster.ljos:94
 msgid "All doors closed"
 msgstr "Todas as portas fechadas"
 
@@ -162,15 +162,15 @@ msgstr "Todas as portas fechadas"
 msgid "Also takes"
 msgstr "Também aceita"
 
-#: ../Demos/Watch/QuickSettings.qml:46 ../Demos/WatchDemo.qml:257
+#: ../Demos/Watch/QuickSettings.ljos:46 ../Demos/WatchDemo.qml:257
 msgid "Always on"
 msgstr "Sempre ativa"
 
-#: ../Demos/Watch/Watch.qml:156
+#: ../Demos/Watch/Watch.ljos:150
 msgid "Always on stays on. Glow turns off below 10 % to save power."
 msgstr "A tela sempre ativa permanece acesa. O brilho desliga abaixo de 10 % para economizar bateria."
 
-#: ../Demos/Watch/AmbientFace.qml:19
+#: ../Demos/Watch/AmbientFace.ljos:19
 msgid "Always-on face"
 msgstr "Mostrador sempre ativo"
 
@@ -190,7 +190,7 @@ msgstr "Configurações de aparência"
 msgid "Apply"
 msgstr "Aplicar"
 
-#: ../Demos/Watch/Watch.qml:418
+#: ../Demos/Watch/Watch.ljos:412
 msgid "Apps"
 msgstr "Apps"
 
@@ -202,7 +202,7 @@ msgstr "Apps e ferramentas feitos com Ljós, todos públicos no GitHub. A <a hre
 msgid "Apps that run on Ljós today, recorded as they run. Each capture says what it shows about Ljós, and each app links to its source."
 msgstr "Apps rodando em Ljós hoje, gravados em execução. Cada gravação explica o que mostra sobre o Ljós e cada app tem link para seu código-fonte."
 
-#: ../Demos/Watch/Watch.qml:146
+#: ../Demos/Watch/Watch.ljos:140
 msgid "Are we still on for tonight?"
 msgstr "Ainda está de pé hoje à noite?"
 
@@ -210,7 +210,7 @@ msgstr "Ainda está de pé hoje à noite?"
 msgid "As the guest showed them"
 msgstr "Como o convidado os mostrou"
 
-#: ../Demos/Cockpit/SettingsPanel.qml:59
+#: ../Demos/Cockpit/SettingsPanel.ljos:59
 msgid "As the system"
 msgstr "Igual ao sistema"
 
@@ -222,15 +222,15 @@ msgstr "Designar equipe"
 msgid "Assign crew to {0}"
 msgstr "Designar equipe para {0}"
 
-#: ../Demos/Watch/QuickSettings.qml:13
+#: ../Demos/Watch/QuickSettings.ljos:13
 msgid "BATTERY {0} %"
 msgstr "BATERIA {0} %"
 
-#: ../Demos/Watch/Pulse.qml:90 ../Demos/Watch/WorkoutPage.qml:88
+#: ../Demos/Watch/Pulse.ljos:90 ../Demos/Watch/WorkoutPage.ljos:88
 msgid "BPM"
 msgstr "BPM"
 
-#: ../Demos/Watch/NoteDetail.qml:63 ../Shells/Desktop.qml:584 ../Shells/Desktop.qml:707
+#: ../Demos/Watch/NoteDetail.ljos:63 ../Shells/Desktop.qml:584 ../Shells/Desktop.qml:707
 msgid "Back"
 msgstr "Voltar"
 
@@ -250,7 +250,7 @@ msgstr "Faixas de luz líquida girando em torno de um ponto, com fichas de palet
 msgid "Basket"
 msgstr "Cesta"
 
-#: ../Demos/Watch/Watch.qml:149
+#: ../Demos/Watch/Watch.ljos:143
 msgid "Battery at 20 %"
 msgstr "Bateria em 20 %"
 
@@ -310,7 +310,7 @@ msgstr "Construído juntos"
 msgid "Built with Ljós"
 msgstr "Feito com Ljós"
 
-#: ../Demos/Watch/TimerPage.qml:91
+#: ../Demos/Watch/TimerPage.ljos:91
 msgid "Cancel timer"
 msgstr "Cancelar temporizador"
 
@@ -338,27 +338,27 @@ msgstr "Capacidade: múltiplos renderizadores"
 msgid "Capability: tools"
 msgstr "Capacidade: ferramentas"
 
-#: ../Demos/Cockpit/Cockpit.qml:224
+#: ../Demos/Cockpit/Cockpit.ljos:214
 msgid "Car"
 msgstr "Carro"
 
-#: ../Demos/Cockpit/CarPanel.qml:136
+#: ../Demos/Cockpit/CarPanel.ljos:136
 msgid "Car model: {0}"
 msgstr "Modelo do carro: {0}"
 
-#: ../Demos/Cockpit/Cluster.qml:112
+#: ../Demos/Cockpit/Cluster.ljos:112
 msgid "Charge fine"
 msgstr "Carga boa"
 
-#: ../Demos/Cockpit/Cluster.qml:112
+#: ../Demos/Cockpit/Cluster.ljos:112
 msgid "Charge low"
 msgstr "Carga baixa"
 
-#: ../Demos/Cockpit/CarPanel.qml:41 ../Demos/Cockpit/CarPanel.qml:242
+#: ../Demos/Cockpit/CarPanel.ljos:41 ../Demos/Cockpit/CarPanel.ljos:242
 msgid "Charge port"
 msgstr "Porta de carga"
 
-#: ../Demos/Cockpit/Cluster.qml:170 ../Demos/Cockpit/StatusBar.qml:92
+#: ../Demos/Cockpit/Cluster.ljos:170 ../Demos/Cockpit/StatusBar.ljos:92
 msgid "Charge {0} %"
 msgstr "Carga {0} %"
 
@@ -390,7 +390,7 @@ msgstr "Verifique o que ainda precisa de equipe."
 msgid "Classic desktop application window with menu bar, toolbar, sidebar, and status bar."
 msgstr "Janela clássica de app desktop com barra de menus, barra de ferramentas, barra lateral e barra de status."
 
-#: ../Demos/Watch/NoteList.qml:137
+#: ../Demos/Watch/NoteList.ljos:137
 msgid "Clear all"
 msgstr "Limpar tudo"
 
@@ -398,11 +398,11 @@ msgstr "Limpar tudo"
 msgid "Clear log"
 msgstr "Limpar registro"
 
-#: ../Demos/Cockpit/Cockpit.qml:223
+#: ../Demos/Cockpit/Cockpit.ljos:213
 msgid "Climate"
 msgstr "Clima"
 
-#: ../Demos/Cockpit/ClimatePanel.qml:139
+#: ../Demos/Cockpit/ClimatePanel.ljos:139
 msgid "Climate off"
 msgstr "Clima desligado"
 
@@ -487,7 +487,7 @@ msgstr "Componentes"
 msgid "Console"
 msgstr "Console"
 
-#: ../Demos/Cockpit/ClimatePanel.qml:226
+#: ../Demos/Cockpit/ClimatePanel.ljos:226
 msgid "Cooling"
 msgstr "Resfriando"
 
@@ -520,7 +520,7 @@ msgstr "Shell atual: {label}"
 msgid "Cyberpunk"
 msgstr "Cyberpunk"
 
-#: ../Demos/Watch/Watch.qml:430
+#: ../Demos/Watch/Watch.ljos:424
 msgid "DEC"
 msgstr "DEZ"
 
@@ -528,7 +528,7 @@ msgstr "DEZ"
 msgid "Dance (loops)"
 msgstr "Dança (em loop)"
 
-#: ../Demos/Cockpit/SettingsPanel.qml:47 ../Site/Preferences.qml:38
+#: ../Demos/Cockpit/SettingsPanel.ljos:47 ../Site/Preferences.qml:38
 msgid "Dark"
 msgstr "Escuro"
 
@@ -540,7 +540,7 @@ msgstr "Tema escuro"
 msgid "Debian for 64-bit Arm, booted in this tab, with the apps on its desktop."
 msgstr "Debian para Arm de 64 bits, iniciado nesta aba, com os apps na área de trabalho."
 
-#: ../Demos/Cockpit/ClimatePanel.qml:235
+#: ../Demos/Cockpit/ClimatePanel.ljos:235
 msgid "Defrost"
 msgstr "Desembaçar"
 
@@ -552,7 +552,7 @@ msgstr "Demos"
 msgid "Demos/"
 msgstr "Demos/"
 
-#: ../Demos/Watch/Watch.qml:147
+#: ../Demos/Watch/Watch.ljos:141
 msgid "Design review at 10:00"
 msgstr "Revisão de design às 10:00"
 
@@ -568,7 +568,7 @@ msgstr "Diagnósticos: {0}"
 msgid "Did not compile; keeping the last working version: {0}"
 msgstr "Não compilou; a última versão que funcionava continua: {0}"
 
-#: ../Demos/Watch/NoteDetail.qml:69
+#: ../Demos/Watch/NoteDetail.ljos:69
 msgid "Dismiss"
 msgstr "Dispensar"
 
@@ -576,11 +576,11 @@ msgstr "Dispensar"
 msgid "Dispatch"
 msgstr "Despacho"
 
-#: ../Demos/Cockpit/SettingsPanel.qml:83
+#: ../Demos/Cockpit/SettingsPanel.ljos:83
 msgid "Distance"
 msgstr "Distância"
 
-#: ../Demos/Watch/QuickSettings.qml:38
+#: ../Demos/Watch/QuickSettings.ljos:38
 msgid "Do not disturb"
 msgstr "Não perturbe"
 
@@ -592,7 +592,7 @@ msgstr "Docs"
 msgid "Documents"
 msgstr "Documentação"
 
-#: ../Demos/AgentView.qml:186 ../Demos/Watch/WorkoutPage.qml:169
+#: ../Demos/AgentView.qml:186 ../Demos/Watch/WorkoutPage.ljos:169
 msgid "Done"
 msgstr "Concluído"
 
@@ -632,19 +632,19 @@ msgstr "Desenhado pelo renderizador 3D do Ljós"
 msgid "Draws with {0}."
 msgstr "Desenha com {0}."
 
-#: ../Demos/Cockpit/ClimatePanel.qml:28
+#: ../Demos/Cockpit/ClimatePanel.ljos:28
 msgid "Driver"
 msgstr "Motorista"
 
-#: ../Demos/Cockpit/ClimatePanel.qml:38 ../Demos/Cockpit/Dock.qml:58
+#: ../Demos/Cockpit/ClimatePanel.ljos:38 ../Demos/Cockpit/Dock.ljos:58
 msgid "Driver cooler"
 msgstr "Motorista mais frio"
 
-#: ../Demos/Cockpit/ClimatePanel.qml:50
+#: ../Demos/Cockpit/ClimatePanel.ljos:50
 msgid "Driver set to {0}"
 msgstr "Motorista em {0}"
 
-#: ../Demos/Cockpit/ClimatePanel.qml:58 ../Demos/Cockpit/Dock.qml:74
+#: ../Demos/Cockpit/ClimatePanel.ljos:58 ../Demos/Cockpit/Dock.ljos:74
 msgid "Driver warmer"
 msgstr "Motorista mais quente"
 
@@ -680,7 +680,7 @@ msgstr "O código do recurso em cada entrada"
 msgid "Each entry's picture"
 msgstr "A imagem de cada entrada"
 
-#: ../Demos/Cockpit/ClimatePanel.qml:244
+#: ../Demos/Cockpit/ClimatePanel.ljos:244
 msgid "Each side"
 msgstr "Cada lado"
 
@@ -749,7 +749,7 @@ msgstr "Eldur"
 msgid "Elegant"
 msgstr "Elegante"
 
-#: ../Demos/Watch/WorkoutPage.qml:142
+#: ../Demos/Watch/WorkoutPage.ljos:142
 msgid "End"
 msgstr "Finalizar"
 
@@ -773,7 +773,7 @@ msgstr "Todos os componentes"
 msgid "Example"
 msgstr "Exemplo"
 
-#: ../Demos/Watch/HeartPage.qml:53
+#: ../Demos/Watch/HeartPage.ljos:53
 msgid "Exercise"
 msgstr "Exercício"
 
@@ -785,15 +785,15 @@ msgstr "Expandir inspetor"
 msgid "Explorer"
 msgstr "Explorador"
 
-#: ../Demos/Watch/Watch.qml:428
+#: ../Demos/Watch/Watch.ljos:422
 msgid "FEB"
 msgstr "FEV"
 
-#: ../Demos/Watch/Watch.qml:424
+#: ../Demos/Watch/Watch.ljos:418
 msgid "FRI"
 msgstr "SEX"
 
-#: ../Demos/Watch/Watch.qml:419
+#: ../Demos/Watch/Watch.ljos:413
 msgid "Face"
 msgstr "Mostrador"
 
@@ -801,19 +801,19 @@ msgstr "Mostrador"
 msgid "Failed in this run: {modelData}"
 msgstr "Falhou nesta rodada: {modelData}"
 
-#: ../Demos/Cockpit/ClimatePanel.qml:203
+#: ../Demos/Cockpit/ClimatePanel.ljos:203
 msgid "Fan faster"
 msgstr "Ventilador mais forte"
 
-#: ../Demos/Cockpit/ClimatePanel.qml:152
+#: ../Demos/Cockpit/ClimatePanel.ljos:152
 msgid "Fan slower"
 msgstr "Ventilador mais fraco"
 
-#: ../Demos/Cockpit/ClimatePanel.qml:159
+#: ../Demos/Cockpit/ClimatePanel.ljos:159
 msgid "Fan speed {0} of {1}"
 msgstr "Velocidade do ventilador {0} de {1}"
 
-#: ../Demos/Cockpit/ClimatePanel.qml:139
+#: ../Demos/Cockpit/ClimatePanel.ljos:139
 msgid "Fan {0}"
 msgstr "Ventilador {0}"
 
@@ -874,7 +874,7 @@ msgstr "Frameworks para comparar"
 msgid "From ljos-components at {0}."
 msgstr "Do ljos-components, commit {0}."
 
-#: ../Demos/Cockpit/CarPanel.qml:39 ../Demos/Cockpit/CarPanel.qml:226
+#: ../Demos/Cockpit/CarPanel.ljos:39 ../Demos/Cockpit/CarPanel.ljos:226
 msgid "Frunk"
 msgstr "Porta-malas dianteiro"
 
@@ -882,7 +882,7 @@ msgstr "Porta-malas dianteiro"
 msgid "Full-bleed HUD console with live telemetry rails and mission-style panels."
 msgstr "Console HUD em tela cheia com trilhos de telemetria ao vivo e painéis de missão."
 
-#: ../Demos/Cockpit/Cluster.qml:206 ../Demos/Cockpit/StatusBar.qml:27
+#: ../Demos/Cockpit/Cluster.ljos:206 ../Demos/Cockpit/StatusBar.ljos:27
 msgid "Gear {0}"
 msgstr "Marcha {0}"
 
@@ -906,7 +906,7 @@ msgstr "GitHub"
 msgid "Give the watch its other screen"
 msgstr "Coloca o relógio na outra tela"
 
-#: ../Demos/Cockpit/SettingsPanel.qml:66 ../Demos/Watch/QuickSettings.qml:53
+#: ../Demos/Cockpit/SettingsPanel.ljos:66 ../Demos/Watch/QuickSettings.ljos:53
 msgid "Glow"
 msgstr "Brilho"
 
@@ -927,7 +927,7 @@ msgstr "Ir para a rota anterior"
 msgid "Goals and principles"
 msgstr "Objetivos e princípios"
 
-#: ../Demos/Watch/FaceGrid.qml:15
+#: ../Demos/Watch/FaceGrid.ljos:15
 msgid "Grid face"
 msgstr "Mostrador em grade"
 
@@ -947,23 +947,23 @@ msgstr "Avatar dançante do HAL-C2, em loop"
 msgid "HAL-C2's genie avatar, plays once"
 msgstr "Avatar gênio do HAL-C2, reproduz uma vez"
 
-#: ../Demos/Watch/HeartPage.qml:13
+#: ../Demos/Watch/HeartPage.ljos:13
 msgid "HEART"
 msgstr "BATIMENTO"
 
-#: ../Demos/Cockpit/SettingsPanel.qml:126
+#: ../Demos/Cockpit/SettingsPanel.ljos:126
 msgid "Hazard lights"
 msgstr "Pisca-alerta"
 
-#: ../Demos/Watch/Watch.qml:410
+#: ../Demos/Watch/Watch.ljos:404
 msgid "Heart"
 msgstr "Batimento"
 
-#: ../Demos/Watch/Pulse.qml:104
+#: ../Demos/Watch/Pulse.ljos:104
 msgid "Heart rate, the last {0} seconds"
 msgstr "Frequência cardíaca, últimos {0} segundos"
 
-#: ../Demos/Cockpit/ClimatePanel.qml:226
+#: ../Demos/Cockpit/ClimatePanel.ljos:226
 msgid "Heating"
 msgstr "Aquecendo"
 
@@ -1024,15 +1024,15 @@ msgstr "Já avistei esta"
 msgid "IDE-style workspace with file tree, tabbed centre pane, and inspector docks."
 msgstr "Espaço estilo IDE com árvore de arquivos, painel central com abas e inspetores acoplados."
 
-#: ../Demos/Cockpit/NavPanel.qml:200
+#: ../Demos/Cockpit/NavPanel.ljos:200
 msgid "In {0, plural, one {# foot} other {# feet}}, {1} onto {2}"
 msgstr "Em {0, plural, one {# pé} many {# pés} other {# pés}}, {1} para {2}"
 
-#: ../Demos/Cockpit/NavPanel.qml:198
+#: ../Demos/Cockpit/NavPanel.ljos:198
 msgid "In {0, plural, one {# metre} other {# metres}}, {1} onto {2}"
 msgstr "Em {0, plural, one {# metro} many {# metros} other {# metros}}, {1} para {2}"
 
-#: ../Demos/Cockpit/NavPanel.qml:201
+#: ../Demos/Cockpit/NavPanel.ljos:201
 msgid "In {0, plural, one {# mile} other {# miles}}, {1} onto {2}"
 msgstr "Em {0, plural, one {# milha} many {# milhas} other {# milhas}}, {1} para {2}"
 
@@ -1072,15 +1072,15 @@ msgstr "Arquivos da demo"
 msgid "Its model"
 msgstr "Seu modelo"
 
-#: ../Demos/Watch/Watch.qml:428
+#: ../Demos/Watch/Watch.ljos:422
 msgid "JAN"
 msgstr "JAN"
 
-#: ../Demos/Watch/Watch.qml:429
+#: ../Demos/Watch/Watch.ljos:423
 msgid "JUL"
 msgstr "JUL"
 
-#: ../Demos/Watch/Watch.qml:429
+#: ../Demos/Watch/Watch.ljos:423
 msgid "JUN"
 msgstr "JUN"
 
@@ -1088,23 +1088,23 @@ msgstr "JUN"
 msgid "Jam · £{0}"
 msgstr "Geleia · £{0}"
 
-#: ../Demos/Watch/WorkoutPage.qml:122
+#: ../Demos/Watch/WorkoutPage.ljos:122
 msgid "KCAL"
 msgstr "KCAL"
 
-#: ../Demos/Watch/WorkoutPage.qml:105
+#: ../Demos/Watch/WorkoutPage.ljos:105
 msgid "KM"
 msgstr "KM"
 
-#: ../Demos/Cockpit/Cluster.qml:169
+#: ../Demos/Cockpit/Cluster.ljos:169
 msgid "KM LEFT"
 msgstr "KM REST."
 
-#: ../Demos/Cockpit/Cluster.qml:140
+#: ../Demos/Cockpit/Cluster.ljos:140
 msgid "KM/H"
 msgstr "KM/H"
 
-#: ../Demos/Cockpit/SettingsPanel.qml:86
+#: ../Demos/Cockpit/SettingsPanel.ljos:86
 msgid "Kilometres"
 msgstr "Quilômetros"
 
@@ -1112,11 +1112,11 @@ msgstr "Quilômetros"
 msgid "Knob"
 msgstr "Ajuste"
 
-#: ../Demos/Cockpit/Cluster.qml:121
+#: ../Demos/Cockpit/Cluster.ljos:121
 msgid "Lane assist on"
 msgstr "Assistente de faixa ativo"
 
-#: ../Demos/Cockpit/Cluster.qml:121
+#: ../Demos/Cockpit/Cluster.ljos:121
 msgid "Lane assist standing by"
 msgstr "Assistente de faixa em espera"
 
@@ -1132,11 +1132,11 @@ msgstr "Idioma: {0}"
 msgid "Language: {languageName} – choose another"
 msgstr "Idioma: {languageName} – escolher outro"
 
-#: ../Demos/Watch/StopwatchPage.qml:56
+#: ../Demos/Watch/StopwatchPage.ljos:56
 msgid "Lap"
 msgstr "Volta"
 
-#: ../Demos/Watch/StopwatchPage.qml:40
+#: ../Demos/Watch/StopwatchPage.ljos:40
 msgid "Lap {0}   {1}"
 msgstr "Volta {0}   {1}"
 
@@ -1152,7 +1152,7 @@ msgstr "Preguiçosa"
 msgid "Learn"
 msgstr "Aprender"
 
-#: ../Demos/Cockpit/CarPanel.qml:37 ../Demos/Cockpit/CarPanel.qml:210
+#: ../Demos/Cockpit/CarPanel.ljos:37 ../Demos/Cockpit/CarPanel.ljos:210
 msgid "Left door"
 msgstr "Porta esquerda"
 
@@ -1168,7 +1168,7 @@ msgstr "Deixa o relógio descansar no mostrador sempre ativo, como faz sozinho a
 msgid "Library and version"
 msgstr "Biblioteca e versão"
 
-#: ../Demos/Cockpit/SettingsPanel.qml:53 ../Site/Preferences.qml:37
+#: ../Demos/Cockpit/SettingsPanel.ljos:53 ../Site/Preferences.qml:37
 msgid "Light"
 msgstr "Claro"
 
@@ -1176,7 +1176,7 @@ msgstr "Claro"
 msgid "Light colour scheme"
 msgstr "Tema claro"
 
-#: ../Demos/Cockpit/ClimatePanel.qml:244
+#: ../Demos/Cockpit/ClimatePanel.ljos:244
 msgid "Linked"
 msgstr "Sincronizado"
 
@@ -1252,11 +1252,11 @@ msgstr "A biblioteca de componentes do Ljós, cada parte rodando ao vivo no clar
 msgid "Ljós, home"
 msgstr "Ljós, início"
 
-#: ../Demos/Cockpit/CarPanel.qml:251 ../Demos/Cockpit/StatusBar.qml:39
+#: ../Demos/Cockpit/CarPanel.ljos:251 ../Demos/Cockpit/StatusBar.ljos:39
 msgid "Locked"
 msgstr "Trancado"
 
-#: ../Demos/Cockpit/SettingsPanel.qml:44 ../Site/ComponentsDeck.qml:165 ../Site/ComponentsDeck.qml:169 ../Site/ComponentsPage.qml:163
+#: ../Demos/Cockpit/SettingsPanel.ljos:44 ../Site/ComponentsDeck.qml:165 ../Site/ComponentsDeck.qml:169 ../Site/ComponentsPage.qml:163
 msgid "Look"
 msgstr "Visual"
 
@@ -1268,19 +1268,19 @@ msgstr "Veja o app antes de alterá-lo."
 msgid "Lottie animations"
 msgstr "Animações Lottie"
 
-#: ../Demos/Cockpit/Dock.qml:134
+#: ../Demos/Cockpit/Dock.ljos:134
 msgid "Louder"
 msgstr "Aumentar volume"
 
-#: ../Demos/Cockpit/Cluster.qml:85
+#: ../Demos/Cockpit/Cluster.ljos:85
 msgid "Low beams on"
 msgstr "Farol baixo ligado"
 
-#: ../Demos/Watch/Watch.qml:428
+#: ../Demos/Watch/Watch.ljos:422
 msgid "MAR"
 msgstr "MAR"
 
-#: ../Demos/Watch/Watch.qml:429
+#: ../Demos/Watch/Watch.ljos:423
 msgid "MAY"
 msgstr "MAI"
 
@@ -1292,7 +1292,7 @@ msgstr "Registro MCP"
 msgid "MCP servers for agents"
 msgstr "Servidores MCP para agentes"
 
-#: ../Demos/Cockpit/Cluster.qml:169
+#: ../Demos/Cockpit/Cluster.ljos:169
 msgid "MI LEFT"
 msgstr "MI REST."
 
@@ -1300,11 +1300,11 @@ msgstr "MI REST."
 msgid "MIT licence"
 msgstr "Licença MIT"
 
-#: ../Demos/Watch/Watch.qml:423
+#: ../Demos/Watch/Watch.ljos:417
 msgid "MON"
 msgstr "SEG"
 
-#: ../Demos/Cockpit/Cluster.qml:140
+#: ../Demos/Cockpit/Cluster.ljos:140
 msgid "MPH"
 msgstr "MPH"
 
@@ -1328,7 +1328,7 @@ msgstr "Software maleável, em toda parte."
 msgid "Many points"
 msgstr "Muitos pontos"
 
-#: ../Demos/Cockpit/NavPanel.qml:51
+#: ../Demos/Cockpit/NavPanel.ljos:51
 msgid "Map: the route to {0}"
 msgstr "Mapa: rota para {0}"
 
@@ -1336,7 +1336,7 @@ msgstr "Mapa: rota para {0}"
 msgid "Measured with"
 msgstr "Medido com"
 
-#: ../Demos/Cockpit/Cockpit.qml:222
+#: ../Demos/Cockpit/Cockpit.ljos:212
 msgid "Media"
 msgstr "Mídia"
 
@@ -1352,7 +1352,7 @@ msgstr "Menu"
 msgid "Menu bar"
 msgstr "Barra de menus"
 
-#: ../Demos/Watch/Watch.qml:417 ../Site/ReviewRendering.qml:39
+#: ../Demos/Watch/Watch.ljos:411 ../Site/ReviewRendering.qml:39
 msgid "Message"
 msgstr "Mensagem"
 
@@ -1360,31 +1360,31 @@ msgstr "Mensagem"
 msgid "Metrics"
 msgstr "Métricas"
 
-#: ../Demos/Cockpit/SettingsPanel.qml:92
+#: ../Demos/Cockpit/SettingsPanel.ljos:92
 msgid "Miles"
 msgstr "Milhas"
 
-#: ../Demos/Watch/HeartPage.qml:53
+#: ../Demos/Watch/HeartPage.ljos:53
 msgid "Move"
 msgstr "Mover"
 
-#: ../Demos/Watch/FacePulse.qml:103
+#: ../Demos/Watch/FacePulse.ljos:103
 msgid "Move ring"
 msgstr "Anel de movimento"
 
-#: ../Demos/Watch/Watch.qml:414
+#: ../Demos/Watch/Watch.ljos:408
 msgid "Music"
 msgstr "Música"
 
-#: ../Demos/Watch/NoteList.qml:27
+#: ../Demos/Watch/NoteList.ljos:27
 msgid "NOTIFICATIONS"
 msgstr "NOTIFICAÇÕES"
 
-#: ../Demos/Watch/Watch.qml:430
+#: ../Demos/Watch/Watch.ljos:424
 msgid "NOV"
 msgstr "NOV"
 
-#: ../Demos/Watch/MusicPage.qml:76
+#: ../Demos/Watch/MusicPage.ljos:76
 msgid "NOW PLAYING"
 msgstr "TOCANDO AGORA"
 
@@ -1400,7 +1400,7 @@ msgstr "Apps nativos e apps web são medidos de formas diferentes aqui, então c
 msgid "Native apps"
 msgstr "Apps nativos"
 
-#: ../Demos/Cockpit/Cockpit.qml:221
+#: ../Demos/Cockpit/Cockpit.ljos:211
 msgid "Navigation"
 msgstr "Navegação"
 
@@ -1408,7 +1408,7 @@ msgstr "Navegação"
 msgid "Next step"
 msgstr "Próximo passo"
 
-#: ../Demos/Cockpit/MediaPanel.qml:136 ../Demos/Watch/MusicPage.qml:136
+#: ../Demos/Cockpit/MediaPanel.ljos:136 ../Demos/Watch/MusicPage.ljos:136
 msgid "Next track"
 msgstr "Próxima faixa"
 
@@ -1448,15 +1448,15 @@ msgstr "Nada desenhado ainda. Execute para ver o que faz."
 msgid "Nothing matches “{query}”. Try a type name, like ListView."
 msgstr "Nada corresponde a “{query}”. Tente o nome de um tipo, como ListView."
 
-#: ../Demos/Watch/Watch.qml:416
+#: ../Demos/Watch/Watch.ljos:410
 msgid "Notifications"
 msgstr "Notificações"
 
-#: ../Demos/Watch/Watch.qml:430
+#: ../Demos/Watch/Watch.ljos:424
 msgid "OCT"
 msgstr "OUT"
 
-#: ../Demos/Watch/WorkoutPage.qml:17
+#: ../Demos/Watch/WorkoutPage.ljos:17
 msgid "OUTDOOR RUN"
 msgstr "CORRIDA AO AR LIVRE"
 
@@ -1509,11 +1509,11 @@ msgstr "Árvore do Observador"
 msgid "Observer · {0}"
 msgstr "Observador · {0}"
 
-#: ../Demos/Cockpit/ClimatePanel.qml:218 ../Demos/Cockpit/SettingsPanel.qml:76
+#: ../Demos/Cockpit/ClimatePanel.ljos:218 ../Demos/Cockpit/SettingsPanel.ljos:76
 msgid "Off"
 msgstr "Não"
 
-#: ../Demos/Cockpit/ClimatePanel.qml:218 ../Demos/Cockpit/SettingsPanel.qml:69
+#: ../Demos/Cockpit/ClimatePanel.ljos:218 ../Demos/Cockpit/SettingsPanel.ljos:69
 msgid "On"
 msgstr "Sim"
 
@@ -1525,11 +1525,11 @@ msgstr "Nesta página"
 msgid "On-call crew"
 msgstr "Equipe de plantão"
 
-#: ../Demos/Watch/TimerPage.qml:46
+#: ../Demos/Watch/TimerPage.ljos:46
 msgid "One minute less"
 msgstr "Um minuto a menos"
 
-#: ../Demos/Watch/TimerPage.qml:68
+#: ../Demos/Watch/TimerPage.ljos:68
 msgid "One minute more"
 msgstr "Um minuto a mais"
 
@@ -1597,7 +1597,7 @@ msgstr "Abra o Observador para ver cada parte do seu app, de onde vêm os valore
 msgid "Open the launcher on the guest's desktop and pick a Ljós app. A program is fetched the first time it runs, as the sizes below say."
 msgstr "Abra o lançador na área de trabalho do convidado e escolha um app Ljós. Um programa é baixado na primeira vez que roda, como mostram os tamanhos abaixo."
 
-#: ../Demos/Watch/NoteList.qml:53
+#: ../Demos/Watch/NoteList.ljos:53
 msgid "Open the message from {0}"
 msgstr "Abrir mensagem de {0}"
 
@@ -1625,7 +1625,7 @@ msgstr "Saída"
 msgid "Overview"
 msgstr "Visão geral"
 
-#: ../Demos/Watch/WorkoutPage.qml:17
+#: ../Demos/Watch/WorkoutPage.ljos:17
 msgid "PAUSED"
 msgstr "EM PAUSA"
 
@@ -1641,11 +1641,11 @@ msgstr "Páginas"
 msgid "Panel"
 msgstr "Painel"
 
-#: ../Demos/Cockpit/Cluster.qml:103
+#: ../Demos/Cockpit/Cluster.ljos:103
 msgid "Parking brake released"
 msgstr "Freio de mão solto"
 
-#: ../Demos/Cockpit/Cluster.qml:103
+#: ../Demos/Cockpit/Cluster.ljos:103
 msgid "Parking brake set"
 msgstr "Freio de mão puxado"
 
@@ -1653,23 +1653,23 @@ msgstr "Freio de mão puxado"
 msgid "Pass"
 msgstr "Rodada"
 
-#: ../Demos/Cockpit/ClimatePanel.qml:28
+#: ../Demos/Cockpit/ClimatePanel.ljos:28
 msgid "Passenger"
 msgstr "Passageiro"
 
-#: ../Demos/Cockpit/ClimatePanel.qml:38
+#: ../Demos/Cockpit/ClimatePanel.ljos:38
 msgid "Passenger cooler"
 msgstr "Passageiro mais frio"
 
-#: ../Demos/Cockpit/ClimatePanel.qml:51
+#: ../Demos/Cockpit/ClimatePanel.ljos:51
 msgid "Passenger set to {0}"
 msgstr "Passageiro em {0}"
 
-#: ../Demos/Cockpit/ClimatePanel.qml:58
+#: ../Demos/Cockpit/ClimatePanel.ljos:58
 msgid "Passenger warmer"
 msgstr "Passageiro mais quente"
 
-#: ../Demos/Cockpit/MediaPanel.qml:128 ../Demos/Lottie.qml:168 ../Demos/Watch/MusicPage.qml:128 ../Demos/Watch/WorkoutPage.qml:149 ../Site/ChartTile.qml:269 ../Site/DemoFrame.qml:269 ../Site/ReplayFrame.qml:106 ../Site/ShowcaseApp.qml:197
+#: ../Demos/Cockpit/MediaPanel.ljos:128 ../Demos/Lottie.qml:168 ../Demos/Watch/MusicPage.ljos:128 ../Demos/Watch/WorkoutPage.ljos:149 ../Site/ChartTile.qml:269 ../Site/DemoFrame.qml:269 ../Site/ReplayFrame.qml:106 ../Site/ShowcaseApp.qml:197
 msgid "Pause"
 msgstr "Pausar"
 
@@ -1685,7 +1685,7 @@ msgstr "Pausar a gravação de {0}"
 msgid "Pause the {0} chart"
 msgstr "Pausar o gráfico {0}"
 
-#: ../Demos/Watch/TimerPage.qml:107
+#: ../Demos/Watch/TimerPage.ljos:107
 msgid "Pause timer"
 msgstr "Pausar temporizador"
 
@@ -1705,7 +1705,7 @@ msgstr "Pico (RSS)"
 msgid "Pick an object to see its properties."
 msgstr "Escolha um objeto para ver suas propriedades."
 
-#: ../Demos/Cockpit/MediaPanel.qml:128 ../Demos/Lottie.qml:168 ../Demos/Watch/MusicPage.qml:128 ../Site/ChartTile.qml:269 ../Site/ShowcaseApp.qml:197
+#: ../Demos/Cockpit/MediaPanel.ljos:128 ../Demos/Lottie.qml:168 ../Demos/Watch/MusicPage.ljos:128 ../Site/ChartTile.qml:269 ../Site/ShowcaseApp.qml:197
 msgid "Play"
 msgstr "Reproduzir"
 
@@ -1749,7 +1749,7 @@ msgstr "Pressione-o, como uma pessoa faria."
 msgid "Preview"
 msgstr "Prévia"
 
-#: ../Demos/Cockpit/MediaPanel.qml:121 ../Demos/Watch/MusicPage.qml:118
+#: ../Demos/Cockpit/MediaPanel.ljos:121 ../Demos/Watch/MusicPage.ljos:118
 msgid "Previous track"
 msgstr "Faixa anterior"
 
@@ -1773,15 +1773,15 @@ msgstr "Programa: o arquivo como foi gerado, sem símbolos. Download: o mesmo ar
 msgid "Project"
 msgstr "Projeto"
 
-#: ../Demos/Watch/FacePulse.qml:22
+#: ../Demos/Watch/FacePulse.ljos:22
 msgid "Pulse face"
 msgstr "Mostrador Pulso"
 
-#: ../Demos/Cockpit/Dock.qml:106
+#: ../Demos/Cockpit/Dock.ljos:106
 msgid "Quieter"
 msgstr "Diminuir volume"
 
-#: ../Demos/Watch/WorkoutPage.qml:17
+#: ../Demos/Watch/WorkoutPage.ljos:17
 msgid "RUN COMPLETE"
 msgstr "CORRIDA CONCLUÍDA"
 
@@ -1841,7 +1841,7 @@ msgstr "Vistas do replay"
 msgid "Replay · no live agent"
 msgstr "Replay · sem agente ao vivo"
 
-#: ../Demos/PantryDemo.qml:227 ../Demos/Shader.qml:331 ../Demos/Watch/StopwatchPage.qml:56 ../Site/ChartTile.qml:282 ../Site/CodeBlock.qml:885 ../Site/LiveSource.qml:150 ../Site/ShellSource.qml:172 ../Site/ShowcaseEngine.qml:373
+#: ../Demos/PantryDemo.qml:227 ../Demos/Shader.qml:331 ../Demos/Watch/StopwatchPage.ljos:56 ../Site/ChartTile.qml:282 ../Site/CodeBlock.qml:885 ../Site/LiveSource.qml:150 ../Site/ShellSource.qml:172 ../Site/ShowcaseEngine.qml:373
 msgid "Reset"
 msgstr "Redefinir"
 
@@ -1885,11 +1885,11 @@ msgstr "Remodele a interface em execução, você ou seu agente."
 msgid "Results from the benchmark suite, comparing Ljos.Charts against Apache ECharts in the same browser. The numbers below are reported as measured."
 msgstr "Resultados da suíte de benchmarks, comparando o Ljos.Charts com o Apache ECharts no mesmo navegador. Os números abaixo são informados como foram medidos."
 
-#: ../Demos/Watch/TimerPage.qml:98 ../Demos/Watch/WorkoutPage.qml:157 ../Site/DemoFrame.qml:271 ../Site/ReplayFrame.qml:99 ../Site/ReplayFrame.qml:108
+#: ../Demos/Watch/TimerPage.ljos:98 ../Demos/Watch/WorkoutPage.ljos:157 ../Site/DemoFrame.qml:271 ../Site/ReplayFrame.qml:99 ../Site/ReplayFrame.qml:108
 msgid "Resume"
 msgstr "Retomar"
 
-#: ../Demos/Watch/TimerPage.qml:99
+#: ../Demos/Watch/TimerPage.ljos:99
 msgid "Resume timer"
 msgstr "Retomar temporizador"
 
@@ -1905,11 +1905,11 @@ msgstr "Tentar novamente"
 msgid "Review"
 msgstr "Análise"
 
-#: ../Demos/Cockpit/CarPanel.qml:38 ../Demos/Cockpit/CarPanel.qml:218
+#: ../Demos/Cockpit/CarPanel.ljos:38 ../Demos/Cockpit/CarPanel.ljos:218
 msgid "Right door"
 msgstr "Porta direita"
 
-#: ../Demos/Watch/Watch.qml:154
+#: ../Demos/Watch/Watch.ljos:148
 msgid "Room Hekla, with the hardware team. The prototype boards came in this morning."
 msgstr "Sala Hekla, com a equipe de hardware. As placas protótipo chegaram hoje de manhã."
 
@@ -1962,7 +1962,7 @@ msgstr "Executar o gráfico {0}"
 msgid "Run {0}"
 msgstr "Executar {0}"
 
-#: ../Demos/Cockpit/SettingsPanel.qml:118 ../Site/DeviceFrame.qml:33
+#: ../Demos/Cockpit/SettingsPanel.ljos:118 ../Site/DeviceFrame.qml:33
 msgid "Running"
 msgstr "Rodando"
 
@@ -1970,19 +1970,19 @@ msgstr "Rodando"
 msgid "Running it loads the player and two Lottie files (HAL-C2's avatars), read and drawn by Ljós with no JavaScript Lottie library. Try Pause, Again, and the speed buttons to control the looping dance and one-shot genie. Both play at half speed when reduced motion is on, pause off screen, and use no CPU while idle."
 msgstr "Executá-lo carrega o player e dois arquivos Lottie (os avatares do HAL-C2), lidos e desenhados pelo Ljós sem nenhuma biblioteca Lottie em JavaScript. Teste Pausar, Repetir e os botões de velocidade para controlar a dança em loop e o gênio de execução única. Ambos rodam na metade da velocidade quando o movimento reduzido está ativado, pausam fora da tela e não usam CPU em repouso."
 
-#: ../Demos/Watch/Watch.qml:424
+#: ../Demos/Watch/Watch.ljos:418
 msgid "SAT"
 msgstr "SÁB"
 
-#: ../Demos/Watch/Watch.qml:430
+#: ../Demos/Watch/Watch.ljos:424
 msgid "SEP"
 msgstr "SET"
 
-#: ../Demos/Watch/StopwatchPage.qml:14
+#: ../Demos/Watch/StopwatchPage.ljos:14
 msgid "STOPWATCH"
 msgstr "CRONÔMETRO"
 
-#: ../Demos/Watch/Watch.qml:423
+#: ../Demos/Watch/Watch.ljos:417
 msgid "SUN"
 msgstr "DOM"
 
@@ -2014,11 +2014,11 @@ msgstr "Buscar na documentação e nas demos"
 msgid "Search results"
 msgstr "Resultados da busca"
 
-#: ../Demos/Cockpit/ClimatePanel.qml:96
+#: ../Demos/Cockpit/ClimatePanel.ljos:96
 msgid "Seat off"
 msgstr "Banco desligado"
 
-#: ../Demos/Cockpit/ClimatePanel.qml:96
+#: ../Demos/Cockpit/ClimatePanel.ljos:96
 msgid "Seat {0}"
 msgstr "Banco {0}"
 
@@ -2042,7 +2042,7 @@ msgstr "Avistadas {0} de {1}"
 msgid "Set {0}"
 msgstr "Ajustar {0}"
 
-#: ../Demos/Cockpit/Cockpit.qml:225 ../Demos/Watch/Watch.qml:415
+#: ../Demos/Cockpit/Cockpit.ljos:215 ../Demos/Watch/Watch.ljos:409
 msgid "Settings"
 msgstr "Configurações"
 
@@ -2087,11 +2087,11 @@ msgstr "Shells"
 msgid "Shells/"
 msgstr "Shells/"
 
-#: ../Demos/Cockpit/CarPanel.qml:30
+#: ../Demos/Cockpit/CarPanel.ljos:30
 msgid "Shift to P first: nothing opens out of park."
 msgstr "Coloque em P primeiro: nada abre fora de estacionamento."
 
-#: ../Demos/Cockpit/Dock.qml:42
+#: ../Demos/Cockpit/Dock.ljos:42
 msgid "Shift to {0}"
 msgstr "Mudar para {0}"
 
@@ -2135,7 +2135,7 @@ msgstr "Mostra o outro mostrador do relógio"
 msgid "Side button"
 msgstr "Botão lateral"
 
-#: ../Demos/Cockpit/SettingsPanel.qml:115
+#: ../Demos/Cockpit/SettingsPanel.ljos:115
 msgid "Simulated drive"
 msgstr "Direção simulada"
 
@@ -2189,11 +2189,11 @@ msgstr "Código de {0}"
 msgid "Source on GitHub"
 msgstr "Código no GitHub"
 
-#: ../Demos/Cockpit/Cluster.qml:141
+#: ../Demos/Cockpit/Cluster.ljos:141
 msgid "Speed"
 msgstr "Velocidade"
 
-#: ../Demos/Cockpit/AssistView.qml:132
+#: ../Demos/Cockpit/AssistView.ljos:132
 msgid "Speed limit {0}"
 msgstr "Limite de velocidade {0}"
 
@@ -2209,11 +2209,11 @@ msgstr "Molas que você arrasta"
 msgid "Square, 410 × 502"
 msgstr "Quadrado, 410 × 502"
 
-#: ../Demos/Watch/HeartPage.qml:53
+#: ../Demos/Watch/HeartPage.ljos:53
 msgid "Stand"
 msgstr "Em pé"
 
-#: ../Demos/Watch/TimerPage.qml:98
+#: ../Demos/Watch/TimerPage.ljos:98
 msgid "Start"
 msgstr "Iniciar"
 
@@ -2225,15 +2225,15 @@ msgstr "Comece em um minuto"
 msgid "Start reading"
 msgstr "Começar a ler"
 
-#: ../Demos/Watch/WorkoutPage.qml:52
+#: ../Demos/Watch/WorkoutPage.ljos:52
 msgid "Start run"
 msgstr "Iniciar corrida"
 
-#: ../Demos/Watch/StopwatchPage.qml:63
+#: ../Demos/Watch/StopwatchPage.ljos:63
 msgid "Start stopwatch"
 msgstr "Iniciar cronômetro"
 
-#: ../Demos/Watch/TimerPage.qml:99
+#: ../Demos/Watch/TimerPage.ljos:99
 msgid "Start timer"
 msgstr "Iniciar temporizador"
 
@@ -2257,15 +2257,15 @@ msgstr "Barra de status"
 msgid "Step {0} of {1}"
 msgstr "Passo {0} de {1}"
 
-#: ../Demos/Watch/TimerPage.qml:115 ../Site/CodeBlock.qml:868
+#: ../Demos/Watch/TimerPage.ljos:115 ../Site/CodeBlock.qml:868
 msgid "Stop"
 msgstr "Parar"
 
-#: ../Demos/Watch/StopwatchPage.qml:63
+#: ../Demos/Watch/StopwatchPage.ljos:63
 msgid "Stop stopwatch"
 msgstr "Parar cronômetro"
 
-#: ../Demos/Cockpit/CarPanel.qml:29
+#: ../Demos/Cockpit/CarPanel.ljos:29
 msgid "Stop the car first: nothing opens while it moves."
 msgstr "Pare o carro primeiro: nada abre em movimento."
 
@@ -2273,7 +2273,7 @@ msgstr "Pare o carro primeiro: nada abre em movimento."
 msgid "Stop {0}"
 msgstr "Parar {0}"
 
-#: ../Demos/Cockpit/SettingsPanel.qml:118
+#: ../Demos/Cockpit/SettingsPanel.ljos:118
 msgid "Stopped"
 msgstr "Parado"
 
@@ -2281,11 +2281,11 @@ msgstr "Parado"
 msgid "Stops the turntable with the watch facing you; a light still drifts round it"
 msgstr "Para o prato giratório com o relógio virado para você; uma luz continua girando ao redor dele"
 
-#: ../Demos/Watch/Watch.qml:413
+#: ../Demos/Watch/Watch.ljos:407
 msgid "Stopwatch"
 msgstr "Cronômetro"
 
-#: ../Demos/Cockpit/SettingsPanel.qml:141
+#: ../Demos/Cockpit/SettingsPanel.ljos:141
 msgid "Svala GT is a made-up car. Its model comes from a Blender script in this example; the map, the music and the streets are invented. Everything you see is drawn by Ljós."
 msgstr "O Svala GT é um carro fictício. Seu modelo vem de um script do Blender neste exemplo; o mapa, a música e as ruas são inventados. Tudo o que você vê é desenhado pelo Ljós."
 
@@ -2321,19 +2321,19 @@ msgstr "Alterado para {shell}. Sua posição e edições foram mantidas."
 msgid "System"
 msgstr "Sistema"
 
-#: ../Demos/Watch/Watch.qml:424
+#: ../Demos/Watch/Watch.ljos:418
 msgid "THU"
 msgstr "QUI"
 
-#: ../Demos/Watch/TimerPage.qml:32
+#: ../Demos/Watch/TimerPage.ljos:32
 msgid "TIME'S UP"
 msgstr "TEMPO ESGOTADO"
 
-#: ../Demos/Watch/TimerPage.qml:32
+#: ../Demos/Watch/TimerPage.ljos:32
 msgid "TIMER"
 msgstr "TEMPORIZADOR"
 
-#: ../Demos/Watch/Watch.qml:423
+#: ../Demos/Watch/Watch.ljos:417
 msgid "TUE"
 msgstr "TER"
 
@@ -2357,7 +2357,7 @@ msgstr "Chá · £{0}"
 msgid "Telemetry"
 msgstr "Telemetria"
 
-#: ../Demos/Cockpit/SettingsPanel.qml:99
+#: ../Demos/Cockpit/SettingsPanel.ljos:99
 msgid "Temperature"
 msgstr "Temperatura"
 
@@ -2390,11 +2390,11 @@ msgstr "O viés é a questão: quem faz o Ljós escreveu esta análise. Por isso
 msgid "The big picture, in plain words."
 msgstr "A visão geral, em palavras simples."
 
-#: ../Demos/Cockpit/CarPanel.qml:31
+#: ../Demos/Cockpit/CarPanel.ljos:31
 msgid "The car is locked. Unlock it to open anything."
 msgstr "O carro está trancado. Destranque para abrir qualquer parte."
 
-#: ../Demos/Cockpit/CarPanel.qml:137
+#: ../Demos/Cockpit/CarPanel.ljos:137
 msgid "The car. Arrow keys choose a part; Space opens or closes it."
 msgstr "O carro. As setas escolhem uma parte; Espaço abre ou fecha."
 
@@ -2454,11 +2454,11 @@ msgstr "O código-fonte dos programas, no commit medido"
 msgid "The rest of the review (how much code each is, each entry's code, its MIME library, its pictures and a few words on each framework) did not load. Reload the page to try again, or read it all in the repository."
 msgstr "O resto da análise (quanto código cada uma tem, o código de cada entrada, sua biblioteca MIME, suas imagens e algumas palavras sobre cada framework) não carregou. Recarregue a página para tentar de novo, ou leia tudo no repositório."
 
-#: ../Demos/Cockpit/AssistView.qml:102
+#: ../Demos/Cockpit/AssistView.ljos:102
 msgid "The road ahead, and your car on it"
 msgstr "A estrada à frente, e seu carro nela"
 
-#: ../Demos/Watch/Watch.qml:153
+#: ../Demos/Watch/Watch.ljos:147
 msgid "The rooftop place opens at eight. Bring the jacket, it gets cold up there."
 msgstr "O lugar no terraço abre às oito. Traga a jaqueta, faz frio lá em cima."
 
@@ -2546,11 +2546,11 @@ msgstr "Três bolas em molas perseguindo um anel, cada uma do seu jeito."
 msgid "Tickets"
 msgstr "Chamados"
 
-#: ../Demos/Watch/TimerPage.qml:57
+#: ../Demos/Watch/TimerPage.ljos:57
 msgid "Time's up"
 msgstr "Tempo esgotado"
 
-#: ../Demos/Watch/Watch.qml:412
+#: ../Demos/Watch/Watch.ljos:406
 msgid "Timer"
 msgstr "Temporizador"
 
@@ -2586,7 +2586,7 @@ msgstr "Ferramentas feitas com Ljós"
 msgid "Totally biased review of mostly Rust UI frameworks"
 msgstr "Análise totalmente parcial de frameworks de UI, quase todos em Rust"
 
-#: ../Demos/Cockpit/CarPanel.qml:40 ../Demos/Cockpit/CarPanel.qml:234
+#: ../Demos/Cockpit/CarPanel.ljos:40 ../Demos/Cockpit/CarPanel.ljos:234
 msgid "Trunk"
 msgstr "Porta-malas"
 
@@ -2610,7 +2610,7 @@ msgstr "Tente mover StatusSlot para baixo de Basket, definir fill: \"#241a10\" o
 msgid "Try {0} again"
 msgstr "Tentar {0} novamente"
 
-#: ../Demos/Watch/TimerPage.qml:77
+#: ../Demos/Watch/TimerPage.ljos:77
 msgid "Turn the crown to set"
 msgstr "Gire a coroa para ajustar"
 
@@ -2642,7 +2642,7 @@ msgstr "TypeScript"
 msgid "TypeScript first"
 msgstr "TypeScript primeiro"
 
-#: ../Demos/Cockpit/CarPanel.qml:251 ../Demos/Cockpit/StatusBar.qml:39
+#: ../Demos/Cockpit/CarPanel.ljos:251 ../Demos/Cockpit/StatusBar.ljos:39
 msgid "Unlocked"
 msgstr "Destrancado"
 
@@ -2679,27 +2679,27 @@ msgstr "Ver o código QML deste shell"
 msgid "Views"
 msgstr "Vistas"
 
-#: ../Demos/Cockpit/MediaPanel.qml:197
+#: ../Demos/Cockpit/MediaPanel.ljos:197
 msgid "Visualiser, at rest"
 msgstr "Visualizador parado"
 
-#: ../Demos/Cockpit/MediaPanel.qml:197
+#: ../Demos/Cockpit/MediaPanel.ljos:197
 msgid "Visualiser, moving with the music"
 msgstr "Visualizador se movendo com a música"
 
-#: ../Demos/Watch/MusicPage.qml:69
+#: ../Demos/Watch/MusicPage.ljos:69
 msgid "Volume"
 msgstr "Volume"
 
-#: ../Demos/Cockpit/Dock.qml:113
+#: ../Demos/Cockpit/Dock.ljos:113
 msgid "Volume {0} of 10"
 msgstr "Volume {0} de 10"
 
-#: ../Demos/Watch/Watch.qml:423
+#: ../Demos/Watch/Watch.ljos:417
 msgid "WED"
 msgstr "QUA"
 
-#: ../Demos/Watch/Main.qml:152 ../Demos/WatchDemo.qml:241
+#: ../Demos/Watch/Main.ljos:151 ../Demos/WatchDemo.qml:241
 msgid "Wake"
 msgstr "Acordar"
 
@@ -2779,7 +2779,7 @@ msgstr "Workbench"
 msgid "Working…"
 msgstr "Trabalhando…"
 
-#: ../Demos/Watch/Watch.qml:411
+#: ../Demos/Watch/Watch.ljos:405
 msgid "Workout"
 msgstr "Treino"
 
@@ -2795,7 +2795,7 @@ msgstr "Escreva a lógica do app em TypeScript e pegue erros com <code>ljos chec
 msgid "Write the release notes"
 msgstr "Escrever notas da versão"
 
-#: ../Demos/Watch/Watch.qml:148
+#: ../Demos/Watch/Watch.ljos:142
 msgid "You are 2,100 steps from your goal"
 msgstr "Faltam 2.100 passos para sua meta"
 
@@ -2931,7 +2931,7 @@ msgstr "{0, plural, one {# aberto} many {# abertos} other {# abertos}}, todos at
 msgid "{0, plural, one {# open} other {# open}}, {1, plural, one {# unassigned} other {# unassigned}}"
 msgstr "{0, plural, one {# aberto} many {# abertos} other {# abertos}}, {1, plural, one {# sem atribuição} many {# sem atribuição} other {# sem atribuição}}"
 
-#: ../Demos/Watch/NoteList.qml:27
+#: ../Demos/Watch/NoteList.ljos:27
 msgid "{0} NEW"
 msgstr "{0} NOVAS"
 
@@ -2967,7 +2967,7 @@ msgstr "{0} fps"
 msgid "{0} frames a second"
 msgstr "{0} quadros por segundo"
 
-#: ../Demos/Cockpit/AssistView.qml:113
+#: ../Demos/Cockpit/AssistView.ljos:113
 msgid "{0} ft"
 msgstr "{0} ft"
 
@@ -2975,31 +2975,31 @@ msgstr "{0} ft"
 msgid "{0} in basket"
 msgstr "{0} na cesta"
 
-#: ../Demos/Cockpit/Cluster.qml:150
+#: ../Demos/Cockpit/Cluster.ljos:150
 msgid "{0} kW"
 msgstr "{0} kW"
 
-#: ../Demos/Cockpit/AssistView.qml:113
+#: ../Demos/Cockpit/AssistView.ljos:113
 msgid "{0} m"
 msgstr "{0} m"
 
-#: ../Demos/Watch/TimerPage.qml:58
+#: ../Demos/Watch/TimerPage.ljos:58
 msgid "{0} minutes"
 msgstr "{0} minutos"
 
-#: ../Demos/Watch/TimerPage.qml:61
+#: ../Demos/Watch/TimerPage.ljos:61
 msgid "{0} minutes {1} seconds left"
 msgstr "Faltam {0} minutos e {1} segundos"
 
-#: ../Demos/Watch/TimerPage.qml:60
+#: ../Demos/Watch/TimerPage.ljos:60
 msgid "{0} minutes {1} seconds left, paused"
 msgstr "Faltam {0} minutos e {1} segundos, em pausa"
 
-#: ../Demos/Watch/MusicPage.qml:70
+#: ../Demos/Watch/MusicPage.ljos:70
 msgid "{0} of 10"
 msgstr "{0} de 10"
 
-#: ../Demos/Cockpit/MediaPanel.qml:150
+#: ../Demos/Cockpit/MediaPanel.ljos:150
 msgid "{0} of {1}"
 msgstr "{0} de {1}"
 
@@ -3007,19 +3007,19 @@ msgstr "{0} de {1}"
 msgid "{0} of {1} done"
 msgstr "{0} de {1} concluídas"
 
-#: ../Demos/Watch/FacePulse.qml:147
+#: ../Demos/Watch/FacePulse.ljos:147
 msgid "{0} steps"
 msgstr "{0} passos"
 
-#: ../Demos/Cockpit/AssistView.qml:166 ../Demos/Cockpit/Cluster.qml:177 ../Demos/Cockpit/NavPanel.qml:221 ../Demos/Cockpit/StatusBar.qml:81
+#: ../Demos/Cockpit/AssistView.ljos:166 ../Demos/Cockpit/Cluster.ljos:177 ../Demos/Cockpit/NavPanel.ljos:221 ../Demos/Cockpit/StatusBar.ljos:81
 msgid "{0} {1}"
 msgstr "{0} {1}"
 
-#: ../Demos/Cockpit/NavPanel.qml:253
+#: ../Demos/Cockpit/NavPanel.ljos:253
 msgid "{0} {1} to go"
 msgstr "Faltam {0} {1}"
 
-#: ../Demos/Cockpit/NavPanel.qml:258
+#: ../Demos/Cockpit/NavPanel.ljos:258
 msgid "{0} {1} to {2}"
 msgstr "{0} {1} até {2}"
 
@@ -3035,7 +3035,7 @@ msgstr "{0} →"
 msgid "{0}, live"
 msgstr "{0}, ao vivo"
 
-#: ../Demos/Cockpit/MediaPanel.qml:250
+#: ../Demos/Cockpit/MediaPanel.ljos:250
 msgid "{0}, {1}"
 msgstr "{0}, {1}"
 
@@ -3051,7 +3051,7 @@ msgstr "{count, plural, one {# na cesta} many {# na cesta} other {# na cesta}} �
 msgid "{latin} · {season}"
 msgstr "{latin} · {season}"
 
-#: ../Demos/Watch/Watch.qml:160
+#: ../Demos/Watch/Watch.ljos:154
 msgid "{minutes} min ago"
 msgstr "há {minutes} min"
 
@@ -3075,11 +3075,11 @@ msgstr "{name} em pausa"
 msgid "{name} runs"
 msgstr "{name} em execução"
 
-#: ../Demos/Cockpit/SettingsPanel.qml:102
+#: ../Demos/Cockpit/SettingsPanel.ljos:102
 msgid "°C"
 msgstr "°C"
 
-#: ../Demos/Cockpit/SettingsPanel.qml:108
+#: ../Demos/Cockpit/SettingsPanel.ljos:108
 msgid "°F"
 msgstr "°F"
 
@@ -3087,7 +3087,7 @@ msgstr "°F"
 msgid "← {0}"
 msgstr "← {0}"
 
-#: ../Demos/Cockpit/StatusBar.qml:46
+#: ../Demos/Cockpit/StatusBar.ljos:46
 msgid "♪ {0} · {1}"
 msgstr "♪ {0} · {1}"
 
