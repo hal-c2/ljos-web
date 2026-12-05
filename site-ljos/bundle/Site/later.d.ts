@@ -21,4 +21,5 @@ export declare function reviewBars(): Promise<unknown>;
 export declare function demosPage(): Promise<unknown>;
 export declare function proDemo(): Promise<unknown>;
 export declare function liveSource(): Promise<unknown>;
+export declare function pageSource(): Promise<unknown>;
 export declare function searchResults(): Promise<unknown>;
