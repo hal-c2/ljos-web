@@ -49,8 +49,9 @@ const logPath = join(scratch, "ljos.log");
 const log = openSync(logPath, "w");
 const app = spawn(
   ljos,
-  ["run", "--headless", "--size", "1280x800", "--mcp=inspect,input", "--mcp-rate", "200", join(bundle, "Native.qml"), "--", `--site=${site}`],
-  { cwd: scratch, stdio: ["ignore", log, log], env: { ...process.env, QML_XHR_ALLOW_FILE_READ: "1" } },
+  // `fetch` reads the pages and the bundle's JSON only where `--allow-read` lets it.
+  ["run", "--headless", "--size", "1280x800", "--mcp=inspect,input", "--mcp-rate", "200", `--allow-read=${site}`, `--allow-read=${bundle}`, join(bundle, "Native.qml"), "--", `--site=${site}`],
+  { cwd: scratch, stdio: ["ignore", log, log] },
 );
 let exited = null;
 app.on("exit", (code, signal) => (exited = signal || code));

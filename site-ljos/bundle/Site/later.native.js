@@ -14,25 +14,26 @@ var charts = Qt.resolvedUrl("ChartsPage.qml");
 var light = Qt.resolvedUrl("LightPage.qml");
 var reviewRest = Qt.resolvedUrl("ReviewRest.qml");
 var reviewBars = Qt.resolvedUrl("ReviewBars.qml");
-// A JSON file the build writes beside this one, read as a file: no
-// import() of JSON on the desktop either. It comes as the browser's
-// import() gives it, a module whose `default` is the JSON, and fails with
-// the file's name.
+// A JSON file the build writes beside this one, read as a file with
+// `fetch`: no import() of JSON on the desktop either. It comes as the
+// browser's import() gives it, a module whose `default` is the JSON, and
+// fails with the file's name.
 function jsonBeside(name) {
-    return new Promise(function (resolve, reject) {
-        var request = new XMLHttpRequest();
-        request.onreadystatechange = function () {
-            if (request.readyState !== XMLHttpRequest.DONE)
-                return;
-            try {
-                resolve({ default: JSON.parse(request.responseText) });
-            } catch (error) {
-                reject(new Error(name + ": " + error.message));
-            }
-        };
-        request.open("GET", Qt.resolvedUrl(name));
-        request.send();
-    });
+    var file = Qt.resolvedUrl(name);
+    return fetch(file)
+        .then(function (reply) {
+            if (!reply.ok)
+                throw new Error(reply.status + " " + reply.statusText);
+            return reply.json();
+        })
+        .then(
+            function (json) {
+                return { default: json };
+            },
+            function (error) {
+                throw new Error(name + ": " + error.message);
+            },
+        );
 }
 // The rest of the review's data (scripts/build.mjs).
 function reviewLater() { return jsonBeside("review-later.json"); }

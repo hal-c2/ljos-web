@@ -38,23 +38,19 @@ function navigation() {
     var list = { stack: [{ route: "/", fragment: "", offset: 0 }], at: 0, aim: 0 };
 
     // The JSON a file of the desktop's site holds (an address under the
-    // site's directory), read as the page's own files are; it rejects
-    // with the file's name when the file is missing or not JSON.
+    // site's directory), read with `fetch`, as Ljós's API reads a file
+    // (`ljos run --allow-read` names the directory); it rejects with the
+    // file's name when the file is missing or not JSON.
     function json(file) {
-        return new Promise(function (resolve, reject) {
-            var request = new XMLHttpRequest();
-            request.onreadystatechange = function () {
-                if (request.readyState !== XMLHttpRequest.DONE)
-                    return;
-                try {
-                    resolve(JSON.parse(request.responseText));
-                } catch (error) {
-                    reject(new Error(file + ": " + error.message));
-                }
-            };
-            request.open("GET", file);
-            request.send();
-        });
+        return fetch(file)
+            .then(function (reply) {
+                if (!reply.ok)
+                    throw new Error(reply.status + " " + reply.statusText);
+                return reply.json();
+            })
+            .then(null, function (error) {
+                throw new Error(file + ": " + error.message);
+            });
     }
 
     // What the route's page reads, from the file the build wrote; null for
