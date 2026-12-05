@@ -189,8 +189,9 @@ Rectangle {
     // What a shell's Source shows instead of the page shown, as the
     // reader picked it (Workbench's explorer): a shell's QML by its file,
     // "Shells/Desktop.qml", or "" for the page's own files. Kept here, so
-    // an edit of the shell, or a swap and back, shows the same; a Source
-    // shown going to another page shows that page's (Site/PageSource.qml).
+    // an edit of the shell, or a swap and back, shows the same; let go of
+    // here when the reader goes to another page (siteRouter), in a shell
+    // with a Source or without one, so the next Source shows that page's.
     property string picked: ""
 
     // The pages the reader opened, in the order they were opened: kept
@@ -308,6 +309,7 @@ Rectangle {
         view: pageView
         onWent: main.menuOpen = false
         onRouteChanged: {
+            main.picked = "";
             main.keepOpen();
             later(main.count);
         }
