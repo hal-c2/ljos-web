@@ -111,8 +111,10 @@ test("words beside an empty field that say what its placeholder says are counted
 // colour, so they are under AA. Listed by their words, never by colour,
 // and only on their own page. The docs are to change them (ljos-ui, the
 // docs copy PR). Each listed one must still be found, so the list empties
-// as they are fixed.
-const UNDER_AA = [{ route: "/quality/layout-and-typography/", words: "Select at least one result to publish" }];
+// as they are fixed. It is empty: a stage holds its example in a control
+// (Site/CodeBlock.qml's face), and the example's palette follows that
+// control's, its style's, whose placeholder reads at AA.
+const UNDER_AA = [];
 
 // The listed words an example draws: they are in its code, as a reader
 // reads it on the page.
