@@ -1105,9 +1105,13 @@ Column {
                                     // The face the example's controls are set in is the
                                     // shell's: the stage is held in Theme.controlsFace once
                                     // Ljós's controls have come (ControlsLook), so no page's
-                                    // first load carries them.
+                                    // first load carries them. The holder draws nothing of its
+                                    // own, so it stands only while what it holds draws: a popup
+                                    // nothing opens leaves the stage empty, not a box holding
+                                    // nothing (Live.drawsOnStage).
                                     Loader {
                                         id: face
+                                        visible: Live.drawsOnStage(stage.item)
                                         x: frame.appX
                                         y: frame.appY
                                         width: frame.appWidth

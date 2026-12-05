@@ -42,3 +42,9 @@ Feature: Ljós's controls wear the shell's look everywhere on the site
       | workbench | dark   |
       | desktop   | light  |
       | desktop   | dark   |
+
+  # Covered by site-ljos/e2e/examples.spec.js ("a closed popup draws nothing").
+  Scenario: A popup nothing opens leaves its stage as empty as before
+    Given a stage holds its example in the shell's face
+    When the reader runs an example whose root is a Menu nothing opens
+    Then nothing on the stage holds anything the reader sees
