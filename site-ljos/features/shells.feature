@@ -389,6 +389,15 @@ Feature: The site is shown in a shell the reader picks
     When they choose "Explorer" and press "Elegant.qml" under "Shells/"
     Then the Inspector is chosen and shows "Shells/Elegant.qml"
 
+  Scenario: A file picked in Workbench gives way to the page gone to, in any shell
+    Given a reader in the Workbench shell, on "/start/first-app/"
+    When they press "Desktop.qml" under "Shells/" and then follow the page's own link "Hot reload"
+    Then the Source shows "hot-reload.md", not "Shells/Desktop.qml"
+    When they press "Desktop.qml" again, pick Elegant and then Workbench
+    Then the Source still shows "Shells/Desktop.qml": a swap alone keeps what was picked
+    When they pick Elegant, which has no Source, follow its link "Showcase" and pick Workbench again
+    Then the Source shows "ShowcasePage.qml"
+
   Scenario: A page's own source comes only when a Source shows it
     Given a reader on any page in the Elegant shell
     Then no page's source has been fetched

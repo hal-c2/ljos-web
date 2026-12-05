@@ -3256,6 +3256,47 @@ test("Workbench's Source follows the keyboard, and has its own pane on a phone",
   }
 });
 
+// What was picked is kept by Main, not by a Source, so it outlasts a swap
+// of shells: it gives way to the page the reader goes to however they go
+// there, in a shell with no Source (Elegant) too.
+test("a file picked in Workbench gives way to the page gone to, in any shell", async ({ browser }) => {
+  const context = await reader(browser, { kept: "workbench" });
+  try {
+    const page = await context.newPage();
+    const said = listen(page);
+    await open(page, "/start/first-app/");
+    const desktop = () => explorerOf(page).getByRole("button", { name: "Desktop.qml", exact: true });
+    // Every step stays in the one document: a page loaded anew would
+    // forget what was picked whoever cleared it.
+    await page.evaluate(() => { window.stayed = true; });
+    const stayed = () => page.evaluate(() => window.stayed === true);
+
+    await press(desktop());
+    await expect(codeOf(page, "Shells/Desktop.qml")).toContainText('objectName: "desktopShell"');
+    await press(shownPage(page, "Your First App").getByRole("link", { name: "Hot reload", exact: true }));
+    await expect(page).toHaveURL(/\/start\/hot-reload\/$/);
+    await expect(codeOf(page, "docs/site/start/hot-reload.md"), "the page gone to by a link in it, not the shell picked before").toContainText("title: Hot Reload", { timeout: 30_000 });
+    expect(await stayed(), "followed in the same document").toBe(true);
+
+    await press(desktop());
+    await expect(codeOf(page, "Shells/Desktop.qml")).toContainText('objectName: "desktopShell"');
+    await pick(page, "elegant");
+    await pick(page, "workbench");
+    await expect(codeOf(page, "Shells/Desktop.qml"), "a swap alone keeps what was picked").toContainText('objectName: "desktopShell"');
+
+    await pick(page, "elegant");
+    await press(page.getByRole("link", { name: "Showcase", exact: true }).filter({ visible: true }).first());
+    await expect(page).toHaveURL(/\/showcase\/$/);
+    await pick(page, "workbench");
+    await expect(codeOf(page, "Site/ShowcasePage.qml"), "the page gone to in a shell with no Source").toContainText(firstLines("Site/ShowcasePage.qml", 3), { timeout: 30_000 });
+    await expect(codeOf(page, "Shells/Desktop.qml")).toHaveCount(0);
+    expect(await stayed(), "one document throughout").toBe(true);
+    expect(said).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
 test("a page's own source comes only when a Source shows it", async ({ browser }) => {
   const context = await reader(browser);
   try {
