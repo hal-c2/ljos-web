@@ -572,9 +572,16 @@ const slim = site.pages.map(({ route, title, description, headings, blocks }, i)
 const twice = slim.flatMap(({ route, blocks }) =>
   listedTwice(
     blocks.flatMap((block, at) =>
-      block.kind === "code" ? [{ code: block.code, line: block.line, at }] : block.kind === "live" ? block.live.display.map((file) => ({ code: file.code, at })) : [],
+      block.kind === "code"
+        ? [{ code: block.code, line: block.line, at, name: block.file ?? block.lang ?? "code" }]
+        : block.kind === "live"
+          ? block.live.display.map((file) => ({ code: file.code, at, name: `${file.name} (a tab)` }))
+          : [],
     ),
-  ).map(([first, again]) => `${route}: block ${again.at} shows the same code as block ${first.at}${first.line ? ` (line ${first.line} of its Markdown)` : ""}`),
+  ).map(
+    ([first, again]) =>
+      `${route}: ${again.name} at block ${again.at} shows the same code as ${first.name} at block ${first.at}${first.line ? ` (line ${first.line} of its Markdown)` : ""}`,
+  ),
 );
 if (twice.length > 0) {
   console.error(`site-ljos: a page shows a listing twice:\n  ${twice.join("\n  ")}`);
