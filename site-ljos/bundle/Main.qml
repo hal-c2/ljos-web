@@ -797,19 +797,26 @@ Rectangle {
                     // Source, which has no stop until its page's files are
                     // in and passes them on to its first one then
                     // (PageSource `takeKeys`), else to Retry again (as the
-                    // page's Try again, PageView).
+                    // page's Try again, PageView). Each only while the keys
+                    // are still on Retry, which keeps them while it is
+                    // hidden as the module comes: a reader who takes them
+                    // elsewhere meanwhile keeps them there.
                     property bool byKey: false
+                    function handOff(to) {
+                        later(() => {
+                            const ours = sourceLoader.byKey && sourceRetry.activeFocus;
+                            sourceLoader.byKey = false;
+                            if (ours)
+                                to();
+                        });
+                    }
                     onLoaded: {
                         item.site = main;
-                        if (sourceLoader.byKey) {
-                            sourceLoader.byKey = false;
-                            later(() => item.takeKeys());
-                        }
+                        if (sourceLoader.byKey)
+                            handOff(() => item.takeKeys());
                     }
-                    onStatusChanged: if (status === Loader.Error && sourceLoader.byKey) {
-                        sourceLoader.byKey = false;
-                        later(() => sourceRetry.forceActiveFocus(FocusReason.Other));
-                    }
+                    onStatusChanged: if (status === Loader.Error && sourceLoader.byKey)
+                        handOff(() => sourceRetry.forceActiveFocus(FocusReason.Other))
                 }
                 Text {
                     id: sourceFailed
@@ -835,6 +842,8 @@ Rectangle {
                     y: sourceFailed.y + sourceFailed.height + Theme.xs
                     text: t`Retry`
                     label: t`Retry loading the Source`
+                    onActiveFocusChanged: if (!activeFocus)
+                        sourceLoader.byKey = false
                     onPressed: {
                         sourceLoader.byKey = sourceRetry.activeFocus;
                         sourceLoader.setSource(SiteLater.pageSource);

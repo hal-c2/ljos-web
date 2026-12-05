@@ -437,6 +437,15 @@ Feature: The site is shown in a shell the reader picks
     Then the keys are on the Source while it says "Loading the source…"
     And they go on to its first stop, the chosen file's tab, once the page's files have come
 
+  Scenario: Retry pressed from the keyboard leaves the keys where the reader takes them
+    Given a reader in the Workbench shell whose connection drops as the Source is fetched
+    When they press "Retry" with the keyboard, and then move to a page in the explorer before the Source comes
+    And the Source fails to come again
+    Then the keys stay on the explorer's page, not on "Retry"
+    When they press "Retry" with the keyboard again, and move to the explorer's page before the Source comes
+    And the Source comes this time
+    Then the Source shows "first-app.md", and the keys stay on the explorer's page
+
   Scenario Outline: Workbench's Source starts at the chosen file's tab, on whichever side the page starts
     Given a reader in the Workbench shell at a desktop's width, whose inspector is narrower than the tabs of "/charts/"'s files
     When they open "/charts/" <how>
