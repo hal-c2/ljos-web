@@ -41,8 +41,11 @@ Item {
     Accessible.role: Accessible.Section
     Accessible.name: path !== "" ? t`Source of ${path}` : t`Source`
 
+    // Read where there are files to read: a browser fetches them, the
+    // desktop reads them from the site's directory (sources.js). Not the
+    // prerender, which ships no page's source.
     function load() {
-        if (!source.visible || !Nav.inBrowser() || source.wanted === "" || source.asked === source.wanted)
+        if (!source.visible || !(Nav.inBrowser() || Nav.onDesktop()) || source.wanted === "" || source.asked === source.wanted)
             return;
         const want = source.wanted;
         const shell = source.shell;
