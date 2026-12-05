@@ -24,36 +24,6 @@ const run = async (page, route = "/demos/watch/") => {
   ).toBeVisible({ timeout: 30_000 });
 };
 
-// The turntable the View3D's canvas is under: its `spin`, `light`,
-// `turning` and `table`, and the turn the reader sees (`yaw`: the
-// scene's, and what a drag adds).
-const turntable = (page) =>
-  page
-    .locator("canvas.qq-view3d")
-    .filter({ visible: true })
-    .first()
-    .evaluate((canvas) => {
-      const view = canvas.$view3d.view;
-      const solid = view.parent;
-      return {
-        spin: solid.spin,
-        yaw: view.yaw + view.dragYaw,
-        light: solid.light,
-        turning: solid.turning,
-        // What `turning` is made of, so a wait for it says which part
-        // was not: the reader's choice, the demo shown, and a drag.
-        wanted: solid.wanted,
-        active: solid.parent.active,
-        dragging: view.dragging,
-        // A drag's turn let go is the turntable's at the next frame, and
-        // it settles from there: until then it is still to settle.
-        settling:
-          solid.table.settle != null ||
-          solid.table.rate !== 0 ||
-          view.dragYaw !== 0,
-      };
-    });
-
 const key = (page, name) =>
   page
     .getByRole("toolbar", { name: "The turntable" })
@@ -93,45 +63,136 @@ function differing(page, a, b) {
   );
 }
 
-// The page's frames since `start`: how many, and the longest wait for
-// one. The turntable steps at most a tenth of a second a frame
-// (WatchDemo.qml), so frames seconds apart make it settle in slow
-// motion: a wait that fails says whether that was so.
-const frames = {
-  start: (page) =>
-    page.evaluate(() => {
-      const meter = { frames: 0, longest: 0, since: performance.now() };
-      globalThis.__ljosFrames = meter;
-      let last = meter.since;
-      const frame = (now) => {
-        if (globalThis.__ljosFrames !== meter) return;
-        meter.frames++;
-        meter.longest = Math.max(meter.longest, now - last);
-        last = now;
-        requestAnimationFrame(frame);
+// The turntable the View3D's canvas is under: its `spin`, `light`,
+// `turning` and `table`, and the turn the reader sees (`yaw`: the
+// scene's, and what a drag adds). With `frame`, read at the page's next
+// frame, so reads one after another each see the turntable a step on.
+const turntable = (page, frame = false) =>
+  page
+    .locator("canvas.qq-view3d")
+    .filter({ visible: true })
+    .first()
+    .evaluate(async (canvas, frame) => {
+      if (frame) await new Promise((next) => requestAnimationFrame(next));
+      const view = canvas.$view3d.view;
+      const solid = view.parent;
+      const settle = solid.table.settle;
+      return {
+        spin: solid.spin,
+        yaw: view.yaw + view.dragYaw,
+        light: solid.light,
+        // The light's own clock (WatchDemo.qml): `drift` goes on at
+        // `driftRate` degrees for each second the turntable's frames give
+        // it, turning or held, so it is the turntable's time.
+        drift: solid.drift,
+        driftRate: solid.driftRate,
+        turning: solid.turning,
+        // What `turning` is made of, so a wait for it says which part
+        // was not: the reader's choice, the demo shown, and a drag.
+        wanted: solid.wanted,
+        active: solid.parent.active,
+        dragging: view.dragging,
+        dragYaw: view.dragYaw,
+        rate: solid.table.rate,
+        // The stop under way (kestrel.ts Settle): `t` of its `T` seconds.
+        settle:
+          settle == null
+            ? null
+            : { from: settle.from, to: settle.to, t: settle.t, T: settle.T },
+        // A drag's turn let go is the turntable's at the next frame, and
+        // it settles from there: until then it is still to settle.
+        settling: settle != null || solid.table.rate !== 0 || view.dragYaw !== 0,
       };
-      requestAnimationFrame(frame);
-    }),
-  read: (page) =>
-    page.evaluate(() => {
-      const meter = globalThis.__ljosFrames;
-      return `${meter.frames} frames in ${Math.round(performance.now() - meter.since)} ms (longest ${Math.round(meter.longest)} ms)`;
-    }),
+    }, frame);
+
+// A turntable as a failure says it.
+const told = (s) =>
+  `spin ${s.spin}, rate ${s.rate}, ` +
+  (s.settle
+    ? `settling from ${s.settle.from} to ${s.settle.to}, ${s.settle.t} of ${s.settle.T} s in`
+    : "no settle under way") +
+  `, light ${s.light}, wanted ${s.wanted}, active ${s.active}, ` +
+  `dragging ${s.dragging}, drag ${s.dragYaw}`;
+
+// What the test waits on now, and the last turntable it read, for a test
+// that runs out of time to say where it was (an afterEach attaches it).
+let waiting;
+test.beforeEach(() => {
+  waiting = undefined;
+});
+test.afterEach(async ({}, info) => {
+  if (info.status !== info.expectedStatus && waiting !== undefined)
+    await info.attach("what it was waiting for", {
+      body: waiting(),
+      contentType: "text/plain",
+    });
+});
+
+// Waits, a frame at a time, until `done` holds of the turntable.
+//
+// The turntable's time is not the wall's: a frame gives it at most a
+// tenth of a second (WatchDemo.qml), and SwiftShader on a busy runner
+// draws a frame every few seconds, so ten seconds of the wall can be two
+// of the turntable's (#250, #342). The wait is held to the turntable's
+// time instead: `overdue` is given each read and the seconds of its time
+// since the wait began, and says why the wait has failed, if it has. A
+// turntable whose time stands still over 30 frames fails it too, as a
+// clock that has stopped. Otherwise the wait goes on as long as the
+// frames take, under the test's own timeout.
+const until = async (page, what, done, overdue = () => false) => {
+  const first = await turntable(page);
+  const start = Date.now();
+  let [last, frames, still, longest, before] = [first, 0, 0, 0, start];
+  const ran = (s) => (s.drift - first.drift) / s.driftRate;
+  const where = () =>
+    `${what}: ${told(last)}; ${ran(last).toFixed(2)} s of the ` +
+    `turntable's time over ${frames} frames in ${Date.now() - start} ms ` +
+    `(longest ${longest} ms between reads)`;
+  waiting = where;
+  while (!done(last)) {
+    const why = overdue(last, ran(last));
+    expect(why, where()).toBe(false);
+    const next = await turntable(page, true);
+    const now = Date.now();
+    [frames, longest, before] = [frames + 1, Math.max(longest, now - before), now];
+    still = next.drift === last.drift ? still + 1 : 0;
+    last = next;
+    expect(still, `${where()}: the turntable's clock stands still`).toBeLessThan(30);
+  }
+  waiting = undefined;
+  return last;
 };
 
-// Held, the watch settles facing the reader, three quarters on.
+// The turntable once `seconds` of its own time have gone by.
+const elapse = (page, seconds, what) => {
+  let from;
+  return until(page, what, (s) => {
+    from ??= s.drift;
+    return (s.drift - from) / s.driftRate >= seconds;
+  });
+};
+
+// Held, the watch settles facing the reader, three quarters on: in the
+// settle's own `T` seconds of the turntable's time (kestrel.ts settleFrom),
+// and a second more for the frames before it starts (a drag let go is
+// taken up at the next frame).
 const settled = async (page) => {
-  await frames.start(page);
-  await expect(async () => {
-    const { settling, spin, wanted, dragging } = await turntable(page);
-    expect(
-      settling,
-      `the turntable settles: spin ${spin}, wanted ${wanted}, dragging ${dragging}; ${await frames.read(page)}`,
-    ).toBe(false);
-  }).toPass({ timeout: 20_000 });
+  let longest = 0;
+  const { yaw } = await until(
+    page,
+    "the turntable settles",
+    (s) => !s.settling,
+    (s, ran) => {
+      longest = Math.max(longest, s.settle?.T ?? 0);
+      if (s.wanted) return "it is not held";
+      if (s.dragging) return "it is being dragged";
+      if (ran > longest + 1)
+        return `it still moves after ${ran} s of its time, and its settle takes ${longest || "none"}`;
+      return false;
+    },
+  );
   // As the reader sees it: a drag's turn too (the scene's yaw is
   // -24 + spin).
-  const { yaw } = await turntable(page);
   const at = (((yaw + 24) % 360) + 360) % 360;
   expect(
     Math.min(Math.abs(at), Math.abs(at - 48), Math.abs(at - 360)),
@@ -188,66 +249,73 @@ test("the 3D watch's screen is the flat watch: another face there is another fac
   expect(errors).toEqual([]);
 });
 
-test("Rotate or Hold, from the keyboard, kept for the visit; held, a light still moves", async ({
+// Tab comes to a key of the turntable (its ring is 2px wide), from
+// wherever the keyboard is.
+const tabTo = async (page, name) => {
+  const ringed = () =>
+    key(page, name).evaluate(
+      (node) =>
+        / 2px inset/u.test(node.style.boxShadow) ||
+        getComputedStyle(node).borderTopWidth === "2px",
+    );
+  for (let n = 0; !(await ringed()); n++) {
+    expect(n, `Tab comes to ${name}`).toBeLessThan(80);
+    await page.keyboard.press("Tab");
+  }
+};
+
+test("Rotate or Hold, from the keyboard; held, a light still moves", async ({
   page,
 }) => {
   await run(page);
   await expect(key(page, "Rotate")).toHaveAttribute("aria-pressed", "true");
   await expect(key(page, "Hold")).toHaveAttribute("aria-pressed", "false");
   // The whole turntable is read, so a failure names the part of
-  // `turning` that was false. SwiftShader on a busy runner draws a frame
-  // every second or two, and each read waits for one: the same 30 s as
-  // this file's other waits on the scene, not the default 5 s.
-  await expect
-    .poll(
-      async () => {
-        const { turning, wanted, active, dragging } = await turntable(page);
-        return { turning, wanted, active, dragging };
-      },
-      { message: "it turns from the start", timeout: 30_000 },
-    )
-    .toMatchObject({ turning: true });
+  // `turning` that was false.
+  await until(
+    page,
+    "it turns from the start",
+    (s) => s.turning,
+    (_, ran) => ran > 0.5 && "half a second of its time went by",
+  );
 
-  // Tab comes to it (its ring is 2px wide) and Enter presses it.
-  const ringed = (name) =>
-    key(page, name).evaluate(
-      (node) =>
-        / 2px inset/u.test(node.style.boxShadow) ||
-        getComputedStyle(node).borderTopWidth === "2px",
-    );
-  for (let n = 0; !(await ringed("Hold")); n++) {
-    expect(n, "Tab comes to Hold").toBeLessThan(80);
-    await page.keyboard.press("Tab");
-  }
+  await tabTo(page, "Hold");
   await page.keyboard.press("Enter");
   await expect(key(page, "Hold")).toHaveAttribute("aria-pressed", "true");
   await expect(key(page, "Rotate")).toHaveAttribute("aria-pressed", "false");
   await settled(page);
   const held = await turntable(page);
-  await page.waitForTimeout(500);
-  const later = await turntable(page);
+  const later = await elapse(page, 0.5, "held, half a second of its time");
   expect(later.spin, "held, it stays").toBe(held.spin);
   expect(later.light, "held, the light drifts on").toBeGreaterThan(held.light);
+});
+
+// The keyboard's way to Hold is the test above's; here the choice is made
+// with the pointer, so this test's time goes to the visit.
+test("Rotate or Hold is kept for the visit; held, Rotate from the keyboard turns it again", async ({
+  page,
+}) => {
+  await run(page);
+  await key(page, "Hold").click();
+  await expect(key(page, "Hold")).toHaveAttribute("aria-pressed", "true");
 
   await run(page);
   await expect(
     key(page, "Hold"),
     "the choice kept for the visit",
   ).toHaveAttribute("aria-pressed", "true");
-  await page.waitForTimeout(500);
-  expect((await turntable(page)).spin, "a reload starts held").toBe(0);
+  // Turning, half a second of the turntable's time would have moved it.
+  const started = await elapse(page, 0.5, "half a second of its time");
+  expect(started.spin, "a reload starts held").toBe(0);
 
-  for (let n = 0; !(await ringed("Rotate")); n++) {
-    expect(n, "Tab comes to Rotate").toBeLessThan(80);
-    await page.keyboard.press("Tab");
-  }
+  await tabTo(page, "Rotate");
   await page.keyboard.press("Space");
-  await expect
-    .poll(async () => (await turntable(page)).spin, {
-      message: "it turns again",
-      timeout: 30_000,
-    })
-    .toBeGreaterThan(0);
+  await until(
+    page,
+    "it turns again",
+    (s) => s.spin > 0,
+    (_, ran) => ran > 1 && "a second of its time went by",
+  );
 });
 
 test("turned by a drag and then held, the watch settles facing the reader", async ({
@@ -273,8 +341,14 @@ test("turned by a drag and then held, the watch settles facing the reader", asyn
 test("held and then turned by a drag, let go it settles facing the reader", async ({
   page,
 }) => {
+  // Held for this visit already (WatchDemo.qml keeps the choice in the
+  // session's storage), so it stands facing the reader from the start:
+  // the settle after the drag is the one this test is about.
+  await page.addInitScript(() =>
+    sessionStorage.setItem("ljos.kestrel.turn", "hold"),
+  );
   await run(page);
-  await key(page, "Hold").click();
+  await expect(key(page, "Hold")).toHaveAttribute("aria-pressed", "true");
   await settled(page);
   const canvas = page
     .locator("canvas.qq-view3d")
@@ -360,8 +434,7 @@ test("asked for less motion, the watch starts held, its light still drifting", a
   await run(page);
   await expect(key(page, "Hold")).toHaveAttribute("aria-pressed", "true");
   const first = await turntable(page);
-  await page.waitForTimeout(1000);
-  const later = await turntable(page);
+  const later = await elapse(page, 1, "a second of its time");
   expect(later.spin, "held").toBe(0);
   expect(later.light, "the light drifts").toBeGreaterThan(first.light);
 });
