@@ -136,6 +136,7 @@ pub(crate) fn qt_property(property: &'static qt_types::Property) -> Property {
         is_list: property.is_list,
         is_readonly: property.is_readonly,
         is_final: property.is_final,
+        has_reset: property.has_reset,
         value: property.value_type().map(QtType),
     }
 }
@@ -162,6 +163,7 @@ pub(crate) fn no_property() -> Property {
         is_list: false,
         is_readonly: false,
         is_final: false,
+        has_reset: false,
         value: None,
     }
 }
