@@ -4,7 +4,7 @@
 // on whichever kernel the run is on (`LJOS_KERNEL`). A group the pass
 // cannot lower is built as written.
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { build } from "vite";
@@ -92,6 +92,34 @@ function migrated(dir, written) {
   expect(existsSync(join(dir, "Shell.qml"))).toBe(false);
   Object.assign(written, manifest(dir, "Shell.ljos"));
 }
+
+// A path that starts with `-` reaches qmlc as `./-…`, so qmlc never
+// reads it as a flag: after `--`, `--write` is a directory, not a write.
+// A stand-in qmlc says each word it was given, one to a line.
+test("a migrate path that starts with a dash reaches qmlc as a path", () => {
+  const dir = mkdtempSync(join(tmpdir(), "ljos-migrate-dash-"));
+  try {
+    const stub = join(dir, "qmlc");
+    writeFileSync(stub, '#!/bin/sh\nprintf \'%s\\n\' "$@"\n', { mode: 0o755 });
+    const bin = join(import.meta.dirname, "../bin/ljos-web.js");
+    const words = (...rest) => {
+      const ran = spawnSync(process.execPath, [bin, "migrate", "--qmlc", stub, ...rest], { cwd: dir, encoding: "utf8" });
+      expect(ran.stderr).toBe("");
+      expect(ran.status).toBe(0);
+      return ran.stdout.trim().split("\n");
+    };
+    expect(words("--", "-foo.qml", "--write")).toEqual(["--migrate", "./-foo.qml", "./--write"]);
+    expect(words("Main.qml", "--", "-foo.qml")).toEqual(["--migrate", "Main.qml", "./-foo.qml"]);
+    expect(words("--write", "--", "-foo.qml")).toEqual(["--migrate", "--write", "./-foo.qml"]);
+    // Before `--` a dash word is a flag of ljos-web's own, and one it does
+    // not know is refused before qmlc runs.
+    const refused = spawnSync(process.execPath, [bin, "migrate", "--qmlc", stub, "-foo.qml"], { cwd: dir, encoding: "utf8" });
+    expect(refused.status).toBe(2);
+    expect(refused.stdout).toBe("");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 test("a Qt site migrated runs the same as built under compat lower", async ({ page }) => {
   const lowered = await built(page, "compat", "lower");
