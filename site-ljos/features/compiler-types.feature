@@ -12,7 +12,8 @@ Feature: The page's compiler knows every type the page has
   Scenario: Every type a module of the page's gives may be named by QML compiled in the page
     Given a page with the in-page compiler and every module modules.json lists
     When QML compiled in the page imports each module and names each type it exports
-    Then no file is refused for a type it named
+    Then the modules walked include QtQuick, QtQuick.Layouts, QtQml, QtCore, QtQuick3D, Qt.labs.settings and Ljos.Ui
+    And no file is refused for a type it named, but for the names Qt's module does not give either
 
   Scenario: Qt.labs.settings' Settings compiles in the page as QtCore's does
     Given a page with the in-page compiler
