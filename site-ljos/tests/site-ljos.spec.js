@@ -13,7 +13,7 @@ import { replaceEditor } from "./code-editor.js";
 // The Pantry's own shell, as the build ships it and the editor starts
 // from it: CodeMirror draws only the lines in view, so the text is read
 // here, without the newline that ends the file (the editor shows none).
-const APP_SHELL = readFileSync(new URL("../bundle/Demos/PantryShell.qml", import.meta.url), "utf8").replace(/\n$/, "");
+const APP_SHELL = readFileSync(new URL("../bundle/Demos/PantryShell.ljos", import.meta.url), "utf8").replace(/\n$/, "");
 
 // The TypeScript beside the front page's app, as the app imports it.
 // The board's board.ts, which the poster's app runs, and the list's, which

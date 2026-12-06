@@ -6,7 +6,7 @@
 
 function app(name) {
     switch (name) {
-        case "cockpit": return import("./CockpitDemo.qml");
+        case "cockpit": return import("./CockpitDemo.ljos");
         case "watch": return import("./WatchDemo.qml");
     }
     throw new Error("no pro demo " + name);

@@ -61,7 +61,7 @@ test.describe("the catalogues", () => {
   });
 
   test("the site's languages are the catalogues there are", () => {
-    const preferences = readFileSync(join(here, "../bundle/Site/Preferences.qml"), "utf8");
+    const preferences = readFileSync(join(here, "../bundle/Site/Preferences.ljos"), "utf8");
     const listed = [...preferences.matchAll(/\{ tag: "([^"]+)", name:/gu)].map(([, tag]) => tag);
     expect(listed.filter((tag) => tag !== "en").sort()).toEqual(catalogues.map(({ tag }) => tag));
   });

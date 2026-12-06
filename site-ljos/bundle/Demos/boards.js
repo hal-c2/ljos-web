@@ -7,7 +7,7 @@
 // other in.
 function sourceFor(wanted) {
     return function () {
-        return wanted() === "board" ? import("./DispatchBoard.qml") : import("./DispatchList.qml");
+        return wanted() === "board" ? import("./DispatchBoard.ljos") : import("./DispatchList.ljos");
     };
 }
 

@@ -2568,7 +2568,7 @@ test("Workbench lays the site out as an editor's workspace", async ({ browser })
 });
 
 test("editing Workbench's Source tab changes the running page in place", async ({ browser }) => {
-  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.qml", import.meta.url), "utf8");
+  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.ljos", import.meta.url), "utf8");
   expect(shipped).toContain("t`Shell: Workbench`");
   const edited = shipped.replace("t`Shell: Workbench`", "t`Shell: Workbench, edited`");
   const context = await reader(browser, { kept: "workbench" });
@@ -2624,7 +2624,7 @@ test("editing Workbench's Source tab changes the running page in place", async (
 // made is a problem like a compiler's, and the last edit that came up
 // stays, not the shell every page falls back to.
 test("an edit that compiles but fails as it is made leaves the last that ran", async ({ browser }) => {
-  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.qml", import.meta.url), "utf8");
+  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.ljos", import.meta.url), "utf8");
   const completed = "    Component.onCompleted: {\n        if (!L.given(site))\n";
   expect(shipped).toContain(completed);
   const edited = shipped.replace("t`Shell: Workbench`", "t`Shell: Workbench, edited`");
@@ -2670,7 +2670,7 @@ test("an edit that compiles but fails as it is made leaves the last that ran", a
 // wider, and Reset gives the page that width back, pressed before
 // `keeping` has marked where the reader scrolled to.
 test("the reader's place is kept when a live edit is put back", async ({ browser }) => {
-  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.qml", import.meta.url), "utf8");
+  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.ljos", import.meta.url), "utf8");
   const width = "width: !shown ? 0 : shell.wide ? 240 : shell.width";
   expect(shipped).toContain(width);
   const edited = shipped.replace(width, width.replace("240", "320")).replace("t`Shell: Workbench`", "t`Shell: Workbench, edited`");
@@ -2715,7 +2715,7 @@ test("the reader's place is kept when a live edit is put back", async ({ browser
 });
 
 test("an edit still compiling doesn't take over the shell switched to", async ({ browser }) => {
-  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.qml", import.meta.url), "utf8");
+  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.ljos", import.meta.url), "utf8");
   const edited = shipped.replace("t`Shell: Workbench`", "t`Shell: Workbench, edited`");
   const context = await reader(browser, { kept: "workbench" });
   // The edit's answer is counted as it is given (bundle/sources.js).
@@ -2806,7 +2806,7 @@ test("the editor holds the shell that asked for it", async ({ browser }) => {
 // ran: the one before it stands, and coming back to Workbench never
 // brings back the edit that faulted.
 test("an edit that faults after it came up is never the one fallen back to", async ({ browser }) => {
-  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.qml", import.meta.url), "utf8");
+  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.ljos", import.meta.url), "utf8");
   const completed = "    Component.onCompleted: {\n        if (!L.given(site))\n";
   expect(shipped).toContain(completed);
   const edited = shipped.replace("t`Shell: Workbench`", "t`Shell: Workbench, edited`");
@@ -2853,7 +2853,7 @@ test("an edit that faults after it came up is never the one fallen back to", asy
 // broken text is answered while they are still typing what mends it, so
 // what broke never shows, and what they typed runs once they pause.
 test("an answer to text since changed is not shown over it", async ({ browser }) => {
-  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.qml", import.meta.url), "utf8");
+  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.ljos", import.meta.url), "utf8");
   const broken = `${shipped}\n}}`;
   const mended = shipped.replace("t`Shell: Workbench`", "t`Shell: Workbench, mended`");
   const context = await reader(browser, { kept: "workbench" });
@@ -2943,7 +2943,7 @@ test("an answer to text since changed is not shown over it", async ({ browser })
 // type in or Reset with: it is a problem, and the last edit that ran
 // stays, with its editor.
 test("an edit without the editor's place leaves the last that ran", async ({ browser }) => {
-  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.qml", import.meta.url), "utf8");
+  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.ljos", import.meta.url), "utf8");
   const place = 'Slot { name: "site.source.live" }';
   expect(shipped).toContain(place);
   const edited = shipped.replace("t`Shell: Workbench`", "t`Shell: Workbench, edited`");
@@ -3034,7 +3034,7 @@ test("the editor says when the shells' QML came with no shells in it, and tries 
 // their edit makes the shell again, and an explorer row of the page
 // already shown shows it.
 test("Workbench on a phone keeps the pane chosen across an edit, and shows the page its row opens", async ({ browser }) => {
-  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.qml", import.meta.url), "utf8");
+  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.ljos", import.meta.url), "utf8");
   const tab = "{ label: t`Inspector`, icon: \"code\" }";
   expect(shipped).toContain(tab);
   const edited = shipped.replace(tab, "{ label: t`Inspector, edited`, icon: \"code\" }");
@@ -3066,7 +3066,7 @@ test("Workbench on a phone keeps the pane chosen across an edit, and shows the p
 // On a phone the Problems tab counts them, as the wide panel's tab does,
 // and shows them, though the panel was left on another of its tabs.
 test("Workbench's Problems tab on a phone says how many there are", async ({ browser }) => {
-  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.qml", import.meta.url), "utf8");
+  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.ljos", import.meta.url), "utf8");
   const context = await reader(browser, { viewport: PHONE, kept: "workbench" });
   try {
     const page = await context.newPage();

@@ -6,13 +6,13 @@
 // loader is not given a new source on every read.
 
 function cyberpunk() {
-    return import("./Cyberpunk.qml");
+    return import("./Cyberpunk.ljos");
 }
 
 function workbench() {
-    return import("./Workbench.qml");
+    return import("./Workbench.ljos");
 }
 
 function desktop() {
-    return import("./Desktop.qml");
+    return import("./Desktop.ljos");
 }

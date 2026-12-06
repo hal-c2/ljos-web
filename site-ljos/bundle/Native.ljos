@@ -14,8 +14,8 @@ Item {
         // a click on a link gives nothing the focus there.
         focus: true
         renderer: "Ljós"
-        elegant: url("Shells/Elegant.qml")
-        observerDockSource: url("Site/ObserverDock.qml")
+        elegant: url("Shells/Elegant.ljos")
+        observerDockSource: url("Site/ObserverDock.ljos")
     }
 
     // What the site's own keys leave (Main.qml takes `/` and Escape).

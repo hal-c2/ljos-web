@@ -169,7 +169,7 @@ function navigation() {
         root: site,
         // The Observer dock's panel: on the desktop, where its Observer is
         // (Site/ObserverDock.qml).
-        observer: Qt.resolvedUrl("Site/ObserverNote.qml"),
+        observer: Qt.resolvedUrl("Site/ObserverNote.ljos"),
         // The address of a QML file in the bundle, from its name without
         // ".qml": the desktop's loaders take a file by its address alone.
         qml: function (name) {
