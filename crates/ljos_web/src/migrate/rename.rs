@@ -157,7 +157,10 @@ pub(super) fn plan(base: &Path, file: &Path) -> Result<Plan, Unreadable> {
     if file.extension().is_none_or(|e| e != "qml") {
         return Ok(Plan::NotQml);
     }
-    let Some(from) = key_below(base, file) else {
+    // A root and a file named through different links are compared by where
+    // they are: the key is the same either way.
+    let real = |path: &Path| std::fs::canonicalize(path).unwrap_or_else(|_| absolute(path));
+    let Some(from) = key_below(base, file).or_else(|| key_below(&real(base), &real(file))) else {
         return Ok(Plan::Outside);
     };
     let to = ljos_key(&from);
@@ -384,33 +387,57 @@ fn regex_may_start(before: &[u8]) -> bool {
     let Some(&last) = before.last() else {
         return true;
     };
-    if last.is_ascii_alphanumeric() || matches!(last, b'_' | b'$') {
-        let start = before
-            .iter()
-            .rposition(|b| !(b.is_ascii_alphanumeric() || matches!(b, b'_' | b'$')))
-            .map_or(0, |at| at + 1);
-        return matches!(
-            &before[start..],
-            b"return"
-                | b"typeof"
-                | b"instanceof"
-                | b"in"
-                | b"of"
-                | b"new"
-                | b"delete"
-                | b"void"
-                | b"throw"
-                | b"case"
-                | b"do"
-                | b"else"
-                | b"yield"
-                | b"await"
-        );
+    let word = last_word(before);
+    if !word.is_empty() {
+        let head = &before[..before.len() - word.len()];
+        return match word {
+            b"return" | b"typeof" | b"instanceof" | b"in" | b"new" | b"delete" | b"void"
+            | b"throw" | b"case" | b"do" | b"else" | b"yield" | b"await" => true,
+            // `of` is a word of its own only in a `for (… of …)` head;
+            // elsewhere it can name a value (`of / 2`).
+            b"of" => opening(head).is_some_and(|at| last_word(&head[..at]) == b"for"),
+            _ => false,
+        };
+    }
+    // The `)` of an `if (…)`, `while (…)`, `for (…)` or `with (…)` ends no
+    // value: a statement starts after it (`if (ready) /"/.test(s)`).
+    if last == b')' {
+        let head = &before[..before.len() - 1];
+        return opening(head).is_some_and(|at| {
+            matches!(last_word(&head[..at]), b"if" | b"while" | b"for" | b"with")
+        });
     }
     // A value ends with a closing bracket, a quote, or `++`/`--`.
-    !matches!(last, b')' | b']' | b'"' | b'\'' | b'`')
+    !matches!(last, b']' | b'"' | b'\'' | b'`')
         && !before.ends_with(b"++")
         && !before.ends_with(b"--")
+}
+
+/// The word (an identifier or a keyword) `before` ends with, after any
+/// space; empty where it ends with none.
+fn last_word(before: &[u8]) -> &[u8] {
+    let before = before.trim_ascii_end();
+    let start = before
+        .iter()
+        .rposition(|b| !(b.is_ascii_alphanumeric() || matches!(b, b'_' | b'$')))
+        .map_or(0, |at| at + 1);
+    &before[start..]
+}
+
+/// Where the `(` left open at the end of `before` is, found by counting
+/// brackets back. A bracket inside a string there can mislead it; that is
+/// rare, and a miss leaves a path as it was rather than renaming another.
+fn opening(before: &[u8]) -> Option<usize> {
+    let mut depth = 0usize;
+    for (at, &b) in before.iter().enumerate().rev() {
+        match b {
+            b')' => depth += 1,
+            b'(' if depth == 0 => return Some(at),
+            b'(' => depth -= 1,
+            _ => {}
+        }
+    }
+    None
 }
 
 /// Where the regular expression whose `/` is at `open` ends: past its
@@ -507,8 +534,10 @@ pub(super) struct Staged {
 
 impl Staged {
     /// Writes `text` beside `path`. A file at `path` lends it its
-    /// permissions, and one that is read-only is refused, as a write in
-    /// place would refuse it; where there is none the text is a new file.
+    /// permissions, and one this process may not write is refused, as a
+    /// write in place would refuse it (its mode bits are not enough: another
+    /// user's file is not ours to replace); where there is none the text is
+    /// a new file.
     ///
     /// # Errors
     /// What failed; nothing is left behind.
@@ -520,7 +549,11 @@ impl Staged {
                     "the file is read-only",
                 ));
             }
-            Ok(there) => Some(there.permissions()),
+            Ok(there) => {
+                // Opened to write, not truncated: it is left as it is.
+                std::fs::OpenOptions::new().write(true).open(path)?;
+                Some(there.permissions())
+            }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
             Err(e) => return Err(e),
         };
@@ -725,13 +758,21 @@ mod tests {
     fn a_regular_expression_hides_no_path() {
         let script = "const quote = /\"/; const page = \"Card.qml\";\n\
                       const half = width / 2; const other = 'Card.qml';\n\
-                      if (/[/\"]x\\//.test(s)) load(\"Card.qml\")\n";
+                      if (/[/\"]x\\//.test(s)) load(\"Card.qml\")\n\
+                      if (ready) /\"/.test(value); const next = \"Card.qml\";\n\
+                      const third = f(a) / g(b); const last = \"Card.qml\";\n\
+                      const of = 4; const half = of / 2; const fifth = \"Card.qml\";\n\
+                      for (const m of /\"/.exec(s)) load(\"Card.qml\")\n";
         assert_eq!(
             references("main.js", script, "Card.qml", "Card.ljos").as_deref(),
             Some(
                 "const quote = /\"/; const page = \"Card.ljos\";\n\
                  const half = width / 2; const other = 'Card.ljos';\n\
-                 if (/[/\"]x\\//.test(s)) load(\"Card.ljos\")\n"
+                 if (/[/\"]x\\//.test(s)) load(\"Card.ljos\")\n\
+                 if (ready) /\"/.test(value); const next = \"Card.ljos\";\n\
+                 const third = f(a) / g(b); const last = \"Card.ljos\";\n\
+                 const of = 4; const half = of / 2; const fifth = \"Card.ljos\";\n\
+                 for (const m of /\"/.exec(s)) load(\"Card.ljos\")\n"
             )
         );
     }
