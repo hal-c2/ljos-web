@@ -1505,7 +1505,7 @@ test("the shell's own QML is shown, a broken edit falls back and says why, and R
 // and the page falls back to Elegant.
 for (const shell of SHELLS) {
   test(`a reader's edit of the ${LABEL[shell]} shell comes up, with every file it imports`, async ({ browser }) => {
-    const shipped = readFileSync(new URL(`../bundle/Shells/${LABEL[shell]}.qml`, import.meta.url), "utf8");
+    const shipped = readFileSync(new URL(`../bundle/Shells/${LABEL[shell]}.ljos`, import.meta.url), "utf8");
     const end = shipped.trimEnd().lastIndexOf("}");
     const added = `    Rectangle {
         width: 40
@@ -1522,7 +1522,7 @@ for (const shell of SHELLS) {
       expect(await showing(page)).toBe(shell);
       await press(switcher(page));
       await press(page.getByRole("button", { name: "View this shell's QML", exact: true }));
-      const source = page.getByRole("dialog", { name: `Source of Shells/${LABEL[shell]}.qml` });
+      const source = page.getByRole("dialog", { name: `Source of Shells/${LABEL[shell]}.ljos` });
       const editor = source.getByRole("textbox", { name: "Edit this shell's QML" });
       await expect(editor).toContainText(`${shell}Shell`);
       await editor.click();
@@ -1530,7 +1530,7 @@ for (const shell of SHELLS) {
       await page.keyboard.press("ControlOrMeta+a");
       await page.keyboard.insertText(edited);
       await press(source.getByRole("button", { name: "Apply", exact: true }));
-      const broke = source.getByText(new RegExp(`Shells/${LABEL[shell]}\\.qml:`));
+      const broke = source.getByText(new RegExp(`Shells/${LABEL[shell]}\\.ljos:`));
       const button = page.getByRole("button", { name: "Added by the reader", exact: true });
       await expect(button.or(broke), "the edit comes up, or the source says what broke").toBeVisible({ timeout: 30_000 });
       expect(await broke.allTextContents(), "what broke").toEqual([]);

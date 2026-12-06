@@ -1260,7 +1260,7 @@ try {
   // code.css: the code's colours (`tok-*`, `--ljos-code-*`) and the
   // editor's look, for the highlighted code the pages show. Not
   // codeblock.css: its frame around a block is drawn here by
-  // Site/CodeBlock.qml, in the shell's look, so its rules would be
+  // Site/CodeBlock.ljos, in the shell's look, so its rules would be
   // weight on every page that nothing reads.
   const codeCss = createRequire(import.meta.url).resolve("ljos-web/code.css");
   built = await buildSite({
@@ -1371,7 +1371,7 @@ const shellChunks = Object.fromEntries(
   }),
 );
 // The module a page waits for before it is written or taken over, chosen
-// by its address alone (Site/PageView.qml's `page`, each an `awaited`
+// by its address alone (Site/PageView.ljos's `page`, each an `awaited`
 // one of Site/later.js): the entry asks for it only once it runs, after
 // the first paint, so a reader who kept a shell would wait for one and
 // then the other. Named as the page's own beside the shell's below.
@@ -1380,17 +1380,17 @@ const shellChunks = Object.fromEntries(
 // later.js, and later.js says which module each imports and which are
 // awaited.
 const laterText = readFileSync(join(bundle, "Site/later.js"), "utf8");
-const pageViewText = readFileSync(join(bundle, "Site/PageView.qml"), "utf8");
-const importedBy = new Map([...laterText.matchAll(/^function (\w+)\(\) \{ return import\("\.\/(\w+)\.qml"\); \}$/gm)].map(([, fn, module]) => [fn, module]));
+const pageViewText = readFileSync(join(bundle, "Site/PageView.ljos"), "utf8");
+const importedBy = new Map([...laterText.matchAll(/^function (\w+)\(\) \{ return import\("\.\/(\w+)\.(?:ljos|qml)"\); \}$/gm)].map(([, fn, module]) => [fn, module]));
 const awaitedFns = new Set([...laterText.matchAll(/^(\w+)\.awaited = true;$/gm)].map(([, fn]) => fn));
 const pageBinding = pageViewText.match(/readonly property var page: (.*)$/m)?.[1] ?? "";
 const moduleOf = (fn) => {
-  if (!awaitedFns.has(fn) || !importedBy.has(fn)) throw new Error(`site-ljos: PageView.qml's page names Later.${fn}, which Site/later.js does not import as an awaited module`);
+  if (!awaitedFns.has(fn) || !importedBy.has(fn)) throw new Error(`site-ljos: PageView.ljos's page names Later.${fn}, which Site/later.js does not import as an awaited module`);
   return importedBy.get(fn);
 };
 const awaitedPages = Object.fromEntries([...pageBinding.matchAll(/route === "([^"]+)" \? Later\.(\w+)/g)].map(([, route, fn]) => [route, moduleOf(fn)]));
 const proDemoFn = pageBinding.match(/demo \? Later\.(\w+)/)?.[1];
-if (Object.keys(awaitedPages).length === 0 || !proDemoFn) throw new Error("site-ljos: no route's page found in Site/PageView.qml's `page` binding");
+if (Object.keys(awaitedPages).length === 0 || !proDemoFn) throw new Error("site-ljos: no route's page found in Site/PageView.ljos's `page` binding");
 const proDemoPage = moduleOf(proDemoFn);
 const awaitedAt = (route) => awaitedPages[route] ?? (Pro.demos.some((demo) => Pro.route(demo) === route) ? proDemoPage : null);
 const routeOf = new Map(pages.map(({ route }) => [join(out, route.slice(1), "index.html"), route]));
