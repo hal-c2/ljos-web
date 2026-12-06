@@ -3,14 +3,17 @@
 import { defineType, native, settle, slot } from "../object.ts";
 import { sceneToItem } from "./geometry.ts";
 import { cancelled, inside, PointerHandler, told, unmoved, wants } from "./handlers.js";
-import { watch } from "./pointer.js";
+import { drop, watch } from "./pointer.js";
 
 // Qt's `QQuickPointHandler`: one point, followed from a press on the item
 // until it is let go, wherever it goes. It only watches, so the press goes
 // on to what is under it; a point something already has for its own it
 // leaves be, and of two on one item only the first asked has it.
-// `translation` is how far the point is from where it was pressed. Qt's
-// hover, with `acceptedButtons: Qt.NoButton`, is not here yet.
+// `translation` is how far the point is from where it was pressed. Turned
+// off while it has a point, it goes inactive at the next move and follows
+// the point no more; another button pressed or let go of while the point
+// is held ends what it follows, as Qt 6.11 has it. Qt's hover, with
+// `acceptedButtons: Qt.NoButton`, is not here yet.
 export const PointHandler = defineType("PointHandler", PointerHandler, {
   properties: {
     translation: unmoved(),
@@ -33,14 +36,43 @@ export const PointHandler = defineType("PointHandler", PointerHandler, {
     },
     $move(point) {
       if (this.$mine.point !== point) return;
+      if (!this.enabled) {
+        if (!this.active) return;
+        slot(this, "active").write(false);
+        return settle();
+      }
       this.$point.$move(this.$parent, point.x, point.y, point);
       moved(this, point);
     },
     $release(point) {
       if (this.$mine.point !== point) return;
+      // Off, it says nothing more than that its grab is gone.
+      if (!this.enabled) {
+        this.$mine.point = null;
+        this.$point.$reset();
+        return;
+      }
       // Another of its buttons is still down.
       if (point.type !== "touch" && point.buttons & native(this, "acceptedButtons")) return;
       letGo(this, point);
+    },
+    // Another button pressed is a press of its own: the point is let go of,
+    // and had again if the handler accepts that button (one held before it
+    // does not count). One let go of is a release: the handler lets go of
+    // the point.
+    $chord(point, down) {
+      if (this.$mine.point !== point || !this.enabled) return;
+      if (down) {
+        this.$mine.point = null;
+        slot(this, "active").write(false);
+        settle();
+        this.$point.$reset();
+        drop(point, this);
+        if (native(this, "acceptedButtons") & point.button) this.$press(point);
+      } else {
+        letGo(this, point);
+        drop(point, this);
+      }
     },
     $grab(transition, point) {
       // Cancelled, it goes inactive and says so as every handler does
