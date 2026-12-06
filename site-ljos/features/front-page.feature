@@ -116,6 +116,12 @@ Feature: The front page shows software being reshaped while it runs
     When the page opens and the reader presses nothing
     Then nothing of the whole Observer's is fetched
 
+  Scenario: Select-all and typing replace the Pantry's whole shell
+    Given the Pantry's shell in its editor, the page wheeled to the shell's middle, where neither of its ends is drawn
+    When the reader clicks there, presses Ctrl or Cmd+A and types a shell of their own over it
+    Then the editor holds their shell alone, with none of the lines that were not drawn kept
+    And the stage runs it
+
   Scenario Outline: The front page's 3D example is the watch
     Given a window <width> wide
     When the page opens
