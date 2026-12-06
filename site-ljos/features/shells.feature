@@ -11,7 +11,7 @@ Feature: The site is shown in a shell the reader picks
   editor's workspace with an activity bar, the site's QML files in an
   explorer, the pages open as tabs, an inspector holding the Source of
   the file picked there (the page shown by default, made of its QML and
-  the scripts beside it; Workbench.qml is the running shell, edited in
+  the scripts beside it; Workbench.ljos is the running shell, edited in
   place), a panel of problems and calls, and a status bar;
   and Desktop, a menu bar whose menus do what they say, a toolbar, the
   pages in a sidebar, routes as document tabs and a status bar. A reader
@@ -253,7 +253,7 @@ Feature: The site is shown in a shell the reader picks
 
   Scenario: Editing Workbench's Source tab changes the running page in place
     Given a reader in the Workbench shell on "/start/first-app/" whose example has counted to 2
-    When they press "Workbench.qml" in the explorer
+    When they press "Workbench.ljos" in the explorer
     And they change the status bar's "Shell: Workbench" to "Shell: Workbench, edited" in the Source tab
     Then the status bar says "Shell: Workbench, edited" without a press of anything
     And the example still says "Count: 2", the page is where it was and the editor still has their cursor
@@ -328,7 +328,7 @@ Feature: The site is shown in a shell the reader picks
 
   Scenario: Workbench on a phone keeps the pane chosen across an edit
     Given a reader on a phone in the Workbench shell, on "/start/first-app/"
-    When they press the tab "Explorer", then "Workbench.qml", which chooses the tab "Inspector"
+    When they press the tab "Explorer", then "Workbench.ljos", which chooses the tab "Inspector"
     And they edit the tab "Inspector"'s name in the Source tab
     Then the renamed tab is still the one chosen, with the editor in it
     When they press the tab "Explorer" and the row "first-app.md"
@@ -337,7 +337,7 @@ Feature: The site is shown in a shell the reader picks
   Scenario: Workbench's Problems tab on a phone says how many there are
     Given a reader on a phone in the Workbench shell, on "/start/first-app/"
     And the tab "Problems", its panel left on "MCP log"
-    When they press the tab "Explorer", then "Workbench.qml", and break its QML in the Source tab
+    When they press the tab "Explorer", then "Workbench.ljos", and break its QML in the Source tab
     Then the tab bar's "Problems" reads "Problems 1", and lists one problem when pressed
     When they press "Reset" in the tab "Inspector"
     Then it reads "Problems" again
@@ -376,33 +376,33 @@ Feature: The site is shown in a shell the reader picks
   Scenario: Workbench's Source shows the file picked in its explorer
     Given a reader with script at a desktop's width, in the Workbench shell, on "/start/first-app/"
     Then the inspector's Source shows "first-app.md", the docs page as the build ships it, and not the shell's QML
-    When they press "ChartsPage.qml" under "Site/"
-    Then the Source has a tab for each file the page is made of, "ChartsPage.qml" chosen and "charts.ts" beside it
-    And it shows the charts page's QML, highlighted, in a region named "Source of Site/ChartsPage.qml"
+    When they press "ChartsPage.ljos" under "Site/"
+    Then the Source has a tab for each file the page is made of, "ChartsPage.ljos" chosen and "charts.ts" beside it
+    And it shows the charts page's QML, highlighted, in a region named "Source of Site/ChartsPage.ljos"
     When they choose the tab "charts.ts"
     Then it shows the script the page imports
     When they go to "/demos/" by a link rather than the explorer
-    Then the Source shows "DemosPage.qml"
-    When they press "Workbench.qml" under "Shells/"
+    Then the Source shows "DemosPage.ljos"
+    When they press "Workbench.ljos" under "Shells/"
     Then the Source is the running shell's QML, to edit in place
-    When they press "Landing.qml" under "Site/"
-    Then the Source shows "Landing.qml" again, and not the shell's QML
+    When they press "Landing.ljos" under "Site/"
+    Then the Source shows "Landing.ljos" again, and not the shell's QML
     When they choose "View this shell's QML" from the shell switcher
-    Then they see "Source of Shells/Workbench.qml"
+    Then they see "Source of Shells/Workbench.ljos"
 
   Scenario: Workbench's Source follows the keyboard and has its own pane on a phone
     Given a reader in the Workbench shell, at a desktop's width
-    When they move to "ChartsPage.qml" in the explorer with Tab and press Enter
-    Then the Source shows "ChartsPage.qml"
+    When they move to "ChartsPage.ljos" in the explorer with Tab and press Enter
+    Then the Source shows "ChartsPage.ljos"
     And the arrows go along the Source's file tabs, one stop on Tab, and Tab goes on from them to its code, which the keys scroll
     Given a reader in the Workbench shell, at a phone's width
     When they choose "Inspector"
     Then the Source of the page shown takes the whole width, its file tabs a finger's size
-    When they choose "Explorer" and press "Elegant.qml" under "Shells/"
-    Then the Inspector is chosen and shows "Shells/Elegant.qml"
+    When they choose "Explorer" and press "Elegant.ljos" under "Shells/"
+    Then the Inspector is chosen and shows "Shells/Elegant.ljos"
 
   Scenario: Workbench's Source leaves the browser's shortcuts to it
-    Given a reader in the Workbench shell at a desktop's width, showing "ChartsPage.qml"
+    Given a reader in the Workbench shell at a desktop's width, showing "ChartsPage.ljos"
     When a file tab of the Source has the keys and they press Alt+Right, or Ctrl+Enter
     Then the keys stay on that tab, and the browser is left the key
     When its code has the keys and they press Alt+Right, Cmd+Right, or Ctrl+PageDown
@@ -410,19 +410,19 @@ Feature: The site is shown in a shell the reader picks
     And the arrows and Page Down alone still go along the tabs and scroll the code
 
   Scenario: Workbench's Source shows each file from its top
-    Given a reader in the Workbench shell at a desktop's width, showing "ChartsPage.qml"
+    Given a reader in the Workbench shell at a desktop's width, showing "ChartsPage.ljos"
     When they choose the tab "charts.ts" and scroll its code to the end
     And they choose the tab "place.ts", a file far shorter
     Then the Source shows "place.ts" from its first line, not an empty pane scrolled past its end
 
   Scenario: A file picked in Workbench gives way to the page gone to, in any shell
     Given a reader in the Workbench shell, on "/start/first-app/"
-    When they press "Desktop.qml" under "Shells/" and then follow the page's own link "Hot reload"
-    Then the Source shows "hot-reload.md", not "Shells/Desktop.qml"
-    When they press "Desktop.qml" again, pick Elegant and then Workbench
-    Then the Source still shows "Shells/Desktop.qml": a swap alone keeps what was picked
+    When they press "Desktop.ljos" under "Shells/" and then follow the page's own link "Hot reload"
+    Then the Source shows "hot-reload.md", not "Shells/Desktop.ljos"
+    When they press "Desktop.ljos" again, pick Elegant and then Workbench
+    Then the Source still shows "Shells/Desktop.ljos": a swap alone keeps what was picked
     When they pick Elegant, which has no Source, follow its link "Showcase" and pick Workbench again
-    Then the Source shows "ShowcasePage.qml"
+    Then the Source shows "ShowcasePage.ljos"
 
   Scenario: Workbench's Source says when it could not be fetched, and fetches it again
     Given a reader in the Workbench shell whose connection drops as the Source is fetched
@@ -449,7 +449,7 @@ Feature: The site is shown in a shell the reader picks
   Scenario Outline: Workbench's Source starts at the chosen file's tab, on whichever side the page starts
     Given a reader in the Workbench shell at a desktop's width, whose inspector is narrower than the tabs of "/charts/"'s files
     When they open "/charts/" <how>
-    Then the tab "ChartsPage.qml" is chosen, and stands whole inside the inspector
+    Then the tab "ChartsPage.ljos" is chosen, and stands whole inside the inspector
 
     Examples:
       | how                                      |

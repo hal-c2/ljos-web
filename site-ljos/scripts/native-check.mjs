@@ -178,7 +178,7 @@ try {
     // Workbench's inspector shows the page's own files, read from the
     // site's directory as a browser fetches them (sources.js).
     if (shell === "Workbench") {
-      await until("the showcase's Source in the Workbench shell", () => find(`[name="Source of Site/ShowcasePage.qml"]`));
+      await until("the showcase's Source in the Workbench shell", () => find(`[name="Source of Site/ShowcasePage.ljos"]`));
       console.log("site:native: Workbench's Source reads the showcase's files");
     }
     current = shell;

@@ -16,7 +16,7 @@ import "../nav.js" as Nav
 Item {
     id: source
 
-    // The page shown, and what was picked instead of it (Main.qml
+    // The page shown, and what was picked instead of it (Main.ljos
     // `picked`): a shell's QML by its file under Shells/, or "" for the
     // page's own. Main lets go of what was picked when the reader goes to
     // another page, in whichever shell they are in. None until the loader
@@ -24,7 +24,7 @@ Item {
     property var site: null
     readonly property string route: site ? site.router.route : ""
     readonly property string picked: site ? site.picked : ""
-    readonly property string shell: /^Shells\/\w+\.qml$/.test(picked) ? picked.slice(7, -4).toLowerCase() : ""
+    readonly property string shell: /^Shells\/\w+\.ljos$/.test(picked) ? picked.slice(7, -5).toLowerCase() : ""
     readonly property string wanted: shell !== "" ? picked : route
     // The files shown, each { file, text, rich }, and the one chosen.
     property var files: []
@@ -48,14 +48,14 @@ Item {
 
     // A key with Alt, Ctrl or Cmd is a shortcut, not a step: Alt+Left and
     // Alt+Right (Cmd on a Mac) are Back and Forward, a browser's and on the
-    // desktop the site's own (Native.qml); Ctrl+PageDown and Ctrl+PageUp go
+    // desktop the site's own (Native.ljos); Ctrl+PageDown and Ctrl+PageUp go
     // between a browser's tabs. The tabs and the code take their keys alone,
     // and leave every chord to go on up.
     function chord(event) {
         return (event.modifiers & (Modifier.Control | Modifier.Alt | Modifier.Meta)) !== 0;
     }
 
-    // Keys given to the Source as a whole (Main.qml's Retry, pressed from
+    // Keys given to the Source as a whole (Main.ljos's Retry, pressed from
     // the keyboard) before it has a stop of its own: they stay on it, not
     // on whatever follows it in the window, and go on to its first stop
     // once its files, or why they did not come, are in.

@@ -872,7 +872,7 @@ function writeShared(root) {
       })}\n`,
     );
     // The files each page is made of, for a workbench's Source of the page
-    // shown (Site/PageSource.qml): one file per route under `sources/`,
+    // shown (Site/PageSource.ljos): one file per route under `sources/`,
     // fetched when that Source is first shown, so no page's load holds its
     // own source or another's. A page of the site is its QML and the
     // scripts beside it that it imports (logic/*.ts and the like; the
@@ -883,7 +883,7 @@ function writeShared(root) {
     const shipped = (file, text, lang) => ({ file, text, rich: packRich(highlight(text, lang)) });
     const langOf = (file) => (/\.ts$/.test(file) ? "ts" : /\.js$/.test(file) ? "js" : /\.md$/.test(file) ? "text" : "qml");
     const ownFiles = (name) => {
-      const file = `Site/${name}.qml`;
+      const file = `Site/${name}.ljos`;
       const text = readFileSync(join(bundle, file), "utf8");
       const scripts = [...text.matchAll(/^import\s+"([^"]+\.(?:ts|js))"\s+as\s+\w+/gm)].map(([, path]) => path).filter((path) => !path.startsWith("../"));
       return [file, ...scripts.map((path) => `Site/${path}`)].map((one) => shipped(one, readFileSync(join(bundle, one), "utf8"), langOf(one)));

@@ -101,7 +101,7 @@ function made(file, text) {
 function said(file, d) {
     return d.line ? (d.file || file) + ":" + d.line + ":" + (d.column || 1) + ": " + d.message : (d.file || file) + ": " + d.message;
 }
-// A shell the reader wrote and applied (Site/ShellSource.qml), as the
+// A shell the reader wrote and applied (Site/ShellSource.ljos), as the
 // loader's module: what broke, and where, is thrown when it loads.
 function compiled(file, text) {
     return function () {
@@ -123,7 +123,7 @@ function editorHeld(name) {
 }
 
 // The same, for an editor that runs each edit as it is typed (Site/
-// LiveSource.qml): answers what is wrong with it, each with where and
+// LiveSource.ljos): answers what is wrong with it, each with where and
 // the words to show, or the shell it makes, for a loader to show. Never
 // throws: a broken edit is the reader's to mend, not an error.
 //

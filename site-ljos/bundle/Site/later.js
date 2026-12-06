@@ -83,8 +83,8 @@ demosPage.awaited = true;
 function proDemo() { return import("./ProDemoPage.ljos"); }
 proDemo.awaited = true;
 function liveSource() { return import("./LiveSource.ljos"); }
-// The Source of the file picked in a workbench (PageSource.qml): only a
+// The Source of the file picked in a workbench (PageSource.ljos): only a
 // shell with a place for it shows it.
-function pageSource() { return import("./PageSource.qml"); }
+function pageSource() { return import("./PageSource.ljos"); }
 // What the search found: no page is written with a query typed.
 function searchResults() { return import("./SearchResults.ljos"); }

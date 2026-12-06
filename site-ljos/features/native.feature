@@ -57,7 +57,7 @@ Feature: ljos.dev runs on Ljós on the desktop
   Scenario: Workbench's Source reads the page's files on the desktop
     Given the site runs on Ljós, on the showcase
     When the reader switches to the Workbench shell
-    Then its inspector's Source shows "Site/ShowcasePage.qml", read from the site's directory
+    Then its inspector's Source shows "Site/ShowcasePage.ljos", read from the site's directory
 
   Scenario: Back and forward are the desktop's own
     Given the reader went from the front page to a docs page and to the showcase
