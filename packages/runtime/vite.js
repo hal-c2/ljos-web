@@ -79,6 +79,13 @@ const carried = (importer) => new URLSearchParams(importer?.split("?")[1]).get(F
 // The part of a module that is the types nothing has yet, which the QML of
 // the module itself may name: it is there before they are.
 const ABSENT = "absent";
+// A module a page imports whole only later (`import("ljos-web/QtQuick/Controls")`
+// for the compiler a reader edits with), when the page names some of its
+// types at once: a module of its own that is the static one again
+// (`export *`). Imported later as the same module, the bundler takes all
+// of its types to be used at once and puts them in the page's first
+// load; behind this, the types the page never names come only with it.
+const WHOLE = "\0ljos-web-whole:";
 const path = (uri) => uri.replaceAll(".", "/");
 
 // A style of the program's own is a directory of QML files: the types its
@@ -1015,7 +1022,7 @@ export default function qml({
       return { optimizeDeps, build, server: { fs: { allow: [...allowed, ...searched] } } };
     },
     async resolveId(source, importer, options) {
-      if (source.startsWith(VIRTUAL) || source.startsWith(THEME)) return source;
+      if (source.startsWith(VIRTUAL) || source.startsWith(THEME) || source.startsWith(WHOLE)) return source;
       const dumped = standIn(source, importer, base);
       if (dumped) {
         const face = facesAt && faceOf(facesAt, dumped);
@@ -1040,7 +1047,10 @@ export default function qml({
         // In letters an address keeps as they are, whoever passes it on.
         if (settings) query.set("controls", Buffer.from(JSON.stringify(settings)).toString("base64url"));
         if (carry && swayed(module)) query.set(FOR, carry);
-        return `${VIRTUAL}${module}${query.size > 0 ? `?${query}` : ""}`;
+        const id = `${VIRTUAL}${module}${query.size > 0 ? `?${query}` : ""}`;
+        // A server sends each module as it is asked for: there is no first
+        // load to keep it out of.
+        return options?.kind === "dynamic-import" && !serving ? `${WHOLE}${id}` : id;
       }
       // Vite's dependency scan reads every page before one is asked for:
       // a Qt module this machine's Qt does not have is no dependency to
@@ -1114,6 +1124,7 @@ export default function qml({
           map: null,
         };
       }
+      if (id.startsWith(WHOLE)) return { code: `export * from ${JSON.stringify(id.slice(WHOLE.length))};\n`, map: null };
       if (id.startsWith(VIRTUAL)) {
         const [module, query] = id.slice(VIRTUAL.length).split("?");
         const asked = new URLSearchParams(query);
