@@ -337,6 +337,11 @@ fn cmake_words(text: &str, named: &dyn Fn(&str) -> bool) -> Vec<Span> {
 fn strings(text: &str, named: &dyn Fn(&str) -> bool) -> Vec<Span> {
     let bytes = text.as_bytes();
     let mut spans = Vec::new();
+    // Each `(` open, by the word before it, and where the last `)` that
+    // closed a statement's head is: counted as the text is read, so a
+    // bracket in a string, a comment or a regular expression is none.
+    let mut brackets: Vec<&[u8]> = Vec::new();
+    let mut head_closed = None;
     let mut i = 0;
     while i < bytes.len() {
         match bytes[i] {
@@ -351,7 +356,27 @@ fn strings(text: &str, named: &dyn Fn(&str) -> bool) -> Vec<Span> {
                     .map_or(bytes.len(), |end| i + 2 + end + 2);
             }
             // A regular expression's quotes open no string (`/"/`).
-            b'/' if regex_may_start(&bytes[..i]) => i = regex_end(bytes, i),
+            b'/' if regex_may_start(
+                &bytes[..i],
+                head_closed,
+                brackets.last() == Some(&&b"for"[..]),
+            ) =>
+            {
+                i = regex_end(bytes, i);
+            }
+            b'(' => {
+                brackets.push(last_word(&bytes[..i]));
+                i += 1;
+            }
+            b')' => {
+                if brackets
+                    .pop()
+                    .is_some_and(|word| matches!(word, b"if" | b"while" | b"for" | b"with"))
+                {
+                    head_closed = Some(i);
+                }
+                i += 1;
+            }
             quote @ (b'"' | b'\'' | b'`') => {
                 let open = i + 1;
                 let mut escaped = false;
@@ -382,30 +407,28 @@ fn strings(text: &str, named: &dyn Fn(&str) -> bool) -> Vec<Span> {
 /// Whether a `/` after `before` starts a regular expression rather than
 /// dividing: it does where no value ends before it (an operator, an opening
 /// bracket, a `:` or `,`, a keyword such as `return`, or nothing at all).
-fn regex_may_start(before: &[u8]) -> bool {
+/// `head_closed` is where the last `)` that closed the head of an `if`,
+/// `while`, `for` or `with` is, and `in_for` whether a `for` head is open.
+fn regex_may_start(before: &[u8], head_closed: Option<usize>, in_for: bool) -> bool {
     let before = before.trim_ascii_end();
     let Some(&last) = before.last() else {
         return true;
     };
     let word = last_word(before);
     if !word.is_empty() {
-        let head = &before[..before.len() - word.len()];
         return match word {
             b"return" | b"typeof" | b"instanceof" | b"in" | b"new" | b"delete" | b"void"
             | b"throw" | b"case" | b"do" | b"else" | b"yield" | b"await" => true,
             // `of` is a word of its own only in a `for (… of …)` head;
             // elsewhere it can name a value (`of / 2`).
-            b"of" => opening(head).is_some_and(|at| last_word(&head[..at]) == b"for"),
+            b"of" => in_for,
             _ => false,
         };
     }
-    // The `)` of an `if (…)`, `while (…)`, `for (…)` or `with (…)` ends no
-    // value: a statement starts after it (`if (ready) /"/.test(s)`).
+    // The `)` of a statement's head ends no value: a statement starts after
+    // it (`if (ready) /"/.test(s)`).
     if last == b')' {
-        let head = &before[..before.len() - 1];
-        return opening(head).is_some_and(|at| {
-            matches!(last_word(&head[..at]), b"if" | b"while" | b"for" | b"with")
-        });
+        return head_closed == Some(before.len() - 1);
     }
     // A value ends with a closing bracket, a quote, or `++`/`--`.
     !matches!(last, b']' | b'"' | b'\'' | b'`')
@@ -422,22 +445,6 @@ fn last_word(before: &[u8]) -> &[u8] {
         .rposition(|b| !(b.is_ascii_alphanumeric() || matches!(b, b'_' | b'$')))
         .map_or(0, |at| at + 1);
     &before[start..]
-}
-
-/// Where the `(` left open at the end of `before` is, found by counting
-/// brackets back. A bracket inside a string there can mislead it; that is
-/// rare, and a miss leaves a path as it was rather than renaming another.
-fn opening(before: &[u8]) -> Option<usize> {
-    let mut depth = 0usize;
-    for (at, &b) in before.iter().enumerate().rev() {
-        match b {
-            b')' => depth += 1,
-            b'(' if depth == 0 => return Some(at),
-            b'(' => depth -= 1,
-            _ => {}
-        }
-    }
-    None
 }
 
 /// Where the regular expression whose `/` is at `open` ends: past its
@@ -762,7 +769,8 @@ mod tests {
                       if (ready) /\"/.test(value); const next = \"Card.qml\";\n\
                       const third = f(a) / g(b); const last = \"Card.qml\";\n\
                       const of = 4; const half = of / 2; const fifth = \"Card.qml\";\n\
-                      for (const m of /\"/.exec(s)) load(\"Card.qml\")\n";
+                      for (const m of /\"/.exec(s)) load(\"Card.qml\")\n\
+                      if (s === \"(\") /\"/.test(value); const sixth = \"Card.qml\";\n";
         assert_eq!(
             references("main.js", script, "Card.qml", "Card.ljos").as_deref(),
             Some(
@@ -772,7 +780,8 @@ mod tests {
                  if (ready) /\"/.test(value); const next = \"Card.ljos\";\n\
                  const third = f(a) / g(b); const last = \"Card.ljos\";\n\
                  const of = 4; const half = of / 2; const fifth = \"Card.ljos\";\n\
-                 for (const m of /\"/.exec(s)) load(\"Card.ljos\")\n"
+                 for (const m of /\"/.exec(s)) load(\"Card.ljos\")\n\
+                 if (s === \"(\") /\"/.test(value); const sixth = \"Card.ljos\";\n"
             )
         );
     }
