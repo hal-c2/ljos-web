@@ -258,6 +258,47 @@ async function rest(link) {
   );
   return down(link);
 }
+// What a wheel turned at (x, y) did, for a page that did not move to
+// say why: what stood under the pointer and which of what holds it
+// could scroll then, whether the wheel came to the page and was kept
+// from it, and each place every scroller it could move went to after.
+// A scroll that came and was put back reads as two places; one that
+// never came reads as none.
+async function watchWheel(page, x, y) {
+  await page.evaluate(
+    ([x, y]) => {
+      const start = performance.now();
+      const at = () => Math.round(performance.now() - start);
+      const name = (node) => `${node.tagName.toLowerCase()}${node.id ? `#${node.id}` : ""}${node.className && typeof node.className === "string" ? `.${node.className.trim().split(/\s+/).join(".")}` : ""}`;
+      const under = document.elementFromPoint(x, y);
+      const holders = [];
+      for (let node = under; node; node = node.parentElement) holders.push(node);
+      const scrollers = holders.filter((node) => node.scrollHeight > node.clientHeight + 1 || node === document.scrollingElement);
+      const seen = (window.__wheelSeen = {
+        under: under ? name(under) : "nothing",
+        scrollers: scrollers.map((node) => {
+          const style = getComputedStyle(node);
+          return `${name(node)} overflow-y ${style.overflowY}, at ${Math.round(node.scrollTop)} of ${node.scrollHeight - node.clientHeight}`;
+        }),
+        wheels: [],
+        moves: [],
+      });
+      addEventListener("wheel", (event) => seen.wheels.push(`at ${at()} ms, ${event.deltaY} down, on ${name(event.target)}`), { capture: true, passive: true });
+      addEventListener("wheel", (event) => event.defaultPrevented && seen.wheels.push(`at ${at()} ms, kept from the page`), { passive: true });
+      for (const node of scrollers) node.addEventListener("scroll", () => seen.moves.push(`at ${at()} ms, ${name(node)} to ${Math.round(node.scrollTop)}`), { passive: true });
+    },
+    [x, y],
+  );
+}
+async function wheelSaw(page) {
+  const seen = await page.evaluate(() => window.__wheelSeen);
+  return [
+    `under the pointer: ${seen.under}`,
+    `could scroll: ${seen.scrollers.join("; ") || "nothing"}`,
+    `wheels: ${seen.wheels.join("; ") || "none came"}`,
+    `moves: ${seen.moves.join("; ") || "none"}`,
+  ].join("\n");
+}
 
 test("with script, a page pressed to is shown from its top, and back and forward come to where the reader left each", async ({ page }) => {
   // Where the second page's link back is, with the page at its top.
@@ -336,8 +377,14 @@ test("with script, a page loaded again is where the reader left it", async ({ pa
   const unscrolled = await down(next);
   const { width, height } = page.viewportSize();
   await page.mouse.move(width / 2, height / 2);
+  await watchWheel(page, width / 2, height / 2);
   await page.mouse.wheel(0, 600);
-  await expect.poll(() => down(next)).toBeLessThan(unscrolled - 300);
+  try {
+    await expect.poll(() => down(next)).toBeLessThan(unscrolled - 300);
+  } catch (error) {
+    error.message += `\nWhat the wheel did:\n${await wheelSaw(page)}`;
+    throw error;
+  }
   const left = await rest(next);
   // The page keeps its place in its history entry once it has stopped
   // moving (a quarter second after, Main.qml's `keeping`): loaded again

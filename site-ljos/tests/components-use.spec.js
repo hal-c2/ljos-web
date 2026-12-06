@@ -50,6 +50,56 @@ const topOf = (locator) => locator.evaluate((el) => Math.round(el.getBoundingCli
 // over keeps its lines apart without the newlines the static block had.
 const bare = (text) => text.replace(/\s+/g, "");
 const settled = (page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 150)))));
+// The window drawn afresh, every pixel of it. The browser repaints only
+// what changed, by the ink a change covers, and the coloured edge
+// subpixel text gets reaches a pixel past that ink: a heading that
+// slid away while the deck made the cards above it (the page moving
+// under a reader for seconds on a slow machine) can leave that edge
+// behind until something draws over it again. A press draws over the
+// window and takes it away, and a "before" picture that kept it would
+// differ from the "after" for nothing the page drew. A change of the
+// page's own ground makes the browser draw the whole window again; it
+// is put back before anything is pictured.
+const repainted = (page) =>
+  page.evaluate(
+    () =>
+      new Promise((done) => {
+        const root = document.documentElement.style;
+        const was = root.backgroundColor;
+        const frame = () => new Promise((next) => requestAnimationFrame(() => requestAnimationFrame(next)));
+        root.backgroundColor = "rgb(1, 2, 3)";
+        frame().then(() => {
+          root.backgroundColor = was;
+          frame().then(() => setTimeout(done, 150));
+        });
+      }),
+  );
+// Where two pictures of the same place differ: how many pixels, and
+// the box round them, in the window's coordinates.
+const differenceOf = (page, before, after) =>
+  page.evaluate(
+    async ([before, after]) => {
+      const pixels = async (data) => {
+        const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], { type: "image/png" }));
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+        const pen = canvas.getContext("2d");
+        pen.drawImage(bitmap, 0, 0);
+        return pen.getImageData(0, 0, bitmap.width, bitmap.height);
+      };
+      const [a, b] = await Promise.all([pixels(before), pixels(after)]);
+      if (a.width !== b.width || a.height !== b.height) return `the pictures are ${a.width}×${a.height} and ${b.width}×${b.height}`;
+      let count = 0;
+      let [left, top, right, bottom] = [a.width, a.height, -1, -1];
+      for (let i = 0; i < a.data.length; i += 4) {
+        if (a.data[i] === b.data[i] && a.data[i + 1] === b.data[i + 1] && a.data[i + 2] === b.data[i + 2] && a.data[i + 3] === b.data[i + 3]) continue;
+        const [x, y] = [(i / 4) % a.width, Math.floor(i / 4 / a.width)];
+        count += 1;
+        [left, top, right, bottom] = [Math.min(left, x), Math.min(top, y), Math.max(right, x), Math.max(bottom, y)];
+      }
+      return count === 0 ? "the pictures are the same" : `${count} px differ, within x ${left}–${right}, y ${top}–${bottom}`;
+    },
+    [before, after],
+  );
 // What the sample shows, as a reader sees it: at rest; with the pointer
 // on its button (a tooltip shows so); and with that button pressed (a
 // popover, a dialog, a toast: each draws over the page once opened, and
@@ -80,6 +130,8 @@ const pictureOf = async (page, one, how = "rest") => {
     const top = await topOf(cardOf(page, one));
     return top <= 0 ? "" : (await page.screenshot({ animations: "disabled", clip: { x: 0, y: 0, width: page.viewportSize().width, height: top } })).toString("base64");
   };
+  // Pictured as the page draws it, not as an earlier paint left it.
+  if (how === "pressed") await repainted(page);
   const beforeAbove = how === "pressed" ? await above() : "";
   const box = await button.boundingBox();
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
@@ -125,7 +177,16 @@ const pictureOf = async (page, one, how = "rest") => {
         () => false,
       );
     if (!back) {
-      for (const [name, picture] of [["before", beforeAbove], ["after", await above()]]) {
+      const afterAbove = await above();
+      // Whether the difference is drawn by the page or kept from an
+      // earlier paint: the window drawn afresh says which.
+      await repainted(page);
+      const afresh = await above();
+      const where =
+        beforeAbove === "" || afterAbove === ""
+          ? "the card was at the window's top once"
+          : `${await differenceOf(page, beforeAbove, afterAbove)}; drawn afresh, the window ${afresh === afterAbove ? "is as after the press" : afresh === beforeAbove ? "is as before the press" : `differs again (${await differenceOf(page, beforeAbove, afresh)} from before)`}`;
+      for (const [name, picture] of [["before", beforeAbove], ["after", afterAbove]]) {
         // A card at the window's top has nothing above it to picture.
         if (picture === "") {
           await test.info().attach(`${one.id} above the card ${name} the press`, { body: "the card is at the window's top: nothing above it was pictured", contentType: "text/plain" });
@@ -135,7 +196,7 @@ const pictureOf = async (page, one, how = "rest") => {
         await writeFile(path, Buffer.from(picture, "base64"));
         await test.info().attach(`${one.id} above the card ${name} the press`, { path, contentType: "image/png" });
       }
-      throw new Error(`${one.id}: 10 s after its press was closed, the overlay is not empty or the window above the card is not as it was before it; over the page then: ${await overPage(page)}`);
+      throw new Error(`${one.id}: 10 s after its press was closed, the overlay is not empty or the window above the card is not as it was before it (${where}); over the page then: ${await overPage(page)}`);
     }
   }
   return seen;
@@ -168,6 +229,23 @@ async function redrawnWithin(page, one, rest, time) {
     if (Date.now() >= until) return false;
     await page.waitForTimeout(Math.min(wait, Math.max(0, until - Date.now())));
   }
+}
+
+// Whether the sample at rest moves: pictures a quarter second apart for
+// longer than a breath (Spinner's 1.4 s), and any that differs from the
+// first. One picture after a knob stops the motion cannot tell: the
+// motion stops where it is, and the example's one picture can have been
+// taken at that same phase (CI run 47612289956: Spinner's ring breathed
+// down and back, stopped at the opacity the example was pictured at, and
+// the two pictures were the same to the pixel).
+async function moves(page, one) {
+  const first = await pictureOf(page, one);
+  const until = Date.now() + 1_600;
+  while (Date.now() < until) {
+    await page.waitForTimeout(250);
+    if ((await pictureOf(page, one)) !== first) return true;
+  }
+  return false;
 }
 
 // A knob's control, by what it is: each knob's row holds one control of
@@ -382,7 +460,19 @@ const STILL = new Set([
   // what setting a source changes is a few pixels of the avatar's
   // anti-aliased corners, which a reader does not see.
   "avatar source",
+  // A row tells only "sm" apart (its padding and its type), and the size
+  // a change takes is the last other choice, "xl", which it draws as the
+  // example's "md". Its press seemed to differ only by the edge a paint
+  // before it left behind, which a picture of the window drawn afresh
+  // does not keep.
+  "item size",
 ]);
+
+// Knobs that start or stop a sample's motion, told by whether it moves
+// rather than by one picture of it (see moves). Under reduced motion,
+// as these tests read the page, Spinner's ring breathes instead of
+// turning, and running: false holds it at whatever opacity it had.
+const MOTION = new Set(["spinner running"]);
 
 test.describe.configure({ mode: "parallel", timeout: 900_000 });
 // A control a reader cannot reach is said as such, not waited on until the
@@ -427,6 +517,7 @@ for (const [colorScheme, shown] of runs) {
         // The example as a reader sees it, at rest, pointed at and pressed.
         const example = {};
         for (const how of HOWS) example[how] = await pictureOf(page, one, how);
+        if (one.knobs.some((knob) => MOTION.has(`${one.id} ${knob.name}`))) example.moves = await moves(page, one);
         // What a screen reader says of it: a knob that names the component
         // changes that, not its picture.
         const said = await sampleOf(page, one).ariaSnapshot();
@@ -456,7 +547,11 @@ for (const [colorScheme, shown] of runs) {
           // a seventh of this file's time (#294), the most of it waiting
           // out the whole moment and both presses of a knob that shows
           // nothing.
-          if (!STILL.has(`${one.id} ${knob.name}`)) {
+          if (MOTION.has(`${one.id} ${knob.name}`)) {
+            await sampleOf(page, one).scrollIntoViewIfNeeded();
+            await settled(page);
+            if ((await moves(page, one)) === example.moves) unchanged.push(`${one.id} ${knob.name}: ${example.moves ? "moves" : "still"} as the example is`);
+          } else if (!STILL.has(`${one.id} ${knob.name}`)) {
             await sampleOf(page, one).scrollIntoViewIfNeeded();
             await settled(page);
             // A redraw can follow the code by a frame or a loaded picture: the

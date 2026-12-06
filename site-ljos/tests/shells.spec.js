@@ -1316,8 +1316,8 @@ for (const [shell, pane] of [
       if (pane === "Explorer" || pane === "Pages") {
         await measure(aside(pane).locator(TARGETS).filter({ visible: true }));
       } else if (pane === "Inspector") {
-        // Its one view is the Source, so it holds no tab: what it holds to press is the editor's.
-        await measure(aside(pane).getByRole("button").filter({ visible: true }));
+        // Its Source shows the page's files, a tab each: those are what it holds to press.
+        await measure(aside(pane).locator(`${TARGETS}, [role="tab"]`).filter({ visible: true }));
       } else if (pane === "Problems") {
         const tabs = page.getByRole("tablist", { name: "Panel", exact: true }).getByRole("tab");
         await measure(tabs);
@@ -1399,7 +1399,7 @@ test("the Workbench offers only what it can show", async ({ browser }) => {
     // The site's pages are the Explorer's files, in one landmark, not a second list beside it.
     await expect(landmark("Explorer")).toHaveCount(1);
     await expect(landmark("Pages")).toHaveCount(0);
-    await expect(landmark("Inspector").getByRole("textbox", { name: "Edit the running shell's QML" })).toBeVisible();
+    await expect(landmark("Inspector").getByRole("region", { name: "Source of docs/site/start/first-app.md", exact: true }), "the Source of the page shown").toBeVisible();
     for (const name of ["Observer", "Agent"]) await expect(page.getByRole("tab", { name, exact: true })).toHaveCount(0);
   } finally {
     await context.close();
@@ -2504,6 +2504,13 @@ async function tipOf(page, control, words) {
   await expect(page.getByRole("tooltip").filter({ visible: true }), `the tooltip of ${await control.getAttribute("aria-label")}`).toHaveText(words);
 }
 const statusBar = (page) => page.getByRole("status", { name: "Status bar", exact: true }).filter({ visible: true });
+// The running shell's QML is the inspector's once Workbench.qml is picked
+// in the explorer; on a phone, that pane is chosen first.
+async function editShell(page) {
+  const views = page.getByRole("tablist", { name: "Views", exact: true });
+  if (await views.isVisible()) await press(views.getByRole("tab", { name: "Explorer", exact: true }));
+  await press(explorerOf(page).getByRole("button", { name: "Workbench.qml", exact: true }));
+}
 const explorerOf = (page) => page.getByRole("complementary", { name: "Explorer", exact: true }).filter({ visible: true });
 const inspectorOf = (page) => page.getByRole("complementary", { name: "Inspector", exact: true });
 const fontSizeOf = (locator) => locator.evaluate((node) => getComputedStyle(node).fontSize);
@@ -2533,7 +2540,7 @@ test("Workbench lays the site out as an editor's workspace", async ({ browser })
 
     const inspector = inspectorOf(page);
     await expect(inspector.getByRole("heading", { name: "Source", exact: true })).toBeVisible();
-    await expect(inspector.getByRole("tab"), "no tab to stand empty").toHaveCount(0);
+    await expect(inspector.getByRole("tab"), "a tab for each file of the page, none to stand empty").toHaveText(["first-app.md", "DocPage.qml"]);
 
     const panel = page.getByRole("tablist", { name: "Panel", exact: true });
     await expect(panel.getByRole("tab")).toHaveText(["Problems", "MCP log", "Output"]);
@@ -2579,6 +2586,7 @@ test("editing Workbench's Source tab changes the running page in place", async (
     const place = await increment.boundingBox();
 
     const inspector = inspectorOf(page);
+    await editShell(page);
     await inspector.getByRole("textbox", { name: "Edit the running shell's QML" }).click();
     const source = page.locator(`.cm-content[aria-label="Edit the running shell's QML"]`);
     await expect(source).toBeFocused({ timeout: 30_000 });
@@ -2626,6 +2634,7 @@ test("an edit that compiles but fails as it is made leaves the last that ran", a
     const page = await context.newPage();
     await open(page, "/start/first-app/");
     const inspector = inspectorOf(page);
+    await editShell(page);
     await inspector.getByRole("textbox", { name: "Edit the running shell's QML" }).click();
     const source = page.locator(`.cm-content[aria-label="Edit the running shell's QML"]`);
     await expect(source).toBeFocused({ timeout: 30_000 });
@@ -2670,6 +2679,7 @@ test("the reader's place is kept when a live edit is put back", async ({ browser
     const page = await context.newPage();
     await open(page, "/start/first-app/");
     const inspector = inspectorOf(page);
+    await editShell(page);
     await inspector.getByRole("textbox", { name: "Edit the running shell's QML" }).click();
     const source = page.locator(`.cm-content[aria-label="Edit the running shell's QML"]`);
     await expect(source).toBeFocused({ timeout: 30_000 });
@@ -2708,7 +2718,7 @@ test("an edit still compiling doesn't take over the shell switched to", async ({
   const shipped = readFileSync(new URL("../bundle/Shells/Workbench.qml", import.meta.url), "utf8");
   const edited = shipped.replace("t`Shell: Workbench`", "t`Shell: Workbench, edited`");
   const context = await reader(browser, { kept: "workbench" });
-  // The edit's answer is counted as it is given (bundle/shells.js).
+  // The edit's answer is counted as it is given (bundle/sources.js).
   await context.addInitScript(() => {
     globalThis.__ljosTest = { liveAnswers: 0 };
   });
@@ -2724,6 +2734,7 @@ test("an edit still compiling doesn't take over the shell switched to", async ({
   try {
     const page = await context.newPage();
     await open(page, "/start/first-app/");
+    await editShell(page);
     await inspectorOf(page).getByRole("textbox", { name: "Edit the running shell's QML" }).click();
     const source = page.locator(`.cm-content[aria-label="Edit the running shell's QML"]`);
     await expect(source).toBeFocused({ timeout: 30_000 });
@@ -2759,7 +2770,7 @@ test("an edit still compiling doesn't take over the shell switched to", async ({
 
 test("the editor holds the shell that asked for it", async ({ browser }) => {
   const context = await reader(browser, { kept: "workbench" });
-  // Which shell's QML the editor took is recorded (bundle/shells.js).
+  // Which shell's QML the editor took is recorded (bundle/sources.js).
   await context.addInitScript(() => {
     globalThis.__ljosTest = {};
   });
@@ -2782,6 +2793,7 @@ test("the editor holds the shell that asked for it", async ({ browser }) => {
     await expect.poll(() => page.evaluate(() => globalThis.__ljosTest.liveHeld), { message: "the editor came while Desktop was shown, and took Workbench's QML", timeout: 30_000 }).toBe("workbench");
     expect(await showing(page)).toBe("desktop");
     await pick(page, "workbench");
+    await editShell(page);
     const editor = inspectorOf(page).getByRole("textbox", { name: "Edit the running shell's QML" });
     await expect(editor, "Workbench's QML").toContainText("workbenchShell", { timeout: 30_000 });
   } finally {
@@ -2804,6 +2816,7 @@ test("an edit that faults after it came up is never the one fallen back to", asy
   try {
     const page = await context.newPage();
     await open(page, "/start/first-app/");
+    await editShell(page);
     await inspectorOf(page).getByRole("textbox", { name: "Edit the running shell's QML" }).click();
     const source = page.locator(`.cm-content[aria-label="Edit the running shell's QML"]`);
     await expect(source).toBeFocused({ timeout: 30_000 });
@@ -2864,6 +2877,7 @@ test("an answer to text since changed is not shown over it", async ({ browser })
   try {
     const page = await context.newPage();
     await open(page, "/start/first-app/");
+    await editShell(page);
     await inspectorOf(page).getByRole("textbox", { name: "Edit the running shell's QML" }).click();
     const source = page.locator(`.cm-content[aria-label="Edit the running shell's QML"]`);
     await expect(source).toBeFocused({ timeout: 30_000 });
@@ -2939,6 +2953,7 @@ test("an edit without the editor's place leaves the last that ran", async ({ bro
     const page = await context.newPage();
     await open(page, "/start/first-app/");
     const inspector = inspectorOf(page);
+    await editShell(page);
     await inspector.getByRole("textbox", { name: "Edit the running shell's QML" }).click();
     const source = page.locator(`.cm-content[aria-label="Edit the running shell's QML"]`);
     await expect(source).toBeFocused({ timeout: 30_000 });
@@ -2976,6 +2991,7 @@ test("the editor says when the shell's QML did not come, and tries again", async
     const page = await context.newPage();
     await open(page, "/start/first-app/");
     const inspector = inspectorOf(page);
+    await editShell(page);
     await expect(inspector.getByRole("alert").filter({ hasText: /^The shell's QML could not be loaded/ }), "why there is nothing to edit").toBeVisible({ timeout: 30_000 });
     await expect(inspector.getByRole("button", { name: "Reset", exact: true })).toBeDisabled();
     await press(inspector.getByRole("button", { name: "Retry", exact: true }));
@@ -3002,6 +3018,7 @@ test("the editor says when the shells' QML came with no shells in it, and tries 
     const page = await context.newPage();
     await open(page, "/start/first-app/");
     const inspector = inspectorOf(page);
+    await editShell(page);
     await expect(inspector.getByRole("alert").filter({ hasText: /^The shell's QML could not be loaded/ }), "why there is nothing to edit").toBeVisible({ timeout: 30_000 });
     await expect(inspector.getByRole("button", { name: "Reset", exact: true })).toBeDisabled();
     await press(inspector.getByRole("button", { name: "Retry", exact: true }));
@@ -3026,7 +3043,8 @@ test("Workbench on a phone keeps the pane chosen across an edit, and shows the p
     const page = await context.newPage();
     await open(page, "/start/first-app/");
     const views = page.getByRole("tablist", { name: "Views", exact: true });
-    await press(views.getByRole("tab", { name: "Inspector", exact: true }));
+    await editShell(page);
+    await expect(views.getByRole("tab", { name: "Inspector", exact: true }), "picking the file chose its pane").toHaveAttribute("aria-selected", "true");
     await page.getByRole("textbox", { name: "Edit the running shell's QML" }).filter({ visible: true }).click();
     const source = page.locator(`.cm-content[aria-label="Edit the running shell's QML"]`);
     await expect(source).toBeFocused({ timeout: 30_000 });
@@ -3057,7 +3075,8 @@ test("Workbench's Problems tab on a phone says how many there are", async ({ bro
     await expect(views.getByRole("tab", { name: "Problems", exact: true }), "none yet").toBeVisible();
     await press(views.getByRole("tab", { name: "Problems", exact: true }));
     await press(page.getByRole("tablist", { name: "Panel", exact: true }).getByRole("tab", { name: "MCP log", exact: true }));
-    await press(views.getByRole("tab", { name: "Inspector", exact: true }));
+    await editShell(page);
+    await expect(views.getByRole("tab", { name: "Inspector", exact: true }), "picking the file chose its pane").toHaveAttribute("aria-selected", "true");
     await page.getByRole("textbox", { name: "Edit the running shell's QML" }).filter({ visible: true }).click();
     const source = page.locator(`.cm-content[aria-label="Edit the running shell's QML"]`);
     await expect(source).toBeFocused({ timeout: 30_000 });
@@ -3168,10 +3187,8 @@ test("Workbench's explorer opens each kind of file, and the pages opened stay op
     await expect(files.nth(1)).toHaveAttribute("aria-selected", "true");
 
     await press(explorer.getByRole("button", { name: "Desktop.qml", exact: true }));
-    const dialog = page.getByRole("dialog", { name: "Source of Shells/Desktop.qml" });
-    await expect(dialog).toBeVisible();
-    await press(dialog.getByRole("button", { name: "Close shell source", exact: true }));
-    await expect(dialog).toBeHidden();
+    await expect(inspectorOf(page).getByRole("region", { name: "Source of Shells/Desktop.qml", exact: true }), "Desktop's QML, in the inspector").toBeVisible();
+    await expect(page.getByRole("dialog"), "no dialog over the page").toHaveCount(0);
 
     await press(page.getByRole("button", { name: "Collapse inspector", exact: true }));
     await expect(inspectorOf(page)).toBeHidden();
@@ -3193,6 +3210,392 @@ test("Workbench's explorer opens each kind of file, and the pages opened stay op
     await expect(documents.nth(1)).toHaveAccessibleName(/Home/);
     await expect(documents.nth(1)).toHaveAttribute("aria-selected", "true");
     expect(said).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
+// The inspector's Source is of the file picked in the explorer: the page
+// shown until another is picked, as its files are in the bundle (and a
+// docs page's Markdown as ljos-ui's docs/site has it), each its own tab;
+// the running shell's QML, to edit, only once Workbench.qml is picked.
+const BUNDLE = join(dirname(fileURLToPath(import.meta.url)), "../bundle");
+const sourcePane = (page, file) => inspectorOf(page).getByRole("region", { name: `Source of ${file}`, exact: true });
+const codeOf = (page, file) => sourcePane(page, file).getByRole("group", { name: `Code of ${file}`, exact: true });
+const liveEditor = (page) => inspectorOf(page).getByRole("textbox", { name: "Edit the running shell's QML" });
+// Its first lines, as the code's text has them: a line ends in a break,
+// which is no character of the text.
+const firstLines = (file, count) => readFileSync(join(BUNDLE, file), "utf8").split("\n").slice(0, count).join("");
+
+test("Workbench's Source shows the file picked in its explorer, and the switcher the shell's own", async ({ browser }) => {
+  const context = await reader(browser, { kept: "workbench" });
+  try {
+    const page = await context.newPage();
+    const said = listen(page);
+    await open(page, "/start/first-app/");
+    const explorer = explorerOf(page);
+
+    const doc = "docs/site/start/first-app.md";
+    await expect(codeOf(page, doc), "the docs page's own Markdown").toContainText("title: Your First App");
+    await expect(codeOf(page, doc)).toContainText("# Your First App");
+    await expect(liveEditor(page), "not the shell's QML").toBeHidden();
+
+    await press(explorer.getByRole("link", { name: "ChartsPage.qml", exact: true }));
+    const files = inspectorOf(page).getByRole("tablist", { name: "Files of this page", exact: true }).getByRole("tab");
+    await expect(files).toHaveText(["ChartsPage.qml", "place.ts", "charts.ts", "charts-live.js"]);
+    await expect(files.nth(0)).toHaveAttribute("aria-selected", "true");
+    const charts = codeOf(page, "Site/ChartsPage.qml");
+    await expect(charts, "the page's QML as the bundle has it").toContainText(firstLines("Site/ChartsPage.qml", 9));
+    await expect(charts.locator("[class*=tok-]").first(), "highlighted").toBeVisible();
+    await press(files.nth(2));
+    await expect(files.nth(2)).toHaveAttribute("aria-selected", "true");
+    await expect(codeOf(page, "Site/logic/charts.ts")).toContainText(firstLines("Site/logic/charts.ts", 3));
+
+    // A page reached another way than the explorer is the one shown.
+    await page.evaluate(() => document.querySelector('a[href$="/demos/"]')?.click());
+    await expect(shownPage(page, "Live demos")).toBeVisible();
+    await expect(codeOf(page, "Site/DemosPage.qml")).toContainText(firstLines("Site/DemosPage.qml", 3));
+
+    await press(explorer.getByRole("button", { name: "Desktop.qml", exact: true }));
+    await expect(codeOf(page, "Shells/Desktop.qml")).toContainText('objectName: "desktopShell"');
+    await expect(page.getByRole("dialog"), "shown in the Source, not a dialog").toHaveCount(0);
+
+    await press(explorer.getByRole("button", { name: "Workbench.qml", exact: true }));
+    await expect(liveEditor(page), "the running shell's QML, to edit").toContainText("workbenchShell");
+    await press(explorer.getByRole("link", { name: "Landing.qml", exact: true }));
+    await expect(codeOf(page, "Site/Landing.qml")).toContainText(firstLines("Site/Landing.qml", 3));
+    await expect(liveEditor(page)).toBeHidden();
+
+    await press(switcher(page));
+    await press(page.getByRole("button", { name: "View this shell's QML", exact: true }));
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText("Source of Shells/Workbench.qml", { exact: true })).toBeVisible();
+    await expect(dialog.getByRole("textbox", { name: "Edit this shell's QML" })).toContainText("workbenchShell");
+    expect(said).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
+test("Workbench's Source follows the keyboard, and has its own pane on a phone", async ({ browser }) => {
+  const wide = await reader(browser, { kept: "workbench" });
+  try {
+    const page = await wide.newPage();
+    await open(page, "/start/first-app/");
+    // A page of more than one file, so the Source has a tab for each.
+    const row = explorerOf(page).getByRole("link", { name: "ChartsPage.qml", exact: true });
+    await row.focus();
+    await page.keyboard.press("Enter");
+    const code = codeOf(page, "Site/ChartsPage.qml");
+    await expect(code).toContainText(firstLines("Site/ChartsPage.qml", 3));
+    const tabs = inspectorOf(page).getByRole("tablist", { name: "Files of this page", exact: true }).getByRole("tab");
+    await press(tabs.first());
+    await expect(tabs.first(), "a tab pressed has the keys").toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(tabs.nth(1), "the arrows go along the tabs").toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    // One stop on Tab: from any tab, Tab goes on to the code.
+    await page.keyboard.press("Tab");
+    // Named as a reader's screen reader would say it, so a miss says where the keys went.
+    const focused = () => page.evaluate(() => [document.activeElement?.getAttribute("role"), document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent.slice(0, 60)].join(" "));
+    await expect.poll(focused, { message: "Tab goes on from the file tabs to the code" }).toBe("group Code of Site/ChartsPage.qml");
+    // How far up the code's first word has gone.
+    const scrolled = async () => -(await code.locator("[class*=tok-]").first().boundingBox()).y;
+    const before = await scrolled();
+    await page.keyboard.press("PageDown");
+    await expect.poll(scrolled, { message: "the keys scroll the code" }).toBeGreaterThan(before);
+  } finally {
+    await wide.close();
+  }
+
+  const phone = await reader(browser, { kept: "workbench", viewport: PHONE });
+  try {
+    const page = await phone.newPage();
+    await open(page, "/start/first-app/");
+    const views = page.getByRole("tablist", { name: "Views", exact: true });
+    await press(views.getByRole("tab", { name: "Inspector", exact: true }));
+    const pane = sourcePane(page, "docs/site/start/first-app.md");
+    await expect(pane).toBeVisible();
+    const box = await pane.boundingBox();
+    expect(box.width, "the Source takes the phone's width").toBeGreaterThan(PHONE.width - 40);
+    await press(views.getByRole("tab", { name: "Explorer", exact: true }));
+    await press(explorerOf(page).getByRole("button", { name: "Elegant.qml", exact: true }));
+    await expect(views.getByRole("tab", { name: "Inspector", exact: true })).toHaveAttribute("aria-selected", "true");
+    await expect(codeOf(page, "Shells/Elegant.qml")).toContainText('objectName: "elegantShell"');
+  } finally {
+    await phone.close();
+  }
+});
+
+// Alt+Left and Alt+Right are Back and Forward (Cmd on a Mac): a
+// browser's, and on the desktop the site's own (Native.qml); Ctrl+PageDown
+// and Ctrl+PageUp go between a browser's tabs. The Source's file tabs and
+// code take a key only with none of Alt, Ctrl or Cmd held. Right is
+// pressed, not Left, so a browser that does go forward has nowhere to go.
+test("Workbench's Source leaves the browser's shortcuts to it", async ({ browser }) => {
+  const context = await reader(browser, { kept: "workbench" });
+  try {
+    const page = await context.newPage();
+    await open(page, "/start/first-app/");
+    // A page of more than one file, so the Source has a tab for each.
+    const row = explorerOf(page).getByRole("link", { name: "ChartsPage.qml", exact: true });
+    await row.focus();
+    await page.keyboard.press("Enter");
+    const code = codeOf(page, "Site/ChartsPage.qml");
+    await expect(code).toContainText(firstLines("Site/ChartsPage.qml", 3), { timeout: 30_000 });
+    // Whether the page took the key from the browser, read once it is through.
+    await page.evaluate(() => window.addEventListener("keydown", (key) => setTimeout(() => { window.tookKey = key.defaultPrevented; })));
+    const took = async (keys) => {
+      await page.evaluate(() => { window.tookKey = undefined; });
+      await page.keyboard.press(keys);
+      await page.waitForFunction(() => window.tookKey !== undefined);
+      return page.evaluate(() => window.tookKey);
+    };
+    const tabs = inspectorOf(page).getByRole("tablist", { name: "Files of this page", exact: true }).getByRole("tab");
+    await press(tabs.first());
+    await expect(tabs.first()).toBeFocused();
+    expect(await took("Alt+ArrowRight"), "Alt+Right on a file tab is the browser's").toBe(false);
+    await expect(tabs.first(), "and the keys stay on that tab").toBeFocused();
+    expect(await took("ArrowRight"), "Right alone goes along the tabs").toBe(true);
+    await expect(tabs.nth(1)).toBeFocused();
+    // The arrows bring the keys to a tab without choosing it.
+    await expect(tabs.nth(1)).not.toHaveAttribute("aria-selected", "true");
+    expect(await took("Control+Enter"), "Ctrl+Enter on a file tab is the browser's").toBe(false);
+    await expect(tabs.nth(1), "and does not choose it").not.toHaveAttribute("aria-selected", "true");
+
+    await page.keyboard.press("Tab");
+    await expect(code).toBeFocused();
+    // How far left the code's first word has gone.
+    const across = async () => -(await code.locator("[class*=tok-]").first().boundingBox()).x;
+    const before = await across();
+    expect(await took("Alt+ArrowRight"), "Alt+Right on the code is the browser's").toBe(false);
+    expect(await took("Meta+ArrowRight"), "and so is Cmd+Right").toBe(false);
+    expect(await across(), "the code is not scrolled by them").toBe(before);
+    // How far down the code's first word has gone.
+    const down = async () => -(await code.locator("[class*=tok-]").first().boundingBox()).y;
+    const above = await down();
+    expect(await took("Control+PageDown"), "Ctrl+PageDown on the code is the browser's").toBe(false);
+    expect(await down(), "the code is not scrolled by it").toBe(above);
+    await expect(code).toBeFocused();
+    expect(await took("ArrowRight"), "Right alone scrolls the code").toBe(true);
+    await expect.poll(across, { message: "across" }).toBeGreaterThan(before);
+    expect(await took("PageDown"), "Page Down alone scrolls the code").toBe(true);
+    await expect.poll(down, { message: "down" }).toBeGreaterThan(above);
+  } finally {
+    await context.close();
+  }
+});
+
+// A file is shown from its top. A view keeps where it was scrolled to past
+// the end of what it holds (Flickable, as Qt's), so a shorter file chosen
+// after a longer one was scrolled down would stand past its own end, the
+// pane empty.
+test("Workbench's Source shows each file from its top", async ({ browser }) => {
+  const context = await reader(browser, { kept: "workbench" });
+  try {
+    const page = await context.newPage();
+    await open(page, "/start/first-app/");
+    await press(explorerOf(page).getByRole("link", { name: "ChartsPage.qml", exact: true }));
+    const tabs = inspectorOf(page).getByRole("tablist", { name: "Files of this page", exact: true }).getByRole("tab");
+    await expect(tabs).toHaveText(["ChartsPage.qml", "place.ts", "charts.ts", "charts-live.js"], { timeout: 30_000 });
+    await press(tabs.nth(2));
+    const charts = codeOf(page, "Site/logic/charts.ts");
+    await expect(charts).toContainText(firstLines("Site/logic/charts.ts", 3));
+    // Where a code's first word stands in its pane: inside it, or how far out.
+    const firstWord = async (code) => {
+      const pane = await code.boundingBox();
+      const word = await code.locator("[class*=tok-]").first().boundingBox();
+      return word.y >= pane.y && word.y + word.height <= pane.y + pane.height ? "in the pane" : `${Math.round(pane.y - word.y)}px above the pane`;
+    };
+    await page.keyboard.press("Tab");
+    await expect(charts).toBeFocused();
+    await page.keyboard.press("End");
+    await expect.poll(() => firstWord(charts), { message: "charts.ts scrolled to its end" }).not.toBe("in the pane");
+
+    await press(tabs.nth(1));
+    const place = codeOf(page, "Site/logic/place.ts");
+    await expect(place).toContainText(firstLines("Site/logic/place.ts", 3));
+    await expect.poll(() => firstWord(place), { message: "place.ts, 22 lines, from its first line" }).toBe("in the pane");
+  } finally {
+    await context.close();
+  }
+});
+
+// What was picked is kept by Main, not by a Source, so it outlasts a swap
+// of shells: it gives way to the page the reader goes to however they go
+// there, in a shell with no Source (Elegant) too.
+test("a file picked in Workbench gives way to the page gone to, in any shell", async ({ browser }) => {
+  const context = await reader(browser, { kept: "workbench" });
+  try {
+    const page = await context.newPage();
+    const said = listen(page);
+    await open(page, "/start/first-app/");
+    const desktop = () => explorerOf(page).getByRole("button", { name: "Desktop.qml", exact: true });
+    // Every step stays in the one document: a page loaded anew would
+    // forget what was picked whoever cleared it.
+    await page.evaluate(() => { window.stayed = true; });
+    const stayed = () => page.evaluate(() => window.stayed === true);
+
+    await press(desktop());
+    await expect(codeOf(page, "Shells/Desktop.qml")).toContainText('objectName: "desktopShell"');
+    await press(shownPage(page, "Your First App").getByRole("link", { name: "Hot reload", exact: true }));
+    await expect(page).toHaveURL(/\/start\/hot-reload\/$/);
+    await expect(codeOf(page, "docs/site/start/hot-reload.md"), "the page gone to by a link in it, not the shell picked before").toContainText("title: Hot Reload", { timeout: 30_000 });
+    expect(await stayed(), "followed in the same document").toBe(true);
+
+    await press(desktop());
+    await expect(codeOf(page, "Shells/Desktop.qml")).toContainText('objectName: "desktopShell"');
+    await pick(page, "elegant");
+    await pick(page, "workbench");
+    await expect(codeOf(page, "Shells/Desktop.qml"), "a swap alone keeps what was picked").toContainText('objectName: "desktopShell"');
+
+    await pick(page, "elegant");
+    await press(page.getByRole("link", { name: "Showcase", exact: true }).filter({ visible: true }).first());
+    await expect(page).toHaveURL(/\/showcase\/$/);
+    await pick(page, "workbench");
+    await expect(codeOf(page, "Site/ShowcasePage.qml"), "the page gone to in a shell with no Source").toContainText(firstLines("Site/ShowcasePage.qml", 3), { timeout: 30_000 });
+    await expect(codeOf(page, "Shells/Desktop.qml")).toHaveCount(0);
+    expect(await stayed(), "one document throughout").toBe(true);
+    expect(said).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
+// The Source is a module of its own (Site/later.js): one that did not
+// come says so where the Source would stand, with a Retry that asks for
+// it again, and the rest of the workbench goes on.
+test("Workbench's Source says when it could not be fetched, and fetches it again", async ({ browser }) => {
+  const context = await reader(browser, { kept: "workbench" });
+  try {
+    const page = await context.newPage();
+    let down = true;
+    await page.route("**/PageSource-*.js", (route) => (down ? route.abort("connectionreset") : route.continue()));
+    const failed = page.waitForEvent("requestfailed", (request) => /PageSource-/.test(request.url()));
+    await open(page, "/start/first-app/");
+    await failed;
+    const inspector = inspectorOf(page);
+    await expect(inspector.getByRole("alert").filter({ hasText: /^The Source could not be loaded\./ }), "why the Source is not there").toBeVisible({ timeout: 30_000 });
+    const retry = inspector.getByRole("button", { name: "Retry loading the Source", exact: true });
+    await expect(retry).toHaveText("Retry");
+    down = false;
+    await press(retry);
+    await expect(codeOf(page, "docs/site/start/first-app.md"), "the Source, asked for again").toContainText("title: Your First App", { timeout: 30_000 });
+    await expect(inspector.getByRole("alert")).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
+// Retry pressed with the keyboard: the Source module is in before the
+// page's files are, and until they come it has no stop of its own. The
+// keys stay on it (not on whatever follows it in the window) and go on
+// to its first stop once its files are in.
+test("Retry pressed from the keyboard keeps the keys in the Source while its files come", async ({ browser }) => {
+  const context = await reader(browser, { kept: "workbench" });
+  try {
+    const page = await context.newPage();
+    let down = true;
+    await page.route("**/PageSource-*.js", (route) => (down ? route.abort("connectionreset") : route.continue()));
+    // The page's files, held until the keys have been seen where they are.
+    let come;
+    const held = new Promise((resolve) => { come = resolve; });
+    await page.route("**/sources/start/first-app/index.json", async (route) => { await held; await route.continue(); });
+    const failed = page.waitForEvent("requestfailed", (request) => /PageSource-/.test(request.url()));
+    await open(page, "/start/first-app/");
+    await failed;
+    const inspector = inspectorOf(page);
+    const retry = inspector.getByRole("button", { name: "Retry loading the Source", exact: true });
+    await expect(retry).toBeVisible({ timeout: 30_000 });
+    await retry.focus();
+    down = false;
+    const asked = page.waitForRequest((request) => /\/sources\/start\/first-app\/index\.json$/.test(request.url()));
+    await page.keyboard.press("Enter");
+    await asked;
+    const pending = inspector.getByRole("region", { name: "Source", exact: true });
+    await expect(pending).toContainText("Loading the source…");
+    // Named as a screen reader says it, so a miss says where the keys went.
+    const focused = () => page.evaluate(() => [document.activeElement?.getAttribute("role"), document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent.slice(0, 60)].join(" "));
+    const inSource = () => pending.evaluate((region) => region.contains(document.activeElement));
+    await expect.poll(async () => ((await inSource()) ? "in the Source" : await focused()), { message: "the keys stay on the Source while its files are on their way" }).toBe("in the Source");
+    // Long enough for a later turn to have moved them, had it.
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    expect(await inSource(), `still in the Source, not on ${await focused()}`).toBe(true);
+    come();
+    await expect(codeOf(page, "docs/site/start/first-app.md")).toContainText("title: Your First App", { timeout: 30_000 });
+    await expect.poll(focused, { message: "the keys go on to the Source's first stop, the chosen file's tab" }).toBe("tab first-app.md");
+  } finally {
+    await context.close();
+  }
+});
+
+// A Retry pressed from the keyboard hands the keys on once the Source
+// module has come, or to Retry again if it has not: only while the reader
+// has left them there. A reader who has moved on meanwhile keeps them where
+// they took them.
+test("Retry pressed from the keyboard leaves the keys where the reader takes them", async ({ browser }) => {
+  const context = await reader(browser, { kept: "workbench" });
+  try {
+    const page = await context.newPage();
+    // Each ask for the Source module: dropped, or held and then answered.
+    let answer = (route) => route.abort("connectionreset");
+    await page.route("**/PageSource-*.js", (route) => answer(route));
+    const failed = page.waitForEvent("requestfailed", (request) => /PageSource-/.test(request.url()));
+    await open(page, "/start/first-app/");
+    await failed;
+    const inspector = inspectorOf(page);
+    const retry = inspector.getByRole("button", { name: "Retry loading the Source", exact: true });
+    await expect(retry).toBeVisible({ timeout: 30_000 });
+    const row = explorerOf(page).getByRole("link", { name: "ChartsPage.qml", exact: true });
+    // Named as a screen reader says it, so a miss says where the keys went.
+    const focused = () => page.evaluate(() => [document.activeElement?.getAttribute("role"), document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent.slice(0, 60)].join(" "));
+    const onRow = () => row.evaluate((element) => element === document.activeElement);
+    // Retry from the keyboard, then the keys taken to the explorer while
+    // the module is on its way, and the module answered as `then` says.
+    const retried = async (then) => {
+      let come;
+      const held = new Promise((resolve) => { come = resolve; });
+      answer = async (route) => { await held; await then(route); };
+      const asked = page.waitForRequest((request) => /PageSource-/.test(request.url()));
+      await retry.focus();
+      await page.keyboard.press("Enter");
+      await asked;
+      await row.focus();
+      await expect(row).toBeFocused();
+      come();
+    };
+    // Long enough for a later turn to have moved the keys, had it.
+    const frames = () => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+
+    await retried((route) => route.abort("connectionreset"));
+    await expect(retry, "the module did not come again").toBeVisible({ timeout: 30_000 });
+    await frames();
+    expect(await onRow(), `the keys stay on the explorer's page, not on ${await focused()}`).toBe(true);
+
+    await retried((route) => route.continue());
+    await expect(codeOf(page, "docs/site/start/first-app.md")).toContainText("title: Your First App", { timeout: 30_000 });
+    await frames();
+    expect(await onRow(), `the keys stay on the explorer's page, not on ${await focused()}`).toBe(true);
+  } finally {
+    await context.close();
+  }
+});
+
+test("a page's own source comes only when a Source shows it", async ({ browser }) => {
+  const context = await reader(browser);
+  try {
+    const page = await context.newPage();
+    const asked = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (/\/sources\//.test(path)) asked.push(path.slice(base.length - 1));
+    });
+    await open(page, "/charts/");
+    expect(await showing(page)).toBe("elegant");
+    expect(asked, "no page's source on a first load").toEqual([]);
+    await pick(page, "workbench");
+    await expect(codeOf(page, "Site/ChartsPage.qml")).toBeVisible();
+    expect(asked, "that page's source, and no other's").toEqual(["/sources/charts/index.json"]);
   } finally {
     await context.close();
   }

@@ -3,7 +3,7 @@ import Site
 import Ljos.Core
 import Ljos.Layout
 import Ljos.Controls as C
-import "../shells.js" as Shells
+import "../sources.js" as Fetched
 import "logic/shells.ts" as Sources
 
 // A shell's own QML, the very file the site ships (Shells/), to read and
@@ -26,7 +26,8 @@ C.Popup {
     // its file: the editor holds one shell's at a time.
     property Sources.Drafts drafts: ({})
 
-    signal applied(string file, string text)
+    // The shell written here, compiled, as the loader's module.
+    signal applied(unknown shell)
     signal reset
 
     function show(wanted: string): void {
@@ -34,7 +35,7 @@ C.Popup {
             panel.drafts[panel.source.file] = editor.text;
         panel.name = wanted;
         panel.open();
-        Shells.sources(Built.base).then((all: unknown) => {
+        Fetched.sources(Built.base).then((all: unknown) => {
             // Asked for another meanwhile: that one's comes.
             if (panel.name !== wanted)
                 return;
@@ -164,7 +165,7 @@ C.Popup {
                     font.family: Theme.sans
                     text: t`Apply`
                     enabled: panel.has
-                    onClicked: panel.applied(panel.source.file, editor.text)
+                    onClicked: panel.applied(Fetched.compiled(panel.source.file, editor.text))
                 }
                 C.Button {
                     iconName: "refresh-cw"

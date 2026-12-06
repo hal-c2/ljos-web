@@ -83,5 +83,8 @@ demosPage.awaited = true;
 function proDemo() { return import("./ProDemoPage.qml"); }
 proDemo.awaited = true;
 function liveSource() { return import("./LiveSource.qml"); }
+// The Source of the file picked in a workbench (PageSource.qml): only a
+// shell with a place for it shows it.
+function pageSource() { return import("./PageSource.qml"); }
 // What the search found: no page is written with a query typed.
 function searchResults() { return import("./SearchResults.qml"); }

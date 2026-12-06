@@ -3,7 +3,7 @@ import Site
 import Ljos.Core
 import Ljos.Layout
 import Ljos.Controls as C
-import "../shells.js" as Shells
+import "../sources.js" as Fetched
 import "logic/shells.ts" as Sources
 
 // The running shell's own QML, edited in place: each edit is compiled
@@ -53,11 +53,11 @@ Item {
 
     function fetch(): void {
         live.failed = "";
-        Shells.sources(Built.base).then((all: unknown) => {
+        Fetched.sources(Built.base).then((all: unknown) => {
             live.source = Sources.sourceOf(all, live.name);
             if (live.has) {
                 editor.text = live.source.text;
-                Shells.editorHeld(live.name);
+                Fetched.editorHeld(live.name);
             } else
                 live.failed = t`There is no ${live.name}.qml to edit.`;
         }, (why: unknown) => {
@@ -84,7 +84,7 @@ Item {
             return;
         const mine = ++live.asked;
         const text = editor.text;
-        Shells.checked(live.source.file, text).then((made: unknown) => {
+        Fetched.checked(live.source.file, text).then((made: unknown) => {
             if (mine !== live.asked)
                 return;
             live.edited = true;

@@ -850,11 +850,10 @@ function writeShared(root) {
       ...Pro.demos.map((demo) => ({ route: Pro.route(demo), title: demo.title, headings: [] })),
     ]),
   );
-  // The QML of each shell the site ships and of each page it frames, as
-  // data for "View this shell's source" and a workbench's Source tab
-  // (shells.js fetches it when a reader first asks, so no page's first
-  // load holds it): the very files the bundle ships, highlighted as a
-  // code block's are.
+  // The QML of each shell the site ships, as data for "View this shell's
+  // source" and a workbench's Source (sources.js fetches it when a reader
+  // first asks, so no page's first load holds it): the very files the
+  // bundle ships, highlighted as a code block's are.
   {
     const SHIPPED_SHELLS = ["Elegant", "Cyberpunk", "Workbench", "Desktop"];
     const sourceOf = (file) => {
@@ -865,13 +864,43 @@ function writeShared(root) {
       join(root, "shell-sources.json"),
       `${JSON.stringify({
         shells: Object.fromEntries(SHIPPED_SHELLS.map((name) => [name.toLowerCase(), sourceOf(`Shells/${name}.qml`)])),
-        pages: Object.fromEntries(["Landing", "DemosPage", "ShowcasePage", "ReviewPage", "ChartsPage", "ComponentsPage", "LightPage", "DocPage", "ProDemoPage"].map((name) => [name, sourceOf(`Site/${name}.qml`)])),
         // The scripts a shell may import, by their file in the bundle: a
         // reader's edit of a shell is compiled with them beside it and
-        // nothing else (bundle/shells.js `made`).
+        // nothing else (bundle/sources.js `made`).
         scripts: shellScripts(bundle, SHIPPED_SHELLS),
       })}\n`,
     );
+    // The files each page is made of, for a workbench's Source of the page
+    // shown (Site/PageSource.qml): one file per route under `sources/`,
+    // fetched when that Source is first shown, so no page's load holds its
+    // own source or another's. A page of the site is its QML and the
+    // scripts beside it that it imports (logic/*.ts and the like; the
+    // site's shared ../ ones are no page's own); a docs page is its
+    // Markdown as ljos-ui's docs/site has it, then the QML that shows it;
+    // a pro demo is its project's files as its editor has them, the
+    // entry first.
+    const shipped = (file, text, lang) => ({ file, text, rich: packRich(highlight(text, lang)) });
+    const langOf = (file) => (/\.ts$/.test(file) ? "ts" : /\.js$/.test(file) ? "js" : /\.md$/.test(file) ? "text" : "qml");
+    const ownFiles = (name) => {
+      const file = `Site/${name}.qml`;
+      const text = readFileSync(join(bundle, file), "utf8");
+      const scripts = [...text.matchAll(/^import\s+"([^"]+\.(?:ts|js))"\s+as\s+\w+/gm)].map(([, path]) => path).filter((path) => !path.startsWith("../"));
+      return [file, ...scripts.map((path) => `Site/${path}`)].map((one) => shipped(one, readFileSync(join(bundle, one), "utf8"), langOf(one)));
+    };
+    const routes = [
+      ...Object.entries({ "/": "Landing", "/demos/": "DemosPage", "/showcase/": "ShowcasePage", "/review/": "ReviewPage", "/components/": "ComponentsPage", "/charts/": "ChartsPage", "/light/": "LightPage" }).map(([route, name]) => [route, ownFiles(name)]),
+      ...site.pages.map(({ route, section, slug }) => [route, [shipped(`docs/site/${section}/${slug}.md`, readFileSync(join(docs, section, `${slug}.md`), "utf8"), "text"), ...ownFiles("DocPage")]]),
+      ...Pro.demos.map((demo) => {
+        const { files } = JSON.parse(readFileSync(join(bundle, `Demos/${demo.name}-project.json`), "utf8"));
+        const app = files.filter(({ path }) => path === demo.entry);
+        return [Pro.route(demo), [...app, ...files.filter((one) => !app.includes(one))].map(({ path, code, rich }) => ({ file: `Demos/${demo.dir}/${path}`, text: code, rich }))];
+      }),
+    ];
+    for (const [route, files] of routes) {
+      const dir = join(root, "sources", route.slice(1));
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, "index.json"), `${JSON.stringify({ route, files })}\n`);
+    }
   }
   mkdirSync(join(root, "pictures"), { recursive: true });
   // The demos' pictures (above), and the captures of what is built with
