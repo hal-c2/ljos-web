@@ -268,14 +268,22 @@ fn put(text: &str, mut spans: Vec<Span>, old: &str, new: &str) -> Option<String>
 }
 
 /// The written path of each `qmldir` line whose file is the one renamed:
-/// its last word (`Gauge 1.0 Gauge.qml`). A comment is left alone.
+/// its last word (`Gauge 1.0 Gauge.qml`), or, on a `# block` line (ljos-ui
+/// ADR 0003: `# block Basket 1.0 Basket.qml Shop "What it holds"`), the
+/// word after the block's name and version, which is how the web's build
+/// finds the block a file is. Any other comment is left alone.
 fn qmldir(text: &str, named: &dyn Fn(&str) -> bool) -> Vec<Span> {
     let mut spans = Vec::new();
     let mut start = 0;
     for line in text.split_inclusive('\n') {
         let words: Vec<&str> = line.split_whitespace().collect();
-        if words.len() >= 2
-            && !line.trim_start().starts_with('#')
+        if let Some(rest) = line.trim_start().strip_prefix('#') {
+            if let Some(at) = block_file(rest)
+                && named(at.1)
+            {
+                spans.push(span_of(start + (line.len() - rest.len()) + at.0, at.1));
+            }
+        } else if words.len() >= 2
             && let Some(last) = words.last()
             && named(last)
             && let Some(at) = line.rfind(last)
@@ -285,6 +293,20 @@ fn qmldir(text: &str, named: &dyn Fn(&str) -> bool) -> Vec<Span> {
         start += line.len();
     }
     spans
+}
+
+/// The file word of a `# block` line after its `#`, with where it starts
+/// in `rest`: the third word after `block`, as the web's build reads it
+/// (`#block` and `# block` alike).
+fn block_file(rest: &str) -> Option<(usize, &str)> {
+    let after = rest.trim_start().strip_prefix("block")?;
+    if !after.starts_with(char::is_whitespace) {
+        return None;
+    }
+    let mut words = after
+        .split_whitespace()
+        .map(|word| (word.as_ptr() as usize - rest.as_ptr() as usize, word));
+    words.nth(2)
 }
 
 /// Each word of a `CMakeLists.txt` that `named` takes: a `QML_FILES`
@@ -325,6 +347,8 @@ fn strings(text: &str, named: &dyn Fn(&str) -> bool) -> Vec<Span> {
                     .find("*/")
                     .map_or(bytes.len(), |end| i + 2 + end + 2);
             }
+            // A regular expression's quotes open no string (`/"/`).
+            b'/' if regex_may_start(&bytes[..i]) => i = regex_end(bytes, i),
             quote @ (b'"' | b'\'' | b'`') => {
                 let open = i + 1;
                 let mut escaped = false;
@@ -350,6 +374,62 @@ fn strings(text: &str, named: &dyn Fn(&str) -> bool) -> Vec<Span> {
         }
     }
     spans
+}
+
+/// Whether a `/` after `before` starts a regular expression rather than
+/// dividing: it does where no value ends before it (an operator, an opening
+/// bracket, a `:` or `,`, a keyword such as `return`, or nothing at all).
+fn regex_may_start(before: &[u8]) -> bool {
+    let before = before.trim_ascii_end();
+    let Some(&last) = before.last() else {
+        return true;
+    };
+    if last.is_ascii_alphanumeric() || matches!(last, b'_' | b'$') {
+        let start = before
+            .iter()
+            .rposition(|b| !(b.is_ascii_alphanumeric() || matches!(b, b'_' | b'$')))
+            .map_or(0, |at| at + 1);
+        return matches!(
+            &before[start..],
+            b"return"
+                | b"typeof"
+                | b"instanceof"
+                | b"in"
+                | b"of"
+                | b"new"
+                | b"delete"
+                | b"void"
+                | b"throw"
+                | b"case"
+                | b"do"
+                | b"else"
+                | b"yield"
+                | b"await"
+        );
+    }
+    // A value ends with a closing bracket, a quote, or `++`/`--`.
+    !matches!(last, b')' | b']' | b'"' | b'\'' | b'`')
+        && !before.ends_with(b"++")
+        && !before.ends_with(b"--")
+}
+
+/// Where the regular expression whose `/` is at `open` ends: past its
+/// closing `/`, which an escape or a `[...]` class does not close, or at the
+/// end of its line.
+fn regex_end(bytes: &[u8], open: usize) -> usize {
+    let mut i = open + 1;
+    let mut class = false;
+    while i < bytes.len() && bytes[i] != b'\n' {
+        match bytes[i] {
+            b'\\' => i += 1,
+            b'[' => class = true,
+            b']' => class = false,
+            b'/' if !class => return i + 1,
+            _ => {}
+        }
+        i += 1;
+    }
+    i
 }
 
 /// The key of `file` below `root`, `/`-separated; both are made absolute.
@@ -414,28 +494,81 @@ impl Rename {
 /// text or the new, never part of one, even when the disk fills part way.
 /// A file that is not writable is refused, as a write in place would refuse
 /// it, rather than replaced.
-fn replace(path: &Path, text: &str) -> std::io::Result<()> {
-    let permissions = std::fs::metadata(path)?.permissions();
-    if permissions.readonly() {
-        return Err(std::io::Error::new(
-            std::io::ErrorKind::PermissionDenied,
-            "the file is read-only",
-        ));
+pub(super) fn replace(path: &Path, text: &str) -> std::io::Result<()> {
+    Staged::new(path, text)?.commit()
+}
+
+/// A file's new text written beside it and not yet put in its place, so
+/// that several files can be written all or none.
+pub(super) struct Staged {
+    staged: PathBuf,
+    path: PathBuf,
+}
+
+impl Staged {
+    /// Writes `text` beside `path`. A file at `path` lends it its
+    /// permissions, and one that is read-only is refused, as a write in
+    /// place would refuse it; where there is none the text is a new file.
+    ///
+    /// # Errors
+    /// What failed; nothing is left behind.
+    pub(super) fn new(path: &Path, text: &str) -> std::io::Result<Staged> {
+        let permissions = match std::fs::metadata(path) {
+            Ok(there) if there.permissions().readonly() => {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::PermissionDenied,
+                    "the file is read-only",
+                ));
+            }
+            Ok(there) => Some(there.permissions()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+            Err(e) => return Err(e),
+        };
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        let staged = path.with_file_name(format!(".{name}.{}.ljos-rename", std::process::id()));
+        let done = (|| {
+            let mut file = std::fs::File::create(&staged)?;
+            std::io::Write::write_all(&mut file, text.as_bytes())?;
+            file.sync_all()
+        })()
+        .and_then(|()| match permissions {
+            Some(permissions) => std::fs::set_permissions(&staged, permissions),
+            None => Ok(()),
+        });
+        match done {
+            Ok(()) => Ok(Staged {
+                staged,
+                path: path.to_owned(),
+            }),
+            Err(e) => {
+                // A staged file left behind would be found by the next walk.
+                let _ = std::fs::remove_file(&staged);
+                Err(e)
+            }
+        }
     }
-    let name = path.file_name().unwrap_or_default().to_string_lossy();
-    let staged = path.with_file_name(format!(".{name}.{}.ljos-rename", std::process::id()));
-    let done = (|| {
-        let mut file = std::fs::File::create(&staged)?;
-        std::io::Write::write_all(&mut file, text.as_bytes())?;
-        file.sync_all()
-    })()
-    .and_then(|()| std::fs::set_permissions(&staged, permissions))
-    .and_then(|()| std::fs::rename(&staged, path));
-    if done.is_err() {
-        // A staged file left behind would be found by the next walk.
-        let _ = std::fs::remove_file(&staged);
+
+    /// Where the text goes.
+    pub(super) fn path(&self) -> &Path {
+        &self.path
     }
-    done
+
+    /// Puts the text in its place.
+    ///
+    /// # Errors
+    /// What failed; the file at the path is as it was.
+    pub(super) fn commit(self) -> std::io::Result<()> {
+        let done = std::fs::rename(&self.staged, &self.path);
+        if done.is_err() {
+            let _ = std::fs::remove_file(&self.staged);
+        }
+        done
+    }
+
+    /// Takes the text back: the file at the path is as it was.
+    pub(super) fn discard(self) {
+        let _ = std::fs::remove_file(&self.staged);
+    }
 }
 
 /// What `ljos migrate` says of renaming `file`, a `.qml` file of Ljós's
@@ -559,6 +692,47 @@ mod tests {
                 "parts/Gauge.ljos"
             ),
             None
+        );
+    }
+
+    /// A `# block` line names its file by the word after the block's name
+    /// and version, before the summary, which is how the web's build finds
+    /// the block a file is; any other comment is left alone.
+    #[test]
+    fn a_block_line_names_its_file_anew() {
+        let qmldir = "module Shop\nBasket 1.0 Basket.qml\n\
+                      # block Basket 1.0 Basket.qml Shop \"Holds Basket.qml's goods\"\n\
+                      #block Basket 1.0 Basket.qml\n# Basket.qml is the basket\n";
+        assert_eq!(
+            references("qmldir", qmldir, "Basket.qml", "Basket.ljos").as_deref(),
+            Some(
+                "module Shop\nBasket 1.0 Basket.ljos\n\
+                 # block Basket 1.0 Basket.ljos Shop \"Holds Basket.qml's goods\"\n\
+                 #block Basket 1.0 Basket.ljos\n# Basket.qml is the basket\n"
+            )
+        );
+        // A block named as the file is, or a `# blocks` comment, is not it.
+        let other = "# block Basket.qml 1.0 Cart.qml\n# blocks Basket 1.0 Basket.qml\n";
+        assert_eq!(
+            references("qmldir", other, "Basket.qml", "Basket.ljos"),
+            None
+        );
+    }
+
+    /// A quote in a regular expression opens no string, so the path after
+    /// it is still read as one; a `/` that divides starts none.
+    #[test]
+    fn a_regular_expression_hides_no_path() {
+        let script = "const quote = /\"/; const page = \"Card.qml\";\n\
+                      const half = width / 2; const other = 'Card.qml';\n\
+                      if (/[/\"]x\\//.test(s)) load(\"Card.qml\")\n";
+        assert_eq!(
+            references("main.js", script, "Card.qml", "Card.ljos").as_deref(),
+            Some(
+                "const quote = /\"/; const page = \"Card.ljos\";\n\
+                 const half = width / 2; const other = 'Card.ljos';\n\
+                 if (/[/\"]x\\//.test(s)) load(\"Card.ljos\")\n"
+            )
         );
     }
 

@@ -6,7 +6,7 @@
 //! | To | What |
 //! |---|---|
 //! | stdout | for each file the pass lowers, `lowered <file> (N edits)` (or `would lower`), then `wrote <module>` (or `would write`) for each rows module beside it the lowered file imports, then `renamed <file> to <Name>.ljos, and what names it in <files>; files outside <directory> were not looked in` (or `would rename`, or `kept <file>: it would be renamed to <Name>.ljos, but <Name>.ljos is in the way`), which is said too of each `.qml` file already in Ljós's API; `kept <file>:<line>:<column>: <why>` for each it cannot lower whole; then `N files, M lowered, K kept` |
-//! | stderr | `<file>: <error>` for a file that could not be read or written, or a module that would overwrite another file |
+//! | stderr | `<file>: <error>` for a file that could not be read or written, or a module that would overwrite another file; then `<file>: not written, as <other> is lowered with it and could not be` for each file decided with it, which is left as it was too |
 //!
 //! | Status | Means |
 //! |---|---|
@@ -17,19 +17,24 @@
 //! project `qmlc --compat lower` compiles it with, under the same `--root`,
 //! `-I`, `--with` and `--qt`. The pass may write only the files named: one
 //! a file not named uses is kept, saying which file to name too, as that
-//! file stays Qt's and reads it as Qt's.
+//! file stays Qt's and reads it as Qt's. The files named that a pass
+//! decides together are written all or none, each beside itself before any
+//! is put in its place: one lowered against another lowered is never left
+//! leaning on one that stayed Qt's.
 //!
 //! Its scripts stay JavaScript (`pragma Scripts: JavaScript`): the web has
 //! no checker to say they keep the rules of typed scripts, which is what
 //! ljos-ui's migrate asks before it takes the pragma out.
 
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeMap, BTreeSet},
     io::Write,
     path::{Path, PathBuf},
 };
 
 use qml_compat::Outcome;
+
+use qml_front::project::join;
 
 use crate::{compat, files::Load};
 
@@ -52,10 +57,27 @@ pub struct Migrate<'a> {
 /// A file named and what the pass made of it.
 struct Decided {
     file: PathBuf,
+    canonical: PathBuf,
     /// The project root its renames look below.
     root: PathBuf,
+    /// The file as it was read, which a group that fails part way through
+    /// being written puts back.
+    original: String,
     written: String,
     outcome: Outcome,
+    /// Each two files of its pass one of which uses the other, by their
+    /// canonical paths: what one is lowered to leans on what the other is,
+    /// so files tied together are written all or none.
+    ties: Vec<(PathBuf, PathBuf)>,
+}
+
+/// What a lowered file of a group writes: the modules beside it it imports
+/// that are not there yet, then itself.
+struct Planned<'d> {
+    at: usize,
+    modules: Vec<(PathBuf, &'d str)>,
+    migrated: String,
+    edits: usize,
 }
 
 impl Migrate<'_> {
@@ -64,13 +86,15 @@ impl Migrate<'_> {
     /// The exit status.
     pub fn run(&self, paths: &[PathBuf], out: &mut dyn Write, err: &mut dyn Write) -> u8 {
         let mut failed = false;
-        // Each file with the root of its project: the directory named, or
-        // the directory of a file named, or the directory its module is
-        // imported from.
+        // Each file with the root of its project: `--root`, else the
+        // directory named, or the directory of a file named, or the
+        // directory its module is imported from.
+        let given_root = self.load.root.as_deref().map(absolute);
+        let root_for = |dir: &Path| given_root.clone().unwrap_or_else(|| root_of(dir));
         let mut files: Vec<(PathBuf, PathBuf)> = Vec::new();
         for path in paths {
             if path.is_dir() {
-                let root = root_of(&absolute(path));
+                let root = root_for(&absolute(path));
                 let mut below = Vec::new();
                 if let Err((_, e)) = rename::files_below(path, is_qt_file, &mut below) {
                     let _ = writeln!(err, "{}: {e}", path.display());
@@ -83,7 +107,7 @@ impl Migrate<'_> {
             } else {
                 let file = absolute(path);
                 let dir = file.parent().unwrap_or(&file).to_owned();
-                files.push((path.clone(), root_of(&dir)));
+                files.push((path.clone(), root_for(&dir)));
             }
         }
         let named: BTreeSet<PathBuf> = (files.iter())
@@ -125,16 +149,19 @@ impl Migrate<'_> {
                         .written(key)
                         .unwrap_or(text.as_str())
                         .to_owned();
-                    Some((outcome, written))
+                    Some((outcome, written, ties(&pass)))
                 });
             // A file the pass does not write (one of a stand-in's, or outside
             // the project) is not migrated, as ljos-ui's skips it.
-            if let Some((outcome, written)) = found {
+            if let Some((outcome, written, ties)) = found {
                 decided.push(Decided {
                     file: file.clone(),
+                    canonical,
                     root: root.clone(),
+                    original: text,
                     written,
                     outcome,
+                    ties,
                 });
             }
         }
@@ -143,94 +170,102 @@ impl Migrate<'_> {
         // What is said of each file, in its order, once every file is
         // written and renamed: a rename rewrites what names the file, which
         // a file written after it would put back.
-        let mut said: Vec<Vec<String>> = Vec::new();
+        let mut said: Vec<Vec<String>> = vec![Vec::new(); decided.len()];
         let mut renamed = Vec::new();
         let (mut lowered, mut kept) = (0, 0);
-        for (at, done) in decided.iter().enumerate() {
-            let mut lines = Vec::new();
-            let file = &done.file;
-            match &done.outcome {
-                Outcome::Unchanged => {
-                    if rename::ljos_syntax(&done.written) {
-                        renamed.push(at);
+        for members in groups(&decided) {
+            let mut plans = Vec::new();
+            // The member that could not be written, when one could not: the
+            // group is then left as it was.
+            let mut cause = None;
+            // A module two files of the group import is written once.
+            let mut claimed: BTreeMap<PathBuf, &str> = BTreeMap::new();
+            for &at in &members {
+                let done = &decided[at];
+                let file = &done.file;
+                match &done.outcome {
+                    Outcome::Unchanged => {}
+                    Outcome::Kept(why) => {
+                        kept += 1;
+                        let (line, column) = line_column(&done.written, why.at);
+                        said[at].push(format!("kept {}:{line}:{column}: {why}", file.display()));
                     }
-                }
-                Outcome::Kept(why) => {
-                    kept += 1;
-                    let (line, column) = line_column(&done.written, why.at);
-                    lines.push(format!("kept {}:{line}:{column}: {why}", file.display()));
-                }
-                Outcome::Lowered(lowering) => {
-                    let dir = file.parent().unwrap_or(Path::new("."));
-                    let modules: Vec<(PathBuf, &String)> = (lowering.modules.iter())
-                        .map(|(name, text)| (dir.join(name), text))
-                        .collect();
-                    // Only a module that is not there is free to write: one
-                    // that cannot be read is someone's too.
-                    if let Some((path, _)) =
-                        modules
-                            .iter()
-                            .find(|(path, text)| match std::fs::read(path) {
-                                Ok(there) => there != text.as_bytes(),
-                                Err(e) => e.kind() != std::io::ErrorKind::NotFound,
-                            })
-                    {
-                        let _ = writeln!(
-                            err,
-                            "{}: is there already, and is not the module {} would import; neither is written",
-                            path.display(),
-                            file.display()
-                        );
-                        failed = true;
-                        said.push(lines);
-                        continue;
-                    }
-                    // One there already is the module to the byte: it stays.
-                    let modules: Vec<(PathBuf, &String)> = modules
-                        .into_iter()
-                        .filter(|(path, _)| !path.exists())
-                        .collect();
-                    let edits = lowering.changes.len();
-                    let migrated = qml_compat::migrated(&done.written, &lowering.text, false);
-                    if self.write {
-                        // The modules first: one that fails to be written
-                        // leaves the file as it was, never a file that
-                        // imports a module that is not there.
-                        let mut wrote = Vec::new();
-                        for (path, text) in &modules {
-                            if let Err(e) = std::fs::write(path, text) {
-                                let _ = writeln!(err, "{}: {e}", path.display());
-                                failed = true;
+                    Outcome::Lowered(_) if cause.is_some() => {}
+                    Outcome::Lowered(lowering) => {
+                        let dir = file.parent().unwrap_or(Path::new("."));
+                        let mut modules = Vec::new();
+                        for (name, text) in &lowering.modules {
+                            let path = dir.join(name);
+                            // Only a module that is not there is free to
+                            // write: one that cannot be read is someone's
+                            // too. One there already to the byte stays.
+                            let clash = match claimed.get(&path) {
+                                Some(there) => *there != text.as_str(),
+                                None => match std::fs::read(&path) {
+                                    Ok(there) => there != text.as_bytes(),
+                                    Err(e) => e.kind() != std::io::ErrorKind::NotFound,
+                                },
+                            };
+                            if clash {
+                                let _ = writeln!(
+                                    err,
+                                    "{}: is there already, and is not the module {} would import; neither is written",
+                                    path.display(),
+                                    file.display()
+                                );
+                                cause = Some(at);
                                 break;
                             }
-                            wrote.push(path);
+                            if !claimed.contains_key(&path) && !path.exists() {
+                                claimed.insert(path.clone(), text.as_str());
+                                modules.push((path, text.as_str()));
+                            }
                         }
-                        if wrote.len() < modules.len() {
-                            said.push(lines);
-                            continue;
-                        }
-                        if let Err(e) = std::fs::write(file, &migrated) {
-                            let _ = writeln!(err, "{}: {e}", file.display());
-                            failed = true;
-                            said.push(lines);
-                            continue;
-                        }
-                        lowered += 1;
-                        lines.push(format!("lowered {} ({edits} edits)", file.display()));
-                        lines.extend(wrote.iter().map(|path| format!("wrote {}", path.display())));
-                    } else {
-                        lowered += 1;
-                        lines.push(format!("would lower {} ({edits} edits)", file.display()));
-                        lines.extend(
-                            (modules.iter())
-                                .map(|(path, _)| format!("would write {}", path.display())),
-                        );
+                        plans.push(Planned {
+                            at,
+                            modules,
+                            migrated: qml_compat::migrated(&done.written, &lowering.text, false),
+                            edits: lowering.changes.len(),
+                        });
                     }
-                    renamed.push(at);
                 }
             }
-            said.push(lines);
+            if cause.is_none() && self.write {
+                cause = write_all(&decided, &plans, err);
+            }
+            if let Some(cause) = cause {
+                failed = true;
+                for plan in plans.iter().filter(|plan| plan.at != cause) {
+                    let _ = writeln!(
+                        err,
+                        "{}: not written, as {} is lowered with it and could not be",
+                        decided[plan.at].file.display(),
+                        decided[cause].file.display()
+                    );
+                }
+                continue;
+            }
+            for plan in &plans {
+                let file = decided[plan.at].file.display();
+                let (lower, write) = if self.write {
+                    ("lowered", "wrote")
+                } else {
+                    ("would lower", "would write")
+                };
+                lowered += 1;
+                let lines = &mut said[plan.at];
+                lines.push(format!("{lower} {file} ({} edits)", plan.edits));
+                lines.extend(
+                    (plan.modules.iter()).map(|(path, _)| format!("{write} {}", path.display())),
+                );
+                renamed.push(plan.at);
+            }
+            renamed.extend(members.iter().copied().filter(|&at| {
+                matches!(decided[at].outcome, Outcome::Unchanged)
+                    && rename::ljos_syntax(&decided[at].written)
+            }));
         }
+        renamed.sort_unstable();
         let here = std::env::current_dir().ok().map(|dir| absolute(&dir));
         for at in renamed {
             let done = &decided[at];
@@ -245,6 +280,148 @@ impl Migrate<'_> {
         let _ = writeln!(out, "{} files, {lowered} lowered, {kept} kept", seen.len());
         if failed { 2 } else { 0 }
     }
+}
+
+/// The files of `decided` (by their place in it) that are written all or
+/// none, each group in the order of its first file: those a pass ties
+/// together, through files not named too.
+fn groups(decided: &[Decided]) -> Vec<Vec<usize>> {
+    fn find(parent: &mut [usize], mut at: usize) -> usize {
+        while parent[at] != at {
+            parent[at] = parent[parent[at]];
+            at = parent[at];
+        }
+        at
+    }
+    // A file's node, a new one for a file not decided.
+    fn id<'d>(
+        node: &mut BTreeMap<&'d Path, usize>,
+        parent: &mut Vec<usize>,
+        path: &'d Path,
+    ) -> usize {
+        *node.entry(path).or_insert_with(|| {
+            parent.push(parent.len());
+            parent.len() - 1
+        })
+    }
+    let mut node: BTreeMap<&Path, usize> = (decided.iter().enumerate())
+        .map(|(at, done)| (done.canonical.as_path(), at))
+        .collect();
+    let mut parent: Vec<usize> = (0..decided.len()).collect();
+    for (a, b) in decided.iter().flat_map(|done| &done.ties) {
+        let (a, b) = (id(&mut node, &mut parent, a), id(&mut node, &mut parent, b));
+        let (a, b) = (find(&mut parent, a), find(&mut parent, b));
+        parent[a.max(b)] = a.min(b);
+    }
+    let mut groups: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+    for at in 0..decided.len() {
+        let first = find(&mut parent, at);
+        groups.entry(first).or_default().push(at);
+    }
+    groups.into_values().collect()
+}
+
+/// Each two files of `pass` one of which uses the other, by their canonical
+/// paths, as `qml_compat` ties the files it lowers into groups: a type named
+/// as a file beside it, a `.qml` address, a directory imported by path, and
+/// the files of a module imported by name.
+fn ties(pass: &compat::Pass) -> Vec<(PathBuf, PathBuf)> {
+    let mut ties = Vec::new();
+    let mut tie = |a: &str, b: &str| {
+        if let (Some(a), Some(b)) = (pass.paths.get(a), pass.paths.get(b))
+            && a != b
+        {
+            ties.push((a.clone(), b.clone()));
+        }
+    };
+    for (user, used) in pass.lowering.uses() {
+        tie(user, used);
+    }
+    for (key, source) in &pass.sources {
+        let dir = key.rsplit_once('/').map_or("", |(dir, _)| dir);
+        let references = qml_compat::references(source);
+        for name in &references.types {
+            tie(key, &join(dir, name));
+        }
+        for address in &references.files {
+            tie(
+                key,
+                &join(dir, address.strip_suffix(".qml").unwrap_or(address)),
+            );
+        }
+        for imported in &references.dirs {
+            let prefix = format!("{}/", join(dir, imported.trim_end_matches('/')));
+            for other in pass.paths.keys() {
+                if other
+                    .strip_prefix(&prefix)
+                    .is_some_and(|rest| !rest.contains('/'))
+                {
+                    tie(key, other);
+                }
+            }
+        }
+    }
+    ties
+}
+
+/// Writes what `plans` say, all or none: each text is written beside its
+/// file first, and only once all are is any put in its place. Where one
+/// cannot be put in its place, those put already get their old text back
+/// (a module written new is taken away). The plan's file that failed, said
+/// on `err`.
+fn write_all(decided: &[Decided], plans: &[Planned], err: &mut dyn Write) -> Option<usize> {
+    // Each staged text, the file whose plan it is of, and what was there.
+    let mut staged = Vec::new();
+    let mut cause = None;
+    'stage: for plan in plans {
+        let done = &decided[plan.at];
+        let texts = (plan.modules.iter())
+            .map(|(path, text)| (path.as_path(), *text, None))
+            .chain([(
+                done.file.as_path(),
+                plan.migrated.as_str(),
+                Some(done.original.as_str()),
+            )]);
+        for (path, text, was) in texts {
+            match rename::Staged::new(path, text) {
+                Ok(text) => staged.push((text, plan.at, was)),
+                Err(e) => {
+                    let _ = writeln!(err, "{}: {e}", path.display());
+                    cause = Some(plan.at);
+                    break 'stage;
+                }
+            }
+        }
+    }
+    if cause.is_some() {
+        for (text, _, _) in staged {
+            text.discard();
+        }
+        return cause;
+    }
+    let mut placed: Vec<(PathBuf, Option<&str>)> = Vec::new();
+    let mut staged = staged.into_iter();
+    while let Some((text, at, was)) = staged.next() {
+        let path = text.path().to_owned();
+        if let Err(e) = text.commit() {
+            let _ = writeln!(err, "{}: {e}", path.display());
+            for (text, _, _) in staged {
+                text.discard();
+            }
+            for (path, was) in placed.into_iter().rev() {
+                let undone = match was {
+                    Some(was) => rename::replace(&path, was),
+                    None => std::fs::remove_file(&path),
+                };
+                if let Err(e) = undone {
+                    let _ = writeln!(err, "{}: could not be put back: {e}", path.display());
+                }
+            }
+            return Some(at);
+        }
+        placed.push((path, was));
+    }
+    None
 }
 
 /// The project `dir`'s files are of: the directory a module in `dir` is
