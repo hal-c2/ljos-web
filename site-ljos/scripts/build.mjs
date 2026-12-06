@@ -866,7 +866,7 @@ function writeShared(root) {
         shells: Object.fromEntries(SHIPPED_SHELLS.map((name) => [name.toLowerCase(), sourceOf(`Shells/${name}.qml`)])),
         // The scripts a shell may import, by their file in the bundle: a
         // reader's edit of a shell is compiled with them beside it and
-        // nothing else (bundle/shells.js `made`).
+        // nothing else (bundle/sources.js `made`).
         scripts: shellScripts(bundle, SHIPPED_SHELLS),
       })}\n`,
     );

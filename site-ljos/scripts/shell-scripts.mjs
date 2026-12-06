@@ -1,5 +1,5 @@
 // The scripts a reader's edit of a shell is compiled with (bundle/
-// shells.js `made` gives the compiler these and the edited file alone),
+// sources.js `made` gives the compiler these and the edited file alone),
 // by their file in the bundle: every one in Shells/logic, which an edit
 // may import though the shell as shipped does not, and every script a
 // shipped shell imports wherever it stands (a shell's `import "../x.ts"`),
