@@ -2,6 +2,8 @@
 # Written by `mise run types` (crates/qmltypes), read by ljos_web through qt_types. Not edited by hand,
 # but for Qt 6.12's MenuItemIconLabel (QtQuick.Controls.impl), which 6.12's styles' MenuItem.qml
 # uses: until the table is written from 6.12, the four lines of it that 6.12's qmltypes give.
+# The `reset` words are Qt 6.11.2's (its qmltypes' reset functions), as the generator at the pinned
+# ljos-ui writes them: the table was written before it did, and ljos-ui's check reads them.
 module QML
 	Component QQmlComponent
 	Easing QQmlEasing
@@ -4519,7 +4521,7 @@ module QtMultimedia
 		prop activeSubtitleTrack int
 		prop pitchCompensationAvailability PitchCompensationAvailability readonly
 		prop pitchCompensation bool
-		prop playbackOptions QPlaybackOptions
+		prop playbackOptions QPlaybackOptions reset
 		signal sourceChanged media
 		signal playbackStateChanged newState
 		signal mediaStatusChanged status
@@ -4599,9 +4601,9 @@ module QtMultimedia
 		extension QtMultimediaPrivate::QPlaybackOptionsDerived
 		is uncreatable value
 		enum PlaybackIntent Playback LowLatencyStreaming
-		prop networkTimeout std::chrono::milliseconds
-		prop playbackIntent PlaybackIntent
-		prop probeSize qlonglong
+		prop networkTimeout std::chrono::milliseconds reset
+		prop playbackIntent PlaybackIntent reset
+		prop probeSize qlonglong reset
 	type QQuickImageCapture ImageCapture
 		prototype QImageCapture
 		prop preview QString readonly
@@ -4770,7 +4772,7 @@ module QtMultimedia
 	type QtMultimediaPrivate::QPlaybackOptionsDerived
 		prototype QPlaybackOptions
 		is value
-		prop networkTimeoutMs qlonglong
+		prop networkTimeoutMs qlonglong reset
 module QtPositioning
 	Address QDeclarativeGeoAddress
 	CoordinateAnimation QQuickGeoCoordinateAnimation
@@ -5215,7 +5217,7 @@ module QtQml.Models
 		enum DelegateModelAccess Qt5ReadWrite ReadOnly ReadWrite
 		prop model QVariant
 		prop delegate QQmlComponent pointer
-		prop filterOnGroup QString
+		prop filterOnGroup QString reset
 		prop items QQmlDelegateModelGroup readonly pointer
 		prop persistedItems QQmlDelegateModelGroup readonly pointer
 		prop groups QQmlDelegateModelGroup list readonly
@@ -5433,7 +5435,7 @@ module QtQml.Models
 		signal numericModeChanged
 	type QQmlValueFilter ValueFilter
 		prototype QQmlRoleFilter
-		prop value QVariant
+		prop value QVariant reset
 		signal valueChanged
 	type QQuickPackage Package
 		prototype QObject
@@ -5878,33 +5880,33 @@ module QtQuick
 		is value
 	type QQuickAnchorSet
 		prototype QObject
-		prop left QQmlScriptString
-		prop right QQmlScriptString
-		prop horizontalCenter QQmlScriptString
-		prop top QQmlScriptString
-		prop bottom QQmlScriptString
-		prop verticalCenter QQmlScriptString
-		prop baseline QQmlScriptString
+		prop left QQmlScriptString reset
+		prop right QQmlScriptString reset
+		prop horizontalCenter QQmlScriptString reset
+		prop top QQmlScriptString reset
+		prop bottom QQmlScriptString reset
+		prop verticalCenter QQmlScriptString reset
+		prop baseline QQmlScriptString reset
 	type QQuickAnchors
 		prototype QObject
 		flags Anchors=Anchor InvalidAnchor LeftAnchor RightAnchor TopAnchor BottomAnchor HCenterAnchor VCenterAnchor BaselineAnchor Horizontal_Mask Vertical_Mask
-		prop left QQuickAnchorLine
-		prop right QQuickAnchorLine
-		prop horizontalCenter QQuickAnchorLine
-		prop top QQuickAnchorLine
-		prop bottom QQuickAnchorLine
-		prop verticalCenter QQuickAnchorLine
-		prop baseline QQuickAnchorLine
+		prop left QQuickAnchorLine reset
+		prop right QQuickAnchorLine reset
+		prop horizontalCenter QQuickAnchorLine reset
+		prop top QQuickAnchorLine reset
+		prop bottom QQuickAnchorLine reset
+		prop verticalCenter QQuickAnchorLine reset
+		prop baseline QQuickAnchorLine reset
 		prop margins double
-		prop leftMargin double
-		prop rightMargin double
+		prop leftMargin double reset
+		prop rightMargin double reset
 		prop horizontalCenterOffset double
-		prop topMargin double
-		prop bottomMargin double
+		prop topMargin double reset
+		prop bottomMargin double reset
 		prop verticalCenterOffset double
 		prop baselineOffset double
-		prop fill QQuickItem pointer
-		prop centerIn QQuickItem pointer
+		prop fill QQuickItem pointer reset
+		prop centerIn QQuickItem pointer reset
 		prop alignWhenCentered bool
 		signal leftChanged
 		signal rightChanged
@@ -5956,8 +5958,8 @@ module QtQuick
 		prop frameWidth int
 		prop frameX int
 		prop frameY int
-		prop frameRate double
-		prop frameDuration int
+		prop frameRate double reset
+		prop frameDuration int reset
 		prop loops int
 		prop paused bool
 		prop currentFrame int
@@ -6057,11 +6059,11 @@ module QtQuick
 		prop populate QQuickTransition pointer
 		prop move QQuickTransition pointer
 		prop add QQuickTransition pointer
-		prop padding double
-		prop topPadding double
-		prop leftPadding double
-		prop rightPadding double
-		prop bottomPadding double
+		prop padding double reset
+		prop topPadding double reset
+		prop leftPadding double reset
+		prop rightPadding double reset
+		prop bottomPadding double reset
 		signal spacingChanged
 		signal populateChanged
 		signal moveChanged
@@ -6158,27 +6160,27 @@ module QtQuick
 		prop to QColor
 	type QQuickColorGroup ColorGroup
 		prototype QObject
-		prop alternateBase QColor
-		prop base QColor
-		prop brightText QColor
-		prop button QColor
-		prop buttonText QColor
-		prop dark QColor
-		prop highlight QColor
-		prop highlightedText QColor
-		prop light QColor
-		prop link QColor
-		prop linkVisited QColor
-		prop mid QColor
-		prop midlight QColor
-		prop shadow QColor
-		prop text QColor
-		prop toolTipBase QColor
-		prop toolTipText QColor
-		prop window QColor
-		prop windowText QColor
-		prop placeholderText QColor
-		prop accent QColor
+		prop alternateBase QColor reset
+		prop base QColor reset
+		prop brightText QColor reset
+		prop button QColor reset
+		prop buttonText QColor reset
+		prop dark QColor reset
+		prop highlight QColor reset
+		prop highlightedText QColor reset
+		prop light QColor reset
+		prop link QColor reset
+		prop linkVisited QColor reset
+		prop mid QColor reset
+		prop midlight QColor reset
+		prop shadow QColor reset
+		prop text QColor reset
+		prop toolTipBase QColor reset
+		prop toolTipText QColor reset
+		prop window QColor reset
+		prop windowText QColor reset
+		prop placeholderText QColor reset
+		prop accent QColor reset
 		signal alternateBaseChanged
 		signal baseChanged
 		signal brightTextChanged
@@ -6244,7 +6246,7 @@ module QtQuick
 		signal relativeYChanged
 	type QQuickDoubleValidator DoubleValidator
 		prototype QDoubleValidator
-		prop locale QString
+		prop locale QString reset
 		signal localeNameChanged
 	type QQuickDrag Drag
 		prototype QObject
@@ -6252,7 +6254,7 @@ module QtQuick
 		is uncreatable
 		enum DragType None Automatic Internal
 		enum Axis XAxis YAxis XAndYAxis XandYAxis
-		prop target QQuickItem pointer
+		prop target QQuickItem pointer reset
 		prop axis Axis
 		prop minimumX double
 		prop maximumX double
@@ -6261,7 +6263,7 @@ module QtQuick
 		prop active bool readonly
 		prop filterChildren bool
 		prop smoothed bool
-		prop threshold double
+		prop threshold double reset
 		signal targetChanged
 		signal axisChanged
 		signal minimumXChanged
@@ -6275,7 +6277,7 @@ module QtQuick
 	type QQuickDragAttached
 		prototype QObject
 		prop active bool
-		prop source QObject pointer
+		prop source QObject pointer reset
 		prop target QObject readonly pointer
 		prop hotSpot QPointF
 		prop imageSource QUrl
@@ -6322,7 +6324,7 @@ module QtQuick
 		prop keys QString list readonly
 		prop supportedActions Qt::DropActions readonly
 		prop proposedAction Qt::DropActions readonly
-		prop action Qt::DropAction
+		prop action Qt::DropAction reset
 		prop accepted bool
 		prop hasColor bool readonly
 		prop hasHtml bool readonly
@@ -6665,8 +6667,8 @@ module QtQuick
 		enum VAlignment AlignTop AlignBottom AlignVCenter
 		prop rows int
 		prop columns int
-		prop rowSpacing double
-		prop columnSpacing double
+		prop rowSpacing double reset
+		prop columnSpacing double reset
 		prop flow Flow
 		prop layoutDirection Qt::LayoutDirection
 		prop effectiveLayoutDirection Qt::LayoutDirection readonly
@@ -6741,10 +6743,10 @@ module QtQuick
 		prop paintedHeight double readonly
 		prop horizontalAlignment HAlignment
 		prop verticalAlignment VAlignment
-		prop sourceSize QSize
+		prop sourceSize QSize reset
 		prop mipmap bool
 		prop autoTransform bool
-		prop sourceClipRect QRectF
+		prop sourceClipRect QRectF reset
 		signal fillModeChanged
 		signal paintedGeometryChanged
 		signal horizontalAlignmentChanged alignment
@@ -6815,7 +6817,7 @@ module QtQuick
 		method update
 	type QQuickIntValidator IntValidator
 		prototype QIntValidator
-		prop locale QString
+		prop locale QString reset
 		signal localeNameChanged
 	type QQuickItem Item
 		prototype QObject
@@ -6830,12 +6832,12 @@ module QtQuick
 		prop x double
 		prop y double
 		prop z double
-		prop width double
-		prop height double
+		prop width double reset
+		prop height double reset
 		prop opacity double
 		prop enabled bool
 		prop visible bool
-		prop palette QQuickPalette pointer
+		prop palette QQuickPalette pointer reset
 		prop visibleChildren QQuickItem list readonly
 		prop states QQuickState list readonly
 		prop transitions QQuickTransition list readonly
@@ -6861,7 +6863,7 @@ module QtQuick
 		prop transformOriginPoint QPointF readonly
 		prop transform QQuickTransform list readonly
 		prop smooth bool
-		prop antialiasing bool
+		prop antialiasing bool reset
 		prop implicitWidth double
 		prop implicitHeight double
 		prop containmentMask QObject pointer
@@ -6971,8 +6973,8 @@ module QtQuick
 		prop highlightItem QQuickItem readonly pointer
 		prop highlightFollowsCurrentItem bool
 		prop highlightRangeMode HighlightRangeMode
-		prop preferredHighlightBegin double
-		prop preferredHighlightEnd double
+		prop preferredHighlightBegin double reset
+		prop preferredHighlightEnd double reset
 		prop highlightMoveDuration int
 		prop reuseItems bool
 		prop delegateModelAccess QQmlDelegateModel::DelegateModelAccess
@@ -7128,7 +7130,7 @@ module QtQuick
 		prototype QObject
 		attached QQuickLayoutMirroringAttached
 		is uncreatable
-		prop enabled bool
+		prop enabled bool reset
 		prop childrenInherit bool
 		signal enabledChanged
 		signal childrenInheritChanged
@@ -7169,7 +7171,7 @@ module QtQuick
 		enum Status Null Ready Loading Error
 		prop active bool
 		prop source QUrl
-		prop sourceComponent QQmlComponent pointer
+		prop sourceComponent QQmlComponent pointer reset
 		prop item QObject readonly pointer
 		prop status Status readonly
 		prop progress double readonly
@@ -7235,9 +7237,9 @@ module QtQuick
 		prop drag QQuickDrag readonly pointer
 		prop preventStealing bool
 		prop propagateComposedEvents bool
-		prop cursorShape Qt::CursorShape
+		prop cursorShape Qt::CursorShape reset
 		prop containsPress bool readonly
-		prop pressAndHoldInterval int
+		prop pressAndHoldInterval int reset
 		signal hoveredChanged
 		signal pressedChanged
 		signal enabledChanged
@@ -7324,9 +7326,9 @@ module QtQuick
 		method invalidateSceneGraph
 	type QQuickPalette Palette
 		prototype QQuickColorGroup
-		prop active QQuickColorGroup pointer
-		prop inactive QQuickColorGroup pointer
-		prop disabled QQuickColorGroup pointer
+		prop active QQuickColorGroup pointer reset
+		prop inactive QQuickColorGroup pointer reset
+		prop disabled QQuickColorGroup pointer reset
 		signal activeChanged
 		signal inactiveChanged
 		signal disabledChanged
@@ -7500,15 +7502,15 @@ module QtQuick
 		prop height double
 		prop strokeAdjustment double
 		prop radius double
-		prop topLeftRadius double
-		prop topRightRadius double
-		prop bottomLeftRadius double
-		prop bottomRightRadius double
+		prop topLeftRadius double reset
+		prop topRightRadius double reset
+		prop bottomLeftRadius double reset
+		prop bottomRightRadius double reset
 		prop bevel bool
-		prop topLeftBevel bool
-		prop topRightBevel bool
-		prop bottomLeftBevel bool
-		prop bottomRightBevel bool
+		prop topLeftBevel bool reset
+		prop topRightBevel bool reset
+		prop bottomLeftBevel bool reset
+		prop bottomRightBevel bool reset
 		signal widthChanged
 		signal heightChanged
 		signal strokeAdjustmentChanged
@@ -7567,7 +7569,7 @@ module QtQuick
 		prop dragging bool readonly
 		prop count int readonly
 		prop delegate QQmlComponent pointer
-		prop pathItemCount int
+		prop pathItemCount int reset
 		prop snapMode SnapMode
 		prop movementDirection MovementDirection
 		prop cacheItemCount int
@@ -7638,7 +7640,7 @@ module QtQuick
 	type QQuickPinch Pinch
 		prototype QObject
 		enum Axis NoDrag XAxis YAxis XAndYAxis XandYAxis
-		prop target QQuickItem pointer
+		prop target QQuickItem pointer reset
 		prop minimumScale double
 		prop maximumScale double
 		prop minimumRotation double
@@ -7734,8 +7736,8 @@ module QtQuick
 		prop parent QQuickItem pointer
 		prop grabPermissions GrabPermissions
 		prop margin double
-		prop dragThreshold int
-		prop cursorShape Qt::CursorShape
+		prop dragThreshold int reset
+		prop cursorShape Qt::CursorShape reset
 		signal enabledChanged
 		signal activeChanged
 		signal targetChanged
@@ -7815,13 +7817,13 @@ module QtQuick
 		prototype QQuickItem
 		default data
 		prop color QColor
-		prop gradient QJSValue
+		prop gradient QJSValue reset
 		prop border QQuickPen readonly pointer
 		prop radius double
-		prop topLeftRadius double
-		prop topRightRadius double
-		prop bottomLeftRadius double
-		prop bottomRightRadius double
+		prop topLeftRadius double reset
+		prop topRightRadius double reset
+		prop bottomLeftRadius double reset
+		prop bottomRightRadius double reset
 		signal colorChanged
 		signal radiusChanged
 		signal topLeftRadiusChanged
@@ -8075,9 +8077,9 @@ module QtQuick
 		prop frameWidth int
 		prop frameX int
 		prop frameY int
-		prop frameRate double
+		prop frameRate double reset
 		prop frameRateVariation double
-		prop frameDuration int
+		prop frameDuration int reset
 		prop frameDurationVariation int
 		signal sourceChanged arg
 		signal frameHeightChanged arg
@@ -8297,7 +8299,7 @@ module QtQuick
 		prop pressed bool readonly
 		prop tapCount int readonly
 		prop timeHeld double readonly
-		prop longPressThreshold double
+		prop longPressThreshold double reset
 		prop gesturePolicy GesturePolicy
 		prop exclusiveSignals QQuickTapHandler::ExclusiveSignals
 		signal pressedChanged
@@ -8328,13 +8330,13 @@ module QtQuick
 		prop linkColor QColor
 		prop style TextStyle
 		prop styleColor QColor
-		prop horizontalAlignment HAlignment
+		prop horizontalAlignment HAlignment reset
 		prop effectiveHorizontalAlignment HAlignment readonly
 		prop verticalAlignment VAlignment
 		prop wrapMode WrapMode
 		prop lineCount int readonly
 		prop truncated bool readonly
-		prop maximumLineCount int
+		prop maximumLineCount int reset
 		prop textFormat TextFormat
 		prop elide TextElideMode
 		prop contentWidth double readonly
@@ -8343,18 +8345,18 @@ module QtQuick
 		prop paintedHeight double readonly
 		prop lineHeight double
 		prop lineHeightMode LineHeightMode
-		prop baseUrl QUrl
+		prop baseUrl QUrl reset
 		prop minimumPixelSize int
 		prop minimumPointSize int
 		prop fontSizeMode FontSizeMode
 		prop renderType RenderType
 		prop hoveredLink QString readonly
 		prop renderTypeQuality int
-		prop padding double
-		prop topPadding double
-		prop leftPadding double
-		prop rightPadding double
-		prop bottomPadding double
+		prop padding double reset
+		prop topPadding double reset
+		prop leftPadding double reset
+		prop rightPadding double reset
+		prop bottomPadding double reset
 		prop fontInfo QJSValue readonly
 		prop advance QSizeF readonly
 		signal textChanged text
@@ -8427,7 +8429,7 @@ module QtQuick
 		prop selectionColor QColor
 		prop selectedTextColor QColor
 		prop font QFont
-		prop horizontalAlignment HAlignment
+		prop horizontalAlignment HAlignment reset
 		prop effectiveHorizontalAlignment HAlignment readonly
 		prop verticalAlignment VAlignment
 		prop wrapMode WrapMode
@@ -8458,15 +8460,15 @@ module QtQuick
 		prop canUndo bool readonly
 		prop canRedo bool readonly
 		prop inputMethodComposing bool readonly
-		prop baseUrl QUrl
+		prop baseUrl QUrl reset
 		prop renderType RenderType
 		prop textDocument QQuickTextDocument readonly pointer
 		prop hoveredLink QString readonly
-		prop padding double
-		prop topPadding double
-		prop leftPadding double
-		prop rightPadding double
-		prop bottomPadding double
+		prop padding double reset
+		prop topPadding double reset
+		prop leftPadding double reset
+		prop rightPadding double reset
+		prop bottomPadding double reset
 		prop preeditText QString readonly
 		prop tabStopDistance double
 		prop cursorSelection QQuickTextSelection readonly pointer
@@ -8568,7 +8570,7 @@ module QtQuick
 		prop selectionColor QColor
 		prop selectedTextColor QColor
 		prop font QFont
-		prop horizontalAlignment HAlignment
+		prop horizontalAlignment HAlignment reset
 		prop effectiveHorizontalAlignment HAlignment readonly
 		prop verticalAlignment VAlignment
 		prop wrapMode WrapMode
@@ -8589,7 +8591,7 @@ module QtQuick
 		prop echoMode EchoMode
 		prop activeFocusOnPress bool
 		prop passwordCharacter QString
-		prop passwordMaskDelay int
+		prop passwordMaskDelay int reset
 		prop displayText QString readonly
 		prop preeditText QString readonly
 		prop autoScroll bool
@@ -8603,11 +8605,11 @@ module QtQuick
 		prop contentWidth double readonly
 		prop contentHeight double readonly
 		prop renderType RenderType
-		prop padding double
-		prop topPadding double
-		prop leftPadding double
-		prop rightPadding double
-		prop bottomPadding double
+		prop padding double reset
+		prop topPadding double reset
+		prop leftPadding double reset
+		prop rightPadding double reset
+		prop bottomPadding double reset
 		signal textChanged
 		signal cursorPositionChanged
 		signal cursorRectangleChanged
@@ -8780,7 +8782,7 @@ module QtQuick
 		signal yChanged
 	type QQuickTreeView TreeView
 		prototype QQuickTableView
-		prop rootIndex QModelIndex
+		prop rootIndex QModelIndex reset
 		signal expanded row depth
 		signal collapsed row recursively
 		signal rootIndexChanged
@@ -8919,7 +8921,7 @@ module QtQuick
 		prop color QColor
 		prop contentItem QQuickItem readonly pointer
 		prop activeFocusItem QQuickItem readonly pointer
-		prop palette QQuickPalette pointer
+		prop palette QQuickPalette pointer reset
 		prop devicePixelRatio double readonly
 		signal frameSwapped
 		signal sceneGraphInitialized
@@ -9057,7 +9059,7 @@ module QtQuick
 		prop mouseQuickSelectionThreshold int
 		prop mouseDoubleClickDistance int readonly
 		prop touchDoubleTapDistance int readonly
-		prop colorScheme Qt::ColorScheme
+		prop colorScheme Qt::ColorScheme reset
 		prop menuSelectionWraps bool readonly
 		prop accessibility QAccessibilityHints readonly pointer
 		signal cursorFlashTimeChanged cursorFlashTime
@@ -9804,7 +9806,7 @@ module QtQuick.Controls.Imagine
 		prototype QQuickAttachedPropertyPropagator
 		attached QQuickImagineStyle
 		is uncreatable
-		prop path QString
+		prop path QString reset
 		prop url QUrl readonly
 		signal pathChanged
 	type QtQuick/Controls/Imagine/ApplicationWindow.qml ApplicationWindow
@@ -10011,14 +10013,14 @@ module QtQuick.Controls.Material
 		enum Shade Shade50 Shade100 Shade200 Shade300 Shade400 Shade500 Shade600 Shade700 Shade800 Shade900 ShadeA100 ShadeA200 ShadeA400 ShadeA700
 		enum RoundedScale NotRounded ExtraSmallScale SmallScale MediumScale LargeScale ExtraLargeScale FullScale
 		enum ContainerStyle Filled Outlined
-		prop theme Theme
-		prop primary QVariant
-		prop accent QVariant
-		prop foreground QVariant
-		prop background QVariant
-		prop elevation int
-		prop roundedScale RoundedScale
-		prop containerStyle ContainerStyle
+		prop theme Theme reset
+		prop primary QVariant reset
+		prop accent QVariant reset
+		prop foreground QVariant reset
+		prop background QVariant reset
+		prop elevation int reset
+		prop roundedScale RoundedScale reset
+		prop containerStyle ContainerStyle reset
 		prop primaryColor QColor readonly
 		prop accentColor QColor readonly
 		prop backgroundColor QColor readonly
@@ -10460,10 +10462,10 @@ module QtQuick.Controls.Universal
 		is uncreatable
 		enum Theme Light Dark System
 		enum Color Lime Green Emerald Teal Cyan Cobalt Indigo Violet Pink Magenta Crimson Red Orange Amber Yellow Brown Olive Steel Mauve Taupe
-		prop theme Theme
-		prop accent QVariant
-		prop foreground QVariant
-		prop background QVariant
+		prop theme Theme reset
+		prop accent QVariant reset
+		prop foreground QVariant reset
+		prop background QVariant reset
 		prop altHighColor QColor readonly
 		prop altLowColor QColor readonly
 		prop altMediumColor QColor readonly
@@ -10737,8 +10739,8 @@ module QtQuick.Controls.impl
 		method blend
 	type QQuickColorImage ColorImage
 		prototype QQuickImage
-		prop color QColor
-		prop defaultColor QColor
+		prop color QColor reset
+		prop defaultColor QColor reset
 		signal colorChanged
 		signal defaultColorChanged
 	type QQuickIconImage IconImage
@@ -10759,10 +10761,10 @@ module QtQuick.Controls.impl
 		prop spacing double
 		prop mirrored bool
 		prop alignment Qt::Alignment
-		prop topPadding double
-		prop leftPadding double
-		prop rightPadding double
-		prop bottomPadding double
+		prop topPadding double reset
+		prop leftPadding double reset
+		prop rightPadding double reset
+		prop bottomPadding double reset
 		prop defaultIconColor QColor
 		signal defaultIconColorChanged
 	type QQuickImageSelector ImageSelector
@@ -10806,11 +10808,11 @@ module QtQuick.Controls.impl
 		prototype QQuickImageSelector
 	type QQuickPaddedRectangle PaddedRectangle
 		prototype QQuickRectangle
-		prop padding double
-		prop topPadding double
-		prop leftPadding double
-		prop rightPadding double
-		prop bottomPadding double
+		prop padding double reset
+		prop topPadding double reset
+		prop leftPadding double reset
+		prop rightPadding double reset
+		prop bottomPadding double reset
 		signal paddingChanged
 		signal topPaddingChanged
 		signal leftPaddingChanged
@@ -10872,11 +10874,11 @@ module QtQuick.Dialogs
 		default data
 		enum StandardCode Rejected Accepted
 		prop data QObject list readonly
-		prop parentWindow QWindow pointer
+		prop parentWindow QWindow pointer reset
 		prop title QString
 		prop flags Qt::WindowFlags
 		prop modality Qt::WindowModality
-		prop popupType QQuickPopup::PopupType
+		prop popupType QQuickPopup::PopupType reset
 		prop visible bool
 		prop result int
 		signal accepted
@@ -10898,7 +10900,7 @@ module QtQuick.Dialogs
 		extension QColorDialogOptions namespace
 		default data
 		prop selectedColor QColor
-		prop options QColorDialogOptions::ColorDialogOptions
+		prop options QColorDialogOptions::ColorDialogOptions reset
 		signal selectedColorChanged
 		signal optionsChanged
 	type QQuickFileDialog FileDialog
@@ -10912,12 +10914,12 @@ module QtQuick.Dialogs
 		prop currentFile QUrl
 		prop currentFiles QUrl list
 		prop currentFolder QUrl
-		prop options QFileDialogOptions::FileDialogOptions
-		prop nameFilters QString list
+		prop options QFileDialogOptions::FileDialogOptions reset
+		prop nameFilters QString list reset
 		prop selectedNameFilter QQuickFileNameFilter readonly pointer
-		prop defaultSuffix QString
-		prop acceptLabel QString
-		prop rejectLabel QString
+		prop defaultSuffix QString reset
+		prop acceptLabel QString reset
+		prop rejectLabel QString reset
 		signal fileModeChanged
 		signal selectedFileChanged
 		signal selectedFilesChanged
@@ -10945,9 +10947,9 @@ module QtQuick.Dialogs
 		default data
 		prop currentFolder QUrl
 		prop selectedFolder QUrl
-		prop options QFileDialogOptions::FileDialogOptions
-		prop acceptLabel QString
-		prop rejectLabel QString
+		prop options QFileDialogOptions::FileDialogOptions reset
+		prop acceptLabel QString reset
+		prop rejectLabel QString reset
 		signal currentFolderChanged
 		signal selectedFolderChanged
 		signal optionsChanged
@@ -10959,7 +10961,7 @@ module QtQuick.Dialogs
 		default data
 		prop selectedFont QFont
 		prop currentFont QFont
-		prop options QFontDialogOptions::FontDialogOptions
+		prop options QFontDialogOptions::FontDialogOptions reset
 		signal selectedFontChanged
 		signal currentFontChanged
 		signal optionsChanged
@@ -11176,12 +11178,12 @@ module QtQuick.Dialogs.quickimpl
 		signal sizeEditChanged
 	type QQuickIcon
 		is value
-		prop name QString
-		prop source QUrl
-		prop width int
-		prop height int
-		prop color QColor
-		prop cache bool
+		prop name QString reset
+		prop source QUrl reset
+		prop width int reset
+		prop height int reset
+		prop color QColor reset
+		prop cache bool reset
 	type QQuickMessageDialogImpl MessageDialogImpl
 		prototype QQuickDialog
 		attached QQuickMessageDialogImplAttached
@@ -11388,10 +11390,10 @@ module QtQuick.Effects
 		prop color QColor
 		prop blur double
 		prop radius double
-		prop topLeftRadius double
-		prop topRightRadius double
-		prop bottomLeftRadius double
-		prop bottomRightRadius double
+		prop topLeftRadius double reset
+		prop topRightRadius double reset
+		prop bottomLeftRadius double reset
+		prop bottomRightRadius double reset
 		prop spread double
 		prop cached bool
 		prop material QQuickItem pointer
@@ -11430,9 +11432,9 @@ module QtQuick.Layouts
 		prop alignItems FlexboxAlignment
 		prop alignContent FlexboxAlignment
 		prop justifyContent FlexboxJustify
-		prop gap double
-		prop rowGap double
-		prop columnGap double
+		prop gap double reset
+		prop rowGap double reset
+		prop columnGap double reset
 		signal countChanged
 		signal directionChanged
 		signal wrapChanged
@@ -11493,10 +11495,10 @@ module QtQuick.Layouts
 		prop horizontalStretchFactor int
 		prop verticalStretchFactor int
 		prop margins double
-		prop leftMargin double
-		prop topMargin double
-		prop rightMargin double
-		prop bottomMargin double
+		prop leftMargin double reset
+		prop topMargin double reset
+		prop rightMargin double reset
+		prop bottomMargin double reset
 		signal minimumWidthChanged
 		signal minimumHeightChanged
 		signal preferredWidthChanged
@@ -11664,9 +11666,9 @@ module QtQuick.Particles
 	type QQuickCustomAffector Affector
 		prototype QQuickParticleAffector
 		prop relative bool
-		prop position QQuickDirection pointer
-		prop velocity QQuickDirection pointer
-		prop acceleration QQuickDirection pointer
+		prop position QQuickDirection pointer reset
+		prop velocity QQuickDirection pointer reset
+		prop acceleration QQuickDirection pointer reset
 		signal affectParticles particles dt
 		signal positionChanged arg
 		signal velocityChanged arg
@@ -11720,20 +11722,20 @@ module QtQuick.Particles
 		prop colorTable QUrl
 		prop sizeTable QUrl
 		prop opacityTable QUrl
-		prop color QColor
-		prop colorVariation double
-		prop redVariation double
-		prop greenVariation double
-		prop blueVariation double
-		prop alpha double
-		prop alphaVariation double
-		prop rotation double
-		prop rotationVariation double
-		prop rotationVelocity double
-		prop rotationVelocityVariation double
-		prop autoRotation bool
-		prop xVector QQuickDirection pointer
-		prop yVector QQuickDirection pointer
+		prop color QColor reset
+		prop colorVariation double reset
+		prop redVariation double reset
+		prop greenVariation double reset
+		prop blueVariation double reset
+		prop alpha double reset
+		prop alphaVariation double reset
+		prop rotation double reset
+		prop rotationVariation double reset
+		prop rotationVelocity double reset
+		prop rotationVelocityVariation double reset
+		prop autoRotation bool reset
+		prop xVector QQuickDirection pointer reset
+		prop yVector QQuickDirection pointer reset
 		prop spritesInterpolate bool
 		prop entryEffect EntryEffect
 		signal imageChanged
@@ -12148,7 +12150,7 @@ module QtQuick.Shapes
 		prop strokeStyle StrokeStyle
 		prop dashOffset double
 		prop dashPattern double list
-		prop fillGradient QQuickShapeGradient pointer
+		prop fillGradient QQuickShapeGradient pointer reset
 		prop scale QSizeF
 		prop pathHints PathHints
 		prop fillTransform QMatrix4x4
@@ -12289,8 +12291,8 @@ module QtQuick.Templates
 	type QQuickAbstractButton AbstractButton
 		prototype QQuickControl
 		enum Display IconOnly TextOnly TextBesideIcon TextUnderIcon
-		prop text QString
-		prop down bool
+		prop text QString reset
+		prop down bool reset
 		prop pressed bool readonly
 		prop checked bool
 		prop checkable bool
@@ -12339,7 +12341,7 @@ module QtQuick.Templates
 		prototype QObject
 		prop text QString
 		prop icon QQuickIcon
-		prop enabled bool
+		prop enabled bool reset
 		prop checked bool
 		prop checkable bool
 		prop shortcut QVariant
@@ -12382,14 +12384,14 @@ module QtQuick.Templates
 		prop activeFocusControl QQuickItem readonly pointer
 		prop header QQuickItem pointer
 		prop footer QQuickItem pointer
-		prop font QFont
-		prop locale QLocale
+		prop font QFont reset
+		prop locale QLocale reset
 		prop menuBar QQuickItem pointer
-		prop palette QQuickPalette pointer
-		prop topPadding double
-		prop leftPadding double
-		prop rightPadding double
-		prop bottomPadding double
+		prop palette QQuickPalette pointer reset
+		prop topPadding double reset
+		prop leftPadding double reset
+		prop rightPadding double reset
+		prop bottomPadding double reset
 		signal backgroundChanged
 		signal activeFocusControlChanged
 		signal headerChanged
@@ -12483,15 +12485,15 @@ module QtQuick.Templates
 		prop highlightedIndex int readonly
 		prop currentIndex int
 		prop currentText QString readonly
-		prop displayText QString
+		prop displayText QString reset
 		prop textRole QString
 		prop delegate QQmlComponent pointer
 		prop indicator QQuickItem pointer
 		prop popup QQuickPopup pointer
 		prop flat bool
-		prop down bool
+		prop down bool reset
 		prop editable bool
-		prop editText QString
+		prop editText QString reset
 		prop validator QValidator pointer
 		prop inputMethodHints Qt::InputMethodHints
 		prop inputMethodComposing bool readonly
@@ -12547,8 +12549,8 @@ module QtQuick.Templates
 		prop contentChildren QQuickItem list readonly
 		prop currentIndex int
 		prop currentItem QQuickItem readonly pointer
-		prop contentWidth double
-		prop contentHeight double
+		prop contentWidth double reset
+		prop contentHeight double reset
 		signal countChanged
 		signal contentChildrenChanged
 		signal currentIndexChanged
@@ -12567,36 +12569,36 @@ module QtQuick.Templates
 	type QQuickControl Control
 		prototype QQuickItem
 		default data
-		prop font QFont
+		prop font QFont reset
 		prop availableWidth double readonly
 		prop availableHeight double readonly
-		prop padding double
-		prop topPadding double
-		prop leftPadding double
-		prop rightPadding double
-		prop bottomPadding double
-		prop spacing double
-		prop locale QLocale
+		prop padding double reset
+		prop topPadding double reset
+		prop leftPadding double reset
+		prop rightPadding double reset
+		prop bottomPadding double reset
+		prop spacing double reset
+		prop locale QLocale reset
 		prop mirrored bool readonly
 		prop focusPolicy Qt::FocusPolicy
 		prop focusReason Qt::FocusReason
 		prop visualFocus bool readonly
 		prop hovered bool readonly
-		prop hoverEnabled bool
+		prop hoverEnabled bool reset
 		prop wheelEnabled bool
 		prop background QQuickItem pointer
 		prop contentItem QQuickItem pointer
-		prop baselineOffset double
-		prop horizontalPadding double
-		prop verticalPadding double
+		prop baselineOffset double reset
+		prop horizontalPadding double reset
+		prop verticalPadding double reset
 		prop implicitContentWidth double readonly
 		prop implicitContentHeight double readonly
 		prop implicitBackgroundWidth double readonly
 		prop implicitBackgroundHeight double readonly
-		prop topInset double
-		prop leftInset double
-		prop rightInset double
-		prop bottomInset double
+		prop topInset double reset
+		prop leftInset double reset
+		prop rightInset double reset
+		prop bottomInset double reset
 		signal fontChanged
 		signal availableWidthChanged
 		signal availableHeightChanged
@@ -12718,12 +12720,12 @@ module QtQuick.Templates
 		default contentData
 		enum Position Header Footer
 		prop position Position
-		prop alignment Qt::Alignment
+		prop alignment Qt::Alignment reset
 		prop standardButtons QPlatformDialogHelper::StandardButtons
 		prop defaultStandardButton QPlatformDialogHelper::StandardButton
 		prop defaultButton QQuickAbstractButton pointer
 		prop delegate QQmlComponent pointer
-		prop buttonLayout QPlatformDialogHelper::ButtonLayout
+		prop buttonLayout QPlatformDialogHelper::ButtonLayout reset
 		signal accepted
 		signal rejected
 		signal helpRequested
@@ -12783,7 +12785,7 @@ module QtQuick.Templates
 		default contentData
 		prop edge Qt::Edge
 		prop position double
-		prop dragMargin double
+		prop dragMargin double reset
 		prop interactive bool
 		signal edgeChanged
 		signal positionChanged
@@ -12840,10 +12842,10 @@ module QtQuick.Templates
 		prop background QQuickItem pointer
 		prop implicitBackgroundWidth double readonly
 		prop implicitBackgroundHeight double readonly
-		prop topInset double
-		prop leftInset double
-		prop rightInset double
-		prop bottomInset double
+		prop topInset double reset
+		prop leftInset double reset
+		prop rightInset double reset
+		prop bottomInset double reset
 		signal fontChanged
 		signal backgroundChanged
 		signal implicitBackgroundWidthChanged
@@ -12859,7 +12861,7 @@ module QtQuick.Templates
 		prop contentData QObject list readonly
 		prop title QString
 		prop count int readonly
-		prop cascade bool
+		prop cascade bool reset
 		prop overlap double
 		prop delegate QQmlComponent pointer
 		prop currentIndex int
@@ -12957,7 +12959,7 @@ module QtQuick.Templates
 	type QQuickPage Page
 		prototype QQuickPane
 		default contentData
-		prop title QString
+		prop title QString reset
 		prop header QQuickItem pointer
 		prop footer QQuickItem pointer
 		prop implicitHeaderWidth double readonly
@@ -12984,8 +12986,8 @@ module QtQuick.Templates
 	type QQuickPane Pane
 		prototype QQuickControl
 		default contentData
-		prop contentWidth double
-		prop contentHeight double
+		prop contentWidth double reset
+		prop contentHeight double reset
 		prop contentData QObject list readonly
 		prop contentChildren QQuickItem list readonly
 		signal contentWidthChanged
@@ -12999,28 +13001,28 @@ module QtQuick.Templates
 		enum PopupType Item Window Native
 		prop x double
 		prop y double
-		prop z double
-		prop width double
-		prop height double
+		prop z double reset
+		prop width double reset
+		prop height double reset
 		prop implicitWidth double
 		prop implicitHeight double
 		prop contentWidth double
 		prop contentHeight double
 		prop availableWidth double readonly
 		prop availableHeight double readonly
-		prop margins double
-		prop topMargin double
-		prop leftMargin double
-		prop rightMargin double
-		prop bottomMargin double
-		prop padding double
-		prop topPadding double
-		prop leftPadding double
-		prop rightPadding double
-		prop bottomPadding double
-		prop locale QLocale
-		prop font QFont
-		prop parent QQuickItem pointer
+		prop margins double reset
+		prop topMargin double reset
+		prop leftMargin double reset
+		prop rightMargin double reset
+		prop bottomMargin double reset
+		prop padding double reset
+		prop topPadding double reset
+		prop leftPadding double reset
+		prop rightPadding double reset
+		prop bottomPadding double reset
+		prop locale QLocale reset
+		prop font QFont reset
+		prop parent QQuickItem pointer reset
 		prop background QQuickItem pointer
 		prop contentItem QQuickItem pointer
 		prop contentData QObject list readonly
@@ -13029,30 +13031,30 @@ module QtQuick.Templates
 		prop focus bool
 		prop activeFocus bool readonly
 		prop modal bool
-		prop dim bool
+		prop dim bool reset
 		prop visible bool
 		prop opacity double
 		prop scale double
-		prop closePolicy ClosePolicy
+		prop closePolicy ClosePolicy reset
 		prop transformOrigin TransformOrigin
 		prop enter QQuickTransition pointer
 		prop exit QQuickTransition pointer
-		prop spacing double
+		prop spacing double reset
 		prop opened bool readonly
 		prop mirrored bool readonly
 		prop enabled bool
-		prop palette QQuickPalette pointer
-		prop horizontalPadding double
-		prop verticalPadding double
+		prop palette QQuickPalette pointer reset
+		prop horizontalPadding double reset
+		prop verticalPadding double reset
 		prop anchors QQuickPopupAnchors readonly pointer
 		prop implicitContentWidth double readonly
 		prop implicitContentHeight double readonly
 		prop implicitBackgroundWidth double readonly
 		prop implicitBackgroundHeight double readonly
-		prop topInset double
-		prop leftInset double
-		prop rightInset double
-		prop bottomInset double
+		prop topInset double reset
+		prop leftInset double reset
+		prop rightInset double reset
+		prop bottomInset double reset
 		prop popupType PopupType
 		signal opened
 		signal closed
@@ -13119,7 +13121,7 @@ module QtQuick.Templates
 		method forceActiveFocus
 	type QQuickPopupAnchors
 		prototype QObject
-		prop centerIn QQuickItem pointer
+		prop centerIn QQuickItem pointer reset
 		signal centerInChanged
 	type QQuickProgressBar ProgressBar
 		prototype QQuickControl
@@ -13152,7 +13154,7 @@ module QtQuick.Templates
 		prop live bool
 		prop horizontal bool readonly
 		prop vertical bool readonly
-		prop touchDragThreshold double
+		prop touchDragThreshold double reset
 		signal fromChanged
 		signal toChanged
 		signal stepSizeChanged
@@ -13185,7 +13187,7 @@ module QtQuick.Templates
 		method decrease
 	type QQuickRoundButton RoundButton
 		prototype QQuickButton
-		prop radius double
+		prop radius double reset
 		signal radiusChanged
 	type QQuickScrollBar ScrollBar
 		prototype QQuickControl
@@ -13199,7 +13201,7 @@ module QtQuick.Templates
 		prop pressed bool
 		prop orientation Qt::Orientation
 		prop snapMode SnapMode
-		prop interactive bool
+		prop interactive bool reset
 		prop policy Policy
 		prop horizontal bool readonly
 		prop vertical bool readonly
@@ -13333,7 +13335,7 @@ module QtQuick.Templates
 		prop live bool
 		prop horizontal bool readonly
 		prop vertical bool readonly
-		prop touchDragThreshold double
+		prop touchDragThreshold double reset
 		prop implicitHandleWidth double readonly
 		prop implicitHandleHeight double readonly
 		signal fromChanged
@@ -13402,12 +13404,12 @@ module QtQuick.Templates
 	type QQuickSplitViewAttached
 		prototype QObject
 		prop view QQuickSplitView readonly pointer
-		prop minimumWidth double
-		prop minimumHeight double
-		prop preferredWidth double
-		prop preferredHeight double
-		prop maximumWidth double
-		prop maximumHeight double
+		prop minimumWidth double reset
+		prop minimumHeight double reset
+		prop preferredWidth double reset
+		prop preferredHeight double reset
+		prop maximumWidth double reset
+		prop maximumHeight double reset
 		prop fillHeight bool
 		prop fillWidth bool
 		signal viewChanged
@@ -13463,7 +13465,7 @@ module QtQuick.Templates
 		prop index int readonly
 		prop view QQuickStackView readonly pointer
 		prop status QQuickStackView::Status readonly
-		prop visible bool
+		prop visible bool reset
 		signal indexChanged
 		signal viewChanged
 		signal statusChanged
@@ -13581,14 +13583,14 @@ module QtQuick.Templates
 		prop placeholderText QString
 		prop focusReason Qt::FocusReason
 		prop hovered bool readonly
-		prop hoverEnabled bool
+		prop hoverEnabled bool reset
 		prop placeholderTextColor QColor
 		prop implicitBackgroundWidth double readonly
 		prop implicitBackgroundHeight double readonly
-		prop topInset double
-		prop leftInset double
-		prop rightInset double
-		prop bottomInset double
+		prop topInset double reset
+		prop leftInset double reset
+		prop rightInset double reset
+		prop bottomInset double reset
 		signal fontChanged
 		signal implicitWidthChanged3
 		signal implicitHeightChanged3
@@ -13620,14 +13622,14 @@ module QtQuick.Templates
 		prop placeholderText QString
 		prop focusReason Qt::FocusReason
 		prop hovered bool readonly
-		prop hoverEnabled bool
+		prop hoverEnabled bool reset
 		prop placeholderTextColor QColor
 		prop implicitBackgroundWidth double readonly
 		prop implicitBackgroundHeight double readonly
-		prop topInset double
-		prop leftInset double
-		prop rightInset double
-		prop bottomInset double
+		prop topInset double reset
+		prop leftInset double reset
+		prop rightInset double reset
+		prop bottomInset double reset
 		signal fontChanged
 		signal implicitWidthChanged3
 		signal implicitHeightChanged3
@@ -13720,9 +13722,9 @@ module QtQuick.Templates
 		prop currentItem QQuickItem readonly pointer
 		prop delegate QQmlComponent pointer
 		prop visibleItemCount int
-		prop wrap bool
+		prop wrap bool reset
 		prop moving bool readonly
-		prop flickDeceleration double
+		prop flickDeceleration double reset
 		signal modelChanged
 		signal countChanged
 		signal currentIndexChanged
