@@ -255,6 +255,40 @@ test("the new syntax in a .ts module is a diagnostic that names the rename", asy
   ]);
 });
 
+// The type table the compiler carries is what tells it a module's types:
+// a table cut below what the page has makes QML that runs stop compiling
+// in the page. So each type a module of the page's exports is one the
+// compiler knows, named as a value (which every type may be, creatable
+// or not).
+test("every type the page's modules give is one QML compiled in the page may name", async ({ page }) => {
+  await opened(page);
+  const unknown = await page.evaluate(async () => {
+    const { modules, translate } = window.compiler;
+    const unknown = {};
+    for (const [specifier, load] of Object.entries(modules)) {
+      const module = specifier.match(/^ljos-web\/((?:Qt|Ljos)\b.*)$/)?.[1]?.replaceAll("/", ".");
+      if (!module) continue;
+      const names = Object.keys(await load()).filter((name) => /^[A-Z]/.test(name));
+      if (names.length === 0) continue;
+      const files = { "Main.qml": `import QtQuick\nimport ${module}\n\nQtObject { property var types: [${names.join(", ")}] }\n` };
+      const made = await translate({ files, entry: "Main.qml" });
+      const missing = (made.diagnostics ?? []).map(({ message }) => message);
+      if (missing.length > 0) unknown[module] = missing;
+    }
+    return unknown;
+  });
+  expect(unknown).toEqual({});
+});
+
+// `Qt.labs.settings` is QtCore's `Settings` under its old name; the
+// table Qt's types are written from had no row of it.
+test("Qt.labs.settings' Settings compiles in the page as QtCore's does", async ({ page }) => {
+  await opened(page);
+  const files = { "Main.qml": 'import QtQuick\nimport Qt.labs.settings\n\nItem {\n    property alias kept: kept\n    Settings { id: kept; category: "reader" }\n}\n' };
+  expect(await show(page, { files, entry: "Main.qml" })).toMatchObject({ mounted: true });
+  expect(await page.evaluate(() => window.objects.kept.category)).toBe("reader");
+});
+
 test("an unknown module is a diagnostic where it is imported", async ({ page }) => {
   await opened(page);
   const files = { "Main.qml": "import QtQuick\nimport No.Such.Module\n\nItem { }\n" };
