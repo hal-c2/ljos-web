@@ -799,7 +799,10 @@ jobs:
   # back, nor file a failure a later commit has already passed. The
   # runs build side by side, but their reports take turns in one group
   # that never cancels, so each reads `verified` and the open issue
-  # after the last one wrote them.
+  # after the last one wrote them. `queue: max` keeps every waiting
+  # report (up to 100): a group otherwise holds one pending job, and the
+  # next to arrive cancels it, so a rerun of an older commit could drop
+  # a newer failure's report.
   main-check:
     if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'hal-c2/ljos-web' }}
     needs: [check, rust, rust-3d, site-native, site-ljos, site-ljos-wasm, e2e, e2e-wasm, pictures, astro, build]
@@ -807,6 +810,7 @@ jobs:
     concurrency:
       group: main-check-report
       cancel-in-progress: false
+      queue: max
     permissions:
       # The run's jobs, for the issue's links.
       actions: read
