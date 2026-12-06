@@ -1,7 +1,7 @@
 // What site.yml decides for each way a run can start: its concurrency
-// group, what supersedes it, whether it deploys and where its deploy
-// takes turns, and whether the freshness guard runs and may be rolled
-// past. The expressions are read out of the workflow and
+// group, what supersedes it, whether it runs the heavy tier, whether it
+// deploys and where its deploy takes turns, whether the freshness guard
+// runs and may be rolled past, and whether it reports a main check. The expressions are read out of the workflow and
 // evaluated here, so a change to one that changes a decision fails a
 // test rather than a deploy.
 //
@@ -67,7 +67,12 @@ const supersede = job("supersede");
 const build = job("build");
 const fresh = job("fresh");
 const deploy = job("deploy");
+// The jobs only a run that may deploy needs: off pull requests and
+// merge groups, each by the same `if:`.
+const heavyJobs = ["site-ljos-wasm", "e2e-wasm", "pictures", "astro"];
 const at = {
+  heavy: heavyJobs.map((name) => expr(job(name), "if", 4)),
+  mainCheckIf: expr(job("main-check"), "if", 4),
   group: expr(top, "group", 2),
   cancel: expr(top, "cancel-in-progress", 2),
   supersedeIf: expr(supersede, "if", 4),
@@ -206,6 +211,7 @@ const MAIN = "refs/heads/main";
 const BRANCH = "refs/heads/site3/preview";
 const runs = [
   { name: "pull request", event: "pull_request", ref: "refs/pull/7/merge" },
+  { name: "merge group", event: "merge_group", ref: "refs/heads/gh-readonly-queue/main/pr-7-0123456789abcdef0123456789abcdef01234567" },
   { name: "push to main", event: "push", ref: MAIN },
   { name: "push to a fork's main", event: "push", ref: MAIN, repo: "someone/ljos-web" },
   { name: "dispatch, deploy off", event: "workflow_dispatch", ref: MAIN, inputs: { deploy: false, custom_domain: false, rollback: false } },
@@ -258,6 +264,10 @@ function decide(run, fresh = "true") {
   needs.fresh = { outputs: { fresh: freshJob ? fresh : "" } };
   const deployJob = truthy(evaluate(at.deployIf, { ...base, needs }));
   return {
+    heavy: truthy(evaluate(at.heavy[0], base)),
+    // The report runs when the run was not cancelled, whatever its jobs answered.
+    mainCheck: truthy(evaluate(at.mainCheckIf, { ...base, job: { status: "failure" } })),
+    mainCheckCancelled: truthy(evaluate(at.mainCheckIf, { ...base, job: { status: "cancelled" } })),
     group: asString(evaluate(at.group, base)),
     cancel: truthy(evaluate(at.cancel, base)),
     supersedes: truthy(evaluate(at.supersedeIf, base)),
@@ -292,6 +302,35 @@ test("a pull request never deploys and never reaches the guard", () => {
   assert.equal(d.deployJob, false);
   assert.equal(d.deployGuard, false);
   assert.equal(d.cancel, true, "a newer push supersedes a pull request's run");
+});
+
+test("a merge group never deploys, runs the quick tier only, and is superseded on its ref", () => {
+  const d = decide(runs.find((r) => r.event === "merge_group"));
+  assert.equal(d.deploys, false);
+  assert.equal(d.freshJob, false);
+  assert.equal(d.heavy, false);
+  assert.equal(d.mainCheck, false);
+  assert.equal(d.cancel, true);
+});
+
+test("the heavy jobs share one condition", () => {
+  for (const [i, cond] of at.heavy.entries()) assert.equal(cond, at.heavy[0], `${heavyJobs[i]} runs on other runs than ${heavyJobs[0]}`);
+});
+
+test("the heavy tier runs on every run but a pull request and a merge group, and so on every run that deploys", () => {
+  assert.deepEqual(
+    runs.filter((r) => decide(r).heavy).map((r) => r.name),
+    runs.filter((r) => r.event !== "pull_request" && r.event !== "merge_group").map((r) => r.name),
+  );
+  for (const run of runs.filter(deploying)) assert.ok(decide(run).heavy, `${run.name}: deploys without the suites its deploy waits on`);
+});
+
+test("only a push to main here reports a main check, and never once cancelled", () => {
+  assert.deepEqual(
+    runs.filter((r) => decide(r).mainCheck).map((r) => r.name),
+    ["push to main"],
+  );
+  for (const run of runs) assert.equal(decide(run).mainCheckCancelled, false, run.name);
 });
 
 test("the runs that deploy are a push to main here and a dispatch with deploy on", () => {
@@ -439,13 +478,13 @@ test("in the astro job, a cancelled run stops its Astro suites, after a parity f
 const yes = (b) => (b ? "yes" : "no");
 function table() {
   const rows = [
-    "| Run | group | cancels | supersedes older pushes | deploys | custom domain | fresh job | deploy group | guard before deploy-pages | ROLLBACK |",
-    "|---|---|---|---|---|---|---|---|---|---|",
+    "| Run | group | cancels | supersedes older pushes | heavy tier | deploys | custom domain | fresh job | deploy group | guard before deploy-pages | ROLLBACK | main check |",
+    "|---|---|---|---|---|---|---|---|---|---|---|---|",
   ];
   for (const run of runs) {
     const d = decide(run);
     rows.push(
-      `| ${run.name} | \`${d.group}\` | ${yes(d.cancel)} | ${yes(d.supersedes)} | ${yes(d.deploys)} | ${yes(d.customDomain)} | ${d.freshGuard ? "runs" : "skipped"} | ${d.deployGroup ? `\`${d.deployGroup}\`` : "—"} | ${d.deployGuard ? "runs" : "skipped"} | ${d.freshGuard ? d.freshGuardEnv.ROLLBACK : "—"} |`,
+      `| ${run.name} | \`${d.group}\` | ${yes(d.cancel)} | ${yes(d.supersedes)} | ${yes(d.heavy)} | ${yes(d.deploys)} | ${yes(d.customDomain)} | ${d.freshGuard ? "runs" : "skipped"} | ${d.deployGroup ? `\`${d.deployGroup}\`` : "—"} | ${d.deployGuard ? "runs" : "skipped"} | ${d.freshGuard ? d.freshGuardEnv.ROLLBACK : "—"} | ${yes(d.mainCheck)} |`,
     );
   }
   return rows.join("\n");
