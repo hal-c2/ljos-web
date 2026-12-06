@@ -9,9 +9,9 @@
 
 use std::path::{Component, Path, PathBuf};
 
+use ljos_front::project::{directory, join};
+use ljos_syntax::ast::LjosImportSource;
 use oxc_allocator::Allocator;
-use qml_front::project::{directory, join};
-use qml_syntax::ast::QmlImportSource;
 
 /// The module whose import makes a file one of Ljós's API.
 const LJOS_UI: &str = "Ljos.Ui";
@@ -81,10 +81,10 @@ pub(super) fn files_below(
 /// `.ljos` (its docs/DIALECT.md §4.23).
 pub(super) fn ljos_syntax(text: &str) -> bool {
     let allocator = Allocator::default();
-    let lowered = qml_syntax::parse_lowered(&allocator, text);
+    let lowered = ljos_syntax::parse_lowered(&allocator, text);
     !lowered.uses.is_empty()
         || lowered.parsed.document.imports.iter().any(|import| {
-            matches!(&import.source, QmlImportSource::Module(name) if name.to_string() == LJOS_UI)
+            matches!(&import.source, LjosImportSource::Module(name) if name.to_string() == LJOS_UI)
         })
 }
 

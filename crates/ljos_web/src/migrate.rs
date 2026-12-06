@@ -34,7 +34,7 @@ use std::{
 
 use qml_compat::Outcome;
 
-use qml_front::project::join;
+use ljos_front::project::join;
 
 use crate::{compat, files::Load};
 
