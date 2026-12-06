@@ -70,7 +70,7 @@ Column {
                 Accessible.checked: choice.picked
                 Accessible.onPressAction: () => group.choose(choice.modelData.id)
                 Keys.onPressed: (event) => {
-                    if (Chord.held(event))
+                    if (Chord.held(event.modifiers))
                         return;
                     if (event.key === Key.Right || event.key === Key.Left || event.key === Key.Down || event.key === Key.Up) {
                         // Along the row as it is drawn: on a right-to-left

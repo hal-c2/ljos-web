@@ -220,7 +220,7 @@ Panel {
                             }
                         }
                         Keys.onPressed: (event: KeyEvent) => {
-                            if (Chord.held(event))
+                            if (Chord.held(event.modifiers))
                                 return;
                             if (event.key === Key.Right || event.key === Key.Left) {
                                 frame.walk(index + (event.key === Key.Right ? 1 : -1));
