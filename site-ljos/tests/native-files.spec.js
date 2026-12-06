@@ -8,6 +8,11 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { DRAWN_WITH_MODULE, OWN } from "../scripts/components.mjs";
+import { findLjosPlayDir } from "../scripts/ljos-play-dir.mjs";
+import { findLjosUiDir } from "../scripts/ljos-ui-dir.mjs";
+import { PLAY } from "../scripts/play.mjs";
+import { demos, shippedBy } from "../scripts/pro.mjs";
 
 const bundle = fileURLToPath(new URL("../bundle/", import.meta.url));
 
@@ -48,7 +53,30 @@ function load(name, extra = {}) {
   return context;
 }
 
-const missing = (paths) => paths.filter((path) => !existsSync(path)).map(named);
+// The files the build places into the bundle (git-ignored, written fresh
+// by each build) are looked for where the build takes them from, so the
+// check holds where no build has run (CI's test job has only dist/), and
+// a placed copy a build left here cannot stand in for one its source no
+// longer has. Every other file is the bundle's own.
+const checkout = (found, what) => {
+  const { dir, problem } = found();
+  if (problem) throw new Error(`${what}: ${problem}`);
+  return dir;
+};
+function sourceOf(path) {
+  const at = named(path);
+  for (const demo of demos) {
+    const placed = `Demos/${demo.dir}/`;
+    if (!at.startsWith(placed)) continue;
+    const rest = at.slice(placed.length);
+    // A file the demo leaves behind is never placed, so it is missing.
+    return shippedBy(demo)(rest) ? join(checkout(findLjosUiDir, "ljos-ui's examples"), demo.upstream.path, rest) : path;
+  }
+  if (at === `${PLAY.example}/Main.qml`) return join(checkout(findLjosPlayDir, "ljos-play"), PLAY.from.example);
+  if (DRAWN_WITH_MODULE.some((file) => at === `Site/${file}`)) return join(OWN, at.slice("Site/".length));
+  return path;
+}
+const missing = (paths) => paths.filter((path) => !existsSync(sourceOf(path))).map(named);
 
 test("every file a desktop resolver names in so many words is in the bundle", () => {
   const paths = [];

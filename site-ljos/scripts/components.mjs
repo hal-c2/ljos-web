@@ -29,8 +29,8 @@ const MODULE = "Ljos/Components";
 // A component file: Qt's QML or Ljós's API (`.ljos`).
 const COMPONENT = /\.(?:qml|ljos)$/;
 // The page's own QML that is drawn with Ljos.Components (site-ljos/components/).
-const OWN = fileURLToPath(new URL("../components/", import.meta.url));
-const DRAWN_WITH_MODULE = ["ComponentsDeck.ljos", "ComponentCard.ljos", "ComponentKnob.ljos", "ComponentTile.ljos", "ComponentOpener.ljos"];
+export const OWN = fileURLToPath(new URL("../components/", import.meta.url));
+export const DRAWN_WITH_MODULE = ["ComponentsDeck.ljos", "ComponentCard.ljos", "ComponentKnob.ljos", "ComponentTile.ljos", "ComponentOpener.ljos"];
 
 // A type alias of a TypeScript file, `export type X = "a" | "b"`, as its
 // values, for each alias the file exports. Only unions of string
