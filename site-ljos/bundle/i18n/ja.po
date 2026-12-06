@@ -234,7 +234,7 @@ msgstr "BPM"
 msgid "Back"
 msgstr "戻る"
 
-#: ../Site/ComponentsDeck.qml:199
+#: ../Site/ComponentsDeck.qml:243
 msgid "Back to Ljós's own look"
 msgstr "Ljós 本来の外観に戻す"
 
@@ -765,7 +765,7 @@ msgstr "エントリ"
 msgid "Every chart in Ljos.Charts, running right on this page. Adjust a control to rewrite and run its code, or open the code, edit it, and run your changes."
 msgstr "Ljos.Charts のすべてのチャートが、このページ上でそのまま動いています。コントロールを調整するとコードが書き換わって実行されます。コードを開いて編集し、変更を実行することもできます。"
 
-#: ../Site/ComponentsDeck.qml:84 ../Site/ComponentsDeck.qml:88 ../Site/ComponentsDeck.qml:127 ../Site/ComponentsPage.qml:75 ../Site/ComponentsPage.qml:93
+#: ../Site/ComponentsDeck.qml:128 ../Site/ComponentsDeck.qml:132 ../Site/ComponentsDeck.qml:171 ../Site/ComponentsPage.qml:75 ../Site/ComponentsPage.qml:93
 msgid "Every component"
 msgstr "すべてのコンポーネント"
 
@@ -829,7 +829,7 @@ msgstr "機能"
 msgid "Feeder 12 needs a crew. Find its button."
 msgstr "Feeder 12 にチームが必要です。ボタンを見つけてください。"
 
-#: ../Demos/FieldGuide.qml:88
+#: ../Demos/FieldGuide.qml:99
 msgid "Field guide"
 msgstr "フィールドガイド"
 
@@ -1016,7 +1016,7 @@ msgstr "測定方法"
 msgid "Hydrated in {0} ms"
 msgstr "{0} ms でハイドレート"
 
-#: ../Demos/FieldGuide.qml:260
+#: ../Demos/FieldGuide.qml:264
 msgid "I have seen this one"
 msgstr "これを見たことがある"
 
@@ -1156,7 +1156,7 @@ msgstr "学ぶ"
 msgid "Left door"
 msgstr "左ドア"
 
-#: ../Demos/FieldGuide.qml:200
+#: ../Demos/FieldGuide.qml:208
 msgid "Length"
 msgstr "全長"
 
@@ -1208,7 +1208,7 @@ msgstr "オープンツリー上のライブランタイム"
 msgid "Live stage"
 msgstr "ライブステージ"
 
-#: ../Site/ComponentsDeck.qml:110 ../Site/Footer.qml:64 ../Site/Router.qml:59
+#: ../Site/ComponentsDeck.qml:154 ../Site/Footer.qml:64 ../Site/Router.qml:59
 msgid "Ljós"
 msgstr "Ljós"
 
@@ -1256,7 +1256,7 @@ msgstr "Ljós、ホーム"
 msgid "Locked"
 msgstr "施錠済み"
 
-#: ../Demos/Cockpit/SettingsPanel.ljos:44 ../Site/ComponentsDeck.qml:165 ../Site/ComponentsDeck.qml:169 ../Site/ComponentsPage.qml:163
+#: ../Demos/Cockpit/SettingsPanel.ljos:44 ../Site/ComponentsDeck.qml:209 ../Site/ComponentsDeck.qml:213 ../Site/ComponentsPage.qml:163
 msgid "Look"
 msgstr "外観"
 
@@ -1493,7 +1493,7 @@ msgstr "オブザーバー"
 msgid "Observer for the Pantry"
 msgstr "Pantry のオブザーバー"
 
-#: ../Site/CodeBlock.qml:910 ../Site/DemoFrame.qml:300
+#: ../Site/CodeBlock.qml:910 ../Site/DemoFrame.qml:306
 msgid "Observer for {0}"
 msgstr "{0} のオブザーバー"
 
@@ -1517,7 +1517,7 @@ msgstr "オフ"
 msgid "On"
 msgstr "オン"
 
-#: ../Main.qml:724 ../Site/Toc.qml:24 ../Site/Toc.qml:27
+#: ../Main.qml:727 ../Site/Toc.qml:24 ../Site/Toc.qml:27
 msgid "On this page"
 msgstr "このページの内容"
 
@@ -1669,7 +1669,7 @@ msgstr "助手席の設定: {0}"
 msgid "Passenger warmer"
 msgstr "助手席を上げる"
 
-#: ../Demos/Cockpit/MediaPanel.ljos:128 ../Demos/Lottie.qml:168 ../Demos/Watch/MusicPage.ljos:128 ../Demos/Watch/WorkoutPage.ljos:149 ../Site/ChartTile.qml:269 ../Site/DemoFrame.qml:269 ../Site/ReplayFrame.qml:106 ../Site/ShowcaseApp.qml:197
+#: ../Demos/Cockpit/MediaPanel.ljos:128 ../Demos/Lottie.qml:168 ../Demos/Watch/MusicPage.ljos:128 ../Demos/Watch/WorkoutPage.ljos:149 ../Site/ChartTile.qml:269 ../Site/DemoFrame.qml:275 ../Site/ReplayFrame.qml:106 ../Site/ShowcaseApp.qml:197
 msgid "Pause"
 msgstr "一時停止"
 
@@ -1689,7 +1689,7 @@ msgstr "{0} チャートを一時停止"
 msgid "Pause timer"
 msgstr "タイマーを一時停止"
 
-#: ../Site/DemoFrame.qml:282 ../Site/ReplayFrame.qml:122
+#: ../Site/DemoFrame.qml:288 ../Site/ReplayFrame.qml:122
 msgid "Pause {0}"
 msgstr "{0} を一時停止"
 
@@ -1805,11 +1805,11 @@ msgstr "実行中の録画"
 msgid "Reduce motion"
 msgstr "視差効果を減らす"
 
-#: ../Main.qml:670
+#: ../Main.qml:673
 msgid "Reduce motion: off – use less motion"
 msgstr "視差効果を減らす: オフ – 動きを減らす"
 
-#: ../Main.qml:670
+#: ../Main.qml:673
 msgid "Reduce motion: on – use full motion"
 msgstr "視差効果を減らす: オン – すべての動きを使う"
 
@@ -1885,7 +1885,7 @@ msgstr "実行中のインターフェースを、人もエージェントも作
 msgid "Results from the benchmark suite, comparing Ljos.Charts against Apache ECharts in the same browser. The numbers below are reported as measured."
 msgstr "同じブラウザーで Ljos.Charts と Apache ECharts を比較した、ベンチマークスイートの結果です。下の数値は計測したとおりに示しています。"
 
-#: ../Demos/Watch/TimerPage.ljos:98 ../Demos/Watch/WorkoutPage.ljos:157 ../Site/DemoFrame.qml:271 ../Site/ReplayFrame.qml:99 ../Site/ReplayFrame.qml:108
+#: ../Demos/Watch/TimerPage.ljos:98 ../Demos/Watch/WorkoutPage.ljos:157 ../Site/DemoFrame.qml:277 ../Site/ReplayFrame.qml:99 ../Site/ReplayFrame.qml:108
 msgid "Resume"
 msgstr "再開"
 
@@ -1893,7 +1893,7 @@ msgstr "再開"
 msgid "Resume timer"
 msgstr "タイマーを再開"
 
-#: ../Site/DemoFrame.qml:284 ../Site/ReplayFrame.qml:115 ../Site/ReplayFrame.qml:124
+#: ../Site/DemoFrame.qml:290 ../Site/ReplayFrame.qml:115 ../Site/ReplayFrame.qml:124
 msgid "Resume {0}"
 msgstr "{0} を再開"
 
@@ -1937,7 +1937,7 @@ msgstr "ルート: {0}"
 msgid "Run"
 msgstr "実行"
 
-#: ../Site/CodeBlock.qml:868 ../Site/DemoFrame.qml:273 ../Site/ReplayFrame.qml:110
+#: ../Site/CodeBlock.qml:868 ../Site/DemoFrame.qml:279 ../Site/ReplayFrame.qml:110
 msgctxt "stage"
 msgid "Run"
 msgstr "実行"
@@ -1958,7 +1958,7 @@ msgstr "自分で動かす"
 msgid "Run the {0} chart"
 msgstr "{0} チャートを実行"
 
-#: ../Site/CodeBlock.qml:869 ../Site/DemoFrame.qml:286 ../Site/ReplayFrame.qml:126
+#: ../Site/CodeBlock.qml:869 ../Site/DemoFrame.qml:292 ../Site/ReplayFrame.qml:126
 msgid "Run {0}"
 msgstr "{0} を実行"
 
@@ -2002,7 +2002,7 @@ msgstr "配色"
 msgid "Search"
 msgstr "検索"
 
-#: ../Demos/FieldGuide.qml:96
+#: ../Demos/FieldGuide.qml:104
 msgid "Search by name…"
 msgstr "名前で検索…"
 
@@ -2034,7 +2034,7 @@ msgstr "動いているアプリの中を見る"
 msgid "See it run"
 msgstr "動きを見る"
 
-#: ../Demos/FieldGuide.qml:280
+#: ../Demos/FieldGuide.qml:281
 msgid "Seen {0} of {1}"
 msgstr "{1} 種中 {0} 種を観察"
 
@@ -2103,19 +2103,19 @@ msgstr "ベータ版を公開"
 msgid "Show a toast"
 msgstr "トーストを表示"
 
-#: ../Site/CodeBlock.qml:1285
+#: ../Site/CodeBlock.qml:1301
 msgid "Show all {0, plural, one {# line} other {# lines}}"
 msgstr "{0, plural, other {全 # 行}}を表示"
 
-#: ../Site/CodeBlock.qml:1286
+#: ../Site/CodeBlock.qml:1302
 msgid "Show all {0, plural, one {# line} other {# lines}} of {1}"
 msgstr "{1} の{0, plural, other {全 # 行}}を表示"
 
-#: ../Site/CodeBlock.qml:1285
+#: ../Site/CodeBlock.qml:1301
 msgid "Show less"
 msgstr "折りたたむ"
 
-#: ../Site/CodeBlock.qml:1286
+#: ../Site/CodeBlock.qml:1302
 msgid "Show less of {0}"
 msgstr "{0} を折りたたむ"
 
@@ -2147,7 +2147,7 @@ msgstr "サイト/"
 msgid "Sketch the shell"
 msgstr "シェルの下書きを作成"
 
-#: ../Main.qml:435 ../Main.qml:469
+#: ../Main.qml:438 ../Main.qml:472
 msgid "Skip to content"
 msgstr "本文へスキップ"
 
@@ -2237,7 +2237,7 @@ msgstr "ストップウォッチ開始"
 msgid "Start timer"
 msgstr "タイマー開始"
 
-#: ../Site/CodeBlock.qml:869 ../Site/DemoFrame.qml:280 ../Site/ReplayFrame.qml:118
+#: ../Site/CodeBlock.qml:869 ../Site/DemoFrame.qml:286 ../Site/ReplayFrame.qml:118
 msgid "Starting {0}…"
 msgstr "{0} を起動中…"
 
@@ -2245,7 +2245,7 @@ msgstr "{0} を起動中…"
 msgid "Starting {what}…"
 msgstr "{what} を起動中…"
 
-#: ../Site/CodeBlock.qml:868 ../Site/DemoFrame.qml:267 ../Site/ReplayFrame.qml:102
+#: ../Site/CodeBlock.qml:868 ../Site/DemoFrame.qml:273 ../Site/ReplayFrame.qml:102
 msgid "Starting…"
 msgstr "起動中…"
 
@@ -2313,7 +2313,7 @@ msgstr "エレガントシェルに切り替え"
 msgid "Switch to Workbench shell"
 msgstr "ワークベンチシェルに切り替え"
 
-#: ../Main.qml:1014
+#: ../Main.qml:1017
 msgid "Switched to {shell}. Your place and edits are kept."
 msgstr "{shell} に切り替えました。表示位置と編集内容は保持されています。"
 
@@ -2414,7 +2414,7 @@ msgstr "コードをコンパイルできませんでした。メッセージは
 msgid "The code is yours now: Reset gives the chart back to its knobs."
 msgstr "コードはもうあなたのものです。リセットを押すと、チャートはコントロールでの操作に戻ります。"
 
-#: ../Main.qml:698
+#: ../Main.qml:701
 msgid "The docs"
 msgstr "ドキュメント"
 
@@ -2478,7 +2478,7 @@ msgstr "同じメッセージを、それぞれが描画したとおりに"
 msgid "The shell's QML could not be loaded: {0}"
 msgstr "シェルの QML を読み込めませんでした: {0}"
 
-#: ../Site/ComponentsDeck.qml:175
+#: ../Site/ComponentsDeck.qml:219
 msgid "The theme's colours and measures. Every component follows them."
 msgstr "テーマの色と寸法です。すべてのコンポーネントがこれに従います。"
 
@@ -2494,7 +2494,7 @@ msgstr "ウォッチのボタン"
 msgid "Theme"
 msgstr "テーマ"
 
-#: ../Site/ComponentsDeck.qml:108
+#: ../Site/ComponentsDeck.qml:152
 msgid "Theme for every component"
 msgstr "すべてのコンポーネントのテーマ"
 
@@ -2514,7 +2514,7 @@ msgstr "このアドレスにページはありません。移動した可能性
 msgid "There is no {0}.qml to edit."
 msgstr "編集できる {0}.qml がありません。"
 
-#: ../Main.qml:846
+#: ../Main.qml:849
 msgid "This edit has no site.source.live, where its editor is shown, so the last edit that ran stays."
 msgstr "この編集にはエディターを表示する site.source.live が含まれていないため、最後に動いた編集を維持します。"
 
@@ -2654,7 +2654,7 @@ msgstr "ダークテーマを使う"
 msgid "Use the light theme"
 msgstr "ライトテーマを使う"
 
-#: ../Site/CodeBlock.qml:1187 ../Site/CodeBlock.qml:1206
+#: ../Site/CodeBlock.qml:1203 ../Site/CodeBlock.qml:1222
 msgid "Values"
 msgstr "値"
 
@@ -2699,7 +2699,7 @@ msgstr "音量 {0} / 10"
 msgid "WED"
 msgstr "水"
 
-#: ../Demos/Watch/Main.ljos:151 ../Demos/WatchDemo.qml:241
+#: ../Demos/Watch/Main.ljos:152 ../Demos/WatchDemo.qml:241
 msgid "Wake"
 msgstr "スリープ解除"
 
@@ -2759,7 +2759,7 @@ msgstr "サイズの内訳"
 msgid "Whether the face stays on, dim, while the watch rests"
 msgstr "ウォッチ休止中も文字盤を暗めに点灯したままにするかどうか"
 
-#: ../Demos/FieldGuide.qml:227
+#: ../Demos/FieldGuide.qml:235
 msgid "Wingspan"
 msgstr "翼開長"
 
@@ -2815,7 +2815,7 @@ msgstr "あなたの編集"
 msgid "Your first app"
 msgstr "はじめてのアプリ"
 
-#: ../Demos/FieldGuide.qml:270
+#: ../Demos/FieldGuide.qml:271
 msgid "Your notes on this species…"
 msgstr "この種についてのメモ…"
 
@@ -2947,7 +2947,7 @@ msgstr "{0} チャート（描画済み）"
 msgid "{0} chart, not drawn yet"
 msgstr "{0} チャート（未描画）"
 
-#: ../Demos/FieldGuide.qml:217 ../Demos/FieldGuide.qml:244
+#: ../Demos/FieldGuide.qml:225 ../Demos/FieldGuide.qml:252
 msgid "{0} cm"
 msgstr "{0} cm"
 
@@ -2955,7 +2955,7 @@ msgstr "{0} cm"
 msgid "{0} components in the registry, listed by name with the types each gives. Those with an example also have a live card below."
 msgstr "レジストリにある {0} 個のコンポーネントを、それぞれが提供する型とともに名前順に並べています。例があるものは、下にライブカードもあります。"
 
-#: ../Site/ComponentsDeck.qml:94
+#: ../Site/ComponentsDeck.qml:138
 msgid "{0} components, all running live."
 msgstr "{0} 個のコンポーネントが、すべてライブで動いています。"
 
@@ -3023,7 +3023,7 @@ msgstr "あと {0} {1}"
 msgid "{0} {1} to {2}"
 msgstr "{2} まで {0} {1}"
 
-#: ../Demos/FieldGuide.qml:191
+#: ../Demos/FieldGuide.qml:199
 msgid "{0} · {1}"
 msgstr "{0} · {1}"
 
@@ -3047,7 +3047,7 @@ msgstr "{0}×"
 msgid "{count, plural, one {# in the basket} other {# in the basket}} · £{0}"
 msgstr "バスケットに {count, plural, other {# 点}} · £{0}"
 
-#: ../Demos/FieldGuide.qml:142
+#: ../Demos/FieldGuide.qml:150
 msgid "{latin} · {season}"
 msgstr "{latin} · {season}"
 
@@ -3091,7 +3091,7 @@ msgstr "← {0}"
 msgid "♪ {0} · {1}"
 msgstr "♪ {0} · {1}"
 
-#: ../Demos/FieldGuide.qml:136
+#: ../Demos/FieldGuide.qml:144
 msgid "✓ {name}"
 msgstr "✓ {name}"
 
