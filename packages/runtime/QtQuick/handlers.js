@@ -421,9 +421,12 @@ export const TapHandler = defineType("TapHandler", PointerHandler, {
       if (!inside(this.$parent, point)) return cancelTap(this, point);
       // Another of its buttons is still down.
       if (point.type !== "touch" && point.buttons & native(this, "acceptedButtons")) return;
-      // Turned off while it only watched, it is done watching first, and
-      // then says its tap before it is pressed no more: Qt 6.11's order.
+      // Turned off while it had the point for its own and let go of with
+      // no move between, it lets go of it as a move would have it, with no
+      // tap. Turned off while it only watched, it is done watching first,
+      // and then says its tap before it is pressed no more: Qt 6.11's order.
       if (!this.enabled) {
+        if (point.exclusive === this) return offTap(this, point);
         drop(point, this);
         return releaseTap(this, point, true);
       }

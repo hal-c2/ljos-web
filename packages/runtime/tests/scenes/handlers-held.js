@@ -99,6 +99,23 @@
 //             }
 //         }
 //     }
+//     // Taps that have the point for their own, as tap2 has.
+//     Rectangle {
+//         x: 300; y: 200; width: 100; height: 50; color: "salmon"
+//         TapHandler {
+//             id: rwb; gesturePolicy: TapHandler.ReleaseWithinBounds
+//             onTapped: log.push("rwb tapped"); onPressedChanged: log.push(`rwb pressed ${pressed}`)
+//             onGrabChanged: (transition, point) => log.push(`rwb grab ${transition}`)
+//         }
+//     }
+//     Rectangle {
+//         x: 300; y: 250; width: 100; height: 50; color: "sienna"
+//         TapHandler {
+//             id: dwb; gesturePolicy: TapHandler.DragWithinBounds
+//             onTapped: log.push("dwb tapped"); onPressedChanged: log.push(`dwb pressed ${pressed}`)
+//             onGrabChanged: (transition, point) => log.push(`dwb grab ${transition}`)
+//         }
+//     }
 // }
 import { $object } from "ljos-web/object";
 import { clock, DragHandler, Item, MouseArea, PointHandler, Rectangle, TapHandler, Text, TextInput } from "ljos-web/QtQuick";
@@ -140,8 +157,8 @@ const taps = (log, name, self, props = {}) =>
 
 export default function HandlersHeld() {
   clock.stop();
-  for (const name of ["field", "off", "poff", "tap", "tap2", "drag"]) objects[name] = $object();
-  const { log, field, off, poff, tap, tap2, drag } = objects;
+  for (const name of ["field", "off", "poff", "tap", "tap2", "rwb", "dwb", "drag"]) objects[name] = $object();
+  const { log, field, off, poff, tap, tap2, rwb, dwb, drag } = objects;
 
   return make(Item, { width: 400, height: 300 }, () => [
     make(TextInput, { $self: field, width: 200, height: 60, text: "field", onActiveFocusChanged: () => log.push(`field focus ${field.activeFocus}`) }, () => {
@@ -207,6 +224,20 @@ export default function HandlersHeld() {
         }),
       ),
       make(Item, filling({ z: 2 }), () => [says(log, "over")]),
+    ]),
+    make(Rectangle, { x: 300, y: 200, width: 100, height: 50, color: "salmon" }, () => [
+      taps(log, "rwb", rwb, {
+        get gesturePolicy() {
+          return TapHandler.ReleaseWithinBounds;
+        },
+      }),
+    ]),
+    make(Rectangle, { x: 300, y: 250, width: 100, height: 50, color: "sienna" }, () => [
+      taps(log, "dwb", dwb, {
+        get gesturePolicy() {
+          return TapHandler.DragWithinBounds;
+        },
+      }),
     ]),
   ]);
 }
