@@ -2,6 +2,8 @@
 # Written by `mise run types` (crates/qmltypes), read by ljos_web through qt_types. Not edited by hand,
 # but for Qt 6.12's MenuItemIconLabel (QtQuick.Controls.impl), which 6.12's styles' MenuItem.qml
 # uses: until the table is written from 6.12, the four lines of it that 6.12's qmltypes give.
+# And Qt.labs.settings, which the Qt this was written from did not have and ljos-web gives
+# (QtCore's Settings): the lines its qmltypes give, as the generator writes them.
 module QML
 	Component QQmlComponent
 	Easing QQmlEasing
@@ -562,6 +564,15 @@ module Qt.labs.qmlmodels
 		method removeRow
 		method setRow
 		method index
+module Qt.labs.settings
+	Settings QQmlSettingsLabs
+	type QQmlSettingsLabs Settings
+		prototype QObject
+		prop category QString
+		prop fileName QString
+		method value
+		method setValue
+		method sync
 module Qt.labs.synchronizer
 	Synchronizer QQmlSynchronizer
 	type QQmlSynchronizer Synchronizer
