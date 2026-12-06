@@ -11,7 +11,9 @@ Feature: Every picture the site shows comes from the build it ships with
   faked.
 
   Covered by site-ljos/tests/made-pictures.spec.js and, for the fonts a
-  picture is drawn in, site-ljos/tests/picture-fonts.spec.js; the drawing
+  picture is drawn in, site-ljos/tests/picture-fonts.spec.js (with the
+  runtime's default family, packages/runtime/site-tests/font.spec.js and
+  packages/runtime/tests/fontsize.spec.js); the drawing
   itself by `mise run site:pictures`, whose --check draws them again and
   compares.
 
@@ -50,8 +52,25 @@ Feature: Every picture the site shows comes from the build it ships with
     When `mise run site:pictures` draws a picture, or draws it again to check it
     Then Chromium is asked which font drew each text in the picture
     And a picture whose text is drawn in part in a font it did not ask for is refused, naming the text, the glyph and that font
-    And a demo's text in the default family, drawn in the face Chromium's dependencies install, is the same on every machine and is kept
+    And a text whose family asks first for a face the page does not ship (the machine's sans-serif, or a family only some machines have) is refused, naming the text and that family
     And the watch's crown keys say ↑ and ↓, which the site's fonts have
+
+  Scenario: A demo's unnamed text is drawn in the site's font
+    Given a demo's text that names no family, which QML draws in the default family ("Sans Serif")
+    When the site runs the demo, on the js kernel or the wasm kernel
+    Then the text asks first for the face the site's pages are set in (Inter), which the page already loads
+    And so a demo's picture is drawn in the same face on every machine, and is not refused for asking for the machine's
+    And the site names that face once, beside its other type (bundle/tokens.js), and gives it to the runtime's build (buildSite's defaultFamily), never demo by demo
+    And a build whose face is not one every page fetches with its first lines (a shell's face that comes later, or a face the site does not ship) stops, naming that face and the ones it may be
+    And every made picture is drawn from that file, so changing the face makes each of them stale
+    And another app built with the runtime keeps the browser's sans-serif for the default family
+
+  Scenario: The fallback check does not depend on the machine's installed fonts
+    Given a face the test makes itself from a font in the repository, with the range of characters it covers cut down so that it lacks a Latin letter
+    When the check asks which fonts drew a text set in that face
+    Then the letter it lacks is named, as drawn in a font of the machine's, which every machine that draws Latin text has
+    And a text set in the browser's sans-serif is refused for the family it asks for, whatever face that is on this machine
+    And text that is hidden, or outside the picture, is not looked at
 
   Scenario: A check in another Chromium than drew the pictures says so once
     Given the manifest records the Chromium and the renderer that drew each made picture

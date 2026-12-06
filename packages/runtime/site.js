@@ -357,6 +357,11 @@ export function replaceSite(from, out, rename = renameSync) {
 // true for each file compiled with where its objects are written, for a site
 // whose readers look into one of its apps (an Observer on it); its places
 // name each file by that path. Otherwise no file carries them.
+// `defaultFamily`: the name of a face the site ships (in its `css` or its
+// `head`) that Qt's default font, "Sans Serif", is drawn in, on the page and
+// in its prerender: text that names no family is then set in the site's own
+// face rather than in the reader's machine's sans-serif, which differs from
+// one machine to the next. Without it the default family is the browser's.
 // What it wrote, and its size.
 //
 // A site's controls are Ljós's whether or not the machine that builds it
@@ -869,8 +874,11 @@ export function mendOf(made, { again = false } = {}) {
   throw new Error(`the site's files import \`site-*\` back through ${back.map(told).join("; ")}`);
 }
 
-export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", qt, styles = "ljos", with: standins = [], liveShell = false, compat = "keep", prerender = false, css = [], head = "", metadata: given = undefined, logLevel = "warn", jobs, inspect, timings = {}, languages = {} } = {}) {
+export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", qt, styles = "ljos", with: standins = [], liveShell = false, compat = "keep", prerender = false, css = [], head = "", metadata: given = undefined, logLevel = "warn", jobs, inspect, timings = {}, languages = {}, defaultFamily } = {}) {
   if (!dir) throw new SiteError("which bundle? buildSite({ dir })");
+  if (defaultFamily !== undefined && (typeof defaultFamily !== "string" || !defaultFamily.trim() || /[,"'\\]/u.test(defaultFamily))) {
+    throw new SiteError(`defaultFamily is the name of one family the site ships (Inter), not ${JSON.stringify(defaultFamily)}`);
+  }
   if (languages === null || typeof languages !== "object" || Object.entries(languages).some(([name, value]) => !["source", "key"].includes(name) || typeof value !== "string" || !value)) {
     throw new SiteError(`languages is { source, key }: the language the bundle is written in and where a reader's pick is kept, not ${JSON.stringify(languages)}`);
   }
@@ -988,6 +996,14 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
       );
       main = `${main.replace('import "ljos-site:css";\n', (own) => `${own}import { startPageLanguages } from "./languages.js";\n`)}${STARTS_LANGUAGES[liveShell ? "live" : prerender ? "prerendered" : "main"]}`;
     }
+    // The face the default family is drawn in, set before the entry's
+    // first text is measured: first among the page's imports after the runtime's
+    // stylesheet, and first in the render's.
+    const fontStarted = defaultFamily !== undefined;
+    if (fontStarted) {
+      writeFileSync(join(stage, "font.js"), `import { setDefaultFamily } from "ljos-site:font";\n\nsetDefaultFamily(${JSON.stringify(defaultFamily.trim())});\n`);
+      main = main.replace('import "ljos-site:css";\n', (own) => `${own}import "./font.js";\n`);
+    }
     writeFileSync(join(stage, "main.js"), main);
     // The kernel the page's graph is: Solid's own, or Ljós's compiled
     // to wasm where `LJOS_KERNEL=wasm` (behind the page's WebAssembly
@@ -1010,6 +1026,7 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
           ...Object.fromEntries(css.map((path, at) => [`ljos-site:sheet-${at}`, resolve(path)])),
           "ljos-site:live": join(runtime, "Ljos/Blocks/live.js"),
           "ljos-site:languages": join(runtime, "site-languages.js"),
+          "ljos-site:font": join(runtime, "QtQuick/font.ts"),
           "#kernel": kernel,
         },
         dedupe: ["solid-js", "@solidjs/web", "@solidjs/signals"],
@@ -1156,7 +1173,7 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
     // from right to left is then mirrored in what is written, not only
     // once the page is taken over. Setting it is a signal's write, with no
     // document needed, so it is safe before the render installs its own.
-    const serverEntry = languagesStarted ? `import { startInSource } from "ljos-site:languages";\n\nstartInSource(${JSON.stringify(source)});\n\n${SERVER}` : SERVER;
+    const serverEntry = `${fontStarted ? 'import "./font.js";\n' : ""}${languagesStarted ? `import { startInSource } from "ljos-site:languages";\n\nstartInSource(${JSON.stringify(source)});\n\n${SERVER}` : SERVER}`;
     if (prerender) writeFileSync(join(stage, "server-entry.js"), serverEntry);
     const server = prerender
       ? timed("server", () =>
