@@ -172,7 +172,7 @@ Rectangle {
         }
 
         Keys.onPressed: (event: KeyEvent) => {
-            if (Chord.held(event))
+            if (Chord.held(event.modifiers))
                 return;
             const step = 0.12;
             if (event.key === Key.Left) stage.nudge(-step, 0);

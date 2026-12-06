@@ -142,7 +142,7 @@ Rectangle {
         Accessible.name: label
         Accessible.onPressAction: () => title.toggle()
         Keys.onPressed: (event: KeyEvent) => {
-            if (Chord.held(event))
+            if (Chord.held(event.modifiers))
                 return;
             if (event.key === Key.Return || event.key === Key.Enter || event.key === Key.Space || event.key === Key.Down) {
                 title.toggle();

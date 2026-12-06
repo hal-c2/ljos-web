@@ -420,7 +420,7 @@ Rectangle {
 
     Keys.onEscapePressed: main.menuOpen = false
     Keys.onPressed: (event) => {
-        if (event.text === "/" && !Chord.held(event)) {
+        if (event.text === "/" && !Chord.held(event.modifiers)) {
             main.find();
             event.accepted = true;
         }

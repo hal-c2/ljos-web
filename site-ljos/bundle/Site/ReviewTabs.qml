@@ -48,7 +48,7 @@ Flow {
             Accessible.selected: tab.chosen
             Accessible.onPressAction: () => row.choose(tab.modelData.id)
             Keys.onPressed: (event) => {
-                if (Chord.held(event))
+                if (Chord.held(event.modifiers))
                     return;
                 if (event.key === Key.Right || event.key === Key.Left) {
                     // Along the row as it is drawn: on a right-to-left

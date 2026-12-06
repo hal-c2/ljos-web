@@ -312,7 +312,7 @@ Column {
                     Accessible.selected: chosen
                     Accessible.onPressAction: () => page.show(modelData)
                     Keys.onPressed: (event) => {
-                        if (Chord.held(event))
+                        if (Chord.held(event.modifiers))
                             return;
                         if (event.key === Key.Right || event.key === Key.Left) {
                             // Along the row as it is drawn: on a right-to-left

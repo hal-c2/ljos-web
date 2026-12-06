@@ -8,16 +8,14 @@
 // (ljos-web's QtQuick/Keys.js `dispatch`). Shift is not one: it says
 // how far, as Shift+Tab does.
 
-export interface Pressed {
-    readonly modifiers: number;
-}
-
-// Whether `event` is held with Alt, Ctrl or Cmd, and so is not the
-// site's to take. 0x1c000000 is Modifier.Control | Modifier.Alt |
-// Modifier.Meta (0x04000000, 0x08000000, 0x10000000): a module is handed
-// no enum of Ljos.Ui, and their numbers are Qt's, which Ljós keeps
-// (ljos-ui's docs/DIALECT.md §4.3.1). Written as one number, it costs the first load
-// no name of its own.
-export function held(event: Pressed): boolean {
-    return (event.modifiers & 0x1c000000) !== 0;
+// Whether `modifiers` (a key event's) holds Alt, Ctrl or Cmd, and so the
+// key is not the site's to take. It is the event's number, not the event:
+// a module is handed no type of Ljos.Ui, so a KeyEvent is not given to a
+// parameter of a shape of its own. 0x1c000000 is Modifier.Control |
+// Modifier.Alt | Modifier.Meta (0x04000000, 0x08000000, 0x10000000): a
+// module is handed no enum of Ljos.Ui either, and their numbers are Qt's,
+// which Ljós keeps (ljos-ui's docs/DIALECT.md §4.3.1). Written as one
+// number, it costs the first load no name of its own.
+export function held(modifiers: number): boolean {
+    return (modifiers & 0x1c000000) !== 0;
 }
