@@ -8,6 +8,7 @@ import { expect, test } from "@playwright/test";
 import { demos as proDemos } from "../scripts/pro.mjs";
 import { packRich, unpackRich } from "ljos-web/codeblock/rich";
 import { highlight } from "ljos-web/markdown";
+import { replaceEditor } from "./code-editor.js";
 
 // The Pantry's own shell, as the build ships it and the editor starts
 // from it: CodeMirror draws only the lines in view, so the text is read
@@ -752,10 +753,7 @@ test("the flagship: rewrite the Pantry's shell and its state survives", async ({
 
   const editor = await codeEditor(page, "Edit the Pantry's Shell.qml");
   const app = APP_SHELL;
-  // The editor draws the lines in view: its first ones, from the top.
-  await page.keyboard.press("Control+Home");
-  await expect(editor).toContainText("import Pantry");
-  await editor.fill(MY_SHELL);
+  await replaceEditor(page, editor, MY_SHELL);
   await expect(page.getByText("My Pantry", { exact: true })).toBeVisible({ timeout: 30_000 });
   // What the app held, it still holds — and still works.
   await expect(page.getByText("1 in the basket · £3.50").first()).toBeVisible();
@@ -766,14 +764,14 @@ test("the flagship: rewrite the Pantry's shell and its state survives", async ({
 
   // A broken shell is refused with what broke and where, and the
   // running shell stands; the next good edit takes over again.
-  await editor.fill("import Ljos.Ui\nimport Pantry\n\nRectangle {\n    Basket {\n}\n");
+  await replaceEditor(page, editor, "import Ljos.Ui\nimport Pantry\n\nRectangle {\n    Basket {\n}\n");
   await expect(page.getByText(/Shell\.qml:\d+:\d+:/)).toBeVisible({ timeout: 30_000 });
   await expect(editor.locator(".cm-lintRange-error").first()).toBeVisible();
   await expect(editor).toHaveAttribute("aria-invalid", "true");
   await expect(page.getByText("My Pantry", { exact: true })).toBeVisible();
   await expect(page.getByText("2 in the basket · £7.00").first()).toBeVisible();
 
-  await editor.fill(MY_SHELL.replace('"My Pantry"', '"Fixed Again"'));
+  await replaceEditor(page, editor, MY_SHELL.replace('"My Pantry"', '"Fixed Again"'));
   await expect(page.getByText("Fixed Again", { exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(editor.locator(".cm-lintRange-error")).toHaveCount(0);
   await expect(page.getByText("2 in the basket · £7.00").first()).toBeVisible();
@@ -781,14 +779,14 @@ test("the flagship: rewrite the Pantry's shell and its state survives", async ({
   // Undoing back to the app's own text applies like any edit: the
   // guard compares with the text last applied, not with the app's
   // shell forever.
-  await editor.fill(app);
+  await replaceEditor(page, editor, app);
   await expect(page.getByText("The Corner Pantry", { exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("2 in the basket · £7.00").first()).toBeVisible();
   // A broken edit refused, then undone: the refusal clears and
   // the good shell stands again.
-  await editor.fill("import Ljos.Ui\nimport Pantry\n\nRectangle {\n    Basket {\n}\n");
+  await replaceEditor(page, editor, "import Ljos.Ui\nimport Pantry\n\nRectangle {\n    Basket {\n}\n");
   await expect(page.getByText(/Shell\.qml:\d+:\d+:/)).toBeVisible({ timeout: 30_000 });
-  await editor.fill(app);
+  await replaceEditor(page, editor, app);
   await expect(page.getByText("The Corner Pantry", { exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/Shell\.qml:\d+:\d+:/)).toHaveCount(0);
 });
@@ -829,7 +827,7 @@ test("Reset applies the app's shell once over the visitor's, keeps the basket, a
     // filled, and shows it.
     let basket = "1 in the basket · £3.50";
     const landedEdit = async () => {
-      await editor.fill(MY_SHELL);
+      await replaceEditor(page, editor, MY_SHELL);
       await pastDebounce(page);
       await shownInHeldTime(page, page.getByText("My Pantry", { exact: true }));
       await shownInHeldTime(page, page.getByText(basket).first());
@@ -886,7 +884,7 @@ test("Reset applies the app's shell once over the visitor's, keeps the basket, a
     // the keyboard: the armed apply is stopped, the reset applies
     // once, and the typed edit never lands.
     before = await applies(page);
-    await editor.fill(typed);
+    await replaceEditor(page, editor, typed);
     // Measured after the fill, which may scroll the page.
     await resetWords.scrollIntoViewIfNeeded();
     await pressWords(page, "Reset");
@@ -897,7 +895,7 @@ test("Reset applies the app's shell once over the visitor's, keeps the basket, a
     await expect(page.getByText("Never Landed", { exact: true })).toHaveCount(0);
 
     before = await applies(page);
-    await editor.fill(typed);
+    await replaceEditor(page, editor, typed);
     await resetFromKeyboard(page, before);
     expect(await applies(page), "Return on Reset, with an edit pending, applies the app's shell").toBe(before + 1);
     await pastDebounce(page);
@@ -913,6 +911,30 @@ test("Reset applies the app's shell once over the visitor's, keeps the basket, a
   }
 });
 
+// A reader who selects all in the Pantry's shell and types over it
+// replaces the whole shell, the lines CodeMirror has not drawn too. The
+// editor grows with its text and the page scrolls it, so a reader in
+// the editor's middle has neither of its ends drawn (#367: a DOM fill
+// from there kept the 56 lines above the drawn ones).
+test("typed over a select-all, the Pantry's shell is replaced whole, its undrawn lines too", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForSelector('#app[data-ljos-hydrated="true"]');
+  await expect(page.getByText("The Corner Pantry", { exact: true })).toBeVisible();
+  const editor = await codeEditor(page, "Edit the Pantry's Shell.qml");
+  // The reader wheels the page to the shell's middle and clicks there:
+  // CodeMirror also draws the lines that hold the caret.
+  const box = await editor.boundingBox();
+  const { height } = page.viewportSize();
+  await page.mouse.move(box.x + box.width / 2, height / 2);
+  await page.mouse.wheel(0, box.y + box.height / 2 - height / 2);
+  await expect.poll(async () => (await editor.boundingBox()).y, { message: "the page wheeled to the shell's middle" }).toBeLessThan(0);
+  await page.mouse.click(box.x + box.width / 2, height / 2);
+  const ends = () => editor.evaluate((content) => [content.firstElementChild, content.lastElementChild].map((end) => end?.classList.contains("cm-gap") ?? false));
+  await expect.poll(ends, { message: "from the editor's middle, neither of its ends is drawn" }).toEqual([true, true]);
+  await replaceEditor(page, editor, MY_SHELL);
+  await expect(page.getByText("My Pantry", { exact: true })).toBeVisible({ timeout: 30_000 });
+});
+
 // The count is the test's, never the visitor's: a page loaded with
 // no `__ljosTest` put there first runs the demo and holds no global
 // of the demo's.
@@ -923,7 +945,7 @@ test("a visitor's front page holds no test hook", async ({ page }) => {
   await (await stageButton(page, "Add tea")).click();
   await expect(page.getByText("1 in the basket · £3.50").first()).toBeVisible();
   // An edit applies a shell, the path that would count.
-  await (await codeEditor(page, "Edit the Pantry's Shell.qml")).fill(MY_SHELL);
+  await replaceEditor(page, await codeEditor(page, "Edit the Pantry's Shell.qml"), MY_SHELL);
   await expect(page.getByText("My Pantry", { exact: true })).toBeVisible({ timeout: 30_000 });
   expect(await page.evaluate(() => ["__ljosTest", "ljosPantryApplies"].filter((name) => name in globalThis))).toEqual([]);
 });
