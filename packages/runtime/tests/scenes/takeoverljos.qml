@@ -31,6 +31,10 @@ Item {
     // A takeOver bound to a property, outside where the drags are.
     Item {
         x: 240; width: 40; height: 40
-        Drag { id: boundDrag; takeOver: root.greedy }
+        Drag {
+            id: boundDrag
+            takeOver: root.greedy
+            onTakeOverChanged: root.log += "takeOver=" + takeOver + " "
+        }
     }
 }

@@ -108,7 +108,8 @@ function tookOver(props) {
 // A gesture whose handler takes the point from others (all but `Wheel`,
 // whose handler in ljos-ui has no grab permissions) has `takeOver`: a
 // view of `grabPermissions`, not a property of its own, so the two never
-// disagree.
+// disagree. Its change is its own, told when it turns and not at every
+// change of the permissions, and heard by `onTakeOverChanged`.
 export function gesture(name, Base, { takeOver = true } = {}) {
   const Face = face(
     name,
@@ -118,6 +119,7 @@ export function gesture(name, Base, { takeOver = true } = {}) {
   const Type = defineType(name, Face, {
     properties: { host: derived((self) => hostOf(self)) },
     signals: ["attached", "detached", "updated"],
+    changes: takeOver ? ["takeOver"] : [],
     methods: { destroy: destroying(Face) },
     setup(self, props) {
       Object.defineProperty(self, "$gesture", { value: true });
@@ -134,12 +136,6 @@ export function gesture(name, Base, { takeOver = true } = {}) {
         this.grabPermissions = permissions(value);
       },
       enumerable: true,
-      configurable: true,
-    });
-    Object.defineProperty(Type.proto, "takeOverChanged", {
-      get() {
-        return this.grabPermissionsChanged;
-      },
       configurable: true,
     });
   }
