@@ -28,6 +28,7 @@ import { packRich } from "ljos-web/codeblock/rich";
 import * as Pro from "./pro.mjs";
 import * as Play from "./play.mjs";
 import { writeCharts } from "./charts.mjs";
+import { shellScripts } from "./shell-scripts.mjs";
 import { giveFiles, readGiven } from "../../site/scripts/codeblock-files.mjs";
 import { keysByHash, listedEverywhere, liveOutcome, madeNews, pageOfRoute, pageRecords, readLedger, saysEverywhere } from "../../site/scripts/codeblocks-ledger.mjs";
 import { drawPictures, shipsDark, stagesOf, verdictKey } from "./pictures.mjs";
@@ -799,6 +800,7 @@ function writeShared(root) {
   // load holds it): the very files the bundle ships, highlighted as a
   // code block's are.
   {
+    const SHIPPED_SHELLS = ["Elegant", "Cyberpunk", "Workbench", "Desktop"];
     const sourceOf = (file) => {
       const text = readFileSync(join(bundle, file), "utf8");
       return { file, text, rich: packRich(highlight(text, "qml")) };
@@ -806,15 +808,12 @@ function writeShared(root) {
     writeFileSync(
       join(root, "shell-sources.json"),
       `${JSON.stringify({
-        shells: Object.fromEntries(["Elegant", "Cyberpunk", "Workbench", "Desktop"].map((name) => [name.toLowerCase(), sourceOf(`Shells/${name}.qml`)])),
+        shells: Object.fromEntries(SHIPPED_SHELLS.map((name) => [name.toLowerCase(), sourceOf(`Shells/${name}.qml`)])),
         pages: Object.fromEntries(["Landing", "DemosPage", "ShowcasePage", "ReviewPage", "ChartsPage", "ComponentsPage", "LightPage", "DocPage", "ProDemoPage"].map((name) => [name, sourceOf(`Site/${name}.qml`)])),
-        // The typed scripts the shells import (Shells/logic), by their file:
-        // a reader's edit of a shell is compiled with them beside it.
-        scripts: Object.fromEntries(
-          readdirSync(join(bundle, "Shells/logic"))
-            .filter((name) => /\.(ts|js)$/.test(name))
-            .map((name) => [`Shells/logic/${name}`, readFileSync(join(bundle, "Shells/logic", name), "utf8")]),
-        ),
+        // The scripts a shell may import, by their file in the bundle: a
+        // reader's edit of a shell is compiled with them beside it and
+        // nothing else (bundle/shells.js `made`).
+        scripts: shellScripts(bundle, SHIPPED_SHELLS),
       })}\n`,
     );
   }
