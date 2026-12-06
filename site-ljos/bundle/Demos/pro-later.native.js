@@ -6,7 +6,7 @@
 
 function app(name) {
     switch (name) {
-        case "cockpit": return Qt.resolvedUrl("CockpitDemo.qml");
+        case "cockpit": return Qt.resolvedUrl("CockpitDemo.ljos");
         case "watch": return Qt.resolvedUrl("WatchDemo.qml");
     }
     throw new Error("no pro demo " + name);

@@ -6,10 +6,10 @@
 var orbit = Qt.resolvedUrl("Orbit.qml");
 var watch = Qt.resolvedUrl("WatchDemo.qml");
 var shader = Qt.resolvedUrl("Shader.qml");
-var fieldGuide = Qt.resolvedUrl("FieldGuide.qml");
-var motion = Qt.resolvedUrl("Motion.qml");
-var lottie = Qt.resolvedUrl("Lottie.qml");
-var agent = Qt.resolvedUrl("AgentStage.qml");
+var fieldGuide = Qt.resolvedUrl("FieldGuide.ljos");
+var motion = Qt.resolvedUrl("Motion.ljos");
+var lottie = Qt.resolvedUrl("Lottie.ljos");
+var agent = Qt.resolvedUrl("AgentStage.ljos");
 // The replay's card is ljos-web's alone (observing.js), so on the desktop
 // there is none and the replay stays at its end result.
 var inspectorSession = undefined;

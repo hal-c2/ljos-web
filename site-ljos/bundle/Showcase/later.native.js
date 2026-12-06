@@ -8,7 +8,7 @@ var recording = Qt.resolvedUrl("Recording.qml");
 
 function example(name) {
     switch (name) {
-        case "snail-post": return Qt.resolvedUrl("SnailPostDemo.qml");
+        case "snail-post": return Qt.resolvedUrl("SnailPostDemo.ljos");
     }
     throw new Error("no showcase example " + name);
 }

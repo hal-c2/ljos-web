@@ -8,10 +8,10 @@
 function orbit() { return import("./Orbit.qml"); }
 function watch() { return import("./WatchDemo.qml"); }
 function shader() { return import("./Shader.qml"); }
-function fieldGuide() { return import("./FieldGuide.qml"); }
-function motion() { return import("./Motion.qml"); }
-function lottie() { return import("./Lottie.qml"); }
-function agent() { return import("./AgentStage.qml"); }
+function fieldGuide() { return import("./FieldGuide.ljos"); }
+function motion() { return import("./Motion.ljos"); }
+function lottie() { return import("./Lottie.ljos"); }
+function agent() { return import("./AgentStage.ljos"); }
 // What the replay asks the card through. By its path, as the Observer is
 // (observing.js): its types are ljos-web's alone.
 function inspectorSession() { return import("ljos-web/observer/InspectorSession.qml"); }
