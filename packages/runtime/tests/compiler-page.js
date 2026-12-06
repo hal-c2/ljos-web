@@ -1,6 +1,7 @@
 // A page that compiles QML in itself, for compiler.spec.js: it imports
 // `ljos-web/compiler` and compiles only when a test asks.
 import { compile, createCompiler, translate } from "ljos-web/compiler";
+import { modules } from "ljos-web/compiler/modules";
 import { flush, mount } from "ljos-web/object";
 import { App, catalogSources, installCatalog, loadCatalogs, removeCatalog, untranslated } from "ljos-web/Ljos/Core";
 import { checkCatalog } from "ljos-web/catalog-check";
@@ -20,7 +21,7 @@ window.show = async (request, compiler = { compile }) => {
   window.objects = object;
   return { mounted: true, warnings: made.warnings, kept: made.kept };
 };
-window.compiler = { compile, createCompiler, translate };
+window.compiler = { compile, createCompiler, translate, modules };
 window.flush = flush;
 // What messages.spec.js sets: the catalogues and the UI language.
 window.messages = { App, catalogSources, checkCatalog, installCatalog, loadCatalogs, removeCatalog, untranslated };

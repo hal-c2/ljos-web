@@ -255,6 +255,64 @@ test("the new syntax in a .ts module is a diagnostic that names the rename", asy
   ]);
 });
 
+// The type table the compiler carries is what tells it a module's types:
+// a table cut below what the page has makes QML that runs stop compiling
+// in the page. So each type a module of the page's exports is one the
+// compiler knows, named as a value (which every type may be, creatable
+// or not). A module is a specifier whose path starts with a capital, as
+// modules.js reads the package's exports; the walk names what it went
+// through, so a filter that lets nothing through fails here, not passes.
+test("every type the page's modules give is one QML compiled in the page may name", async ({ page }) => {
+  await opened(page);
+  const { walked, unknown } = await page.evaluate(async () => {
+    const { modules, translate } = window.compiler;
+    const walked = [];
+    const unknown = {};
+    for (const [specifier, load] of Object.entries(modules)) {
+      const module = specifier.match(/^ljos-web\/([A-Z].*)$/)?.[1]?.replaceAll("/", ".");
+      if (!module) continue;
+      const names = Object.keys(await load()).filter((name) => /^[A-Z]/.test(name));
+      if (names.length === 0) continue;
+      walked.push(module);
+      const files = { "Main.qml": `import QtQuick\nimport ${module}\n\nQtObject { property var types: [${names.join(", ")}] }\n` };
+      const made = await translate({ files, entry: "Main.qml" });
+      const missing = (made.diagnostics ?? []).map(({ message }) => message);
+      if (missing.length > 0) unknown[module] = missing;
+    }
+    return { walked, unknown };
+  });
+  expect(walked).toEqual(
+    expect.arrayContaining(["QtQuick", "QtQuick.Layouts", "QtQml", "QtQml.Models", "QtCore", "QtCharts", "QtQuick3D", "Qt.labs.settings", "Ljos.Ui"]),
+  );
+  expect(walked.length).toBeGreaterThanOrEqual(40);
+  // What the runtime gives a module and Qt's module does not, so QML has
+  // no name for it there either: the type table is right not to know them.
+  const calendar = ["AbstractDayOfWeekRow", "AbstractMonthGrid", "AbstractWeekNumberColumn", "HeaderViewDelegate"].map(notDefined);
+  expect(unknown).toEqual({
+    // QtQuick.Templates' types, which a style's module carries; QML names
+    // them through QtQuick.Templates, which the walk finds known.
+    "QtQuick.Controls.Basic": calendar,
+    "QtQuick.Controls.Fusion": calendar,
+    "QtQuick.Controls.Material": calendar,
+    "QtQuick.Controls.Universal": calendar,
+    // This page's stand-in Qt adds them to the module (tests/qt/QtQuick/Layouts).
+    "QtQuick.Layouts": ["Flexed", "Rack"].map(notDefined),
+    // Bases of the module's directions and shapes, which Qt registers with no QML name.
+    "QtQuick3D.Particles3D": ["Direction3D", "ParticleAbstractShape3D"].map(notDefined),
+  });
+});
+
+const notDefined = (name) => `\`${name}\` is not defined`;
+
+// `Qt.labs.settings` is QtCore's `Settings` under its old name; the
+// table Qt's types are written from had no row of it.
+test("Qt.labs.settings' Settings compiles in the page as QtCore's does", async ({ page }) => {
+  await opened(page);
+  const files = { "Main.qml": 'import QtQuick\nimport Qt.labs.settings\n\nItem {\n    property alias kept: kept\n    Settings { id: kept; category: "reader" }\n}\n' };
+  expect(await show(page, { files, entry: "Main.qml" })).toMatchObject({ mounted: true });
+  expect(await page.evaluate(() => window.objects.kept.category)).toBe("reader");
+});
+
 test("an unknown module is a diagnostic where it is imported", async ({ page }) => {
   await opened(page);
   const files = { "Main.qml": "import QtQuick\nimport No.Such.Module\n\nItem { }\n" };
