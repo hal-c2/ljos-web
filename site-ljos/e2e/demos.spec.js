@@ -6,6 +6,7 @@
 // and then run.
 import { centre, centreOf, drag, expect, expectFramesAdvance, open, pageScroll, pinch, playThrough, press, runButton, sceneRuns, signature, test, unexpected } from "./fixtures.js";
 import { sourceView } from "./known.js";
+import { replaceEditor } from "../tests/code-editor.js";
 import { SOURCE as SHADER } from "../bundle/Demos/logic/shader.ts";
 
 function headingOf(page, heading) {
@@ -248,12 +249,12 @@ test.describe("/demos/", () => {
     await expect(editor, "the source opens in an editor").toBeFocused({ timeout: 30_000 });
     const source = SHADER;
     expect(source).toContain("fragColor = vec4(mix(day, night, dark), 1.0);");
-    await editor.fill(source.replace("fragColor = vec4(mix(day, night, dark), 1.0);", "fragColor = vec4(1.0, 0.0, 0.0, 1.0);"));
+    await replaceEditor(page, editor, source.replace("fragColor = vec4(mix(day, night, dark), 1.0);", "fragColor = vec4(1.0, 0.0, 0.0, 1.0);"));
     // Left of the middle: the source is open over the right of it.
     const shown = () => at(0.2, 0.5);
     await expect.poll(() => red(shown), { message: "the edited shader is the picture", timeout: 10_000 }).toBe(true);
 
-    await editor.fill(source.replace("fragColor = vec4(mix(day, night, dark), 1.0);", "fragColor = vec4(1.0, 0.0, 0.0, 1.0)\nwhat;"));
+    await replaceEditor(page, editor, source.replace("fragColor = vec4(mix(day, night, dark), 1.0);", "fragColor = vec4(1.0, 0.0, 0.0, 1.0)\nwhat;"));
     await expect(editor.locator(".cm-lintRange-error").first(), "a broken edit is marked where the compiler said").toBeVisible({ timeout: 10_000 });
     await expect(slot.getByText(/^Did not compile; keeping the last working version: Line \d+:/)).toBeVisible();
     const kept = slot.locator("canvas.qq-shader").nth(1);
