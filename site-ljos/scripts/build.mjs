@@ -474,7 +474,10 @@ const own = {
 // as broken (TypeScript cut from the middle of a function) is coloured
 // roughly, as a language the grammar does not read is: a squiggle under
 // a reader's code says it is wrong, and it is not.
-function excerptRich(code, lang) {
+function excerptRich(code, named) {
+  // A Ljós file (.ljos) is read by the grammar that reads the dialect,
+  // which names it as QML's.
+  const lang = named === "ljos" ? "qml" : named;
   const plain = highlight(code, lang);
   if (!plain.includes("tok-invalid")) return plain;
   if (lang !== "qml") return highlight(code, "rough");
@@ -526,9 +529,15 @@ const reviewLater = (() => {
     later.frameworks[one.id] = rest;
   }
   review.frameworks = review.frameworks.map((one) => Object.fromEntries(FIRST_LOAD.filter((key) => key in one).map((key) => [key, one[key]])));
+  // A family's pros, cons and gaps are its words' too (review-data.mjs
+  // writes them beside the words), and come with them.
+  const LATER_WORDS = ["pros", "cons", "gaps"];
   for (const family of review.families) {
-    if (family.words !== undefined) later.words[family.id] = family.words;
+    const words = { ...(family.words ?? {}) };
+    for (const key of LATER_WORDS) if (family[key] !== undefined) words[key] = family[key];
+    if (Object.keys(words).length > 0) later.words[family.id] = words;
     delete family.words;
+    for (const key of LATER_WORDS) delete family[key];
   }
   return later;
 })();
@@ -670,6 +679,10 @@ Object {
 // the page has come to life. Written fresh each build and gitignored,
 // like ReviewData.qml.
 writeFileSync(join(bundle, "Site/review-later.json"), JSON.stringify(reviewLater));
+// The review's numbers over time (scripts/review-history.mjs), fetched
+// only once a reader picks the Over time tab (Site/later.js): shipped as
+// it is, a page with no history drawing none.
+writeFileSync(join(bundle, "Site/review-history.json"), existsSync(join(bundle, "Review/review-history.json")) ? JSON.stringify(JSON.parse(readFileSync(join(bundle, "Review/review-history.json"), "utf8"))) : JSON.stringify({ repo: "", app: "", metrics: [], entries: [], points: [] }));
 
 // The charts page's charts (scripts/charts.mjs): ljos-charts' faces and
 // wasm under bundle/Charts, and Site/ChartsData.qml. Written before the

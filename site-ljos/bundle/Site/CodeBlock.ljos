@@ -394,6 +394,8 @@ Column {
         switch (String(name || "text").toLowerCase()) {
         case "qml":
             return "QML";
+        case "ljos":
+            return "Ljós";
         case "ts":
         case "typescript":
         case "lts":

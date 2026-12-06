@@ -14,6 +14,7 @@ var charts = Qt.resolvedUrl("ChartsPage.ljos");
 var light = Qt.resolvedUrl("LightPage.ljos");
 var reviewRest = Qt.resolvedUrl("ReviewRest.ljos");
 var reviewBars = Qt.resolvedUrl("ReviewBars.ljos");
+var reviewHistory = Qt.resolvedUrl("ReviewHistory.ljos");
 // A JSON file the build writes beside this one, read as a file with
 // `fetch`: no import() of JSON on the desktop either. It comes as the
 // browser's import() gives it, a module whose `default` is the JSON, and
@@ -37,6 +38,8 @@ function jsonBeside(name) {
 }
 // The rest of the review's data (scripts/build.mjs).
 function reviewLater() { return jsonBeside("review-later.json"); }
+// The review's numbers over time (scripts/review-history.mjs).
+function reviewHistoryData() { return jsonBeside("review-history.json"); }
 var components = Qt.resolvedUrl("ComponentsPage.ljos");
 var componentsDeck = Qt.resolvedUrl("ComponentsDeck.ljos");
 // The package's files a card's live block is given (scripts/components.mjs).

@@ -7,6 +7,7 @@ bundle/Site/Content.qml
 bundle/Site/ShowcaseApps.qml
 bundle/Site/ReviewData.qml
 bundle/Site/review-later.json
+bundle/Site/review-history.json
 bundle/Site/ChartsData.qml
 bundle/Site/LightData.qml
 bundle/Charts/

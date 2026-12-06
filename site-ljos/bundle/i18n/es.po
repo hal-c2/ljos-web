@@ -362,6 +362,10 @@ msgstr "Puerto de carga"
 msgid "Charge {0} %"
 msgstr "Carga {0} %"
 
+#: ../Site/ReviewPage.ljos:462
+msgid "Chart"
+msgstr "Gráfico"
+
 #: ../Site/ChartsCopy.ljos:10
 msgid "Chart gallery"
 msgstr "Galería de gráficos"
@@ -482,6 +486,10 @@ msgstr "Compara al menos dos."
 #: ../Shells/Cyberpunk.ljos:53 ../Shells/Desktop.ljos:891 ../Site/ComponentsPage.ljos:34 ../Site/Footer.ljos:106 ../Site/Router.ljos:51 ../Site/Router.ljos:59 ../Site/Router.ljos:109
 msgid "Components"
 msgstr "Componentes"
+
+#: ../Site/ReviewWords.ljos:81
+msgid "Cons"
+msgstr "Inconvenientes"
 
 #: ../Shells/Cyberpunk.ljos:49
 msgid "Console"
@@ -679,6 +687,14 @@ msgstr "El código de la función en cada entrada"
 #: ../Site/ReviewRendering.ljos:58
 msgid "Each entry's picture"
 msgstr "La imagen de cada entrada"
+
+#: ../Site/ReviewRest.ljos:256 ../Site/ReviewRest.ljos:260
+msgid "Each framework in a few words"
+msgstr "Cada framework en pocas palabras"
+
+#: ../Site/ReviewPage.ljos:259
+msgid "Each picked entry, what it is, how its code is compiled and where to find it. A few words on each framework stand at the foot of the page."
+msgstr "Cada entrada elegida: qué es, cómo se compila su código y dónde encontrarla. Unas palabras sobre cada framework aparecen al pie de la página."
 
 #: ../Demos/Cockpit/ClimatePanel.ljos:244
 msgid "Each side"
@@ -1424,6 +1440,14 @@ msgstr "Sin diagnósticos de compilación ni lint en el archivo abierto."
 msgid "No crew"
 msgstr "Sin equipo"
 
+#: ../Site/ReviewHistory.ljos:135
+msgid "No picked entry has a number for this chart over time."
+msgstr "Ninguna entrada elegida tiene cifras de este gráfico a lo largo del tiempo."
+
+#: ../Site/ReviewWords.ljos:188
+msgid "Not done in this entry"
+msgstr "No se hizo en esta entrada"
+
 #: ../Site/ReviewChart.ljos:308
 msgid "Not measured in this run: {0}."
 msgstr "No medido en esta pasada: {0}."
@@ -1621,6 +1645,10 @@ msgstr "Nuestra app de correo de referencia muestra su primer fotograma en menos
 msgid "Output"
 msgstr "Salida"
 
+#: ../Site/ReviewPage.ljos:442
+msgid "Over time"
+msgstr "A lo largo del tiempo"
+
 #: ../Shells/Desktop.ljos:852
 msgid "Overview"
 msgstr "Resumen"
@@ -1772,6 +1800,10 @@ msgstr "Programa: el archivo tal como se compiló, sin símbolos. Descarga: el m
 #: ../Site/Footer.ljos:114
 msgid "Project"
 msgstr "Proyecto"
+
+#: ../Site/ReviewWords.ljos:81
+msgid "Pros"
+msgstr "Ventajas"
 
 #: ../Demos/Watch/FacePulse.ljos:22
 msgid "Pulse face"
@@ -2414,6 +2446,10 @@ msgstr "El código no compiló: lo que dijo está abajo."
 msgid "The code is yours now: Reset gives the chart back to its knobs."
 msgstr "Ahora el código es tuyo: Restablecer devuelve el gráfico a sus controles."
 
+#: ../Site/ReviewHistory.ljos:234 ../Site/ReviewHistory.ljos:237
+msgid "The commits measured"
+msgstr "Los commits medidos"
+
 #: ../Main.ljos:701
 msgid "The docs"
 msgstr "La documentación"
@@ -2425,6 +2461,10 @@ msgstr "Las entradas"
 #: ../Site/ProDemoPage.ljos:266
 msgid "The files of {0}"
 msgstr "Archivos de {0}"
+
+#: ../Site/ReviewWords.ljos:188
+msgid "The framework can't do this yet"
+msgstr "El framework aún no puede hacerlo"
 
 #: ../Site/LightPage.ljos:98
 msgid "The guest"
@@ -2446,6 +2486,14 @@ msgstr "Los componentes en vivo no se cargaron. Inténtalo de nuevo o recarga la
 msgid "The numbers"
 msgstr "Las cifras"
 
+#: ../Site/ReviewHistory.ljos:81
+msgid "The numbers over time come in a moment."
+msgstr "Las cifras a lo largo del tiempo llegan en un momento."
+
+#: ../Site/ReviewHistory.ljos:81
+msgid "The numbers over time did not load. Reload the page to try again."
+msgstr "Las cifras a lo largo del tiempo no se cargaron. Recarga la página para intentarlo de nuevo."
+
 #: ../Site/LightPage.ljos:439
 msgid "The programs' source, at the commit measured"
 msgstr "El código fuente de los programas, en el commit medido"
@@ -2461,6 +2509,10 @@ msgstr "La carretera por delante, y tu coche en ella"
 #: ../Demos/Watch/Watch.ljos:147
 msgid "The rooftop place opens at eight. Bring the jacket, it gets cold up there."
 msgstr "La terraza abre a las ocho. Trae la chaqueta, ahí arriba hace frío."
+
+#: ../Site/ReviewHistory.ljos:96
+msgid "The rounds before these measured another app, an issue tracker, so they are left out: their numbers do not compare with these."
+msgstr "Las rondas anteriores midieron otra app, un gestor de incidencias, así que quedan fuera: sus cifras no se comparan con estas."
 
 #: ../Site/ReviewCode.ljos:104
 msgid "The same code also builds {0}."
@@ -2525,6 +2577,10 @@ msgstr "No se pudo cargar esta página."
 #: ../Site/ObserverNote.ljos:19
 msgid "This panel runs in the browser. On the desktop, the ljos observe command opens the Observer on a running app."
 msgstr "Este panel se ejecuta en el navegador. En el escritorio, el comando ljos observe abre el Observador en una app en ejecución."
+
+#: ../Site/ReviewPage.ljos:442
+msgid "This round"
+msgstr "Esta ronda"
 
 #: ../Site/Footer.ljos:155
 msgid "This site is itself a Ljós app, written to HTML when it’s built and live in your browser."
@@ -2742,6 +2798,10 @@ msgstr "Qué resolvió y qué no"
 #: ../Site/ReviewWords.ljos:76
 msgid "What of the spec it does not do"
 msgstr "Lo que no hace de la especificación"
+
+#: ../Site/ReviewWords.ljos:137 ../Site/ReviewWords.ljos:151
+msgid "What the framework can't do (yet)"
+msgstr "Lo que el framework (aún) no puede hacer"
 
 #: ../Site/Landing.ljos:443
 msgid "What we care about, and what we leave out on purpose."

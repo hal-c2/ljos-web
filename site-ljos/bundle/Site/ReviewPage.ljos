@@ -10,9 +10,10 @@ import "later.js" as Later
 // The framework review: one mail app written in each framework. A reader
 // picks which entries to compare, and every part of the page shows those
 // alone: the entries' cards, each with its addresses and how its code is
-// compiled; one set of charts, a pass at a time; the code measures; the
-// same feature in each entry's code; each entry's MIME library; the same
-// messages as each drew them; and each framework's words. The pick is
+// compiled; one set of charts, a pass at a time, this round's or over
+// time; the code measures; the same feature in each entry's code; each
+// entry's MIME library; the same messages as each drew them; and at the
+// foot each framework's words. The pick is
 // kept in the address (`?compare=`), the review's own pick writing
 // nothing there. What it says of the entries, and the page's words about
 // them, are data (Review/review.json, carried in ReviewBuilt.data), so
@@ -40,13 +41,16 @@ Column {
     property real codeAt: -1
     // The pass the charts show, by its id: the GPU's first.
     property string pass: Review.firstOf(Review.passChoices(page.review))
+    // The numbers as this round has them ("round"), or over time ("time"),
+    // and the chart followed over time, by its id.
+    property string view: "round"
+    // Over time has been shown once: kept made after, as the tab is left.
+    property bool overTimeAsked: false
+    property string metric: Review.firstOf(Review.metricChoices(page.review))
     // What the first load leaves out (the code measures, the code, the
     // MIME libraries, the pictures and the words), fetched once the page has come to life.
     // Not `later`: that name is the page's call for after this frame.
     property Review.Later more: Review.notYet()
-    // The picked review whole once the rest has come, for each card's
-    // framework words.
-    readonly property Review.Whole whole: Review.pickedWhole(Review.wholeOf(page.review, page.more), page.picked)
     property bool asked: false
     property bool failed: false
 
@@ -128,9 +132,9 @@ Column {
             at = Place.topOf(page.mapToItem(scroller.contentItem, 0, page.codeAt));
         if (at < 0)
             return;
-        // The numbers stand under the cards, which grow by their
-        // framework's words when the rest comes: a reader who opened the
-        // page at them is landed on them again then (rest.onLoaded).
+        // The page may move under a reader who opened it at the numbers
+        // while the rest comes: they are landed on them again then
+        // (rest.onLoaded).
         if (page.wanted !== "the-numbers" || page.more.loaded)
             page.wanted = "";
         scroller.contentY = Math.max(0, Math.min(at - Theme.l, scroller.contentHeight - scroller.height));
@@ -228,8 +232,8 @@ Column {
 
     // The entries picked, a card for each framework, every picked one at
     // once: its site, each entry with what it is, how its code is
-    // compiled and its addresses, each linked once in the card, then the
-    // framework's words once the rest has come (ReviewWords).
+    // compiled and its addresses, each linked once in the card. Each
+    // framework's words stand at the page's foot (ReviewRest).
     Column {
         width: parent.width
         spacing: Theme.m
@@ -252,7 +256,7 @@ Column {
         Text {
             x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
             width: Math.min(parent.width, page.measure)
-            text: page.review.copy.sections.frameworks
+            text: t`Each picked entry, what it is, how its code is compiled and where to find it. A few words on each framework stand at the foot of the page.`
             format: Text.PlainText
             color: Theme.text
             font.family: Theme.sans
@@ -261,8 +265,7 @@ Column {
             lineHeight: Theme.bodyLine
             wrap: Text.Wrap
         }
-        // As many cards a row as hold 480 pixels each, the framework's
-        // words read in them at a comfortable measure; one on a phone.
+        // As many cards a row as hold 480 pixels each; one on a phone.
         Flow {
             id: cards
             width: parent.width
@@ -277,7 +280,6 @@ Column {
                     id: card
                     objectName: "reviewCard"
                     required property Review.Card modelData
-                    readonly property Review.Family family: Review.familyOf(page.whole, card.modelData.id)
                     width: cards.cell
                     height: inside.height + 2 * Theme.m
                     radius: Theme.radius
@@ -388,18 +390,6 @@ Column {
                                 }
                             }
                         }
-                        // Made only once the rest has come: the build's
-                        // page has no words, and what hydration takes
-                        // over must be what the build wrote.
-                        Repeater {
-                            model: page.more.loaded ? [card.family] : []
-                            ReviewWords {
-                                required property Review.Family modelData
-                                width: inside.width
-                                review: page.whole
-                                family: modelData
-                            }
-                        }
                     }
                 }
             }
@@ -407,7 +397,8 @@ Column {
     }
 
     // The numbers: one set of charts, every entry in each, a pass at a
-    // time. Not drawn at all where the commit has no results.
+    // time, as this round has them or over time. Not drawn at all where
+    // the commit has no results.
     Column {
         visible: page.shown.metrics.length > 0
         width: parent.width
@@ -443,12 +434,35 @@ Column {
             lineHeight: Theme.bodyLine
             wrap: Text.Wrap
         }
+        // This round's numbers, or each chart's over the review's commits.
+        ReviewTabs {
+            objectName: "reviewView"
+            width: parent.width
+            Accessible.name: t`The numbers`
+            choices: [{ id: "round", label: t`This round` }, { id: "time", label: t`Over time` }]
+            chosen: page.view
+            onChoose: (id) => {
+                page.view = id;
+                if (id === "time")
+                    page.overTimeAsked = true;
+            }
+        }
         ReviewChoices {
             width: parent.width
             name: t`Pass`
             choices: Review.passChoices(page.review)
             chosen: page.pass
             onChose: (id) => page.pass = id
+        }
+        // The chart followed over time.
+        ReviewChoices {
+            objectName: "reviewHistoryMetric"
+            visible: page.view === "time"
+            width: parent.width
+            name: t`Chart`
+            choices: Review.metricChoices(page.review)
+            chosen: page.metric
+            onChose: (id) => page.metric = id
         }
         // What the pass shown is, in the copy's words.
         Text {
@@ -466,6 +480,7 @@ Column {
             wrap: Text.Wrap
         }
         ReviewMeasured {
+            visible: page.view === "round"
             width: parent.width
             review: page.shown
             pass: page.pass
@@ -489,6 +504,7 @@ Column {
         // edge; one a row otherwise.
         Flow {
             id: charts
+            visible: page.view === "round"
             width: parent.width
             spacing: Theme.xl
             readonly property real half: Math.floor((charts.width - Theme.xl) / 2)
@@ -503,6 +519,24 @@ Column {
                     metric: modelData
                     pass: page.pass
                 }
+            }
+        }
+        // The numbers over time, fetched with Ljos.Charts only once a
+        // reader picks the tab in a page that has come to life.
+        ReviewHistoryLoader {
+            id: overTime
+            visible: page.view === "time"
+            width: parent.width
+            active: page.live && page.overTimeAsked
+            onLoaded: {
+                item.width = bind(() => overTime.width);
+                item.review = bind(() => page.shown);
+                item.picked = bind(() => page.picked);
+                item.pass = bind(() => page.pass);
+                item.metric = bind(() => page.metric);
+                item.wide = bind(() => page.wide);
+                item.measure = bind(() => page.measure);
+                item.headingSize = bind(() => Theme.bodySize + 1);
             }
         }
         // The machine every pass ran on and where the numbers come from,

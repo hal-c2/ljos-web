@@ -74,7 +74,7 @@ const PAST = () => {
 // of a card.
 const OVERLAPS = () => {
   const said = [];
-  for (const name of ["reviewShotCard", "reviewChart", "reviewMeasure", "reviewFactsRow", "reviewCard", "reviewCardEntry", "reviewPath", "reviewPickBox"]) {
+  for (const name of ["reviewShotCard", "reviewChart", "reviewMeasure", "reviewFactsRow", "reviewCard", "reviewCardEntry", "reviewPath", "reviewPickBox", "reviewFramework", "reviewGap"]) {
     const boxes = [...document.querySelectorAll(`[data-object-name="${name}"]`)].map((element) => element.getBoundingClientRect()).filter((box) => box.width > 0 && box.height > 0);
     for (const [at, one] of boxes.entries()) {
       for (const other of boxes.slice(at + 1)) {
@@ -244,16 +244,17 @@ for (const width of [1440, 2560]) {
   });
 }
 
-// Every picked framework's card holds its words, all of them at once,
-// inside the card: one card a row on a phone, two side by side on a
-// wide screen, in light and dark.
+// Every picked framework's section at the page's foot holds its words,
+// all of them at once, inside it, one section under another, in light
+// and dark; the cards at the top keep none.
 for (const width of [390, 1440]) {
   for (const colorScheme of SCHEMES) {
-    test(`at ${width} wide in ${colorScheme} every framework's card holds its words inside it`, async ({ browser }) => {
+    test(`at ${width} wide in ${colorScheme} every framework's section at the foot holds its words inside it`, async ({ browser }) => {
       const { context, page } = await opened(browser, width, colorScheme);
       try {
+        await expect(page.locator('[data-object-name="reviewCard"] [data-object-name="reviewProse"]')).toHaveCount(0);
         const cards = await page.evaluate(() =>
-          [...document.querySelectorAll('[data-object-name="reviewCard"]')]
+          [...document.querySelectorAll('[data-object-name="reviewFramework"]')]
             .filter((card) => card.getBoundingClientRect().width > 0)
             .map((card) => {
               const edge = card.getBoundingClientRect();
@@ -267,11 +268,9 @@ for (const width of [390, 1440]) {
         );
         const families = review.families.filter((family) => family.words !== undefined);
         expect(cards.map(({ name }) => name)).toEqual(families.map(({ name }) => name));
-        expect(cards.filter(({ worded }) => !worded).map(({ name }) => name), "a card without its words").toEqual([]);
-        expect(cards.filter(({ past }) => past > 0).map(({ name }) => name), "a card with a line past its edge").toEqual([]);
-        const rows = new Set(cards.map(({ top }) => top)).size;
-        if (width < 600) expect(rows, "one card a row on a phone").toBe(cards.length);
-        else expect(rows, "cards side by side on a wide screen").toBeLessThan(cards.length);
+        expect(cards.filter(({ worded }) => !worded).map(({ name }) => name), "a section without its words").toEqual([]);
+        expect(cards.filter(({ past }) => past > 0).map(({ name }) => name), "a section with a line past its edge").toEqual([]);
+        expect(new Set(cards.map(({ top }) => top)).size, "one section under another").toBe(cards.length);
       } finally {
         await context.close();
       }

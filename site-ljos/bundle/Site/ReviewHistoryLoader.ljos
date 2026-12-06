@@ -1,0 +1,11 @@
+pragma Scripts: JavaScript
+import Ljos.Ui
+import "later.js" as Later
+
+// The review's numbers over time (ReviewHistory), made by a Loader given
+// its source as a lazy import, as ReviewRestLoader is: the history, its
+// charts and the commits' numbers come only once a reader picks the
+// Over time tab. ReviewPage sets what it shows once it is made.
+Loader {
+    source: Later.reviewHistory
+}

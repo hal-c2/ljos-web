@@ -362,6 +362,10 @@ msgstr "चार्ज पोर्ट"
 msgid "Charge {0} %"
 msgstr "चार्ज {0} %"
 
+#: ../Site/ReviewPage.ljos:462
+msgid "Chart"
+msgstr "चार्ट"
+
 #: ../Site/ChartsCopy.ljos:10
 msgid "Chart gallery"
 msgstr "चार्ट गैलरी"
@@ -482,6 +486,10 @@ msgstr "कम से कम दो की तुलना करें।"
 #: ../Shells/Cyberpunk.ljos:53 ../Shells/Desktop.ljos:891 ../Site/ComponentsPage.ljos:34 ../Site/Footer.ljos:106 ../Site/Router.ljos:51 ../Site/Router.ljos:59 ../Site/Router.ljos:109
 msgid "Components"
 msgstr "कंपोनेंट"
+
+#: ../Site/ReviewWords.ljos:81
+msgid "Cons"
+msgstr "कमियाँ"
 
 #: ../Shells/Cyberpunk.ljos:49
 msgid "Console"
@@ -679,6 +687,14 @@ msgstr "हर प्रविष्टि में इस सुविधा �
 #: ../Site/ReviewRendering.ljos:58
 msgid "Each entry's picture"
 msgstr "हर प्रविष्टि की तस्वीर"
+
+#: ../Site/ReviewRest.ljos:256 ../Site/ReviewRest.ljos:260
+msgid "Each framework in a few words"
+msgstr "हर फ़्रेमवर्क कुछ शब्दों में"
+
+#: ../Site/ReviewPage.ljos:259
+msgid "Each picked entry, what it is, how its code is compiled and where to find it. A few words on each framework stand at the foot of the page."
+msgstr "हर चुनी गई प्रविष्टि, वह क्या है, उसका कोड कैसे कंपाइल होता है और उसे कहाँ पाएँ। हर फ़्रेमवर्क पर कुछ शब्द पेज के अंत में हैं।"
 
 #: ../Demos/Cockpit/ClimatePanel.ljos:244
 msgid "Each side"
@@ -1424,6 +1440,14 @@ msgstr "खुली फ़ाइल में कोई कंपाइलर �
 msgid "No crew"
 msgstr "कोई टीम नहीं"
 
+#: ../Site/ReviewHistory.ljos:135
+msgid "No picked entry has a number for this chart over time."
+msgstr "किसी भी चुनी गई प्रविष्टि के पास समय के साथ इस चार्ट की कोई संख्या नहीं है।"
+
+#: ../Site/ReviewWords.ljos:188
+msgid "Not done in this entry"
+msgstr "इस प्रविष्टि में नहीं किया गया"
+
 #: ../Site/ReviewChart.ljos:308
 msgid "Not measured in this run: {0}."
 msgstr "इस पास में नहीं मापा गया: {0}।"
@@ -1621,6 +1645,10 @@ msgstr "हमारा बेंचमार्क मेल ऐप 90 ms स�
 msgid "Output"
 msgstr "आउटपुट"
 
+#: ../Site/ReviewPage.ljos:442
+msgid "Over time"
+msgstr "समय के साथ"
+
 #: ../Shells/Desktop.ljos:852
 msgid "Overview"
 msgstr "अवलोकन"
@@ -1772,6 +1800,10 @@ msgstr "प्रोग्राम: बिल्ड की गई फ़ाइ�
 #: ../Site/Footer.ljos:114
 msgid "Project"
 msgstr "प्रोजेक्ट"
+
+#: ../Site/ReviewWords.ljos:81
+msgid "Pros"
+msgstr "खूबियाँ"
 
 #: ../Demos/Watch/FacePulse.ljos:22
 msgid "Pulse face"
@@ -2414,6 +2446,10 @@ msgstr "कोड कंपाइल नहीं हुआ: उसने जो
 msgid "The code is yours now: Reset gives the chart back to its knobs."
 msgstr "अब कोड आपका है: रीसेट करें दबाने पर चार्ट फिर से अपने कंट्रोल से चलेगा।"
 
+#: ../Site/ReviewHistory.ljos:234 ../Site/ReviewHistory.ljos:237
+msgid "The commits measured"
+msgstr "मापे गए कमिट"
+
 #: ../Main.ljos:701
 msgid "The docs"
 msgstr "दस्तावेज़"
@@ -2425,6 +2461,10 @@ msgstr "प्रविष्टियाँ"
 #: ../Site/ProDemoPage.ljos:266
 msgid "The files of {0}"
 msgstr "{0} की फ़ाइलें"
+
+#: ../Site/ReviewWords.ljos:188
+msgid "The framework can't do this yet"
+msgstr "फ़्रेमवर्क अभी यह नहीं कर सकता"
 
 #: ../Site/LightPage.ljos:98
 msgid "The guest"
@@ -2446,6 +2486,14 @@ msgstr "लाइव कंपोनेंट लोड नहीं हुए�
 msgid "The numbers"
 msgstr "संख्याएँ"
 
+#: ../Site/ReviewHistory.ljos:81
+msgid "The numbers over time come in a moment."
+msgstr "समय के साथ संख्याएँ एक पल में आती हैं।"
+
+#: ../Site/ReviewHistory.ljos:81
+msgid "The numbers over time did not load. Reload the page to try again."
+msgstr "समय के साथ संख्याएँ लोड नहीं हुईं। फिर से कोशिश करने के लिए पेज रीलोड करें।"
+
 #: ../Site/LightPage.ljos:439
 msgid "The programs' source, at the commit measured"
 msgstr "प्रोग्रामों का सोर्स, मापे गए कमिट पर"
@@ -2461,6 +2509,10 @@ msgstr "आगे की सड़क, और उस पर आपकी का�
 #: ../Demos/Watch/Watch.ljos:147
 msgid "The rooftop place opens at eight. Bring the jacket, it gets cold up there."
 msgstr "रूफ़टॉप वाली जगह आठ बजे खुलती है। जैकेट ले आना, वहाँ ऊपर ठंड होती है।"
+
+#: ../Site/ReviewHistory.ljos:96
+msgid "The rounds before these measured another app, an issue tracker, so they are left out: their numbers do not compare with these."
+msgstr "इनसे पहले के दौरों ने एक दूसरा ऐप, एक इश्यू ट्रैकर, मापा था, इसलिए वे छोड़ दिए गए हैं: उनकी संख्याओं की इनसे तुलना नहीं होती।"
 
 #: ../Site/ReviewCode.ljos:104
 msgid "The same code also builds {0}."
@@ -2525,6 +2577,10 @@ msgstr "यह पेज लोड नहीं हो सका।"
 #: ../Site/ObserverNote.ljos:19
 msgid "This panel runs in the browser. On the desktop, the ljos observe command opens the Observer on a running app."
 msgstr "यह पैनल ब्राउज़र में चलता है। डेस्कटॉप पर, ljos observe कमांड चलते हुए ऐप पर ऑब्ज़र्वर खोलता है।"
+
+#: ../Site/ReviewPage.ljos:442
+msgid "This round"
+msgstr "यह दौर"
 
 #: ../Site/Footer.ljos:155
 msgid "This site is itself a Ljós app, written to HTML when it’s built and live in your browser."
@@ -2742,6 +2798,10 @@ msgstr "इसने क्या संभाला और क्या नह�
 #: ../Site/ReviewWords.ljos:76
 msgid "What of the spec it does not do"
 msgstr "स्पेक का जो यह नहीं करता"
+
+#: ../Site/ReviewWords.ljos:137 ../Site/ReviewWords.ljos:151
+msgid "What the framework can't do (yet)"
+msgstr "फ़्रेमवर्क (अभी) क्या नहीं कर सकता"
 
 #: ../Site/Landing.ljos:443
 msgid "What we care about, and what we leave out on purpose."

@@ -362,6 +362,10 @@ msgstr "Порт зарядки"
 msgid "Charge {0} %"
 msgstr "Заряд {0} %"
 
+#: ../Site/ReviewPage.ljos:462
+msgid "Chart"
+msgstr "График"
+
 #: ../Site/ChartsCopy.ljos:10
 msgid "Chart gallery"
 msgstr "Галерея диаграмм"
@@ -482,6 +486,10 @@ msgstr "Сравните хотя бы два."
 #: ../Shells/Cyberpunk.ljos:53 ../Shells/Desktop.ljos:891 ../Site/ComponentsPage.ljos:34 ../Site/Footer.ljos:106 ../Site/Router.ljos:51 ../Site/Router.ljos:59 ../Site/Router.ljos:109
 msgid "Components"
 msgstr "Компоненты"
+
+#: ../Site/ReviewWords.ljos:81
+msgid "Cons"
+msgstr "Минусы"
 
 #: ../Shells/Cyberpunk.ljos:49
 msgid "Console"
@@ -679,6 +687,14 @@ msgstr "Код этой функции в каждой записи"
 #: ../Site/ReviewRendering.ljos:58
 msgid "Each entry's picture"
 msgstr "Снимок каждой записи"
+
+#: ../Site/ReviewRest.ljos:256 ../Site/ReviewRest.ljos:260
+msgid "Each framework in a few words"
+msgstr "Каждый фреймворк в нескольких словах"
+
+#: ../Site/ReviewPage.ljos:259
+msgid "Each picked entry, what it is, how its code is compiled and where to find it. A few words on each framework stand at the foot of the page."
+msgstr "Каждая выбранная запись: что это, как компилируется её код и где её найти. Несколько слов о каждом фреймворке — внизу страницы."
 
 #: ../Demos/Cockpit/ClimatePanel.ljos:244
 msgid "Each side"
@@ -1424,6 +1440,14 @@ msgstr "В открытом файле нет диагностик компил�
 msgid "No crew"
 msgstr "Без команды"
 
+#: ../Site/ReviewHistory.ljos:135
+msgid "No picked entry has a number for this chart over time."
+msgstr "Ни у одной выбранной записи нет чисел для этого графика во времени."
+
+#: ../Site/ReviewWords.ljos:188
+msgid "Not done in this entry"
+msgstr "Не сделано в этой записи"
+
 #: ../Site/ReviewChart.ljos:308
 msgid "Not measured in this run: {0}."
 msgstr "Не измерено в этом прогоне: {0}."
@@ -1621,6 +1645,10 @@ msgstr "Наше эталонное почтовое приложение рис
 msgid "Output"
 msgstr "Вывод"
 
+#: ../Site/ReviewPage.ljos:442
+msgid "Over time"
+msgstr "Во времени"
+
 #: ../Shells/Desktop.ljos:852
 msgid "Overview"
 msgstr "Обзор"
@@ -1772,6 +1800,10 @@ msgstr "Программа: файл в собранном виде, без си
 #: ../Site/Footer.ljos:114
 msgid "Project"
 msgstr "Проект"
+
+#: ../Site/ReviewWords.ljos:81
+msgid "Pros"
+msgstr "Плюсы"
 
 #: ../Demos/Watch/FacePulse.ljos:22
 msgid "Pulse face"
@@ -2414,6 +2446,10 @@ msgstr "Код не скомпилировался: сообщение комп�
 msgid "The code is yours now: Reset gives the chart back to its knobs."
 msgstr "Теперь код ваш: «Сброс» вернёт диаграмму к её регуляторам."
 
+#: ../Site/ReviewHistory.ljos:234 ../Site/ReviewHistory.ljos:237
+msgid "The commits measured"
+msgstr "Измеренные коммиты"
+
 #: ../Main.ljos:701
 msgid "The docs"
 msgstr "Документация"
@@ -2425,6 +2461,10 @@ msgstr "Записи"
 #: ../Site/ProDemoPage.ljos:266
 msgid "The files of {0}"
 msgstr "Файлы: {0}"
+
+#: ../Site/ReviewWords.ljos:188
+msgid "The framework can't do this yet"
+msgstr "Фреймворк пока этого не умеет"
 
 #: ../Site/LightPage.ljos:98
 msgid "The guest"
@@ -2446,6 +2486,14 @@ msgstr "Живые компоненты не загрузились. Повто�
 msgid "The numbers"
 msgstr "Числа"
 
+#: ../Site/ReviewHistory.ljos:81
+msgid "The numbers over time come in a moment."
+msgstr "Числа во времени появятся через мгновение."
+
+#: ../Site/ReviewHistory.ljos:81
+msgid "The numbers over time did not load. Reload the page to try again."
+msgstr "Числа во времени не загрузились. Перезагрузите страницу, чтобы попробовать снова."
+
 #: ../Site/LightPage.ljos:439
 msgid "The programs' source, at the commit measured"
 msgstr "Исходный код программ на измеренном коммите"
@@ -2461,6 +2509,10 @@ msgstr "Дорога впереди и ваш автомобиль на ней"
 #: ../Demos/Watch/Watch.ljos:147
 msgid "The rooftop place opens at eight. Bring the jacket, it gets cold up there."
 msgstr "Крыша открывается в восемь. Захвати куртку, там наверху прохладно."
+
+#: ../Site/ReviewHistory.ljos:96
+msgid "The rounds before these measured another app, an issue tracker, so they are left out: their numbers do not compare with these."
+msgstr "Раунды до этих измеряли другое приложение, трекер задач, поэтому они не показаны: их числа нельзя сравнивать с этими."
 
 #: ../Site/ReviewCode.ljos:104
 msgid "The same code also builds {0}."
@@ -2525,6 +2577,10 @@ msgstr "Не удалось загрузить эту страницу."
 #: ../Site/ObserverNote.ljos:19
 msgid "This panel runs in the browser. On the desktop, the ljos observe command opens the Observer on a running app."
 msgstr "Эта панель работает в браузере. На десктопе команда ljos observe открывает Наблюдатель для запущенного приложения."
+
+#: ../Site/ReviewPage.ljos:442
+msgid "This round"
+msgstr "Этот раунд"
 
 #: ../Site/Footer.ljos:155
 msgid "This site is itself a Ljós app, written to HTML when it’s built and live in your browser."
@@ -2742,6 +2798,10 @@ msgstr "С чем справилось и с чем нет"
 #: ../Site/ReviewWords.ljos:76
 msgid "What of the spec it does not do"
 msgstr "Чего из спецификации она не делает"
+
+#: ../Site/ReviewWords.ljos:137 ../Site/ReviewWords.ljos:151
+msgid "What the framework can't do (yet)"
+msgstr "Чего фреймворк (пока) не умеет"
 
 #: ../Site/Landing.ljos:443
 msgid "What we care about, and what we leave out on purpose."

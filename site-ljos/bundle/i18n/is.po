@@ -362,6 +362,10 @@ msgstr "Hleðslulok"
 msgid "Charge {0} %"
 msgstr "Hleðsla {0} %"
 
+#: ../Site/ReviewPage.ljos:462
+msgid "Chart"
+msgstr "Graf"
+
 #: ../Site/ChartsCopy.ljos:10
 msgid "Chart gallery"
 msgstr "Myndritasafn"
@@ -482,6 +486,10 @@ msgstr "Berðu saman að minnsta kosti tvo."
 #: ../Shells/Cyberpunk.ljos:53 ../Shells/Desktop.ljos:891 ../Site/ComponentsPage.ljos:34 ../Site/Footer.ljos:106 ../Site/Router.ljos:51 ../Site/Router.ljos:59 ../Site/Router.ljos:109
 msgid "Components"
 msgstr "Íhlutir"
+
+#: ../Site/ReviewWords.ljos:81
+msgid "Cons"
+msgstr "Gallar"
 
 #: ../Shells/Cyberpunk.ljos:49
 msgid "Console"
@@ -679,6 +687,14 @@ msgstr "Kóði hverrar færslu fyrir eiginleikann"
 #: ../Site/ReviewRendering.ljos:58
 msgid "Each entry's picture"
 msgstr "Mynd hverrar færslu"
+
+#: ../Site/ReviewRest.ljos:256 ../Site/ReviewRest.ljos:260
+msgid "Each framework in a few words"
+msgstr "Hver rammi í fáum orðum"
+
+#: ../Site/ReviewPage.ljos:259
+msgid "Each picked entry, what it is, how its code is compiled and where to find it. A few words on each framework stand at the foot of the page."
+msgstr "Hver valin færsla, hvað hún er, hvernig kóði hennar er þýddur og hvar hana er að finna. Fá orð um hvern ramma standa neðst á síðunni."
 
 #: ../Demos/Cockpit/ClimatePanel.ljos:244
 msgid "Each side"
@@ -1424,6 +1440,14 @@ msgstr "Engar þýðanda- eða gæðagreiningar í opinni skrá."
 msgid "No crew"
 msgstr "Ekkert lið"
 
+#: ../Site/ReviewHistory.ljos:135
+msgid "No picked entry has a number for this chart over time."
+msgstr "Engin valin færsla hefur tölu fyrir þetta graf yfir tíma."
+
+#: ../Site/ReviewWords.ljos:188
+msgid "Not done in this entry"
+msgstr "Ekki gert í þessari færslu"
+
 #: ../Site/ReviewChart.ljos:308
 msgid "Not measured in this run: {0}."
 msgstr "Ekki mælt í þessari umferð: {0}."
@@ -1621,6 +1645,10 @@ msgstr "Viðmiðunarpóstforritið okkar sýnir fyrsta rammann á undir 90 ms, n
 msgid "Output"
 msgstr "Úttak"
 
+#: ../Site/ReviewPage.ljos:442
+msgid "Over time"
+msgstr "Yfir tíma"
+
 #: ../Shells/Desktop.ljos:852
 msgid "Overview"
 msgstr "Yfirlit"
@@ -1772,6 +1800,10 @@ msgstr "Forrit: skráin eins og hún var byggð, strípuð. Niðurhal: sama skr�
 #: ../Site/Footer.ljos:114
 msgid "Project"
 msgstr "Verkefni"
+
+#: ../Site/ReviewWords.ljos:81
+msgid "Pros"
+msgstr "Kostir"
 
 #: ../Demos/Watch/FacePulse.ljos:22
 msgid "Pulse face"
@@ -2414,6 +2446,10 @@ msgstr "Kóðinn þýddist ekki: það sem þýðandinn sagði er hér fyrir ne�
 msgid "The code is yours now: Reset gives the chart back to its knobs."
 msgstr "Nú er kóðinn þinn: Endurstilla skilar myndritinu aftur til stillinganna."
 
+#: ../Site/ReviewHistory.ljos:234 ../Site/ReviewHistory.ljos:237
+msgid "The commits measured"
+msgstr "Útgáfurnar sem voru mældar"
+
 #: ../Main.ljos:701
 msgid "The docs"
 msgstr "Skjölunin"
@@ -2425,6 +2461,10 @@ msgstr "Færslurnar"
 #: ../Site/ProDemoPage.ljos:266
 msgid "The files of {0}"
 msgstr "Skrár: {0}"
+
+#: ../Site/ReviewWords.ljos:188
+msgid "The framework can't do this yet"
+msgstr "Ramminn getur þetta ekki enn"
 
 #: ../Site/LightPage.ljos:98
 msgid "The guest"
@@ -2446,6 +2486,14 @@ msgstr "Lifandi íhlutirnir hlóðust ekki. Reyndu aftur eða endurhladdu síðu
 msgid "The numbers"
 msgstr "Tölurnar"
 
+#: ../Site/ReviewHistory.ljos:81
+msgid "The numbers over time come in a moment."
+msgstr "Tölurnar yfir tíma koma eftir augnablik."
+
+#: ../Site/ReviewHistory.ljos:81
+msgid "The numbers over time did not load. Reload the page to try again."
+msgstr "Tölurnar yfir tíma hlóðust ekki. Endurhladdu síðuna til að reyna aftur."
+
 #: ../Site/LightPage.ljos:439
 msgid "The programs' source, at the commit measured"
 msgstr "Frumkóði forritanna, á útgáfunni sem var mæld"
@@ -2461,6 +2509,10 @@ msgstr "Vegurinn fram undan og bíllinn þinn á honum"
 #: ../Demos/Watch/Watch.ljos:147
 msgid "The rooftop place opens at eight. Bring the jacket, it gets cold up there."
 msgstr "Þakstaðurinn opnar klukkan átta. Taktu jakkann, það er kalt þarna uppi."
+
+#: ../Site/ReviewHistory.ljos:96
+msgid "The rounds before these measured another app, an issue tracker, so they are left out: their numbers do not compare with these."
+msgstr "Loturnar á undan mældu annað app, villurakningarkerfi, svo þeim er sleppt: tölur þeirra eru ekki sambærilegar við þessar."
 
 #: ../Site/ReviewCode.ljos:104
 msgid "The same code also builds {0}."
@@ -2525,6 +2577,10 @@ msgstr "Ekki tókst að hlaða þessari síðu."
 #: ../Site/ObserverNote.ljos:19
 msgid "This panel runs in the browser. On the desktop, the ljos observe command opens the Observer on a running app."
 msgstr "Þetta spjald keyrir í vafranum. Á skjáborði opnar skipunin ljos observe Vaktarann fyrir keyrandi forrit."
+
+#: ../Site/ReviewPage.ljos:442
+msgid "This round"
+msgstr "Þessi lota"
 
 #: ../Site/Footer.ljos:155
 msgid "This site is itself a Ljós app, written to HTML when it’s built and live in your browser."
@@ -2742,6 +2798,10 @@ msgstr "Hvað það réð við og hvað ekki"
 #: ../Site/ReviewWords.ljos:76
 msgid "What of the spec it does not do"
 msgstr "Það sem hún gerir ekki af forskriftinni"
+
+#: ../Site/ReviewWords.ljos:137 ../Site/ReviewWords.ljos:151
+msgid "What the framework can't do (yet)"
+msgstr "Það sem ramminn getur ekki (enn)"
 
 #: ../Site/Landing.ljos:443
 msgid "What we care about, and what we leave out on purpose."
