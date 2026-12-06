@@ -1,10 +1,10 @@
-// TextInput, TextEdit: text the user edits. The editing is the browser's: an
-// `<input>` and a `<textarea>` bring the caret, the selection, the clipboard,
-// undo and the input methods. What QML reads of them (the text, where the
+// TextInput, and what TextEdit (TextEdit.js) shares with it: text the user
+// edits. The editing is the browser's: an `<input>` and a `<textarea>` bring
+// the caret, the selection, the clipboard, undo and the input methods. What QML reads of them (the text, where the
 // cursor is, how large the text is) is kept as properties.
-import { $string, defineType, derived, effect, flush, kinds, native, onChange, settle as settleAll, slot, typed } from "../object.ts";
+import { $string, defineType, derived, effect, flush, kinds, onChange, settle as settleAll, slot, typed } from "../object.ts";
 import { color, css } from "./color.ts";
-import { lazy, rules, sized } from "./compute.ts";
+import { lazy, rules } from "./compute.ts";
 import { speaks } from "./Accessible.ts";
 import { forceActiveFocus, MouseFocusReason, setFocus } from "./focus.ts";
 import { advance, capitalized, describe, dress, font, fonts, metrics, overhang } from "./font.ts";
@@ -12,8 +12,6 @@ import { Item } from "./Item.js";
 import { alignment } from "./LayoutMirroring.ts";
 import { AltModifier, ControlModifier, Key, MetaModifier, ShiftModifier } from "./keycodes.ts";
 import { pressTaken } from "./pointer.js";
-import { loaded, mightBeRichText, richHalf } from "./richtext.js";
-import { arrange } from "./Text.js";
 import { listen } from "./tags.js";
 import { untrack } from "#kernel";
 
@@ -25,7 +23,7 @@ rules(`
 .qq-edit::selection { background: var(--qq-selection); color: var(--qq-selected); }
 `);
 
-const MANY = 2147483647;
+export const MANY = 2147483647;
 // What of the page's own takes its own presses.
 const NATIVE = "input,textarea,select,button,[contenteditable]";
 export const ALIGNS = { 1: "left", 2: "right", 4: "center", 8: "justify" };
@@ -40,12 +38,12 @@ const KEYBOARDS = [
   [0x400000, "url"],
 ];
 
-const string = (self) => String(self.text ?? "");
+export const string = (self) => String(self.text ?? "");
 
 // The properties and the listeners the two share. `changed` is called when
 // the user has changed the text; `home` says where the cursor goes when the
 // program does: to the end in a TextInput, to the start in a TextEdit.
-function editor(self, field, { changed, home, finished, rich = () => false }) {
+export function editor(self, field, { changed, home, finished, rich = () => false }) {
   field.className = "qq-edit";
   self.$node.append(field);
   // The field itself, for whoever moves the focus about.
@@ -250,7 +248,7 @@ function editor(self, field, { changed, home, finished, rich = () => false }) {
 const moved = (index, position, count) =>
   count >= 0 ? (index >= position ? index + count : index) : index <= position ? index : Math.max(index + count, position);
 
-const methods = {
+export const methods = {
   selectAll() {
     this.select(0, this.$edit.field.value.length);
   },
@@ -312,7 +310,7 @@ const COMMANDS = [..."ACVXZY"].map((letter) => letter.charCodeAt(0));
 // other is offered to the items the field is in. `Keys` handlers of the
 // field come before this, and one that accepts the key keeps it from the
 // field.
-function edits(self, event, lines) {
+export function edits(self, event, lines) {
   const { key, modifiers } = event;
   if (modifiers & (ControlModifier | MetaModifier)) {
     if (MOVES.includes(key) || ERASES.includes(key)) return true;
@@ -328,7 +326,7 @@ function edits(self, event, lines) {
 const padding = derived((self) => self.padding);
 
 // What the two have in common.
-const shared = {
+export const shared = {
   text: $string,
   font,
   color: typed(kinds.color, color("black")),
@@ -355,7 +353,7 @@ const shared = {
   bottomPadding: padding,
 };
 
-const ALIGNMENTS = {
+export const ALIGNMENTS = {
   AlignLeft: 1,
   AlignRight: 2,
   AlignHCenter: 4,
@@ -377,7 +375,7 @@ function displayed(self) {
   return text;
 }
 
-function line(self) {
+export function line(self) {
   fonts();
   return metrics(self.$edit.font());
 }
@@ -478,198 +476,7 @@ export const TextInput = defineType("TextInput", Item, {
   },
 });
 
-// The font of a TextEdit, with how far apart its tab stops are.
-function tabbing(self) {
-  return { ...self.$edit.font(), tab: self.tabStopDistance };
-}
-
-// The lines of a TextEdit: the browser breaks them in the field, and they
-// are broken here too, as Text breaks them, for what the size is.
-function laid(self) {
-  fonts();
-  const spec = tabbing(self);
-  const face = metrics(spec);
-  const wide = sized(self, "width");
-  const limit = wide ? Math.max(self.width - self.leftPadding - self.rightPadding, 0) : Infinity;
-  const text = capitalized(string(self), self.font.capitalization);
-  const made = arrange(text, spec, limit, wide ? self.wrapMode : 0, 3, MANY, Infinity, face.height, self.effectiveHorizontalAlignment, true);
-  made.height = made.count * face.height;
-  return made;
-}
-
-// Whether a TextEdit shows its text as rich text: it is told the text is,
-// or `TextEdit.AutoText` finds it looks it, and it is read only. Rich text
-// that is edited is not done: the field edits the markup as plain text.
-function richness(self) {
-  const format = native(self, "textFormat");
-  return Boolean(self.readOnly) && (format === 1 || (format === 2 && mightBeRichText(string(self))));
-}
-
-// What the TextEdit counts its characters in: the plain text of what it
-// shows, which is what it was given unless that is rich text.
-const whole = (self) => self.$edit.plain()?.text ?? string(self);
-
-const WRAPS = {
-  0: ["pre", "normal", "normal"],
-  1: ["pre-wrap", "normal", "normal"],
-  3: ["pre-wrap", "normal", "break-all"],
-  4: ["pre-wrap", "anywhere", "normal"],
-};
-
-export const TextEdit = defineType("TextEdit", Item, {
-  properties: {
-    ...shared,
-    wrapMode: 0,
-    tabStopDistance: 80,
-    textFormat: 0,
-    persistentSelection: false,
-    hoveredLink: "",
-    selectedText: derived((self) => whole(self).slice(self.selectionStart, self.selectionEnd)),
-    length: derived((self) => whole(self).length),
-    lineCount: derived((self) => self.$edit.layout().count),
-    contentWidth: derived((self) => self.$edit.layout().width),
-    contentHeight: derived((self) => self.$edit.layout().height),
-    paintedWidth: derived((self) => self.$edit.layout().width),
-    paintedHeight: derived((self) => self.$edit.layout().height),
-    implicitWidth: derived((self) => self.$edit.natural() + self.leftPadding + self.rightPadding),
-    implicitHeight: derived((self) => self.contentHeight + self.topPadding + self.bottomPadding),
-    baselineOffset: derived((self) => {
-      const room = self.height - self.topPadding - self.bottomPadding - self.contentHeight;
-      const ascent = self.$edit.rich() ? self.$edit.layout().ascent : line(self).ascent;
-      return self.topPadding + dropped(self.verticalAlignment, room) + ascent;
-    }),
-  },
-  signals: ["editingFinished", "linkActivated", "linkHovered"],
-  enums: {
-    ...ALIGNMENTS,
-    NoWrap: 0,
-    WordWrap: 1,
-    WrapAnywhere: 3,
-    WrapAtWordBoundaryOrAnywhere: 4,
-    Wrap: 4,
-    PlainText: 0,
-    RichText: 1,
-    AutoText: 2,
-    MarkdownText: 3,
-  },
-  methods: {
-    ...methods,
-    // Rich text is selected in its plain text's characters.
-    select(start, end) {
-      return this.$edit.rich() ? loaded().select(this, start, end) : methods.select.call(this, start, end);
-    },
-    selectAll() {
-      this.select(0, this.length);
-    },
-    getText(start, end) {
-      return whole(this).slice(Math.min(start, end), Math.max(start, end));
-    },
-    linkAt(x, y) {
-      return this.$edit.rich() ? loaded().linkAt(this, x, y) : "";
-    },
-    $keyPressed(event) {
-      if (this.$edit.rich()) return loaded().keyPressed(this, event);
-      const enter = event.key === Key.Key_Return || event.key === Key.Key_Enter;
-      event.accepted = enter ? !this.readOnly : edits(this, event, true);
-    },
-    // A new paragraph at the end.
-    append(text) {
-      const { field, put } = this.$edit;
-      const whole = field.value;
-      put(
-        whole === "" ? String(text) : `${whole}\n${text}`,
-        field.selectionStart,
-        field.selectionEnd,
-        field.selectionDirection === "backward",
-      );
-    },
-    // Rich text takes a left press, and what follows it (richedit.js).
-    $press(point) {
-      return this.$edit.rich() && loaded().press(this, point);
-    },
-    $move(point) {
-      if (this.$edit.rich()) loaded().move(this, point);
-    },
-    $release(point) {
-      // Nothing was pressed before the rich half came.
-      loaded()?.release(this, point);
-    },
-    $grab(transition) {
-      loaded()?.grab(this, transition);
-    },
-  },
-  setup(self) {
-    const field = document.createElement("textarea");
-    // What is typed runs the way it is written (see Text.js).
-    field.dir = "auto";
-    const rich = lazy(self, () => richness(self) && richHalf() !== null);
-    editor(self, field, { home: () => 0, finished: () => self.editingFinished(), rich });
-    const state = self.$edit;
-    // The nodes rich text is shown in, and its plain text.
-    state.plain = lazy(self, () => (rich() ? loaded().model(string(self)) : null));
-    state.layout = lazy(self, () => (rich() ? loaded().layout(self) : laid(self)));
-    // Apart from the layout, which depends on the width: a binding of
-    // `width` may read this one.
-    state.natural = lazy(self, () => {
-      if (rich()) return loaded().layout(self, Infinity).width;
-      fonts();
-      const spec = tabbing(self);
-      let width = 0;
-      for (const paragraph of capitalized(string(self), self.font.capitalization).split("\n")) {
-        width = Math.max(width, advance(spec, paragraph) + overhang(spec, paragraph));
-      }
-      return width;
-    });
-    effect(
-      () => {
-        const height = Math.max(self.height - self.topPadding - self.bottomPadding, 0);
-        return {
-          left: self.leftPadding,
-          top: self.topPadding,
-          width: Math.max(self.width - self.leftPadding - self.rightPadding, 0),
-          height,
-          // The field fills the item, so that a press anywhere in it puts
-          // the cursor in the text: the alignment is room above the text.
-          above: Math.max(dropped(self.verticalAlignment, height - self.contentHeight), 0),
-          wrap: WRAPS[sized(self, "width") ? self.wrapMode : 0] ?? WRAPS[0],
-          tab: self.tabStopDistance,
-        };
-      },
-      (next) => {
-        const style = field.style;
-        style.left = `${next.left}px`;
-        style.top = `${next.top}px`;
-        style.width = `${next.width}px`;
-        style.height = `${next.height}px`;
-        style.paddingTop = `${next.above}px`;
-        [style.whiteSpace, style.overflowWrap, style.wordBreak] = next.wrap;
-        style.tabSize = `${next.tab}px`;
-      },
-    );
-
-    // Rich text is shown as Text shows it (richedit.js `show`), in an
-    // element made with the item, as a prerender numbered it. Plain text has
-    // no markup: only the field.
-    const content = document.createElement("div");
-    let shown = null;
-    effect(
-      () => (rich() ? loaded().look(self) : null),
-      (next) => {
-        shown = loaded()?.show(self, content, shown, next) ?? null;
-      },
-    );
-    // Qt lets what was selected go with the focus, unless it persists.
-    effect(
-      () => !self.activeFocus && rich() && !self.persistentSelection,
-      (lost) => {
-        if (lost) untrack(() => self.deselect());
-      },
-    );
-  },
-});
-
 // An editable field says it is one, and is called by what it asks
 // for until it is given a name: a TextField dressed by a style is
 // this same field with a placeholder of its own.
 speaks(TextInput, "EditableText", (self) => self.placeholderText || undefined);
-speaks(TextEdit, "EditableText", (self) => self.placeholderText || undefined);

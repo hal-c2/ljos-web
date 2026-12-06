@@ -69,7 +69,8 @@ import { ConicalGradient, LinearGradient, RadialGradient, ShapeGradient } from "
 import { Shape, ShapePath } from "../../QtQuick/Shapes/Shape.js";
 import { PropertyChanges, State, Transition } from "../../QtQuick/states.js";
 import { Text as TextBase } from "../../QtQuick/Text.js";
-import { TextEdit, TextInput } from "../../QtQuick/TextInput.js";
+import { TextEdit } from "../../QtQuick/TextEdit.js";
+import { TextInput } from "../../QtQuick/TextInput.js";
 import { Rotation, Scale, Translate } from "../../QtQuick/transforms.ts";
 import { FontMetrics, TextMetrics } from "../../QtQuick/TextMetrics.js";
 import { DoubleValidator, IntValidator, RegularExpressionValidator } from "../../QtQuick/validators.ts";
