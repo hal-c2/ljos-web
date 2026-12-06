@@ -215,8 +215,11 @@ LJOS_SITE_BASE=/ljos-web/ pnpm --filter ljos-site-ljos exec playwright test test
 
 The server answers only below the base, so a page that asks for
 anything outside it fails `tests/base.spec.js`. CI builds both
-ways on every pull request: the root build runs the whole suite,
-the project-path build runs `base.spec.js`.
+ways on every pull request: the root build runs the e2e suite and
+the payload ceiling, the project-path build runs `base.spec.js`.
+The root build's whole suite, the wasm kernel's build and the
+pictures run on main, where the deploy waits on them (the heavy
+tier; `.github/workflows/site.yml` says which jobs).
 
 ## Its address: ljos.dev
 
@@ -239,7 +242,10 @@ tests, and deploys the root build with a `CNAME` naming the
 repository's Pages domain, for `https://ljos.dev/`. Only a push to
 main in hal-c2/ljos-web deploys; a fork's push builds and tests
 only. A pull request builds and tests at both bases and never
-deploys. Each run builds and tests without waiting for any other;
+deploys. Every push to main here is also the main check: when every
+job passes, the `verified` branch moves to its commit; when one
+fails, the `main-check` issue names the jobs and the commits since
+`verified`. Each run builds and tests without waiting for any other;
 only the deploy job takes turns, one in flight at a time and never
 cancelled. A newer push to main cancels older pushes' runs whose
 deploy has not started (the `supersede` job,

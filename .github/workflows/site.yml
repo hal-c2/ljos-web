@@ -14,6 +14,12 @@ on:
   push:
     branches: [main]
     paths: ["site/**", "site-ljos/**", "packages/**", "crates/**", "vendor/**", "mise-tasks/**", "mise.toml", "Cargo.toml", "Cargo.lock", ".cargo/**", "pnpm-workspace.yaml", "pnpm-lock.yaml", "package.json", ".github/workflows/site.yml", ".github/scripts/**", ".github/actions/**"]
+  # A merge queue's run, should the repository have one (it has none
+  # today: the ruleset holds pull requests to their own runs). It has
+  # no path filter, as GitHub gives a merge group none, so every queued
+  # change would build the site; the heavy tier is skipped there as on
+  # a pull request.
+  merge_group:
   workflow_dispatch:
     inputs:
       deploy:
@@ -88,6 +94,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+  # Two tiers, as hal-c2's CI has them. A pull request (and a merge
+  # group) runs the quick tier: the checks, the Rust builds, the root
+  # build with its payload ceiling, its project-path build and its six
+  # e2e parts. The heavy tier, the wasm kernel's build and e2e parts,
+  # the pictures and the Astro reference with the root build's whole
+  # suite, runs where the deploy waits on it: every push to main that
+  # changes the site, and a dispatch. A push to main is the main check:
+  # its `main-check` job moves the `verified` branch to the commit when
+  # every job passed, and opens (or comments on) the `main-check` issue
+  # naming the failed jobs and the commits since `verified` when one
+  # did not. Each condition is the expression `heavy` below, and
+  # site-expressions.test.mjs holds every run to it.
+  #
   # DECISION: the jobs are as few as the work allows, because runners
   # are what a run waits for. The organisation's runners are shared
   # with every other workflow, and a run of 22 jobs held at most four
@@ -123,6 +142,7 @@ jobs:
       - run: bash .github/scripts/drawn-with.test.sh
       - run: bash .github/scripts/keep-installed-debs.test.sh
       - run: bash .github/scripts/fetch-debs.test.sh
+      - run: python3 .github/scripts/main-check.test.py
       - run: node --test .github/scripts/site-expressions.test.mjs
       - run: node --test .github/scripts/site-jobs.test.mjs
       - run: node --test .github/scripts/e2e-parts.test.mjs
@@ -266,8 +286,11 @@ jobs:
   # Astro build's: that one's are made for the wgpu renderer, which
   # this build does not ask for, so their stamp is not this build's.
   # Built here at a domain's root (ljos.dev), and tested from this
-  # build by the jobs after it. Nothing more runs here: the e2e parts
-  # wait for this job, so it ends as soon as its site is uploaded.
+  # build by the jobs after it. Nothing more runs here but the payload
+  # ceiling, which reads the files and starts no page, so it costs the
+  # e2e parts that wait for this job seconds: a pull request runs no
+  # astro job, whose suite holds it too, and the ceiling is one a pull
+  # request must meet.
   site-ljos:
     needs: [rust, rust-3d]
     runs-on: ubuntu-24.04
@@ -304,6 +327,10 @@ jobs:
             site-ljos/.codeblock-prerenders
             !site-ljos/.codeblock-prerenders/wasm
           key: ${{ steps.ljos-prerenders.outputs.cache-primary-key }}
+      - id: payload
+        run: pnpm --filter ljos-site-ljos exec playwright test tests/payload.spec.js
+        env:
+          LJOS_SITE_BASE: /
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site-ljos-root
@@ -319,8 +346,9 @@ jobs:
           if-no-files-found: error
           retention-days: 1
   # The same examples over Ljós's reactive graph (A22): built and
-  # tested, never deployed.
+  # tested, never deployed. The heavy tier.
   site-ljos-wasm:
+    if: ${{ github.event_name != 'pull_request' && github.event_name != 'merge_group' }}
     needs: [rust, rust-3d]
     runs-on: ubuntu-24.04
     steps:
@@ -386,8 +414,9 @@ jobs:
         with:
           name: site-ljos-e2e-${{ matrix.part }}-test-results
           path: site-ljos/test-results
-  # The same suite on the wasm kernel's build.
+  # The same suite on the wasm kernel's build. The heavy tier.
   e2e-wasm:
+    if: ${{ github.event_name != 'pull_request' && github.event_name != 'merge_group' }}
     needs: site-ljos-wasm
     runs-on: ubuntu-24.04
     strategy:
@@ -418,8 +447,11 @@ jobs:
   # here, the new pictures and the differences uploaded, until they
   # are drawn again; the deploy waits on it, so the site never ships a
   # picture of a demo that is no longer there. Beside the e2e parts,
-  # which take longer, so the run waits no longer for it.
+  # which take longer, so the run waits no longer for it. The heavy
+  # tier: a pull request that moves a picture finds out on main, where
+  # the deploy still waits on it.
   pictures:
+    if: ${{ github.event_name != 'pull_request' && github.event_name != 'merge_group' }}
     needs: site-ljos
     runs-on: ubuntu-24.04
     steps:
@@ -443,7 +475,10 @@ jobs:
   # payload, every live block's report). After the root build, so its
   # suite needs no job of its own: the Astro build and suites take
   # about as long as that build, which they would otherwise wait for.
+  # The heavy tier; the payload ceiling, the one spec of that suite a
+  # pull request must meet, runs in site-ljos too.
   astro:
+    if: ${{ github.event_name != 'pull_request' && github.event_name != 'merge_group' }}
     needs: [rust, rust-3d, site-ljos]
     runs-on: ubuntu-24.04
     steps:
@@ -754,3 +789,32 @@ jobs:
       - id: deployment
         if: ${{ steps.fresh.outputs.fresh == 'true' }}
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+  # The main check's verdict, on a push to main here: `verified` moves
+  # to this commit when every job passed (a skipped one passes), and the
+  # `main-check` issue names the failed jobs and the commits since
+  # `verified` when one did not (.github/scripts/main-check.sh, tested
+  # in check). Not the deploy: whether Pages took a site says nothing of
+  # the commit. A run superseded by a newer push is cancelled and
+  # reports nothing; runs that end out of order never move `verified`
+  # back, nor file a failure a later commit has already passed.
+  main-check:
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'hal-c2/ljos-web' }}
+    needs: [check, rust, rust-3d, site-native, site-ljos, site-ljos-wasm, e2e, e2e-wasm, pictures, astro, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      # The run's jobs, for the issue's links.
+      actions: read
+      # Moving `verified`.
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - run: .github/scripts/main-check.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEEDS: ${{ toJSON(needs) }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}

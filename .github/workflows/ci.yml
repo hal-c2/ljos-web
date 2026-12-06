@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # A merge queue's run, should the repository have one; harmless without.
+  merge_group:
   workflow_dispatch:
 
 # A pull request's newer push replaces its older run. Every run of main is kept to its end, so
