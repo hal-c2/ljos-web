@@ -28,7 +28,7 @@ const showsUnreadable = ({ code }) => /^(\s*\/\/[^\n]*\n)*?\s*\/\/[^\n]*color-te
 // or #939494 on white (3.04:1) in light, #707172 on #0c0c0c (3.99:1) in
 // dark, all under AA. A field in Ljós's own style no longer draws its
 // placeholder in it: Ljos.Controls' TextField and TextArea (TextArea's
-// own since ljos-ui 3bdb194e) take Theme.placeholder, which Theme.qml
+// own since ljos-ui 3bdb194e) take Theme.placeholder, which Theme.ljos
 // reaches to 4.5:1 on a raised surface. So a placeholder is counted as
 // any words are, and the test at the end holds it to AA. Words an example
 // draws in Basic's colour itself are under AA, and UNDER_AA names them.
