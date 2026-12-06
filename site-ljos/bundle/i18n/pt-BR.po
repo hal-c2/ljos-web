@@ -234,7 +234,7 @@ msgstr "BPM"
 msgid "Back"
 msgstr "Voltar"
 
-#: ../Site/ComponentsDeck.qml:199
+#: ../Site/ComponentsDeck.qml:243
 msgid "Back to Ljós's own look"
 msgstr "Voltar ao visual próprio do Ljós"
 
@@ -765,7 +765,7 @@ msgstr "Entrada"
 msgid "Every chart in Ljos.Charts, running right on this page. Adjust a control to rewrite and run its code, or open the code, edit it, and run your changes."
 msgstr "Todos os gráficos do Ljos.Charts, rodando aqui mesmo nesta página. Ajuste um controle para reescrever e rodar o código dele, ou abra o código, edite e rode suas mudanças."
 
-#: ../Site/ComponentsDeck.qml:84 ../Site/ComponentsDeck.qml:88 ../Site/ComponentsDeck.qml:127 ../Site/ComponentsPage.qml:75 ../Site/ComponentsPage.qml:93
+#: ../Site/ComponentsDeck.qml:128 ../Site/ComponentsDeck.qml:132 ../Site/ComponentsDeck.qml:171 ../Site/ComponentsPage.qml:75 ../Site/ComponentsPage.qml:93
 msgid "Every component"
 msgstr "Todos os componentes"
 
@@ -829,7 +829,7 @@ msgstr "Recurso"
 msgid "Feeder 12 needs a crew. Find its button."
 msgstr "Feeder 12 precisa de uma equipe. Encontre o botão dele."
 
-#: ../Demos/FieldGuide.qml:88
+#: ../Demos/FieldGuide.qml:99
 msgid "Field guide"
 msgstr "Guia de campo"
 
@@ -1016,7 +1016,7 @@ msgstr "Como isto foi medido"
 msgid "Hydrated in {0} ms"
 msgstr "Hidratado em {0} ms"
 
-#: ../Demos/FieldGuide.qml:260
+#: ../Demos/FieldGuide.qml:264
 msgid "I have seen this one"
 msgstr "Já avistei esta"
 
@@ -1156,7 +1156,7 @@ msgstr "Aprender"
 msgid "Left door"
 msgstr "Porta esquerda"
 
-#: ../Demos/FieldGuide.qml:200
+#: ../Demos/FieldGuide.qml:208
 msgid "Length"
 msgstr "Comprimento"
 
@@ -1208,7 +1208,7 @@ msgstr "Runtime ao vivo sobre árvore aberta"
 msgid "Live stage"
 msgstr "Palco ao vivo"
 
-#: ../Site/ComponentsDeck.qml:110 ../Site/Footer.qml:64 ../Site/Router.qml:59
+#: ../Site/ComponentsDeck.qml:154 ../Site/Footer.qml:64 ../Site/Router.qml:59
 msgid "Ljós"
 msgstr "Ljós"
 
@@ -1256,7 +1256,7 @@ msgstr "Ljós, início"
 msgid "Locked"
 msgstr "Trancado"
 
-#: ../Demos/Cockpit/SettingsPanel.ljos:44 ../Site/ComponentsDeck.qml:165 ../Site/ComponentsDeck.qml:169 ../Site/ComponentsPage.qml:163
+#: ../Demos/Cockpit/SettingsPanel.ljos:44 ../Site/ComponentsDeck.qml:209 ../Site/ComponentsDeck.qml:213 ../Site/ComponentsPage.qml:163
 msgid "Look"
 msgstr "Visual"
 
@@ -1493,7 +1493,7 @@ msgstr "Observador"
 msgid "Observer for the Pantry"
 msgstr "Observador para o Pantry"
 
-#: ../Site/CodeBlock.qml:910 ../Site/DemoFrame.qml:300
+#: ../Site/CodeBlock.qml:910 ../Site/DemoFrame.qml:306
 msgid "Observer for {0}"
 msgstr "Observador para {0}"
 
@@ -1517,7 +1517,7 @@ msgstr "Não"
 msgid "On"
 msgstr "Sim"
 
-#: ../Main.qml:724 ../Site/Toc.qml:24 ../Site/Toc.qml:27
+#: ../Main.qml:727 ../Site/Toc.qml:24 ../Site/Toc.qml:27
 msgid "On this page"
 msgstr "Nesta página"
 
@@ -1669,7 +1669,7 @@ msgstr "Passageiro em {0}"
 msgid "Passenger warmer"
 msgstr "Passageiro mais quente"
 
-#: ../Demos/Cockpit/MediaPanel.ljos:128 ../Demos/Lottie.qml:168 ../Demos/Watch/MusicPage.ljos:128 ../Demos/Watch/WorkoutPage.ljos:149 ../Site/ChartTile.qml:269 ../Site/DemoFrame.qml:269 ../Site/ReplayFrame.qml:106 ../Site/ShowcaseApp.qml:197
+#: ../Demos/Cockpit/MediaPanel.ljos:128 ../Demos/Lottie.qml:168 ../Demos/Watch/MusicPage.ljos:128 ../Demos/Watch/WorkoutPage.ljos:149 ../Site/ChartTile.qml:269 ../Site/DemoFrame.qml:275 ../Site/ReplayFrame.qml:106 ../Site/ShowcaseApp.qml:197
 msgid "Pause"
 msgstr "Pausar"
 
@@ -1689,7 +1689,7 @@ msgstr "Pausar o gráfico {0}"
 msgid "Pause timer"
 msgstr "Pausar temporizador"
 
-#: ../Site/DemoFrame.qml:282 ../Site/ReplayFrame.qml:122
+#: ../Site/DemoFrame.qml:288 ../Site/ReplayFrame.qml:122
 msgid "Pause {0}"
 msgstr "Pausar {0}"
 
@@ -1805,11 +1805,11 @@ msgstr "Gravado em execução"
 msgid "Reduce motion"
 msgstr "Reduzir movimento"
 
-#: ../Main.qml:670
+#: ../Main.qml:673
 msgid "Reduce motion: off – use less motion"
 msgstr "Reduzir movimento: desligado – usar menos movimento"
 
-#: ../Main.qml:670
+#: ../Main.qml:673
 msgid "Reduce motion: on – use full motion"
 msgstr "Reduzir movimento: ligado – usar todo o movimento"
 
@@ -1885,7 +1885,7 @@ msgstr "Remodele a interface em execução, você ou seu agente."
 msgid "Results from the benchmark suite, comparing Ljos.Charts against Apache ECharts in the same browser. The numbers below are reported as measured."
 msgstr "Resultados da suíte de benchmarks, comparando o Ljos.Charts com o Apache ECharts no mesmo navegador. Os números abaixo são informados como foram medidos."
 
-#: ../Demos/Watch/TimerPage.ljos:98 ../Demos/Watch/WorkoutPage.ljos:157 ../Site/DemoFrame.qml:271 ../Site/ReplayFrame.qml:99 ../Site/ReplayFrame.qml:108
+#: ../Demos/Watch/TimerPage.ljos:98 ../Demos/Watch/WorkoutPage.ljos:157 ../Site/DemoFrame.qml:277 ../Site/ReplayFrame.qml:99 ../Site/ReplayFrame.qml:108
 msgid "Resume"
 msgstr "Retomar"
 
@@ -1893,7 +1893,7 @@ msgstr "Retomar"
 msgid "Resume timer"
 msgstr "Retomar temporizador"
 
-#: ../Site/DemoFrame.qml:284 ../Site/ReplayFrame.qml:115 ../Site/ReplayFrame.qml:124
+#: ../Site/DemoFrame.qml:290 ../Site/ReplayFrame.qml:115 ../Site/ReplayFrame.qml:124
 msgid "Resume {0}"
 msgstr "Retomar {0}"
 
@@ -1937,7 +1937,7 @@ msgstr "Rota: {0}"
 msgid "Run"
 msgstr "Executar"
 
-#: ../Site/CodeBlock.qml:868 ../Site/DemoFrame.qml:273 ../Site/ReplayFrame.qml:110
+#: ../Site/CodeBlock.qml:868 ../Site/DemoFrame.qml:279 ../Site/ReplayFrame.qml:110
 msgctxt "stage"
 msgid "Run"
 msgstr "Executar"
@@ -1958,7 +1958,7 @@ msgstr "Rode você mesmo"
 msgid "Run the {0} chart"
 msgstr "Executar o gráfico {0}"
 
-#: ../Site/CodeBlock.qml:869 ../Site/DemoFrame.qml:286 ../Site/ReplayFrame.qml:126
+#: ../Site/CodeBlock.qml:869 ../Site/DemoFrame.qml:292 ../Site/ReplayFrame.qml:126
 msgid "Run {0}"
 msgstr "Executar {0}"
 
@@ -2002,7 +2002,7 @@ msgstr "Tema"
 msgid "Search"
 msgstr "Buscar"
 
-#: ../Demos/FieldGuide.qml:96
+#: ../Demos/FieldGuide.qml:104
 msgid "Search by name…"
 msgstr "Buscar por nome…"
 
@@ -2034,7 +2034,7 @@ msgstr "Veja por dentro de um app rodando"
 msgid "See it run"
 msgstr "Veja funcionando"
 
-#: ../Demos/FieldGuide.qml:280
+#: ../Demos/FieldGuide.qml:281
 msgid "Seen {0} of {1}"
 msgstr "Avistadas {0} de {1}"
 
@@ -2103,19 +2103,19 @@ msgstr "Lançar a beta"
 msgid "Show a toast"
 msgstr "Mostrar um aviso"
 
-#: ../Site/CodeBlock.qml:1285
+#: ../Site/CodeBlock.qml:1301
 msgid "Show all {0, plural, one {# line} other {# lines}}"
 msgstr "Mostrar {0, plural, one {# linha} many {todas as # linhas} other {todas as # linhas}}"
 
-#: ../Site/CodeBlock.qml:1286
+#: ../Site/CodeBlock.qml:1302
 msgid "Show all {0, plural, one {# line} other {# lines}} of {1}"
 msgstr "Mostrar {0, plural, one {# linha} many {todas as # linhas} other {todas as # linhas}} de {1}"
 
-#: ../Site/CodeBlock.qml:1285
+#: ../Site/CodeBlock.qml:1301
 msgid "Show less"
 msgstr "Mostrar menos"
 
-#: ../Site/CodeBlock.qml:1286
+#: ../Site/CodeBlock.qml:1302
 msgid "Show less of {0}"
 msgstr "Mostrar menos de {0}"
 
@@ -2147,7 +2147,7 @@ msgstr "Site/"
 msgid "Sketch the shell"
 msgstr "Esboçar o shell"
 
-#: ../Main.qml:435 ../Main.qml:469
+#: ../Main.qml:438 ../Main.qml:472
 msgid "Skip to content"
 msgstr "Pular para o conteúdo"
 
@@ -2237,7 +2237,7 @@ msgstr "Iniciar cronômetro"
 msgid "Start timer"
 msgstr "Iniciar temporizador"
 
-#: ../Site/CodeBlock.qml:869 ../Site/DemoFrame.qml:280 ../Site/ReplayFrame.qml:118
+#: ../Site/CodeBlock.qml:869 ../Site/DemoFrame.qml:286 ../Site/ReplayFrame.qml:118
 msgid "Starting {0}…"
 msgstr "Iniciando {0}…"
 
@@ -2245,7 +2245,7 @@ msgstr "Iniciando {0}…"
 msgid "Starting {what}…"
 msgstr "Iniciando {what}…"
 
-#: ../Site/CodeBlock.qml:868 ../Site/DemoFrame.qml:267 ../Site/ReplayFrame.qml:102
+#: ../Site/CodeBlock.qml:868 ../Site/DemoFrame.qml:273 ../Site/ReplayFrame.qml:102
 msgid "Starting…"
 msgstr "Iniciando…"
 
@@ -2313,7 +2313,7 @@ msgstr "Mudar para o shell Elegante"
 msgid "Switch to Workbench shell"
 msgstr "Mudar para o shell Workbench"
 
-#: ../Main.qml:1014
+#: ../Main.qml:1017
 msgid "Switched to {shell}. Your place and edits are kept."
 msgstr "Alterado para {shell}. Sua posição e edições foram mantidas."
 
@@ -2414,7 +2414,7 @@ msgstr "O código não compilou: o que ele disse está abaixo."
 msgid "The code is yours now: Reset gives the chart back to its knobs."
 msgstr "Agora o código é seu: Redefinir devolve o gráfico aos controles."
 
-#: ../Main.qml:698
+#: ../Main.qml:701
 msgid "The docs"
 msgstr "A documentação"
 
@@ -2478,7 +2478,7 @@ msgstr "As mesmas mensagens, como cada uma as desenhou"
 msgid "The shell's QML could not be loaded: {0}"
 msgstr "Não foi possível carregar o QML do shell: {0}"
 
-#: ../Site/ComponentsDeck.qml:175
+#: ../Site/ComponentsDeck.qml:219
 msgid "The theme's colours and measures. Every component follows them."
 msgstr "As cores e medidas do tema. Todos os componentes as seguem."
 
@@ -2494,7 +2494,7 @@ msgstr "Botões do relógio"
 msgid "Theme"
 msgstr "Tema"
 
-#: ../Site/ComponentsDeck.qml:108
+#: ../Site/ComponentsDeck.qml:152
 msgid "Theme for every component"
 msgstr "Tema para todos os componentes"
 
@@ -2514,7 +2514,7 @@ msgstr "Não há página neste endereço. Ele pode ter mudado — busque, ou com
 msgid "There is no {0}.qml to edit."
 msgstr "Não há nenhum {0}.qml para editar."
 
-#: ../Main.qml:846
+#: ../Main.qml:849
 msgid "This edit has no site.source.live, where its editor is shown, so the last edit that ran stays."
 msgstr "Esta edição não contém site.source.live, onde o editor aparece, então a última edição que funcionou foi mantida."
 
@@ -2654,7 +2654,7 @@ msgstr "Usar tema escuro"
 msgid "Use the light theme"
 msgstr "Usar tema claro"
 
-#: ../Site/CodeBlock.qml:1187 ../Site/CodeBlock.qml:1206
+#: ../Site/CodeBlock.qml:1203 ../Site/CodeBlock.qml:1222
 msgid "Values"
 msgstr "Valores"
 
@@ -2699,7 +2699,7 @@ msgstr "Volume {0} de 10"
 msgid "WED"
 msgstr "QUA"
 
-#: ../Demos/Watch/Main.ljos:151 ../Demos/WatchDemo.qml:241
+#: ../Demos/Watch/Main.ljos:152 ../Demos/WatchDemo.qml:241
 msgid "Wake"
 msgstr "Acordar"
 
@@ -2759,7 +2759,7 @@ msgstr "Do que é feito o tamanho"
 msgid "Whether the face stays on, dim, while the watch rests"
 msgstr "Se o mostrador permanece aceso, esmaecido, enquanto o relógio descansa"
 
-#: ../Demos/FieldGuide.qml:227
+#: ../Demos/FieldGuide.qml:235
 msgid "Wingspan"
 msgstr "Envergadura"
 
@@ -2815,7 +2815,7 @@ msgstr "Sua edição"
 msgid "Your first app"
 msgstr "Seu primeiro app"
 
-#: ../Demos/FieldGuide.qml:270
+#: ../Demos/FieldGuide.qml:271
 msgid "Your notes on this species…"
 msgstr "Suas notas sobre esta espécie…"
 
@@ -2947,7 +2947,7 @@ msgstr "Gráfico {0}, desenhado"
 msgid "{0} chart, not drawn yet"
 msgstr "Gráfico {0}, ainda não desenhado"
 
-#: ../Demos/FieldGuide.qml:217 ../Demos/FieldGuide.qml:244
+#: ../Demos/FieldGuide.qml:225 ../Demos/FieldGuide.qml:252
 msgid "{0} cm"
 msgstr "{0} cm"
 
@@ -2955,7 +2955,7 @@ msgstr "{0} cm"
 msgid "{0} components in the registry, listed by name with the types each gives. Those with an example also have a live card below."
 msgstr "{0} componentes no registro, listados por nome com os tipos que cada um oferece. Os que têm um exemplo também têm um cartão ao vivo abaixo."
 
-#: ../Site/ComponentsDeck.qml:94
+#: ../Site/ComponentsDeck.qml:138
 msgid "{0} components, all running live."
 msgstr "{0} componentes, todos rodando ao vivo."
 
@@ -3023,7 +3023,7 @@ msgstr "Faltam {0} {1}"
 msgid "{0} {1} to {2}"
 msgstr "{0} {1} até {2}"
 
-#: ../Demos/FieldGuide.qml:191
+#: ../Demos/FieldGuide.qml:199
 msgid "{0} · {1}"
 msgstr "{0} · {1}"
 
@@ -3047,7 +3047,7 @@ msgstr "{0}×"
 msgid "{count, plural, one {# in the basket} other {# in the basket}} · £{0}"
 msgstr "{count, plural, one {# na cesta} many {# na cesta} other {# na cesta}} · £{0}"
 
-#: ../Demos/FieldGuide.qml:142
+#: ../Demos/FieldGuide.qml:150
 msgid "{latin} · {season}"
 msgstr "{latin} · {season}"
 
@@ -3091,7 +3091,7 @@ msgstr "← {0}"
 msgid "♪ {0} · {1}"
 msgstr "♪ {0} · {1}"
 
-#: ../Demos/FieldGuide.qml:136
+#: ../Demos/FieldGuide.qml:144
 msgid "✓ {name}"
 msgstr "✓ {name}"
 
