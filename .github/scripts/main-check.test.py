@@ -23,7 +23,8 @@ REPO = "owner/repo"
 
 # The stand-in gh. STATE is a JSON file: `refs` (name -> sha), `runs` (gh run list's
 # answer), `issues` (gh issue list's), `compare` ("a...b" -> the compare API's answer),
-# `jobs` (the jobs API's), and `ref_error` (an HTTP status every ref read fails with). A
+# `jobs` (the jobs API's), and `ref_error` and `jobs_error` (an HTTP status every ref read
+# or jobs read fails with). A
 # failure answers as gh does: the error body on stdout, `gh: ... (HTTP n)` on stderr. Every
 # call is appended to CALLS, one JSON list per line.
 GH = textwrap.dedent('''\
@@ -75,6 +76,8 @@ GH = textwrap.dedent('''\
                 fail(502, "Server Error")
             answer(found)
         if path.startswith("actions/runs/"):
+            if "jobs_error" in state:
+                fail(state["jobs_error"], "Server Error")
             answer({"jobs": state.get("jobs", [])})
     sys.exit(0)
 ''')
@@ -143,6 +146,18 @@ class Report(Stand):
             self.assertIn("::error title=Main check::could not read the verified branch", out.stdout)
             self.assertIn("HTTP 502", out.stderr)
         self.assertEqual(self.made(), [])
+
+    def test_a_failure_whose_jobs_lookup_fails_still_files_the_issue(self):
+        # Unfiled, the failure would never be reported: the issue names the jobs `needs` knows
+        # and links the run for the rest.
+        self.given(refs={"verified": OLD}, compare={f"{OLD}...{SHA}": {"status": "ahead", "commits": []}}, jobs_error=502)
+        self.assertEqual(self.report(FAILED).returncode, 1)
+        create = self.made()[-1]
+        self.assertEqual(create[:2], ["issue", "create"])
+        body = create[create.index("--body") + 1]
+        self.assertIn("- e2e: failure", body)
+        self.assertIn("Failed jobs unavailable", body)
+        self.assertIn("[run](https://github.example/owner/repo/actions/runs/42)", body)
 
     def test_a_failure_whose_commit_list_fails_still_files_the_issue(self):
         # No compare answers: the behind check cannot say behind, and the commit list is missing.
