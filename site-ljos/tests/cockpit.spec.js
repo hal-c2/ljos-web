@@ -4,6 +4,7 @@
 // on a checkout that only holds the built site reads the same files.
 import { expect, test } from "@playwright/test";
 import { demos, sourceAt } from "../scripts/pro.mjs";
+import { replaceEditor } from "./code-editor.js";
 
 const source = `/${sourceAt(demos.find((demo) => demo.name === "cockpit"))}`;
 
@@ -62,7 +63,7 @@ test("with WebGPU the cockpit runs, opens a door, and is made again from an edit
     await page.getByRole("textbox", { name: "Edit Cockpit.qml of the cockpit" }).first().click();
     const editor = page.locator(`.cm-content[aria-label="Edit Cockpit.qml of the cockpit"]`).first();
     await expect(editor).toBeFocused({ timeout: 30_000 });
-    await editor.fill(cockpit.replace("t`Climate`", "t`Cabin`"));
+    await replaceEditor(page, editor, cockpit.replace("t`Climate`", "t`Cabin`"));
     // Turning to another file before the edit compiles still runs it.
     await page.getByRole("tab", { name: "Main.qml", exact: true }).click();
     await expect(button("Cabin"), "the edited cockpit names its page as the edit says").toHaveCount(1, { timeout: 60_000 });

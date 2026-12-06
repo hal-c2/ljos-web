@@ -8,6 +8,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { axe } from "./axe.js";
+import { replaceEditor } from "./code-editor.js";
 import { expect, test } from "@playwright/test";
 
 const base = (process.env.LJOS_SITE_BASE ?? "/").replace(/\/?$/, "/");
@@ -2514,7 +2515,7 @@ test("editing Workbench's Source tab changes the running page in place", async (
     await inspector.getByRole("textbox", { name: "Edit the running shell's QML" }).click();
     const source = page.locator(`.cm-content[aria-label="Edit the running shell's QML"]`);
     await expect(source).toBeFocused({ timeout: 30_000 });
-    await source.fill(edited);
+    await replaceEditor(page, source, edited);
     const status = statusBar(page);
     await expect(status.getByText("Shell: Workbench, edited", { exact: true }), "the edit runs, with no press").toBeVisible({ timeout: 30_000 });
     await expect(count, "the example keeps its state").toBeVisible();
@@ -2561,7 +2562,7 @@ test("an edit that compiles but fails as it is made leaves the last that ran", a
     await inspector.getByRole("textbox", { name: "Edit the running shell's QML" }).click();
     const source = page.locator(`.cm-content[aria-label="Edit the running shell's QML"]`);
     await expect(source).toBeFocused({ timeout: 30_000 });
-    await source.fill(edited);
+    await replaceEditor(page, source, edited);
     const status = statusBar(page);
     await expect(status.getByText("Shell: Workbench, edited", { exact: true }), "the first edit runs").toBeVisible({ timeout: 30_000 });
 
@@ -2605,7 +2606,7 @@ test("the reader's place is kept when a live edit is put back", async ({ browser
     await inspector.getByRole("textbox", { name: "Edit the running shell's QML" }).click();
     const source = page.locator(`.cm-content[aria-label="Edit the running shell's QML"]`);
     await expect(source).toBeFocused({ timeout: 30_000 });
-    await source.fill(edited);
+    await replaceEditor(page, source, edited);
     const status = statusBar(page);
     await expect(status.getByText("Shell: Workbench, edited", { exact: true }), "the edit runs").toBeVisible({ timeout: 30_000 });
     const heading = page.getByRole("heading", { name: /^Edit live with/ }).filter({ visible: true }).first();
@@ -2659,7 +2660,7 @@ test("an edit still compiling doesn't take over the shell switched to", async ({
     await inspectorOf(page).getByRole("textbox", { name: "Edit the running shell's QML" }).click();
     const source = page.locator(`.cm-content[aria-label="Edit the running shell's QML"]`);
     await expect(source).toBeFocused({ timeout: 30_000 });
-    await source.fill(edited);
+    await replaceEditor(page, source, edited);
     await compiling;
     await pick(page, "desktop");
     // Every shell shown from here on: the edit's, drawn, says so in its
@@ -2739,7 +2740,7 @@ test("an edit that faults after it came up is never the one fallen back to", asy
     await inspectorOf(page).getByRole("textbox", { name: "Edit the running shell's QML" }).click();
     const source = page.locator(`.cm-content[aria-label="Edit the running shell's QML"]`);
     await expect(source).toBeFocused({ timeout: 30_000 });
-    await source.fill(edited);
+    await replaceEditor(page, source, edited);
     const status = statusBar(page);
     await expect(status.getByText("Shell: Workbench, edited", { exact: true }), "the first edit runs").toBeVisible({ timeout: 30_000 });
     // Whether the edit that faults ever came up, at any moment from here on.
@@ -2799,7 +2800,7 @@ test("an answer to text since changed is not shown over it", async ({ browser })
     await inspectorOf(page).getByRole("textbox", { name: "Edit the running shell's QML" }).click();
     const source = page.locator(`.cm-content[aria-label="Edit the running shell's QML"]`);
     await expect(source).toBeFocused({ timeout: 30_000 });
-    await source.fill(broken);
+    await replaceEditor(page, source, broken);
     await compiling;
     const asks = () => page.evaluate(() => globalThis.__ljosTest.liveAsks);
     await expect.poll(asks, { message: "the broken text is asked of the compiler", timeout: 30_000 }).toBe(1);
@@ -2874,7 +2875,7 @@ test("an edit without the editor's place leaves the last that ran", async ({ bro
     await inspector.getByRole("textbox", { name: "Edit the running shell's QML" }).click();
     const source = page.locator(`.cm-content[aria-label="Edit the running shell's QML"]`);
     await expect(source).toBeFocused({ timeout: 30_000 });
-    await source.fill(edited);
+    await replaceEditor(page, source, edited);
     const status = statusBar(page);
     await expect(status.getByText("Shell: Workbench, edited", { exact: true }), "the first edit runs").toBeVisible({ timeout: 30_000 });
 
@@ -2962,7 +2963,7 @@ test("Workbench on a phone keeps the pane chosen across an edit, and shows the p
     await page.getByRole("textbox", { name: "Edit the running shell's QML" }).filter({ visible: true }).click();
     const source = page.locator(`.cm-content[aria-label="Edit the running shell's QML"]`);
     await expect(source).toBeFocused({ timeout: 30_000 });
-    await source.fill(edited);
+    await replaceEditor(page, source, edited);
     const renamed = views.getByRole("tab", { name: "Inspector, edited", exact: true });
     await expect(renamed, "the edit runs").toBeVisible({ timeout: 30_000 });
     await expect(renamed, "its pane is still the one chosen").toHaveAttribute("aria-selected", "true");
@@ -2993,7 +2994,7 @@ test("Workbench's Problems tab on a phone says how many there are", async ({ bro
     await page.getByRole("textbox", { name: "Edit the running shell's QML" }).filter({ visible: true }).click();
     const source = page.locator(`.cm-content[aria-label="Edit the running shell's QML"]`);
     await expect(source).toBeFocused({ timeout: 30_000 });
-    await source.fill(`${shipped}\n}}`);
+    await replaceEditor(page, source, `${shipped}\n}}`);
     await expect(views.getByRole("tab", { name: "Problems 1", exact: true }), "the broken edit is counted").toBeVisible({ timeout: 30_000 });
     await press(views.getByRole("tab", { name: "Problems 1", exact: true }));
     await expect(page.getByRole("list", { name: "Problems", exact: true }).getByRole("listitem").filter({ visible: true }), "the problems, not the MCP log the panel was left on").toHaveCount(1);
