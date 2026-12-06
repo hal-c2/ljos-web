@@ -193,17 +193,25 @@ impl Migrate<'_> {
                     Outcome::Lowered(_) if cause.is_some() => {}
                     Outcome::Lowered(lowering) => {
                         let dir = file.parent().unwrap_or(Path::new("."));
+                        // Claimed by the real directory, which two files
+                        // may name two ways.
+                        let real = done.canonical.parent().unwrap_or(Path::new("."));
                         let mut modules = Vec::new();
                         for (name, text) in &lowering.modules {
                             let path = dir.join(name);
+                            let key = real.join(name);
                             // Only a module that is not there is free to
                             // write: one that cannot be read is someone's
-                            // too. One there already to the byte stays.
-                            let clash = match claimed.get(&path) {
+                            // too, a link that leads nowhere among them. One
+                            // there already to the byte stays.
+                            let clash = match claimed.get(&key) {
                                 Some(there) => *there != text.as_str(),
                                 None => match std::fs::read(&path) {
                                     Ok(there) => there != text.as_bytes(),
-                                    Err(e) => e.kind() != std::io::ErrorKind::NotFound,
+                                    Err(e) => {
+                                        e.kind() != std::io::ErrorKind::NotFound
+                                            || std::fs::symlink_metadata(&path).is_ok()
+                                    }
                                 },
                             };
                             if clash {
@@ -216,8 +224,8 @@ impl Migrate<'_> {
                                 cause = Some(at);
                                 break;
                             }
-                            if !claimed.contains_key(&path) && !path.exists() {
-                                claimed.insert(path.clone(), text.as_str());
+                            if !claimed.contains_key(&key) && !path.exists() {
+                                claimed.insert(key, text.as_str());
                                 modules.push((path, text.as_str()));
                             }
                         }
@@ -321,15 +329,19 @@ fn groups(decided: &[Decided]) -> Vec<Vec<usize>> {
     groups.into_values().collect()
 }
 
-/// Each two files of `pass` one of which uses the other, by their canonical
+/// Each two Qt files of `pass` one of which uses the other, by their canonical
 /// paths, as `qml_compat` ties the files it lowers into groups: a type named
 /// as a file beside it, a `.qml` address, a directory imported by path, and
 /// the files of a module imported by name.
 fn ties(pass: &compat::Pass) -> Vec<(PathBuf, PathBuf)> {
     let mut ties = Vec::new();
+    // A `.ljos` file takes no part in settling, and is not written: the
+    // Qt files it uses are not tied through it.
     let mut tie = |a: &str, b: &str| {
         if let (Some(a), Some(b)) = (pass.paths.get(a), pass.paths.get(b))
             && a != b
+            && !is_ljos_file(a)
+            && !is_ljos_file(b)
         {
             ties.push((a.clone(), b.clone()));
         }

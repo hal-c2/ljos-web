@@ -480,3 +480,76 @@ fn a_rename_looks_below_the_root_given() {
         "qt_add_qml_module(app\n  QML_FILES app/Swatch.ljos\n)\n"
     );
 }
+
+/// A link where the rows module would go that leads nowhere is someone's
+/// too: it is a clash, and is left a link.
+#[cfg(unix)]
+#[test]
+fn a_rows_module_link_that_leads_nowhere_is_not_replaced() {
+    let dir = scratch("rows-link");
+    write(&dir, "app/Main.qml", TABLE);
+    let link = dir.join("app/Main.rows.ts");
+    std::os::unix::fs::symlink("nowhere.ts", &link).expect("linked");
+    let (status, out, err) = migrate(&dir, &["--write", "app"]);
+    assert_eq!(status, 2, "{out}{err}");
+    assert!(err.contains("app/Main.rows.ts: is there already"), "{err}");
+    assert!(
+        link.symlink_metadata()
+            .expect("there")
+            .file_type()
+            .is_symlink(),
+        "{out}"
+    );
+    assert_eq!(read(&dir, "app/Main.qml"), TABLE);
+}
+
+/// A `.ljos` file is not written, so the Qt files it uses are not tied
+/// through it: one that cannot be written keeps no other from being.
+#[cfg(unix)]
+#[test]
+fn files_a_ljos_file_uses_are_not_written_together() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = scratch("through-ljos");
+    write(
+        &dir,
+        "app/Main.ljos",
+        "import QtQuick\nItem {\n    Button { }\n    Swatch { }\n}\n",
+    );
+    write(&dir, "app/Button.qml", BUTTON);
+    write(&dir, "app/Swatch.qml", SWATCH);
+    let button = dir.join("app/Button.qml");
+    std::fs::set_permissions(&button, std::fs::Permissions::from_mode(0o444)).expect("chmod");
+    let (status, out, err) = migrate(&dir, &["--write", "app"]);
+    assert_eq!(status, 2, "{out}{err}");
+    assert!(
+        err.contains("app/Button.qml: the file is read-only"),
+        "{err}"
+    );
+    assert!(!err.contains("not written"), "{err}");
+    assert!(dir.join("app/Swatch.ljos").exists(), "{out}{err}");
+    assert_eq!(read(&dir, "app/Button.qml"), BUTTON);
+}
+
+/// A root given through a link holds the files below where it leads: the
+/// rename still finds what names the file there.
+#[cfg(unix)]
+#[test]
+fn a_root_given_through_a_link_holds_the_files_below_it() {
+    let dir = scratch("root-link");
+    write(&dir, "real/app/Swatch.qml", SWATCH);
+    let cmake = "qt_add_qml_module(app\n  QML_FILES app/Swatch.qml\n)\n";
+    write(&dir, "real/CMakeLists.txt", cmake);
+    let link = dir.join("link");
+    std::os::unix::fs::symlink(dir.join("real"), &link).expect("linked");
+    let root = link.to_str().expect("a path in UTF-8");
+    let (status, out, err) = migrate(
+        &dir.join("real/app"),
+        &["--write", "--root", root, "Swatch.qml"],
+    );
+    assert_eq!(status, 0, "{out}{err}");
+    assert!(dir.join("real/app/Swatch.ljos").exists(), "{out}{err}");
+    assert_eq!(
+        read(&dir, "real/CMakeLists.txt"),
+        "qt_add_qml_module(app\n  QML_FILES app/Swatch.ljos\n)\n"
+    );
+}
