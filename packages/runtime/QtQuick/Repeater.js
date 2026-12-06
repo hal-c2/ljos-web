@@ -77,6 +77,9 @@ export function repeating(name, base, { at, added, removed, own = false }) {
           changed();
           if (own) self.$remove(old);
           self[removed](row.$index, old);
+          // What was told of the old one can take the row away, and the
+          // new one with it.
+          if (row.$index < 0) return;
           if (own && row.$item) self.$add(row.$item);
           self[added](row.$index, row.$item);
         },

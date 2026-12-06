@@ -107,3 +107,34 @@ test("a Repeater3D's row that no choice matches has no node, and its others are 
   await call(page, "setKind", 0, "a");
   expect((await call(page, "read")).objects).toEqual(["A0", null, "B2"]);
 });
+
+// What runs while a row is made again can take the row away: the remade
+// delegate's Component.onCompleted, or a handler of the old item's
+// removal. The row's objects then go with it, and nothing is added for a
+// row that is gone.
+test("a row taken away while its delegate is made again keeps nothing of it", async ({ page }) => {
+  await open(page, "chooserremade");
+  await page.evaluate(() => (window.scene.dropOnMake = true));
+  await call(page, "setKind", 0, "a");
+  expect(await read(page, "repeated", "held")).toEqual(["B0", "B0"]);
+});
+
+test("a Repeater whose itemRemoved clears its model while a row is made again adds nothing", async ({ page }) => {
+  await open(page, "chooserremade");
+  await page.evaluate(() => {
+    window.scene.clearOnRemoved = true;
+    window.scene.log = "";
+  });
+  await call(page, "setKind", 0, "a");
+  expect(await read(page, "repeated", "held", "log")).toEqual(["", "", "removed 0 removed 0 removed 1 "]);
+});
+
+test("an Instantiator whose objectRemoved clears its model while a row is made again adds nothing", async ({ page }) => {
+  await open(page, "chooserremade");
+  await page.evaluate(() => {
+    window.scene.clearOnRemoved = true;
+    window.scene.log = "";
+  });
+  await call(page, "setObjectKind", 0, "a");
+  expect(await read(page, "log")).toEqual(["objectRemoved 0 objectRemoved 0 "]);
+});
