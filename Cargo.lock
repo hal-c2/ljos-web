@@ -774,7 +774,7 @@ checksum = "4744e383959f0db86ede514b809b1c53251889093803c05267acc7d4e7030d70"
 [[package]]
 name = "ljos_3d"
 version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=f652a6e885fd2b9f77516e590116aa094be02122#f652a6e885fd2b9f77516e590116aa094be02122"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=477d68b4039928167ceb29c001e9d4072b193553#477d68b4039928167ceb29c001e9d4072b193553"
 dependencies = [
  "bytemuck",
  "gltf",
@@ -794,16 +794,38 @@ dependencies = [
 [[package]]
 name = "ljos_design"
 version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=f652a6e885fd2b9f77516e590116aa094be02122#f652a6e885fd2b9f77516e590116aa094be02122"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=477d68b4039928167ceb29c001e9d4072b193553#477d68b4039928167ceb29c001e9d4072b193553"
 dependencies = [
  "serde",
  "thiserror",
 ]
 
 [[package]]
+name = "ljos_edit"
+version = "0.0.0"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=477d68b4039928167ceb29c001e9d4072b193553#477d68b4039928167ceb29c001e9d4072b193553"
+dependencies = [
+ "ljos_ir",
+ "ljos_syntax",
+ "thiserror",
+]
+
+[[package]]
+name = "ljos_front"
+version = "0.0.0"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=477d68b4039928167ceb29c001e9d4072b193553#477d68b4039928167ceb29c001e9d4072b193553"
+dependencies = [
+ "ljos_syntax",
+ "oxc_ast_visit",
+ "oxc_syntax",
+ "qt_types",
+ "thiserror",
+]
+
+[[package]]
 name = "ljos_ir"
 version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=f652a6e885fd2b9f77516e590116aa094be02122#f652a6e885fd2b9f77516e590116aa094be02122"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=477d68b4039928167ceb29c001e9d4072b193553#477d68b4039928167ceb29c001e9d4072b193553"
 dependencies = [
  "blake3",
  "postcard",
@@ -814,7 +836,7 @@ dependencies = [
 [[package]]
 name = "ljos_oxc_parser"
 version = "0.144.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=f652a6e885fd2b9f77516e590116aa094be02122#f652a6e885fd2b9f77516e590116aa094be02122"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=477d68b4039928167ceb29c001e9d4072b193553#477d68b4039928167ceb29c001e9d4072b193553"
 dependencies = [
  "bitflags",
  "cow-utils",
@@ -837,11 +859,25 @@ dependencies = [
 [[package]]
 name = "ljos_reactive"
 version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=f652a6e885fd2b9f77516e590116aa094be02122#f652a6e885fd2b9f77516e590116aa094be02122"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=477d68b4039928167ceb29c001e9d4072b193553#477d68b4039928167ceb29c001e9d4072b193553"
 dependencies = [
  "slotmap",
  "smallvec",
  "thiserror",
+]
+
+[[package]]
+name = "ljos_syntax"
+version = "0.0.0"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=477d68b4039928167ceb29c001e9d4072b193553#477d68b4039928167ceb29c001e9d4072b193553"
+dependencies = [
+ "ljos_oxc_parser",
+ "oxc_allocator",
+ "oxc_ast",
+ "oxc_ast_visit",
+ "oxc_diagnostics",
+ "oxc_span",
+ "oxc_syntax",
 ]
 
 [[package]]
@@ -850,8 +886,10 @@ version = "0.0.0"
 dependencies = [
  "blake3",
  "ljos_design",
+ "ljos_front",
  "ljos_ir",
  "ljos_oxc_parser",
+ "ljos_syntax",
  "oxc_allocator",
  "oxc_ast",
  "oxc_ast_visit",
@@ -862,8 +900,6 @@ dependencies = [
  "oxc_str",
  "oxc_syntax",
  "qml_compat",
- "qml_front",
- "qml_syntax",
  "qt_types",
  "serde",
  "serde_json",
@@ -1636,59 +1672,23 @@ checksum = "3d595e54a326bc53c1c197b32d295e14b169e3cfeaa8dc82b529f947fba6bcf5"
 [[package]]
 name = "qml_compat"
 version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=f652a6e885fd2b9f77516e590116aa094be02122#f652a6e885fd2b9f77516e590116aa094be02122"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=477d68b4039928167ceb29c001e9d4072b193553#477d68b4039928167ceb29c001e9d4072b193553"
 dependencies = [
+ "ljos_edit",
  "ljos_oxc_parser",
+ "ljos_syntax",
  "oxc_allocator",
  "oxc_ast",
  "oxc_ast_visit",
  "oxc_span",
  "oxc_syntax",
- "qml_edit",
- "qml_syntax",
  "qt_types",
-]
-
-[[package]]
-name = "qml_edit"
-version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=f652a6e885fd2b9f77516e590116aa094be02122#f652a6e885fd2b9f77516e590116aa094be02122"
-dependencies = [
- "ljos_ir",
- "qml_syntax",
- "thiserror",
-]
-
-[[package]]
-name = "qml_front"
-version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=f652a6e885fd2b9f77516e590116aa094be02122#f652a6e885fd2b9f77516e590116aa094be02122"
-dependencies = [
- "oxc_ast_visit",
- "oxc_syntax",
- "qml_syntax",
- "qt_types",
- "thiserror",
-]
-
-[[package]]
-name = "qml_syntax"
-version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=f652a6e885fd2b9f77516e590116aa094be02122#f652a6e885fd2b9f77516e590116aa094be02122"
-dependencies = [
- "ljos_oxc_parser",
- "oxc_allocator",
- "oxc_ast",
- "oxc_ast_visit",
- "oxc_diagnostics",
- "oxc_span",
- "oxc_syntax",
 ]
 
 [[package]]
 name = "qt_types"
 version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=f652a6e885fd2b9f77516e590116aa094be02122#f652a6e885fd2b9f77516e590116aa094be02122"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=477d68b4039928167ceb29c001e9d4072b193553#477d68b4039928167ceb29c001e9d4072b193553"
 
 [[package]]
 name = "quote"

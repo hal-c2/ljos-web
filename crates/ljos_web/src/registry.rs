@@ -5,7 +5,7 @@
 //! here: a dialect. Another target (or another look for the same app) is
 //! another table, not another compiler.
 
-use qml_syntax::ast::{QmlImport, QmlImportSource};
+use ljos_syntax::ast::{LjosImport, LjosImportSource};
 
 use crate::dialects;
 
@@ -97,9 +97,9 @@ pub(crate) struct Types {
 }
 
 impl Types {
-    pub(crate) fn of(imports: &[QmlImport<'_>]) -> Self {
+    pub(crate) fn of(imports: &[LjosImport<'_>]) -> Self {
         let dialect = imports.iter().find_map(|import| {
-            let QmlImportSource::Module(module) = &import.source else {
+            let LjosImportSource::Module(module) = &import.source else {
                 return None;
             };
             let module = module.to_string();

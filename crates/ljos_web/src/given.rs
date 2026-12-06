@@ -15,10 +15,10 @@ use std::{
     path::{Component, Path, PathBuf},
 };
 
+use ljos_syntax::ast::LjosImportSource;
 use oxc_allocator::Allocator;
 use oxc_span::SourceType;
 use oxc_syntax::module_record::ExportExportName;
-use qml_syntax::ast::QmlImportSource;
 
 use crate::{
     Options,
@@ -375,7 +375,7 @@ fn syntax_errors(
     let mut found = Vec::new();
     for (file, source) in files.iter().filter(|(file, _)| read(file)) {
         let allocator = Allocator::default();
-        for error in qml_syntax::parse(&allocator, source).diagnostics {
+        for error in ljos_syntax::parse(&allocator, source).diagnostics {
             found.push(Diagnostic::of(named(file), source, error.into()));
         }
     }
@@ -560,14 +560,14 @@ fn absent(file: &str, source: &str, specifier: &str) -> Diagnostic {
         .unwrap_or(specifier)
         .replace('/', ".");
     let allocator = Allocator::default();
-    let parsed = qml_syntax::parse(&allocator, source);
+    let parsed = ljos_syntax::parse(&allocator, source);
     // The import of the module itself, else of the one nearest above it.
     let import = parsed
         .document
         .imports
         .iter()
         .filter_map(|import| match &import.source {
-            QmlImportSource::Module(imported) => Some((imported.to_string(), import)),
+            LjosImportSource::Module(imported) => Some((imported.to_string(), import)),
             _ => None,
         })
         .filter(|(imported, _)| *imported == uri || uri.starts_with(&format!("{imported}.")))

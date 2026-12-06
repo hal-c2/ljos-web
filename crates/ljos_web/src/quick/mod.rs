@@ -17,9 +17,9 @@ pub(crate) mod script;
 pub(crate) mod texts;
 mod types;
 
+use ljos_front::{QtTypeOracle, TypeOracle};
+use ljos_syntax::ast::{LjosDocument, LjosImportSource};
 use oxc_ast::ast::Program;
-use qml_front::{QtTypeOracle, TypeOracle};
-use qml_syntax::ast::{QmlDocument, QmlImportSource};
 
 use self::{lower::Lower, scope::Tree, types::Types};
 use crate::{Error, Options, build::B, project::Project};
@@ -27,7 +27,7 @@ use crate::{Error, Options, build::B, project::Project};
 pub(crate) fn lower<'a>(
     b: B<'a>,
     source: &'a str,
-    document: QmlDocument<'a>,
+    document: LjosDocument<'a>,
     project: &Project,
     options: &Options,
 ) -> Result<Program<'a>, Vec<Error>> {
@@ -61,7 +61,7 @@ pub(crate) fn provided(uri: &str, options: &Options) -> bool {
 /// The modules `document` imports that nobody has, as Qt says of one: the
 /// project and whatever else [`provided`] them.
 pub(crate) fn uninstalled(
-    document: &QmlDocument<'_>,
+    document: &LjosDocument<'_>,
     project: &Project,
     options: &Options,
 ) -> Vec<Error> {
@@ -70,7 +70,7 @@ pub(crate) fn uninstalled(
         .imports
         .iter()
         .filter_map(|import| {
-            let QmlImportSource::Module(uri) = &import.source else {
+            let LjosImportSource::Module(uri) = &import.source else {
                 return None;
             };
             let uri = uri.to_string();
@@ -83,11 +83,11 @@ pub(crate) fn uninstalled(
 /// The types of the project's own module `source` is, if it is one: neither
 /// Qt's nor one the runtime has.
 fn own_module<'p>(
-    source: &qml_front::project::Source,
+    source: &ljos_front::project::Source,
     project: &'p Project,
     options: &Options,
 ) -> Option<&'p std::collections::BTreeMap<String, String>> {
-    let qml_front::project::Source::Module(uri) = source else {
+    let ljos_front::project::Source::Module(uri) = source else {
         return None;
     };
     if QtTypeOracle.has_module(uri) || options.installed.iter().any(|module| module == uri) {
@@ -102,7 +102,7 @@ fn own_module<'p>(
 /// of the package, in the order they are imported.
 struct Namespace<'p> {
     files: std::collections::BTreeMap<String, String>,
-    modules: Vec<&'p qml_front::project::Source>,
+    modules: Vec<&'p ljos_front::project::Source>,
     /// The first module whose types are not known ([`known_types`]) that
     /// was imported after a file still in [`Self::files`]: Qt would take
     /// the module's type over it, if it has one of that name.
@@ -131,7 +131,7 @@ fn namespace_files<'p>(
     project: &Project,
     options: &Options,
 ) -> Option<Namespace<'p>> {
-    use qml_front::project::Source;
+    use ljos_front::project::Source;
     let mut namespace = Namespace {
         files: std::collections::BTreeMap::new(),
         modules: Vec::new(),
@@ -143,7 +143,7 @@ fn namespace_files<'p>(
     let mut guessed: Vec<(&str, std::collections::BTreeSet<String>)> = Vec::new();
     for source in types.namespaces(name) {
         let files = match source {
-            Source::Path(path) if qml_front::project::is_script(path) => return None,
+            Source::Path(path) if ljos_front::project::is_script(path) => return None,
             Source::Path(path) => project.directory_types(&options.name, path),
             Source::Module(uri) => match own_module(source, project, options) {
                 Some(files) => files.clone(),
@@ -187,7 +187,7 @@ fn namespace_files<'p>(
 // script with a directory, a module and a script, in either order.
 // Ljós's rule, not Qt's, for .ts and .lts: qml6 loads neither, but they are
 // scripts here, and one that shares a name would be as wrongly bound.
-fn shared_qualifiers(document: &QmlDocument<'_>) -> Vec<Error> {
+fn shared_qualifiers(document: &LjosDocument<'_>) -> Vec<Error> {
     let mut is_script_name = std::collections::BTreeMap::<&str, bool>::new();
     let mut errors = Vec::new();
     for import in &document.imports {
@@ -196,7 +196,7 @@ fn shared_qualifiers(document: &QmlDocument<'_>) -> Vec<Error> {
         };
         let is_script = matches!(
             &import.source,
-            QmlImportSource::Path(path) if qml_front::project::is_script(path)
+            LjosImportSource::Path(path) if ljos_front::project::is_script(path)
         );
         let name = alias.name.as_str();
         match is_script_name.get(name) {
@@ -262,7 +262,7 @@ pub(crate) fn unsure_namespaces(project: &Project, options: &Options) -> Vec<Str
 fn lower_from<'a>(
     b: B<'a>,
     source: &'a str,
-    document: QmlDocument<'a>,
+    document: LjosDocument<'a>,
     project: &Project,
     options: &Options,
     files: &mut usize,

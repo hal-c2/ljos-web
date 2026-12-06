@@ -26,13 +26,13 @@
 
 use std::collections::{BTreeSet, HashSet};
 
+use ljos_front::{QtTypeOracle, TypeOracle};
 use oxc_allocator::Allocator;
 use oxc_ast::ast::*;
 use oxc_ast_visit::{VisitMut, walk_mut};
 use oxc_parser::Parser;
 use oxc_semantic::SemanticBuilder;
 use oxc_span::{GetSpan, SourceType, Span};
-use qml_front::{QtTypeOracle, TypeOracle};
 
 use super::{
     names::{JS_GLOBALS, PLACED_GLOBALS, QML_GLOBALS, namespace_source},

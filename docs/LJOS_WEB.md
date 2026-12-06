@@ -1,7 +1,7 @@
 # ljos-web: Ljós applications on the web
 
 An Ljós application is QML over native types written in Rust
-(`#[derive(QmlObject)]`, `#[qml_impl]`, list models, singletons).
+(`#[derive(LjosObject)]`, `#[ljos_impl]`, list models, singletons).
 On the desktop and on phones Ljós runs both. On the web there is no
 egui and no second JavaScript engine to bring: the browser has a DOM
 and a JS engine of its own. So ljos-web splits the application at the
@@ -122,7 +122,7 @@ Non-goals:
 
 | Module | Where | Role | Interface (seam) |
 |---|---|---|---|
-| `qmlc` (`crates/ljos_web`) | ljos-web | QML → Solid JSX, over `qml_front`/`qt_types` | `vite.js` plugin; unchanged by this part |
+| `qmlc` (`crates/ljos_web`) | ljos-web | QML → Solid JSX, over `ljos_front`/`qt_types` | `vite.js` plugin; unchanged by this part |
 | `packages/runtime` | ljos-web | QtQuick on the DOM; defines types (`defineType`), keeps values in `Slot`s | imports the kernel only through `#kernel` |
 | `#kernel` (seam K) | ljos-web | The property/binding kernel, chosen at build time | `cell`, `binding`, `read`, `touch`, `version`, `signal`, `followed`, `live`, `WASM` |
 | `kernel/solid.js` | ljos-web | Adapter: Solid's own signals: the default kernel | seam K |
@@ -936,7 +936,7 @@ than the dump's stand-in, so a page compiles against a crate's types
   and linker, imported on the first compile with the wasm).
 
 **DECISION: the type table is `qt_types`.** The compiler is the one
-`qmlc` is, `qml_front` included, and `qml_front` reads Qt's types
+`qmlc` is, `ljos_front` included, and `ljos_front` reads Qt's types
 from `qt_types`: the same table is what makes the same output (property
 types, enums, defaults, which module has what), which the scenarios
 hold it to. `qt_signals` (ljos-ui main `0cd3287c`, 26.7 kB gzip
@@ -1472,7 +1472,7 @@ run.
 
 ### A22. The kernel at ljos-ui's graph, and what an editor asks of a page
 
-The kernel's `ljos_reactive` follows ljos-ui (rev f652a6e8), whose graph takes a
+The kernel's `ljos_reactive` follows ljos-ui (rev 477d68b4), whose graph takes a
 mark for a value a type places: a loop through such a value goes on to the next
 binding instead of ending there. `placed` in both kernels is that mark; Solid's
 has nothing to mark.
@@ -1499,7 +1499,7 @@ one thing for both.
 
 ### A23. The generated face: the seam an application's Rust crosses
 
-An application's `#[derive(QmlObject)]` type runs on the web from its own
+An application's `#[derive(LjosObject)]` type runs on the web from its own
 source, unchanged. The engine does not run there (R4), so what the source
 names has to mean something else on wasm32, and the seam is where that
 happens. It is the smallest one that keeps the source as it is:
@@ -1508,7 +1508,7 @@ happens. It is the smallest one that keeps the source as it is:
 `ljos::item` and `ljos::module!` resolve to a crate of ljos-ui's,
 `ljos_web` (no relation to this repository's compiler crate of that name,
 which no application links): an `Engine` that is a handle, an `ObjectId`
-that indexes a store of structs, a `Cx`, `Prop<T>`, `QmlValue`, an `Item`
+that indexes a store of structs, a `Cx`, `Prop<T>`, `LjosValue`, an `Item`
 whose properties are names of the runtime's slots, and the hooks of
 `ljos::item`. Natively nothing changes. No crate's API forks, no
 application line has a `cfg`.
@@ -1558,10 +1558,10 @@ connection does in Qt.
   what holds it.
 
 **Metadata** goes to the build in the binary, not by parsing Rust. The
-derive and `#[qml_impl]` each write a JSON line into a custom section of
+derive and `#[ljos_impl]` each write a JSON line into a custom section of
 the wasm (`ljos_web_types`). The tool reads the section from the linked
 `.wasm` before wasm-bindgen does and writes what follows. It runs nothing of
-the application's, with one exception: a type with `#[qml(enums = …)]` has its
+the application's, with one exception: a type with `#[ljos(enums = …)]` has its
 keys in a function, so Node loads the wasm and asks, for those types only.
 
 - `faces/<Module>/index.js`, items 8–11 and 12: `await init()`, then one
@@ -1570,7 +1570,7 @@ keys in a function, so Node loads the wasm and asks, for those types only.
 - `ljostypes.json` (format 2), so that `qmlc` learns the types as A18 has it
   and no stand-in file is written by hand. A type with no module (an attached
   type) is under `+unnamed`, as on the desktop QML cannot name it; a type QML
-  names needs `#[qml(module)]`. A group's type has no face of its own.
+  names needs `#[ljos(module)]`. A group's type has no face of its own.
 
 The Vite plugin's `faces` option says where those are: a dump's stand-in
 that a generated face exists for resolves to that face instead of the
@@ -1578,7 +1578,7 @@ stand-in that does nothing. Everything else A18 said stands.
 
 - DECISION: a kind comes from how a field's type is spelled: `i32`, `f64`,
   `bool`, `String` and the like get the kernel's kind (item 9), anything
-  else is `var` and is converted by `QmlValue` when it crosses. A macro
+  else is `var` and is converted by `LjosValue` when it crosses. A macro
   sees no type aliases; a field whose alias hides an `i32` is a `var`
   property, which still works, without Qt's wording for a refused write.
 
@@ -1626,15 +1626,15 @@ to the size or the ratio, or `item::repaint`, reaches the effect.
 **What cannot be unchanged.** Each is a compile error naming the field or
 the type, on the web only, rather than a face that misbehaves:
 
-- DECISION: `#[qml(list)]` with its `QmlList`, `append`, `insert` and `remove`,
+- DECISION: `#[ljos(list)]` with its `LjosList`, `append`, `insert` and `remove`,
   because a list of objects has a meaning in the engine's ownership that has no
   web counterpart yet. The application's alternative is a `Vec<T>` property,
   which crosses as an array.
-- DECISION: a native type as the `#[qml(base)]` of another: only `Item` and
+- DECISION: a native type as the `#[ljos(base)]` of another: only `Item` and
   `QtObject` can be bases. A face would have to be two wrappers over one
   struct, and nothing in the tree needs it yet.
 - DECISION: what is named in the prelude but is the desktop's only (a
-  model's `QmlListModel`, `Platform`, `Timer`, `task`) does not exist in the
+  model's `LjosListModel`, `Platform`, `Timer`, `task`) does not exist in the
   web prelude; the error is rustc's "not found", on the use. Those are
   sections 7 and 8, not this.
 
@@ -1646,16 +1646,16 @@ application changed unless it says so:
   runs inside the slot's write (`slot.kind`), so a read straight after sees it.
 - The wrapper class goes by the Rust name, inside a hidden module, because
   wasm-bindgen's struct derive names a bare `wasm_bindgen` whatever path it is
-  given. So `#[qml_impl]` has to see `__LjosWeb_X`: the same module as the
+  given. So `#[ljos_impl]` has to see `__LjosWeb_X`: the same module as the
   derive, or a glob import of it.
 - DECISION: an uncreatable type that has `Default` is made, as an attached one
   must be; one without it is refused when made.
 - DECISION: an engine-scoped and a window-scoped singleton are one object of the
   page: a page is one window.
-- Not honoured on the web, and no error: `#[qml(reset)]`, a group member's
+- Not honoured on the web, and no error: `#[ljos(reset)]`, a group member's
   `write` hook, and the reason `forceActiveFocus` is given, which the runtime
   has nowhere to keep. Objects made by `hand_off` have no face.
-- A `QmlValue` an application implements by hand has to give its wire form on
+- A `LjosValue` an application implements by hand has to give its wire form on
   wasm32 too, so that impl does need a `cfg`. The derive's don't.
 - `ljos` on wasm32 without `web` is an empty crate: the error is rustc's on the
   first `use`, which names what is missing.
@@ -2488,9 +2488,9 @@ kept).
 ### A31. ERGO: compiler — the Ljós dialect in `qmlc` and in the page
 
 `qmlc` and the compiler in the page (A15) take what `ljos check` takes
-at the ljos-ui pin (`f652a6e8`, see A34), with its
+at the ljos-ui pin (`477d68b4`, see A34), with its
 meaning, its errors and its desugaring. Neither has a second parser: each
-file goes through ljos-ui's `qml_syntax::desugar` before anything else
+file goes through ljos-ui's `ljos_syntax::desugar` before anything else
 reads it, and every span is mapped back through its `SpanMap`, so an
 error names the place in the text that was written, not the lowered one.
 
@@ -2792,7 +2792,7 @@ second UI stack beside the DOM one).
 ## 2. What generates the glue, and what it generates
 
 **DECISION:** a `web` backend of `ljos_macros` — the same derive and
-`#[qml_impl]`, a second output beside the `MetaObject` — rather than
+`#[ljos_impl]`, a second output beside the `MetaObject` — rather than
 a separate generator that reads the type dump. The macro sees the
 Rust types (an `i32`, a `String`, a `Vec<Row>`, a `Result`), which
 the dump deliberately coarsens (`int`, `var`); the marshalled shapes
@@ -2807,7 +2807,7 @@ code, MIGRATION.md §6).
 
 Behind a `web` feature of the application's crate — the desktop
 build must not pay for wasm-bindgen — the backend generates, for
-each `QmlObject`:
+each `LjosObject`:
 
 In Rust, beside the struct (the spike's `mod web` in
 `examples/wasm-counter/src/lib.rs`, hand-written):
@@ -2830,7 +2830,7 @@ In Rust, beside the struct (the spike's `mod web` in
    to make when the call returns (section 5).
 5. Per enum: the keys and values as constants the JS side reads
    once (or written into the JS by the build, below).
-6. Singletons (`#[qml_singleton]`): one wrapper made lazily by the
+6. Singletons (`#[ljos_singleton]`): one wrapper made lazily by the
    module's JS, its properties no different; `scope = "window"`
    is one per mounted root, which is the web's window (section 6).
 7. `free` on drop of the face, and `Default`/the registered
@@ -2854,7 +2854,7 @@ spike's `web/Counter.js`, hand-written):
     `slot(self, name).provide(value)` and to the kernel's signal
     emitters, `onChange` pushes for writable properties, and
     `onCleanup` freeing the wrapper.
-11. Attached and group types: a group (`#[qml(group)]`) is the
+11. Attached and group types: a group (`#[ljos(group)]`) is the
     kernel's `group({...})` over the same wrapper — its members
     are properties of the one struct, told as `group$member`;
     an attached type is `defineType` with `attached`, its wrapper
@@ -2884,8 +2884,8 @@ desktop compiler gets from `ljostypes.json`
 test, MIGRATION.md §6).
 
 **DECISION:** the dump is the one input, read through the same
-seam the desktop front end already has: `qml_front::TypeOracle`
-(`crates/qml_front/src/oracle.rs` in ljos-ui). Its questions are
+seam the desktop front end already has: `ljos_front::TypeOracle`
+(`crates/ljos_front/src/oracle.rs` in ljos-ui). Its questions are
 exactly the compiler's — `module_type`, `property`, `signal`
 (argument names), `has_method`, `has_enum_key`, `default_property`,
 `attached`, `required`, `is_singleton` — and a `DumpOracle` over
@@ -2893,7 +2893,7 @@ the parsed `ljostypes.json` answers them with
 `members_checked` semantics: a member the type does not have is a
 compile error, as it is in a desktop AOT build (`lable: 1`,
 `onBumpd:`). The compiler now reads QML through
-`qml_syntax`/`qml_front`, so `qmlc` can gain
+`ljos_syntax`/`ljos_front`, so `qmlc` can gain
 `--types ljostypes.json`, which the Vite plugin passes; the output for a type of the dump is an import from the
 module's JS (`import { Counter } from "ljos-web/Example"`), which
 the application's Vite configuration aliases to the generated
@@ -3087,7 +3087,7 @@ crash", with the boundary at the worker.
 
 ## 7. Models
 
-A desktop application gives list data as a `QmlListModel`
+A desktop application gives list data as a `LjosListModel`
 (`row_count`, `role_names`, `data`, `set_data`, `row_key`)
 attached with `Engine::set_list_model`, and reports changes
 through `ModelSignals` (`rows_about_to_be_inserted` /
@@ -3187,10 +3187,10 @@ things behind a `Platform` seam (MIGRATION.md §6: `fetch` and
 | `ljos_reactive` | Already wasm-able (slotmap, smallvec, thiserror only); core-worker code may use it for its own graph. The main thread's graph is Solid's — the crate is not in the UI path |
 | `ljos_ir` | Already wasm-able (serde, postcard, blake3); not needed by the page (no IR at run time), used by tools if at all |
 | `ljos_runtime` | Its inbox/clock/lane types yes, behind its existing shape; the `tasks` feature (tokio) no — it is already off by default |
-| `ljos_engine` | **Not as it stands**: it depends on `ljos_js`. The parts application code names through the facade (`Value`, `Cx`, `Prop<T>`, `QmlListModel`, `ModelSignals`, error types) must be reachable without the JS host — a feature or a split (section 13) |
+| `ljos_engine` | **Not as it stands**: it depends on `ljos_js`. The parts application code names through the facade (`Value`, `Cx`, `Prop<T>`, `LjosListModel`, `ModelSignals`, error types) must be reachable without the JS host — a feature or a split (section 13) |
 | `ljos_js` (rquickjs) | Never. The browser has its own JS; a second engine is weight and a second semantics |
 | `ljos_egui`, `ljos_shell`, `ljos_render` B0, `ljos_quick`'s scene, `ljos_text`, `ljos_media`, `ljos_host` | Never. The DOM, the runtime's types and the browser's text/media are their counterparts |
-| `qml_syntax`, `qml_front`, `qt_types`, `ljos_compiler` | Build-time only, on the host, as they already are for a shipped desktop app (§2 rule 5). They need not target wasm at all |
+| `ljos_syntax`, `ljos_front`, `qt_types`, `ljos_compiler` | Build-time only, on the host, as they already are for a shipped desktop app (§2 rule 5). They need not target wasm at all |
 
 **DECISION:** "wasm-friendly" is a property of the facade's
 surface, not a porting project for the engine. An application
@@ -3407,14 +3407,14 @@ In the order the milestones need them. Nothing here was changed
 by this spike; `ljos-ui-src` was read only.
 
 1. **`crates/ljos_macros/src/lib.rs`** — a `web` output from
-   `derive_qml_object` and `qml_impl_inner`, behind a
-   `#[qml(web)]` container marker or the consuming crate's
+   `derive_ljos_object` and `qml_impl_inner`, behind a
+   `#[ljos(web)]` container marker or the consuming crate's
    feature: the wasm-bindgen wrapper of section 2 (items 1–7),
    plus the small JSON the build turns into JS. The desktop
    output is untouched.
 2. **`crates/ljos_engine`** — the facade-facing types an
    application names (`Value`, `Cx`, `Prop<T>`, `Atom`,
-   `QmlListModel`, `ModelSignals`, `EngineError`, `Reset`,
+   `LjosListModel`, `ModelSignals`, `EngineError`, `Reset`,
    version types) reachable without `ljos_js`: either split
    into a `ljos_meta` crate the engine and `ljos_web` both use,
    or a default-on `js` feature in
@@ -3439,7 +3439,7 @@ by this spike; `ljos-ui-src` was read only.
    `compile_dir_with_types`, which runs `qmlc`, the
    wasm-bindgen CLI (version checked against the crate's, as
    the spike's task pins it), and writes the module JS.
-5. **`crates/qml_front/src/oracle.rs`** — a `DumpOracle`
+5. **`crates/ljos_front/src/oracle.rs`** — a `DumpOracle`
    implementing `TypeOracle` over a parsed `ljostypes.json`
    (the parser is the one `compile_dir_with_types` already
    has), marked fully described so unknown members are compile
@@ -3452,10 +3452,10 @@ by this spike; `ljos-ui-src` was read only.
 7. **In this repository, not ljos-ui**: `qmlc --types
    <ljostypes.json>` and a `types` option in
    `packages/runtime/vite.js` (once the compiler is on
-   `qml_front`); `packages/runtime/web/` with the shared face
+   `ljos_front`); `packages/runtime/web/` with the shared face
    helpers `Counter.js` hand-writes today; the `@web` Gherkin
    backend beside `packages/runtime/tests`. The compiler
-   workers' files (`qml_syntax`, `qml_front`, `qt_types`
+   workers' files (`ljos_syntax`, `ljos_front`, `qt_types`
    wiring) are not touched by any of this beyond item 5's new
    oracle, which is additive.
 
@@ -3478,7 +3478,7 @@ by this spike; `ljos-ui-src` was read only.
   group and attached types, `Result` → warning. Exit: a
   generated-face spec per shape in the runtime suite; the
   marginal-cost budget of section 10 measured on ten types.
-- **W3 — models and async.** `QmlListModel` faces with page
+- **W3 — models and async.** `LjosListModel` faces with page
   caches over `AbstractListModel`; `fetch`, timers through the
   clock shim, `task::spawn`; the core worker and web
   `UiHandle`. Exit: a ListView over a 100k-row Rust model
@@ -3619,7 +3619,7 @@ Ljos.Design` build with no Qt installed, as `QtQuick.Controls` in Ljós's
 style does (A20): their QML is ljos-ui's (`crates/ljos_controls/qml/Ljos`
 and `crates/ljos_design_qml/qml`), copied into `packages/runtime/controls/`
 by `mise run controls` at the commit the compiler is pinned to
-(`f652a6e8`), with a hash of each file in `controls/LJOS_UI.json`, and the
+(`477d68b4`), with a hash of each file in `controls/LJOS_UI.json`, and the
 `qmldir`s written as ljos-ui's engine makes the modules
 (`ljos_controls::ljos`): `Ljos.Controls` is its own files and, for each
 control Basic draws that it has no file of, Basic's; `Ljos.Controls.Basic`
@@ -3676,7 +3676,7 @@ ljos-ui runs Qt's QML in one of two ways (its
 `qml_compat`'s pass, text to text, and then compiled
 (`--compat lower`). The web has the same choice, by the same names
 and through the same pass, so the Qt surface stays in one place,
-`qml_compat` at the commit the compiler is pinned to (`f652a6e8`). A
+`qml_compat` at the commit the compiler is pinned to (`477d68b4`). A
 file lowers to the same text on both targets, and that is the text
 `ljos migrate` writes.
 

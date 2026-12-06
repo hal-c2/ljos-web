@@ -223,8 +223,9 @@ jobs:
   # ljos.dev on Ljós on the desktop (mise run site:native --check): the
   # same bundle, its pages read from files, run off-screen through the
   # front page, a docs page and the showcase, failing on an error it
-  # logs. Its ljos is built from ljos-ui at site/ljos-ui.sha and kept by
-  # that commit, so it is built again only when the pin moves.
+  # logs. Its ljos is built from ljos-ui at site-ljos/ljos-ui.sha, the
+  # commit the bundle is written against, and kept by that commit, so it
+  # is built again only when the pin moves.
   site-native:
     runs-on: ubuntu-24.04
     steps:
@@ -237,7 +238,7 @@ jobs:
       # off-screen with, and the libraries its fonts and sound link to.
       - run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers libfontconfig1-dev libasound2-dev pkg-config
       - id: pin
-        run: echo "sha=$(tr -d '[:space:]' < site/ljos-ui.sha)" >> "$GITHUB_OUTPUT"
+        run: echo "sha=$(tr -d '[:space:]' < site-ljos/ljos-ui.sha)" >> "$GITHUB_OUTPUT"
       - id: ljos
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

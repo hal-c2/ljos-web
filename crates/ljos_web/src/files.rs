@@ -12,8 +12,8 @@ use std::{
     path::{Component, Path, PathBuf},
 };
 
+use ljos_front::{QtTypeOracle, TypeOracle, discover};
 use ljos_ir::files::{Dialect, is_component_file, split};
-use qml_front::{QtTypeOracle, TypeOracle, discover};
 
 use crate::{
     Error, Options, Output, Project,
@@ -944,10 +944,10 @@ fn relative(from: &Path, to: &Path) -> String {
 /// What a `qmldir` says its module is, with the types its Ljós `# block Name
 /// 1.0 File.qml ...` comments declare (ADR 0003): a comment to Qt, which
 /// fails an import on a line it does not know, and a type of the module to
-/// Ljós. The `qml_front` pinned here reads past them as Qt does; ljos-ui's
-/// commit acab2643 ("qml_front: a # block qmldir comment declares its
-/// type") reads them in `discover::qmldir` itself, and with `qml_front`,
-/// `qml_syntax` and `qt_types` at a rev that has it this goes.
+/// Ljós. The `ljos_front` pinned here reads past them as Qt does; ljos-ui's
+/// commit acab2643 ("ljos_front: a # block qmldir comment declares its
+/// type") reads them in `discover::qmldir` itself, and with `ljos_front`,
+/// `ljos_syntax` and `qt_types` at a rev that has it this goes.
 fn qmldir(text: &str) -> Option<discover::Module> {
     let mut module = discover::qmldir(text)?;
     for line in text.lines() {

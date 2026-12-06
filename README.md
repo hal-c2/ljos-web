@@ -563,7 +563,7 @@ and `1lh` tall). The fixtures in `crates/ljos_web/tests/fixtures/tui` use it.
 
 ## Vendored crates
 
-- The QML parser is not vendored here: it is Ljós's `qml_syntax` crate
+- The QML parser is not vendored here: it is Ljós's `ljos_syntax` crate
   (a git dependency on the ljos-ui repository), whose oxc fork carries the
   QML mode. There is one copy of that fork, and it lives there.
 - `vendor/solidjs-compiler`: `packages/compiler` of solidjs/solid at `a8186e6`

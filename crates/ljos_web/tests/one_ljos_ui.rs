@@ -9,12 +9,13 @@
 /// The examples are workspaces of their own (their lockfiles are not kept),
 /// so only their manifests are.
 ///
-/// `site/ljos-ui.sha` is not among them, on purpose: it is the site's pin,
-/// of the docs pages it is built from and the `ljos` that `site:native`
-/// builds (site/README.md). It moves in a commit of the site's own, once
-/// the site's pages and checks pass on the newer docs, so it may stand
-/// behind these.
-const PINNED: [(&str, &str); 12] = [
+/// `site/ljos-ui.sha` is not among them, on purpose: it is the pin of the
+/// docs pages the site is built from (site/README.md). It moves in a
+/// commit of the site's own, once the site's pages and checks pass on the
+/// newer docs, so it may stand behind these. The `ljos` that `site:native`
+/// builds is not its: it runs the bundle, so it is built at
+/// `site-ljos/ljos-ui.sha`, which is among them.
+const PINNED: [(&str, &str); 13] = [
     ("Cargo.lock", include_str!("../../../Cargo.lock")),
     ("crates/ljos_web/Cargo.toml", include_str!("../Cargo.toml")),
     (
@@ -44,6 +45,11 @@ const PINNED: [(&str, &str); 12] = [
     (
         "packages/runtime/quick3d/LJOS_UI.json",
         include_str!("../../../packages/runtime/quick3d/LJOS_UI.json"),
+    ),
+    // The site's bundle, its pro demos and the `ljos` site:native runs it on.
+    (
+        "site-ljos/ljos-ui.sha",
+        include_str!("../../../site-ljos/ljos-ui.sha"),
     ),
     // The design's three lines that name the pin, each read on its own, so
     // one left behind, or reworded so it is no longer found, is named.
@@ -77,6 +83,9 @@ fn revs<'a>(file: &str, text: &'a str) -> Vec<&'a str> {
         commit_after(text, "\"rev\": \"")
     } else if file == "Cargo.lock" {
         commit_after(text, "hal-c2/ljos-ui.git?rev=")
+    } else if file.ends_with(".sha") {
+        // A file that is the commit and nothing else.
+        vec![text.trim()]
     } else if file.ends_with("(A22)") {
         // The kernel's graph follows the pin.
         commit_after(text, "follows ljos-ui (rev ")
@@ -140,7 +149,7 @@ fn a_dependency_in_a_table_of_its_own_is_read_with_its_rev() {
     let manifest = "[dependencies]\n\
         ljos_ir = { git = \"ssh://git@github.com/hal-c2/ljos-ui.git\", rev = \"18f6d6eca7929e8e6c4dd0722c242533bac4b2d4\" }\n\
         \n\
-        [dependencies.qml_front]\n\
+        [dependencies.ljos_front]\n\
         git = \"ssh://git@github.com/hal-c2/ljos-ui.git\"\n\
         rev = \"09ce2bacd77607c852519c34e914f8e6a8bf1dd6\"\n\
         \n\
@@ -190,7 +199,30 @@ fn ljos_ui_is_pinned_at_one_commit_everywhere() {
         1,
         "ljos-ui is pinned at more than one commit; move every pin together \
          (crates/*/Cargo.toml, vendor/solidjs-compiler, the examples, both LJOS_UI.json, \
-         docs/LJOS_WEB.md, then Cargo.lock):\n  {}",
+         site-ljos/ljos-ui.sha, docs/LJOS_WEB.md, then Cargo.lock):\n  {}",
         listed.join("\n  ")
+    );
+}
+
+/// ljos-ui renamed its parser's crates away from "QML" (its
+/// scripts/rename-qml.py) and kept the old names as shim crates that
+/// re-export the new ones for one release. ljos-web takes the crates
+/// themselves, so it builds when the shims go; a shim back in the lockfile
+/// means something here named an old crate again.
+// rename-qml: keep-start (the old names, on purpose)
+const SHIMS: [&str; 4] = ["qml_syntax", "qml_front", "qml_fmt", "qml_edit"];
+// rename-qml: keep-end
+
+#[test]
+fn the_renamed_crates_are_taken_not_their_shims() {
+    let lock = PINNED[0].1;
+    let found: Vec<&str> = SHIMS
+        .into_iter()
+        .filter(|shim| lock.contains(&format!("name = \"{shim}\"\n")))
+        .collect();
+    assert!(
+        found.is_empty(),
+        "Cargo.lock has ljos-ui's shim crates {found:?}; depend on what they were renamed to \
+         (ljos_syntax, ljos_front, ljos_fmt, ljos_edit)"
     );
 }

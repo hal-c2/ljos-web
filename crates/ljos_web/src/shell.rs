@@ -24,6 +24,7 @@ use std::{
 };
 
 use ljos_ir as ir;
+use ljos_syntax::ast::{LjosBindingValue, LjosDocument, LjosImportSource, LjosMember, LjosObject};
 use oxc_allocator::Allocator;
 use oxc_ast::ast::{
     Argument, ArrayExpressionElement, ArrowFunctionBody, AssignmentTarget, BindingPattern,
@@ -33,7 +34,6 @@ use oxc_span::{GetSpan, Span};
 use oxc_syntax::operator::{
     AssignmentOperator, BinaryOperator, LogicalOperator, UnaryOperator, UpdateOperator,
 };
-use qml_syntax::ast::{QmlBindingValue, QmlDocument, QmlImportSource, QmlMember, QmlObject};
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -137,7 +137,7 @@ pub struct Diagnostic {
 
 impl Diagnostic {
     fn at(source: &str, span: Span, message: impl Into<String>) -> Self {
-        let (line, column) = qml_syntax::position(source, span.start);
+        let (line, column) = ljos_syntax::position(source, span.start);
         Self {
             line,
             column,
@@ -174,7 +174,7 @@ pub fn contracts(
         .read(shell)
         .ok_or_else(|| format!("cannot read {}", shell.display()))?;
     let allocator = Allocator::default();
-    let parsed = qml_syntax::parse(&allocator, &text);
+    let parsed = ljos_syntax::parse(&allocator, &text);
     if !parsed.diagnostics.is_empty() {
         let error = Error::from(parsed.diagnostics[0].clone());
         return Err(said_at(&shell.display().to_string(), &text, &error));
@@ -191,8 +191,8 @@ pub fn contracts(
     let mut libraries = Vec::new();
     for import in &parsed.document.imports {
         let name = match &import.source {
-            QmlImportSource::Module(name) => name,
-            QmlImportSource::Path(path) => {
+            LjosImportSource::Module(name) => name,
+            LjosImportSource::Path(path) => {
                 let qmldir = shell
                     .parent()
                     .unwrap_or(Path::new("/"))
@@ -366,7 +366,7 @@ fn contract_of(
     source: &str,
 ) -> Result<Contract, String> {
     let allocator = Allocator::default();
-    let parsed = qml_syntax::parse(&allocator, source);
+    let parsed = ljos_syntax::parse(&allocator, source);
     if !parsed.diagnostics.is_empty() {
         let error = Error::from(parsed.diagnostics[0].clone());
         return Err(said_at(&named.display().to_string(), source, &error));
@@ -391,7 +391,7 @@ fn contract_of(
     };
     for member in &root.members {
         match member {
-            QmlMember::Property(property) => contract.properties.push(Property {
+            LjosMember::Property(property) => contract.properties.push(Property {
                 name: property.name.name.to_string(),
                 ty: property
                     .type_name
@@ -399,7 +399,7 @@ fn contract_of(
                     .map_or_else(|| "var".to_string(), |ty| ty.name.to_string()),
                 readonly: property.is_readonly,
             }),
-            QmlMember::Function(function) => {
+            LjosMember::Function(function) => {
                 let Some(name) = &function.id else { continue };
                 contract.actions.push(Callable {
                     name: name.name.to_string(),
@@ -411,7 +411,7 @@ fn contract_of(
                         .collect(),
                 });
             }
-            QmlMember::Signal(signal) => contract.events.push(Callable {
+            LjosMember::Signal(signal) => contract.events.push(Callable {
                 name: signal.name.name.to_string(),
                 params: signal
                     .params
@@ -435,7 +435,7 @@ fn bound_name(pattern: &BindingPattern) -> Option<String> {
 /// Compiles a shell, `Shell.qml`, against the blocks it may use.
 pub fn compile(source: &str, blocks: &[Contract]) -> Result<ir::CompiledFile, Vec<Diagnostic>> {
     let allocator = Allocator::default();
-    let parsed = qml_syntax::parse(&allocator, source);
+    let parsed = ljos_syntax::parse(&allocator, source);
     if !parsed.diagnostics.is_empty() {
         return Err(parsed
             .diagnostics
@@ -612,10 +612,10 @@ impl<'s> Shell<'s> {
         self.errors.push(Diagnostic::at(self.source, span, message));
     }
 
-    fn imports(&mut self, document: &QmlDocument) -> Vec<ir::Import> {
+    fn imports(&mut self, document: &LjosDocument) -> Vec<ir::Import> {
         let mut imports = Vec::new();
         for import in &document.imports {
-            let QmlImportSource::Module(name) = &import.source else {
+            let LjosImportSource::Module(name) = &import.source else {
                 self.refuse(
                     import.span,
                     "a shell imports only QtQuick, Ljós's API and the site's block modules, not a path",
@@ -733,7 +733,7 @@ impl<'s> Shell<'s> {
 
     /// Every object and id first: an expression may name an id written
     /// after it.
-    fn collect(&mut self, object: &QmlObject, _parent: Option<usize>) {
+    fn collect(&mut self, object: &LjosObject, _parent: Option<usize>) {
         let index = self.objects.len();
         let name = object.type_name.to_string();
         let kind = match self.kind(&name) {
@@ -766,8 +766,8 @@ impl<'s> Shell<'s> {
         let mut declared = Vec::new();
         for member in &object.members {
             match member {
-                QmlMember::Binding(binding) if binding.name.as_simple() == Some("id") => {
-                    let QmlBindingValue::Expression(Expression::Identifier(id)) = &binding.value
+                LjosMember::Binding(binding) if binding.name.as_simple() == Some("id") => {
+                    let LjosBindingValue::Expression(Expression::Identifier(id)) = &binding.value
                     else {
                         self.refuse(binding.span, "an id is a name");
                         continue;
@@ -777,7 +777,7 @@ impl<'s> Shell<'s> {
                         self.refuse(binding.span, format!("`{id}` is the id of another object"));
                     }
                 }
-                QmlMember::Property(property) => {
+                LjosMember::Property(property) => {
                     let ty = property
                         .type_name
                         .as_ref()
@@ -789,7 +789,7 @@ impl<'s> Shell<'s> {
         }
         self.objects.push(Object { kind, declared });
         for member in &object.members {
-            if let QmlMember::Object(child) = member {
+            if let LjosMember::Object(child) = member {
                 self.collect(child, Some(index));
             }
         }
@@ -838,7 +838,7 @@ impl<'s> Shell<'s> {
         }
     }
 
-    fn lower(&mut self, root: &QmlObject, imports: Vec<ir::Import>) -> ir::CompiledFile {
+    fn lower(&mut self, root: &LjosObject, imports: Vec<ir::Import>) -> ir::CompiledFile {
         let mut lowering = Lowering {
             objects: Vec::new(),
             exprs: Vec::new(),
@@ -872,7 +872,7 @@ impl<'s> Shell<'s> {
     }
 
     fn span(&self, span: Span) -> ir::SourceSpan {
-        let (line, column) = qml_syntax::position(self.source, span.start);
+        let (line, column) = ljos_syntax::position(self.source, span.start);
         ir::SourceSpan {
             start: span.start,
             end: span.end,
@@ -884,7 +884,7 @@ impl<'s> Shell<'s> {
     fn object(
         &mut self,
         lowering: &mut Lowering,
-        object: &QmlObject,
+        object: &LjosObject,
         parent: Option<ir::ObjIdx>,
     ) -> ir::ObjIdx {
         let index = lowering.next;
@@ -912,21 +912,21 @@ impl<'s> Shell<'s> {
         let mut groups: Vec<ir::Group> = Vec::new();
         for member in &object.members {
             match member {
-                QmlMember::Object(child) => {
+                LjosMember::Object(child) => {
                     let child = self.object(lowering, child, Some(at));
                     def.children.push(ir::ObjectValue::Object(child));
                 }
-                QmlMember::Binding(binding) => {
+                LjosMember::Binding(binding) => {
                     let parts: Vec<&str> = binding.name.parts.iter().copied().collect();
                     if parts == ["id"] {
-                        if let QmlBindingValue::Expression(Expression::Identifier(id)) =
+                        if let LjosBindingValue::Expression(Expression::Identifier(id)) =
                             &binding.value
                         {
                             def.id = Some(id.name.to_string());
                         }
                         continue;
                     }
-                    let (QmlBindingValue::Expression(_) | QmlBindingValue::Statement(_)) =
+                    let (LjosBindingValue::Expression(_) | LjosBindingValue::Statement(_)) =
                         &binding.value
                     else {
                         self.refuse(
@@ -938,7 +938,7 @@ impl<'s> Shell<'s> {
                     if parts.len() == 1 {
                         let name = parts[0];
                         if name == "objectName"
-                            && let QmlBindingValue::Expression(Expression::StringLiteral(literal)) =
+                            && let LjosBindingValue::Expression(Expression::StringLiteral(literal)) =
                                 &binding.value
                         {
                             named = Some(literal.value.to_string());
@@ -1000,7 +1000,7 @@ impl<'s> Shell<'s> {
                         );
                     }
                 }
-                QmlMember::Property(property) => {
+                LjosMember::Property(property) => {
                     let ty = property
                         .type_name
                         .as_ref()
@@ -1056,8 +1056,8 @@ impl<'s> Shell<'s> {
                     });
                     match &property.value {
                         Some(
-                            value
-                            @ (QmlBindingValue::Expression(_) | QmlBindingValue::Statement(_)),
+                            value @ (LjosBindingValue::Expression(_)
+                            | LjosBindingValue::Statement(_)),
                         ) => {
                             self.member_binding(
                                 lowering,
@@ -1076,18 +1076,18 @@ impl<'s> Shell<'s> {
                         None => {}
                     }
                 }
-                QmlMember::Signal(signal) => self.refuse(
+                LjosMember::Signal(signal) => self.refuse(
                     signal.span,
                     "a shell declares no signals: what it tells is its blocks' events",
                 ),
-                QmlMember::Function(function) => self.refuse(
+                LjosMember::Function(function) => self.refuse(
                     function.span,
                     "a shell declares no functions: what it does is its blocks' actions",
                 ),
-                QmlMember::InlineComponent(inline) => {
+                LjosMember::InlineComponent(inline) => {
                     self.refuse(inline.span, "a shell declares no components")
                 }
-                QmlMember::Enum(declared) => {
+                LjosMember::Enum(declared) => {
                     self.refuse(declared.span, "a shell declares no enums")
                 }
             }
@@ -1128,7 +1128,7 @@ impl<'s> Shell<'s> {
         members: &mut ir::Members,
         group: &[&str],
         name: &str,
-        value: &QmlBindingValue,
+        value: &LjosBindingValue,
         name_span: Span,
     ) {
         let type_name = self.type_name(index).to_string();
@@ -1248,7 +1248,7 @@ impl<'s> Shell<'s> {
         }
         let span = value_span(value);
         if ty == "url" {
-            let QmlBindingValue::Expression(expression) = value else {
+            let LjosBindingValue::Expression(expression) = value else {
                 self.refuse(
                     span,
                     format!("{type_name}.{name} takes only a URL a block gives"),
@@ -1260,7 +1260,7 @@ impl<'s> Shell<'s> {
                 return;
             }
         }
-        if let QmlBindingValue::Expression(expression) = value
+        if let LjosBindingValue::Expression(expression) = value
             && let Some(literal) = literal(expression, &ty)
         {
             members.assignments.push(ir::Assignment {
@@ -1323,13 +1323,13 @@ impl<'s> Shell<'s> {
     fn program(
         &mut self,
         scope: usize,
-        value: &QmlBindingValue,
+        value: &LjosBindingValue,
         args: Option<Vec<String>>,
     ) -> Option<(ir::Tier1, Vec<ir::Param>)> {
         let is_handler = args.is_some();
         let mut program = Program::new(self, scope, args.unwrap_or_default(), is_handler);
         let result = match value {
-            QmlBindingValue::Expression(expression) => {
+            LjosBindingValue::Expression(expression) => {
                 if program.handler()
                     && let Expression::ArrowFunctionExpression(arrow) = unparenthesized(expression)
                 {
@@ -1360,7 +1360,7 @@ impl<'s> Shell<'s> {
                         .and_then(|reg| program.ret(Some(reg)))
                 }
             }
-            QmlBindingValue::Statement(statement) => {
+            LjosBindingValue::Statement(statement) => {
                 program.statement(statement).and_then(|_| program.ret(None))
             }
             _ => Err(Refusal(
@@ -1418,12 +1418,12 @@ fn handler_signal(name: &str) -> Option<String> {
         .then(|| format!("{}{}", first.to_ascii_lowercase(), &rest[1..]))
 }
 
-fn value_span(value: &QmlBindingValue) -> Span {
+fn value_span(value: &LjosBindingValue) -> Span {
     match value {
-        QmlBindingValue::Expression(expression) => expression.span(),
-        QmlBindingValue::Statement(statement) => statement.span(),
-        QmlBindingValue::Object(object) => object.span,
-        QmlBindingValue::Objects(objects) => objects
+        LjosBindingValue::Expression(expression) => expression.span(),
+        LjosBindingValue::Statement(statement) => statement.span(),
+        LjosBindingValue::Object(object) => object.span,
+        LjosBindingValue::Objects(objects) => objects
             .first()
             .map_or_else(Span::default, |object| object.span),
     }
