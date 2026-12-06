@@ -231,6 +231,23 @@ async function redrawnWithin(page, one, rest, time) {
   }
 }
 
+// Whether the sample at rest moves: pictures a quarter second apart for
+// longer than a breath (Spinner's 1.4 s), and any that differs from the
+// first. One picture after a knob stops the motion cannot tell: the
+// motion stops where it is, and the example's one picture can have been
+// taken at that same phase (CI run 47612289956: Spinner's ring breathed
+// down and back, stopped at the opacity the example was pictured at, and
+// the two pictures were the same to the pixel).
+async function moves(page, one) {
+  const first = await pictureOf(page, one);
+  const until = Date.now() + 1_600;
+  while (Date.now() < until) {
+    await page.waitForTimeout(250);
+    if ((await pictureOf(page, one)) !== first) return true;
+  }
+  return false;
+}
+
 // A knob's control, by what it is: each knob's row holds one control of
 // its kind shown, the others hidden.
 // How a sample is seen, in the order it is looked at: a change most
@@ -451,6 +468,12 @@ const STILL = new Set([
   "item size",
 ]);
 
+// Knobs that start or stop a sample's motion, told by whether it moves
+// rather than by one picture of it (see moves). Under reduced motion,
+// as these tests read the page, Spinner's ring breathes instead of
+// turning, and running: false holds it at whatever opacity it had.
+const MOTION = new Set(["spinner running"]);
+
 test.describe.configure({ mode: "parallel", timeout: 900_000 });
 // A control a reader cannot reach is said as such, not waited on until the
 // test runs out of time.
@@ -494,6 +517,7 @@ for (const [colorScheme, shown] of runs) {
         // The example as a reader sees it, at rest, pointed at and pressed.
         const example = {};
         for (const how of HOWS) example[how] = await pictureOf(page, one, how);
+        if (one.knobs.some((knob) => MOTION.has(`${one.id} ${knob.name}`))) example.moves = await moves(page, one);
         // What a screen reader says of it: a knob that names the component
         // changes that, not its picture.
         const said = await sampleOf(page, one).ariaSnapshot();
@@ -523,7 +547,11 @@ for (const [colorScheme, shown] of runs) {
           // a seventh of this file's time (#294), the most of it waiting
           // out the whole moment and both presses of a knob that shows
           // nothing.
-          if (!STILL.has(`${one.id} ${knob.name}`)) {
+          if (MOTION.has(`${one.id} ${knob.name}`)) {
+            await sampleOf(page, one).scrollIntoViewIfNeeded();
+            await settled(page);
+            if ((await moves(page, one)) === example.moves) unchanged.push(`${one.id} ${knob.name}: ${example.moves ? "moves" : "still"} as the example is`);
+          } else if (!STILL.has(`${one.id} ${knob.name}`)) {
             await sampleOf(page, one).scrollIntoViewIfNeeded();
             await settled(page);
             // A redraw can follow the code by a frame or a loaded picture: the
