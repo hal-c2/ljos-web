@@ -138,7 +138,11 @@ class Point {
     this.filters = [];
     this.hovered = [];
     this.spare = [];
-    this.claimed = false;
+    // Whether anyone holds it, so that its moves and its release are told.
+    this.held = false;
+    // Whether the press was taken, not only watched: the page's own answer
+    // to it is not given, and its moves come to the scene wherever they go.
+    this.taken = false;
   }
 
   // Where it is in an item.
@@ -208,6 +212,8 @@ export function takeExclusive(point, who, force = false) {
   remove(point.filters, who);
   holder?.$grab?.(CancelGrabExclusive, point);
   who.$grab?.(GrabExclusive, point);
+  // A press that was only watched is taken now.
+  if (point.down && !point.taken) take(point);
   return true;
 }
 
@@ -338,7 +344,7 @@ function blocked(point, item) {
   return false;
 }
 
-// Qt's `deliverPressOrReleaseEvent`.
+// Qt's `deliverPressOrReleaseEvent`. Whether anything accepted the press.
 function press(point, hits) {
   let handlersOnly = false;
   asked.length = 0;
@@ -358,12 +364,13 @@ function press(point, hits) {
   // Only what the holder is in goes on filtering.
   const holder = point.exclusive;
   const at = holder?.$node ? holder : holder?.$parent;
-  if (!at) return;
+  if (!at) return handlersOnly;
   for (const one of [...point.filters]) {
     if (within(at, one)) continue;
     remove(point.filters, one);
     one.$grab?.(CancelGrabPassive, point);
   }
+  return handlersOnly;
 }
 
 const order = [];
@@ -539,18 +546,28 @@ function onDown(event) {
   }
   const hits = hitsAt(scene, point.clientX, point.clientY, NATIVE);
   for (const hear of first) hear(point, hits);
-  press(point, hits);
-  point.claimed = Boolean(point.exclusive || point.passive.length || point.filters.length);
-  if (point.primary) claimed = point.claimed;
+  point.taken = false;
+  // A press that is only watched, as a PointHandler watches one, is not
+  // taken: what the page does with it (a field's focus, its caret) is
+  // done, as Qt delivers such a press on to what is under the handler.
+  const taken = press(point, hits) || Boolean(point.exclusive || point.filters.length);
+  point.held = taken || point.passive.length > 0;
+  if (point.primary) claimed = taken;
   if (hits.length) activate(hits[0]);
-  if (!point.claimed) return;
-  // Its moves come here wherever they go, off the page too.
+  if (taken && !point.taken) take(point);
+}
+
+// The press is the program's: its moves come to the scene wherever they go,
+// off the page too, and keys follow it.
+function take(point) {
+  point.taken = true;
+  const { scene } = point;
   try {
     scene.setPointerCapture(point.id);
   } catch {
     // An event the page made up has no pointer to capture.
   }
-  // Keys follow: they are not for what had focus elsewhere on the page.
+  // Keys are not for what had focus elsewhere on the page.
   const focused = document.activeElement;
   if (focused && focused !== document.body && !scene.contains(focused)) focused.blur();
 }
@@ -568,9 +585,14 @@ function onMove(event) {
   place(point, event);
   point.moving = true;
   // A button pressed or released while another is held comes as a move.
+  // What only watches the point is told first, as Qt tells it of the press
+  // or the release before whoever has the point for its own.
   if (event.button >= 0 && point.down) {
     point.button = buttonOf(event);
-    point.exclusive?.$chord?.(point, (point.buttons & point.button) !== 0);
+    const down = (point.buttons & point.button) !== 0;
+    const holder = point.exclusive;
+    for (const one of [...point.passive]) if (one !== holder && point.passive.includes(one)) one.$chord?.(point, down);
+    holder?.$chord?.(point, down);
     return;
   }
   point.button = NoButton;
@@ -578,7 +600,7 @@ function onMove(event) {
   if (point.type !== "touch" && !point.exclusive && (hovers > 0 || point.hovered.length)) {
     hover(point, hitsAt(scene, point.clientX, point.clientY, null));
   }
-  if (point.down && point.claimed) deliver(point, "$move");
+  if (point.down && point.held) deliver(point, "$move");
 }
 
 function onUp(event) {
@@ -589,12 +611,12 @@ function onUp(event) {
   point.button = buttonOf(event);
   point.moving = false;
   point.down = false;
-  if (point.primary) kept = point.claimed && point.exclusive ? point.link : null;
-  if (point.claimed) {
+  if (point.primary) kept = point.held && point.exclusive ? point.link : null;
+  if (point.held) {
     deliver(point, "$release");
     ungrab(point, false);
   }
-  point.claimed = false;
+  point.held = point.taken = false;
   if (point.type === "touch") {
     points.delete(point.id);
   } else if (hovers > 0 || point.hovered.length) {
@@ -608,7 +630,7 @@ function onCancel(event) {
   if (!point) return;
   if (waiting.length) gathered();
   point.down = false;
-  point.claimed = false;
+  point.held = point.taken = false;
   point.moving = false;
   ungrab(point, true);
   if (point.hovered.length) hover(point, NONE);
