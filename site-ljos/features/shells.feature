@@ -423,6 +423,11 @@ Feature: The site is shown in a shell the reader picks
     And each of those comes the first time a reader picks it
     And the shell choices and a shell's source come the first time a reader opens them
 
+  Scenario: A page's first load holds only the controls a page names
+    Given any page the build wrote
+    Then what it loads before a reader does anything defines no control that no page names: no ComboBox, SpinBox, Menu, Dialog, Popup or ToolTip
+    And those come the first time a reader compiles an example, which may name any of them
+
   Scenario: The contents beside the page are written only where there is room for them
     Given a docs page with headings, as the build wrote it wide and narrow
     Then the wide page lists them beside it
@@ -435,7 +440,7 @@ Feature: The site is shown in a shell the reader picks
 
   Scenario: A page's first load stays within its ceiling
     Given any page the build wrote
-    Then what it loads before a reader does anything is at most 400 kB gzip
+    Then what it loads before a reader does anything is at most 367.3 kB gzip
     And its head holds none of the comments written for whoever edits the head
     And it loads no Binding type to follow the window's width
 
