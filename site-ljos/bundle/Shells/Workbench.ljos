@@ -71,7 +71,7 @@ Rectangle {
     // string that ends in a QML file's name is that file to the compiler,
     // which would bring every shell with this one.
     function shellFile(name: string): string {
-        return ["Shells/", name, ".qml"].join("");
+        return ["Shells/", name, ".ljos"].join("");
     }
     function pick(file: string) {
         if (L.given(site))
@@ -922,7 +922,7 @@ Rectangle {
         }
         // This shell's own QML, edited in place. Made while another file
         // is shown too: an edit of it is the shell only while it holds the
-        // editor's place (Main.qml `holds`).
+        // editor's place (Main.ljos `holds`).
         Item {
             visible: shell.editing
             // Where it starts, read from the left; a right-to-left page

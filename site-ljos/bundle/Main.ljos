@@ -188,7 +188,7 @@ Rectangle {
 
     // What a shell's Source shows instead of the page shown, as the
     // reader picked it (Workbench's explorer): a shell's QML by its file,
-    // "Shells/Desktop.qml", or "" for the page's own files. Kept here, so
+    // "Shells/Desktop.ljos", or "" for the page's own files. Kept here, so
     // an edit of the shell, or a swap and back, shows the same; let go of
     // here when the reader goes to another page (siteRouter), in a shell
     // with a Source or without one, so the next Source shows that page's.

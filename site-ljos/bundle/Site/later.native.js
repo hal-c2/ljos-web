@@ -44,5 +44,5 @@ function componentFiles() { return jsonBeside("components-files.json"); }
 var demosPage = Qt.resolvedUrl("DemosPage.ljos");
 var proDemo = Qt.resolvedUrl("ProDemoPage.ljos");
 var liveSource = Qt.resolvedUrl("LiveSource.ljos");
-var pageSource = Qt.resolvedUrl("PageSource.qml");
+var pageSource = Qt.resolvedUrl("PageSource.ljos");
 var searchResults = Qt.resolvedUrl("SearchResults.ljos");

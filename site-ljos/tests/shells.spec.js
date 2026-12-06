@@ -2504,12 +2504,12 @@ async function tipOf(page, control, words) {
   await expect(page.getByRole("tooltip").filter({ visible: true }), `the tooltip of ${await control.getAttribute("aria-label")}`).toHaveText(words);
 }
 const statusBar = (page) => page.getByRole("status", { name: "Status bar", exact: true }).filter({ visible: true });
-// The running shell's QML is the inspector's once Workbench.qml is picked
+// The running shell's QML is the inspector's once Workbench.ljos is picked
 // in the explorer; on a phone, that pane is chosen first.
 async function editShell(page) {
   const views = page.getByRole("tablist", { name: "Views", exact: true });
   if (await views.isVisible()) await press(views.getByRole("tab", { name: "Explorer", exact: true }));
-  await press(explorerOf(page).getByRole("button", { name: "Workbench.qml", exact: true }));
+  await press(explorerOf(page).getByRole("button", { name: "Workbench.ljos", exact: true }));
 }
 const explorerOf = (page) => page.getByRole("complementary", { name: "Explorer", exact: true }).filter({ visible: true });
 const inspectorOf = (page) => page.getByRole("complementary", { name: "Inspector", exact: true });
@@ -2540,7 +2540,7 @@ test("Workbench lays the site out as an editor's workspace", async ({ browser })
 
     const inspector = inspectorOf(page);
     await expect(inspector.getByRole("heading", { name: "Source", exact: true })).toBeVisible();
-    await expect(inspector.getByRole("tab"), "a tab for each file of the page, none to stand empty").toHaveText(["first-app.md", "DocPage.qml"]);
+    await expect(inspector.getByRole("tab"), "a tab for each file of the page, none to stand empty").toHaveText(["first-app.md", "DocPage.ljos"]);
 
     const panel = page.getByRole("tablist", { name: "Panel", exact: true });
     await expect(panel.getByRole("tab")).toHaveText(["Problems", "MCP log", "Output"]);
@@ -3218,7 +3218,7 @@ test("Workbench's explorer opens each kind of file, and the pages opened stay op
 // The inspector's Source is of the file picked in the explorer: the page
 // shown until another is picked, as its files are in the bundle (and a
 // docs page's Markdown as ljos-ui's docs/site has it), each its own tab;
-// the running shell's QML, to edit, only once Workbench.qml is picked.
+// the running shell's QML, to edit, only once Workbench.ljos is picked.
 const BUNDLE = join(dirname(fileURLToPath(import.meta.url)), "../bundle");
 const sourcePane = (page, file) => inspectorOf(page).getByRole("region", { name: `Source of ${file}`, exact: true });
 const codeOf = (page, file) => sourcePane(page, file).getByRole("group", { name: `Code of ${file}`, exact: true });
@@ -3240,12 +3240,12 @@ test("Workbench's Source shows the file picked in its explorer, and the switcher
     await expect(codeOf(page, doc)).toContainText("# Your First App");
     await expect(liveEditor(page), "not the shell's QML").toBeHidden();
 
-    await press(explorer.getByRole("link", { name: "ChartsPage.qml", exact: true }));
+    await press(explorer.getByRole("link", { name: "ChartsPage.ljos", exact: true }));
     const files = inspectorOf(page).getByRole("tablist", { name: "Files of this page", exact: true }).getByRole("tab");
-    await expect(files).toHaveText(["ChartsPage.qml", "place.ts", "charts.ts", "charts-live.js"]);
+    await expect(files).toHaveText(["ChartsPage.ljos", "place.ts", "charts.ts", "charts-live.js"]);
     await expect(files.nth(0)).toHaveAttribute("aria-selected", "true");
-    const charts = codeOf(page, "Site/ChartsPage.qml");
-    await expect(charts, "the page's QML as the bundle has it").toContainText(firstLines("Site/ChartsPage.qml", 9));
+    const charts = codeOf(page, "Site/ChartsPage.ljos");
+    await expect(charts, "the page's QML as the bundle has it").toContainText(firstLines("Site/ChartsPage.ljos", 9));
     await expect(charts.locator("[class*=tok-]").first(), "highlighted").toBeVisible();
     await press(files.nth(2));
     await expect(files.nth(2)).toHaveAttribute("aria-selected", "true");
@@ -3254,22 +3254,22 @@ test("Workbench's Source shows the file picked in its explorer, and the switcher
     // A page reached another way than the explorer is the one shown.
     await page.evaluate(() => document.querySelector('a[href$="/demos/"]')?.click());
     await expect(shownPage(page, "Live demos")).toBeVisible();
-    await expect(codeOf(page, "Site/DemosPage.qml")).toContainText(firstLines("Site/DemosPage.qml", 3));
+    await expect(codeOf(page, "Site/DemosPage.ljos")).toContainText(firstLines("Site/DemosPage.ljos", 3));
 
-    await press(explorer.getByRole("button", { name: "Desktop.qml", exact: true }));
-    await expect(codeOf(page, "Shells/Desktop.qml")).toContainText('objectName: "desktopShell"');
+    await press(explorer.getByRole("button", { name: "Desktop.ljos", exact: true }));
+    await expect(codeOf(page, "Shells/Desktop.ljos")).toContainText('objectName: "desktopShell"');
     await expect(page.getByRole("dialog"), "shown in the Source, not a dialog").toHaveCount(0);
 
-    await press(explorer.getByRole("button", { name: "Workbench.qml", exact: true }));
+    await press(explorer.getByRole("button", { name: "Workbench.ljos", exact: true }));
     await expect(liveEditor(page), "the running shell's QML, to edit").toContainText("workbenchShell");
-    await press(explorer.getByRole("link", { name: "Landing.qml", exact: true }));
-    await expect(codeOf(page, "Site/Landing.qml")).toContainText(firstLines("Site/Landing.qml", 3));
+    await press(explorer.getByRole("link", { name: "Landing.ljos", exact: true }));
+    await expect(codeOf(page, "Site/Landing.ljos")).toContainText(firstLines("Site/Landing.ljos", 3));
     await expect(liveEditor(page)).toBeHidden();
 
     await press(switcher(page));
     await press(page.getByRole("button", { name: "View this shell's QML", exact: true }));
     const dialog = page.getByRole("dialog");
-    await expect(dialog.getByText("Source of Shells/Workbench.qml", { exact: true })).toBeVisible();
+    await expect(dialog.getByText("Source of Shells/Workbench.ljos", { exact: true })).toBeVisible();
     await expect(dialog.getByRole("textbox", { name: "Edit this shell's QML" })).toContainText("workbenchShell");
     expect(said).toEqual([]);
   } finally {
@@ -3283,11 +3283,11 @@ test("Workbench's Source follows the keyboard, and has its own pane on a phone",
     const page = await wide.newPage();
     await open(page, "/start/first-app/");
     // A page of more than one file, so the Source has a tab for each.
-    const row = explorerOf(page).getByRole("link", { name: "ChartsPage.qml", exact: true });
+    const row = explorerOf(page).getByRole("link", { name: "ChartsPage.ljos", exact: true });
     await row.focus();
     await page.keyboard.press("Enter");
-    const code = codeOf(page, "Site/ChartsPage.qml");
-    await expect(code).toContainText(firstLines("Site/ChartsPage.qml", 3));
+    const code = codeOf(page, "Site/ChartsPage.ljos");
+    await expect(code).toContainText(firstLines("Site/ChartsPage.ljos", 3));
     const tabs = inspectorOf(page).getByRole("tablist", { name: "Files of this page", exact: true }).getByRole("tab");
     await press(tabs.first());
     await expect(tabs.first(), "a tab pressed has the keys").toBeFocused();
@@ -3298,7 +3298,7 @@ test("Workbench's Source follows the keyboard, and has its own pane on a phone",
     await page.keyboard.press("Tab");
     // Named as a reader's screen reader would say it, so a miss says where the keys went.
     const focused = () => page.evaluate(() => [document.activeElement?.getAttribute("role"), document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent.slice(0, 60)].join(" "));
-    await expect.poll(focused, { message: "Tab goes on from the file tabs to the code" }).toBe("group Code of Site/ChartsPage.qml");
+    await expect.poll(focused, { message: "Tab goes on from the file tabs to the code" }).toBe("group Code of Site/ChartsPage.ljos");
     // How far up the code's first word has gone.
     const scrolled = async () => -(await code.locator("[class*=tok-]").first().boundingBox()).y;
     const before = await scrolled();
@@ -3319,16 +3319,16 @@ test("Workbench's Source follows the keyboard, and has its own pane on a phone",
     const box = await pane.boundingBox();
     expect(box.width, "the Source takes the phone's width").toBeGreaterThan(PHONE.width - 40);
     await press(views.getByRole("tab", { name: "Explorer", exact: true }));
-    await press(explorerOf(page).getByRole("button", { name: "Elegant.qml", exact: true }));
+    await press(explorerOf(page).getByRole("button", { name: "Elegant.ljos", exact: true }));
     await expect(views.getByRole("tab", { name: "Inspector", exact: true })).toHaveAttribute("aria-selected", "true");
-    await expect(codeOf(page, "Shells/Elegant.qml")).toContainText('objectName: "elegantShell"');
+    await expect(codeOf(page, "Shells/Elegant.ljos")).toContainText('objectName: "elegantShell"');
   } finally {
     await phone.close();
   }
 });
 
 // Alt+Left and Alt+Right are Back and Forward (Cmd on a Mac): a
-// browser's, and on the desktop the site's own (Native.qml); Ctrl+PageDown
+// browser's, and on the desktop the site's own (Native.ljos); Ctrl+PageDown
 // and Ctrl+PageUp go between a browser's tabs. The Source's file tabs and
 // code take a key only with none of Alt, Ctrl or Cmd held. Right is
 // pressed, not Left, so a browser that does go forward has nowhere to go.
@@ -3338,11 +3338,11 @@ test("Workbench's Source leaves the browser's shortcuts to it", async ({ browser
     const page = await context.newPage();
     await open(page, "/start/first-app/");
     // A page of more than one file, so the Source has a tab for each.
-    const row = explorerOf(page).getByRole("link", { name: "ChartsPage.qml", exact: true });
+    const row = explorerOf(page).getByRole("link", { name: "ChartsPage.ljos", exact: true });
     await row.focus();
     await page.keyboard.press("Enter");
-    const code = codeOf(page, "Site/ChartsPage.qml");
-    await expect(code).toContainText(firstLines("Site/ChartsPage.qml", 3), { timeout: 30_000 });
+    const code = codeOf(page, "Site/ChartsPage.ljos");
+    await expect(code).toContainText(firstLines("Site/ChartsPage.ljos", 3), { timeout: 30_000 });
     // Whether the page took the key from the browser, read once it is through.
     await page.evaluate(() => window.addEventListener("keydown", (key) => setTimeout(() => { window.tookKey = key.defaultPrevented; })));
     const took = async (keys) => {
@@ -3395,9 +3395,9 @@ test("Workbench's Source shows each file from its top", async ({ browser }) => {
   try {
     const page = await context.newPage();
     await open(page, "/start/first-app/");
-    await press(explorerOf(page).getByRole("link", { name: "ChartsPage.qml", exact: true }));
+    await press(explorerOf(page).getByRole("link", { name: "ChartsPage.ljos", exact: true }));
     const tabs = inspectorOf(page).getByRole("tablist", { name: "Files of this page", exact: true }).getByRole("tab");
-    await expect(tabs).toHaveText(["ChartsPage.qml", "place.ts", "charts.ts", "charts-live.js"], { timeout: 30_000 });
+    await expect(tabs).toHaveText(["ChartsPage.ljos", "place.ts", "charts.ts", "charts-live.js"], { timeout: 30_000 });
     await press(tabs.nth(2));
     const charts = codeOf(page, "Site/logic/charts.ts");
     await expect(charts).toContainText(firstLines("Site/logic/charts.ts", 3));
@@ -3430,31 +3430,31 @@ test("a file picked in Workbench gives way to the page gone to, in any shell", a
     const page = await context.newPage();
     const said = listen(page);
     await open(page, "/start/first-app/");
-    const desktop = () => explorerOf(page).getByRole("button", { name: "Desktop.qml", exact: true });
+    const desktop = () => explorerOf(page).getByRole("button", { name: "Desktop.ljos", exact: true });
     // Every step stays in the one document: a page loaded anew would
     // forget what was picked whoever cleared it.
     await page.evaluate(() => { window.stayed = true; });
     const stayed = () => page.evaluate(() => window.stayed === true);
 
     await press(desktop());
-    await expect(codeOf(page, "Shells/Desktop.qml")).toContainText('objectName: "desktopShell"');
+    await expect(codeOf(page, "Shells/Desktop.ljos")).toContainText('objectName: "desktopShell"');
     await press(shownPage(page, "Your First App").getByRole("link", { name: "Hot reload", exact: true }));
     await expect(page).toHaveURL(/\/start\/hot-reload\/$/);
     await expect(codeOf(page, "docs/site/start/hot-reload.md"), "the page gone to by a link in it, not the shell picked before").toContainText("title: Hot Reload", { timeout: 30_000 });
     expect(await stayed(), "followed in the same document").toBe(true);
 
     await press(desktop());
-    await expect(codeOf(page, "Shells/Desktop.qml")).toContainText('objectName: "desktopShell"');
+    await expect(codeOf(page, "Shells/Desktop.ljos")).toContainText('objectName: "desktopShell"');
     await pick(page, "elegant");
     await pick(page, "workbench");
-    await expect(codeOf(page, "Shells/Desktop.qml"), "a swap alone keeps what was picked").toContainText('objectName: "desktopShell"');
+    await expect(codeOf(page, "Shells/Desktop.ljos"), "a swap alone keeps what was picked").toContainText('objectName: "desktopShell"');
 
     await pick(page, "elegant");
     await press(page.getByRole("link", { name: "Showcase", exact: true }).filter({ visible: true }).first());
     await expect(page).toHaveURL(/\/showcase\/$/);
     await pick(page, "workbench");
-    await expect(codeOf(page, "Site/ShowcasePage.qml"), "the page gone to in a shell with no Source").toContainText(firstLines("Site/ShowcasePage.qml", 3), { timeout: 30_000 });
-    await expect(codeOf(page, "Shells/Desktop.qml")).toHaveCount(0);
+    await expect(codeOf(page, "Site/ShowcasePage.ljos"), "the page gone to in a shell with no Source").toContainText(firstLines("Site/ShowcasePage.ljos", 3), { timeout: 30_000 });
+    await expect(codeOf(page, "Shells/Desktop.ljos")).toHaveCount(0);
     expect(await stayed(), "one document throughout").toBe(true);
     expect(said).toEqual([]);
   } finally {
@@ -3546,7 +3546,7 @@ test("Retry pressed from the keyboard leaves the keys where the reader takes the
     const inspector = inspectorOf(page);
     const retry = inspector.getByRole("button", { name: "Retry loading the Source", exact: true });
     await expect(retry).toBeVisible({ timeout: 30_000 });
-    const row = explorerOf(page).getByRole("link", { name: "ChartsPage.qml", exact: true });
+    const row = explorerOf(page).getByRole("link", { name: "ChartsPage.ljos", exact: true });
     // Named as a screen reader says it, so a miss says where the keys went.
     const focused = () => page.evaluate(() => [document.activeElement?.getAttribute("role"), document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent.slice(0, 60)].join(" "));
     const onRow = () => row.evaluate((element) => element === document.activeElement);
@@ -3594,7 +3594,7 @@ test("a page's own source comes only when a Source shows it", async ({ browser }
     expect(await showing(page)).toBe("elegant");
     expect(asked, "no page's source on a first load").toEqual([]);
     await pick(page, "workbench");
-    await expect(codeOf(page, "Site/ChartsPage.qml")).toBeVisible();
+    await expect(codeOf(page, "Site/ChartsPage.ljos")).toBeVisible();
     expect(asked, "that page's source, and no other's").toEqual(["/sources/charts/index.json"]);
   } finally {
     await context.close();

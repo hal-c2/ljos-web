@@ -514,14 +514,14 @@ async function chosenSourceTab(browser, lang, { from = lang } = {}) {
     await expect.poll(() => language(page)).toEqual({ lang: from, dir: dir(from) });
     await inShell(page, "workbench", from);
     const files = page.getByRole("tablist", { name: "Files of this page", exact: true }).getByRole("tab");
-    await expect(files).toHaveText(["ChartsPage.qml", "place.ts", "charts.ts", "charts-live.js"], { timeout: 30_000 });
+    await expect(files).toHaveText(["ChartsPage.ljos", "place.ts", "charts.ts", "charts-live.js"], { timeout: 30_000 });
     if (from !== lang) {
       await visible(page.getByRole("button", { name: sayIn(from)("Appearance settings"), exact: true })).click();
       await pick(page, { ar: "العربية", en: "English" }[lang]);
       await expect.poll(() => language(page)).toEqual({ lang, dir: dir(lang) });
     }
     const chosen = files.and(page.locator('[aria-selected="true"]'));
-    await expect(chosen).toHaveText("ChartsPage.qml");
+    await expect(chosen).toHaveText("ChartsPage.ljos");
     const inspector = page.getByRole("complementary", { name: sayIn(lang)("Inspector"), exact: true });
     const span = (locator) => locator.evaluate((node) => { const { left, right } = node.getBoundingClientRect(); return { left: Math.round(left), right: Math.round(right) }; });
     // Where the chosen tab stands, as far as it is out of the inspector on
