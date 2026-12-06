@@ -436,6 +436,10 @@ impl<'a> Resolver<'a, '_, '_> {
             ljos_front::names::Target::Type(_)
             | ljos_front::names::Target::Namespace(_)
             | ljos_front::names::Target::Global(_) => None,
+            // A value a `.ljos` file imports from a script by name is read
+            // by its name, as it was before the front end told it apart:
+            // this compiler does not lower those imports yet.
+            ljos_front::names::Target::Imported { .. } => None,
         });
         let read = match read {
             Some(Some(read)) => Some(read),
