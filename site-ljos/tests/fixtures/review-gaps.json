@@ -1,0 +1,24 @@
+{
+  "ljos": [
+    {
+      "text": "Placeholder gap the framework cannot fill yet",
+      "reason": "a",
+      "why": "Placeholder: the toolkit has no such feature yet.",
+      "sources": ["https://github.com/hal-c2/ui-framework-review/blob/main/SPEC-3.md", "https://github.com/hal-c2/ljos-ui/issues"]
+    },
+    {
+      "text": "Placeholder gap the entry left open",
+      "reason": "b",
+      "why": "Placeholder: the toolkit can, the entry did not.",
+      "sources": ["https://github.com/hal-c2/ui-framework-review/tree/main/ljos"]
+    }
+  ],
+  "qt": [
+    {
+      "text": "Placeholder gap of a second family",
+      "reason": "b",
+      "why": "Placeholder: not built in this entry.",
+      "sources": ["https://github.com/hal-c2/ui-framework-review/tree/main/qtquick"]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "ljos": {
+    "model": "Placeholder model.",
+    "ecosystem": "Placeholder ecosystem.",
+    "building": "Placeholder building.",
+    "fits": "Placeholder fits.",
+    "pros": [{ "text": "Placeholder pro", "sources": ["https://github.com/hal-c2/ui-framework-review/tree/main/ljos"] }],
+    "cons": [{ "text": "Placeholder con", "sources": [] }]
+  },
+  "qt": {
+    "model": "Placeholder model.",
+    "ecosystem": "Placeholder ecosystem.",
+    "building": "Placeholder building.",
+    "fits": "Placeholder fits.",
+    "pros": [{ "text": "Placeholder pro of a second family", "sources": ["https://doc.qt.io/qt-6/qtquick-index.html"] }],
+    "cons": []
+  }
+}
