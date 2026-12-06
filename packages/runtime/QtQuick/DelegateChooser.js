@@ -26,18 +26,35 @@ const isObject = (value) => value !== null && typeof value === "object";
 // one, a bool as 0 or 1, a text only when it is an integer's digits with
 // spaces around them (never "2.0" or "true"); as text, a bool reads as
 // "true" or "false" and null as nothing. An object is only itself.
+//
+// A text's integer is read exactly, as the 64-bit integer Qt reads it as,
+// and one past that range reads as text only: two texts past 2^53 that a
+// double would round to one stay two. A number and a text's integer are
+// compared as doubles, as Qt compares them.
 const integer = /^\s*[+-]?\d+\s*$/;
+const least = -(2n ** 63n);
+const most = 2n ** 63n - 1n;
+const exact = (digits) => {
+  const value = BigInt(digits.trim());
+  return value >= least && value <= most ? value : undefined;
+};
 const whole = (value) =>
   typeof value === "number" ? (Number.isInteger(value) ? value : undefined)
   : typeof value === "boolean" ? Number(value)
-  : typeof value === "string" && integer.test(value) ? Number(value)
+  : typeof value === "string" && integer.test(value) ? exact(value)
   : undefined;
-const text = (value) => (value == null ? "" : isObject(value) ? undefined : String(value));
-const alike = (read, one, other) => {
-  const first = read(one);
-  return first !== undefined && first === read(other);
+const sameWhole = (one, other) => {
+  const first = whole(one);
+  const second = whole(other);
+  if (first === undefined || second === undefined) return false;
+  return typeof first === typeof second ? first === second : Number(first) === Number(second);
 };
-const same = (one, other) => one === other || (!isObject(one) && !isObject(other) && (alike(whole, one, other) || alike(text, one, other)));
+const text = (value) => (value == null ? "" : isObject(value) ? undefined : String(value));
+const sameText = (one, other) => {
+  const first = text(one);
+  return first !== undefined && first === text(other);
+};
+const same = (one, other) => one === other || (!isObject(one) && !isObject(other) && (sameWhole(one, other) || sameText(one, other)));
 
 // What a row has for `role`: one of its roles, a property of its modelData,
 // or, with no role, the modelData itself.
@@ -66,7 +83,8 @@ function choose(self, row) {
 
 // A row's roles were written. A chooser that chooses by one of them chooses
 // again, and the row's object is made anew, the same choice or not, as
-// Qt 6.11 does; the index a row moves to it does not choose by. A view
+// Qt 6.11 does; one with no role, or another role, keeps it, and the
+// index a row moves to it does not choose by. A view
 // that cannot put a new object in an old one's place (`remade`) keeps the
 // old.
 function remake(self, rows, index, names) {
@@ -74,7 +92,7 @@ function remake(self, rows, index, names) {
   const row = rows.live.get(index);
   if (!row) return;
   const role = untrack(() => self.role);
-  if (role && !names.includes(role)) return;
+  if (!names.includes(role)) return;
   const old = row.$item;
   const dispose = row.$dispose;
   const made = instantiate(rows.make, row, rows.view.parent(), rows.view.owner);

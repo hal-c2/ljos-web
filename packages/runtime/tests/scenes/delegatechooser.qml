@@ -114,6 +114,17 @@ Item {
         }
     }
 
+    // A chooser with no role chooses by index only: a write of a role
+    // makes nothing again.
+    property int madeByIndex: 0
+    DelegateChooser {
+        id: byIndex
+        DelegateChoice { index: 0; Item { property string tag: "F" + index; Component.onCompleted: root.madeByIndex++ } }
+        DelegateChoice { Item { property string tag: "E" + index; Component.onCompleted: root.madeByIndex++ } }
+    }
+    Repeater { id: indexed; model: kinds; delegate: byIndex }
+    function byIndexed() { return shown(indexed.count, (i) => indexed.itemAt(i)) }
+
     // A choice's value and a row's of other types, as `values.qml` asks of
     // qml6: one `x` for each of `rows` the choice for `wanted` matches.
     property var rows: ["", "0", "1", "2", "yes", "no", "TRUE", "False", " 2", "2.0", "2.5", "0.0", "-0", 0, 1, 2, 2.5, true, false, null, undefined, "abc", "true", "false"]
@@ -137,5 +148,12 @@ Item {
         let s = ""
         for (let i = 0; i < probe.count; ++i) s += probe.itemAt(i).tag
         return s
+    }
+
+    // Integers past 2^53, and past 64 bits, as text.
+    property var bigRows: ["9007199254740993", "9007199254740992", "99999999999999999999", "99999999999999999998", "9223372036854775808", " 9007199254740993 ", "2"]
+    function probeBig(value) {
+        wanted = value
+        probed = bigRows.map(v => ({ v: v }))
     }
 }
