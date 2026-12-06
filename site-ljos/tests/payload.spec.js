@@ -96,6 +96,31 @@ test("no page's first load holds the compiler's modules or a whole namespace", (
   expect([...later].some((file) => named(file, "modules-")), "a modules-* chunk").toBe(true);
 });
 
+// The types a script defines, by the names they are registered under
+// (`defineType("ComboBox", Control, {`): the one string a minifier
+// leaves of a type, in whichever quotes it writes.
+const defined = (files) =>
+  files
+    .filter(({ file }) => file.endsWith(".js"))
+    .flatMap(({ file }) => [...readFileSync(join(dist, file), "utf8").matchAll(/\(\s*["'`]([A-Z]\w*)["'`]\s*,\s*[\w$.]+\s*,\s*\{/g)].map(([, name]) => name));
+
+// A page names a Label at once (bundle/Site/ControlsHost.qml) and has
+// all of Qt Quick Controls only when a reader first compiles an example
+// (live.js, shells.js): the controls no page names come with that, not
+// with the page (#351).
+test("no page's first load holds a control no page names", () => {
+  const unnamed = ["ComboBox", "SpinBox", "Menu", "Dialog", "DialogButtonBox", "Popup", "ToolTip", "TextArea"];
+  const found = {};
+  for (const { route, first } of report) {
+    const held = defined(first.files).filter((name) => unnamed.includes(name));
+    if (held.length) found[route] = [...new Set(held)];
+  }
+  expect(found).toEqual({});
+  expect(defined(report[0].first.files), "the Label a page names").toContain("Label");
+  const fetched = [...later].map((file) => ({ file }));
+  expect(defined(fetched), "the controls, fetched later").toEqual(expect.arrayContaining(unnamed));
+});
+
 // Every page is written in the Elegant shell; the others a reader
 // picks come with the pick (bundle/Shells/later.js,
 // features/shells.feature), and so do the switcher's choices and a
@@ -398,7 +423,13 @@ test("no page's first load holds the Binding type", () => {
 // importing one does not already import (site.js `preloaded`): / went
 // from 419,462 B to 416,754 B, so what every page loads has room to
 // grow under the same ceiling again.
-const CEILING_KB = 409.7;
+// It came down from 409.7 kB when the controls a page never names left
+// every page's first load (#351): the in-page compiler's
+// `import("ljos-web/QtQuick/Controls")` is a module of its own
+// (packages/runtime/vite.js, `WHOLE`), so the page has them only once a
+// reader compiles. / loaded 376,072 B, 40,228 B less; the ceiling is the
+// next tenth above.
+const CEILING_KB = 367.3;
 
 test(`no page's first load is over ${CEILING_KB} kB gzip`, () => {
   const over = report.filter(({ first }) => first.total.gzip > CEILING_KB * 1024).map(({ route, first }) => `${route}: ${kB(first.total.gzip)} kB`);
