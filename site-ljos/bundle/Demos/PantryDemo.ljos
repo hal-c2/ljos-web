@@ -172,7 +172,7 @@ Column {
                     }
                     x: Math.max(0, (parent.width - width * stageBox.fit) / 2)
                     // Ljós on the desktop takes a shell by its address alone.
-                    stand: Host.desktop !== undefined ? Host.desktop.qml("Demos/PantryShell") : appShell
+                    stand: Host.desktop !== undefined ? Host.desktop.ljos("Demos/PantryShell") : appShell
                 }
                 Component {
                     id: appShell
