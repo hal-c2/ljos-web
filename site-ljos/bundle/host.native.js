@@ -170,10 +170,11 @@ function navigation() {
         // The Observer dock's panel: on the desktop, where its Observer is
         // (Site/ObserverDock.ljos).
         observer: Qt.resolvedUrl("Site/ObserverNote.ljos"),
-        // The address of a QML file in the bundle, from its name without
-        // ".qml": the desktop's loaders take a file by its address alone.
-        qml: function (name) {
-            return Qt.resolvedUrl(name + ".qml");
+        // The address of a `.ljos` file in the bundle, from its name
+        // without the suffix: the desktop's loaders take a file by its
+        // address alone (tests/native-files.spec.js looks for each).
+        ljos: function (name) {
+            return Qt.resolvedUrl(name + ".ljos");
         },
         // What a live code block or the Pantry's editor says in place of
         // compiling (live.js, Demos/pantry-live.js).

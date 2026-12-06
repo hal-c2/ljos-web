@@ -13,7 +13,10 @@ Feature: ljos.dev runs on Ljós on the desktop
   that cannot be read among them, are also run in node by
   site-ljos/tests/nav-desktop.spec.js. The check's own
   handling of its inspector is run against a stand-in for ljos by
-  site-ljos/tests/native-check.spec.js.
+  site-ljos/tests/native-check.spec.js. That every file the desktop's
+  resolvers name is in the bundle is run in node by
+  site-ljos/tests/native-files.spec.js, as the check opens only the
+  pages it follows.
 
   Scenario: The front page, a docs page and the showcase open
     Given the site runs on Ljós off-screen at 1280 by 800
@@ -27,6 +30,12 @@ Feature: ljos.dev runs on Ljós on the desktop
     Given the site ran through the front page, a docs page and the showcase
     Then no line it logged reads as an error, a binding loop or an unhandled rejection
     But not the lines native-check.mjs names as known gaps, each with what it waits for
+
+  Scenario: Every file a desktop resolver names is in the bundle
+    Given the bundle's `*.native.js` files, which name the desktop's files by address
+    When each name they give is resolved, those written out and those they build
+    Then each is a file in the bundle, whichever suffix it has
+    And a resolver that builds a name is one the check knows, so a new one is checked too
 
   Scenario: Pages are read from files, not from the address bar
     Given the site runs on the desktop with --site naming the built pages
