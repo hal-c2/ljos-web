@@ -528,6 +528,20 @@ Feature: The site is shown in a shell the reader picks
     When they press "Reset"
     Then the page is framed by the Workbench shell again
 
+  Scenario Outline: A reader's edit of any shell comes up, with every file that shell imports
+    Given a reader in the <shell> shell
+    When they choose "View this shell's QML"
+    And they add a button "Added by the reader" to it and press "Apply"
+    Then the page is framed by their edit, with that button in it
+    And the source says nothing broke
+
+    Examples:
+      | shell     |
+      | Elegant   |
+      | Cyberpunk |
+      | Workbench |
+      | Desktop   |
+
   Scenario: The Observer follows a shell that moves the page
     Given a reader in a shell they wrote, with the Observer docked beside a running example
     When that shell moves the page's place across and down, at the same size

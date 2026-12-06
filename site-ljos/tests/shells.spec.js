@@ -1498,6 +1498,51 @@ test("the shell's own QML is shown, a broken edit falls back and says why, and R
   }
 });
 
+// A reader's edit is compiled in the page with what the build gives
+// beside it (shell-sources.json's scripts, bundle/shells.js `made`), so
+// each shell as shipped, with a button added, must come up: a file a
+// shell imports that is not given beside it fails the edit's compile,
+// and the page falls back to Elegant.
+for (const shell of SHELLS) {
+  test(`a reader's edit of the ${LABEL[shell]} shell comes up, with every file it imports`, async ({ browser }) => {
+    const shipped = readFileSync(new URL(`../bundle/Shells/${LABEL[shell]}.qml`, import.meta.url), "utf8");
+    const end = shipped.trimEnd().lastIndexOf("}");
+    const added = `    Rectangle {
+        width: 40
+        height: 40
+        Accessible.role: Accessible.Button
+        Accessible.name: "Added by the reader"
+    }
+`;
+    const edited = `${shipped.slice(0, end)}${added}${shipped.slice(end)}`;
+    const context = await reader(browser, { kept: shell });
+    try {
+      const page = await context.newPage();
+      await open(page, "/start/first-app/");
+      expect(await showing(page)).toBe(shell);
+      await press(switcher(page));
+      await press(page.getByRole("button", { name: "View this shell's QML", exact: true }));
+      const source = page.getByRole("dialog", { name: `Source of Shells/${LABEL[shell]}.qml` });
+      const editor = source.getByRole("textbox", { name: "Edit this shell's QML" });
+      await expect(editor).toContainText(`${shell}Shell`);
+      await editor.click();
+      await expect(page.locator(`.cm-content[aria-label="Edit this shell's QML"]`)).toBeFocused({ timeout: 30_000 });
+      await page.keyboard.press("ControlOrMeta+a");
+      await page.keyboard.insertText(edited);
+      await press(source.getByRole("button", { name: "Apply", exact: true }));
+      const broke = source.getByText(new RegExp(`Shells/${LABEL[shell]}\\.qml:`));
+      const button = page.getByRole("button", { name: "Added by the reader", exact: true });
+      await expect(button.or(broke), "the edit comes up, or the source says what broke").toBeVisible({ timeout: 30_000 });
+      expect(await broke.allTextContents(), "what broke").toEqual([]);
+      await expect(button, "the reader's edit frames the page").toBeVisible();
+      expect(await showing(page)).toBe(shell);
+      await expect(shownPage(page, "Your First App")).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  });
+}
+
 // A reader's shell that moves the page's place and never resizes it:
 // neither the window, the place's size, the shell nor the dock changes.
 const MOVING_SHELL = `import QtQuick
