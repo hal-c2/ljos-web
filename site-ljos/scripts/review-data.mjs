@@ -4,7 +4,7 @@
 // commit has it, so the page shows only what that commit holds and
 // links each line to it:
 //
-//   node scripts/review-data.mjs --ufr <clone> --copy <COPY-3.json> --metrics-copy <COPY-3-METRICS.json> --load-copy <COPY-3-LOAD.json> [--code-at <rev>] [--code-at-dir <dir>=<rev> ...] [--prose <PROSE-3.json>] [--results <RESULTS.json> --out <file>]
+//   node scripts/review-data.mjs --ufr <clone> --copy <COPY-3.json> --metrics-copy <COPY-3-METRICS.json> --load-copy <COPY-3-LOAD.json> [--code-at <rev>] [--code-at-dir <dir>=<rev> ...] [--prose <PROSE-3.json>] [--gaps <GAPS-3.json>] [--results <RESULTS.json> --out <file>]
 //
 // --code-at reads the code (each entry's excerpts.json, the lines it
 // names and its code-measures.json) at an earlier commit than the
@@ -46,7 +46,14 @@
 // - --load-copy: { ljos_load_cause }, the line on why Ljós's list comes
 //   last, said under the cold open wherever Ljós's bar is the longest of
 //   the native ones.
-// - --prose: the families' keys where the copy has no words for one.
+// - --prose: the families' keys where the copy has no words for one,
+//   and each family's pros and cons, { pros|cons: [{ text, sources }] }
+//   (the copy's words may carry them too).
+// - --gaps: what of the spec each family cannot do, keyed by the family,
+//   [{ text, reason: "a" | "b", why, sources }]: "a", the framework
+//   cannot do it yet; "b", it can, but the entry did not. The page shows
+//   both, each with its sources (review-words.mjs checks them). A review
+//   made without --gaps, pros or cons is as it was.
 //
 // The same commit and files give the same review.json, byte for byte.
 import { execFileSync } from "node:child_process";
@@ -55,6 +62,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { unmeasured, unnumbered } from "./review-check.mjs";
 import { CAUSES, measuresOf, metricsOf, passesOf, metricWordsOf } from "./review-results.mjs";
+import { listsOf } from "./review-words.mjs";
 
 const here = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const shipped = join(here, "bundle/Review/review.json");
@@ -67,7 +75,7 @@ function option(name) {
 }
 const ufr = option("--ufr");
 if (ufr === null) {
-  console.error("usage: review-data.mjs --ufr <clone> --copy <file> --metrics-copy <file> --load-copy <file> [--code-at <rev>] [--code-at-dir <dir>=<rev> ...] [--prose <file>] [--results <file> --out <file>]");
+  console.error("usage: review-data.mjs --ufr <clone> --copy <file> --metrics-copy <file> --load-copy <file> [--code-at <rev>] [--code-at-dir <dir>=<rev> ...] [--prose <file>] [--gaps <file>] [--results <file> --out <file>]");
   process.exit(2);
 }
 const resultsFile = option("--results");
@@ -141,6 +149,7 @@ const entries = json("ENTRIES-3.json")?.entries;
 if (!Array.isArray(entries)) throw new Error(`${ufr} has no ENTRIES-3.json at ${sha}`);
 const results = resultsFile !== null ? JSON.parse(readFileSync(resultsFile, "utf8")) : json("RESULTS.json");
 const prose = option("--prose") !== null ? JSON.parse(readFileSync(option("--prose"), "utf8")) : {};
+const gaps = option("--gaps") !== null ? JSON.parse(readFileSync(option("--gaps"), "utf8")) : {};
 const warn = (line) => console.error(`review-data: ${line}`);
 
 // The lines a range names, with the indent they share taken off so a
@@ -153,7 +162,10 @@ function cut(text, [first, last], where) {
   return picked.map((line) => line.slice(indent)).join("\n").replace(/\s+$/u, "");
 }
 
-const LANGS = { qml: "qml", slint: "slint", rs: "rust", dart: "dart", declare: "declare", tsx: "tsx", ts: "ts", lts: "ts", js: "js", mjs: "js", cpp: "cpp", h: "cpp", html: "html" };
+// A Ljós file (.ljos) is its own language, coloured by the grammar that
+// reads Ljós's dialect (the build's excerptRich), a typed script (.lts)
+// TypeScript.
+const LANGS = { qml: "qml", ljos: "ljos", slint: "slint", rs: "rust", dart: "dart", declare: "declare", tsx: "tsx", ts: "ts", lts: "ts", js: "js", mjs: "js", cpp: "cpp", h: "cpp", html: "html" };
 
 // The features as the code tabs name them, in SPEC's order.
 const FEATURES = [
@@ -327,7 +339,9 @@ for (const family of families) {
   const words = copied.families?.[family.id];
   if (words !== undefined) family.words = copiedOf(family.id, words);
   else Object.assign(family, wordsOf(family.id));
+  Object.assign(family, listsOf(family.id, words ?? prose[family.id], gaps));
 }
+for (const id of Object.keys(gaps)) if (!families.some((family) => family.id === id)) throw new Error(`--gaps ${id}: no family of the review is keyed so`);
 for (const dir of Object.keys(codes)) if (!folders.some((one) => one.dir === dir)) throw new Error(`--code-at-dir ${dir}: no entry of ENTRIES-3.json is built from that folder`);
 for (const id of Object.keys(keys)) if (!families.some((family) => family.id === id)) warn(`words for ${id}, which no entry of ENTRIES-3.json is or is built from`);
 
