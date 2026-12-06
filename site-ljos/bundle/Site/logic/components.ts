@@ -1,6 +1,6 @@
 // The /components/ page's data (ComponentsData, written by
 // scripts/components.mjs from Ljos.Components' registry.json) as
-// Site/ComponentsPage.qml reads it, and the code a card shows: the
+// Site/ComponentsPage.ljos reads it, and the code a card shows: the
 // component's example with what its controls set written into it, in a
 // file that runs on its own. The build writes each card's first code
 // with these same functions, so what a reader sees before a control is

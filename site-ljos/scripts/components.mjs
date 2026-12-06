@@ -30,7 +30,7 @@ const MODULE = "Ljos/Components";
 const COMPONENT = /\.(?:qml|ljos)$/;
 // The page's own QML that is drawn with Ljos.Components (site-ljos/components/).
 const OWN = fileURLToPath(new URL("../components/", import.meta.url));
-const DRAWN_WITH_MODULE = ["ComponentsDeck.qml", "ComponentCard.qml", "ComponentKnob.qml", "ComponentTile.qml", "ComponentOpener.qml"];
+const DRAWN_WITH_MODULE = ["ComponentsDeck.ljos", "ComponentCard.ljos", "ComponentKnob.ljos", "ComponentTile.ljos", "ComponentOpener.ljos"];
 
 // A type alias of a TypeScript file, `export type X = "a" | "b"`, as its
 // values, for each alias the file exports. Only unions of string
@@ -432,7 +432,7 @@ Object {
 }
 `,
   );
-  writeFileSync(join(bundle, "Site/ComponentSamples.qml"), sampleQml(catalogue));
+  writeFileSync(join(bundle, "Site/ComponentSamples.ljos"), sampleQml(catalogue));
   // The page's files that are drawn with the module, put beside it with
   // it: the bundle as committed has no Ljos.Components to check them
   // against.

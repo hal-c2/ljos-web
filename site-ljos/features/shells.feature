@@ -215,8 +215,8 @@ Feature: The site is shown in a shell the reader picks
       | Desktop   | Your First App | Editor Setup |
 
   Scenario: The pages a reader opened stay open across a swap
-    Given a reader in the Workbench shell who opened "first-app.md" and then "Landing.qml" from the explorer
-    Then both are open as tabs named by their files, "Landing.qml" selected
+    Given a reader in the Workbench shell who opened "first-app.md" and then "Landing.ljos" from the explorer
+    Then both are open as tabs named by their files, "Landing.ljos" selected
     When they swap to the Desktop shell
     Then the same two pages are open as document tabs, named by their titles
 
@@ -237,14 +237,14 @@ Feature: The site is shown in a shell the reader picks
 
   Scenario: Workbench's open files start on the right on a right-to-left page
     Given a reader with script at a desktop's width, in the Workbench shell, reading in Arabic
-    When they open "first-app.md", "Landing.qml", "DemosPage.qml", "ShowcasePage.qml" and "ReviewPage.qml" from the explorer
+    When they open "first-app.md", "Landing.ljos", "DemosPage.ljos", "ShowcasePage.ljos" and "ReviewPage.ljos" from the explorer
     Then "first-app.md" is the tab at the editor's right edge, and each file opened after it stands to the left of the one before
     And each tab and its close button stand as far from the editor's right edge as they do from its left in English
     And the strip stays scrolled to show its first tab, as an English one does
 
   Scenario: Workbench's open files start on the right when the page turns right-to-left in place
     Given a reader with script at a desktop's width, in the Workbench shell, reading in English
-    And they have opened "first-app.md", "Landing.qml", "DemosPage.qml", "ShowcasePage.qml" and "ReviewPage.qml" from the explorer
+    And they have opened "first-app.md", "Landing.ljos", "DemosPage.ljos", "ShowcasePage.ljos" and "ReviewPage.ljos" from the explorer
     And they have scrolled the open files along with the wheel
     When they pick "العربية" as the page's language
     Then "first-app.md" is the tab at the editor's right edge, as when the page was opened in Arabic
@@ -354,17 +354,17 @@ Feature: The site is shown in a shell the reader picks
   Scenario: Workbench names the site's files without fetching them
     Given a reader whose kept shell is Workbench
     When they open "/start/first-app/"
-    Then the explorer lists "Elegant.qml", "Cyberpunk.qml", "Workbench.qml" and "Desktop.qml" under "Shells/"
-    And it lists "Landing.qml", "DemosPage.qml" and "ShowcasePage.qml" under "Site/"
+    Then the explorer lists "Elegant.ljos", "Cyberpunk.ljos", "Workbench.ljos" and "Desktop.ljos" under "Shells/"
+    And it lists "Landing.ljos", "DemosPage.ljos" and "ShowcasePage.ljos" under "Site/"
     And neither Cyberpunk's nor Desktop's code has been fetched
 
   Scenario: Workbench's explorer opens each kind of file
     Given a reader with script at a desktop's width, in the Workbench shell
-    When they press "Landing.qml" under "Site/"
+    When they press "Landing.ljos" under "Site/"
     Then the front page is shown, and open as a tab
-    When they press "Desktop.qml" under "Shells/"
-    Then they see "Source of Shells/Desktop.qml"
-    When they press "Workbench.qml" under "Shells/"
+    When they press "Desktop.ljos" under "Shells/"
+    Then they see "Source of Shells/Desktop.ljos"
+    When they press "Workbench.ljos" under "Shells/"
     Then the inspector shows the running shell's QML
     When they press the folder "Demos/"
     Then its files are hidden, and the folder says it is shut
@@ -385,7 +385,7 @@ Feature: The site is shown in a shell the reader picks
     When they pick "About ljos.dev" from the "Help" menu
     Then a dialog "About ljos.dev" says what the site runs on
     When they pick "View this shell's QML" from the "File" menu
-    Then they see "Source of Shells/Desktop.qml"
+    Then they see "Source of Shells/Desktop.ljos"
     When they pick "Switch to Workbench shell" from the "View" menu
     Then the page is framed by the Workbench shell
 
@@ -521,7 +521,7 @@ Feature: The site is shown in a shell the reader picks
   Scenario: The shell's own QML is shown, and one the reader breaks falls back
     Given a reader in the Workbench shell
     When they choose "View this shell's QML"
-    Then they see "Source of Shells/Workbench.qml", the file the site ships
+    Then they see "Source of Shells/Workbench.ljos", the file the site ships
     When they break it and press "Apply"
     Then the page is framed by the Elegant shell, still on their page
     And the source says what broke
@@ -655,7 +655,7 @@ Feature: The site is shown in a shell the reader picks
     When they press "Showcase"
     Then the showcase is shown and "Showcase" is marked as where they are
     When they press "Source"
-    Then they see "Source of Shells/Cyberpunk.qml"
+    Then they see "Source of Shells/Cyberpunk.ljos"
 
   Scenario: Cyberpunk's front page is a mission console
     Given a reader with script at a desktop's width, in the Cyberpunk shell

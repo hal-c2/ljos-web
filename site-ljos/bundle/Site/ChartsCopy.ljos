@@ -1,7 +1,7 @@
 pragma Singleton
 import Ljos.Core
 
-// What the charts page (ChartsPage.qml) says in its own words. The
+// What the charts page (ChartsPage.ljos) says in its own words. The
 // numbers and what is said of them are the bench's (ChartsBuilt), not
 // these.
 Object {

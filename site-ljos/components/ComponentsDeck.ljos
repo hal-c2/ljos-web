@@ -8,7 +8,7 @@ import Site
 import Ljos.Controls as C
 import "later.js" as Later
 
-// What the components page runs (Site/ComponentsPage.qml): every
+// What the components page runs (Site/ComponentsPage.ljos): every
 // component live in a gallery, under the one theme switch for them all;
 // the look's colours and measures; and a card for each component, with
 // its controls, its code and its knobs. Read from ComponentsData. A
@@ -59,7 +59,7 @@ C.Control {
             value: Theme.dark
         }
         // While no theme is picked the look is the shell's: its colours come
-        // through Ljos.Design (Site/ControlsLook.qml), its corners from here,
+        // through Ljos.Design (Site/ControlsLook.ljos), its corners from here,
         // the small radius on a field as on every control of the site's. A
         // picked theme gives the controls its own states and corners.
         Binding {

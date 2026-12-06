@@ -25,7 +25,7 @@ const PANTRY = new Set(["/"]);
 // `ljos-web/wasm-check.js`'s NEEDS_WASM, as a reader reads it.
 const NEEDS_WASM = /^Live editing needs WebAssembly/;
 const PICTURE = 'img[alt="What this example draws"]';
-// The front page's replay stands 14 s of held time (Demos/AgentReplay.qml's
+// The front page's replay stands 14 s of held time (Demos/AgentReplay.ljos's
 // waits); the clock moves 500 ms at a look, so each step can take up to
 // two looks past its wait.
 const REPLAY_ENDS_WITHIN = 14_000 + 14 * 1000 + 2000;

@@ -8,7 +8,7 @@ import { centre, expect, frames, open, press, run, test, unexpected } from "./fi
 const ROUTE = "/start/first-app/";
 
 // The Observer is a chunk of its own, and so is the dock it stands in
-// (Site/ObserverDock.qml), fetched with it; their file names say so.
+// (Site/ObserverDock.ljos), fetched with it; their file names say so.
 const isObserver = (url) => /Observer/.test(new URL(url).pathname);
 const isPanel = (url) => /ObserverPanel/.test(new URL(url).pathname);
 const isDock = (url) => /ObserverDock/.test(new URL(url).pathname);
@@ -22,7 +22,7 @@ async function fetchedAhead(page, fetched, message) {
   return [...fetched];
 }
 
-// The dock (Site/ObserverDock.qml): the pane named Observer, and the app in it.
+// The dock (Site/ObserverDock.ljos): the pane named Observer, and the app in it.
 // The site's menu has a link of that name too: the dock is the group.
 const dock = (page) => page.getByRole("group", { name: "Observer", exact: true });
 const observerButton = (block) => block.toolbar.getByRole("button", { name: /^Observer for / });

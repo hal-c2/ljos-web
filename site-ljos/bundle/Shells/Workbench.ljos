@@ -567,7 +567,7 @@ Rectangle {
                         colours: look
                         depth: 1
                         icon: "code"
-                        label: [modelData.file, "qml"].join(".")
+                        label: [modelData.file, "ljos"].join(".")
                         // This one's own QML is the Source tab's; the
                         // others' come to read.
                         onPressed: modelData.name === "workbench" ? shell.inspect() : shell.site.showSource(modelData.name)
@@ -732,7 +732,7 @@ Rectangle {
 
                 Item {
                     // Wide enough for the longest page's file name whole,
-                    // ComponentsPage.qml: a name cut short is not the
+                    // ComponentsPage.ljos: a name cut short is not the
                     // tab's name as a reader hears it.
                     id: openFiles
                     readonly property real tabWidth: 200

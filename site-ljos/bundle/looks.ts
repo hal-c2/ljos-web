@@ -1,4 +1,4 @@
-// The shape of a look in tokens.js: what Theme.qml reads of it. A
+// The shape of a look in tokens.js: what Theme.ljos reads of it. A
 // TypeScript module, not only tokens.d.ts, so that Ljós on the desktop
 // takes these as a property's type (it refuses a .d.ts beside a .js one
 // there). Colours are CSS colour strings.

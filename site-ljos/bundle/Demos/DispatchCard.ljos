@@ -8,8 +8,8 @@ import "logic/dispatch.ts" as Dispatch
 // the app the landing's agent reshapes. Everything it shows is data in its
 // own properties (a heading, the tickets, the filters), drawn by the
 // card's own trusted parts, in the lanes a board module's typed TypeScript
-// gives it (`lay`): DispatchList.qml is built from logic/before/board.ts,
-// DispatchBoard.qml from logic/after/board.ts. An agent changes what the
+// gives it (`lay`): DispatchList.ljos is built from logic/before/board.ts,
+// DispatchBoard.ljos from logic/after/board.ts. An agent changes what the
 // card shows by setting those properties over MCP, and how it is laid out
 // by an edit of board.ts; it never sends a part to draw.
 // What a person (or the agent) does in it is said through `told`, which

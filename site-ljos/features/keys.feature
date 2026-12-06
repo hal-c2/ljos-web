@@ -6,7 +6,7 @@ Feature: The site's own keys leave a shortcut to the browser
   Ctrl+Page Up and Ctrl+Page Down change the browser's tab, Ctrl+Home and
   Ctrl+End or Cmd+Up and Cmd+Down go to a page's ends. Such a key goes on
   up: in a browser its default is not prevented, and on the desktop the
-  site's own Back and Forward (Native.qml) have it. Shift is not one; it
+  site's own Back and Forward (Native.ljos) have it. Shift is not one; it
   says how far. One rule says it for every place, site-ljos/bundle/chord.ts.
 
   Covered by site-ljos/tests/shells.spec.js (Desktop's menu bar, the live

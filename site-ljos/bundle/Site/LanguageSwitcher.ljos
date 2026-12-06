@@ -8,9 +8,9 @@ import "later.js" as Later
 // The language the site is read in: a button with a globe and the
 // language's short name, and a popover with every language the site has,
 // each named as it names itself. Picking one changes the page's language
-// at once, where the reader is (Site/Preferences.qml `setLanguage`), and it
+// at once, where the reader is (Site/Preferences.ljos `setLanguage`), and it
 // is kept for the next page. The popover is drawn with Ljós's own controls
-// and comes the first time the button is pressed (Site/LanguageChoices.qml),
+// and comes the first time the button is pressed (Site/LanguageChoices.ljos),
 // so no page's first load carries it.
 Rectangle {
     id: switcher

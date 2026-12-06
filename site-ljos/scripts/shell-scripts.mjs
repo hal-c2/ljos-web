@@ -9,15 +9,15 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 
 const SCRIPT = /\.(ts|js)$/;
-// A QML file's `import "<file>.ts" as X`, and a module's `import … from
+// A .ljos or .qml file's `import "<file>.ts" as X`, and a module's `import … from
 // "<file>"` or `import "<file>"`: only relative ones are files.
 const QML_IMPORT = /^\s*import\s+"([^"]+\.(?:ts|js))"/gm;
 const MODULE_IMPORT = /^\s*(?:import|export)\b[^"'`]*?(?:\bfrom\s+)?["']([^"']+)["']/gm;
 
 const importsOf = (file, text) =>
-  [...text.matchAll(file.endsWith(".qml") ? QML_IMPORT : MODULE_IMPORT)]
+  [...text.matchAll(/\.(qml|ljos)$/.test(file) ? QML_IMPORT : MODULE_IMPORT)]
     .map(([, path]) => path)
-    .filter((path) => path.startsWith("./") || path.startsWith("../") || file.endsWith(".qml"))
+    .filter((path) => path.startsWith("./") || path.startsWith("../") || /\.(qml|ljos)$/.test(file))
     .map((path) => posix.normalize(posix.join(posix.dirname(file), path)));
 
 export function shellScripts(bundle, shells) {
@@ -31,7 +31,7 @@ export function shellScripts(bundle, shells) {
   };
   for (const name of readdirSync(join(bundle, "Shells/logic")).sort()) if (SCRIPT.test(name)) take(`Shells/logic/${name}`);
   for (const shell of shells) {
-    const file = `Shells/${shell}.qml`;
+    const file = `Shells/${shell}.ljos`;
     for (const next of importsOf(file, readFileSync(join(bundle, file), "utf8"))) take(next);
   }
   return scripts;

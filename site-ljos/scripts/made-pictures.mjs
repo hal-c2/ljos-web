@@ -30,16 +30,16 @@ export const SIZES = {
 
 // What every picture is drawn from beside its demo: the frame that holds
 // it, the site's tokens and fonts, the page's own look.
-const SHARED = ["bundle/Site/DemoFrame.qml", "bundle/tokens.js", "bundle/looks.ts", "bundle/assets/fonts"];
+const SHARED = ["bundle/Site/DemoFrame.ljos", "bundle/tokens.js", "bundle/looks.ts", "bundle/assets/fonts"];
 
-// The frames on /demos/ (Site/DemosPage.qml), each a demo of its own file.
-const PAGE = { route: "/demos/", shape: { width: 720, height: 420 }, inputs: ["bundle/Site/DemosPage.qml", "bundle/Demos/later.js"] };
+// The frames on /demos/ (Site/DemosPage.ljos), each a demo of its own file.
+const PAGE = { route: "/demos/", shape: { width: 720, height: 420 }, inputs: ["bundle/Site/DemosPage.ljos", "bundle/Demos/later.js"] };
 const onDemosPage = [
-  { name: "lottie", what: "the Lottie demo", picture: "demo-lottie", inputs: ["bundle/Demos/Lottie.qml", "bundle/Demos/lottie"] },
-  { name: "orbit", what: "the 3D demo", picture: "demo-orbit", inputs: ["bundle/Demos/Orbit.qml", "bundle/Demos/logic/orbit.ts"] },
-  { name: "shader", what: "the shader demo", picture: "demo-shader", inputs: ["bundle/Demos/Shader.qml", "bundle/Demos/logic/shader.ts"] },
-  { name: "field-guide", what: "the field guide", picture: "demo-app", inputs: ["bundle/Demos/FieldGuide.qml", "bundle/Demos/logic/fieldGuide.ts"] },
-  { name: "motion", what: "the motion demo", picture: "demo-motion", inputs: ["bundle/Demos/Motion.qml", "bundle/Demos/logic/motion.ts", "bundle/motion.js"] },
+  { name: "lottie", what: "the Lottie demo", picture: "demo-lottie", inputs: ["bundle/Demos/Lottie.ljos", "bundle/Demos/lottie"] },
+  { name: "orbit", what: "the 3D demo", picture: "demo-orbit", inputs: ["bundle/Demos/Orbit.ljos", "bundle/Demos/logic/orbit.ts"] },
+  { name: "shader", what: "the shader demo", picture: "demo-shader", inputs: ["bundle/Demos/Shader.ljos", "bundle/Demos/logic/shader.ts"] },
+  { name: "field-guide", what: "the field guide", picture: "demo-app", inputs: ["bundle/Demos/FieldGuide.ljos", "bundle/Demos/logic/fieldGuide.ts"] },
+  { name: "motion", what: "the motion demo", picture: "demo-motion", inputs: ["bundle/Demos/Motion.ljos", "bundle/Demos/logic/motion.ts", "bundle/motion.js"] },
 ].map((demo) => ({ ...demo, route: PAGE.route, sizes: [["page", PAGE.shape]], inputs: [...demo.inputs, ...PAGE.inputs, ...SHARED] }));
 
 // The pro demos (Demos/pro.json): their apps come from ljos-ui at the
@@ -52,7 +52,7 @@ const pro = demos.map((demo) => ({
   route: route(demo),
   scheme: demo.scheme,
   sizes: [["wide", { width: demo.width, height: demo.height }], ...(demo.compact ? [["compact", demo.compact]] : [])],
-  inputs: ["ljos-ui.sha", "bundle/Demos/pro.json", `bundle/Demos/${demo.app}`, "bundle/Site/ProDemoPage.qml", ...SHARED],
+  inputs: ["ljos-ui.sha", "bundle/Demos/pro.json", `bundle/Demos/${demo.app}`, "bundle/Site/ProDemoPage.ljos", ...SHARED],
 }));
 
 export const recipes = [...pro, ...onDemosPage];

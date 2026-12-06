@@ -10,7 +10,7 @@ msgstr ""
 msgid "1 h ago"
 msgstr "1 時間前"
 
-#: ../Site/HeroStage.qml:42
+#: ../Site/HeroStage.ljos:42
 msgid "1 match"
 msgstr "1 件一致"
 
@@ -18,27 +18,27 @@ msgstr "1 件一致"
 msgid "10:00 Design review"
 msgstr "10:00 デザインレビュー"
 
-#: ../Site/DemosPage.qml:135
+#: ../Site/DemosPage.ljos:135
 msgid "3D you can orbit"
 msgstr "回転できる 3D"
 
-#: ../Site/Landing.qml:138
+#: ../Site/Landing.ljos:138
 msgid "<b>Try it on this shop.</b> Add something to the basket, then move <code>StatusSlot</code> in the code below. The layout changes and the basket keeps its items. Make a typo and the shop keeps working while you fix it."
 msgstr "<b>このショップで試してみてください。</b>バスケットに商品を入れてから、下のコードで <code>StatusSlot</code> を動かします。レイアウトが変わっても、バスケットの中身はそのまま残ります。タイプミスをしても、直しているあいだショップは動き続けます。"
 
-#: ../Site/LightPage.qml:150
+#: ../Site/LightPage.ljos:150
 msgid "A Debian guest with the Ljós apps on its desktop"
 msgstr "デスクトップに Ljós アプリが並ぶ Debian ゲスト"
 
-#: ../Site/DemosPage.qml:160
+#: ../Site/DemosPage.ljos:160
 msgid "A GLSL fragment shader whose uniforms are the effect's own properties. Once it runs, move or drag across it to swirl the light, tap to send out a ripple, and pick its colours. Press Edit shader to rewrite it: each edit is drawn as you type, and if one does not compile, the error is shown where it broke while the last version that compiled keeps running."
 msgstr "エフェクト自身のプロパティを uniform とする GLSL フラグメントシェーダーです。動き出したら、上でポインターを動かすかドラッグして光を渦巻かせ、タップで波紋を送り、配色を選んでください。「シェーダーを編集」を押すと書き換えられます。編集は入力するたびに描画され、コンパイルできない編集はエラーの箇所が示され、最後にコンパイルできた版がそのまま動き続けます。"
 
-#: ../Site/DemosPage.qml:186
+#: ../Site/DemosPage.ljos:186
 msgid "A bird field guide. Once it runs, filter the list by typing in Search, pick a species to read its notes, mark birds as seen to update the counter, and switch light and dark themes while keeping your selection."
 msgstr "野鳥のフィールドガイドです。実行後、検索欄に入力して一覧を絞り込み、種を選んでメモを読み、観察済みにチェックしてカウントを更新したり、選択を保ったままライトテーマとダークテーマを切り替えたりできます。"
 
-#: ../Site/BuiltWith.qml:60
+#: ../Site/BuiltWith.ljos:60
 msgid "A control surface for the coding agents on your machine. A browser tab, a terminal and a layout you can edit while it runs share one Ljós window. The <a href=\"/showcase/\">showcase</a> shows it running."
 msgstr "お使いのマシン上のコーディングエージェントを操るコントロール画面です。ブラウザのタブ、ターミナル、そして動かしたまま編集できるレイアウトが 1 つの Ljós ウィンドウに収まっています。動作の様子は<a href=\"/showcase/\">ショーケース</a>で見られます。"
 
@@ -46,31 +46,31 @@ msgstr "お使いのマシン上のコーディングエージェントを操る
 msgid "A door is open"
 msgstr "ドアが開いています"
 
-#: ../Site/DemosPage.qml:202
+#: ../Site/DemosPage.ljos:202
 msgid "A field guide to birds: a list of species beside the one picked, with notes and a count of those seen."
 msgstr "野鳥のフィールドガイド。種の一覧と選んだ種のメモ、観察した鳥の数が並びます。"
 
-#: ../Site/DemosPage.qml:149
+#: ../Site/DemosPage.ljos:149
 msgid "A lit 3D scene of shapes on a floor. Drag to turn it."
 msgstr "床の上に図形が並ぶライト付き 3D シーンです。ドラッグで回転できます。"
 
-#: ../Site/DemosPage.qml:136
+#: ../Site/DemosPage.ljos:136
 msgid "A lit 3D scene rendered by the same engine that runs natively on desktop and mobile. Once it runs, drag to orbit, scroll or pinch to zoom, and switch light and dark themes to watch the scene adapt."
 msgstr "デスクトップやモバイルでネイティブに動くのと同じエンジンで描画された、ライト付き 3D シーンです。実行後、ドラッグで回転、スクロールやピンチでズームでき、ライトテーマとダークテーマを切り替えるとシーンも追従します。"
 
-#: ../Site/BuiltWith.qml:43
+#: ../Site/BuiltWith.ljos:43
 msgid "A recipe card for red lentil soup, converted from a web page by Eldur and running on Ljós."
 msgstr "Eldur で Web ページから変換し、Ljós 上で動作している赤レンズ豆のスープのレシピカード。"
 
-#: ../Site/Landing.qml:231
+#: ../Site/Landing.ljos:231
 msgid "A round smartwatch face with neon rings beside the same watch in 3D, in its case on a linked band, its screen's ring glowing."
 msgstr "ネオンリングを備えた円形のスマートウォッチの文字盤と、その横に並ぶ同じウォッチの 3D モデル。ケースに収まりリンクバンドが付いており、画面のリングが光っています。"
 
-#: ../Site/DemosPage.qml:159
+#: ../Site/DemosPage.ljos:159
 msgid "A shader effect"
 msgstr "シェーダー効果"
 
-#: ../Site/Landing.qml:212
+#: ../Site/Landing.ljos:212
 msgid "A smartwatch's software beside the watch in 3D. Once it runs, swipe or tap the face, and drag the watch to turn it. The <a href=\"/demos/\">live demos</a> have more, and the <a href=\"/demos/watch/\">watch's own page</a> lets you edit every file. Where the browser lacks the WebAssembly or WebGL 2 it needs, a picture stands in."
 msgstr "3D のウォッチの横に並ぶスマートウォッチのソフトウェアです。実行したら、文字盤をスワイプまたはタップし、ウォッチをドラッグして回転できます。<a href=\"/demos/\">ライブデモ</a>には他にも多数のデモがあり、<a href=\"/demos/watch/\">ウォッチ専用ページ</a>ではすべてのファイルを編集できます。必要な WebAssembly や WebGL 2 がないブラウザーでは、代わりに画像が表示されます。"
 
@@ -78,15 +78,15 @@ msgstr "3D のウォッチの横に並ぶスマートウォッチのソフトウ
 msgid "A ten-minute walk after lunch would close your move ring."
 msgstr "昼食後に 10 分ほど歩くと、ムーブリングが完成します。"
 
-#: ../Site/BuiltWith.qml:49
+#: ../Site/BuiltWith.ljos:49
 msgid "A terminal for Linux and macOS, with tabs, splits and one small config file. It tells you when an agent in a pane is waiting for you. The <a href=\"/showcase/\">showcase</a> shows it running."
 msgstr "タブ、画面分割、そして小さな設定ファイル 1 つを備えた Linux と macOS 向けのターミナルです。ペイン内のエージェントがあなたの入力を待っていると知らせてくれます。動作の様子は<a href=\"/showcase/\">ショーケース</a>で見られます。"
 
-#: ../Site/BuiltWith.qml:27
+#: ../Site/BuiltWith.ljos:27
 msgid "A visual designer where the design is the app’s own QML. A change on the canvas leaves the rest of the file as it was, and agents drive Studio through MCP."
 msgstr "デザインそのものがアプリの QML になっているビジュアルデザイナーです。キャンバス上で変更してもファイルの他の部分はそのまま残り、エージェントは MCP 経由で Studio を操作できます。"
 
-#: ../Site/DemosPage.qml:185
+#: ../Site/DemosPage.ljos:185
 msgid "A whole app"
 msgstr "本格的なアプリ"
 
@@ -98,51 +98,51 @@ msgstr "4月"
 msgid "AUG"
 msgstr "8月"
 
-#: ../Shells/Desktop.qml:647 ../Shells/Desktop.qml:1208
+#: ../Shells/Desktop.ljos:647 ../Shells/Desktop.ljos:1208
 msgid "About ljos.dev"
 msgstr "ljos.dev について"
 
-#: ../Shells/Workbench.qml:412
+#: ../Shells/Workbench.ljos:412
 msgid "Activity"
 msgstr "アクティビティ"
 
-#: ../Shells/Workbench.qml:417
+#: ../Shells/Workbench.ljos:417
 msgid "Activity bar"
 msgstr "アクティビティバー"
 
-#: ../Demos/PantryShell.qml:176
+#: ../Demos/PantryShell.ljos:176
 msgid "Add an item, then edit the code. Your basket stays."
 msgstr "商品を追加してから、コードを編集してください。バスケットはそのまま残ります。"
 
-#: ../Demos/PantryShell.qml:115
+#: ../Demos/PantryShell.ljos:115
 msgid "Add bread"
 msgstr "パンを追加"
 
-#: ../Demos/PantryShell.qml:151
+#: ../Demos/PantryShell.ljos:151
 msgid "Add jam"
 msgstr "ジャムを追加"
 
-#: ../Demos/PantryShell.qml:79
+#: ../Demos/PantryShell.ljos:79
 msgid "Add tea"
 msgstr "紅茶を追加"
 
-#: ../Demos/Lottie.qml:203
+#: ../Demos/Lottie.ljos:202
 msgid "Again"
 msgstr "もう一度"
 
-#: ../Demos/AgentView.qml:329 ../Site/HeroStage.qml:25
+#: ../Demos/AgentView.ljos:329 ../Site/HeroStage.ljos:25
 msgid "Agent"
 msgstr "エージェント"
 
-#: ../Site/DeviceFrame.qml:38
+#: ../Site/DeviceFrame.ljos:38
 msgid "Agent MCP stream"
 msgstr "エージェント MCP ストリーム"
 
-#: ../Demos/AgentView.qml:389
+#: ../Demos/AgentView.ljos:389
 msgid "Agent log"
 msgstr "エージェントログ"
 
-#: ../Demos/AgentView.qml:143
+#: ../Demos/AgentView.ljos:143
 msgid "Agent: make this a board"
 msgstr "エージェント: これをボードにして"
 
@@ -150,7 +150,7 @@ msgstr "エージェント: これをボードにして"
 msgid "All caught up"
 msgstr "すべて確認済み"
 
-#: ../Shells/Desktop.qml:908
+#: ../Shells/Desktop.ljos:908
 msgid "All demos"
 msgstr "すべてのデモ"
 
@@ -158,11 +158,11 @@ msgstr "すべてのデモ"
 msgid "All doors closed"
 msgstr "すべてのドアが閉まっています"
 
-#: ../Site/ComponentCard.qml:186
+#: ../Site/ComponentCard.ljos:186
 msgid "Also takes"
 msgstr "ほかに受け取るもの"
 
-#: ../Demos/Watch/QuickSettings.ljos:46 ../Demos/WatchDemo.qml:257
+#: ../Demos/Watch/QuickSettings.ljos:46 ../Demos/WatchDemo.ljos:257
 msgid "Always on"
 msgstr "常時表示"
 
@@ -174,19 +174,19 @@ msgstr "常時表示ディスプレイは点灯し続けます。バッテリー
 msgid "Always-on face"
 msgstr "常時表示文字盤"
 
-#: ../Site/LandingCopy.qml:15
+#: ../Site/LandingCopy.ljos:15
 msgid "An agent turns a list into a board while the app runs; then it’s your turn."
 msgstr "アプリ実行中にエージェントがリストをボードへ変換します。次はあなたの番です。"
 
-#: ../Site/Landing.qml:116
+#: ../Site/Landing.ljos:116
 msgid "An app’s layout doesn’t have to be fixed. Let people, or their agents, replace it live, without losing their work. If an edit won’t compile, the last working layout stays."
 msgstr "アプリのレイアウトは固定である必要はありません。ユーザーやエージェントが作業を失わずにライブで差し替えられます。編集がコンパイルできなくても、最後に動いていたレイアウトがそのまま残ります。"
 
-#: ../Shells/Workbench.qml:475
+#: ../Shells/Workbench.ljos:475
 msgid "Appearance settings"
 msgstr "外観設定"
 
-#: ../Site/ShellSource.qml:165
+#: ../Site/ShellSource.ljos:165
 msgid "Apply"
 msgstr "適用"
 
@@ -194,11 +194,11 @@ msgstr "適用"
 msgid "Apps"
 msgstr "アプリ"
 
-#: ../Site/Landing.qml:292
+#: ../Site/Landing.ljos:292
 msgid "Apps and tools made with Ljós, all public on GitHub. The <a href=\"/showcase/\">showcase</a> has recordings of HAL-C2 and Hof and pictures of Studio and Eldur."
 msgstr "Ljós で作られたアプリとツールで、すべて GitHub で公開されています。<a href=\"/showcase/\">ショーケース</a>では HAL-C2 と Hof の録画と、Studio と Eldur の画像を紹介しています。"
 
-#: ../Site/ShowcasePage.qml:45
+#: ../Site/ShowcasePage.ljos:45
 msgid "Apps that run on Ljós today, recorded as they run. Each capture says what it shows about Ljós, and each app links to its source."
 msgstr "現在 Ljós 上で動作しているアプリを、実行中のまま録画しました。各録画では Ljós のどの特長を示しているかを解説し、すべてのアプリからソースコードへリンクしています。"
 
@@ -206,7 +206,7 @@ msgstr "現在 Ljós 上で動作しているアプリを、実行中のまま�
 msgid "Are we still on for tonight?"
 msgstr "今夜の予定、まだ大丈夫？"
 
-#: ../Site/LightPage.qml:342
+#: ../Site/LightPage.ljos:342
 msgid "As the guest showed them"
 msgstr "ゲストでの表示"
 
@@ -214,11 +214,11 @@ msgstr "ゲストでの表示"
 msgid "As the system"
 msgstr "システムに合わせる"
 
-#: ../Demos/DispatchCard.qml:360
+#: ../Demos/DispatchCard.ljos:360
 msgid "Assign crew"
 msgstr "担当チームを割り当て"
 
-#: ../Demos/DispatchCard.qml:361
+#: ../Demos/DispatchCard.ljos:361
 msgid "Assign crew to {0}"
 msgstr "{0} にチームを割り当て"
 
@@ -230,23 +230,23 @@ msgstr "バッテリー {0} %"
 msgid "BPM"
 msgstr "BPM"
 
-#: ../Demos/Watch/NoteDetail.ljos:63 ../Shells/Desktop.qml:584 ../Shells/Desktop.qml:707
+#: ../Demos/Watch/NoteDetail.ljos:63 ../Shells/Desktop.ljos:584 ../Shells/Desktop.ljos:707
 msgid "Back"
 msgstr "戻る"
 
-#: ../Site/ComponentsDeck.qml:243
+#: ../Site/ComponentsDeck.ljos:243
 msgid "Back to Ljós's own look"
 msgstr "Ljós 本来の外観に戻す"
 
-#: ../Site/ComponentCard.qml:163
+#: ../Site/ComponentCard.ljos:163
 msgid "Back to the example"
 msgstr "例に戻す"
 
-#: ../Site/DemosPage.qml:175
+#: ../Site/DemosPage.ljos:175
 msgid "Bands of liquid light swirling round a point, with palette chips under them and an Edit shader button over them."
 msgstr "一点を中心に渦巻く液体のような光の帯。下に配色の切り替え、上に「シェーダーを編集」ボタンがあります。"
 
-#: ../Pantry/Basket.qml:82
+#: ../Pantry/Basket.ljos:82
 msgid "Basket"
 msgstr "バスケット"
 
@@ -254,59 +254,59 @@ msgstr "バスケット"
 msgid "Battery at 20 %"
 msgstr "バッテリー残量 20 %"
 
-#: ../Site/CodeBlock.qml:114
+#: ../Site/CodeBlock.ljos:113
 msgid "Before"
 msgstr "変更前"
 
-#: ../Shells/Desktop.qml:738 ../Shells/Desktop.qml:875 ../Site/ChartsCopy.qml:14
+#: ../Shells/Desktop.ljos:738 ../Shells/Desktop.ljos:875 ../Site/ChartsCopy.ljos:14
 msgid "Benchmarks"
 msgstr "ベンチマーク"
 
-#: ../Site/HeroStage.qml:34
+#: ../Site/HeroStage.ljos:34
 msgid "Beta week"
 msgstr "ベータ週間"
 
-#: ../Demos/AgentView.qml:169
+#: ../Demos/AgentView.ljos:169
 msgid "Board"
 msgstr "ボード"
 
-#: ../Demos/AgentView.qml:170
+#: ../Demos/AgentView.ljos:170
 msgid "Board layout"
 msgstr "ボード表示"
 
-#: ../Site/LightPage.qml:147
+#: ../Site/LightPage.ljos:147
 msgid "Boot the guest"
 msgstr "ゲストを起動"
 
-#: ../Shells/Workbench.qml:921
+#: ../Shells/Workbench.ljos:921
 msgid "Bottom panel"
 msgstr "下部パネル"
 
-#: ../Demos/Motion.qml:26
+#: ../Demos/Motion.ljos:26
 msgid "Bouncy"
 msgstr "ポヨン"
 
-#: ../Demos/PantryShell.qml:100
+#: ../Demos/PantryShell.ljos:100
 msgid "Bread · £{0}"
 msgstr "パン · £{0}"
 
-#: ../Shells/Desktop.qml:732
+#: ../Shells/Desktop.ljos:732
 msgid "Browse all interactive demos"
 msgstr "すべてのインタラクティブデモを見る"
 
-#: ../Site/ReviewWords.qml:38
+#: ../Site/ReviewWords.ljos:38
 msgid "Building the app in it"
 msgstr "それでアプリを作る"
 
-#: ../Site/LandingCopy.qml:18
+#: ../Site/LandingCopy.ljos:18
 msgid "Built for agents"
 msgstr "エージェント向け設計"
 
-#: ../Site/Landing.qml:361
+#: ../Site/Landing.ljos:361
 msgid "Built together"
 msgstr "みんなでつくる"
 
-#: ../Site/Footer.qml:132 ../Site/Landing.qml:280 ../Site/ShowcasePage.qml:30
+#: ../Site/Footer.ljos:132 ../Site/Landing.ljos:280 ../Site/ShowcasePage.ljos:30
 msgid "Built with Ljós"
 msgstr "Ljós で構築"
 
@@ -314,27 +314,27 @@ msgstr "Ljós で構築"
 msgid "Cancel timer"
 msgstr "タイマーをキャンセル"
 
-#: ../Shells/Desktop.qml:603
+#: ../Shells/Desktop.ljos:603
 msgid "Capability: agentic first"
 msgstr "機能: エージェントファースト"
 
-#: ../Shells/Desktop.qml:602
+#: ../Shells/Desktop.ljos:602
 msgid "Capability: descriptive language"
 msgstr "機能: 宣言的言語"
 
-#: ../Shells/Desktop.qml:605
+#: ../Shells/Desktop.ljos:605
 msgid "Capability: live updates"
 msgstr "機能: ライブ更新"
 
-#: ../Shells/Desktop.qml:607
+#: ../Shells/Desktop.ljos:607
 msgid "Capability: malleable"
 msgstr "機能: 柔軟な改変"
 
-#: ../Shells/Desktop.qml:604
+#: ../Shells/Desktop.ljos:604
 msgid "Capability: several renderers"
 msgstr "機能: マルチレンダラー"
 
-#: ../Shells/Desktop.qml:606
+#: ../Shells/Desktop.ljos:606
 msgid "Capability: tools"
 msgstr "機能: 開発ツール"
 
@@ -362,31 +362,31 @@ msgstr "充電ポート"
 msgid "Charge {0} %"
 msgstr "充電 {0} %"
 
-#: ../Site/ChartsCopy.qml:10
+#: ../Site/ChartsCopy.ljos:10
 msgid "Chart gallery"
 msgstr "チャートギャラリー"
 
-#: ../Shells/Cyberpunk.qml:54 ../Shells/Desktop.qml:899 ../Site/ChartsCopy.qml:8 ../Site/Footer.qml:107 ../Site/Router.qml:52 ../Site/Router.qml:59 ../Site/Router.qml:111
+#: ../Shells/Cyberpunk.ljos:54 ../Shells/Desktop.ljos:899 ../Site/ChartsCopy.ljos:8 ../Site/Footer.ljos:107 ../Site/Router.ljos:52 ../Site/Router.ljos:59 ../Site/Router.ljos:111
 msgid "Charts"
 msgstr "チャート"
 
-#: ../Site/ChartsPage.qml:298
+#: ../Site/ChartsPage.ljos:298
 msgid "Charts of ljos-charts {0}."
 msgstr "ljos-charts のコミット {0} のチャート。"
 
-#: ../Demos/AgentReplay.qml:44
+#: ../Demos/AgentReplay.ljos:44
 msgid "Check that Feeder 12 kept its crew."
 msgstr "Feeder 12 のチーム割り当てが保持されているか確認します。"
 
-#: ../Demos/AgentReplay.qml:39
+#: ../Demos/AgentReplay.ljos:39
 msgid "Check that the app is running."
 msgstr "アプリが動作しているか確認します。"
 
-#: ../Demos/AgentReplay.qml:45
+#: ../Demos/AgentReplay.ljos:45
 msgid "Check what still needs a crew."
 msgstr "まだチームが必要な項目を確認します。"
 
-#: ../Site/Preferences.qml:33
+#: ../Site/Preferences.ljos:33
 msgid "Classic desktop application window with menu bar, toolbar, sidebar, and status bar."
 msgstr "メニューバー、ツールバー、サイドバー、ステータスバーを備えた定番デスクトップウィンドウ。"
 
@@ -394,7 +394,7 @@ msgstr "メニューバー、ツールバー、サイドバー、ステータス
 msgid "Clear all"
 msgstr "すべて消去"
 
-#: ../Shells/Workbench.qml:1087
+#: ../Shells/Workbench.ljos:1087
 msgid "Clear log"
 msgstr "ログを消去"
 
@@ -406,84 +406,84 @@ msgstr "空調"
 msgid "Climate off"
 msgstr "空調オフ"
 
-#: ../Shells/Cyberpunk.qml:355 ../Shells/Cyberpunk.qml:619
+#: ../Shells/Cyberpunk.ljos:355 ../Shells/Cyberpunk.ljos:619
 msgid "Clock"
 msgstr "時計"
 
-#: ../Shells/Cyberpunk.qml:357 ../Shells/Cyberpunk.qml:621
+#: ../Shells/Cyberpunk.ljos:357 ../Shells/Cyberpunk.ljos:621
 msgid "Clock {0}"
 msgstr "時計 {0}"
 
-#: ../Shells/Desktop.qml:1234
+#: ../Shells/Desktop.ljos:1234
 msgid "Close"
 msgstr "閉じる"
 
-#: ../Site/ObserverDock.qml:184
+#: ../Site/ObserverDock.ljos:184
 msgctxt "observer"
 msgid "Close"
 msgstr "閉じる"
 
-#: ../Site/MenuButton.qml:14
+#: ../Site/MenuButton.ljos:14
 msgid "Close menu"
 msgstr "メニューを閉じる"
 
-#: ../Site/ShellSource.qml:104
+#: ../Site/ShellSource.ljos:104
 msgid "Close shell source"
 msgstr "シェルのソースを閉じる"
 
-#: ../Demos/Shader.qml:208
+#: ../Demos/Shader.ljos:206
 msgid "Close source"
 msgstr "ソースを閉じる"
 
-#: ../Site/ObserverDock.qml:185
+#: ../Site/ObserverDock.ljos:185
 msgid "Close the Observer"
 msgstr "オブザーバーを閉じる"
 
-#: ../Site/ShowcaseEngine.qml:313
+#: ../Site/ShowcaseEngine.ljos:313
 msgid "Close the editor"
 msgstr "エディタを閉じる"
 
-#: ../Site/ShowcaseEngine.qml:314
+#: ../Site/ShowcaseEngine.ljos:314
 msgid "Close the editor of {0}"
 msgstr "{0} のエディタを閉じる"
 
-#: ../Demos/Shader.qml:193
+#: ../Demos/Shader.ljos:191
 msgid "Close the shader's source"
 msgstr "シェーダーのソースを閉じる"
 
-#: ../Shells/Desktop.qml:1048 ../Shells/Workbench.qml:783
+#: ../Shells/Desktop.ljos:1048 ../Shells/Workbench.ljos:783
 msgid "Close {0}"
 msgstr "{0} を閉じる"
 
-#: ../Demos/DispatchCard.qml:331
+#: ../Demos/DispatchCard.ljos:331
 msgid "Closed"
 msgstr "完了"
 
-#: ../Site/CodeEditor.qml:25
+#: ../Site/CodeEditor.ljos:25
 msgid "Code"
 msgstr "コード"
 
-#: ../Site/CodeBlock.qml:485
+#: ../Site/CodeBlock.ljos:484
 msgid "Code: {0}"
 msgstr "コード: {0}"
 
-#: ../Shells/Workbench.qml:887
+#: ../Shells/Workbench.ljos:887
 msgid "Collapse inspector"
 msgstr "インスペクターを折りたたむ"
 
-#: ../Site/Footer.qml:125
+#: ../Site/Footer.ljos:125
 msgid "Community principles"
 msgstr "コミュニティ原則"
 
-#: ../Site/ReviewPicker.qml:165
+#: ../Site/ReviewPicker.ljos:165
 msgid "Compare at least two."
 msgstr "少なくとも 2 つを比べてください。"
 
-#: ../Shells/Cyberpunk.qml:53 ../Shells/Desktop.qml:891 ../Site/ComponentsPage.qml:34 ../Site/Footer.qml:106 ../Site/Router.qml:51 ../Site/Router.qml:59 ../Site/Router.qml:109
+#: ../Shells/Cyberpunk.ljos:53 ../Shells/Desktop.ljos:891 ../Site/ComponentsPage.ljos:34 ../Site/Footer.ljos:106 ../Site/Router.ljos:51 ../Site/Router.ljos:59 ../Site/Router.ljos:109
 msgid "Components"
 msgstr "コンポーネント"
 
-#: ../Shells/Cyberpunk.qml:49
+#: ../Shells/Cyberpunk.ljos:49
 msgid "Console"
 msgstr "コンソール"
 
@@ -491,32 +491,32 @@ msgstr "コンソール"
 msgid "Cooling"
 msgstr "冷房中"
 
-#: ../Site/CodeBlock.qml:649 ../Site/CodeBlock.qml:650
+#: ../Site/CodeBlock.ljos:648 ../Site/CodeBlock.ljos:649
 msgid "Copied"
 msgstr "コピー済み"
 
-#: ../Site/CodeBlock.qml:649
+#: ../Site/CodeBlock.ljos:648
 msgctxt "code"
 msgid "Copy"
 msgstr "コピー"
 
-#: ../Site/CodeBlock.qml:650
+#: ../Site/CodeBlock.ljos:649
 msgid "Copy {0}"
 msgstr "{0} をコピー"
 
-#: ../Demos/WatchDemo.qml:214
+#: ../Demos/WatchDemo.ljos:214
 msgid "Crown ↑"
 msgstr "クラウン ↑"
 
-#: ../Demos/WatchDemo.qml:221
+#: ../Demos/WatchDemo.ljos:221
 msgid "Crown ↓"
 msgstr "クラウン ↓"
 
-#: ../Site/ShellSwitcher.qml:56
+#: ../Site/ShellSwitcher.ljos:56
 msgid "Current shell: {label}"
 msgstr "現在のシェル: {label}"
 
-#: ../Site/Preferences.qml:31
+#: ../Site/Preferences.ljos:31
 msgid "Cyberpunk"
 msgstr "サイバーパンク"
 
@@ -524,19 +524,19 @@ msgstr "サイバーパンク"
 msgid "DEC"
 msgstr "12月"
 
-#: ../Demos/Lottie.qml:97
+#: ../Demos/Lottie.ljos:96
 msgid "Dance (loops)"
 msgstr "ダンス（ループ）"
 
-#: ../Demos/Cockpit/SettingsPanel.ljos:47 ../Site/Preferences.qml:38
+#: ../Demos/Cockpit/SettingsPanel.ljos:47 ../Site/Preferences.ljos:38
 msgid "Dark"
 msgstr "ダーク"
 
-#: ../Shells/Desktop.qml:523
+#: ../Shells/Desktop.ljos:523
 msgid "Dark colour scheme"
 msgstr "ダーク配色"
 
-#: ../Site/LightPage.qml:128
+#: ../Site/LightPage.ljos:128
 msgid "Debian for 64-bit Arm, booted in this tab, with the apps on its desktop."
 msgstr "64 ビット Arm 向けの Debian をこのタブで起動し、デスクトップにアプリを置いています。"
 
@@ -544,11 +544,11 @@ msgstr "64 ビット Arm 向けの Debian をこのタブで起動し、デス�
 msgid "Defrost"
 msgstr "デフロスト"
 
-#: ../Shells/Cyberpunk.qml:50 ../Shells/Desktop.qml:731 ../Shells/Desktop.qml:903 ../Site/Footer.qml:103 ../Site/Router.qml:48 ../Site/Router.qml:59 ../Site/Router.qml:103
+#: ../Shells/Cyberpunk.ljos:50 ../Shells/Desktop.ljos:731 ../Shells/Desktop.ljos:903 ../Site/Footer.ljos:103 ../Site/Router.ljos:48 ../Site/Router.ljos:59 ../Site/Router.ljos:103
 msgid "Demos"
 msgstr "デモ"
 
-#: ../Shells/Workbench.qml:603
+#: ../Shells/Workbench.ljos:603
 msgid "Demos/"
 msgstr "デモ/"
 
@@ -556,15 +556,15 @@ msgstr "デモ/"
 msgid "Design review at 10:00"
 msgstr "10:00 デザインレビュー"
 
-#: ../Site/Preferences.qml:33
+#: ../Site/Preferences.ljos:33
 msgid "Desktop"
 msgstr "デスクトップ"
 
-#: ../Shells/Workbench.qml:1212
+#: ../Shells/Workbench.ljos:1212
 msgid "Diagnostics: {0}"
 msgstr "診断: {0}"
 
-#: ../Demos/Shader.qml:376
+#: ../Demos/Shader.ljos:374
 msgid "Did not compile; keeping the last working version: {0}"
 msgstr "コンパイルできませんでした。最後に動いた版を使い続けます: {0}"
 
@@ -572,7 +572,7 @@ msgstr "コンパイルできませんでした。最後に動いた版を使い
 msgid "Dismiss"
 msgstr "閉じる"
 
-#: ../Demos/AgentStage.qml:83
+#: ../Demos/AgentStage.ljos:83
 msgid "Dispatch"
 msgstr "配車・指令"
 
@@ -584,51 +584,51 @@ msgstr "距離"
 msgid "Do not disturb"
 msgstr "おやすみモード"
 
-#: ../Shells/Cyberpunk.qml:58 ../Site/Footer.qml:102 ../Site/Router.qml:47
+#: ../Shells/Cyberpunk.ljos:58 ../Site/Footer.ljos:102 ../Site/Router.ljos:47
 msgid "Docs"
 msgstr "ドキュメント"
 
-#: ../Shells/Desktop.qml:997
+#: ../Shells/Desktop.ljos:997
 msgid "Documents"
 msgstr "ドキュメント"
 
-#: ../Demos/AgentView.qml:186 ../Demos/Watch/WorkoutPage.ljos:169
+#: ../Demos/AgentView.ljos:186 ../Demos/Watch/WorkoutPage.ljos:169
 msgid "Done"
 msgstr "完了"
 
-#: ../Demos/AgentView.qml:186
+#: ../Demos/AgentView.ljos:186
 msgid "Done. Try Assign crew or List / Board."
 msgstr "完了。「担当チームを割り当て」や「リスト / ボード」を試してみてください。"
 
-#: ../Site/LightPage.qml:222
+#: ../Site/LightPage.ljos:222
 msgid "Download"
 msgstr "ダウンロード"
 
-#: ../Demos/Motion.qml:66
+#: ../Demos/Motion.ljos:66
 msgid "Drag the ring · three springs chase it"
 msgstr "リングをドラッグ · 3 つのばねが追いかけます"
 
-#: ../Demos/Orbit.qml:271
+#: ../Demos/Orbit.ljos:271
 msgid "Drag to orbit · scroll or pinch to zoom"
 msgstr "ドラッグで回転 · スクロールまたはピンチでズーム"
 
-#: ../Demos/Shader.qml:181
+#: ../Demos/Shader.ljos:179
 msgid "Drag to swirl the light · tap for a ripple"
 msgstr "ドラッグで光が渦巻く · タップで波紋"
 
-#: ../Demos/WatchDemo.qml:476
+#: ../Demos/WatchDemo.ljos:476
 msgid "Drag to turn it"
 msgstr "ドラッグして回転"
 
-#: ../Site/ChartTile.qml:212
+#: ../Site/ChartTile.ljos:212
 msgid "Drawing the chart…"
 msgstr "チャートを描画中…"
 
-#: ../Demos/Orbit.qml:288
+#: ../Demos/Orbit.ljos:288
 msgid "Drawn by Ljós's 3D renderer"
 msgstr "Ljós の 3D レンダラーで描画"
 
-#: ../Site/ComponentCard.qml:89
+#: ../Site/ComponentCard.ljos:89
 msgid "Draws with {0}."
 msgstr "{0} で描画します。"
 
@@ -648,35 +648,35 @@ msgstr "運転席の設定: {0}"
 msgid "Driver warmer"
 msgstr "運転席を上げる"
 
-#: ../Site/LightPage.qml:56
+#: ../Site/LightPage.ljos:56
 msgid "Each app below is one program for 64-bit Arm, its QML compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest and run them yourself."
 msgstr "以下の各アプリは 64 ビット Arm 向けのひとつのプログラムで、QML はコンパイルして組み込まれ、パーサーはなく、Ljós のうち必要な部分だけを含みます。それぞれのディスク上とメモリ上の重さを、このブラウザータブで動く Debian ゲストで計測しました。同じゲストを起動して、自分で動かしてみてください。"
 
-#: ../Site/LightPage.qml:56
+#: ../Site/LightPage.ljos:56
 msgid "Each app below is one program for 64-bit Arm, its QML compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest to see where they ran."
 msgstr "以下の各アプリは 64 ビット Arm 向けのひとつのプログラムで、QML はコンパイルして組み込まれ、パーサーはなく、Ljós のうち必要な部分だけを含みます。それぞれのディスク上とメモリ上の重さを、このブラウザータブで動く Debian ゲストで計測しました。同じゲストを起動すると、どこで動いたかがわかります。"
 
-#: ../Site/ReviewPage.qml:206
+#: ../Site/ReviewPage.ljos:206
 msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
 msgstr "各アプリのコード全体、そのデータ、それを計測したスクリプトは、このページのビルド元のコミットで、ひとつのリポジトリにあります。"
 
-#: ../Site/ChartsCopy.qml:11
+#: ../Site/ChartsCopy.ljos:11
 msgid "Each chart below is written in Ljós's own QML dialect and compiled in your browser. The Rust charting code runs as WebAssembly and draws into Ljós's display list, just as it does on desktop."
 msgstr "以下の各チャートは Ljós 独自の QML 方言で書かれ、ブラウザー内でコンパイルされます。Rust のチャート描画コードは WebAssembly として動き、デスクトップと同じように Ljós のディスプレイリストへ描画します。"
 
-#: ../Site/DemosPage.qml:53
+#: ../Site/DemosPage.ljos:53
 msgid "Each demo is a complete Ljós app that passes ljos check, compiled ahead of time and mounted in this page. Once a demo runs, switch between light and dark themes in the header to watch it follow. Edit the live source on the cockpit and smartwatch pages, and rewrite a shop's shell while it runs on the {shopLink}. A demo keeps its picture and description where the browser lacks the WebAssembly or WebGL 2 it needs."
 msgstr "各デモは ljos check を通る完全な Ljós アプリで、事前にコンパイルされ、このページに組み込まれています。デモが動いたら、ヘッダーでライトとダークのテーマを切り替えて、追従する様子を見てください。コックピットとスマートウォッチのページではライブのソースを編集でき、{shopLink}ではお店のシェルを動かしたまま書き換えられます。ブラウザに必要な WebAssembly や WebGL 2 がない場合、デモは画像と説明を表示したままになります。"
 
-#: ../Site/ReviewRest.qml:199
+#: ../Site/ReviewRest.ljos:199
 msgid "Each entry's MIME handling"
 msgstr "各エントリの MIME の扱い"
 
-#: ../Site/ReviewCode.qml:36
+#: ../Site/ReviewCode.ljos:36
 msgid "Each entry's code of the feature"
 msgstr "各エントリのこの機能のコード"
 
-#: ../Site/ReviewRendering.qml:58
+#: ../Site/ReviewRendering.ljos:58
 msgid "Each entry's picture"
 msgstr "各エントリの画像"
 
@@ -684,68 +684,68 @@ msgstr "各エントリの画像"
 msgid "Each side"
 msgstr "左右独立"
 
-#: ../Site/ChartTile.qml:274 ../Site/ShowcaseEngine.qml:313
+#: ../Site/ChartTile.ljos:274 ../Site/ShowcaseEngine.ljos:313
 msgid "Edit"
 msgstr "編集"
 
-#: ../Site/CodeBlock.qml:873
+#: ../Site/CodeBlock.ljos:872
 msgctxt "stage"
 msgid "Edit"
 msgstr "編集"
 
-#: ../Demos/Shader.qml:208
+#: ../Demos/Shader.ljos:206
 msgid "Edit shader"
 msgstr "シェーダーを編集"
 
-#: ../Demos/PantryDemo.qml:280
+#: ../Demos/PantryDemo.ljos:280
 msgid "Edit the Pantry's Shell.qml"
 msgstr "Pantry の Shell.qml を編集"
 
-#: ../Demos/Shader.qml:357
+#: ../Demos/Shader.ljos:355
 msgid "Edit the fragment shader"
 msgstr "フラグメントシェーダーを編集"
 
-#: ../Site/LiveSource.qml:209
+#: ../Site/LiveSource.ljos:209
 msgid "Edit the running shell's QML"
 msgstr "実行中のシェルの QML を編集"
 
-#: ../Demos/Shader.qml:193
+#: ../Demos/Shader.ljos:191
 msgid "Edit the shader's source"
 msgstr "シェーダーのソースを編集"
 
-#: ../Site/ChartTile.qml:275 ../Site/ChartTile.qml:333
+#: ../Site/ChartTile.ljos:275 ../Site/ChartTile.ljos:333
 msgid "Edit the {0} chart's code"
 msgstr "{0} チャートのコードを編集"
 
-#: ../Site/ShellSource.qml:135
+#: ../Site/ShellSource.ljos:135
 msgid "Edit this shell's QML"
 msgstr "このシェルの QML を編集"
 
-#: ../Site/CodeBlock.qml:801 ../Site/CodeBlock.qml:874 ../Site/ShowcaseEngine.qml:314
+#: ../Site/CodeBlock.ljos:800 ../Site/CodeBlock.ljos:873 ../Site/ShowcaseEngine.ljos:314
 msgid "Edit {0}"
 msgstr "{0} を編集"
 
-#: ../Site/ProDemoPage.qml:430 ../Site/ShowcaseEngine.qml:403
+#: ../Site/ProDemoPage.ljos:430 ../Site/ShowcaseEngine.ljos:403
 msgid "Edit {0} of {1}"
 msgstr "{1} の {0} を編集"
 
-#: ../Site/ChartTile.qml:295 ../Site/CodeBlock.qml:928
+#: ../Site/ChartTile.ljos:295 ../Site/CodeBlock.ljos:927
 msgid "Edited"
 msgstr "編集済み"
 
-#: ../Shells/Workbench.qml:692
+#: ../Shells/Workbench.ljos:692
 msgid "Editor"
 msgstr "エディター"
 
-#: ../Site/Preferences.qml:30
+#: ../Site/Preferences.ljos:30
 msgid "Editorial layout for reading, trying demos, and comparing specs."
 msgstr "記事の閲覧、デモの試行、仕様比較に適したエディトリアルレイアウト。"
 
-#: ../Site/BuiltWith.qml:36 ../Site/Footer.qml:142
+#: ../Site/BuiltWith.ljos:36 ../Site/Footer.ljos:142
 msgid "Eldur"
 msgstr "Eldur"
 
-#: ../Site/Preferences.qml:30
+#: ../Site/Preferences.ljos:30
 msgid "Elegant"
 msgstr "エレガント"
 
@@ -753,23 +753,23 @@ msgstr "エレガント"
 msgid "End"
 msgstr "終了"
 
-#: ../Demos/AgentView.qml:186
+#: ../Demos/AgentView.ljos:186
 msgid "End result, not run"
 msgstr "最終状態（未実行）"
 
-#: ../Site/ReviewCode.qml:61 ../Site/ReviewRest.qml:200
+#: ../Site/ReviewCode.ljos:61 ../Site/ReviewRest.ljos:200
 msgid "Entry"
 msgstr "エントリ"
 
-#: ../Site/ChartsCopy.qml:9
+#: ../Site/ChartsCopy.ljos:9
 msgid "Every chart in Ljos.Charts, running right on this page. Adjust a control to rewrite and run its code, or open the code, edit it, and run your changes."
 msgstr "Ljos.Charts のすべてのチャートが、このページ上でそのまま動いています。コントロールを調整するとコードが書き換わって実行されます。コードを開いて編集し、変更を実行することもできます。"
 
-#: ../Site/ComponentsDeck.qml:128 ../Site/ComponentsDeck.qml:132 ../Site/ComponentsDeck.qml:171 ../Site/ComponentsPage.qml:75 ../Site/ComponentsPage.qml:93
+#: ../Site/ComponentsDeck.ljos:128 ../Site/ComponentsDeck.ljos:132 ../Site/ComponentsDeck.ljos:171 ../Site/ComponentsPage.ljos:75 ../Site/ComponentsPage.ljos:93
 msgid "Every component"
 msgstr "すべてのコンポーネント"
 
-#: ../Site/Capability.qml:99
+#: ../Site/Capability.ljos:99
 msgid "Example"
 msgstr "サンプル"
 
@@ -777,11 +777,11 @@ msgstr "サンプル"
 msgid "Exercise"
 msgstr "エクササイズ"
 
-#: ../Shells/Workbench.qml:799
+#: ../Shells/Workbench.ljos:799
 msgid "Expand inspector"
 msgstr "インスペクターを展開"
 
-#: ../Shells/Workbench.qml:430 ../Shells/Workbench.qml:517 ../Shells/Workbench.qml:1145
+#: ../Shells/Workbench.ljos:430 ../Shells/Workbench.ljos:517 ../Shells/Workbench.ljos:1145
 msgid "Explorer"
 msgstr "エクスプローラー"
 
@@ -797,7 +797,7 @@ msgstr "金"
 msgid "Face"
 msgstr "文字盤"
 
-#: ../Site/ReviewChart.qml:206
+#: ../Site/ReviewChart.ljos:206
 msgid "Failed in this run: {modelData}"
 msgstr "このパスで失敗：{modelData}"
 
@@ -817,60 +817,60 @@ msgstr "風量 {0} / {1}"
 msgid "Fan {0}"
 msgstr "風量 {0}"
 
-#: ../Site/Landing.qml:198
+#: ../Site/Landing.ljos:198
 msgid "Fast, and quiet when idle"
 msgstr "高速、待機時は静か"
 
-#: ../Site/ReviewCode.qml:40
+#: ../Site/ReviewCode.ljos:40
 msgid "Feature"
 msgstr "機能"
 
-#: ../Demos/AgentReplay.qml:41
+#: ../Demos/AgentReplay.ljos:41
 msgid "Feeder 12 needs a crew. Find its button."
 msgstr "Feeder 12 にチームが必要です。ボタンを見つけてください。"
 
-#: ../Demos/FieldGuide.qml:99
+#: ../Demos/FieldGuide.ljos:99
 msgid "Field guide"
 msgstr "フィールドガイド"
 
-#: ../Shells/Desktop.qml:443
+#: ../Shells/Desktop.ljos:443
 msgctxt "menu bar"
 msgid "File"
 msgstr "ファイル"
 
-#: ../Shells/Desktop.qml:529
+#: ../Shells/Desktop.ljos:529
 msgid "Follow system colour scheme"
 msgstr "システムの配色に合わせる"
 
-#: ../Shells/Desktop.qml:589 ../Shells/Desktop.qml:713
+#: ../Shells/Desktop.ljos:589 ../Shells/Desktop.ljos:713
 msgid "Forward"
 msgstr "進む"
 
-#: ../Demos/Shader.qml:305
+#: ../Demos/Shader.ljos:303
 msgid "Fragment shader · GLSL ES 3.0"
 msgstr "フラグメントシェーダー · GLSL ES 3.0"
 
-#: ../Shells/Cyberpunk.qml:367 ../Shells/Cyberpunk.qml:610
+#: ../Shells/Cyberpunk.ljos:367 ../Shells/Cyberpunk.ljos:610
 msgid "Frame rate"
 msgstr "フレームレート"
 
-#: ../Shells/Cyberpunk.qml:369 ../Shells/Cyberpunk.qml:612
+#: ../Shells/Cyberpunk.ljos:369 ../Shells/Cyberpunk.ljos:612
 msgid "Frame rate not measured yet"
 msgstr "フレームレート未計測"
 
-#: ../Shells/Cyberpunk.qml:369 ../Shells/Cyberpunk.qml:612
+#: ../Shells/Cyberpunk.ljos:369 ../Shells/Cyberpunk.ljos:612
 msgid "Frame rate {0} fps"
 msgstr "フレームレート {0} fps"
 
-#: ../Shells/Desktop.qml:883 ../Site/Footer.qml:105 ../Site/Router.qml:59 ../Site/Router.qml:107
+#: ../Shells/Desktop.ljos:883 ../Site/Footer.ljos:105 ../Site/Router.ljos:59 ../Site/Router.ljos:107
 msgid "Framework review"
 msgstr "フレームワークレビュー"
 
-#: ../Site/ReviewPicker.qml:27 ../Site/ReviewPicker.qml:31
+#: ../Site/ReviewPicker.ljos:27 ../Site/ReviewPicker.ljos:31
 msgid "Frameworks to compare"
 msgstr "比較するフレームワーク"
 
-#: ../Site/ComponentsPage.qml:58
+#: ../Site/ComponentsPage.ljos:58
 msgid "From ljos-components at {0}."
 msgstr "ljos-components のコミット {0} より。"
 
@@ -878,7 +878,7 @@ msgstr "ljos-components のコミット {0} より。"
 msgid "Frunk"
 msgstr "フランク"
 
-#: ../Site/Preferences.qml:31
+#: ../Site/Preferences.ljos:31
 msgid "Full-bleed HUD console with live telemetry rails and mission-style panels."
 msgstr "ライブテレメトリーレールとミッション風パネルを備えた全画面 HUD コンソール。"
 
@@ -886,23 +886,23 @@ msgstr "ライブテレメトリーレールとミッション風パネルを備
 msgid "Gear {0}"
 msgstr "ギア {0}"
 
-#: ../Demos/Lottie.qml:97
+#: ../Demos/Lottie.ljos:96
 msgid "Genie (plays once)"
 msgstr "ジーニー（1 回再生）"
 
-#: ../Site/LandingCopy.qml:11
+#: ../Site/LandingCopy.ljos:11
 msgid "Get started"
 msgstr "はじめる"
 
-#: ../Shells/Desktop.qml:629
+#: ../Shells/Desktop.ljos:629
 msgid "Getting started guide"
 msgstr "はじめに"
 
-#: ../Site/Footer.qml:123
+#: ../Site/Footer.ljos:123
 msgid "GitHub"
 msgstr "GitHub"
 
-#: ../Demos/WatchDemo.qml:198
+#: ../Demos/WatchDemo.ljos:198
 msgid "Give the watch its other screen"
 msgstr "ウォッチの画面をもう一方の形状に切り替え"
 
@@ -910,20 +910,20 @@ msgstr "ウォッチの画面をもう一方の形状に切り替え"
 msgid "Glow"
 msgstr "グロー"
 
-#: ../Shells/Desktop.qml:576
+#: ../Shells/Desktop.ljos:576
 msgctxt "menu bar"
 msgid "Go"
 msgstr "移動"
 
-#: ../Shells/Desktop.qml:714
+#: ../Shells/Desktop.ljos:714
 msgid "Go to next route"
 msgstr "次のルートへ移動"
 
-#: ../Shells/Desktop.qml:708
+#: ../Shells/Desktop.ljos:708
 msgid "Go to previous route"
 msgstr "前のルートへ移動"
 
-#: ../Site/Landing.qml:441
+#: ../Site/Landing.ljos:441
 msgid "Goals and principles"
 msgstr "目標と原則"
 
@@ -931,19 +931,19 @@ msgstr "目標と原則"
 msgid "Grid face"
 msgstr "グリッド文字盤"
 
-#: ../Site/BuiltWith.qml:58 ../Site/Footer.qml:144
+#: ../Site/BuiltWith.ljos:58 ../Site/Footer.ljos:144
 msgid "HAL-C2"
 msgstr "HAL-C2"
 
-#: ../Site/BuiltWith.qml:65
+#: ../Site/BuiltWith.ljos:65
 msgid "HAL-C2 with threads from several projects down the left, an agent’s reply about 17 passing tests, and the Larkspur Bakery page in a browser tab."
 msgstr "左に複数のプロジェクトのスレッド、17 件のテスト成功を伝えるエージェントの返答、ブラウザのタブに Larkspur Bakery のページを表示した HAL-C2。"
 
-#: ../Demos/Lottie.qml:113
+#: ../Demos/Lottie.ljos:112
 msgid "HAL-C2's dancing avatar, looping"
 msgstr "HAL-C2 のダンスアバター（ループ再生）"
 
-#: ../Demos/Lottie.qml:130
+#: ../Demos/Lottie.ljos:129
 msgid "HAL-C2's genie avatar, plays once"
 msgstr "HAL-C2 のジーニーアバター（1 回再生）"
 
@@ -967,60 +967,60 @@ msgstr "心拍数、直近 {0} 秒"
 msgid "Heating"
 msgstr "暖房中"
 
-#: ../Shells/Desktop.qml:621
+#: ../Shells/Desktop.ljos:621
 msgctxt "menu bar"
 msgid "Help"
 msgstr "ヘルプ"
 
-#: ../Demos/WatchDemo.qml:430
+#: ../Demos/WatchDemo.ljos:430
 msgid "Hold"
 msgstr "止める"
 
-#: ../Shells/Desktop.qml:719 ../Shells/Desktop.qml:857 ../Site/Router.qml:59 ../Site/Router.qml:101
+#: ../Shells/Desktop.ljos:719 ../Shells/Desktop.ljos:857 ../Site/Router.ljos:59 ../Site/Router.ljos:101
 msgid "Home"
 msgstr "ホーム"
 
-#: ../Site/ComponentTable.qml:40
+#: ../Site/ComponentTable.ljos:40
 msgid "How"
 msgstr "方法"
 
-#: ../Site/Landing.qml:311
+#: ../Site/Landing.ljos:311
 msgid "How does Ljós compare? The <a href=\"/review/\">framework review</a> builds the same app in each of several UI frameworks and measures them, rows where Ljós loses included."
 msgstr "Ljós は他と比べてどうか。<a href=\"/review/\">フレームワークレビュー</a>では、同じアプリを複数の UI フレームワークで作って計測しています。Ljós が負けている項目も含めて。"
 
-#: ../Site/Footer.qml:108 ../Site/Router.qml:59 ../Site/Router.qml:113
+#: ../Site/Footer.ljos:108 ../Site/Router.ljos:59 ../Site/Router.ljos:113
 msgid "How light"
 msgstr "どれだけ軽いか"
 
-#: ../Site/LightPage.qml:39
+#: ../Site/LightPage.ljos:39
 msgid "How light a Ljós app is"
 msgstr "Ljós アプリはどれだけ軽いか"
 
-#: ../Site/ReviewRest.qml:46 ../Site/ReviewRest.qml:50
+#: ../Site/ReviewRest.ljos:46 ../Site/ReviewRest.ljos:50
 msgid "How much code each is"
 msgstr "それぞれのコード量"
 
-#: ../Site/ReviewPage.qml:559
+#: ../Site/ReviewPage.ljos:559
 msgid "How much code each is, each entry's code, its MIME library, its pictures and a few words on each framework come once the page has loaded."
 msgstr "それぞれのコード量、各エントリのコード、その MIME ライブラリ、画像、各フレームワークのひとことは、ページの読み込みが終わると表示されます。"
 
-#: ../Site/ReviewMeasured.qml:68
+#: ../Site/ReviewMeasured.ljos:68
 msgid "How this pass was measured"
 msgstr "このパスの測定方法"
 
-#: ../Site/LightPage.qml:398
+#: ../Site/LightPage.ljos:398
 msgid "How this was measured"
 msgstr "測定方法"
 
-#: ../Shells/Desktop.qml:1152 ../Shells/Workbench.qml:1099
+#: ../Shells/Desktop.ljos:1152 ../Shells/Workbench.ljos:1099
 msgid "Hydrated in {0} ms"
 msgstr "{0} ms でハイドレート"
 
-#: ../Demos/FieldGuide.qml:264
+#: ../Demos/FieldGuide.ljos:264
 msgid "I have seen this one"
 msgstr "これを見たことがある"
 
-#: ../Site/Preferences.qml:32
+#: ../Site/Preferences.ljos:32
 msgid "IDE-style workspace with file tree, tabbed centre pane, and inspector docks."
 msgstr "ファイルツリー、タブ付き中央ペイン、インスペクタードックを備えた IDE 風ワークスペース。"
 
@@ -1036,39 +1036,39 @@ msgstr "{0, plural, other {# メートル}}先、{1}（{2}へ）"
 msgid "In {0, plural, one {# mile} other {# miles}}, {1} onto {2}"
 msgstr "{0, plural, other {# マイル}}先、{1}（{2}へ）"
 
-#: ../Site/ReviewChart.qml:91
+#: ../Site/ReviewChart.ljos:91
 msgid "In {0}."
 msgstr "単位：{0}。"
 
-#: ../Site/ReviewChart.qml:91
+#: ../Site/ReviewChart.ljos:91
 msgid "In {0}; lower is better."
 msgstr "単位：{0}。低いほど優れています。"
 
-#: ../Site/Landing.qml:54
+#: ../Site/Landing.ljos:54
 msgid "Inspect every node, patch state in flight, drop a new shell on the wire."
 msgstr "すべてのノードを検査し、状態をライブ修正し、新しいシェルを即座に適用できます。"
 
-#: ../Demos/AgentView.qml:575
+#: ../Demos/AgentView.ljos:575
 msgid "Inspect {0}"
 msgstr "{0} を検査"
 
-#: ../Shells/Workbench.qml:835 ../Shells/Workbench.qml:1147
+#: ../Shells/Workbench.ljos:835 ../Shells/Workbench.ljos:1147
 msgid "Inspector"
 msgstr "インスペクター"
 
-#: ../Site/LandingCopy.qml:20
+#: ../Site/LandingCopy.ljos:20
 msgid "It can read what’s on screen, press buttons, type, and check that its changes worked. You choose what it’s allowed to do. <a href=\"/start/mcp/\">Connect an agent</a>."
 msgstr "画面の内容を読み取り、ボタンを押し、文字を入力し、変更が効いたか確かめられます。何を許可するかはあなたが選べます。<a href=\"/start/mcp/\">エージェントを接続</a>。"
 
-#: ../Site/ReviewWords.qml:38
+#: ../Site/ReviewWords.ljos:38
 msgid "Its ecosystem"
 msgstr "エコシステム"
 
-#: ../Site/ProDemoPage.qml:236
+#: ../Site/ProDemoPage.ljos:236
 msgid "Its files"
 msgstr "デモのファイル"
 
-#: ../Site/ReviewWords.qml:38
+#: ../Site/ReviewWords.ljos:38
 msgid "Its model"
 msgstr "モデル"
 
@@ -1084,7 +1084,7 @@ msgstr "7月"
 msgid "JUN"
 msgstr "6月"
 
-#: ../Demos/PantryShell.qml:136
+#: ../Demos/PantryShell.ljos:136
 msgid "Jam · £{0}"
 msgstr "ジャム · £{0}"
 
@@ -1108,7 +1108,7 @@ msgstr "KM/H"
 msgid "Kilometres"
 msgstr "キロメートル"
 
-#: ../Site/ComponentTable.qml:38
+#: ../Site/ComponentTable.ljos:38
 msgid "Knob"
 msgstr "調整項目"
 
@@ -1120,15 +1120,15 @@ msgstr "車線維持アシスト作動中"
 msgid "Lane assist standing by"
 msgstr "車線維持アシスト待機中"
 
-#: ../Site/LanguageChoices.qml:73
+#: ../Site/LanguageChoices.ljos:73
 msgid "Language"
 msgstr "言語"
 
-#: ../Site/LanguageSwitcher.qml:60
+#: ../Site/LanguageSwitcher.ljos:60
 msgid "Language: {0}"
 msgstr "言語: {0}"
 
-#: ../Site/LanguageSwitcher.qml:141
+#: ../Site/LanguageSwitcher.ljos:141
 msgid "Language: {languageName} – choose another"
 msgstr "言語: {languageName} – 別の言語を選ぶ"
 
@@ -1140,15 +1140,15 @@ msgstr "ラップ"
 msgid "Lap {0}   {1}"
 msgstr "ラップ {0}   {1}"
 
-#: ../Site/HeroApp.qml:14 ../Site/HeroApp.qml:38
+#: ../Site/HeroApp.ljos:14 ../Site/HeroApp.ljos:38
 msgid "Launch week"
 msgstr "ローンチ週間"
 
-#: ../Demos/Motion.qml:27
+#: ../Demos/Motion.ljos:27
 msgid "Lazy"
 msgstr "のんびり"
 
-#: ../Site/Footer.qml:93
+#: ../Site/Footer.ljos:93
 msgid "Learn"
 msgstr "学ぶ"
 
@@ -1156,23 +1156,23 @@ msgstr "学ぶ"
 msgid "Left door"
 msgstr "左ドア"
 
-#: ../Demos/FieldGuide.qml:208
+#: ../Demos/FieldGuide.ljos:208
 msgid "Length"
 msgstr "全長"
 
-#: ../Demos/WatchDemo.qml:242
+#: ../Demos/WatchDemo.ljos:242
 msgid "Lets the watch rest on its always-on face, as it does by itself after fifteen seconds"
 msgstr "15 秒経過後と同じように、ウォッチを常時表示文字盤で休止させます"
 
-#: ../Site/ReviewRest.qml:200
+#: ../Site/ReviewRest.ljos:200
 msgid "Library and version"
 msgstr "ライブラリとバージョン"
 
-#: ../Demos/Cockpit/SettingsPanel.ljos:53 ../Site/Preferences.qml:37
+#: ../Demos/Cockpit/SettingsPanel.ljos:53 ../Site/Preferences.ljos:37
 msgid "Light"
 msgstr "ライト"
 
-#: ../Shells/Desktop.qml:517
+#: ../Shells/Desktop.ljos:517
 msgid "Light colour scheme"
 msgstr "ライト配色"
 
@@ -1180,75 +1180,75 @@ msgstr "ライト配色"
 msgid "Linked"
 msgstr "連動"
 
-#: ../Demos/AgentView.qml:162
+#: ../Demos/AgentView.ljos:162
 msgid "List"
 msgstr "リスト"
 
-#: ../Demos/AgentView.qml:163
+#: ../Demos/AgentView.ljos:163
 msgid "List layout"
 msgstr "リスト表示"
 
-#: ../Site/DeviceFrame.qml:22
+#: ../Site/DeviceFrame.ljos:22
 msgid "Live app"
 msgstr "ライブアプリ"
 
-#: ../Site/DemosPage.qml:44 ../Site/Landing.qml:432
+#: ../Site/DemosPage.ljos:44 ../Site/Landing.ljos:432
 msgid "Live demos"
 msgstr "ライブデモ"
 
-#: ../Site/Landing.qml:210
+#: ../Site/Landing.ljos:210
 msgid "Live in the page"
 msgstr "ページ上でライブ動作"
 
-#: ../Site/Landing.qml:52
+#: ../Site/Landing.ljos:52
 msgid "Live runtime on an open tree"
 msgstr "オープンツリー上のライブランタイム"
 
-#: ../Site/DeviceFrame.qml:38
+#: ../Site/DeviceFrame.ljos:38
 msgid "Live stage"
 msgstr "ライブステージ"
 
-#: ../Site/ComponentsDeck.qml:154 ../Site/Footer.qml:64 ../Site/Router.qml:59
+#: ../Site/ComponentsDeck.ljos:154 ../Site/Footer.ljos:64 ../Site/Router.ljos:59
 msgid "Ljós"
 msgstr "Ljós"
 
-#: ../Site/BuiltWith.qml:47 ../Site/Footer.qml:143
+#: ../Site/BuiltWith.ljos:47 ../Site/Footer.ljos:143
 msgid "Ljós Hof"
 msgstr "Ljós Hof"
 
-#: ../Site/BuiltWith.qml:54
+#: ../Site/BuiltWith.ljos:54
 msgid "Ljós Hof with two panes side by side: git log in the focused one on the left, a directory listing on the right."
 msgstr "2 つのペインを左右に並べた Ljós Hof。左のフォーカスされたペインには git log、右にはディレクトリ一覧が表示されています。"
 
-#: ../Site/BuiltWith.qml:25 ../Site/Footer.qml:141
+#: ../Site/BuiltWith.ljos:25 ../Site/Footer.ljos:141
 msgid "Ljós Studio"
 msgstr "Ljós Studio"
 
-#: ../Site/BuiltWith.qml:32
+#: ../Site/BuiltWith.ljos:32
 msgid "Ljós Studio with a rectangle selected on the canvas: the layers on the left, its properties on the right and its QML under the canvas."
 msgstr "キャンバス上で長方形を選択した Ljós Studio。左にレイヤー、右にそのプロパティ、キャンバスの下にその QML が並んでいます。"
 
-#: ../Site/LandingCopy.qml:10
+#: ../Site/LandingCopy.ljos:10
 msgid "Ljós is a Rust UI toolkit for apps that people and their agents can change live, with declarative interfaces and typed TypeScript."
 msgstr "Ljós は、宣言的インターフェースと型付き TypeScript により、人とエージェントが実行中にアプリを書き換えられる Rust 製 UI ツールキットです。"
 
-#: ../Site/GitHubMark.qml:28
+#: ../Site/GitHubMark.ljos:28
 msgid "Ljós on GitHub"
 msgstr "GitHub の Ljós"
 
-#: ../Site/Landing.qml:379
+#: ../Site/Landing.ljos:379
 msgid "Ljós strives to follow the <a href=\"https://community-software.org/\">Community Software</a> principles: we build it together, as peers, in the open.<br><br>Everyone is welcome.<br>We are peers.<br>Every contribution counts.<br>Influence grows from participation.<br>Be kind to people, rigorous with ideas.<br>“No” and “not yet” are valid answers.<br>Look after yourself and each other.<br><br>Code is one way to help. Testing, docs, design, translation and accessibility reviews count as much, and questions from newcomers are welcome."
 msgstr "Ljós は <a href=\"https://community-software.org/\">Community Software</a> の原則に沿うことを目指しています。私たちは対等な仲間として、開かれた場で共に作ります。<br><br>誰でも歓迎します。<br>私たちは対等です。<br>すべての貢献が大切です。<br>影響力は参加によって育ちます。<br>人には優しく、アイデアには厳密に。<br>「いいえ」や「まだ」は立派な返答です。<br>自分自身とお互いを大切にしましょう。<br><br>コードは貢献の方法のひとつにすぎません。テスト、ドキュメント、デザイン、翻訳、アクセシビリティレビューも同じように大切で、初めての方の質問も歓迎します。"
 
-#: ../Shells/Desktop.qml:660
+#: ../Shells/Desktop.ljos:660
 msgid "Ljós — {0}"
 msgstr "Ljós — {0}"
 
-#: ../Site/ComponentsPage.qml:48
+#: ../Site/ComponentsPage.ljos:48
 msgid "Ljós's component library, every part of it running live in light and dark. Press one to change it and see its code."
 msgstr "Ljós のコンポーネントライブラリーです。すべてのパーツがライトとダークでライブに動いています。押すと変更でき、コードも表示されます。"
 
-#: ../Site/Brand.qml:26
+#: ../Site/Brand.ljos:26
 msgid "Ljós, home"
 msgstr "Ljós、ホーム"
 
@@ -1256,15 +1256,15 @@ msgstr "Ljós、ホーム"
 msgid "Locked"
 msgstr "施錠済み"
 
-#: ../Demos/Cockpit/SettingsPanel.ljos:44 ../Site/ComponentsDeck.qml:209 ../Site/ComponentsDeck.qml:213 ../Site/ComponentsPage.qml:163
+#: ../Demos/Cockpit/SettingsPanel.ljos:44 ../Site/ComponentsDeck.ljos:209 ../Site/ComponentsDeck.ljos:213 ../Site/ComponentsPage.ljos:163
 msgid "Look"
 msgstr "外観"
 
-#: ../Demos/AgentReplay.qml:40
+#: ../Demos/AgentReplay.ljos:40
 msgid "Look at the app before changing it."
 msgstr "変更する前にアプリの今の姿を確認します。"
 
-#: ../Site/DemosPage.qml:109 ../Site/Landing.qml:246
+#: ../Site/DemosPage.ljos:109 ../Site/Landing.ljos:246
 msgid "Lottie animations"
 msgstr "Lottie アニメーション"
 
@@ -1284,11 +1284,11 @@ msgstr "3月"
 msgid "MAY"
 msgstr "5月"
 
-#: ../Shells/Workbench.qml:941 ../Shells/Workbench.qml:1060
+#: ../Shells/Workbench.ljos:941 ../Shells/Workbench.ljos:1060
 msgid "MCP log"
 msgstr "MCP ログ"
 
-#: ../Shells/Desktop.qml:633
+#: ../Shells/Desktop.ljos:633
 msgid "MCP servers for agents"
 msgstr "エージェント向け MCP サーバー"
 
@@ -1296,7 +1296,7 @@ msgstr "エージェント向け MCP サーバー"
 msgid "MI LEFT"
 msgstr "残り MI"
 
-#: ../Site/Footer.qml:126
+#: ../Site/Footer.ljos:126
 msgid "MIT licence"
 msgstr "MIT ライセンス"
 
@@ -1308,23 +1308,23 @@ msgstr "月"
 msgid "MPH"
 msgstr "MPH"
 
-#: ../Site/Landing.qml:115
+#: ../Site/Landing.ljos:115
 msgid "Make it your own"
 msgstr "自分仕様に"
 
-#: ../Demos/AgentReplay.qml:43
+#: ../Demos/AgentReplay.ljos:43
 msgid "Make the list a board: edit board.ts."
 msgstr "リストをボードに変える: board.ts を編集します。"
 
-#: ../Site/Landing.qml:114
+#: ../Site/Landing.ljos:114
 msgid "Malleable"
 msgstr "柔軟な改変"
 
-#: ../Site/Footer.qml:69
+#: ../Site/Footer.ljos:69
 msgid "Malleable software, everywhere."
 msgstr "柔軟に改変できるソフトウェアを、あらゆる場所で。"
 
-#: ../Site/ChartsCopy.qml:12 ../Site/ChartsPage.qml:181
+#: ../Site/ChartsCopy.ljos:12 ../Site/ChartsPage.ljos:181
 msgid "Many points"
 msgstr "大量のポイント"
 
@@ -1332,7 +1332,7 @@ msgstr "大量のポイント"
 msgid "Map: the route to {0}"
 msgstr "マップ: {0} へのルート"
 
-#: ../Site/ReviewMeasured.qml:114 ../Site/ReviewRest.qml:79
+#: ../Site/ReviewMeasured.ljos:114 ../Site/ReviewRest.ljos:79
 msgid "Measured with"
 msgstr "計測コマンド"
 
@@ -1340,23 +1340,23 @@ msgstr "計測コマンド"
 msgid "Media"
 msgstr "メディア"
 
-#: ../Site/LightPage.qml:222
+#: ../Site/LightPage.ljos:222
 msgid "Memory (PSS)"
 msgstr "メモリ (PSS)"
 
-#: ../Shells/Cyberpunk.qml:633 ../Shells/Desktop.qml:1247 ../Shells/Elegant.qml:207 ../Shells/Workbench.qml:1248 ../Site/MenuButton.qml:14
+#: ../Shells/Cyberpunk.ljos:633 ../Shells/Desktop.ljos:1247 ../Shells/Elegant.ljos:207 ../Shells/Workbench.ljos:1248 ../Site/MenuButton.ljos:14
 msgid "Menu"
 msgstr "メニュー"
 
-#: ../Shells/Desktop.qml:437
+#: ../Shells/Desktop.ljos:437
 msgid "Menu bar"
 msgstr "メニューバー"
 
-#: ../Demos/Watch/Watch.ljos:411 ../Site/ReviewRendering.qml:39
+#: ../Demos/Watch/Watch.ljos:411 ../Site/ReviewRendering.ljos:39
 msgid "Message"
 msgstr "メッセージ"
 
-#: ../Shells/Cyberpunk.qml:56
+#: ../Shells/Cyberpunk.ljos:56
 msgid "Metrics"
 msgstr "メトリクス"
 
@@ -1388,15 +1388,15 @@ msgstr "11月"
 msgid "NOW PLAYING"
 msgstr "再生中"
 
-#: ../Site/ReviewPicker.qml:64 ../Site/ReviewPicker.qml:68
+#: ../Site/ReviewPicker.ljos:64 ../Site/ReviewPicker.ljos:68
 msgid "Native"
 msgstr "ネイティブ"
 
-#: ../Site/ReviewPage.qml:478
+#: ../Site/ReviewPage.ljos:478
 msgid "Native and web apps are measured differently here, so each has a scale of its own: compare within a group, not across."
 msgstr "ここではネイティブアプリとウェブアプリの計測方法が異なるため、それぞれに独自の目盛りがあります。比べるのはグループの中だけで、グループ同士は比べません。"
 
-#: ../Site/ReviewChart.qml:124
+#: ../Site/ReviewChart.ljos:124
 msgid "Native apps"
 msgstr "ネイティブアプリ"
 
@@ -1404,7 +1404,7 @@ msgstr "ネイティブアプリ"
 msgid "Navigation"
 msgstr "ナビ"
 
-#: ../Site/HeroStage.qml:261
+#: ../Site/HeroStage.ljos:261
 msgid "Next step"
 msgstr "次のステップ"
 
@@ -1412,39 +1412,39 @@ msgstr "次のステップ"
 msgid "Next track"
 msgstr "次の曲"
 
-#: ../Site/DocPage.qml:466
+#: ../Site/DocPage.ljos:466
 msgid "Next: {0}"
 msgstr "次へ: {0}"
 
-#: ../Shells/Workbench.qml:972
+#: ../Shells/Workbench.ljos:972
 msgid "No compiler or lint diagnostics in the open file."
 msgstr "開いているファイルにコンパイラーやリントの診断はありません。"
 
-#: ../Demos/DispatchCard.qml:351
+#: ../Demos/DispatchCard.ljos:351
 msgid "No crew"
 msgstr "チーム未定"
 
-#: ../Site/ReviewChart.qml:308
+#: ../Site/ReviewChart.ljos:308
 msgid "Not measured in this run: {0}."
 msgstr "このパスでは未計測：{0}。"
 
-#: ../Pantry/Note.qml:16
+#: ../Pantry/Note.ljos:16
 msgid "Note for the baker"
 msgstr "パン屋へのメモ"
 
-#: ../Pantry/Note.qml:17
+#: ../Pantry/Note.ljos:17
 msgid "Note for the baker…"
 msgstr "パン屋へのメモ…"
 
-#: ../Site/CodeBlock.qml:1092
+#: ../Site/CodeBlock.ljos:1091
 msgid "Nothing drawn yet."
 msgstr "まだ何も描画されていません。"
 
-#: ../Site/CodeBlock.qml:1092
+#: ../Site/CodeBlock.ljos:1091
 msgid "Nothing drawn yet. Run it to see what it does."
 msgstr "まだ何も描画されていません。実行して動きを見てください。"
 
-#: ../Site/SearchResults.qml:41
+#: ../Site/SearchResults.ljos:41
 msgid "Nothing matches “{query}”. Try a type name, like ListView."
 msgstr "「{query}」に一致する項目はありません。ListView などの型名を試してみてください。"
 
@@ -1460,52 +1460,52 @@ msgstr "10月"
 msgid "OUTDOOR RUN"
 msgstr "屋外ランニング"
 
-#: ../Shells/Cyberpunk.qml:601
+#: ../Shells/Cyberpunk.ljos:601
 msgid "Objects"
 msgstr "オブジェクト"
 
-#: ../Shells/Cyberpunk.qml:361
+#: ../Shells/Cyberpunk.ljos:361
 msgid "Objects alive"
 msgstr "生存オブジェクト"
 
-#: ../Shells/Cyberpunk.qml:363 ../Shells/Cyberpunk.qml:603
+#: ../Shells/Cyberpunk.ljos:363 ../Shells/Cyberpunk.ljos:603
 msgid "Objects alive {0}"
 msgstr "生存オブジェクト {0}"
 
-#: ../Shells/Desktop.qml:1158
+#: ../Shells/Desktop.ljos:1158
 msgid "Objects alive: {0}"
 msgstr "生存オブジェクト: {0}"
 
-#: ../Shells/Workbench.qml:1112 ../Shells/Workbench.qml:1227
+#: ../Shells/Workbench.ljos:1112 ../Shells/Workbench.ljos:1227
 msgid "Objects: {0}"
 msgstr "オブジェクト: {0}"
 
-#: ../Demos/AgentView.qml:329 ../Shells/Desktop.qml:744 ../Shells/Workbench.qml:438 ../Site/HeroStage.qml:25 ../Site/ObserverDock.qml:121 ../Site/ObserverDock.qml:173
+#: ../Demos/AgentView.ljos:329 ../Shells/Desktop.ljos:744 ../Shells/Workbench.ljos:438 ../Site/HeroStage.ljos:25 ../Site/ObserverDock.ljos:121 ../Site/ObserverDock.ljos:173
 msgid "Observer"
 msgstr "オブザーバー"
 
-#: ../Site/ObserverButton.qml:17
+#: ../Site/ObserverButton.ljos:17
 msgctxt "stage"
 msgid "Observer"
 msgstr "オブザーバー"
 
-#: ../Demos/PantryDemo.qml:243
+#: ../Demos/PantryDemo.ljos:243
 msgid "Observer for the Pantry"
 msgstr "Pantry のオブザーバー"
 
-#: ../Site/CodeBlock.qml:910 ../Site/DemoFrame.qml:306
+#: ../Site/CodeBlock.ljos:909 ../Site/DemoFrame.ljos:306
 msgid "Observer for {0}"
 msgstr "{0} のオブザーバー"
 
-#: ../Shells/Desktop.qml:637
+#: ../Shells/Desktop.ljos:637
 msgid "Observer guide"
 msgstr "オブザーバーガイド"
 
-#: ../Site/DeviceFrame.qml:38
+#: ../Site/DeviceFrame.ljos:38
 msgid "Observer tree"
 msgstr "オブザーバーツリー"
 
-#: ../Site/ObserverDock.qml:173
+#: ../Site/ObserverDock.ljos:173
 msgid "Observer · {0}"
 msgstr "オブザーバー · {0}"
 
@@ -1517,11 +1517,11 @@ msgstr "オフ"
 msgid "On"
 msgstr "オン"
 
-#: ../Main.qml:727 ../Site/Toc.qml:24 ../Site/Toc.qml:27
+#: ../Main.ljos:727 ../Site/Toc.ljos:24 ../Site/Toc.ljos:27
 msgid "On this page"
 msgstr "このページの内容"
 
-#: ../Demos/AgentReplay.qml:29 ../Demos/DispatchCard.qml:362
+#: ../Demos/AgentReplay.ljos:29 ../Demos/DispatchCard.ljos:362
 msgid "On-call crew"
 msgstr "待機チーム"
 
@@ -1533,67 +1533,67 @@ msgstr "1 分減らす"
 msgid "One minute more"
 msgstr "1 分増やす"
 
-#: ../Demos/DispatchCard.qml:331
+#: ../Demos/DispatchCard.ljos:331
 msgid "Open"
 msgstr "未解決"
 
-#: ../Site/Landing.qml:425
+#: ../Site/Landing.ljos:425
 msgid "Open a window, then change it while it runs."
 msgstr "ウィンドウを開き、動かしたまま作り変える。"
 
-#: ../Shells/Desktop.qml:483
+#: ../Shells/Desktop.ljos:483
 msgid "Open benchmarks"
 msgstr "ベンチマークを開く"
 
-#: ../Shells/Desktop.qml:476
+#: ../Shells/Desktop.ljos:476
 msgid "Open charts"
 msgstr "チャートを開く"
 
-#: ../Shells/Desktop.qml:471
+#: ../Shells/Desktop.ljos:471
 msgid "Open components"
 msgstr "コンポーネントを開く"
 
-#: ../Shells/Desktop.qml:456
+#: ../Shells/Desktop.ljos:456
 msgid "Open demos"
 msgstr "デモを開く"
 
-#: ../Shells/Desktop.qml:488
+#: ../Shells/Desktop.ljos:488
 msgid "Open documentation"
 msgstr "ドキュメントを開く"
 
-#: ../Shells/Workbench.qml:749
+#: ../Shells/Workbench.ljos:749
 msgid "Open files"
 msgstr "開いているファイル"
 
-#: ../Shells/Desktop.qml:466
+#: ../Shells/Desktop.ljos:466
 msgid "Open framework review"
 msgstr "フレームワークレビューを開く"
 
-#: ../Shells/Desktop.qml:451
+#: ../Shells/Desktop.ljos:451
 msgid "Open home"
 msgstr "ホームを開く"
 
-#: ../Shells/Desktop.qml:720
+#: ../Shells/Desktop.ljos:720
 msgid "Open landing page"
 msgstr "ホームページを開く"
 
-#: ../Shells/Desktop.qml:739
+#: ../Shells/Desktop.ljos:739
 msgid "Open native desktop benchmark tables"
 msgstr "ネイティブデスクトップのベンチマーク表を開く"
 
-#: ../Shells/Desktop.qml:1013 ../Shells/Desktop.qml:1098
+#: ../Shells/Desktop.ljos:1013 ../Shells/Desktop.ljos:1098
 msgid "Open pages"
 msgstr "開いているページ"
 
-#: ../Shells/Desktop.qml:461
+#: ../Shells/Desktop.ljos:461
 msgid "Open showcase"
 msgstr "ショーケースを開く"
 
-#: ../Site/Landing.qml:190
+#: ../Site/Landing.ljos:190
 msgid "Open the Observer to see every part of your app, where its values come from, and what’s using time and memory. Your agent gets the same view."
 msgstr "オブザーバーを開くと、アプリのあらゆる要素、値の出どころ、時間やメモリの消費箇所を確認できます。エージェントにも同じビューが見えます。"
 
-#: ../Site/LightPage.qml:169
+#: ../Site/LightPage.ljos:169
 msgid "Open the launcher on the guest's desktop and pick a Ljós app. A program is fetched the first time it runs, as the sizes below say."
 msgstr "ゲストのデスクトップでランチャーを開き、Ljós アプリを選んでください。プログラムは初回の実行時に取得されます。その大きさは下のサイズのとおりです。"
 
@@ -1601,27 +1601,27 @@ msgstr "ゲストのデスクトップでランチャーを開き、Ljós アプ
 msgid "Open the message from {0}"
 msgstr "{0} からのメッセージを開く"
 
-#: ../Site/ComponentOpener.qml:41
+#: ../Site/ComponentOpener.ljos:41
 msgid "Open {0}"
 msgstr "{0} を開く"
 
-#: ../Site/ComponentTile.qml:96
+#: ../Site/ComponentTile.ljos:96
 msgid "Opens its card, with its controls and code"
 msgstr "コントロールとコード付きのカードを開きます"
 
-#: ../Demos/WatchDemo.qml:228
+#: ../Demos/WatchDemo.ljos:228
 msgid "Other face"
 msgstr "別の文字盤"
 
-#: ../Site/Landing.qml:199
+#: ../Site/Landing.ljos:199
 msgid "Our benchmark mail app shows its first frame in under 90 ms, uses under 24 MiB of private memory, and takes 0 % CPU when idle.<br><br>These are <a href=\"https://github.com/hal-c2/ljos-ui/blob/main/docs/BENCHMARKS.md\">native numbers</a> from Linux on 10 Nov 2026. They don’t measure this web page."
 msgstr "当社のベンチマーク用メールアプリは、最初のフレームを 90 ms 未満で表示し、プライベートメモリ使用量は 24 MiB 未満、待機時の CPU 使用率は 0 % です。<br><br>これらは 2026 年 11 月 10 日に Linux で計測した<a href=\"https://github.com/hal-c2/ljos-ui/blob/main/docs/BENCHMARKS.md\">ネイティブ数値</a>です。この Web ページを計測したものではありません。"
 
-#: ../Shells/Workbench.qml:941
+#: ../Shells/Workbench.ljos:941
 msgid "Output"
 msgstr "出力"
 
-#: ../Shells/Desktop.qml:852
+#: ../Shells/Desktop.ljos:852
 msgid "Overview"
 msgstr "概要"
 
@@ -1629,15 +1629,15 @@ msgstr "概要"
 msgid "PAUSED"
 msgstr "一時停止中"
 
-#: ../Shells/Desktop.qml:1096
+#: ../Shells/Desktop.ljos:1096
 msgid "Page"
 msgstr "ページ"
 
-#: ../Shells/Desktop.qml:840 ../Shells/Desktop.qml:1097 ../Site/PageTree.qml:21
+#: ../Shells/Desktop.ljos:840 ../Shells/Desktop.ljos:1097 ../Site/PageTree.ljos:21
 msgid "Pages"
 msgstr "ページ"
 
-#: ../Shells/Workbench.qml:938
+#: ../Shells/Workbench.ljos:938
 msgid "Panel"
 msgstr "パネル"
 
@@ -1649,7 +1649,7 @@ msgstr "パーキングブレーキ解除"
 msgid "Parking brake set"
 msgstr "パーキングブレーキ作動"
 
-#: ../Site/ReviewPage.qml:448
+#: ../Site/ReviewPage.ljos:448
 msgid "Pass"
 msgstr "パス"
 
@@ -1669,19 +1669,19 @@ msgstr "助手席の設定: {0}"
 msgid "Passenger warmer"
 msgstr "助手席を上げる"
 
-#: ../Demos/Cockpit/MediaPanel.ljos:128 ../Demos/Lottie.qml:168 ../Demos/Watch/MusicPage.ljos:128 ../Demos/Watch/WorkoutPage.ljos:149 ../Site/ChartTile.qml:269 ../Site/DemoFrame.qml:275 ../Site/ReplayFrame.qml:106 ../Site/ShowcaseApp.qml:197
+#: ../Demos/Cockpit/MediaPanel.ljos:128 ../Demos/Lottie.ljos:167 ../Demos/Watch/MusicPage.ljos:128 ../Demos/Watch/WorkoutPage.ljos:149 ../Site/ChartTile.ljos:269 ../Site/DemoFrame.ljos:275 ../Site/ReplayFrame.ljos:106 ../Site/ShowcaseApp.ljos:197
 msgid "Pause"
 msgstr "一時停止"
 
-#: ../Demos/Lottie.qml:154
+#: ../Demos/Lottie.ljos:153
 msgid "Pause both avatars"
 msgstr "両方のアバターを一時停止"
 
-#: ../Site/ShowcaseApp.qml:198
+#: ../Site/ShowcaseApp.ljos:198
 msgid "Pause the recording of {0}"
 msgstr "{0} の録画を一時停止"
 
-#: ../Site/ChartTile.qml:270
+#: ../Site/ChartTile.ljos:270
 msgid "Pause the {0} chart"
 msgstr "{0} チャートを一時停止"
 
@@ -1689,63 +1689,63 @@ msgstr "{0} チャートを一時停止"
 msgid "Pause timer"
 msgstr "タイマーを一時停止"
 
-#: ../Site/DemoFrame.qml:288 ../Site/ReplayFrame.qml:122
+#: ../Site/DemoFrame.ljos:288 ../Site/ReplayFrame.ljos:122
 msgid "Pause {0}"
 msgstr "{0} を一時停止"
 
-#: ../Site/ChartTile.qml:222
+#: ../Site/ChartTile.ljos:222
 msgid "Paused"
 msgstr "一時停止中"
 
-#: ../Site/LightPage.qml:222
+#: ../Site/LightPage.ljos:222
 msgid "Peak (RSS)"
 msgstr "ピーク (RSS)"
 
-#: ../Demos/AgentView.qml:644
+#: ../Demos/AgentView.ljos:644
 msgid "Pick an object to see its properties."
 msgstr "オブジェクトを選ぶとプロパティが表示されます。"
 
-#: ../Demos/Cockpit/MediaPanel.ljos:128 ../Demos/Lottie.qml:168 ../Demos/Watch/MusicPage.ljos:128 ../Site/ChartTile.qml:269 ../Site/ShowcaseApp.qml:197
+#: ../Demos/Cockpit/MediaPanel.ljos:128 ../Demos/Lottie.ljos:167 ../Demos/Watch/MusicPage.ljos:128 ../Site/ChartTile.ljos:269 ../Site/ShowcaseApp.ljos:197
 msgid "Play"
 msgstr "再生"
 
-#: ../Demos/Lottie.qml:154
+#: ../Demos/Lottie.ljos:153
 msgid "Play both avatars"
 msgstr "両方のアバターを再生"
 
-#: ../Demos/Lottie.qml:184
+#: ../Demos/Lottie.ljos:183
 msgid "Play the genie avatar again"
 msgstr "ジーニーアバターをもう一度再生"
 
-#: ../Site/ShowcaseApp.qml:198
+#: ../Site/ShowcaseApp.ljos:198
 msgid "Play the recording of {0}"
 msgstr "{0} の録画を再生"
 
-#: ../Site/ChartTile.qml:270
+#: ../Site/ChartTile.ljos:270
 msgid "Play the {0} chart"
 msgstr "{0} チャートを再生"
 
-#: ../Demos/Lottie.qml:223
+#: ../Demos/Lottie.ljos:222
 msgid "Playback speed {modelData}×"
 msgstr "再生速度 {modelData}×"
 
-#: ../Site/ChartsPage.qml:183
+#: ../Site/ChartsPage.ljos:183
 msgid "Points"
 msgstr "ポイント数"
 
-#: ../Site/ChartsCopy.qml:13
+#: ../Site/ChartsCopy.ljos:13
 msgid "Points are generated in Rust, passed to the chart as columns, and moved every frame. With reduced motion enabled, they move twice a second instead."
 msgstr "ポイントは Rust で生成され、列としてチャートに渡され、毎フレーム動きます。動きを減らす設定が有効な場合は、代わりに 1 秒に 2 回動きます。"
 
-#: ../Site/Search.qml:164
+#: ../Site/Search.ljos:164
 msgid "Press / to search"
 msgstr "/ キーで検索"
 
-#: ../Demos/AgentReplay.qml:42
+#: ../Demos/AgentReplay.ljos:42
 msgid "Press it, as a person would."
 msgstr "人が操作するのと同じように押します。"
 
-#: ../Shells/Workbench.qml:1146
+#: ../Shells/Workbench.ljos:1146
 msgid "Preview"
 msgstr "プレビュー"
 
@@ -1753,23 +1753,23 @@ msgstr "プレビュー"
 msgid "Previous track"
 msgstr "前の曲"
 
-#: ../Site/DocPage.qml:457
+#: ../Site/DocPage.ljos:457
 msgid "Previous: {0}"
 msgstr "前へ: {0}"
 
-#: ../Shells/Workbench.qml:941 ../Shells/Workbench.qml:990 ../Shells/Workbench.qml:1148
+#: ../Shells/Workbench.ljos:941 ../Shells/Workbench.ljos:990 ../Shells/Workbench.ljos:1148
 msgid "Problems"
 msgstr "問題"
 
-#: ../Site/LightPage.qml:222
+#: ../Site/LightPage.ljos:222
 msgid "Program"
 msgstr "プログラム"
 
-#: ../Site/LightPage.qml:258
+#: ../Site/LightPage.ljos:258
 msgid "Program: the file as built, stripped. Download: the same file gzipped, as the guest fetches it. Memory: the process's proportional set size (PSS), its own pages and its share of those it shares, once the app had settled. Peak: the most resident memory it held at any time. MB is 1,000,000 bytes."
 msgstr "プログラム：ビルドしてストリップしたファイル。ダウンロード：同じファイルを gzip で圧縮したもので、ゲストが取得する形です。メモリ：アプリが落ち着いた後のプロセスの比例セットサイズ (PSS) で、自身のページと、共有ページのうち自身の持ち分です。ピーク：いずれかの時点で保持した常駐メモリの最大値。MB は 1,000,000 バイトです。"
 
-#: ../Site/Footer.qml:114
+#: ../Site/Footer.ljos:114
 msgid "Project"
 msgstr "プロジェクト"
 
@@ -1785,107 +1785,107 @@ msgstr "音量を下げる"
 msgid "RUN COMPLETE"
 msgstr "ランニング完了"
 
-#: ../Site/ReviewRest.qml:168 ../Site/ReviewRest.qml:172
+#: ../Site/ReviewRest.ljos:168 ../Site/ReviewRest.ljos:172
 msgid "Reading the mail: MIME"
 msgstr "メールを読む：MIME"
 
-#: ../Shells/Workbench.qml:1039
+#: ../Shells/Workbench.ljos:1039
 msgid "Recorded MCP calls appear here as you step the agent replay."
 msgstr "エージェントのリプレイを進めると、記録された MCP 呼び出しがここに表示されます。"
 
-#: ../Site/HeroStage.qml:240
+#: ../Site/HeroStage.ljos:240
 msgid "Recorded replay"
 msgstr "記録済みリプレイ"
 
-#: ../Site/ShowcaseApp.qml:184
+#: ../Site/ShowcaseApp.ljos:184
 msgid "Recorded running"
 msgstr "実行中の録画"
 
-#: ../Shells/Desktop.qml:536 ../Site/MotionToggle.qml:25
+#: ../Shells/Desktop.ljos:536 ../Site/MotionToggle.qml:25
 msgid "Reduce motion"
 msgstr "視差効果を減らす"
 
-#: ../Main.qml:673
+#: ../Main.ljos:673
 msgid "Reduce motion: off – use less motion"
 msgstr "視差効果を減らす: オフ – 動きを減らす"
 
-#: ../Main.qml:673
+#: ../Main.ljos:673
 msgid "Reduce motion: on – use full motion"
 msgstr "視差効果を減らす: オン – すべての動きを使う"
 
-#: ../Demos/Motion.qml:351
+#: ../Demos/Motion.ljos:351
 msgid "Reduced motion is on: the springs move more slowly and never swing past the ring."
 msgstr "動きを減らす設定がオンです。ばねはゆっくり動き、リングを通り過ぎることはありません。"
 
-#: ../Shells/Cyberpunk.qml:374
+#: ../Shells/Cyberpunk.ljos:374
 msgid "Renderer"
 msgstr "レンダラー"
 
-#: ../Shells/Cyberpunk.qml:376
+#: ../Shells/Cyberpunk.ljos:376
 msgid "Renderer {0}"
 msgstr "レンダラー {0}"
 
-#: ../Shells/Desktop.qml:1174 ../Shells/Workbench.qml:1106 ../Shells/Workbench.qml:1234
+#: ../Shells/Desktop.ljos:1174 ../Shells/Workbench.ljos:1106 ../Shells/Workbench.ljos:1234
 msgid "Renderer: {0}"
 msgstr "レンダラー: {0}"
 
-#: ../Site/ComponentCard.qml:196
+#: ../Site/ComponentCard.ljos:196
 msgid "Replace a part whole or handle a signal from the file that uses the component; each line shows how."
 msgstr "コンポーネントを使うファイルから、パーツを丸ごと置き換えたりシグナルを処理したりできます。各行がその書き方です。"
 
-#: ../Demos/AgentView.qml:320
+#: ../Demos/AgentView.ljos:320
 msgid "Replay views"
 msgstr "リプレイ表示"
 
-#: ../Site/LandingCopy.qml:14
+#: ../Site/LandingCopy.ljos:14
 msgid "Replay · no live agent"
 msgstr "リプレイ · ライブエージェントなし"
 
-#: ../Demos/PantryDemo.qml:227 ../Demos/Shader.qml:331 ../Demos/Watch/StopwatchPage.ljos:56 ../Site/ChartTile.qml:282 ../Site/CodeBlock.qml:885 ../Site/LiveSource.qml:150 ../Site/ShellSource.qml:172 ../Site/ShowcaseEngine.qml:373
+#: ../Demos/PantryDemo.ljos:227 ../Demos/Shader.ljos:329 ../Demos/Watch/StopwatchPage.ljos:56 ../Site/ChartTile.ljos:282 ../Site/CodeBlock.ljos:884 ../Site/LiveSource.ljos:150 ../Site/ShellSource.ljos:172 ../Site/ShowcaseEngine.ljos:373
 msgid "Reset"
 msgstr "リセット"
 
-#: ../Site/HeroStage.qml:255
+#: ../Site/HeroStage.ljos:255
 msgid "Reset demo"
 msgstr "デモをリセット"
 
-#: ../Shells/Desktop.qml:499
+#: ../Shells/Desktop.ljos:499
 msgid "Reset demo state"
 msgstr "デモの状態をリセット"
 
-#: ../Site/ProDemoPage.qml:373
+#: ../Site/ProDemoPage.ljos:373
 msgid "Reset every file"
 msgstr "すべてのファイルをリセット"
 
-#: ../Demos/Shader.qml:317
+#: ../Demos/Shader.ljos:315
 msgid "Reset the shader's source"
 msgstr "シェーダーのソースをリセット"
 
-#: ../Site/ChartTile.qml:283
+#: ../Site/ChartTile.ljos:283
 msgid "Reset the {0} chart's code"
 msgstr "{0} チャートのコードをリセット"
 
-#: ../Demos/PantryDemo.qml:228
+#: ../Demos/PantryDemo.ljos:228
 msgid "Reset to the app's shell"
 msgstr "アプリのシェルに戻す"
 
-#: ../Site/CodeBlock.qml:886
+#: ../Site/CodeBlock.ljos:885
 msgid "Reset {0} to as written"
 msgstr "{0} を元のコードに戻す"
 
-#: ../Site/ShowcaseEngine.qml:374
+#: ../Site/ShowcaseEngine.ljos:374
 msgid "Reset {0} to its file"
 msgstr "{0} をファイルの内容にリセット"
 
-#: ../Site/Landing.qml:53
+#: ../Site/Landing.ljos:53
 msgid "Reshape the running interface, human or agent."
 msgstr "実行中のインターフェースを、人もエージェントも作り変えられます。"
 
-#: ../Site/ChartsCopy.qml:15
+#: ../Site/ChartsCopy.ljos:15
 msgid "Results from the benchmark suite, comparing Ljos.Charts against Apache ECharts in the same browser. The numbers below are reported as measured."
 msgstr "同じブラウザーで Ljos.Charts と Apache ECharts を比較した、ベンチマークスイートの結果です。下の数値は計測したとおりに示しています。"
 
-#: ../Demos/Watch/TimerPage.ljos:98 ../Demos/Watch/WorkoutPage.ljos:157 ../Site/DemoFrame.qml:277 ../Site/ReplayFrame.qml:99 ../Site/ReplayFrame.qml:108
+#: ../Demos/Watch/TimerPage.ljos:98 ../Demos/Watch/WorkoutPage.ljos:157 ../Site/DemoFrame.ljos:277 ../Site/ReplayFrame.ljos:99 ../Site/ReplayFrame.ljos:108
 msgid "Resume"
 msgstr "再開"
 
@@ -1893,15 +1893,15 @@ msgstr "再開"
 msgid "Resume timer"
 msgstr "タイマーを再開"
 
-#: ../Site/DemoFrame.qml:290 ../Site/ReplayFrame.qml:115 ../Site/ReplayFrame.qml:124
+#: ../Site/DemoFrame.ljos:290 ../Site/ReplayFrame.ljos:115 ../Site/ReplayFrame.ljos:124
 msgid "Resume {0}"
 msgstr "{0} を再開"
 
-#: ../Site/LiveSource.qml:180
+#: ../Site/LiveSource.ljos:180
 msgid "Retry"
 msgstr "再試行"
 
-#: ../Shells/Cyberpunk.qml:52 ../Site/Router.qml:50
+#: ../Shells/Cyberpunk.ljos:52 ../Site/Router.ljos:50
 msgid "Review"
 msgstr "レビュー"
 
@@ -1913,60 +1913,60 @@ msgstr "右ドア"
 msgid "Room Hekla, with the hardware team. The prototype boards came in this morning."
 msgstr "会議室 Hekla、ハードウェアチームと。試作基板が今朝届きました。"
 
-#: ../Demos/WatchDemo.qml:420
+#: ../Demos/WatchDemo.ljos:420
 msgid "Rotate"
 msgstr "回転"
 
-#: ../Demos/WatchDemo.qml:197
+#: ../Demos/WatchDemo.ljos:197
 msgid "Round, 454"
 msgstr "円形、454"
 
-#: ../Shells/Cyberpunk.qml:348 ../Shells/Cyberpunk.qml:592
+#: ../Shells/Cyberpunk.ljos:348 ../Shells/Cyberpunk.ljos:592
 msgid "Route"
 msgstr "ルート"
 
-#: ../Shells/Cyberpunk.qml:350 ../Shells/Cyberpunk.qml:594
+#: ../Shells/Cyberpunk.ljos:350 ../Shells/Cyberpunk.ljos:594
 msgid "Route {0}"
 msgstr "ルート {0}"
 
-#: ../Shells/Desktop.qml:1145 ../Shells/Workbench.qml:1206
+#: ../Shells/Desktop.ljos:1145 ../Shells/Workbench.ljos:1206
 msgid "Route: {0}"
 msgstr "ルート: {0}"
 
-#: ../Site/ChartTile.qml:258
+#: ../Site/ChartTile.ljos:258
 msgid "Run"
 msgstr "実行"
 
-#: ../Site/CodeBlock.qml:868 ../Site/DemoFrame.qml:279 ../Site/ReplayFrame.qml:110
+#: ../Site/CodeBlock.ljos:867 ../Site/DemoFrame.ljos:279 ../Site/ReplayFrame.ljos:110
 msgctxt "stage"
 msgid "Run"
 msgstr "実行"
 
-#: ../Site/ReplayFrame.qml:99
+#: ../Site/ReplayFrame.ljos:99
 msgid "Run again"
 msgstr "再実行"
 
-#: ../Site/ReplayFrame.qml:115
+#: ../Site/ReplayFrame.ljos:115
 msgid "Run again: {0}"
 msgstr "再実行: {0}"
 
-#: ../Site/ReviewPage.qml:205
+#: ../Site/ReviewPage.ljos:205
 msgid "Run it yourself"
 msgstr "自分で動かす"
 
-#: ../Site/ChartTile.qml:259
+#: ../Site/ChartTile.ljos:259
 msgid "Run the {0} chart"
 msgstr "{0} チャートを実行"
 
-#: ../Site/CodeBlock.qml:869 ../Site/DemoFrame.qml:292 ../Site/ReplayFrame.qml:126
+#: ../Site/CodeBlock.ljos:868 ../Site/DemoFrame.ljos:292 ../Site/ReplayFrame.ljos:126
 msgid "Run {0}"
 msgstr "{0} を実行"
 
-#: ../Demos/Cockpit/SettingsPanel.ljos:118 ../Site/DeviceFrame.qml:33
+#: ../Demos/Cockpit/SettingsPanel.ljos:118 ../Site/DeviceFrame.ljos:33
 msgid "Running"
 msgstr "実行中"
 
-#: ../Site/DemosPage.qml:110 ../Site/Landing.qml:247
+#: ../Site/DemosPage.ljos:110 ../Site/Landing.ljos:247
 msgid "Running it loads the player and two Lottie files (HAL-C2's avatars), read and drawn by Ljós with no JavaScript Lottie library. Try Pause, Again, and the speed buttons to control the looping dance and one-shot genie. Both play at half speed when reduced motion is on, pause off screen, and use no CPU while idle."
 msgstr "実行すると、プレーヤーと 2 つの Lottie ファイル（HAL-C2 のアバター）が読み込まれます。JavaScript の Lottie ライブラリは使わず、Ljós が読み込みと描画を行います。「一時停止」「もう一度」や速度ボタンで、ループするダンスと 1 回再生のジーニーを操作してみてください。「視差効果を減らす」がオンのときはどちらも半分の速度で再生され、画面外では一時停止し、待機時は CPU を使用しません。"
 
@@ -1986,31 +1986,31 @@ msgstr "ストップウォッチ"
 msgid "SUN"
 msgstr "日"
 
-#: ../Site/ShellChoices.qml:50
+#: ../Site/ShellChoices.ljos:50
 msgid "Same app, different shell. Switching keeps your route, scroll position, and running demos."
 msgstr "同じアプリで別のシェルに切り替え。ルート、スクロール位置、実行中のデモはそのまま残ります。"
 
-#: ../Site/ComponentOpener.qml:47
+#: ../Site/ComponentOpener.ljos:47
 msgid "Saved"
 msgstr "保存しました"
 
-#: ../Shells/Desktop.qml:805
+#: ../Shells/Desktop.ljos:805
 msgid "Scheme"
 msgstr "配色"
 
-#: ../Site/Search.qml:163
+#: ../Site/Search.ljos:163
 msgid "Search"
 msgstr "検索"
 
-#: ../Demos/FieldGuide.qml:104
+#: ../Demos/FieldGuide.ljos:104
 msgid "Search by name…"
 msgstr "名前で検索…"
 
-#: ../Site/Search.qml:112
+#: ../Site/Search.ljos:112
 msgid "Search docs and demos"
 msgstr "ドキュメントとデモを検索"
 
-#: ../Site/SearchResults.qml:24
+#: ../Site/SearchResults.ljos:24
 msgid "Search results"
 msgstr "検索結果"
 
@@ -2022,23 +2022,23 @@ msgstr "シートオフ"
 msgid "Seat {0}"
 msgstr "シート {0}"
 
-#: ../Shells/Cyberpunk.qml:427
+#: ../Shells/Cyberpunk.ljos:427
 msgid "Sections"
 msgstr "セクション"
 
-#: ../Site/Landing.qml:189
+#: ../Site/Landing.ljos:189
 msgid "See inside a running app"
 msgstr "動いているアプリの中を見る"
 
-#: ../Site/Landing.qml:211
+#: ../Site/Landing.ljos:211
 msgid "See it run"
 msgstr "動きを見る"
 
-#: ../Demos/FieldGuide.qml:281
+#: ../Demos/FieldGuide.ljos:281
 msgid "Seen {0} of {1}"
 msgstr "{1} 種中 {0} 種を観察"
 
-#: ../Site/ComponentCard.qml:134
+#: ../Site/ComponentCard.ljos:134
 msgid "Set {0}"
 msgstr "{0} を設定"
 
@@ -2046,44 +2046,44 @@ msgstr "{0} を設定"
 msgid "Settings"
 msgstr "設定"
 
-#: ../Demos/Shader.qml:145
+#: ../Demos/Shader.ljos:143
 msgid "Shader picture. Move or drag over it to swirl the light; tap to send a ripple."
 msgstr "シェーダーの画像。上でポインターを動かすかドラッグすると光が渦巻き、タップすると波紋が広がります。"
 
-#: ../Site/ShellChoices.qml:39 ../Site/ShellSource.qml:82
+#: ../Site/ShellChoices.ljos:39 ../Site/ShellSource.ljos:82
 msgid "Shell"
 msgstr "シェル"
 
-#: ../Site/CodeBlock.qml:410
+#: ../Site/CodeBlock.ljos:409
 msgctxt "code language"
 msgid "Shell"
 msgstr "Shell"
 
-#: ../Shells/Workbench.qml:463
+#: ../Shells/Workbench.ljos:463
 msgid "Shell switcher"
 msgstr "シェル切り替え"
 
-#: ../Demos/PantryDemo.qml:222
+#: ../Demos/PantryDemo.ljos:222
 msgid "Shell.qml: edit it live"
 msgstr "Shell.qml: ライブで編集"
 
-#: ../Shells/Desktop.qml:1180
+#: ../Shells/Desktop.ljos:1180
 msgid "Shell: Desktop"
 msgstr "シェル: デスクトップ"
 
-#: ../Shells/Workbench.qml:1200
+#: ../Shells/Workbench.ljos:1200
 msgid "Shell: Workbench"
 msgstr "シェル: ワークベンチ"
 
-#: ../Site/ShellSwitcher.qml:167
+#: ../Site/ShellSwitcher.ljos:167
 msgid "Shell: {label} – choose another layout"
 msgstr "シェル: {label} – 別のレイアウトを選ぶ"
 
-#: ../Shells/Cyberpunk.qml:59 ../Shells/Desktop.qml:924
+#: ../Shells/Cyberpunk.ljos:59 ../Shells/Desktop.ljos:924
 msgid "Shells"
 msgstr "シェル"
 
-#: ../Shells/Workbench.qml:550
+#: ../Shells/Workbench.ljos:550
 msgid "Shells/"
 msgstr "シェル/"
 
@@ -2095,43 +2095,43 @@ msgstr "先に P へシフトしてください。駐車時以外は開きませ
 msgid "Shift to {0}"
 msgstr "{0} にシフト"
 
-#: ../Site/HeroApp.qml:19 ../Site/HeroApp.qml:43
+#: ../Site/HeroApp.ljos:19 ../Site/HeroApp.ljos:43
 msgid "Ship the beta"
 msgstr "ベータ版を公開"
 
-#: ../Site/ComponentOpener.qml:41
+#: ../Site/ComponentOpener.ljos:41
 msgid "Show a toast"
 msgstr "トーストを表示"
 
-#: ../Site/CodeBlock.qml:1301
+#: ../Site/CodeBlock.ljos:1300
 msgid "Show all {0, plural, one {# line} other {# lines}}"
 msgstr "{0, plural, other {全 # 行}}を表示"
 
-#: ../Site/CodeBlock.qml:1302
+#: ../Site/CodeBlock.ljos:1301
 msgid "Show all {0, plural, one {# line} other {# lines}} of {1}"
 msgstr "{1} の{0, plural, other {全 # 行}}を表示"
 
-#: ../Site/CodeBlock.qml:1301
+#: ../Site/CodeBlock.ljos:1300
 msgid "Show less"
 msgstr "折りたたむ"
 
-#: ../Site/CodeBlock.qml:1302
+#: ../Site/CodeBlock.ljos:1301
 msgid "Show less of {0}"
 msgstr "{0} を折りたたむ"
 
-#: ../Site/CodeBlock.qml:894
+#: ../Site/CodeBlock.ljos:893
 msgid "Show the source"
 msgstr "ソースを表示"
 
-#: ../Shells/Cyberpunk.qml:51 ../Site/Footer.qml:104 ../Site/Router.qml:49 ../Site/Router.qml:59 ../Site/Router.qml:105
+#: ../Shells/Cyberpunk.ljos:51 ../Site/Footer.ljos:104 ../Site/Router.ljos:49 ../Site/Router.ljos:59 ../Site/Router.ljos:105
 msgid "Showcase"
 msgstr "ショーケース"
 
-#: ../Demos/WatchDemo.qml:229
+#: ../Demos/WatchDemo.ljos:229
 msgid "Shows the watch's other face"
 msgstr "ウォッチのもう一方の文字盤を表示します"
 
-#: ../Demos/WatchDemo.qml:204
+#: ../Demos/WatchDemo.ljos:204
 msgid "Side button"
 msgstr "サイドボタン"
 
@@ -2139,53 +2139,53 @@ msgstr "サイドボタン"
 msgid "Simulated drive"
 msgstr "模擬走行"
 
-#: ../Shells/Workbench.qml:581
+#: ../Shells/Workbench.ljos:581
 msgid "Site/"
 msgstr "サイト/"
 
-#: ../Site/HeroApp.qml:16 ../Site/HeroApp.qml:40
+#: ../Site/HeroApp.ljos:16 ../Site/HeroApp.ljos:40
 msgid "Sketch the shell"
 msgstr "シェルの下書きを作成"
 
-#: ../Main.qml:438 ../Main.qml:472
+#: ../Main.ljos:438 ../Main.ljos:472
 msgid "Skip to content"
 msgstr "本文へスキップ"
 
-#: ../Demos/WatchDemo.qml:241
+#: ../Demos/WatchDemo.ljos:241
 msgid "Sleep"
 msgstr "スリープ"
 
-#: ../Demos/Motion.qml:25
+#: ../Demos/Motion.ljos:25
 msgid "Snappy"
 msgstr "キビキビ"
 
-#: ../Site/LandingCopy.qml:9
+#: ../Site/LandingCopy.ljos:9
 msgid "Software you can reshape while it runs."
 msgstr "動かしながら形を変えられるソフトウェア。"
 
-#: ../Site/ReviewChart.qml:224
+#: ../Site/ReviewChart.ljos:224
 msgid "Some runs failed, the bar standing for the rest: {modelData}"
 msgstr "一部の実行が失敗し、バーは残りの実行を表します：{modelData}"
 
-#: ../Shells/Cyberpunk.qml:491 ../Site/HeroStage.qml:25
+#: ../Shells/Cyberpunk.ljos:491 ../Site/HeroStage.ljos:25
 msgid "Source"
 msgstr "ソース"
 
-#: ../Shells/Workbench.qml:858
+#: ../Shells/Workbench.ljos:858
 msgctxt "panel"
 msgid "Source"
 msgstr "ソース"
 
-#: ../Site/CodeBlock.qml:893
+#: ../Site/CodeBlock.ljos:892
 msgctxt "stage tab"
 msgid "Source"
 msgstr "ソース"
 
-#: ../Site/ShellSource.qml:82
+#: ../Site/ShellSource.ljos:82
 msgid "Source of {0}"
 msgstr "{0} のソース"
 
-#: ../Shells/Desktop.qml:641
+#: ../Shells/Desktop.ljos:641
 msgid "Source on GitHub"
 msgstr "GitHub でソースを見る"
 
@@ -2197,15 +2197,15 @@ msgstr "速度"
 msgid "Speed limit {0}"
 msgstr "制限速度 {0}"
 
-#: ../Demos/Motion.qml:88
+#: ../Demos/Motion.ljos:88
 msgid "Spring stage. Drag the ring or move it with the arrow keys; three springs follow it."
 msgstr "ばねのステージ。リングをドラッグするか矢印キーで動かすと、3 つのばねが追いかけます。"
 
-#: ../Site/DemosPage.qml:212
+#: ../Site/DemosPage.ljos:212
 msgid "Springs you drag"
 msgstr "ドラッグするばね"
 
-#: ../Demos/WatchDemo.qml:197
+#: ../Demos/WatchDemo.ljos:197
 msgid "Square, 410 × 502"
 msgstr "角型、410 × 502"
 
@@ -2217,11 +2217,11 @@ msgstr "スタンド"
 msgid "Start"
 msgstr "開始"
 
-#: ../Shells/Desktop.qml:595 ../Shells/Desktop.qml:865
+#: ../Shells/Desktop.ljos:595 ../Shells/Desktop.ljos:865
 msgid "Start in a minute"
 msgstr "1 分ではじめる"
 
-#: ../Site/Landing.qml:396
+#: ../Site/Landing.ljos:396
 msgid "Start reading"
 msgstr "読み始める"
 
@@ -2237,27 +2237,27 @@ msgstr "ストップウォッチ開始"
 msgid "Start timer"
 msgstr "タイマー開始"
 
-#: ../Site/CodeBlock.qml:869 ../Site/DemoFrame.qml:286 ../Site/ReplayFrame.qml:118
+#: ../Site/CodeBlock.ljos:868 ../Site/DemoFrame.ljos:286 ../Site/ReplayFrame.ljos:118
 msgid "Starting {0}…"
 msgstr "{0} を起動中…"
 
-#: ../Site/Runner.qml:105
+#: ../Site/Runner.ljos:105
 msgid "Starting {what}…"
 msgstr "{what} を起動中…"
 
-#: ../Site/CodeBlock.qml:868 ../Site/DemoFrame.qml:273 ../Site/ReplayFrame.qml:102
+#: ../Site/CodeBlock.ljos:867 ../Site/DemoFrame.ljos:273 ../Site/ReplayFrame.ljos:102
 msgid "Starting…"
 msgstr "起動中…"
 
-#: ../Shells/Desktop.qml:1129 ../Shells/Workbench.qml:1184
+#: ../Shells/Desktop.ljos:1129 ../Shells/Workbench.ljos:1184
 msgid "Status bar"
 msgstr "ステータスバー"
 
-#: ../Demos/AgentView.qml:407
+#: ../Demos/AgentView.ljos:407
 msgid "Step {0} of {1}"
 msgstr "ステップ {0} / {1}"
 
-#: ../Demos/Watch/TimerPage.ljos:115 ../Site/CodeBlock.qml:868
+#: ../Demos/Watch/TimerPage.ljos:115 ../Site/CodeBlock.ljos:867
 msgid "Stop"
 msgstr "停止"
 
@@ -2269,7 +2269,7 @@ msgstr "ストップウォッチ停止"
 msgid "Stop the car first: nothing opens while it moves."
 msgstr "先に停車してください。走行中は開きません。"
 
-#: ../Site/CodeBlock.qml:869
+#: ../Site/CodeBlock.ljos:868
 msgid "Stop {0}"
 msgstr "{0} を停止"
 
@@ -2277,7 +2277,7 @@ msgstr "{0} を停止"
 msgid "Stopped"
 msgstr "停止中"
 
-#: ../Demos/WatchDemo.qml:431
+#: ../Demos/WatchDemo.ljos:431
 msgid "Stops the turntable with the watch facing you; a light still drifts round it"
 msgstr "ウォッチをこちらに向けたままターンテーブルを止めます。光はその周りを漂い続けます"
 
@@ -2289,35 +2289,35 @@ msgstr "ストップウォッチ"
 msgid "Svala GT is a made-up car. Its model comes from a Blender script in this example; the map, the music and the streets are invented. Everything you see is drawn by Ljós."
 msgstr "Svala GT は架空の車です。モデルは本サンプルの Blender スクリプトから生成され、地図・音楽・通りもすべて架空です。見えているものはすべて Ljós が描画しています。"
 
-#: ../Shells/Desktop.qml:782
+#: ../Shells/Desktop.ljos:782
 msgid "Switch between Elegant, Cyberpunk, Workbench, and Desktop shells"
 msgstr "エレガント、サイバーパンク、ワークベンチ、デスクトップの各シェルを切り替え"
 
-#: ../Site/ShellSwitcher.qml:56
+#: ../Site/ShellSwitcher.ljos:56
 msgid "Switch shell"
 msgstr "シェルを切り替え"
 
-#: ../Shells/Desktop.qml:559
+#: ../Shells/Desktop.ljos:559
 msgid "Switch to Cyberpunk shell"
 msgstr "サイバーパンクシェルに切り替え"
 
-#: ../Shells/Desktop.qml:567
+#: ../Shells/Desktop.ljos:567
 msgid "Switch to Desktop shell"
 msgstr "デスクトップシェルに切り替え"
 
-#: ../Shells/Desktop.qml:555
+#: ../Shells/Desktop.ljos:555
 msgid "Switch to Elegant shell"
 msgstr "エレガントシェルに切り替え"
 
-#: ../Shells/Desktop.qml:563
+#: ../Shells/Desktop.ljos:563
 msgid "Switch to Workbench shell"
 msgstr "ワークベンチシェルに切り替え"
 
-#: ../Main.qml:1017
+#: ../Main.ljos:1017
 msgid "Switched to {shell}. Your place and edits are kept."
 msgstr "{shell} に切り替えました。表示位置と編集内容は保持されています。"
 
-#: ../Site/Preferences.qml:36
+#: ../Site/Preferences.ljos:36
 msgid "System"
 msgstr "システム"
 
@@ -2337,23 +2337,23 @@ msgstr "タイマー"
 msgid "TUE"
 msgstr "火"
 
-#: ../Demos/AgentReplay.qml:46
+#: ../Demos/AgentReplay.ljos:46
 msgid "Take a screenshot to check the result."
 msgstr "スクリーンショットを撮って結果を確認します。"
 
-#: ../Site/ComponentTable.qml:39
+#: ../Site/ComponentTable.ljos:39
 msgid "Takes"
 msgstr "受け取る値"
 
-#: ../Site/HeroApp.qml:49
+#: ../Site/HeroApp.ljos:49
 msgid "Task list"
 msgstr "タスクリスト"
 
-#: ../Demos/PantryShell.qml:64
+#: ../Demos/PantryShell.ljos:64
 msgid "Tea · £{0}"
 msgstr "紅茶 · £{0}"
 
-#: ../Shells/Cyberpunk.qml:571
+#: ../Shells/Cyberpunk.ljos:571
 msgid "Telemetry"
 msgstr "テレメトリー"
 
@@ -2361,32 +2361,32 @@ msgstr "テレメトリー"
 msgid "Temperature"
 msgstr "温度"
 
-#: ../Site/CodeBlock.qml:439
+#: ../Site/CodeBlock.ljos:438
 msgctxt "code language"
 msgid "Text"
 msgstr "テキスト"
 
-#: ../Site/LightPage.qml:169
+#: ../Site/LightPage.ljos:169
 msgid "The Ljós apps are on the guest's desktop, but their programs are not published yet, so they do not start there. The pictures below show them as they ran when they were measured."
 msgstr "Ljós アプリはゲストのデスクトップにありますが、プログラムがまだ公開されていないため、そこでは起動しません。下の画像は、計測時に動いていた様子です。"
 
-#: ../Demos/PantryDemo.qml:160
+#: ../Demos/PantryDemo.ljos:160
 msgid "The Pantry, running"
 msgstr "Pantry（実行中）"
 
-#: ../Site/ShellSource.qml:92
+#: ../Site/ShellSource.ljos:92
 msgid "The QML of the shell you are looking at. Edit it and press Apply: the page and your place on it stay."
 msgstr "今表示しているシェルの QML です。編集して「適用」を押しても、ページと表示位置はそのまま保たれます。"
 
-#: ../Site/PageSource.qml:51
+#: ../Site/PageSource.ljos:51
 msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
 msgstr "このページを構成する QML です。外側を包むシェルは別ファイルになっています。シェルメニューから確認できます。"
 
-#: ../Site/ReviewPage.qml:193
+#: ../Site/ReviewPage.ljos:193
 msgid "The bias is the point: the people who make Ljós wrote this review. So every chart puts Ljós where its number puts it, and where it loses, it says so in the same words as for any other."
 msgstr "偏りがあることが前提です。このレビューは Ljós を作っている人たちが書きました。だからどのグラフも Ljós をその数値どおりの位置に置き、負けているところは他と同じ言葉でそう書きます。"
 
-#: ../Site/Landing.qml:416
+#: ../Site/Landing.ljos:416
 msgid "The big picture, in plain words."
 msgstr "全体像を、わかりやすい言葉で。"
 
@@ -2398,59 +2398,59 @@ msgstr "車両は施錠されています。開けるには解錠してくださ
 msgid "The car. Arrow keys choose a part; Space opens or closes it."
 msgstr "車両。矢印キーで部位を選び、スペースキーで開閉します。"
 
-#: ../Site/ChartsPage.qml:26
+#: ../Site/ChartsPage.ljos:26
 msgid "The chart is drawn once the page's script runs."
 msgstr "ページのスクリプトが動くとチャートが描画されます。"
 
-#: ../Site/ChartsBench.qml:33
+#: ../Site/ChartsBench.ljos:33
 msgid "The charts' bench, as measured"
 msgstr "チャートのベンチマーク（計測値）"
 
-#: ../Site/ChartTile.qml:212
+#: ../Site/ChartTile.ljos:212
 msgid "The code did not compile: what it said is below."
 msgstr "コードをコンパイルできませんでした。メッセージは下にあります。"
 
-#: ../Site/ChartTile.qml:246
+#: ../Site/ChartTile.ljos:246
 msgid "The code is yours now: Reset gives the chart back to its knobs."
 msgstr "コードはもうあなたのものです。リセットを押すと、チャートはコントロールでの操作に戻ります。"
 
-#: ../Main.qml:701
+#: ../Main.ljos:701
 msgid "The docs"
 msgstr "ドキュメント"
 
-#: ../Site/ReviewPage.qml:237 ../Site/ReviewPage.qml:241 ../Site/ReviewPage.qml:273
+#: ../Site/ReviewPage.ljos:237 ../Site/ReviewPage.ljos:241 ../Site/ReviewPage.ljos:273
 msgid "The entries"
 msgstr "エントリ一覧"
 
-#: ../Site/ProDemoPage.qml:266
+#: ../Site/ProDemoPage.ljos:266
 msgid "The files of {0}"
 msgstr "{0} のファイル"
 
-#: ../Site/LightPage.qml:98
+#: ../Site/LightPage.ljos:98
 msgid "The guest"
 msgstr "ゲスト"
 
-#: ../Site/LightPage.qml:461
+#: ../Site/LightPage.ljos:461
 msgid "The guest kernel's source (GPL-2.0)"
 msgstr "ゲストカーネルのソース (GPL-2.0)"
 
-#: ../Site/LightPage.qml:128
+#: ../Site/LightPage.ljos:128
 msgid "The guest opens in your browser."
 msgstr "ゲストはブラウザーで開きます。"
 
-#: ../Site/ComponentsPage.qml:145
+#: ../Site/ComponentsPage.ljos:145
 msgid "The live components did not load. Try again, or reload the page."
 msgstr "ライブコンポーネントを読み込めませんでした。もう一度試すか、ページを再読み込みしてください。"
 
-#: ../Site/ReviewPage.qml:416 ../Site/ReviewPage.qml:422
+#: ../Site/ReviewPage.ljos:416 ../Site/ReviewPage.ljos:422
 msgid "The numbers"
 msgstr "数値"
 
-#: ../Site/LightPage.qml:439
+#: ../Site/LightPage.ljos:439
 msgid "The programs' source, at the commit measured"
 msgstr "プログラムのソース（計測したコミット）"
 
-#: ../Site/ReviewPage.qml:559
+#: ../Site/ReviewPage.ljos:559
 msgid "The rest of the review (how much code each is, each entry's code, its MIME library, its pictures and a few words on each framework) did not load. Reload the page to try again, or read it all in the repository."
 msgstr "レビューの残り（それぞれのコード量、各エントリのコード、その MIME ライブラリ、画像、各フレームワークのひとこと）を読み込めませんでした。ページを再読み込みしてやり直すか、リポジトリですべてお読みください。"
 
@@ -2462,87 +2462,87 @@ msgstr "前方の道路と、そこを走るマイカー"
 msgid "The rooftop place opens at eight. Bring the jacket, it gets cold up there."
 msgstr "屋上の店は 8 時開店だよ。上は寒いからジャケット持ってきて。"
 
-#: ../Site/ReviewCode.qml:104
+#: ../Site/ReviewCode.ljos:104
 msgid "The same code also builds {0}."
 msgstr "同じコードで {0} もビルドされます。"
 
-#: ../Site/ReviewRest.qml:127 ../Site/ReviewRest.qml:132
+#: ../Site/ReviewRest.ljos:127 ../Site/ReviewRest.ljos:132
 msgid "The same feature in each one's code"
 msgstr "同じ機能を各フレームワークのコードで"
 
-#: ../Site/ReviewRest.qml:210 ../Site/ReviewRest.qml:214
+#: ../Site/ReviewRest.ljos:210 ../Site/ReviewRest.ljos:214
 msgid "The same messages, as each drew them"
 msgstr "同じメッセージを、それぞれが描画したとおりに"
 
-#: ../Site/LiveSource.qml:169
+#: ../Site/LiveSource.ljos:169
 msgid "The shell's QML could not be loaded: {0}"
 msgstr "シェルの QML を読み込めませんでした: {0}"
 
-#: ../Site/ComponentsDeck.qml:219
+#: ../Site/ComponentsDeck.ljos:219
 msgid "The theme's colours and measures. Every component follows them."
 msgstr "テーマの色と寸法です。すべてのコンポーネントがこれに従います。"
 
-#: ../Demos/WatchDemo.qml:415
+#: ../Demos/WatchDemo.ljos:415
 msgid "The turntable"
 msgstr "ターンテーブル"
 
-#: ../Demos/WatchDemo.qml:192
+#: ../Demos/WatchDemo.ljos:192
 msgid "The watch's buttons"
 msgstr "ウォッチのボタン"
 
-#: ../Site/ReviewRendering.qml:46
+#: ../Site/ReviewRendering.ljos:46
 msgid "Theme"
 msgstr "テーマ"
 
-#: ../Site/ComponentsDeck.qml:152
+#: ../Site/ComponentsDeck.ljos:152
 msgid "Theme for every component"
 msgstr "すべてのコンポーネントのテーマ"
 
-#: ../Site/ThemeToggle.qml:11
+#: ../Site/ThemeToggle.ljos:11
 msgid "Theme: dark – switch to light"
 msgstr "テーマ: ダーク – ライトに切り替え"
 
-#: ../Site/ThemeToggle.qml:11
+#: ../Site/ThemeToggle.ljos:11
 msgid "Theme: light – switch to dark"
 msgstr "テーマ: ライト – ダークに切り替え"
 
-#: ../Site/DocPage.qml:60
+#: ../Site/DocPage.ljos:60
 msgid "There is no page at this address. The address may have moved — search, or begin at {0}."
 msgstr "このアドレスにページはありません。移動した可能性があります。検索するか、{0} から始めてみてください。"
 
-#: ../Site/LiveSource.qml:62
-msgid "There is no {0}.qml to edit."
-msgstr "編集できる {0}.qml がありません。"
+#: ../Site/LiveSource.ljos:62
+msgid "There is no {0}.ljos to edit."
+msgstr "編集できる {0}.ljos がありません。"
 
-#: ../Main.qml:849
+#: ../Main.ljos:849
 msgid "This edit has no site.source.live, where its editor is shown, so the last edit that ran stays."
 msgstr "この編集にはエディターを表示する site.source.live が含まれていないため、最後に動いた編集を維持します。"
 
-#: ../Site/PageView.qml:303
+#: ../Site/PageView.ljos:303
 msgid "This page could not be loaded."
 msgstr "このページを読み込めませんでした。"
 
-#: ../Site/ObserverNote.qml:19
+#: ../Site/ObserverNote.ljos:19
 msgid "This panel runs in the browser. On the desktop, the ljos observe command opens the Observer on a running app."
 msgstr "このパネルはブラウザー上で動作しています。デスクトップでは、ljos observe コマンドで動いているアプリのオブザーバーを開けます。"
 
-#: ../Site/Footer.qml:155
+#: ../Site/Footer.ljos:155
 msgid "This site is itself a Ljós app, written to HTML when it’s built and live in your browser."
 msgstr "このサイト自体が Ljós アプリです。ビルド時に HTML として書き出され、ブラウザーでライブに動いています。"
 
-#: ../Shells/Desktop.qml:1217
+#: ../Shells/Desktop.ljos:1217
 msgid "This site runs Ljós compiled to Solid DOM with ljos-web, with WebGPU and WebGL2 fallback for 3D scenes. Switch shells from the View menu or toolbar without reloading."
 msgstr "このサイトは ljos-web で Solid DOM にコンパイルされた Ljós で動いており、3D シーンには WebGPU と WebGL2 フォールバックを使用しています。表示メニューやツールバーからリロードなしでシェルを切り替えられます。"
 
-#: ../Site/DemosPage.qml:213
+#: ../Site/DemosPage.ljos:213
 msgid "Three balls on springs chase one ring: Snappy, Bouncy and Lazy. The app's own TypeScript steps SpringAnimation's spring law one frame at a time, with three tunings. Drag the ring or move it with the arrow keys; left alone, it hops round by itself. With reduced motion on, the springs slow down and never swing past the ring, but still move. Once they settle, nothing ticks and the app uses 0 % CPU."
 msgstr "ばねにつながった 3 つのボールが 1 つのリングを追いかけます。キビキビ、ポヨン、のんびりです。アプリ自身の TypeScript が SpringAnimation のばねの法則を 1 フレームずつ計算し、3 通りの調整で動かします。リングをドラッグするか矢印キーで動かしてください。放っておくとリングは自分で跳び回ります。動きを減らす設定がオンのときは、ばねがゆっくりになりリングを通り過ぎませんが、止まりはしません。落ち着くと何も動かず、アプリの CPU 使用率は 0 % です。"
 
-#: ../Site/DemosPage.qml:229
+#: ../Site/DemosPage.ljos:229
 msgid "Three balls on springs chasing a ring, each moving its own way."
 msgstr "リングを追いかける、ばねにつながった 3 つのボール。それぞれ動き方が違います。"
 
-#: ../Demos/DispatchCard.qml:229
+#: ../Demos/DispatchCard.ljos:229
 msgid "Tickets"
 msgstr "チケット"
 
@@ -2554,35 +2554,35 @@ msgstr "時間です"
 msgid "Timer"
 msgstr "タイマー"
 
-#: ../Site/ChartsCopy.qml:16
+#: ../Site/ChartsCopy.ljos:16
 msgid "To run these benchmarks yourself from a checkout of ljos-charts:"
 msgstr "ljos-charts のチェックアウトから、これらのベンチマークを自分で実行するには："
 
-#: ../Shells/Desktop.qml:548
+#: ../Shells/Desktop.ljos:548
 msgid "Toggle Observer panel"
 msgstr "オブザーバーパネルを切り替え"
 
-#: ../Shells/Desktop.qml:806
+#: ../Shells/Desktop.ljos:806
 msgid "Toggle light and dark colour scheme"
 msgstr "ライト配色とダーク配色を切り替え"
 
-#: ../Shells/Desktop.qml:745
+#: ../Shells/Desktop.ljos:745
 msgid "Toggle live Observer panel"
 msgstr "ライブオブザーバーパネルを切り替え"
 
-#: ../Shells/Desktop.qml:542
+#: ../Shells/Desktop.ljos:542
 msgid "Toggle sidebar"
 msgstr "サイドバーを切り替え"
 
-#: ../Shells/Desktop.qml:695
+#: ../Shells/Desktop.ljos:695
 msgid "Toolbar"
 msgstr "ツールバー"
 
-#: ../Site/ShowcasePage.qml:74
+#: ../Site/ShowcasePage.ljos:74
 msgid "Tools built with Ljós"
 msgstr "Ljós で構築したツール"
 
-#: ../Site/ReviewPage.qml:165
+#: ../Site/ReviewPage.ljos:165
 msgid "Totally biased review of mostly Rust UI frameworks"
 msgstr "ほぼ Rust の UI フレームワークの、まったく偏ったレビュー"
 
@@ -2590,23 +2590,23 @@ msgstr "ほぼ Rust の UI フレームワークの、まったく偏ったレ�
 msgid "Trunk"
 msgstr "トランク"
 
-#: ../Site/Landing.qml:434
+#: ../Site/Landing.ljos:434
 msgid "Try Ljós in your browser, with nothing to install."
 msgstr "インストール不要、ブラウザーで Ljós を試せます。"
 
-#: ../Site/LandingCopy.qml:12
+#: ../Site/LandingCopy.ljos:12
 msgid "Try a demo"
 msgstr "デモを試す"
 
-#: ../Site/ComponentsPage.qml:153 ../Site/PageView.qml:331 ../Site/ReplayFrame.qml:104
+#: ../Site/ComponentsPage.ljos:153 ../Site/PageView.ljos:331 ../Site/ReplayFrame.ljos:104
 msgid "Try again"
 msgstr "もう一度試す"
 
-#: ../Demos/PantryDemo.qml:309
+#: ../Demos/PantryDemo.ljos:309
 msgid "Try moving StatusSlot below Basket, setting fill: \"#241a10\", or renaming the shop. Your basket and note stay as they are."
 msgstr "StatusSlot を Basket の下に移動したり、fill: \"#241a10\" を設定したり、ショップ名を変えたりしてみてください。バスケットとメモはそのまま残ります。"
 
-#: ../Site/ReplayFrame.qml:120
+#: ../Site/ReplayFrame.ljos:120
 msgid "Try {0} again"
 msgstr "{0} をもう一度試す"
 
@@ -2614,31 +2614,31 @@ msgstr "{0} をもう一度試す"
 msgid "Turn the crown to set"
 msgstr "クラウンを回して設定"
 
-#: ../Site/BuiltWith.qml:38
+#: ../Site/BuiltWith.ljos:38
 msgid "Turns a static HTML, CSS and JavaScript page into a runnable QML app you can read and edit. What it can’t convert, it reports."
 msgstr "静的な HTML、CSS、JavaScript のページを、読んで編集できる実行可能な QML アプリに変換します。変換できない部分はレポートとして知らせます。"
 
-#: ../Demos/WatchDemo.qml:222
+#: ../Demos/WatchDemo.ljos:222
 msgid "Turns the crown down a notch"
 msgstr "クラウンを 1 目盛り下へ回します"
 
-#: ../Demos/WatchDemo.qml:215
+#: ../Demos/WatchDemo.ljos:215
 msgid "Turns the crown up a notch"
 msgstr "クラウンを 1 目盛り上へ回します"
 
-#: ../Demos/WatchDemo.qml:421
+#: ../Demos/WatchDemo.ljos:421
 msgid "Turns the watch round on its turntable"
 msgstr "ウォッチをターンテーブルで回します"
 
-#: ../Site/DemosPage.qml:125 ../Site/Landing.qml:261
+#: ../Site/DemosPage.ljos:125 ../Site/Landing.ljos:261
 msgid "Two side-by-side cards showing HAL-C2's dance and genie avatars above playback and speed controls."
 msgstr "再生と速度のコントロールの上に、HAL-C2 のダンスアバターとジーニーアバターのカードが 2 枚並んでいます。"
 
-#: ../Demos/AgentView.qml:329
+#: ../Demos/AgentView.ljos:329
 msgid "TypeScript"
 msgstr "TypeScript"
 
-#: ../Site/Landing.qml:180
+#: ../Site/Landing.ljos:180
 msgid "TypeScript first"
 msgstr "TypeScript ファースト"
 
@@ -2646,36 +2646,36 @@ msgstr "TypeScript ファースト"
 msgid "Unlocked"
 msgstr "解錠済み"
 
-#: ../Site/ThemeToggle.qml:10
+#: ../Site/ThemeToggle.ljos:10
 msgid "Use the dark theme"
 msgstr "ダークテーマを使う"
 
-#: ../Site/ThemeToggle.qml:10
+#: ../Site/ThemeToggle.ljos:10
 msgid "Use the light theme"
 msgstr "ライトテーマを使う"
 
-#: ../Site/CodeBlock.qml:1203 ../Site/CodeBlock.qml:1222
+#: ../Site/CodeBlock.ljos:1202 ../Site/CodeBlock.ljos:1221
 msgid "Values"
 msgstr "値"
 
-#: ../Shells/Desktop.qml:509
+#: ../Shells/Desktop.ljos:509
 msgctxt "menu bar"
 msgid "View"
 msgstr "表示"
 
-#: ../Shells/Desktop.qml:811
+#: ../Shells/Desktop.ljos:811
 msgid "View QML"
 msgstr "QML を見る"
 
-#: ../Shells/Desktop.qml:494 ../Site/ShellChoices.qml:150
+#: ../Shells/Desktop.ljos:494 ../Site/ShellChoices.ljos:150
 msgid "View this shell's QML"
 msgstr "このシェルの QML を見る"
 
-#: ../Shells/Desktop.qml:812
+#: ../Shells/Desktop.ljos:812
 msgid "View this shell's QML source"
 msgstr "このシェルの QML ソースを見る"
 
-#: ../Shells/Desktop.qml:1092 ../Shells/Workbench.qml:1141
+#: ../Shells/Desktop.ljos:1092 ../Shells/Workbench.ljos:1141
 msgid "Views"
 msgstr "ビュー"
 
@@ -2699,83 +2699,83 @@ msgstr "音量 {0} / 10"
 msgid "WED"
 msgstr "水"
 
-#: ../Demos/Watch/Main.ljos:152 ../Demos/WatchDemo.qml:241
+#: ../Demos/Watch/Main.ljos:152 ../Demos/WatchDemo.ljos:241
 msgid "Wake"
 msgstr "スリープ解除"
 
-#: ../Demos/WatchDemo.qml:205
+#: ../Demos/WatchDemo.ljos:205
 msgid "Wakes the watch, or goes back to its face"
 msgstr "ウォッチのスリープを解除、または文字盤へ戻ります"
 
-#: ../Site/ReviewPicker.qml:64 ../Site/ReviewPicker.qml:68
+#: ../Site/ReviewPicker.ljos:64 ../Site/ReviewPicker.ljos:68
 msgid "Web"
 msgstr "ウェブ"
 
-#: ../Site/ReviewChart.qml:124
+#: ../Site/ReviewChart.ljos:124
 msgid "Web apps"
 msgstr "ウェブアプリ"
 
-#: ../Site/LightPage.qml:186
+#: ../Site/LightPage.ljos:186
 msgid "What each app weighs"
 msgstr "各アプリの重さ"
 
-#: ../Site/DocPage.qml:56 ../Site/Landing.qml:414
+#: ../Site/DocPage.ljos:56 ../Site/Landing.ljos:414
 msgid "What is Ljós?"
 msgstr "Ljós とは？"
 
-#: ../Site/ComponentTable.qml:41
+#: ../Site/ComponentTable.ljos:41
 msgid "What it changes"
 msgstr "変わるもの"
 
-#: ../Site/ReviewRendering.qml:136
+#: ../Site/ReviewRendering.ljos:136
 msgid "What it could not render"
 msgstr "描画できなかったもの"
 
-#: ../Site/ReviewWords.qml:38
+#: ../Site/ReviewWords.ljos:38
 msgid "What it fits"
 msgstr "向いている用途"
 
-#: ../Site/ReviewRest.qml:200
+#: ../Site/ReviewRest.ljos:200
 msgid "What it handled and what it did not"
 msgstr "扱えたものと扱えなかったもの"
 
-#: ../Site/ReviewWords.qml:76
+#: ../Site/ReviewWords.ljos:76
 msgid "What of the spec it does not do"
 msgstr "仕様のうち未対応のもの"
 
-#: ../Site/Landing.qml:443
+#: ../Site/Landing.ljos:443
 msgid "What we care about, and what we leave out on purpose."
 msgstr "大切にしていること、そして意図的に省いていること。"
 
-#: ../Site/ComponentTable.qml:32
+#: ../Site/ComponentTable.ljos:32
 msgid "What {0} takes"
 msgstr "{0} が受け取る値"
 
-#: ../Site/LightPage.qml:276
+#: ../Site/LightPage.ljos:276
 msgid "Where the size goes"
 msgstr "サイズの内訳"
 
-#: ../Demos/WatchDemo.qml:258
+#: ../Demos/WatchDemo.ljos:258
 msgid "Whether the face stays on, dim, while the watch rests"
 msgstr "ウォッチ休止中も文字盤を暗めに点灯したままにするかどうか"
 
-#: ../Demos/FieldGuide.qml:235
+#: ../Demos/FieldGuide.ljos:235
 msgid "Wingspan"
 msgstr "翼開長"
 
-#: ../Site/HeroApp.qml:17 ../Site/HeroApp.qml:41
+#: ../Site/HeroApp.ljos:17 ../Site/HeroApp.ljos:41
 msgid "Wire up the Observer"
 msgstr "オブザーバーを接続"
 
-#: ../Demos/Motion.qml:351
+#: ../Demos/Motion.ljos:351
 msgid "With reduced motion on, the springs move more slowly and never swing past the ring."
 msgstr "動きを減らす設定がオンのときは、ばねがゆっくり動き、リングを通り過ぎることはありません。"
 
-#: ../Site/Preferences.qml:32
+#: ../Site/Preferences.ljos:32
 msgid "Workbench"
 msgstr "ワークベンチ"
 
-#: ../Demos/AgentView.qml:186
+#: ../Demos/AgentView.ljos:186
 msgid "Working…"
 msgstr "処理中…"
 
@@ -2783,15 +2783,15 @@ msgstr "処理中…"
 msgid "Workout"
 msgstr "ワークアウト"
 
-#: ../Shells/Workbench.qml:526
+#: ../Shells/Workbench.ljos:526
 msgid "Workspace: ljos.dev"
 msgstr "ワークスペース: ljos.dev"
 
-#: ../Site/Landing.qml:181
+#: ../Site/Landing.ljos:181
 msgid "Write app logic in TypeScript and catch mistakes with <code>ljos check</code>. Use Rust where you need it. Already have QML? <a href=\"/language/porting-from-qt/\">Bring it along</a>."
 msgstr "アプリのロジックを TypeScript で書き、<code>ljos check</code> でミスを検出できます。必要な場所では Rust を使えます。すでに QML をお持ちですか？ <a href=\"/language/porting-from-qt/\">そのまま持ち込めます</a>。"
 
-#: ../Site/HeroApp.qml:18 ../Site/HeroApp.qml:42 ../Site/HeroStage.qml:33
+#: ../Site/HeroApp.ljos:18 ../Site/HeroApp.ljos:42 ../Site/HeroStage.ljos:33
 msgid "Write the release notes"
 msgstr "リリースノートを書く"
 
@@ -2799,135 +2799,135 @@ msgstr "リリースノートを書く"
 msgid "You are 2,100 steps from your goal"
 msgstr "目標まであと 2,100 歩です"
 
-#: ../Site/LandingCopy.qml:19
+#: ../Site/LandingCopy.ljos:19
 msgid "Your agent can use the app, too."
 msgstr "エージェントもアプリを操作できます。"
 
-#: ../Site/ComponentOpener.qml:47
+#: ../Site/ComponentOpener.ljos:47
 msgid "Your changes are kept."
 msgstr "変更は保持されます。"
 
-#: ../Demos/AgentView.qml:186
+#: ../Demos/AgentView.ljos:186
 msgid "Your edit"
 msgstr "あなたの編集"
 
-#: ../Site/Footer.qml:109 ../Site/Landing.qml:423
+#: ../Site/Footer.ljos:109 ../Site/Landing.ljos:423
 msgid "Your first app"
 msgstr "はじめてのアプリ"
 
-#: ../Demos/FieldGuide.qml:271
+#: ../Demos/FieldGuide.ljos:271
 msgid "Your notes on this species…"
 msgstr "この種についてのメモ…"
 
-#: ../Demos/AgentStage.qml:302
+#: ../Demos/AgentStage.ljos:302
 msgid "Your turn: try any button in the app and watch this log."
 msgstr "あなたの番です。アプリの好きなボタンを押して、このログを見てみてください。"
 
-#: ../Demos/AgentLogRow.qml:151
+#: ../Demos/AgentLogRow.ljos:151
 msgid "answered"
 msgstr "応答済み"
 
-#: ../Demos/AgentLogRow.qml:211
+#: ../Demos/AgentLogRow.ljos:211
 msgid "app"
 msgstr "アプリ"
 
-#: ../Demos/AgentView.qml:487
+#: ../Demos/AgentView.ljos:487
 msgid "board.ts, the code this app runs"
 msgstr "board.ts（このアプリが実行するコード）"
 
-#: ../Site/ComponentKnob.qml:19
+#: ../Site/ComponentKnob.ljos:19
 msgid "default"
 msgstr "既定"
 
-#: ../Site/DemosPage.qml:48
+#: ../Site/DemosPage.ljos:48
 msgid "front page"
 msgstr "トップページ"
 
-#: ../Site/CodeBlock.qml:638
+#: ../Site/CodeBlock.ljos:637
 msgid "in the {0} harness"
 msgstr "{0} ハーネス内"
 
-#: ../Demos/AgentLogRow.qml:151
+#: ../Demos/AgentLogRow.ljos:151
 msgid "kept the last board"
 msgstr "直前のボードを維持"
 
-#: ../Demos/DispatchCard.qml:248
+#: ../Demos/DispatchCard.ljos:248
 msgid "no crew"
 msgstr "チームなし"
 
-#: ../Site/HeroStage.qml:42
+#: ../Site/HeroStage.ljos:42
 msgid "no match"
 msgstr "一致なし"
 
-#: ../Demos/AgentLogRow.qml:151
+#: ../Demos/AgentLogRow.ljos:151
 msgid "refused"
 msgstr "拒否"
 
-#: ../Demos/AgentLogRow.qml:151
+#: ../Demos/AgentLogRow.ljos:151
 msgid "reloaded"
 msgstr "再読み込み完了"
 
-#: ../Demos/AgentLogRow.qml:151
+#: ../Demos/AgentLogRow.ljos:151
 msgid "reloading"
 msgstr "再読み込み中"
 
-#: ../Demos/AgentLogRow.qml:151
+#: ../Demos/AgentLogRow.ljos:151
 msgid "sent"
 msgstr "送信済み"
 
-#: ../Demos/AgentView.qml:655
+#: ../Demos/AgentView.ljos:655
 msgid "set by the agent"
 msgstr "エージェントが設定"
 
-#: ../Site/DemosPage.qml:148
+#: ../Site/DemosPage.ljos:148
 msgid "the 3D demo"
 msgstr "3D デモ"
 
-#: ../Site/DemosPage.qml:124 ../Site/Landing.qml:260
+#: ../Site/DemosPage.ljos:124 ../Site/Landing.ljos:260
 msgid "the Lottie demo"
 msgstr "Lottie デモ"
 
-#: ../Demos/PantryDemo.qml:244
+#: ../Demos/PantryDemo.ljos:244
 msgid "the Pantry"
 msgstr "Pantry"
 
-#: ../Site/LandingCopy.qml:13
+#: ../Site/LandingCopy.ljos:13
 msgid "the agent replay"
 msgstr "エージェントリプレイ"
 
-#: ../Demos/AgentStage.qml:134
+#: ../Demos/AgentStage.ljos:134
 msgid "the app runs the module built from it now"
 msgstr "アプリはここからビルドされたモジュールを実行中です"
 
-#: ../Site/DemosPage.qml:201
+#: ../Site/DemosPage.ljos:201
 msgid "the field guide"
 msgstr "フィールドガイド"
 
-#: ../Site/DemosPage.qml:228
+#: ../Site/DemosPage.ljos:228
 msgid "the motion demo"
 msgstr "モーションデモ"
 
-#: ../Site/DemosPage.qml:174
+#: ../Site/DemosPage.ljos:174
 msgid "the shader demo"
 msgstr "シェーダーデモ"
 
-#: ../Site/Landing.qml:230
+#: ../Site/Landing.ljos:230
 msgid "the watch"
 msgstr "ウォッチ"
 
-#: ../Site/CodeBlock.qml:103
+#: ../Site/CodeBlock.ljos:102
 msgid "this example"
 msgstr "このサンプル"
 
-#: ../Main.qml:214
+#: ../Main.ljos:214
 msgid "this page"
 msgstr "このページ"
 
-#: ../Demos/DispatchCard.qml:141
+#: ../Demos/DispatchCard.ljos:141
 msgid "{0, plural, one {# open} other {# open}}, all assigned"
 msgstr "{0, plural, other {# 件未解決}}、すべて担当済み"
 
-#: ../Demos/DispatchCard.qml:141
+#: ../Demos/DispatchCard.ljos:141
 msgid "{0, plural, one {# open} other {# open}}, {1, plural, one {# unassigned} other {# unassigned}}"
 msgstr "{0, plural, other {# 件未解決}}、{1, plural, other {# 件未割り当て}}"
 
@@ -2935,35 +2935,35 @@ msgstr "{0, plural, other {# 件未解決}}、{1, plural, other {# 件未割り�
 msgid "{0} NEW"
 msgstr "新着 {0} 件"
 
-#: ../Site/ChartTile.qml:74
+#: ../Site/ChartTile.ljos:74
 msgid "{0} chart"
 msgstr "{0} チャート"
 
-#: ../Site/ChartTile.qml:198
+#: ../Site/ChartTile.ljos:198
 msgid "{0} chart, drawn"
 msgstr "{0} チャート（描画済み）"
 
-#: ../Site/ChartTile.qml:198
+#: ../Site/ChartTile.ljos:198
 msgid "{0} chart, not drawn yet"
 msgstr "{0} チャート（未描画）"
 
-#: ../Demos/FieldGuide.qml:225 ../Demos/FieldGuide.qml:252
+#: ../Demos/FieldGuide.ljos:225 ../Demos/FieldGuide.ljos:252
 msgid "{0} cm"
 msgstr "{0} cm"
 
-#: ../Site/ComponentsPage.qml:81
+#: ../Site/ComponentsPage.ljos:81
 msgid "{0} components in the registry, listed by name with the types each gives. Those with an example also have a live card below."
 msgstr "レジストリにある {0} 個のコンポーネントを、それぞれが提供する型とともに名前順に並べています。例があるものは、下にライブカードもあります。"
 
-#: ../Site/ComponentsDeck.qml:138
+#: ../Site/ComponentsDeck.ljos:138
 msgid "{0} components, all running live."
 msgstr "{0} 個のコンポーネントが、すべてライブで動いています。"
 
-#: ../Shells/Cyberpunk.qml:368 ../Shells/Cyberpunk.qml:611
+#: ../Shells/Cyberpunk.ljos:368 ../Shells/Cyberpunk.ljos:611
 msgid "{0} fps"
 msgstr "{0} fps"
 
-#: ../Site/ChartTile.qml:222
+#: ../Site/ChartTile.ljos:222
 msgid "{0} frames a second"
 msgstr "毎秒 {0} フレーム"
 
@@ -2971,7 +2971,7 @@ msgstr "毎秒 {0} フレーム"
 msgid "{0} ft"
 msgstr "{0} ft"
 
-#: ../Demos/PantryShell.qml:73 ../Demos/PantryShell.qml:109 ../Demos/PantryShell.qml:145
+#: ../Demos/PantryShell.ljos:73 ../Demos/PantryShell.ljos:109 ../Demos/PantryShell.ljos:145
 msgid "{0} in basket"
 msgstr "バスケットに {0}"
 
@@ -3003,7 +3003,7 @@ msgstr "{0} / 10"
 msgid "{0} of {1}"
 msgstr "{0} / {1}"
 
-#: ../Site/HeroApp.qml:77
+#: ../Site/HeroApp.ljos:77
 msgid "{0} of {1} done"
 msgstr "{1} 件中 {0} 件完了"
 
@@ -3023,15 +3023,15 @@ msgstr "あと {0} {1}"
 msgid "{0} {1} to {2}"
 msgstr "{2} まで {0} {1}"
 
-#: ../Demos/FieldGuide.qml:199
+#: ../Demos/FieldGuide.ljos:199
 msgid "{0} · {1}"
 msgstr "{0} · {1}"
 
-#: ../Site/DocPage.qml:464
+#: ../Site/DocPage.ljos:464
 msgid "{0} →"
 msgstr "{0} →"
 
-#: ../Site/ComponentCard.qml:114
+#: ../Site/ComponentCard.ljos:114
 msgid "{0}, live"
 msgstr "{0}（ライブ）"
 
@@ -3039,15 +3039,15 @@ msgstr "{0}（ライブ）"
 msgid "{0}, {1}"
 msgstr "{0}、{1}"
 
-#: ../Demos/Lottie.qml:237
+#: ../Demos/Lottie.ljos:236
 msgid "{0}×"
 msgstr "{0}×"
 
-#: ../Pantry/Basket.qml:30
+#: ../Pantry/Basket.ljos:30
 msgid "{count, plural, one {# in the basket} other {# in the basket}} · £{0}"
 msgstr "バスケットに {count, plural, other {# 点}} · £{0}"
 
-#: ../Demos/FieldGuide.qml:150
+#: ../Demos/FieldGuide.ljos:150
 msgid "{latin} · {season}"
 msgstr "{latin} · {season}"
 
@@ -3055,23 +3055,23 @@ msgstr "{latin} · {season}"
 msgid "{minutes} min ago"
 msgstr "{minutes} 分前"
 
-#: ../Demos/Shader.qml:247
+#: ../Demos/Shader.ljos:245
 msgid "{modelData} colours"
 msgstr "{modelData} の配色"
 
-#: ../Site/ReviewCode.qml:165
+#: ../Site/ReviewCode.ljos:165
 msgid "{modelData} has no {0} path in excerpts.json."
 msgstr "excerpts.json に {modelData} の {0} の経路はありません。"
 
-#: ../Site/Runner.qml:111
+#: ../Site/Runner.ljos:111
 msgid "{name} did not compile"
 msgstr "{name} のコンパイルに失敗しました"
 
-#: ../Site/Runner.qml:109
+#: ../Site/Runner.ljos:109
 msgid "{name} is paused"
 msgstr "{name} は一時停止中です"
 
-#: ../Site/Runner.qml:107
+#: ../Site/Runner.ljos:107
 msgid "{name} runs"
 msgstr "{name} を実行中です"
 
@@ -3083,7 +3083,7 @@ msgstr "°C"
 msgid "°F"
 msgstr "°F"
 
-#: ../Site/DocPage.qml:455
+#: ../Site/DocPage.ljos:455
 msgid "← {0}"
 msgstr "← {0}"
 
@@ -3091,7 +3091,7 @@ msgstr "← {0}"
 msgid "♪ {0} · {1}"
 msgstr "♪ {0} · {1}"
 
-#: ../Demos/FieldGuide.qml:144
+#: ../Demos/FieldGuide.ljos:144
 msgid "✓ {name}"
 msgstr "✓ {name}"
 

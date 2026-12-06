@@ -14,7 +14,7 @@ const base = (process.env.LJOS_SITE_BASE ?? "/").replace(/\/?$/, "/");
 const route = `${base}light/`;
 const hydrated = '#app[data-ljos-hydrated="true"]';
 const data = JSON.parse(readFileSync(join(here, "bundle/Light/light.json"), "utf8"));
-// As the page writes them (LightPage.qml's megabytes() and memory()).
+// As the page writes them (LightPage.ljos's megabytes() and memory()).
 const megabytes = (bytes) => `${(bytes / 1e6).toFixed(1)} MB`;
 const memory = (kilobytes) => `${((kilobytes * 1024) / 1e6).toFixed(1)} MB`;
 // The guest's files: its page under guest.address and what that page loads.

@@ -1,18 +1,19 @@
 module Demos
 singleton PantryProject 1.0 PantryProject.qml
-PantryDemo 1.0 PantryDemo.qml
-PantryShell 1.0 PantryShell.qml
+PantryDemo 1.0 PantryDemo.ljos
+PantryShell 1.0 PantryShell.ljos
 singleton PantryBuilt 1.0 PantryBuilt.qml
-PantryStage 1.0 PantryStage.qml
+PantryStage 1.0 PantryStage.ljos
 singleton DispatchSource 1.0 DispatchSource.qml
 singleton DispatchBuilt 1.0 DispatchBuilt.qml
-singleton AgentReplay 1.0 AgentReplay.qml
-DispatchCard 1.0 DispatchCard.qml
-DispatchList 1.0 DispatchList.qml
-DispatchBoard 1.0 DispatchBoard.qml
-AgentLogRow 1.0 AgentLogRow.qml
-AgentView 1.0 AgentView.qml
-AgentPoster 1.0 AgentPoster.qml
-ModuleLoader 1.0 ModuleLoader.qml
+singleton AgentReplay 1.0 AgentReplay.ljos
+DispatchCard 1.0 DispatchCard.ljos
+DispatchList 1.0 DispatchList.ljos
+DispatchBoard 1.0 DispatchBoard.ljos
+AgentLogRow 1.0 AgentLogRow.ljos
+AgentView 1.0 AgentView.ljos
+AgentPoster 1.0 AgentPoster.ljos
+ModuleLoader 1.0 ModuleLoader.ljos
 HeldBinding 1.0 HeldBinding.qml
-DispatchShell 1.0 DispatchShell.qml
+DispatchShell 1.0 DispatchShell.ljos
+ShaderSurface 1.0 ShaderSurface.qml

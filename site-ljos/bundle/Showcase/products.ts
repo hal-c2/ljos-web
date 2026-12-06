@@ -1,5 +1,5 @@
 // What Showcase/products.json says of a capture of an app, as
-// Site/ShowcaseCapture.qml reads it.
+// Site/ShowcaseCapture.ljos reads it.
 export interface Capture {
   readonly name: string;
   readonly width: number;
@@ -25,7 +25,7 @@ export interface Recording {
 }
 
 // A few lines of the engine's example, as the build cut and coloured
-// them (scripts/build.mjs's withEngine), as Site/ShowcaseEngine.qml reads
+// them (scripts/build.mjs's withEngine), as Site/ShowcaseEngine.ljos reads
 // them.
 export interface Snippet {
   readonly says: string;
@@ -59,7 +59,7 @@ export interface Engine {
 
 // One app built with Ljós, as Showcase/products.json has it once the
 // build has given its engine's example its lines, as
-// Site/ShowcaseApp.qml reads it.
+// Site/ShowcaseApp.ljos reads it.
 export interface Product {
   readonly name: string;
   readonly what: string;

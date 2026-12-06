@@ -1,4 +1,4 @@
-// What a pro demo (CockpitDemo.qml, WatchDemo.qml) reads of the app it
+// What a pro demo (CockpitDemo.ljos, WatchDemo.ljos) reads of the app it
 // loads: the live module the reader's edits make (Demos/pro-live.js), and
 // the objects the app names, which the frame drives from outside.
 

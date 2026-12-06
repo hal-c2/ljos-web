@@ -1,4 +1,4 @@
-// What the showcase drives of a ljos-play world it runs (SnailPostDemo.qml)
+// What the showcase drives of a ljos-play world it runs (SnailPostDemo.ljos)
 // from outside: the world is the app's root, known to the file that loads
 // it only as an unknown value, and its clock is ljos-play's own.
 

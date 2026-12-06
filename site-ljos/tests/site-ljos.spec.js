@@ -13,7 +13,7 @@ import { replaceEditor } from "./code-editor.js";
 // The Pantry's own shell, as the build ships it and the editor starts
 // from it: CodeMirror draws only the lines in view, so the text is read
 // here, without the newline that ends the file (the editor shows none).
-const APP_SHELL = readFileSync(new URL("../bundle/Demos/PantryShell.qml", import.meta.url), "utf8").replace(/\n$/, "");
+const APP_SHELL = readFileSync(new URL("../bundle/Demos/PantryShell.ljos", import.meta.url), "utf8").replace(/\n$/, "");
 
 // The TypeScript beside the front page's app, as the app imports it.
 // The board's board.ts, which the poster's app runs, and the list's, which
@@ -737,7 +737,7 @@ test("the flagship: rewrite the Pantry's shell and its state survives", async ({
   await expect(page.getByText("1 in the basket · £3.50").first()).toBeVisible();
 
   // The note is a bare TextInput with a drawn placeholder (Pantry/
-  // Note.qml): typed into, the placeholder goes; and it is a tab stop,
+  // Note.ljos): typed into, the placeholder goes; and it is a tab stop,
   // so a reader on keys comes back to it from the stop before it.
   const stage = page.getByRole("group", { name: "The Pantry, running" });
   const note = stage.getByRole("textbox", { name: "Note for the baker" });

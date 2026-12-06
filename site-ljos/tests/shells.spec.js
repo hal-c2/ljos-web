@@ -20,7 +20,7 @@ const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
 const LABEL = { elegant: "Elegant", cyberpunk: "Cyberpunk", workbench: "Workbench", desktop: "Desktop" };
 const SHELLS = Object.keys(LABEL);
-// What each kind of page's main landmark is named (Site/PageView.qml).
+// What each kind of page's main landmark is named (Site/PageView.ljos).
 const PAGES = [
   { route: "/", region: "Home" },
   { route: "/demos/", region: "Live demos" },
@@ -66,7 +66,7 @@ function listen(page) {
 //
 // A kept shell is put in only if it is in before the head's watchdog
 // shows the page; after that the page stays as the reader sees it
-// (Main.qml `late`). On a busy machine the page itself can be taken
+// (Main.ljos `late`). On a busy machine the page itself can be taken
 // over after the watchdog, and then no kept shell can come, however
 // fast it loads. So a test about what a shell is, not about how a kept
 // one arrives, takes the page as it was shown: the shell stayed
@@ -879,7 +879,7 @@ test("a kept shell that comes while the head's watchdog fades the page in does n
     await page.goto(at("/start/first-app/"));
     await page.waitForSelector(HYDRATED, { timeout: 40_000 });
     // The Desktop module is asked for before anything says the page is
-    // late (once it is, Main.qml never asks): whichever comes first.
+    // late (once it is, Main.ljos never asks): whichever comes first.
     const lateFirst = page
       .waitForFunction(() => "ljosShellLate" in document.documentElement.dataset, null, { polling: 50, timeout: 40_000 })
       .then(() => "late");
@@ -1479,17 +1479,17 @@ test("the shell's own QML is shown, a broken edit falls back and says why, and R
     await press(switcher(page));
     await press(page.getByRole("button", { name: "View this shell's QML", exact: true }));
     const dialog = page.getByRole("dialog");
-    await expect(dialog.getByText("Source of Shells/Workbench.qml", { exact: true })).toBeVisible();
+    await expect(dialog.getByText("Source of Shells/Workbench.ljos", { exact: true })).toBeVisible();
     const editor = dialog.getByRole("textbox", { name: "Edit this shell's QML" });
     await expect(editor).toContainText("workbenchShell");
     await editor.click();
-    // The field becomes an editor once a reader is in it (Site/CodeEditor.qml).
+    // The field becomes an editor once a reader is in it (Site/CodeEditor.ljos).
     await expect(page.locator(`.cm-content[aria-label="Edit this shell's QML"]`)).toBeFocused({ timeout: 30_000 });
     await page.keyboard.press("ControlOrMeta+End");
     await page.keyboard.type("\n}}");
     await press(dialog.getByRole("button", { name: "Apply", exact: true }));
     await expect.poll(() => showing(page), { message: "the Elegant shell stands in", timeout: 30_000 }).toBe("elegant");
-    await expect(dialog.getByText(/Shells\/Workbench\.qml:/)).toBeVisible();
+    await expect(dialog.getByText(/Shells\/Workbench\.ljos:/)).toBeVisible();
     await expect(shownPage(page, "Your First App")).toBeVisible();
     await press(dialog.getByRole("button", { name: "Reset", exact: true }));
     await expect.poll(() => showing(page)).toBe("workbench");
@@ -1505,7 +1505,7 @@ test("the shell's own QML is shown, a broken edit falls back and says why, and R
 // and the page falls back to Elegant.
 for (const shell of SHELLS) {
   test(`a reader's edit of the ${LABEL[shell]} shell comes up, with every file it imports`, async ({ browser }) => {
-    const shipped = readFileSync(new URL(`../bundle/Shells/${LABEL[shell]}.qml`, import.meta.url), "utf8");
+    const shipped = readFileSync(new URL(`../bundle/Shells/${LABEL[shell]}.ljos`, import.meta.url), "utf8");
     const end = shipped.trimEnd().lastIndexOf("}");
     const added = `    Rectangle {
         width: 40
@@ -1522,7 +1522,7 @@ for (const shell of SHELLS) {
       expect(await showing(page)).toBe(shell);
       await press(switcher(page));
       await press(page.getByRole("button", { name: "View this shell's QML", exact: true }));
-      const source = page.getByRole("dialog", { name: `Source of Shells/${LABEL[shell]}.qml` });
+      const source = page.getByRole("dialog", { name: `Source of Shells/${LABEL[shell]}.ljos` });
       const editor = source.getByRole("textbox", { name: "Edit this shell's QML" });
       await expect(editor).toContainText(`${shell}Shell`);
       await editor.click();
@@ -1530,7 +1530,7 @@ for (const shell of SHELLS) {
       await page.keyboard.press("ControlOrMeta+a");
       await page.keyboard.insertText(edited);
       await press(source.getByRole("button", { name: "Apply", exact: true }));
-      const broke = source.getByText(new RegExp(`Shells/${LABEL[shell]}\\.qml:`));
+      const broke = source.getByText(new RegExp(`Shells/${LABEL[shell]}\\.ljos:`));
       const button = page.getByRole("button", { name: "Added by the reader", exact: true });
       await expect(button.or(broke), "the edit comes up, or the source says what broke").toBeVisible({ timeout: 30_000 });
       expect(await broke.allTextContents(), "what broke").toEqual([]);
@@ -1880,14 +1880,14 @@ test("each shell's source shows that shell's own QML, and keeps the reader's edi
     await expect(dialog).toBeHidden();
     await pick(page, "desktop");
     await view();
-    await expect(dialog).toHaveAccessibleName("Source of Shells/Desktop.qml");
+    await expect(dialog).toHaveAccessibleName("Source of Shells/Desktop.ljos");
     await expect(editor, "the Desktop shell's own QML").toContainText("desktopShell");
     await expect(editor).not.toContainText("// the reader's own");
     await press(dialog.getByRole("button", { name: "Close shell source", exact: true }));
     await expect(dialog).toBeHidden();
     await pick(page, "workbench");
     await view();
-    await expect(dialog).toHaveAccessibleName("Source of Shells/Workbench.qml");
+    await expect(dialog).toHaveAccessibleName("Source of Shells/Workbench.ljos");
     await expect(editor, "the Workbench edit, kept").toContainText("// the reader's own");
     await expect(editor).toContainText("workbenchShell");
   } finally {
@@ -2250,7 +2250,7 @@ for (const reducedMotion of ["no-preference", "reduce"]) {
 }
 
 // Cyberpunk's telemetry: each reading is one named group, its label and
-// value as one message (Shells/Cyberpunk.qml `Reading`).
+// value as one message (Shells/Cyberpunk.ljos `Reading`).
 const reading = (page, name) => page.getByRole("group", { name }).filter({ visible: true }).first();
 const RENDERERS = /^Renderer (WebGPU|WebGL2|Solid DOM)$/;
 
@@ -2305,7 +2305,7 @@ test("Cyberpunk's nav rail goes to each part of the site and marks where the rea
     await expect(rail.getByRole("link", { name: "Showcase", exact: true })).toHaveAttribute("aria-current", "page");
     await expect(rail.getByRole("link", { name: "Docs", exact: true })).not.toHaveAttribute("aria-current", "page");
     await press(rail.getByRole("button", { name: "Source", exact: true }));
-    await expect(page.getByRole("dialog", { name: "Source of Shells/Cyberpunk.qml" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Source of Shells/Cyberpunk.ljos" })).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Edit this shell's QML" })).toContainText("cyberpunkShell");
   } finally {
     await context.close();
@@ -2561,7 +2561,7 @@ test("Workbench lays the site out as an editor's workspace", async ({ browser })
 });
 
 test("editing Workbench's Source tab changes the running page in place", async ({ browser }) => {
-  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.qml", import.meta.url), "utf8");
+  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.ljos", import.meta.url), "utf8");
   expect(shipped).toContain("t`Shell: Workbench`");
   const edited = shipped.replace("t`Shell: Workbench`", "t`Shell: Workbench, edited`");
   const context = await reader(browser, { kept: "workbench" });
@@ -2598,7 +2598,7 @@ test("editing Workbench's Source tab changes the running page in place", async (
     await source.press("ControlOrMeta+End");
     await page.keyboard.insertText("\n}}");
     const problems = page.getByRole("list", { name: "Problems", exact: true });
-    await expect(problems.getByRole("listitem").first(), "what broke, with its line").toHaveText(/Shells\/Workbench\.qml:\d+:\d+/, { timeout: 30_000 });
+    await expect(problems.getByRole("listitem").first(), "what broke, with its line").toHaveText(/Shells\/Workbench\.ljos:\d+:\d+/, { timeout: 30_000 });
     await expect(status.getByText("Diagnostics: 1", { exact: true })).toBeVisible();
     await expect(status.getByText("Shell: Workbench, edited", { exact: true }), "the last shell that compiled").toBeVisible();
     expect(await showing(page)).toBe("workbench");
@@ -2616,7 +2616,7 @@ test("editing Workbench's Source tab changes the running page in place", async (
 // made is a problem like a compiler's, and the last edit that came up
 // stays, not the shell every page falls back to.
 test("an edit that compiles but fails as it is made leaves the last that ran", async ({ browser }) => {
-  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.qml", import.meta.url), "utf8");
+  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.ljos", import.meta.url), "utf8");
   const completed = "    Component.onCompleted: {\n        if (!L.given(site))\n";
   expect(shipped).toContain(completed);
   const edited = shipped.replace("t`Shell: Workbench`", "t`Shell: Workbench, edited`");
@@ -2661,7 +2661,7 @@ test("an edit that compiles but fails as it is made leaves the last that ran", a
 // wider, and Reset gives the page that width back, pressed before
 // `keeping` has marked where the reader scrolled to.
 test("the reader's place is kept when a live edit is put back", async ({ browser }) => {
-  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.qml", import.meta.url), "utf8");
+  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.ljos", import.meta.url), "utf8");
   const width = "width: !shown ? 0 : shell.wide ? 240 : shell.width";
   expect(shipped).toContain(width);
   const edited = shipped.replace(width, width.replace("240", "320")).replace("t`Shell: Workbench`", "t`Shell: Workbench, edited`");
@@ -2705,7 +2705,7 @@ test("the reader's place is kept when a live edit is put back", async ({ browser
 });
 
 test("an edit still compiling doesn't take over the shell switched to", async ({ browser }) => {
-  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.qml", import.meta.url), "utf8");
+  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.ljos", import.meta.url), "utf8");
   const edited = shipped.replace("t`Shell: Workbench`", "t`Shell: Workbench, edited`");
   const context = await reader(browser, { kept: "workbench" });
   // The edit's answer is counted as it is given (bundle/shells.js).
@@ -2794,7 +2794,7 @@ test("the editor holds the shell that asked for it", async ({ browser }) => {
 // ran: the one before it stands, and coming back to Workbench never
 // brings back the edit that faulted.
 test("an edit that faults after it came up is never the one fallen back to", async ({ browser }) => {
-  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.qml", import.meta.url), "utf8");
+  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.ljos", import.meta.url), "utf8");
   const completed = "    Component.onCompleted: {\n        if (!L.given(site))\n";
   expect(shipped).toContain(completed);
   const edited = shipped.replace("t`Shell: Workbench`", "t`Shell: Workbench, edited`");
@@ -2840,7 +2840,7 @@ test("an edit that faults after it came up is never the one fallen back to", asy
 // broken text is answered while they are still typing what mends it, so
 // what broke never shows, and what they typed runs once they pause.
 test("an answer to text since changed is not shown over it", async ({ browser }) => {
-  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.qml", import.meta.url), "utf8");
+  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.ljos", import.meta.url), "utf8");
   const broken = `${shipped}\n}}`;
   const mended = shipped.replace("t`Shell: Workbench`", "t`Shell: Workbench, mended`");
   const context = await reader(browser, { kept: "workbench" });
@@ -2874,7 +2874,7 @@ test("an answer to text since changed is not shown over it", async ({ browser })
     await source.press("ControlOrMeta+a");
     // Typing on, a space at a time, so the pause that asks for the
     // mended text never comes before the broken text is answered. The
-    // pause (450 ms, Site/LiveSource.qml) is on the animations' clock,
+    // pause (450 ms, Site/LiveSource.ljos) is on the animations' clock,
     // which a frame moves on by however long the page was held: on a
     // busy runner a key that took the page long to take in, or a frame
     // drawn before the next key's timer ran, let the pause come between
@@ -2929,7 +2929,7 @@ test("an answer to text since changed is not shown over it", async ({ browser })
 // type in or Reset with: it is a problem, and the last edit that ran
 // stays, with its editor.
 test("an edit without the editor's place leaves the last that ran", async ({ browser }) => {
-  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.qml", import.meta.url), "utf8");
+  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.ljos", import.meta.url), "utf8");
   const place = 'Slot { name: "site.source.live" }';
   expect(shipped).toContain(place);
   const edited = shipped.replace("t`Shell: Workbench`", "t`Shell: Workbench, edited`");
@@ -3017,7 +3017,7 @@ test("the editor says when the shells' QML came with no shells in it, and tries 
 // their edit makes the shell again, and an explorer row of the page
 // already shown shows it.
 test("Workbench on a phone keeps the pane chosen across an edit, and shows the page its row opens", async ({ browser }) => {
-  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.qml", import.meta.url), "utf8");
+  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.ljos", import.meta.url), "utf8");
   const tab = "{ label: t`Inspector`, icon: \"code\" }";
   expect(shipped).toContain(tab);
   const edited = shipped.replace(tab, "{ label: t`Inspector, edited`, icon: \"code\" }");
@@ -3048,7 +3048,7 @@ test("Workbench on a phone keeps the pane chosen across an edit, and shows the p
 // On a phone the Problems tab counts them, as the wide panel's tab does,
 // and shows them, though the panel was left on another of its tabs.
 test("Workbench's Problems tab on a phone says how many there are", async ({ browser }) => {
-  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.qml", import.meta.url), "utf8");
+  const shipped = readFileSync(new URL("../bundle/Shells/Workbench.ljos", import.meta.url), "utf8");
   const context = await reader(browser, { viewport: PHONE, kept: "workbench" });
   try {
     const page = await context.newPage();
@@ -3141,9 +3141,9 @@ test("Workbench names the site's files without fetching them", async ({ browser 
     });
     await open(page, "/start/first-app/");
     const explorer = explorerOf(page);
-    for (const name of ["Elegant.qml", "Cyberpunk.qml", "Workbench.qml", "Desktop.qml"])
+    for (const name of ["Elegant.ljos", "Cyberpunk.ljos", "Workbench.ljos", "Desktop.ljos"])
       await expect.soft(explorer.getByRole("button", { name, exact: true }), name).toBeVisible();
-    for (const name of ["Landing.qml", "DemosPage.qml", "ShowcasePage.qml"])
+    for (const name of ["Landing.ljos", "DemosPage.ljos", "ShowcasePage.ljos"])
       await expect.soft(explorer.getByRole("link", { name, exact: true }), name).toBeVisible();
     const code = (shell) => scripts.filter((path) => new RegExp(`/${shell}-[^/]+\\.js$`).test(path));
     expect(code("Workbench"), "Workbench's own code, so the pattern finds a shell's").not.toEqual([]);
@@ -3161,30 +3161,30 @@ test("Workbench's explorer opens each kind of file, and the pages opened stay op
     const said = listen(page);
     await open(page, "/start/first-app/");
     const explorer = explorerOf(page);
-    await press(explorer.getByRole("link", { name: "Landing.qml", exact: true }));
+    await press(explorer.getByRole("link", { name: "Landing.ljos", exact: true }));
     await expect(shownPage(page, "Home"), "the front page").toBeVisible();
     const files = page.getByRole("tablist", { name: "Open files", exact: true }).getByRole("tab");
-    await expect(files).toHaveText(["first-app.md", "Landing.qml"]);
+    await expect(files).toHaveText(["first-app.md", "Landing.ljos"]);
     await expect(files.nth(1)).toHaveAttribute("aria-selected", "true");
 
-    await press(explorer.getByRole("button", { name: "Desktop.qml", exact: true }));
-    const dialog = page.getByRole("dialog", { name: "Source of Shells/Desktop.qml" });
+    await press(explorer.getByRole("button", { name: "Desktop.ljos", exact: true }));
+    const dialog = page.getByRole("dialog", { name: "Source of Shells/Desktop.ljos" });
     await expect(dialog).toBeVisible();
     await press(dialog.getByRole("button", { name: "Close shell source", exact: true }));
     await expect(dialog).toBeHidden();
 
     await press(page.getByRole("button", { name: "Collapse inspector", exact: true }));
     await expect(inspectorOf(page)).toBeHidden();
-    await press(explorer.getByRole("button", { name: "Workbench.qml", exact: true }));
+    await press(explorer.getByRole("button", { name: "Workbench.ljos", exact: true }));
     await expect(inspectorOf(page), "the inspector, opened on its Source").toBeVisible();
     await expect(inspectorOf(page).getByRole("textbox", { name: "Edit the running shell's QML" })).toContainText("workbenchShell");
 
     const demos = explorer.getByRole("button", { name: "Demos/", exact: true });
     await expect(demos).toHaveAttribute("aria-pressed", "true");
-    await expect(explorer.getByRole("link", { name: "CockpitDemo.qml", exact: true })).toBeVisible();
+    await expect(explorer.getByRole("link", { name: "CockpitDemo.ljos", exact: true })).toBeVisible();
     await press(demos);
     await expect(demos, "the folder says it is shut").toHaveAttribute("aria-pressed", "false");
-    await expect(explorer.getByRole("link", { name: "CockpitDemo.qml", exact: true })).toBeHidden();
+    await expect(explorer.getByRole("link", { name: "CockpitDemo.ljos", exact: true })).toBeHidden();
 
     await pick(page, "desktop");
     const documents = page.getByRole("tablist", { name: "Open pages", exact: true }).getByRole("tab");
@@ -3245,7 +3245,7 @@ test("Desktop's menus do what they say", async ({ browser }) => {
     await expect(about).toBeHidden();
 
     await menu(page, "File", "View this shell's QML");
-    const source = page.getByRole("dialog", { name: "Source of Shells/Desktop.qml" });
+    const source = page.getByRole("dialog", { name: "Source of Shells/Desktop.ljos" });
     await expect(source).toBeVisible();
     await press(source.getByRole("button", { name: "Close shell source", exact: true }));
 
@@ -3377,7 +3377,7 @@ test("Desktop's toolbar says what each button does, and its status bar what runs
 
 // The logo is the user's: the README's file, the panels and the script
 // word, drawn at its own shape in every shell, whatever that shell's
-// type and colours are (Site/Brand.qml). No word in a shell's type
+// type and colours are (Site/Brand.ljos). No word in a shell's type
 // stands beside it.
 const LOGO_RATIO = 497.88 / 222.4;
 for (const kept of SHELLS)

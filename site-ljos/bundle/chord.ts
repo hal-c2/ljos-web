@@ -1,7 +1,7 @@
 // What the site's own keys leave to go on up. A key held with Alt, Ctrl
 // or Cmd (Meta) is a shortcut, not a step: Alt+Left and Alt+Right (Cmd
 // on a Mac) are Back and Forward, a browser's and on the desktop the
-// site's own (Native.qml); Ctrl+PageUp and Ctrl+PageDown change tabs;
+// site's own (Native.ljos); Ctrl+PageUp and Ctrl+PageDown change tabs;
 // Cmd+Up and Cmd+Down go to a page's ends. A row of tabs, a radio group,
 // a menu bar or a stage takes its keys alone, and leaves such a key
 // unaccepted, so in a browser its default is not prevented either

@@ -213,7 +213,7 @@ function editorHeld(name) {
 }
 
 // The same, for an editor that runs each edit as it is typed (Site/
-// LiveSource.qml): answers what is wrong with it, each with where and
+// LiveSource.ljos): answers what is wrong with it, each with where and
 // the words to show, or the shell it makes, for a loader to show. Never
 // throws: a broken edit is the reader's to mend, not an error.
 //
@@ -343,7 +343,7 @@ function whenLate(then) {
 }
 
 // Back and forward through the reader's own history, as the browser's
-// buttons are: a shell's toolbar has them too (Shells/Desktop.qml).
+// buttons are: a shell's toolbar has them too (Shells/Desktop.ljos).
 function back() {
     try {
         globalThis.history.back();

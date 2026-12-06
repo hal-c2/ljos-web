@@ -9,7 +9,7 @@ const base = process.env.LJOS_SITE_BASE ?? "/";
 // The specs that draw a 3D scene in software (SwiftShader, as a machine
 // without a GPU draws it) and wait on its frames. Two of them at once on
 // a runner's two cores draw a frame every two seconds, and the scenes,
-// which step at most a tenth of a second a frame (WatchDemo.qml), crawl:
+// which step at most a tenth of a second a frame (WatchDemo.ljos), crawl:
 // on main at cd7a7844 the watch's turntable took minutes to settle
 // (#250). So they run one at a time, beside the rest of the suite but
 // never beside each other.

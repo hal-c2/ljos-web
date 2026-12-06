@@ -1,7 +1,7 @@
 .pragma library
 // The Observer a stage's toolbar opens: one for the page, on the app
 // that toolbar's stage runs, in the dock the shell holds
-// (Site/ObserverDock.qml). A toolbar asks for it by its stage's key; the
+// (Site/ObserverDock.ljos). A toolbar asks for it by its stage's key; the
 // dock shows what was asked last, and each toolbar's Observer button
 // follows whether it is its own. Nothing of the Observer is fetched
 // until a stage offers it (`prefetchWhenIdle`, `prefetch`, `panel`).
@@ -93,14 +93,14 @@ function tell() {
 // (`prefetch`) or the page having nothing else to do (`prefetchWhenIdle`).
 var chunk = null;
 var idleAsked = false;
-// The dock it stands in (Site/ObserverDock.qml), a chunk of its own too:
+// The dock it stands in (Site/ObserverDock.ljos), a chunk of its own too:
 // reading a page does not need it. It is fetched with the Observer, and
 // the shell makes it once an Observer is first opened.
 var dockChunk = null;
 
 function dockSource() {
     if (dockChunk === null) {
-        dockChunk = import("./Site/ObserverDock.qml");
+        dockChunk = import("./Site/ObserverDock.ljos");
         dockChunk.catch(function () {
             dockChunk = null;
         });

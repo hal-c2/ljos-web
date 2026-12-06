@@ -353,7 +353,7 @@ export function replaceSite(from, out, rename = renameSync) {
 // `imageAlt`, `type` (`"article"`) and `jsonLd` (what is written in place
 // of the `WebPage`, or false for none). A `robots.txt` or `sitemap.xml`
 // the bundle carries is the site's own, and is kept.
-// `inspect`: a function of a file's path in the bundle (`Pantry/Basket.qml`),
+// `inspect`: a function of a file's path in the bundle (`Pantry/Basket.ljos`),
 // true for each file compiled with where its objects are written, for a site
 // whose readers look into one of its apps (an Observer on it); its places
 // name each file by that path. Otherwise no file carries them.

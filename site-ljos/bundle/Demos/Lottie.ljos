@@ -1,7 +1,6 @@
 import Ljos.Ui
 import Ljos.Core
 import Ljos.Layout
-import QtQuick as Q
 import Qt.labs.lottieqt as L
 
 // Plays two MIT-licensed HAL-C2 avatar Lottie files (under lottie/) using
@@ -107,7 +106,7 @@ Rectangle {
         x: 16 + ((stages.width - stages.spacing) / 2 - stages.side) / 2
         y: 16 + 28
         scale: stages.side / 512
-        transformOrigin: Q.Item.TopLeft
+        transformOrigin: Item.TopLeft
         loops: root.danceLoops
         autoPlay: false
         Accessible.name: t`HAL-C2's dancing avatar, looping`
@@ -124,7 +123,7 @@ Rectangle {
         x: 16 + (stages.width + stages.spacing) / 2 + ((stages.width - stages.spacing) / 2 - stages.side) / 2
         y: 16 + 28
         scale: stages.side / 512
-        transformOrigin: Q.Item.TopLeft
+        transformOrigin: Item.TopLeft
         direction: root.genieDirection
         autoPlay: false
         Accessible.name: t`HAL-C2's genie avatar, plays once`
