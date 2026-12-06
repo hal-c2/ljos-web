@@ -24,6 +24,32 @@ const run = async (page, route = "/demos/watch/") => {
   ).toBeVisible({ timeout: 30_000 });
 };
 
+// The middle of the watch's canvas, where a drag starts. `run` saw the
+// canvas in sight, but a box is read later: a canvas that went away or out
+// of sight in between has none, so say what the page's View3D canvases are
+// then, rather than fail on reading `x` of nothing.
+async function aim(page) {
+  const box = await page
+    .locator("canvas.qq-view3d")
+    .filter({ visible: true })
+    .first()
+    .boundingBox();
+  if (!box) {
+    const canvases = await page.evaluate(() =>
+      [...document.querySelectorAll("canvas.qq-view3d")].map((canvas) => {
+        const at = canvas.getBoundingClientRect();
+        const style = getComputedStyle(canvas);
+        return `${at.width}x${at.height} at ${at.x},${at.y}, display ${style.display}, visibility ${style.visibility}`;
+      }),
+    );
+    expect(
+      box,
+      `no View3D canvas in sight to drag; the page has ${canvases.length}: ${canvases.join("; ")}`,
+    ).not.toBeNull();
+  }
+  return [box.x + box.width / 2, box.y + box.height / 2];
+}
+
 const key = (page, name) =>
   page
     .getByRole("toolbar", { name: "The turntable" })
@@ -322,12 +348,7 @@ test("turned by a drag and then held, the watch settles facing the reader", asyn
   page,
 }) => {
   await run(page);
-  const canvas = page
-    .locator("canvas.qq-view3d")
-    .filter({ visible: true })
-    .first();
-  const box = await canvas.boundingBox();
-  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  const [x, y] = await aim(page);
   // Half way round, and a little: its back to the reader.
   await page.mouse.move(x - 200, y);
   await page.mouse.down();
@@ -350,12 +371,7 @@ test("held and then turned by a drag, let go it settles facing the reader", asyn
   await run(page);
   await expect(key(page, "Hold")).toHaveAttribute("aria-pressed", "true");
   await settled(page);
-  const canvas = page
-    .locator("canvas.qq-view3d")
-    .filter({ visible: true })
-    .first();
-  const box = await canvas.boundingBox();
-  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  const [x, y] = await aim(page);
   // Half way round, and a little: its back to the reader.
   await page.mouse.move(x - 200, y);
   await page.mouse.down();
