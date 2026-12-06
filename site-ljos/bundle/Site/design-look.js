@@ -1,5 +1,5 @@
 .pragma library
-// Ljos.Design's colours on this page: the shell's (Site/ControlsLook.qml).
+// Ljos.Design's colours on this page: the shell's (Site/ControlsLook.ljos).
 // Ljós's controls seed their theme from them and the components' look
 // takes them while no theme is picked, so each draws in the shell's
 // tokens without a role of its own written twice. They are put on the
