@@ -89,7 +89,11 @@ if (command === "modules" && positionals.length === 0) {
   for (const dir of values.with ?? []) args.push("--with", dir);
   // What qmlc says is said as it says it, and its status is this one's: 2
   // when a file could not be read or written.
-  const ran = runCompiler(qmlc, [...args, ...positionals], { stdio: "inherit", timeout: 0 });
+  // A path that starts with `-` is given as `./-…`: qmlc reads every word
+  // that looks like a flag as one (`ljos-web migrate -- --write` would
+  // write), and takes no `--` before its paths.
+  const paths = positionals.map((path) => (path.startsWith("-") ? `./${path}` : path));
+  const ran = runCompiler(qmlc, [...args, ...paths], { stdio: "inherit", timeout: 0 });
   if (ran.error) fail(`could not run ${qmlc}: ${ran.error.message}`);
   process.exit(ran.status ?? 1);
 } else {

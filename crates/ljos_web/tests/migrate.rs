@@ -30,14 +30,33 @@ fn run(dir: &Path, args: &[&str]) -> (i32, String, String) {
     )
 }
 
-/// A directory of the test's own under the target directory.
-fn scratch(name: &str) -> PathBuf {
+/// A directory of the test's own under the target directory, one for each
+/// run of the tests (two runs at once each have their own), taken away when
+/// the test is done with it.
+struct Scratch(PathBuf);
+
+impl std::ops::Deref for Scratch {
+    type Target = Path;
+    fn deref(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn scratch(name: &str) -> Scratch {
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR"))
         .join("migrate")
-        .join(name);
+        .join(format!("{name}-{}", std::process::id()));
+    // What a run that ended before it could clean up left, under a number
+    // it no longer has.
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("scratch directory");
-    dir
+    Scratch(dir)
 }
 
 fn write(dir: &Path, name: &str, source: &str) {
@@ -403,4 +422,61 @@ fn a_file_it_cannot_write_is_status_2_and_the_rest_are_still_done() {
     assert!(out.contains("lowered app/Swatch.qml"), "{out}");
     assert!(!out.contains("lowered locked/Lone.qml"), "{out}");
     assert!(out.ends_with("2 files, 1 lowered, 0 kept\n"), "{out}");
+}
+
+/// Files a pass decides together are written all or none: `Main` is lowered
+/// against `Button` lowered (its `color` is `fill`), so where `Button`
+/// cannot be written `Main` is left as it was too, rather than written to a
+/// `Button` that stays Qt's.
+#[cfg(unix)]
+#[test]
+fn files_decided_together_are_written_all_or_none() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = scratch("together");
+    let main = "import QtQuick\nItem {\n    Button { color: \"blue\" }\n}\n";
+    write(&dir, "app/Main.qml", main);
+    write(&dir, "app/Button.qml", BUTTON);
+    write(&dir, "app/Swatch.qml", SWATCH);
+    let button = dir.join("app/Button.qml");
+    std::fs::set_permissions(&button, std::fs::Permissions::from_mode(0o444)).expect("chmod");
+    let (status, out, err) = migrate(&dir, &["--write", "app"]);
+    assert_eq!(status, 2, "{out}{err}");
+    assert!(
+        err.contains("app/Button.qml: the file is read-only"),
+        "{err}"
+    );
+    assert!(
+        err.contains("app/Main.qml: not written, as app/Button.qml is lowered with it"),
+        "{err}"
+    );
+    assert_eq!(read(&dir, "app/Button.qml"), BUTTON);
+    assert_eq!(read(&dir, "app/Main.qml"), main);
+    assert!(!dir.join("app/Main.ljos").exists(), "{out}");
+    // A file decided alone is still written, and nothing staged is left.
+    assert!(dir.join("app/Swatch.ljos").exists(), "{out}{err}");
+    assert!(out.ends_with("3 files, 1 lowered, 0 kept\n"), "{out}");
+    let left: Vec<_> = std::fs::read_dir(dir.join("app"))
+        .expect("there")
+        .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
+        .filter(|name| name.starts_with('.'))
+        .collect();
+    assert!(left.is_empty(), "{left:?}");
+}
+
+/// `--root` is where a rename looks for what names a file, as it is where
+/// the pass looks for the project: a `CMakeLists.txt` above the directory
+/// named still says the file's new name.
+#[test]
+fn a_rename_looks_below_the_root_given() {
+    let dir = scratch("root");
+    write(&dir, "app/Swatch.qml", SWATCH);
+    let cmake = "qt_add_qml_module(app\n  QML_FILES app/Swatch.qml\n)\n";
+    write(&dir, "CMakeLists.txt", cmake);
+    let (status, out, err) = migrate(&dir.join("app"), &["--write", "--root", "..", "Swatch.qml"]);
+    assert_eq!(status, 0, "{out}{err}");
+    assert!(dir.join("app/Swatch.ljos").exists(), "{out}");
+    assert_eq!(
+        read(&dir, "CMakeLists.txt"),
+        "qt_add_qml_module(app\n  QML_FILES app/Swatch.ljos\n)\n"
+    );
 }
