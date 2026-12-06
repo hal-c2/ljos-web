@@ -924,6 +924,37 @@ test("a tap or a drag turned off while it holds a point", async ({ page }) => {
   expect(await log(page)).toEqual(["drag active false", "drag grab 32", "drag grab 2"]);
 });
 
+// Let go of where it was pressed, with no move after it was turned off, a
+// tap that has the point for its own lets go of it and is pressed no more,
+// with no tap, whatever keeps it in bounds; one that only watches taps.
+// Qt 6.11.2 has each of them so.
+test("a tap turned off while it holds a point, let go of with no move", async ({ page }) => {
+  await open(page, "handlers-held");
+  const cases = [
+    ["tap", 110, 110, ["tap grab 2", "tap tapped", "tap pressed false"]],
+    ["tap2", 210, 110, ["tap2 grab 32", "tap2 pressed false"]],
+    ["rwb", 310, 210, ["rwb grab 32", "rwb pressed false"]],
+    ["dwb", 310, 260, ["dwb grab 32", "dwb pressed false"]],
+  ];
+  for (const [name, x, y, released] of cases) {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    expect(await log(page), name).toEqual([`${name} grab ${name === "tap" ? 1 : 16}`, `${name} pressed true`]);
+    await page.evaluate((name) => {
+      window.objects[name].enabled = false;
+      window.flush();
+    }, name);
+    expect(await log(page), name).toEqual([]);
+    await page.mouse.up();
+    expect(await log(page), name).toEqual(released);
+    expect(await page.evaluate((name) => window.objects[name].pressed, name), name).toBe(false);
+    await page.evaluate((name) => {
+      window.objects[name].enabled = true;
+      window.flush();
+    }, name);
+  }
+});
+
 // Another button pressed while one is held is a press of its own: what
 // only watched the point lets go of it, and has it again if it wants that
 // button. One let go of ends what a PointHandler follows.
