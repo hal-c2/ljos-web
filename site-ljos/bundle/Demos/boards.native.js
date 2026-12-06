@@ -3,10 +3,11 @@
 // file's place). Ljós on the desktop has no import() of a QML file yet,
 // and its ShellLoader no reload: the loader is given the wanted module's
 // address, and a new address is the swap.
-var QML = ".qml";
+// The shells are `.ljos` files (tests/native-files.spec.js looks for each).
+var LJOS = ".ljos";
 
 function sourceFor(wanted) {
-    return Qt.resolvedUrl((wanted() === "board" ? "DispatchBoard" : "DispatchList") + QML);
+    return Qt.resolvedUrl((wanted() === "board" ? "DispatchBoard" : "DispatchList") + LJOS);
 }
 
 // The loader makes the new address's shell at once and says in `error`
@@ -21,5 +22,5 @@ function reload(shell, wanted) {
 
 // A still poster's board, by its address.
 function still(board) {
-    return Qt.resolvedUrl("DispatchBoard" + QML);
+    return Qt.resolvedUrl("DispatchBoard" + LJOS);
 }

@@ -9,7 +9,7 @@ export interface Desktop {
     site(name: string): Promise<unknown>;
     readonly root: string;
     readonly observer: string;
-    qml(name: string): string;
+    ljos(name: string): string;
     readonly noLive: string;
     readonly noDemo: string;
 }
