@@ -44,6 +44,16 @@ test("a choice by index is made with the delegate and kept when the row moves", 
   expect(await read(page, "repeated", "made")).toEqual(["D0,A1,D2,I3c", 4]);
 });
 
+// qml6 (Qt 6.11): a chooser with no role makes none of its rows again
+// when one of their roles is written.
+test("a chooser with no role keeps its rows' delegates when a role is written", async ({ page }) => {
+  await open(page, "delegatechooser");
+  expect(await read(page, "byIndexed", "madeByIndex")).toEqual(["F0,E1,E2", 3]);
+  await call(page, "setNumber", 0, 7);
+  await call(page, "setKind", 1, "a");
+  expect(await read(page, "byIndexed", "madeByIndex")).toEqual(["F0,E1,E2", 3]);
+});
+
 test("a new role takes effect when the rows are made again, not before", async ({ page }) => {
   await open(page, "delegatechooser");
   await call(page, "useRole", "n");
@@ -83,6 +93,30 @@ test("a choice's value matches a row's of another type as Qt's variants do", asy
     '"2.5"': "..........x.....x.......",
     '"true"': ".................x....x.",
     '"abc"': ".....................x..",
+  });
+});
+
+// What qml6 (Qt 6.11) chooses for integers past 2^53 as text: a text's
+// integer is read exactly, so two a double would round to one stay two; a
+// number is compared with it as a double; one past 64 bits is text only.
+// (Qt also matches "9007199254740992" with "-9223372036854775808", a
+// conversion's slip that is not copied.)
+test("a text's integer past 2^53 is matched exactly, and one past 64 bits as text", async ({ page }) => {
+  await open(page, "delegatechooser");
+  const wanted = ["9007199254740993", "9007199254740992", 9007199254740992, "99999999999999999999", "9223372036854775808", 2, "2"];
+  const matched = [];
+  for (const value of wanted) {
+    await page.evaluate((value) => window.scene.probeBig(value), value);
+    matched.push(await page.evaluate(() => window.scene.matched()));
+  }
+  expect(Object.fromEntries(wanted.map((value, at) => [JSON.stringify(value), matched[at]]))).toEqual({
+    '"9007199254740993"': "x....x.",
+    '"9007199254740992"': ".x.....",
+    "9007199254740992": "xx...x.",
+    '"99999999999999999999"': "..x....",
+    '"9223372036854775808"': "....x..",
+    "2": "......x",
+    '"2"': "......x",
   });
 });
 
