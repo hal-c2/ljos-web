@@ -54,15 +54,15 @@
       "size": "wide",
       "scheme": "dark",
       "drawn": {
-        "commit": "6aad73901ccfb0afcb3f6976896daa0fd7534a5a",
+        "commit": "2f9c2bcff53b9560bd426d0271374de7efec6a7e",
         "uncommitted": false,
-        "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
+        "ljosUi": "477d68b4039928167ceb29c001e9d4072b193553",
         "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
         "chromium": "158.0.8127.18"
       },
       "from": {
-        "ljos-ui.sha": "sha256:6d41c13c5898ce5bbb92b918922011e0bece46f34746119055b72bf40cbf51e0",
-        "bundle/Demos/pro.json": "sha256:3bfe12499138c0a7435eb79768862c9018c0c47a663108970f2683eca5659751",
+        "ljos-ui.sha": "sha256:a0de0c8f26d844cf905fb272258d26ec08c2ea3ed2d9b75f3f76b84624cebb64",
+        "bundle/Demos/pro.json": "sha256:d4f240bc224a76e2058f61a1aa0c132cee3f35307982cdec948cf2f10fe56b64",
         "bundle/Demos/CockpitDemo.qml": "sha256:71f348ae6028e0f3678a83f6f5496e41c501ead64a2f12aab216a8279026dd8f",
         "bundle/Site/ProDemoPage.qml": "sha256:7817407fce4806c815401a2d17a7b0020fecbbb17a5253f3ae1ff3c80b0058de",
         "bundle/Site/DemoFrame.qml": "sha256:48812f7a7bc61e1e370e9976990062d130234265dc6881784872bc477591bc42",
@@ -78,15 +78,15 @@
       "size": "wide",
       "scheme": "light",
       "drawn": {
-        "commit": "6aad73901ccfb0afcb3f6976896daa0fd7534a5a",
+        "commit": "2f9c2bcff53b9560bd426d0271374de7efec6a7e",
         "uncommitted": false,
-        "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
+        "ljosUi": "477d68b4039928167ceb29c001e9d4072b193553",
         "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
         "chromium": "158.0.8127.18"
       },
       "from": {
-        "ljos-ui.sha": "sha256:6d41c13c5898ce5bbb92b918922011e0bece46f34746119055b72bf40cbf51e0",
-        "bundle/Demos/pro.json": "sha256:3bfe12499138c0a7435eb79768862c9018c0c47a663108970f2683eca5659751",
+        "ljos-ui.sha": "sha256:a0de0c8f26d844cf905fb272258d26ec08c2ea3ed2d9b75f3f76b84624cebb64",
+        "bundle/Demos/pro.json": "sha256:d4f240bc224a76e2058f61a1aa0c132cee3f35307982cdec948cf2f10fe56b64",
         "bundle/Demos/CockpitDemo.qml": "sha256:71f348ae6028e0f3678a83f6f5496e41c501ead64a2f12aab216a8279026dd8f",
         "bundle/Site/ProDemoPage.qml": "sha256:7817407fce4806c815401a2d17a7b0020fecbbb17a5253f3ae1ff3c80b0058de",
         "bundle/Site/DemoFrame.qml": "sha256:48812f7a7bc61e1e370e9976990062d130234265dc6881784872bc477591bc42",
@@ -94,7 +94,7 @@
         "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
         "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
       },
-      "digest": "sha256:fdae15c9aab35fb89b50c213ee41fcb75c21101ce0d573233302b43d9985114e",
+      "digest": "sha256:a4c6fa6a5d04842de3dbf7d01c05eadba4d55303a31ba98615793ff638136c19",
       "tolerance": 0.01
     },
     "bundle/assets/demo-lottie-dark.webp": {
@@ -296,15 +296,15 @@
       "size": "compact",
       "scheme": "dark",
       "drawn": {
-        "commit": "6aad73901ccfb0afcb3f6976896daa0fd7534a5a",
+        "commit": "2f9c2bcff53b9560bd426d0271374de7efec6a7e",
         "uncommitted": false,
-        "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
+        "ljosUi": "477d68b4039928167ceb29c001e9d4072b193553",
         "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
         "chromium": "158.0.8127.18"
       },
       "from": {
-        "ljos-ui.sha": "sha256:6d41c13c5898ce5bbb92b918922011e0bece46f34746119055b72bf40cbf51e0",
-        "bundle/Demos/pro.json": "sha256:3bfe12499138c0a7435eb79768862c9018c0c47a663108970f2683eca5659751",
+        "ljos-ui.sha": "sha256:a0de0c8f26d844cf905fb272258d26ec08c2ea3ed2d9b75f3f76b84624cebb64",
+        "bundle/Demos/pro.json": "sha256:d4f240bc224a76e2058f61a1aa0c132cee3f35307982cdec948cf2f10fe56b64",
         "bundle/Demos/WatchDemo.qml": "sha256:822bd6813becc625365f5515f0a38aff08ccbbab182cef5752266359b1feedb8",
         "bundle/Site/ProDemoPage.qml": "sha256:7817407fce4806c815401a2d17a7b0020fecbbb17a5253f3ae1ff3c80b0058de",
         "bundle/Site/DemoFrame.qml": "sha256:48812f7a7bc61e1e370e9976990062d130234265dc6881784872bc477591bc42",
@@ -320,15 +320,15 @@
       "size": "compact",
       "scheme": "light",
       "drawn": {
-        "commit": "6aad73901ccfb0afcb3f6976896daa0fd7534a5a",
+        "commit": "2f9c2bcff53b9560bd426d0271374de7efec6a7e",
         "uncommitted": false,
-        "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
+        "ljosUi": "477d68b4039928167ceb29c001e9d4072b193553",
         "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
         "chromium": "158.0.8127.18"
       },
       "from": {
-        "ljos-ui.sha": "sha256:6d41c13c5898ce5bbb92b918922011e0bece46f34746119055b72bf40cbf51e0",
-        "bundle/Demos/pro.json": "sha256:3bfe12499138c0a7435eb79768862c9018c0c47a663108970f2683eca5659751",
+        "ljos-ui.sha": "sha256:a0de0c8f26d844cf905fb272258d26ec08c2ea3ed2d9b75f3f76b84624cebb64",
+        "bundle/Demos/pro.json": "sha256:d4f240bc224a76e2058f61a1aa0c132cee3f35307982cdec948cf2f10fe56b64",
         "bundle/Demos/WatchDemo.qml": "sha256:822bd6813becc625365f5515f0a38aff08ccbbab182cef5752266359b1feedb8",
         "bundle/Site/ProDemoPage.qml": "sha256:7817407fce4806c815401a2d17a7b0020fecbbb17a5253f3ae1ff3c80b0058de",
         "bundle/Site/DemoFrame.qml": "sha256:48812f7a7bc61e1e370e9976990062d130234265dc6881784872bc477591bc42",
@@ -336,7 +336,7 @@
         "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
         "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
       },
-      "digest": "sha256:b5a95bb55d2b1af123fe2505aa0ff2327bc8d9bbee0384f40a6a052ad752f1aa",
+      "digest": "sha256:cd4f3b27ee91f4b0a8f515e0af64fa8bea40419f4571664e1a87dc9a937d1dc3",
       "tolerance": 0.01
     },
     "bundle/assets/demo-watch-dark.webp": {
@@ -344,15 +344,15 @@
       "size": "wide",
       "scheme": "dark",
       "drawn": {
-        "commit": "6aad73901ccfb0afcb3f6976896daa0fd7534a5a",
+        "commit": "2f9c2bcff53b9560bd426d0271374de7efec6a7e",
         "uncommitted": false,
-        "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
+        "ljosUi": "477d68b4039928167ceb29c001e9d4072b193553",
         "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
         "chromium": "158.0.8127.18"
       },
       "from": {
-        "ljos-ui.sha": "sha256:6d41c13c5898ce5bbb92b918922011e0bece46f34746119055b72bf40cbf51e0",
-        "bundle/Demos/pro.json": "sha256:3bfe12499138c0a7435eb79768862c9018c0c47a663108970f2683eca5659751",
+        "ljos-ui.sha": "sha256:a0de0c8f26d844cf905fb272258d26ec08c2ea3ed2d9b75f3f76b84624cebb64",
+        "bundle/Demos/pro.json": "sha256:d4f240bc224a76e2058f61a1aa0c132cee3f35307982cdec948cf2f10fe56b64",
         "bundle/Demos/WatchDemo.qml": "sha256:822bd6813becc625365f5515f0a38aff08ccbbab182cef5752266359b1feedb8",
         "bundle/Site/ProDemoPage.qml": "sha256:7817407fce4806c815401a2d17a7b0020fecbbb17a5253f3ae1ff3c80b0058de",
         "bundle/Site/DemoFrame.qml": "sha256:48812f7a7bc61e1e370e9976990062d130234265dc6881784872bc477591bc42",
@@ -368,15 +368,15 @@
       "size": "wide",
       "scheme": "light",
       "drawn": {
-        "commit": "6aad73901ccfb0afcb3f6976896daa0fd7534a5a",
+        "commit": "2f9c2bcff53b9560bd426d0271374de7efec6a7e",
         "uncommitted": false,
-        "ljosUi": "b811c8ce39a48925ca098a23ddb0cf7a104ef715",
+        "ljosUi": "477d68b4039928167ceb29c001e9d4072b193553",
         "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
         "chromium": "158.0.8127.18"
       },
       "from": {
-        "ljos-ui.sha": "sha256:6d41c13c5898ce5bbb92b918922011e0bece46f34746119055b72bf40cbf51e0",
-        "bundle/Demos/pro.json": "sha256:3bfe12499138c0a7435eb79768862c9018c0c47a663108970f2683eca5659751",
+        "ljos-ui.sha": "sha256:a0de0c8f26d844cf905fb272258d26ec08c2ea3ed2d9b75f3f76b84624cebb64",
+        "bundle/Demos/pro.json": "sha256:d4f240bc224a76e2058f61a1aa0c132cee3f35307982cdec948cf2f10fe56b64",
         "bundle/Demos/WatchDemo.qml": "sha256:822bd6813becc625365f5515f0a38aff08ccbbab182cef5752266359b1feedb8",
         "bundle/Site/ProDemoPage.qml": "sha256:7817407fce4806c815401a2d17a7b0020fecbbb17a5253f3ae1ff3c80b0058de",
         "bundle/Site/DemoFrame.qml": "sha256:48812f7a7bc61e1e370e9976990062d130234265dc6881784872bc477591bc42",
@@ -384,7 +384,7 @@
         "bundle/looks.ts": "sha256:7523834f48810eab2c1e247f146af60bdf4f571a04d38208db65e8b8a0f53890",
         "bundle/assets/fonts": "sha256:149f07ef13884188590d313c9899316a481ed5c5205493561bcc0aae6e23baa0"
       },
-      "digest": "sha256:cab68c35d1130f9e45aa88e40d3e85544e66743ac77ec2ef2ffa58874bc0d653",
+      "digest": "sha256:20a0b67dff1c2ff7809dd14cb425ac31f6d73fe8085fa06f22dea281485e43ba",
       "tolerance": 0.01
     }
   },
