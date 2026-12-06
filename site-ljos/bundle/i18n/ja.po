@@ -362,6 +362,10 @@ msgstr "充電ポート"
 msgid "Charge {0} %"
 msgstr "充電 {0} %"
 
+#: ../Site/ReviewPage.ljos:462
+msgid "Chart"
+msgstr "グラフ"
+
 #: ../Site/ChartsCopy.ljos:10
 msgid "Chart gallery"
 msgstr "チャートギャラリー"
@@ -482,6 +486,10 @@ msgstr "少なくとも 2 つを比べてください。"
 #: ../Shells/Cyberpunk.ljos:53 ../Shells/Desktop.ljos:891 ../Site/ComponentsPage.ljos:34 ../Site/Footer.ljos:106 ../Site/Router.ljos:51 ../Site/Router.ljos:59 ../Site/Router.ljos:109
 msgid "Components"
 msgstr "コンポーネント"
+
+#: ../Site/ReviewWords.ljos:81
+msgid "Cons"
+msgstr "短所"
 
 #: ../Shells/Cyberpunk.ljos:49
 msgid "Console"
@@ -679,6 +687,14 @@ msgstr "各エントリのこの機能のコード"
 #: ../Site/ReviewRendering.ljos:58
 msgid "Each entry's picture"
 msgstr "各エントリの画像"
+
+#: ../Site/ReviewRest.ljos:256 ../Site/ReviewRest.ljos:260
+msgid "Each framework in a few words"
+msgstr "各フレームワークをひとことで"
+
+#: ../Site/ReviewPage.ljos:259
+msgid "Each picked entry, what it is, how its code is compiled and where to find it. A few words on each framework stand at the foot of the page."
+msgstr "選んだ各エントリについて、それが何か、コードがどうコンパイルされるか、どこにあるか。各フレームワークのひとことはページの末尾にあります。"
 
 #: ../Demos/Cockpit/ClimatePanel.ljos:244
 msgid "Each side"
@@ -1424,6 +1440,14 @@ msgstr "開いているファイルにコンパイラーやリントの診断は
 msgid "No crew"
 msgstr "チーム未定"
 
+#: ../Site/ReviewHistory.ljos:135
+msgid "No picked entry has a number for this chart over time."
+msgstr "選んだエントリには、このグラフの推移の数値がありません。"
+
+#: ../Site/ReviewWords.ljos:188
+msgid "Not done in this entry"
+msgstr "このエントリでは未実装"
+
 #: ../Site/ReviewChart.ljos:308
 msgid "Not measured in this run: {0}."
 msgstr "このパスでは未計測：{0}。"
@@ -1621,6 +1645,10 @@ msgstr "当社のベンチマーク用メールアプリは、最初のフレー
 msgid "Output"
 msgstr "出力"
 
+#: ../Site/ReviewPage.ljos:442
+msgid "Over time"
+msgstr "推移"
+
 #: ../Shells/Desktop.ljos:852
 msgid "Overview"
 msgstr "概要"
@@ -1772,6 +1800,10 @@ msgstr "プログラム：ビルドしてストリップしたファイル。ダ
 #: ../Site/Footer.ljos:114
 msgid "Project"
 msgstr "プロジェクト"
+
+#: ../Site/ReviewWords.ljos:81
+msgid "Pros"
+msgstr "長所"
 
 #: ../Demos/Watch/FacePulse.ljos:22
 msgid "Pulse face"
@@ -2414,6 +2446,10 @@ msgstr "コードをコンパイルできませんでした。メッセージは
 msgid "The code is yours now: Reset gives the chart back to its knobs."
 msgstr "コードはもうあなたのものです。リセットを押すと、チャートはコントロールでの操作に戻ります。"
 
+#: ../Site/ReviewHistory.ljos:234 ../Site/ReviewHistory.ljos:237
+msgid "The commits measured"
+msgstr "計測したコミット"
+
 #: ../Main.ljos:701
 msgid "The docs"
 msgstr "ドキュメント"
@@ -2425,6 +2461,10 @@ msgstr "エントリ一覧"
 #: ../Site/ProDemoPage.ljos:266
 msgid "The files of {0}"
 msgstr "{0} のファイル"
+
+#: ../Site/ReviewWords.ljos:188
+msgid "The framework can't do this yet"
+msgstr "フレームワークがまだ対応していない"
 
 #: ../Site/LightPage.ljos:98
 msgid "The guest"
@@ -2446,6 +2486,14 @@ msgstr "ライブコンポーネントを読み込めませんでした。もう
 msgid "The numbers"
 msgstr "数値"
 
+#: ../Site/ReviewHistory.ljos:81
+msgid "The numbers over time come in a moment."
+msgstr "推移の数値はまもなく表示されます。"
+
+#: ../Site/ReviewHistory.ljos:81
+msgid "The numbers over time did not load. Reload the page to try again."
+msgstr "推移の数値を読み込めませんでした。ページを再読み込みしてもう一度お試しください。"
+
 #: ../Site/LightPage.ljos:439
 msgid "The programs' source, at the commit measured"
 msgstr "プログラムのソース（計測したコミット）"
@@ -2461,6 +2509,10 @@ msgstr "前方の道路と、そこを走るマイカー"
 #: ../Demos/Watch/Watch.ljos:147
 msgid "The rooftop place opens at eight. Bring the jacket, it gets cold up there."
 msgstr "屋上の店は 8 時開店だよ。上は寒いからジャケット持ってきて。"
+
+#: ../Site/ReviewHistory.ljos:96
+msgid "The rounds before these measured another app, an issue tracker, so they are left out: their numbers do not compare with these."
+msgstr "これより前の回は別のアプリ（課題トラッカー）を計測していたため、除外しています。その数値はこれらと比較できません。"
 
 #: ../Site/ReviewCode.ljos:104
 msgid "The same code also builds {0}."
@@ -2525,6 +2577,10 @@ msgstr "このページを読み込めませんでした。"
 #: ../Site/ObserverNote.ljos:19
 msgid "This panel runs in the browser. On the desktop, the ljos observe command opens the Observer on a running app."
 msgstr "このパネルはブラウザー上で動作しています。デスクトップでは、ljos observe コマンドで動いているアプリのオブザーバーを開けます。"
+
+#: ../Site/ReviewPage.ljos:442
+msgid "This round"
+msgstr "今回"
 
 #: ../Site/Footer.ljos:155
 msgid "This site is itself a Ljós app, written to HTML when it’s built and live in your browser."
@@ -2742,6 +2798,10 @@ msgstr "扱えたものと扱えなかったもの"
 #: ../Site/ReviewWords.ljos:76
 msgid "What of the spec it does not do"
 msgstr "仕様のうち未対応のもの"
+
+#: ../Site/ReviewWords.ljos:137 ../Site/ReviewWords.ljos:151
+msgid "What the framework can't do (yet)"
+msgstr "フレームワークが（まだ）できないこと"
 
 #: ../Site/Landing.ljos:443
 msgid "What we care about, and what we leave out on purpose."

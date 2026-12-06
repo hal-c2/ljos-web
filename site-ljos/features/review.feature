@@ -25,7 +25,8 @@ Feature: A totally biased review of mostly Rust UI frameworks
   every page's budget and nothing waits on them to paint.
 
   Covered by site-ljos/tests/review-mail.spec.js, review-pick.spec.js,
-  review-layout.spec.js and review-nav.spec.js, with the route in
+  review-layout.spec.js, review-nav.spec.js, review-foot.spec.js,
+  review-history.spec.js and review-words.spec.js, with the route in
   parity.spec.js, hydrate.spec.js, a11y.spec.js and payload.spec.js. A
   chart's scenarios run on the page wherever the commit has a
   RESULTS.json, and on a test fixture of one
@@ -132,11 +133,11 @@ Feature: A totally biased review of mostly Rust UI frameworks
       And a web entry the review's site serves links its run there
       And no section "Where to find each one" stands on the page
 
-    Scenario: Each address is linked once per card or tab
+    Scenario: Each address is linked once per card, section or tab
       When a reader opens /review/ and picks every entry
-      Then within any one card or tab panel no address is linked twice
+      Then within any one card, framework's section at the foot or tab panel no address is linked twice
       And entries that share an address stand in one card under it
-      And outside the cards, the pictures' tiles and the tab panels, the page's content (not the site's header or footer) links no address it shows twice, nor one a card, tile or panel links
+      And outside the cards, the frameworks' sections, the pictures' tiles and the tab panels, the page's content (not the site's header or footer) links no address it shows twice, nor one a card, section, tile or panel links
 
     Scenario: Each entry says how its code is compiled on the entry itself
       When a reader with no script opens /review/
@@ -236,6 +237,16 @@ Feature: A totally biased review of mostly Rust UI frameworks
       And no words stand in for a missing number
       And refreshing the data refuses to write a chart whose entry has no number and no reason, failed or not timed, naming the entry and the metric
 
+    Scenario: The numbers over time, one line for each picked entry
+      Given the history site-ljos/scripts/review-history.mjs writes from the review repository's every commit of RESULTS.json
+      When a reader chooses the "Over time" tab under "The numbers"
+      Then a Ljos.Charts line chart comes, loaded only then, with the commits' days along it and the chosen chart's unit up it
+      And it draws one line for each picked entry with a number at one commit at least, for the chosen chart and pass, each named in its legend
+      And picking or unpicking an entry adds or takes away its line
+      And each commit it draws is listed, linked to its commit in the review's repository
+      And only the commits that measured the mail app are drawn, and a line says the earlier ones measured an issue tracker and do not compare
+      And at 390 pixels wide, in light and dark, nothing runs past the page's edge, and a reader who asks for less motion sees no line move
+
     Scenario: Code measures instead of lines of code
       When a reader opens /review/ and the rest of it has come
       Then a Ljos.Charts bar chart each for tokens, formatted characters, gzip and files, the picked entries in them
@@ -255,7 +266,8 @@ Feature: A totally biased review of mostly Rust UI frameworks
       And that commit is the page's own, or, for each entry's folder, the one its numbers were measured on where the page's commit has since changed that code, so no excerpt shows code its numbers did not come from
       And an entry re-measured since the others shows its new code while theirs stays at the commit theirs were measured on
       And the code keeps its type and spacing, and no code line is cut off or scrolls sideways
-      And each step's code is coloured as the language its file is written in, Ljós's .lts as TypeScript
+      And each step's code is coloured as the language its file is written in, Ljós's .ljos in its own dialect and its .lts as TypeScript
+      And each step's file is named as the data names it, .ljos and .lts included, never renamed to .qml
       And a picked entry without a path through the feature is said to have none
 
     Scenario: The tabs answer the keys a tablist answers
@@ -287,27 +299,39 @@ Feature: A totally biased review of mostly Rust UI frameworks
       And an entry with no pictures stands in no tile: one line under the grid names it and says why
       And no words stand in for a picture
 
-    Scenario: Each picked framework's card holds its entries and its words, every picked one at once
+    Scenario: Each picked framework has a card at the top and its words at the foot, every picked one at once
       When a reader opens /review/ and the rest of it has come
       Then "The entries" holds a card for each framework with a picked entry, every one shown at once, and no tabs choose between them
-      And each card holds its picked entries' facts, compile labels and addresses, then the framework's words: what it is, its model, its ecosystem, what building it was like, what it fits and what of the spec it does not do
+      And each card holds its picked entries' facts, compile labels and addresses, and none of the framework's words
       And each card's heading links the framework's site
-      And an entry the copy gives words of its own stands in its own card under its own name, so no card's words speak for an entry built another way
+      And at the page's foot, after the pictures, "Each framework in a few words" holds one section for each picked framework, in the data's order, one under another
+      And each section holds the framework's words: what it is, its model, its ecosystem, what building it was like, what it fits, its pros and its cons
+      And a pro or con the data gives sources for links each of them
+      And an entry the copy gives words of its own stands in its own section under its own name, so no section's words speak for an entry built another way
       And no words give a number in ms, MB or %
       And nothing calls Ljós Qt-compatible
       And Ljós's words say how its files are read, as the review's data says
 
+    Scenario: Each framework says what it can't do yet, and why
+      When a reader opens /review/ and the rest of it has come
+      Then each picked framework's section the data gives gaps holds "What the framework can't do (yet)"
+      And each gap names its reason: "The framework can't do this yet" or "Not done in this entry"
+      And each gap says why, and links each of its sources
+      And a framework the data gives no gaps shows what of the spec it does not do, as before
+      And the gaps come from the file review-data.mjs is given with --gaps, and a key there that names no framework is refused
+
     Scenario: Checking and unchecking several frameworks shows each one picked, words and all
       Given a reader on /review/ once the rest of it has come
       When they check several frameworks under "Frameworks to compare" and uncheck others
-      Then there is one card for each framework a checked box names, each with its words, in the data's order
+      Then there is one card and one section at the foot for each framework a checked box names, each section with its words, in the data's order
       And the cards' entries are the checked boxes, no more and no fewer
 
-    Scenario: The cards read at a phone's width, in light and dark
+    Scenario: The cards and the sections read at a phone's width, in light and dark
       Given a reader on /review/ at 390 pixels wide, in light or dark
       When the rest of it has come
       Then the cards stand one under another, each as wide as the page's column
-      And no card or line of its words reaches past the page's edge
+      And the sections at the foot stand one under another
+      And no card, section or line of its words reaches past the page's edge
 
     Scenario: With no script, the page says where the rest of the review is
       When a reader with no script opens /review/

@@ -1,0 +1,267 @@
+pragma Scripts: JavaScript
+import Ljos.Core
+import Ljos.Ui
+import Ljos.Layout
+import Site
+import "../nav.js" as Nav
+import "later.js" as Later
+import "review-bars.js" as Bars
+import "review-history.js" as Lines
+import "logic/review.ts" as Review
+import "logic/history.ts" as History
+
+// The review's numbers over time: for the chart and the pass the reader
+// picked, a line for each picked entry through every commit that
+// measured the app the charts measure (scripts/review-history.mjs), a
+// chart for each kind of entry, as the round's charts split them. Under
+// each chart its lines as a list, from the first number to the last,
+// which a screen reader reads (the chart itself is not in the page's
+// tree); under them the commits, each linked to the review's repository.
+// Fetched with its data only once a reader picks the Over time tab
+// (later.js, ReviewHistoryLoader).
+Column {
+    id: history
+
+    // The picked review, its chart and pass, as the page has them.
+    property var review: Review.reviewOf(ReviewBuilt.data)
+    property var picked: []
+    property string pass: ""
+    property string metric: ""
+    property bool wide: true
+    property real measure: Theme.measure
+    property real headingSize: Theme.bodySize
+
+    property var data: History.historyOf(null)
+    property bool failed: false
+    readonly property bool loaded: History.loaded(history.data)
+    readonly property var chart: Review.metricOf(history.review, history.metric) ?? null
+    readonly property var groups: history.chart === null ? [] : history.chart.groups
+    readonly property string unit: history.chart === null ? "" : history.chart.unit
+    readonly property var days: History.daysIn(history.data)
+    readonly property int others: History.otherApps(history.data)
+    // The site's face, as the round's charts are handed it (ReviewBars).
+    readonly property string family: Review.faceOf(Theme.sans)
+    property string face: ""
+
+    spacing: Theme.l
+
+    onFamilyChanged: {
+        const want = history.family;
+        Bars.face(want).then(function () {
+            if (history.family === want) history.face = want;
+        });
+    }
+
+    Component.onCompleted: {
+        const want = history.family;
+        Bars.face(want).then(function () {
+            if (history.family === want) history.face = want;
+        });
+        try {
+            Later.reviewHistoryData().then(function (module) {
+                later(function () {
+                    history.data = History.historyOf(module.default);
+                    if (!History.loaded(history.data)) history.failed = true;
+                });
+            }, function (error) {
+                history.failed = true;
+                console.warn("the review's numbers over time did not load: " + error);
+            });
+        } catch (error) {
+            history.failed = true;
+            console.warn("the review's numbers over time did not load: " + error);
+        }
+    }
+
+    Text {
+        objectName: "reviewHistoryWaiting"
+        visible: !history.loaded
+        x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
+        width: Math.min(parent.width, history.measure)
+        text: history.failed ? t`The numbers over time did not load. Reload the page to try again.` : t`The numbers over time come in a moment.`
+        color: Theme.textMuted
+        font.family: Theme.sans
+        font.size: Theme.bodySize
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Theme.bodyLine
+        wrap: Text.Wrap
+    }
+
+    // Said once: the rounds left out measured another app.
+    Text {
+        objectName: "reviewHistoryOtherApp"
+        visible: history.loaded && history.others > 0
+        x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
+        width: Math.min(parent.width, history.measure)
+        text: t`The rounds before these measured another app, an issue tracker, so they are left out: their numbers do not compare with these.`
+        color: Theme.textMuted
+        font.family: Theme.sans
+        font.size: Theme.captionSize
+        font.italic: true
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Theme.captionLine
+        wrap: Text.Wrap
+    }
+
+    Repeater {
+        model: history.loaded ? history.groups : []
+        Column {
+            id: group
+            required property var modelData
+            readonly property var lines: History.linesOf(history.data, history.review.frameworks, history.picked, group.modelData.kind, history.metric, history.pass)
+            objectName: "reviewHistoryGroup"
+            width: history.width
+            spacing: Theme.s
+            Accessible.role: Accessible.Grouping
+            Accessible.name: Review.groupName(history.chart === null ? "" : history.chart.label, history.unit, group.modelData.kind)
+
+            Text {
+                width: parent.width
+                text: Review.groupName(history.chart === null ? "" : history.chart.label, history.unit, group.modelData.kind)
+                format: Text.PlainText
+                color: Theme.text
+                font.family: Theme.sans
+                font.size: history.headingSize
+                font.weight: Font.DemiBold
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Theme.bodyLine
+                wrap: Text.Wrap
+                readonly property int headingLevel: 3
+                Accessible.role: Accessible.Heading
+            }
+            Text {
+                visible: group.lines.length === 0
+                width: Math.min(parent.width, history.measure)
+                text: t`No picked entry has a number for this chart over time.`
+                format: Text.PlainText
+                color: Theme.muted
+                font.family: Theme.sans
+                font.size: Theme.bodySize
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Theme.bodyLine
+                wrap: Text.Wrap
+                color: Theme.textMuted
+                font.family: Theme.sans
+                font.size: Theme.bodySize
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Theme.bodyLine
+                wrap: Text.Wrap
+            }
+            // The chart: drawn once Ljos.Charts and the site's face have
+            // come, compiled anew only for a count of lines it has not
+            // drawn yet (review-history.js).
+            Item {
+                id: drawn
+                readonly property int count: group.lines.length
+                property var made: null
+                objectName: chart.status === Loader.Ready && chart.item !== null ? (Theme.calm ? "reviewHistoryDrawnCalm" : "reviewHistoryDrawn") : "reviewHistoryDrawing"
+                visible: drawn.count > 0
+                width: parent.width
+                height: history.wide ? 360 : 320
+                Accessible.ignored: true
+
+                function make() {
+                    const want = drawn.count;
+                    if (want === 0) {
+                        drawn.made = null;
+                        return;
+                    }
+                    Lines.lines(want, History.linesCode(want)).then(function (made) {
+                        if (drawn.count === want) drawn.made = made;
+                    }, function (error) {
+                        console.warn("review history chart: " + error.message);
+                    });
+                }
+                // The chart follows the page's scheme, motion and face, and
+                // the pick: the page's toggles are the reader's.
+                function hand(item) {
+                    item.dark = bind(() => Theme.dark);
+                    item.reducedMotion = bind(() => Theme.calm);
+                    item.fontFamily = bind(() => history.face);
+                    item.narrow = bind(() => !history.wide);
+                    item.unit = bind(() => history.unit);
+                    item.days = bind(() => history.days);
+                    item.names = bind(() => History.namesOf(group.lines));
+                    item.lines = bind(() => History.valuesOf(group.lines));
+                }
+
+                onCountChanged: drawn.make()
+                Component.onCompleted: drawn.make()
+
+                Loader {
+                    id: chart
+                    anchors.fill: parent
+                    source: history.face === "" || drawn.count === 0 ? null : drawn.made
+                    onLoaded: drawn.hand(item)
+                }
+            }
+            // The lines as a list: each picked entry from its first number
+            // to its last.
+            Column {
+                width: parent.width
+                spacing: Theme.xxs
+                Accessible.role: Accessible.List
+                Accessible.name: Review.groupName(history.chart === null ? "" : history.chart.label, history.unit, group.modelData.kind)
+                Repeater {
+                    model: group.lines
+                    Text {
+                        required property var modelData
+                        objectName: "reviewHistoryLine"
+                        width: group.width
+                        text: History.lineSaid(modelData, history.unit)
+                        format: Text.PlainText
+                        color: Theme.text
+                        font.family: Theme.sans
+                        font.size: Theme.captionSize + 1
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Theme.captionLine + 2
+                        wrap: Text.Wrap
+                        Accessible.role: Accessible.ListItem
+                        Accessible.name: text
+                    }
+                }
+            }
+        }
+    }
+
+    // The commits each point stands for, oldest first, each linked to the
+    // review's repository at it.
+    Column {
+        visible: history.loaded
+        width: parent.width
+        spacing: Theme.xxs
+        Accessible.role: Accessible.List
+        Accessible.name: t`The commits measured`
+        Text {
+            width: parent.width
+            text: t`The commits measured`
+            format: Text.PlainText
+            color: Theme.text
+            font.family: Theme.sans
+            font.size: Theme.bodySize
+            font.weight: Font.DemiBold
+            wrap: Text.Wrap
+            readonly property int headingLevel: 3
+            Accessible.role: Accessible.Heading
+        }
+        Repeater {
+            model: History.commitsOf(history.data)
+            Text {
+                required property var modelData
+                objectName: "reviewHistoryCommit"
+                width: history.width
+                format: Text.RichText
+                text: `${Nav.escape(modelData.day)} ${Nav.anchor(modelData.href, modelData.short, true, Theme.link)} ${Nav.escape(modelData.label)}`
+                color: Theme.textMuted
+                linkColor: Theme.link
+                font.family: Theme.sans
+                font.size: Theme.captionSize
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Theme.captionLine
+                wrap: Text.Wrap
+                onLinkActivated: (to) => Nav.go(to)
+                Accessible.role: Accessible.ListItem
+            }
+        }
+    }
+}

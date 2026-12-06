@@ -38,6 +38,11 @@ function reviewRest() { return import("./ReviewRest.ljos"); }
 // charts' faces and the compiler it is compiled with, fetched once the
 // page has come to life: until then each chart stands as its list.
 function reviewBars() { return import("./ReviewBars.ljos"); }
+// The review's numbers over time (ReviewHistory.ljos), with its charts'
+// code and the commits' numbers it draws (review-history.json), fetched
+// only once a reader picks the Over time tab.
+function reviewHistory() { return import("./ReviewHistory.ljos"); }
+function reviewHistoryData() { return import("./review-history.json"); }
 
 // The charts, which no other page's first load carries, with what they
 // were measured at (ChartsBuilt). Chosen by the address alone, as the

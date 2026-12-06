@@ -362,6 +362,10 @@ msgstr "منفذ الشحن"
 msgid "Charge {0} %"
 msgstr "الشحن {0} %"
 
+#: ../Site/ReviewPage.ljos:462
+msgid "Chart"
+msgstr "المخطط"
+
 #: ../Site/ChartsCopy.ljos:10
 msgid "Chart gallery"
 msgstr "معرض المخططات"
@@ -482,6 +486,10 @@ msgstr "قارن اثنين على الأقل."
 #: ../Shells/Cyberpunk.ljos:53 ../Shells/Desktop.ljos:891 ../Site/ComponentsPage.ljos:34 ../Site/Footer.ljos:106 ../Site/Router.ljos:51 ../Site/Router.ljos:59 ../Site/Router.ljos:109
 msgid "Components"
 msgstr "المكوّنات"
+
+#: ../Site/ReviewWords.ljos:81
+msgid "Cons"
+msgstr "العيوب"
 
 #: ../Shells/Cyberpunk.ljos:49
 msgid "Console"
@@ -679,6 +687,14 @@ msgstr "شيفرة الميزة في كل مُدخل"
 #: ../Site/ReviewRendering.ljos:58
 msgid "Each entry's picture"
 msgstr "صورة كل مُدخل"
+
+#: ../Site/ReviewRest.ljos:256 ../Site/ReviewRest.ljos:260
+msgid "Each framework in a few words"
+msgstr "كل إطار عمل في كلمات قليلة"
+
+#: ../Site/ReviewPage.ljos:259
+msgid "Each picked entry, what it is, how its code is compiled and where to find it. A few words on each framework stand at the foot of the page."
+msgstr "كل مُدخل مختار: ما هو، وكيف تُصرَّف شيفرته، وأين تجده. كلمات قليلة عن كل إطار عمل في أسفل الصفحة."
 
 #: ../Demos/Cockpit/ClimatePanel.ljos:244
 msgid "Each side"
@@ -1424,6 +1440,14 @@ msgstr "لا توجد تشخيصات مصرّف أو تدقيق في الملف 
 msgid "No crew"
 msgstr "بلا فريق"
 
+#: ../Site/ReviewHistory.ljos:135
+msgid "No picked entry has a number for this chart over time."
+msgstr "لا يملك أي مُدخل مختار رقمًا لهذا المخطط عبر الزمن."
+
+#: ../Site/ReviewWords.ljos:188
+msgid "Not done in this entry"
+msgstr "لم يُنجَز في هذا المُدخل"
+
 #: ../Site/ReviewChart.ljos:308
 msgid "Not measured in this run: {0}."
 msgstr "لم يُقَس في هذه الجولة: {0}."
@@ -1621,6 +1645,10 @@ msgstr "يعرض تطبيق البريد القياسي لدينا أول إطا
 msgid "Output"
 msgstr "المخرجات"
 
+#: ../Site/ReviewPage.ljos:442
+msgid "Over time"
+msgstr "عبر الزمن"
+
 #: ../Shells/Desktop.ljos:852
 msgid "Overview"
 msgstr "نظرة عامة"
@@ -1772,6 +1800,10 @@ msgstr "البرنامج: الملف كما بُني، مجرّدًا من ال�
 #: ../Site/Footer.ljos:114
 msgid "Project"
 msgstr "المشروع"
+
+#: ../Site/ReviewWords.ljos:81
+msgid "Pros"
+msgstr "المزايا"
 
 #: ../Demos/Watch/FacePulse.ljos:22
 msgid "Pulse face"
@@ -2414,6 +2446,10 @@ msgstr "لم تُصرَّف الشيفرة: ما قاله المصرّف موج�
 msgid "The code is yours now: Reset gives the chart back to its knobs."
 msgstr "الشيفرة لك الآن: «إعادة ضبط» تعيد المخطط إلى عناصر التحكم الخاصة به."
 
+#: ../Site/ReviewHistory.ljos:234 ../Site/ReviewHistory.ljos:237
+msgid "The commits measured"
+msgstr "الإيداعات التي قيست"
+
 #: ../Main.ljos:701
 msgid "The docs"
 msgstr "التوثيق"
@@ -2425,6 +2461,10 @@ msgstr "المُدخلات"
 #: ../Site/ProDemoPage.ljos:266
 msgid "The files of {0}"
 msgstr "ملفات {0}"
+
+#: ../Site/ReviewWords.ljos:188
+msgid "The framework can't do this yet"
+msgstr "لا يستطيع إطار العمل فعل هذا بعد"
 
 #: ../Site/LightPage.ljos:98
 msgid "The guest"
@@ -2446,6 +2486,14 @@ msgstr "لم تُحمَّل المكوّنات الحية. حاول مجددًا
 msgid "The numbers"
 msgstr "الأرقام"
 
+#: ../Site/ReviewHistory.ljos:81
+msgid "The numbers over time come in a moment."
+msgstr "ستظهر الأرقام عبر الزمن بعد لحظة."
+
+#: ../Site/ReviewHistory.ljos:81
+msgid "The numbers over time did not load. Reload the page to try again."
+msgstr "لم تُحمَّل الأرقام عبر الزمن. أعد تحميل الصفحة لتحاول مرة أخرى."
+
 #: ../Site/LightPage.ljos:439
 msgid "The programs' source, at the commit measured"
 msgstr "مصدر البرامج، عند الإيداع الذي قيس"
@@ -2461,6 +2509,10 @@ msgstr "الطريق أمامك، وسيارتك عليه"
 #: ../Demos/Watch/Watch.ljos:147
 msgid "The rooftop place opens at eight. Bring the jacket, it gets cold up there."
 msgstr "يفتح المكان على السطح في الثامنة. أحضر السترة، الجو بارد هناك."
+
+#: ../Site/ReviewHistory.ljos:96
+msgid "The rounds before these measured another app, an issue tracker, so they are left out: their numbers do not compare with these."
+msgstr "قاست الدورات التي سبقت هذه تطبيقًا آخر، متتبِّعًا للمشكلات، لذا تُركت خارجًا: أرقامها لا تُقارَن بهذه."
 
 #: ../Site/ReviewCode.ljos:104
 msgid "The same code also builds {0}."
@@ -2525,6 +2577,10 @@ msgstr "تعذّر تحميل هذه الصفحة."
 #: ../Site/ObserverNote.ljos:19
 msgid "This panel runs in the browser. On the desktop, the ljos observe command opens the Observer on a running app."
 msgstr "تعمل هذه اللوحة في المتصفح. على سطح المكتب، يفتح الأمر ljos observe المراقب على تطبيق يعمل."
+
+#: ../Site/ReviewPage.ljos:442
+msgid "This round"
+msgstr "هذه الدورة"
 
 #: ../Site/Footer.ljos:155
 msgid "This site is itself a Ljós app, written to HTML when it’s built and live in your browser."
@@ -2742,6 +2798,10 @@ msgstr "ما عالجه وما لم يعالجه"
 #: ../Site/ReviewWords.ljos:76
 msgid "What of the spec it does not do"
 msgstr "ما لا يفعله من المواصفة"
+
+#: ../Site/ReviewWords.ljos:137 ../Site/ReviewWords.ljos:151
+msgid "What the framework can't do (yet)"
+msgstr "ما لا يستطيع إطار العمل فعله (بعد)"
 
 #: ../Site/Landing.ljos:443
 msgid "What we care about, and what we leave out on purpose."

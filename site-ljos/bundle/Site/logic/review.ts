@@ -96,6 +96,28 @@ export interface Words {
   readonly fits: string;
   readonly does_not_do: readonly string[];
   readonly not_rendered: readonly string[];
+  // What speaks for it and against it, each with where it is shown
+  // (review-data.mjs's --prose), and what of the spec it cannot do yet,
+  // each with why (--gaps). A review made before these has none.
+  readonly pros?: readonly Sourced[];
+  readonly cons?: readonly Sourced[];
+  readonly gaps?: readonly Gap[];
+}
+
+// A point for or against a framework, and the addresses that show it.
+export interface Sourced {
+  readonly text: string;
+  readonly sources: readonly string[];
+}
+
+// What of the spec a framework's entry does not do, and why: "a", the
+// framework cannot do it yet; "b", the framework can, but this entry did
+// not. Both are said, with the addresses that show it.
+export interface Gap {
+  readonly text: string;
+  readonly reason: string;
+  readonly why: string;
+  readonly sources: readonly string[];
 }
 
 // A framework as its words take it: its entries, and the words where
@@ -926,6 +948,59 @@ export function partsOf(words: Words, labels: PartLabels): Part[] {
     { id: "building", label: labels.building, text: words.building },
     { id: "fits", label: labels.fits, text: words.fits },
   ];
+}
+
+export function prosOf(words: Words): readonly Sourced[] {
+  return words.pros ?? [];
+}
+
+export function consOf(words: Words): readonly Sourced[] {
+  return words.cons ?? [];
+}
+
+export function gapsOf(words: Words): readonly Gap[] {
+  return words.gaps ?? [];
+}
+
+// The list the spec's gaps were said in before each had its reason:
+// shown only where the words have no gaps of the new kind.
+export function oldGapsOf(words: Words): readonly string[] {
+  return gapsOf(words).length > 0 ? [] : words.does_not_do;
+}
+
+// What a gap's reason says, in the page's words (t``), so the catalogues
+// hold them.
+export interface ReasonLabels {
+  readonly a: string;
+  readonly b: string;
+}
+
+export function reasonOf(gap: Gap, labels: ReasonLabels): string {
+  return gap.reason === "a" ? labels.a : labels.b;
+}
+
+// A point's or a gap's addresses, as links that say where they go.
+export function sourcesOf(sources: readonly string[]): Link[] {
+  const out: Link[] = [];
+  for (const href of sources) out.push(linkOf(href));
+  return out;
+}
+
+// A framework's site: the first of its entries' with one.
+export function familySite(review: Whole, family: Family): string {
+  for (const one of review.frameworks) if (family.entries.includes(one.id) && one.url !== "") return one.url;
+  return "";
+}
+
+// The charts a reader can follow over time: the review's, by id.
+export function metricChoices(review: Review): Choice[] {
+  const out: Choice[] = [];
+  for (const metric of review.metrics) out.push({ id: metric.id, label: metric.label });
+  return out;
+}
+
+export function metricOf(review: Review, id: string): Metric | undefined {
+  return review.metrics.find((metric) => metric.id === id);
 }
 
 // The fewest entries a reader may compare.

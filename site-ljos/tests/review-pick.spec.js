@@ -48,9 +48,10 @@ const picker = (page) => page.getByRole("group", { name: "Frameworks to compare"
 const checked = (page) => picker(page).getByRole("checkbox", { checked: true }).evaluateAll((all) => all.map((one) => one.getAttribute("aria-label")));
 // The entries "The entries" shows, by name, in its cards' order.
 const carded = (page) => page.locator('[data-object-name="reviewCardEntry"]').evaluateAll((all) => all.filter((one) => one.getBoundingClientRect().width > 0).map((one) => one.getAttribute("aria-label")));
-// The frameworks whose card shows its words, by name, in the cards' order.
+// The frameworks whose section at the page's foot shows its words, by
+// name, in the sections' order.
 const worded = (page) =>
-  page.locator('[data-object-name="reviewCard"]').evaluateAll((all) =>
+  page.locator('[data-object-name="reviewFramework"]').evaluateAll((all) =>
     all
       .filter((card) => card.getBoundingClientRect().width > 0)
       .filter((card) => {
@@ -314,16 +315,17 @@ test.describe("the entries", () => {
     }
   });
 
-  // A card, a picture's tile or a tab panel links its own addresses once
-  // each, and may link one another links (a framework's site on its card
-  // and in its tab). Everywhere else in the page's content an address is
-  // linked once: the review's repository by "Run it yourself" alone.
-  test("outside the cards, tiles and tab panels, the page's content links each address once", async ({ browser }) => {
+  // A card, a framework's section at the foot, a picture's tile or a tab
+  // panel links its own addresses once each, and may link one another
+  // links (a framework's site on its card and on its section). Everywhere
+  // else in the page's content an address is linked once: the review's
+  // repository by "Run it yourself" alone.
+  test("outside the cards, sections, tiles and tab panels, the page's content links each address once", async ({ browser }) => {
     const { context, page } = await live(browser, { at: `${route}?compare=${ALL.join(",")}` });
     try {
       const { rest, held } = await page.getByRole("main").evaluate((main) => {
         const shown = (one) => one.getBoundingClientRect().width > 0;
-        const holders = '[data-object-name="reviewCard"], [data-object-name="reviewShotCard"], [role="tabpanel"]';
+        const holders = '[data-object-name="reviewCard"], [data-object-name="reviewFramework"], [data-object-name="reviewShotCard"], [role="tabpanel"]';
         const links = [...main.querySelectorAll("a[href]")].filter(shown);
         return {
           rest: links.filter((one) => one.closest(holders) === null).map((one) => one.getAttribute("href")),
@@ -637,17 +639,18 @@ test.describe("the tabs", () => {
 
 });
 
-// Each framework's card: its picked entries and its words, every picked
-// framework's at once, the checkboxes deciding which.
-test.describe("each framework's card", () => {
-  test("every picked framework's card holds its words at once, its heading linking its site", async ({ browser }) => {
+// Each framework's card holds its picked entries, and its section at
+// the page's foot its words, every picked framework's at once, the
+// checkboxes deciding which.
+test.describe("each framework's card and words", () => {
+  test("every picked framework's section at the foot holds its words at once, its heading linking its site", async ({ browser }) => {
     const { context, page } = await live(browser);
     try {
       // No tabs choose a framework: every picked one's words stand.
       await expect(page.getByRole("tablist", { name: "Framework", exact: true })).toHaveCount(0);
       await expect.poll(() => worded(page)).toEqual(familiesOf(DEFAULT).map(({ name }) => name));
       for (const family of familiesOf(DEFAULT)) {
-        const card = page.locator('[data-object-name="reviewCard"]').filter({ visible: true }).and(page.getByRole("listitem", { name: family.name, exact: true }));
+        const card = page.locator('[data-object-name="reviewFramework"]').filter({ visible: true }).and(page.getByRole("group", { name: family.name, exact: true }));
         await expect(card, family.id).toBeVisible();
         const { words } = family;
         const text = flat((await card.textContent()) ?? "");
@@ -658,11 +661,11 @@ test.describe("each framework's card", () => {
         expect(text.match(/\d\s*(?:ms|MB|MiB|kB|%)/u), family.id).toBeNull();
         expect(text.match(/qt[- ]compatib/iu), family.id).toBeNull();
       }
-      // Ljós's card says how it reads its files, in the review's data's
-      // own sentence, whatever that says.
+      // Ljós's section says how it reads its files, in the review's
+      // data's own sentence, whatever that says.
       const files = review.frameworks.find(({ id }) => id === "ljos").summary.split(/(?<=\.)\s+/u).find((sentence) => /\bfiles?\b/u.test(sentence) && !/\d\s*(?:ms|MB|MiB|kB|%)/u.test(sentence));
       expect(files, "the data says how Ljós reads its files").toBeDefined();
-      const card = page.locator('[data-object-name="reviewCard"]').filter({ visible: true }).and(page.getByRole("listitem", { name: "Ljós", exact: true }));
+      const card = page.locator('[data-object-name="reviewFramework"]').filter({ visible: true }).and(page.getByRole("group", { name: "Ljós", exact: true }));
       expect(flat((await card.textContent()) ?? "")).toContain(flat(files));
     } finally {
       await context.close();

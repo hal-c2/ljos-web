@@ -2,13 +2,15 @@ import Ljos.Ui
 import Ljos.Core
 import Ljos.Layout
 import "logic/review.ts" as Review
+import "../nav.js" as Nav
 import Site
 
-// A framework's words in its entry card: what it is in a line, its
-// model, its ecosystem, building the app in it, what it fits and what of
-// the spec it does not do, then what its picked entries' own summaries
-// say past the charts' numbers. The words come with the rest of the
-// review (review-later.json), so the card stands without them first.
+// A framework's words in its section at the page's foot: what it is in a
+// line, its model, its ecosystem, building the app in it, what it fits,
+// its pros and its cons, what of the spec it cannot do (yet) and why,
+// then what its picked entries' own summaries say past the charts'
+// numbers. The words come with the rest of the review
+// (review-later.json), as the section does.
 Column {
     id: words
 
@@ -17,6 +19,13 @@ Column {
     readonly property Review.Words said: Review.wordsOf(words.family)
 
     spacing: Theme.s
+
+    // A point or a gap's why as rich text, each of its sources linked
+    // after it by where it goes.
+    function pointText(text: string, sources: readonly string[]): string {
+        const links = Review.sourcesOf(sources).map((link) => Nav.anchor(link.href, link.label, true, Theme.link));
+        return links.length === 0 ? Nav.escape(text) : `${Nav.escape(text)} (${links.join(", ")})`;
+    }
 
     Column {
         objectName: "reviewProse"
@@ -67,8 +76,147 @@ Column {
                 }
             }
         }
+        // Its pros, then its cons, each with where it is shown.
+        Repeater {
+            model: [{ id: "pros", label: t`Pros`, items: Review.prosOf(words.said) }, { id: "cons", label: t`Cons`, items: Review.consOf(words.said) }]
+            Column {
+                id: side
+                required property var modelData
+                objectName: side.modelData.id === "pros" ? "reviewPros" : "reviewCons"
+                visible: side.modelData.items.length > 0
+                width: words.width
+                spacing: Theme.xxs
+                Text {
+                    width: parent.width
+                    text: side.modelData.label
+                    format: Text.PlainText
+                    color: Theme.text
+                    font.family: Theme.sans
+                    font.size: Theme.bodySize
+                    font.weight: Font.DemiBold
+                    wrap: Text.Wrap
+                    readonly property int headingLevel: 4
+                    Accessible.role: Accessible.Heading
+                }
+                Column {
+                    width: parent.width
+                    spacing: Theme.xs
+                    Accessible.role: Accessible.List
+                    Accessible.name: side.modelData.label
+                    Repeater {
+                        model: side.modelData.items
+                        Text {
+                            required property Review.Sourced modelData
+                            objectName: "reviewPoint"
+                            width: words.width
+                            format: Text.RichText
+                            text: words.pointText(modelData.text, modelData.sources)
+                            color: Theme.text
+                            linkColor: Theme.link
+                            font.family: Theme.sans
+                            font.size: Theme.bodySize
+                            lineHeightMode: Text.FixedHeight
+                            lineHeight: Theme.bodyLine
+                            wrap: Text.Wrap
+                            onLinkActivated: (to) => Nav.go(to)
+                            Accessible.role: Accessible.ListItem
+                        }
+                    }
+                }
+            }
+        }
+        // What of the spec it cannot do, each with its reason and where
+        // that is shown: the framework cannot yet, or this entry did not.
         Column {
-            visible: words.said.does_not_do.length > 0
+            objectName: "reviewGaps"
+            visible: Review.gapsOf(words.said).length > 0
+            width: parent.width
+            spacing: Theme.xs
+            Text {
+                width: parent.width
+                text: t`What the framework can't do (yet)`
+                format: Text.PlainText
+                color: Theme.text
+                font.family: Theme.sans
+                font.size: Theme.bodySize
+                font.weight: Font.DemiBold
+                wrap: Text.Wrap
+                readonly property int headingLevel: 4
+                Accessible.role: Accessible.Heading
+            }
+            Column {
+                width: parent.width
+                spacing: Theme.s
+                Accessible.role: Accessible.List
+                Accessible.name: t`What the framework can't do (yet)`
+                Repeater {
+                    model: Review.gapsOf(words.said)
+                    Column {
+                        id: gap
+                        required property Review.Gap modelData
+                        objectName: "reviewGap"
+                        width: words.width
+                        spacing: 2
+                        Accessible.role: Accessible.ListItem
+                        Accessible.name: gap.modelData.text
+                        Text {
+                            width: parent.width
+                            text: `• ${gap.modelData.text}`
+                            format: Text.PlainText
+                            color: Theme.text
+                            font.family: Theme.sans
+                            font.size: Theme.bodySize
+                            lineHeightMode: Text.FixedHeight
+                            lineHeight: Theme.bodyLine
+                            wrap: Text.Wrap
+                        }
+                        // Its reason as a label, then why and the sources.
+                        Rectangle {
+                            x: Theme.s
+                            width: Math.min(reason.implicitWidth + 2 * Theme.xs, gap.width - Theme.s)
+                            height: reason.height + 4
+                            radius: Theme.radiusSmall
+                            fill: Theme.surfaceSelected
+                            border.color: Theme.border
+                            border.width: 1
+                            Text {
+                                id: reason
+                                objectName: gap.modelData.reason === "a" ? "reviewGapReasonA" : "reviewGapReasonB"
+                                x: Theme.xs
+                                y: 2
+                                width: Math.min(implicitWidth, gap.width - Theme.s - 2 * Theme.xs)
+                                text: Review.reasonOf(gap.modelData, { a: t`The framework can't do this yet`, b: t`Not done in this entry` })
+                                format: Text.PlainText
+                                color: Theme.text
+                                font.family: Theme.sans
+                                font.size: Theme.captionSize
+                                font.weight: Font.DemiBold
+                                lineHeightMode: Text.FixedHeight
+                                lineHeight: Theme.captionLine
+                                wrap: Text.Wrap
+                            }
+                        }
+                        Text {
+                            objectName: "reviewGapWhy"
+                            x: Theme.s
+                            width: gap.width - Theme.s
+                            format: Text.RichText
+                            text: words.pointText(gap.modelData.why, gap.modelData.sources)
+                            color: Theme.textMuted
+                            linkColor: Theme.link
+                            font.family: Theme.sans
+                            font.size: Theme.captionSize + 1
+                            lineHeightMode: Text.FixedHeight
+                            lineHeight: Theme.captionLine + 2
+                            wrap: Text.Wrap
+                            onLinkActivated: (to) => Nav.go(to)
+                        }
+                    }
+                }
+            }
+        }
+        Column {
+            visible: Review.oldGapsOf(words.said).length > 0
             width: parent.width
             spacing: Theme.xxs
             Text {
@@ -87,7 +235,7 @@ Column {
                 spacing: Theme.xxs
                 Accessible.role: Accessible.List
                 Repeater {
-                    model: words.said.does_not_do
+                    model: Review.oldGapsOf(words.said)
                     Text {
                         required property string modelData
                         width: words.width

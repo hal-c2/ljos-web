@@ -362,6 +362,10 @@ msgstr "充电口"
 msgid "Charge {0} %"
 msgstr "电量 {0} %"
 
+#: ../Site/ReviewPage.ljos:462
+msgid "Chart"
+msgstr "图表"
+
 #: ../Site/ChartsCopy.ljos:10
 msgid "Chart gallery"
 msgstr "图表画廊"
@@ -482,6 +486,10 @@ msgstr "至少比较两个。"
 #: ../Shells/Cyberpunk.ljos:53 ../Shells/Desktop.ljos:891 ../Site/ComponentsPage.ljos:34 ../Site/Footer.ljos:106 ../Site/Router.ljos:51 ../Site/Router.ljos:59 ../Site/Router.ljos:109
 msgid "Components"
 msgstr "组件"
+
+#: ../Site/ReviewWords.ljos:81
+msgid "Cons"
+msgstr "缺点"
 
 #: ../Shells/Cyberpunk.ljos:49
 msgid "Console"
@@ -679,6 +687,14 @@ msgstr "每个参评项中该功能的代码"
 #: ../Site/ReviewRendering.ljos:58
 msgid "Each entry's picture"
 msgstr "每个参评项的截图"
+
+#: ../Site/ReviewRest.ljos:256 ../Site/ReviewRest.ljos:260
+msgid "Each framework in a few words"
+msgstr "各框架简介"
+
+#: ../Site/ReviewPage.ljos:259
+msgid "Each picked entry, what it is, how its code is compiled and where to find it. A few words on each framework stand at the foot of the page."
+msgstr "每个选中的参评项：它是什么、代码如何编译、在哪里可以找到。对每个框架的简短介绍位于页面底部。"
 
 #: ../Demos/Cockpit/ClimatePanel.ljos:244
 msgid "Each side"
@@ -1424,6 +1440,14 @@ msgstr "当前打开的文件没有编译或代码检查诊断信息。"
 msgid "No crew"
 msgstr "暂无班组"
 
+#: ../Site/ReviewHistory.ljos:135
+msgid "No picked entry has a number for this chart over time."
+msgstr "所选参评项都没有该图表随时间变化的数字。"
+
+#: ../Site/ReviewWords.ljos:188
+msgid "Not done in this entry"
+msgstr "此参评项未实现"
+
 #: ../Site/ReviewChart.ljos:308
 msgid "Not measured in this run: {0}."
 msgstr "本轮未测量：{0}。"
@@ -1621,6 +1645,10 @@ msgstr "我们的基准测试邮件应用首帧显示不到 90 ms，私有内存
 msgid "Output"
 msgstr "输出"
 
+#: ../Site/ReviewPage.ljos:442
+msgid "Over time"
+msgstr "随时间变化"
+
 #: ../Shells/Desktop.ljos:852
 msgid "Overview"
 msgstr "概览"
@@ -1772,6 +1800,10 @@ msgstr "程序：构建出的文件，已剥离符号。下载：同一文件经
 #: ../Site/Footer.ljos:114
 msgid "Project"
 msgstr "项目"
+
+#: ../Site/ReviewWords.ljos:81
+msgid "Pros"
+msgstr "优点"
 
 #: ../Demos/Watch/FacePulse.ljos:22
 msgid "Pulse face"
@@ -2414,6 +2446,10 @@ msgstr "代码未能编译：输出信息见下方。"
 msgid "The code is yours now: Reset gives the chart back to its knobs."
 msgstr "现在代码归你了：点重置可让图表重新由控件调节。"
 
+#: ../Site/ReviewHistory.ljos:234 ../Site/ReviewHistory.ljos:237
+msgid "The commits measured"
+msgstr "测量过的提交"
+
 #: ../Main.ljos:701
 msgid "The docs"
 msgstr "文档"
@@ -2425,6 +2461,10 @@ msgstr "参评项"
 #: ../Site/ProDemoPage.ljos:266
 msgid "The files of {0}"
 msgstr "{0} 的文件"
+
+#: ../Site/ReviewWords.ljos:188
+msgid "The framework can't do this yet"
+msgstr "框架尚不支持"
 
 #: ../Site/LightPage.ljos:98
 msgid "The guest"
@@ -2446,6 +2486,14 @@ msgstr "实时组件未能加载。请重试，或重新加载页面。"
 msgid "The numbers"
 msgstr "数字"
 
+#: ../Site/ReviewHistory.ljos:81
+msgid "The numbers over time come in a moment."
+msgstr "随时间变化的数字马上就来。"
+
+#: ../Site/ReviewHistory.ljos:81
+msgid "The numbers over time did not load. Reload the page to try again."
+msgstr "随时间变化的数字没有加载。请重新加载页面再试一次。"
+
 #: ../Site/LightPage.ljos:439
 msgid "The programs' source, at the commit measured"
 msgstr "程序源码（所测量的提交）"
@@ -2461,6 +2509,10 @@ msgstr "前方的道路，以及路上你的车辆"
 #: ../Demos/Watch/Watch.ljos:147
 msgid "The rooftop place opens at eight. Bring the jacket, it gets cold up there."
 msgstr "天台那家店八点开门。记得带外套，上面挺冷的。"
+
+#: ../Site/ReviewHistory.ljos:96
+msgid "The rounds before these measured another app, an issue tracker, so they are left out: their numbers do not compare with these."
+msgstr "此前的几次测量的是另一个应用（一个问题跟踪器），因此未列入：它们的数字与这些不可比。"
 
 #: ../Site/ReviewCode.ljos:104
 msgid "The same code also builds {0}."
@@ -2525,6 +2577,10 @@ msgstr "无法加载此页面。"
 #: ../Site/ObserverNote.ljos:19
 msgid "This panel runs in the browser. On the desktop, the ljos observe command opens the Observer on a running app."
 msgstr "此面板运行在浏览器中。在桌面端，ljos observe 命令可以为运行中的应用打开观察器。"
+
+#: ../Site/ReviewPage.ljos:442
+msgid "This round"
+msgstr "本次"
 
 #: ../Site/Footer.ljos:155
 msgid "This site is itself a Ljós app, written to HTML when it’s built and live in your browser."
@@ -2742,6 +2798,10 @@ msgstr "处理了什么、没处理什么"
 #: ../Site/ReviewWords.ljos:76
 msgid "What of the spec it does not do"
 msgstr "规范中它没有做到的"
+
+#: ../Site/ReviewWords.ljos:137 ../Site/ReviewWords.ljos:151
+msgid "What the framework can't do (yet)"
+msgstr "框架（尚）做不到的事"
 
 #: ../Site/Landing.ljos:443
 msgid "What we care about, and what we leave out on purpose."
