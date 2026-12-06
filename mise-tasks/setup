@@ -37,7 +37,7 @@ fi
 if [ "$check" = true ]; then
   done_+=("tools: Rust $have (+ wasm32-unknown-unknown), the pinned version; --check installed and fetched nothing")
 else
-  done_+=("tools: Rust $have (+ wasm32-unknown-unknown), Node $(node --version), pnpm $(pnpm --version) (mise install)")
+  done_+=("tools: Rust $have (+ wasm32-unknown-unknown), Node $(node --version), pnpm $(pnpm --version), $(jq --version) (mise install)")
 
   if [ "${usage_no_corpus:-false}" = true ]; then
     skipped+=("corpus/qtdoc (--no-corpus): gallery, corpus and reference fetch it when they run")
