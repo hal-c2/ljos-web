@@ -1,107 +1,107 @@
 module Site
-singleton Theme 1.0 Theme.qml
+singleton Theme 1.0 Theme.ljos
 singleton Content 1.0 Content.qml
-singleton Running 1.0 Running.qml
+singleton Running 1.0 Running.ljos
 singleton ShowcaseApps 1.0 ShowcaseApps.qml
 singleton ProText 1.0 ProText.qml
-singleton Built 1.0 Built.qml
-singleton ShowcaseBuilt 1.0 ShowcaseBuilt.qml
+singleton Built 1.0 Built.ljos
+singleton ShowcaseBuilt 1.0 ShowcaseBuilt.ljos
 singleton ReviewData 1.0 ReviewData.qml
-singleton ReviewBuilt 1.0 ReviewBuilt.qml
+singleton ReviewBuilt 1.0 ReviewBuilt.ljos
 singleton ChartsData 1.0 ChartsData.qml
-singleton ChartsBuilt 1.0 ChartsBuilt.qml
-singleton ChartsCopy 1.0 ChartsCopy.qml
+singleton ChartsBuilt 1.0 ChartsBuilt.ljos
+singleton ChartsCopy 1.0 ChartsCopy.ljos
 singleton LightData 1.0 LightData.qml
-singleton LightBuilt 1.0 LightBuilt.qml
+singleton LightBuilt 1.0 LightBuilt.ljos
 singleton ComponentsData 1.0 ComponentsData.qml
-singleton ComponentsBuilt 1.0 ComponentsBuilt.qml
+singleton ComponentsBuilt 1.0 ComponentsBuilt.ljos
 singleton ComponentsIndex 1.0 ComponentsIndex.qml
-singleton ComponentsListed 1.0 ComponentsListed.qml
-singleton LandingCopy 1.0 LandingCopy.qml
-singleton LandingCode 1.0 LandingCode.qml
-DocPage 1.0 DocPage.qml
+singleton ComponentsListed 1.0 ComponentsListed.ljos
+singleton LandingCopy 1.0 LandingCopy.ljos
+singleton LandingCode 1.0 LandingCode.ljos
+DocPage 1.0 DocPage.ljos
 CodeBlock 1.0 CodeBlock.qml
-CodeEditor 1.0 CodeEditor.qml
-Landing 1.0 Landing.qml
-DemosPage 1.0 DemosPage.qml
-NavLink 1.0 NavLink.qml
+CodeEditor 1.0 CodeEditor.ljos
+Landing 1.0 Landing.ljos
+DemosPage 1.0 DemosPage.ljos
+NavLink 1.0 NavLink.ljos
 ControlsHost 1.0 ControlsHost.qml
-IconButton 1.0 IconButton.qml
-HeaderTip 1.0 HeaderTip.qml
-ThemeToggle 1.0 ThemeToggle.qml
-MenuButton 1.0 MenuButton.qml
-Search 1.0 Search.qml
-DemoFrame 1.0 DemoFrame.qml
-ReplayFrame 1.0 ReplayFrame.qml
-DemoSection 1.0 DemoSection.qml
-DocsMap 1.0 DocsMap.qml
-Footer 1.0 Footer.qml
-LinkButton 1.0 LinkButton.qml
+IconButton 1.0 IconButton.ljos
+HeaderTip 1.0 HeaderTip.ljos
+ThemeToggle 1.0 ThemeToggle.ljos
+MenuButton 1.0 MenuButton.ljos
+Search 1.0 Search.ljos
+DemoFrame 1.0 DemoFrame.ljos
+ReplayFrame 1.0 ReplayFrame.ljos
+DemoSection 1.0 DemoSection.ljos
+DocsMap 1.0 DocsMap.ljos
+Footer 1.0 Footer.ljos
+LinkButton 1.0 LinkButton.ljos
 MotionToggle 1.0 MotionToggle.qml
-FeatureCard 1.0 FeatureCard.qml
-BuiltWith 1.0 BuiltWith.qml
-Runner 1.0 Runner.qml
-StageButton 1.0 StageButton.qml
-ObserverButton 1.0 ObserverButton.qml
-ProDemoPage 1.0 ProDemoPage.qml
-ObserverDock 1.0 ObserverDock.qml
-# block Router 1.0 Router.qml Site "Where the reader is on the site and how they move: route, page, sections, follow, show"
-Router 1.0 Router.qml
-# block Preferences 1.0 Preferences.qml Site "What the reader chose: colour scheme, reduced motion, the shell and the language"
-Preferences 1.0 Preferences.qml
-PageView 1.0 PageView.qml
-GitHubMark 1.0 GitHubMark.qml
-ShellSwitcher 1.0 ShellSwitcher.qml
-LanguageSwitcher 1.0 LanguageSwitcher.qml
-ShellSource 1.0 ShellSource.qml
-Brand 1.0 Brand.qml
-Toc 1.0 Toc.qml
-PageTree 1.0 PageTree.qml
-PageSource 1.0 PageSource.qml
-ShowcasePage 1.0 ShowcasePage.qml
-ShowcaseApp 1.0 ShowcaseApp.qml
+FeatureCard 1.0 FeatureCard.ljos
+BuiltWith 1.0 BuiltWith.ljos
+Runner 1.0 Runner.ljos
+StageButton 1.0 StageButton.ljos
+ObserverButton 1.0 ObserverButton.ljos
+ProDemoPage 1.0 ProDemoPage.ljos
+ObserverDock 1.0 ObserverDock.ljos
+# block Router 1.0 Router.ljos Site "Where the reader is on the site and how they move: route, page, sections, follow, show"
+Router 1.0 Router.ljos
+# block Preferences 1.0 Preferences.ljos Site "What the reader chose: colour scheme, reduced motion, the shell and the language"
+Preferences 1.0 Preferences.ljos
+PageView 1.0 PageView.ljos
+GitHubMark 1.0 GitHubMark.ljos
+ShellSwitcher 1.0 ShellSwitcher.ljos
+LanguageSwitcher 1.0 LanguageSwitcher.ljos
+ShellSource 1.0 ShellSource.ljos
+Brand 1.0 Brand.ljos
+Toc 1.0 Toc.ljos
+PageTree 1.0 PageTree.ljos
+PageSource 1.0 PageSource.ljos
+ShowcasePage 1.0 ShowcasePage.ljos
+ShowcaseApp 1.0 ShowcaseApp.ljos
 ShowcasePlayer 1.0 ShowcasePlayer.qml
-ShowcaseCapture 1.0 ShowcaseCapture.qml
-ShowcaseEngine 1.0 ShowcaseEngine.qml
-ReviewPage 1.0 ReviewPage.qml
-ReviewChart 1.0 ReviewChart.qml
-ReviewMeasured 1.0 ReviewMeasured.qml
-ReviewPicker 1.0 ReviewPicker.qml
-ReviewBarsLoader 1.0 ReviewBarsLoader.qml
-ReviewChoices 1.0 ReviewChoices.qml
-ReviewFacts 1.0 ReviewFacts.qml
-ReviewCode 1.0 ReviewCode.qml
-ReviewTabs 1.0 ReviewTabs.qml
-ReviewWords 1.0 ReviewWords.qml
-ReviewRendering 1.0 ReviewRendering.qml
-ReviewRest 1.0 ReviewRest.qml
-ReviewRestLoader 1.0 ReviewRestLoader.qml
-ChartsPage 1.0 ChartsPage.qml
-LightPage 1.0 LightPage.qml
-ChartTile 1.0 ChartTile.qml
-ChartKnob 1.0 ChartKnob.qml
-ChartsBench 1.0 ChartsBench.qml
-ComponentsPage 1.0 ComponentsPage.qml
+ShowcaseCapture 1.0 ShowcaseCapture.ljos
+ShowcaseEngine 1.0 ShowcaseEngine.ljos
+ReviewPage 1.0 ReviewPage.ljos
+ReviewChart 1.0 ReviewChart.ljos
+ReviewMeasured 1.0 ReviewMeasured.ljos
+ReviewPicker 1.0 ReviewPicker.ljos
+ReviewBarsLoader 1.0 ReviewBarsLoader.ljos
+ReviewChoices 1.0 ReviewChoices.ljos
+ReviewFacts 1.0 ReviewFacts.ljos
+ReviewCode 1.0 ReviewCode.ljos
+ReviewTabs 1.0 ReviewTabs.ljos
+ReviewWords 1.0 ReviewWords.ljos
+ReviewRendering 1.0 ReviewRendering.ljos
+ReviewRest 1.0 ReviewRest.ljos
+ReviewRestLoader 1.0 ReviewRestLoader.ljos
+ChartsPage 1.0 ChartsPage.ljos
+LightPage 1.0 LightPage.ljos
+ChartTile 1.0 ChartTile.ljos
+ChartKnob 1.0 ChartKnob.ljos
+ChartsBench 1.0 ChartsBench.ljos
+ComponentsPage 1.0 ComponentsPage.ljos
 ComponentsDeck 1.0 ComponentsDeck.qml
-ComponentsLater 1.0 ComponentsLater.qml
-ComponentHeading 1.0 ComponentHeading.qml
-ComponentWaiting 1.0 ComponentWaiting.qml
+ComponentsLater 1.0 ComponentsLater.ljos
+ComponentHeading 1.0 ComponentHeading.ljos
+ComponentWaiting 1.0 ComponentWaiting.ljos
 ComponentCard 1.0 ComponentCard.qml
 ComponentKnob 1.0 ComponentKnob.qml
 ComponentTile 1.0 ComponentTile.qml
 ComponentOpener 1.0 ComponentOpener.qml
-ComponentCode 1.0 ComponentCode.qml
-ComponentReach 1.0 ComponentReach.qml
-ComponentTable 1.0 ComponentTable.qml
+ComponentCode 1.0 ComponentCode.ljos
+ComponentReach 1.0 ComponentReach.ljos
+ComponentTable 1.0 ComponentTable.ljos
 ComponentSamples 1.0 ComponentSamples.qml
-Heading 1.0 Heading.qml
-Panel 1.0 Panel.qml
-DeviceFrame 1.0 DeviceFrame.qml
-DevicePage 1.0 DevicePage.qml
-Rise 1.0 Rise.qml
-CountUp 1.0 CountUp.qml
-HeroApp 1.0 HeroApp.qml
-HeroStage 1.0 HeroStage.qml
-Hero 1.0 Hero.qml
-Capability 1.0 Capability.qml
-LiveSource 1.0 LiveSource.qml
+Heading 1.0 Heading.ljos
+Panel 1.0 Panel.ljos
+DeviceFrame 1.0 DeviceFrame.ljos
+DevicePage 1.0 DevicePage.ljos
+Rise 1.0 Rise.ljos
+CountUp 1.0 CountUp.ljos
+HeroApp 1.0 HeroApp.ljos
+HeroStage 1.0 HeroStage.ljos
+Hero 1.0 Hero.ljos
+Capability 1.0 Capability.ljos
+LiveSource 1.0 LiveSource.ljos

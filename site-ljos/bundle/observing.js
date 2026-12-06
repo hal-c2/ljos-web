@@ -100,7 +100,7 @@ var dockChunk = null;
 
 function dockSource() {
     if (dockChunk === null) {
-        dockChunk = import("./Site/ObserverDock.qml");
+        dockChunk = import("./Site/ObserverDock.ljos");
         dockChunk.catch(function () {
             dockChunk = null;
         });

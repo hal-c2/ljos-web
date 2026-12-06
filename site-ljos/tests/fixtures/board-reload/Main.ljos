@@ -1,4 +1,6 @@
-import QtQuick
+pragma Scripts: JavaScript
+import Ljos.Ui
+import Ljos.Layout
 import Ljos.Blocks
 import Site
 import "boards.js" as Boards

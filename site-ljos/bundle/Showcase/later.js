@@ -10,7 +10,7 @@ function recording() { return import("./Recording.qml"); }
 
 function example(name) {
     switch (name) {
-        case "snail-post": return import("./SnailPostDemo.qml");
+        case "snail-post": return import("./SnailPostDemo.ljos");
     }
     throw new Error("no showcase example " + name);
 }
