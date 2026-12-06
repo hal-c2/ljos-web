@@ -234,7 +234,7 @@ msgstr "BPM"
 msgid "Back"
 msgstr "पीछे"
 
-#: ../Site/ComponentsDeck.qml:199
+#: ../Site/ComponentsDeck.qml:243
 msgid "Back to Ljós's own look"
 msgstr "Ljós के अपने रूप पर लौटें"
 
@@ -765,7 +765,7 @@ msgstr "प्रविष्टि"
 msgid "Every chart in Ljos.Charts, running right on this page. Adjust a control to rewrite and run its code, or open the code, edit it, and run your changes."
 msgstr "Ljos.Charts का हर चार्ट, सीधे इसी पेज पर चलता हुआ। कोई कंट्रोल बदलें तो उसका कोड दोबारा लिखा और चलाया जाता है, या कोड खोलें, उसे संपादित करें और अपने बदलाव चलाएँ।"
 
-#: ../Site/ComponentsDeck.qml:84 ../Site/ComponentsDeck.qml:88 ../Site/ComponentsDeck.qml:127 ../Site/ComponentsPage.qml:75 ../Site/ComponentsPage.qml:93
+#: ../Site/ComponentsDeck.qml:128 ../Site/ComponentsDeck.qml:132 ../Site/ComponentsDeck.qml:171 ../Site/ComponentsPage.qml:75 ../Site/ComponentsPage.qml:93
 msgid "Every component"
 msgstr "सभी कंपोनेंट"
 
@@ -829,7 +829,7 @@ msgstr "सुविधा"
 msgid "Feeder 12 needs a crew. Find its button."
 msgstr "Feeder 12 को टीम की ज़रूरत है। उसका बटन खोजें।"
 
-#: ../Demos/FieldGuide.qml:88
+#: ../Demos/FieldGuide.qml:99
 msgid "Field guide"
 msgstr "फ़ील्ड गाइड"
 
@@ -1016,7 +1016,7 @@ msgstr "यह कैसे मापा गया"
 msgid "Hydrated in {0} ms"
 msgstr "{0} ms में हाइड्रेटेड"
 
-#: ../Demos/FieldGuide.qml:260
+#: ../Demos/FieldGuide.qml:264
 msgid "I have seen this one"
 msgstr "मैंने इसे देखा है"
 
@@ -1156,7 +1156,7 @@ msgstr "सीखें"
 msgid "Left door"
 msgstr "बायाँ दरवाज़ा"
 
-#: ../Demos/FieldGuide.qml:200
+#: ../Demos/FieldGuide.qml:208
 msgid "Length"
 msgstr "लंबाई"
 
@@ -1208,7 +1208,7 @@ msgstr "ओपन ट्री पर लाइव रनटाइम"
 msgid "Live stage"
 msgstr "लाइव स्टेज"
 
-#: ../Site/ComponentsDeck.qml:110 ../Site/Footer.qml:64 ../Site/Router.qml:59
+#: ../Site/ComponentsDeck.qml:154 ../Site/Footer.qml:64 ../Site/Router.qml:59
 msgid "Ljós"
 msgstr "Ljós"
 
@@ -1256,7 +1256,7 @@ msgstr "Ljós, होम"
 msgid "Locked"
 msgstr "लॉक"
 
-#: ../Demos/Cockpit/SettingsPanel.ljos:44 ../Site/ComponentsDeck.qml:165 ../Site/ComponentsDeck.qml:169 ../Site/ComponentsPage.qml:163
+#: ../Demos/Cockpit/SettingsPanel.ljos:44 ../Site/ComponentsDeck.qml:209 ../Site/ComponentsDeck.qml:213 ../Site/ComponentsPage.qml:163
 msgid "Look"
 msgstr "रूप"
 
@@ -1493,7 +1493,7 @@ msgstr "ऑब्ज़र्वर"
 msgid "Observer for the Pantry"
 msgstr "Pantry के लिए ऑब्ज़र्वर"
 
-#: ../Site/CodeBlock.qml:910 ../Site/DemoFrame.qml:300
+#: ../Site/CodeBlock.qml:910 ../Site/DemoFrame.qml:306
 msgid "Observer for {0}"
 msgstr "{0} के लिए ऑब्ज़र्वर"
 
@@ -1517,7 +1517,7 @@ msgstr "बंद"
 msgid "On"
 msgstr "चालू"
 
-#: ../Main.qml:724 ../Site/Toc.qml:24 ../Site/Toc.qml:27
+#: ../Main.qml:727 ../Site/Toc.qml:24 ../Site/Toc.qml:27
 msgid "On this page"
 msgstr "इस पेज पर"
 
@@ -1669,7 +1669,7 @@ msgstr "यात्री {0} पर सेट"
 msgid "Passenger warmer"
 msgstr "यात्री की ओर गर्म करें"
 
-#: ../Demos/Cockpit/MediaPanel.ljos:128 ../Demos/Lottie.qml:168 ../Demos/Watch/MusicPage.ljos:128 ../Demos/Watch/WorkoutPage.ljos:149 ../Site/ChartTile.qml:269 ../Site/DemoFrame.qml:269 ../Site/ReplayFrame.qml:106 ../Site/ShowcaseApp.qml:197
+#: ../Demos/Cockpit/MediaPanel.ljos:128 ../Demos/Lottie.qml:168 ../Demos/Watch/MusicPage.ljos:128 ../Demos/Watch/WorkoutPage.ljos:149 ../Site/ChartTile.qml:269 ../Site/DemoFrame.qml:275 ../Site/ReplayFrame.qml:106 ../Site/ShowcaseApp.qml:197
 msgid "Pause"
 msgstr "रोकें"
 
@@ -1689,7 +1689,7 @@ msgstr "{0} चार्ट रोकें"
 msgid "Pause timer"
 msgstr "टाइमर रोकें"
 
-#: ../Site/DemoFrame.qml:282 ../Site/ReplayFrame.qml:122
+#: ../Site/DemoFrame.qml:288 ../Site/ReplayFrame.qml:122
 msgid "Pause {0}"
 msgstr "{0} रोकें"
 
@@ -1805,11 +1805,11 @@ msgstr "चलते हुए रिकॉर्ड किया गया"
 msgid "Reduce motion"
 msgstr "गति कम करें"
 
-#: ../Main.qml:670
+#: ../Main.qml:673
 msgid "Reduce motion: off – use less motion"
 msgstr "गति कम करें: बंद – कम गति उपयोग करें"
 
-#: ../Main.qml:670
+#: ../Main.qml:673
 msgid "Reduce motion: on – use full motion"
 msgstr "गति कम करें: चालू – पूरी गति उपयोग करें"
 
@@ -1885,7 +1885,7 @@ msgstr "चलते इंटरफ़ेस को नया रूप दे�
 msgid "Results from the benchmark suite, comparing Ljos.Charts against Apache ECharts in the same browser. The numbers below are reported as measured."
 msgstr "बेंचमार्क सूट के नतीजे, जो एक ही ब्राउज़र में Ljos.Charts की तुलना Apache ECharts से करते हैं। नीचे के आँकड़े जैसे मापे गए, वैसे ही दिए गए हैं।"
 
-#: ../Demos/Watch/TimerPage.ljos:98 ../Demos/Watch/WorkoutPage.ljos:157 ../Site/DemoFrame.qml:271 ../Site/ReplayFrame.qml:99 ../Site/ReplayFrame.qml:108
+#: ../Demos/Watch/TimerPage.ljos:98 ../Demos/Watch/WorkoutPage.ljos:157 ../Site/DemoFrame.qml:277 ../Site/ReplayFrame.qml:99 ../Site/ReplayFrame.qml:108
 msgid "Resume"
 msgstr "जारी रखें"
 
@@ -1893,7 +1893,7 @@ msgstr "जारी रखें"
 msgid "Resume timer"
 msgstr "टाइमर जारी रखें"
 
-#: ../Site/DemoFrame.qml:284 ../Site/ReplayFrame.qml:115 ../Site/ReplayFrame.qml:124
+#: ../Site/DemoFrame.qml:290 ../Site/ReplayFrame.qml:115 ../Site/ReplayFrame.qml:124
 msgid "Resume {0}"
 msgstr "{0} जारी रखें"
 
@@ -1937,7 +1937,7 @@ msgstr "रूट: {0}"
 msgid "Run"
 msgstr "चलाएँ"
 
-#: ../Site/CodeBlock.qml:868 ../Site/DemoFrame.qml:273 ../Site/ReplayFrame.qml:110
+#: ../Site/CodeBlock.qml:868 ../Site/DemoFrame.qml:279 ../Site/ReplayFrame.qml:110
 msgctxt "stage"
 msgid "Run"
 msgstr "चलाएँ"
@@ -1958,7 +1958,7 @@ msgstr "ख़ुद चलाकर देखें"
 msgid "Run the {0} chart"
 msgstr "{0} चार्ट चलाएँ"
 
-#: ../Site/CodeBlock.qml:869 ../Site/DemoFrame.qml:286 ../Site/ReplayFrame.qml:126
+#: ../Site/CodeBlock.qml:869 ../Site/DemoFrame.qml:292 ../Site/ReplayFrame.qml:126
 msgid "Run {0}"
 msgstr "{0} चलाएँ"
 
@@ -2002,7 +2002,7 @@ msgstr "योजना"
 msgid "Search"
 msgstr "खोजें"
 
-#: ../Demos/FieldGuide.qml:96
+#: ../Demos/FieldGuide.qml:104
 msgid "Search by name…"
 msgstr "नाम से खोजें…"
 
@@ -2034,7 +2034,7 @@ msgstr "चलते ऐप के भीतर देखें"
 msgid "See it run"
 msgstr "इसे चलते देखें"
 
-#: ../Demos/FieldGuide.qml:280
+#: ../Demos/FieldGuide.qml:281
 msgid "Seen {0} of {1}"
 msgstr "{1} में से {0} देखे गए"
 
@@ -2103,19 +2103,19 @@ msgstr "बीटा जारी करें"
 msgid "Show a toast"
 msgstr "टोस्ट दिखाएँ"
 
-#: ../Site/CodeBlock.qml:1285
+#: ../Site/CodeBlock.qml:1301
 msgid "Show all {0, plural, one {# line} other {# lines}}"
 msgstr "सभी {0, plural, one {# पंक्ति} other {# पंक्तियाँ}} दिखाएँ"
 
-#: ../Site/CodeBlock.qml:1286
+#: ../Site/CodeBlock.qml:1302
 msgid "Show all {0, plural, one {# line} other {# lines}} of {1}"
 msgstr "{1} की सभी {0, plural, one {# पंक्ति} other {# पंक्तियाँ}} दिखाएँ"
 
-#: ../Site/CodeBlock.qml:1285
+#: ../Site/CodeBlock.qml:1301
 msgid "Show less"
 msgstr "कम दिखाएँ"
 
-#: ../Site/CodeBlock.qml:1286
+#: ../Site/CodeBlock.qml:1302
 msgid "Show less of {0}"
 msgstr "{0} का कम हिस्सा दिखाएँ"
 
@@ -2147,7 +2147,7 @@ msgstr "साइट/"
 msgid "Sketch the shell"
 msgstr "शेल की रूपरेखा बनाएँ"
 
-#: ../Main.qml:435 ../Main.qml:469
+#: ../Main.qml:438 ../Main.qml:472
 msgid "Skip to content"
 msgstr "सामग्री पर जाएँ"
 
@@ -2237,7 +2237,7 @@ msgstr "स्टॉपवॉच शुरू करें"
 msgid "Start timer"
 msgstr "टाइमर शुरू करें"
 
-#: ../Site/CodeBlock.qml:869 ../Site/DemoFrame.qml:280 ../Site/ReplayFrame.qml:118
+#: ../Site/CodeBlock.qml:869 ../Site/DemoFrame.qml:286 ../Site/ReplayFrame.qml:118
 msgid "Starting {0}…"
 msgstr "{0} शुरू हो रहा है…"
 
@@ -2245,7 +2245,7 @@ msgstr "{0} शुरू हो रहा है…"
 msgid "Starting {what}…"
 msgstr "{what} शुरू हो रहा है…"
 
-#: ../Site/CodeBlock.qml:868 ../Site/DemoFrame.qml:267 ../Site/ReplayFrame.qml:102
+#: ../Site/CodeBlock.qml:868 ../Site/DemoFrame.qml:273 ../Site/ReplayFrame.qml:102
 msgid "Starting…"
 msgstr "शुरू हो रहा है…"
 
@@ -2313,7 +2313,7 @@ msgstr "एलिगेंट शेल पर जाएँ"
 msgid "Switch to Workbench shell"
 msgstr "वर्कबेंच शेल पर जाएँ"
 
-#: ../Main.qml:1014
+#: ../Main.qml:1017
 msgid "Switched to {shell}. Your place and edits are kept."
 msgstr "{shell} पर स्विच किया गया। आपका स्थान और संपादन सुरक्षित हैं।"
 
@@ -2414,7 +2414,7 @@ msgstr "कोड कंपाइल नहीं हुआ: उसने जो
 msgid "The code is yours now: Reset gives the chart back to its knobs."
 msgstr "अब कोड आपका है: रीसेट करें दबाने पर चार्ट फिर से अपने कंट्रोल से चलेगा।"
 
-#: ../Main.qml:698
+#: ../Main.qml:701
 msgid "The docs"
 msgstr "दस्तावेज़"
 
@@ -2478,7 +2478,7 @@ msgstr "वही संदेश, जैसे हर एक ने उन्�
 msgid "The shell's QML could not be loaded: {0}"
 msgstr "शेल का QML लोड नहीं हो सका: {0}"
 
-#: ../Site/ComponentsDeck.qml:175
+#: ../Site/ComponentsDeck.qml:219
 msgid "The theme's colours and measures. Every component follows them."
 msgstr "थीम के रंग और माप। हर कंपोनेंट इन्हीं का पालन करता है।"
 
@@ -2494,7 +2494,7 @@ msgstr "घड़ी के बटन"
 msgid "Theme"
 msgstr "थीम"
 
-#: ../Site/ComponentsDeck.qml:108
+#: ../Site/ComponentsDeck.qml:152
 msgid "Theme for every component"
 msgstr "सभी कंपोनेंट की थीम"
 
@@ -2514,7 +2514,7 @@ msgstr "इस पते पर कोई पेज नहीं है। स�
 msgid "There is no {0}.qml to edit."
 msgstr "संपादित करने के लिए कोई {0}.qml नहीं है।"
 
-#: ../Main.qml:846
+#: ../Main.qml:849
 msgid "This edit has no site.source.live, where its editor is shown, so the last edit that ran stays."
 msgstr "इस संपादन में site.source.live नहीं है, जहाँ इसका संपादक दिखता है, इसलिए पिछला चला हुआ संपादन बना रहता है।"
 
@@ -2654,7 +2654,7 @@ msgstr "डार्क थीम उपयोग करें"
 msgid "Use the light theme"
 msgstr "लाइट थीम उपयोग करें"
 
-#: ../Site/CodeBlock.qml:1187 ../Site/CodeBlock.qml:1206
+#: ../Site/CodeBlock.qml:1203 ../Site/CodeBlock.qml:1222
 msgid "Values"
 msgstr "मान"
 
@@ -2699,7 +2699,7 @@ msgstr "आवाज़ 10 में से {0}"
 msgid "WED"
 msgstr "बुध"
 
-#: ../Demos/Watch/Main.ljos:151 ../Demos/WatchDemo.qml:241
+#: ../Demos/Watch/Main.ljos:152 ../Demos/WatchDemo.qml:241
 msgid "Wake"
 msgstr "जगाएँ"
 
@@ -2759,7 +2759,7 @@ msgstr "आकार किससे बनता है"
 msgid "Whether the face stays on, dim, while the watch rests"
 msgstr "क्या घड़ी के विश्राम के दौरान फ़ेस हल्की रोशनी में चालू रहता है"
 
-#: ../Demos/FieldGuide.qml:227
+#: ../Demos/FieldGuide.qml:235
 msgid "Wingspan"
 msgstr "पंखों का फैलाव"
 
@@ -2815,7 +2815,7 @@ msgstr "आपका संपादन"
 msgid "Your first app"
 msgstr "आपका पहला ऐप"
 
-#: ../Demos/FieldGuide.qml:270
+#: ../Demos/FieldGuide.qml:271
 msgid "Your notes on this species…"
 msgstr "इस प्रजाति पर आपके नोट्स…"
 
@@ -2947,7 +2947,7 @@ msgstr "{0} चार्ट, बन गया"
 msgid "{0} chart, not drawn yet"
 msgstr "{0} चार्ट, अभी नहीं बना"
 
-#: ../Demos/FieldGuide.qml:217 ../Demos/FieldGuide.qml:244
+#: ../Demos/FieldGuide.qml:225 ../Demos/FieldGuide.qml:252
 msgid "{0} cm"
 msgstr "{0} cm"
 
@@ -2955,7 +2955,7 @@ msgstr "{0} cm"
 msgid "{0} components in the registry, listed by name with the types each gives. Those with an example also have a live card below."
 msgstr "रजिस्ट्री में {0} कंपोनेंट, नाम के क्रम में, हर एक के दिए टाइप के साथ। जिनका उदाहरण है, उनका नीचे एक लाइव कार्ड भी है।"
 
-#: ../Site/ComponentsDeck.qml:94
+#: ../Site/ComponentsDeck.qml:138
 msgid "{0} components, all running live."
 msgstr "{0} कंपोनेंट, सभी लाइव चलते हुए।"
 
@@ -3023,7 +3023,7 @@ msgstr "{0} {1} शेष"
 msgid "{0} {1} to {2}"
 msgstr "{2} तक {0} {1}"
 
-#: ../Demos/FieldGuide.qml:191
+#: ../Demos/FieldGuide.qml:199
 msgid "{0} · {1}"
 msgstr "{0} · {1}"
 
@@ -3047,7 +3047,7 @@ msgstr "{0}×"
 msgid "{count, plural, one {# in the basket} other {# in the basket}} · £{0}"
 msgstr "बास्केट में {count, plural, one {# आइटम} other {# आइटम}} · £{0}"
 
-#: ../Demos/FieldGuide.qml:142
+#: ../Demos/FieldGuide.qml:150
 msgid "{latin} · {season}"
 msgstr "{latin} · {season}"
 
@@ -3091,7 +3091,7 @@ msgstr "← {0}"
 msgid "♪ {0} · {1}"
 msgstr "♪ {0} · {1}"
 
-#: ../Demos/FieldGuide.qml:136
+#: ../Demos/FieldGuide.qml:144
 msgid "✓ {name}"
 msgstr "✓ {name}"
 

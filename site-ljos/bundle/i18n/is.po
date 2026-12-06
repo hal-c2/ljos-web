@@ -234,7 +234,7 @@ msgstr "BPM"
 msgid "Back"
 msgstr "Til baka"
 
-#: ../Site/ComponentsDeck.qml:199
+#: ../Site/ComponentsDeck.qml:243
 msgid "Back to Ljós's own look"
 msgstr "Aftur í eigið útlit Ljós"
 
@@ -765,7 +765,7 @@ msgstr "Færsla"
 msgid "Every chart in Ljos.Charts, running right on this page. Adjust a control to rewrite and run its code, or open the code, edit it, and run your changes."
 msgstr "Öll myndrit í Ljos.Charts, keyrandi beint á þessari síðu. Stilltu stýringu til að endurskrifa og keyra kóðann, eða opnaðu kóðann, breyttu honum og keyrðu breytingarnar þínar."
 
-#: ../Site/ComponentsDeck.qml:84 ../Site/ComponentsDeck.qml:88 ../Site/ComponentsDeck.qml:127 ../Site/ComponentsPage.qml:75 ../Site/ComponentsPage.qml:93
+#: ../Site/ComponentsDeck.qml:128 ../Site/ComponentsDeck.qml:132 ../Site/ComponentsDeck.qml:171 ../Site/ComponentsPage.qml:75 ../Site/ComponentsPage.qml:93
 msgid "Every component"
 msgstr "Allir íhlutir"
 
@@ -829,7 +829,7 @@ msgstr "Eiginleiki"
 msgid "Feeder 12 needs a crew. Find its button."
 msgstr "Feeder 12 vantar lið. Finndu hnappinn þess."
 
-#: ../Demos/FieldGuide.qml:88
+#: ../Demos/FieldGuide.qml:99
 msgid "Field guide"
 msgstr "Fuglahandbók"
 
@@ -1016,7 +1016,7 @@ msgstr "Hvernig þetta var mælt"
 msgid "Hydrated in {0} ms"
 msgstr "Virkjað á {0} ms"
 
-#: ../Demos/FieldGuide.qml:260
+#: ../Demos/FieldGuide.qml:264
 msgid "I have seen this one"
 msgstr "Hef séð þessa"
 
@@ -1156,7 +1156,7 @@ msgstr "Læra"
 msgid "Left door"
 msgstr "Vinstri hurð"
 
-#: ../Demos/FieldGuide.qml:200
+#: ../Demos/FieldGuide.qml:208
 msgid "Length"
 msgstr "Lengd"
 
@@ -1208,7 +1208,7 @@ msgstr "Lifandi keyrsluumhverfi yfir opnu tré"
 msgid "Live stage"
 msgstr "Lifandi svið"
 
-#: ../Site/ComponentsDeck.qml:110 ../Site/Footer.qml:64 ../Site/Router.qml:59
+#: ../Site/ComponentsDeck.qml:154 ../Site/Footer.qml:64 ../Site/Router.qml:59
 msgid "Ljós"
 msgstr "Ljós"
 
@@ -1256,7 +1256,7 @@ msgstr "Ljós, forsíða"
 msgid "Locked"
 msgstr "Læst"
 
-#: ../Demos/Cockpit/SettingsPanel.ljos:44 ../Site/ComponentsDeck.qml:165 ../Site/ComponentsDeck.qml:169 ../Site/ComponentsPage.qml:163
+#: ../Demos/Cockpit/SettingsPanel.ljos:44 ../Site/ComponentsDeck.qml:209 ../Site/ComponentsDeck.qml:213 ../Site/ComponentsPage.qml:163
 msgid "Look"
 msgstr "Útlit"
 
@@ -1493,7 +1493,7 @@ msgstr "Vaktari"
 msgid "Observer for the Pantry"
 msgstr "Vaktari: Pantry"
 
-#: ../Site/CodeBlock.qml:910 ../Site/DemoFrame.qml:300
+#: ../Site/CodeBlock.qml:910 ../Site/DemoFrame.qml:306
 msgid "Observer for {0}"
 msgstr "Vaktari: {0}"
 
@@ -1517,7 +1517,7 @@ msgstr "Af"
 msgid "On"
 msgstr "Á"
 
-#: ../Main.qml:724 ../Site/Toc.qml:24 ../Site/Toc.qml:27
+#: ../Main.qml:727 ../Site/Toc.qml:24 ../Site/Toc.qml:27
 msgid "On this page"
 msgstr "Á þessari síðu"
 
@@ -1669,7 +1669,7 @@ msgstr "Farþegi stilltur á {0}"
 msgid "Passenger warmer"
 msgstr "Farþegi hlýrri"
 
-#: ../Demos/Cockpit/MediaPanel.ljos:128 ../Demos/Lottie.qml:168 ../Demos/Watch/MusicPage.ljos:128 ../Demos/Watch/WorkoutPage.ljos:149 ../Site/ChartTile.qml:269 ../Site/DemoFrame.qml:269 ../Site/ReplayFrame.qml:106 ../Site/ShowcaseApp.qml:197
+#: ../Demos/Cockpit/MediaPanel.ljos:128 ../Demos/Lottie.qml:168 ../Demos/Watch/MusicPage.ljos:128 ../Demos/Watch/WorkoutPage.ljos:149 ../Site/ChartTile.qml:269 ../Site/DemoFrame.qml:275 ../Site/ReplayFrame.qml:106 ../Site/ShowcaseApp.qml:197
 msgid "Pause"
 msgstr "Hlé"
 
@@ -1689,7 +1689,7 @@ msgstr "Gera hlé á myndritinu {0}"
 msgid "Pause timer"
 msgstr "Gera hlé á tímamæli"
 
-#: ../Site/DemoFrame.qml:282 ../Site/ReplayFrame.qml:122
+#: ../Site/DemoFrame.qml:288 ../Site/ReplayFrame.qml:122
 msgid "Pause {0}"
 msgstr "Gera hlé: {0}"
 
@@ -1805,11 +1805,11 @@ msgstr "Tekið upp í keyrslu"
 msgid "Reduce motion"
 msgstr "Draga úr hreyfingu"
 
-#: ../Main.qml:670
+#: ../Main.qml:673
 msgid "Reduce motion: off – use less motion"
 msgstr "Draga úr hreyfingu: slökkt – nota minni hreyfingu"
 
-#: ../Main.qml:670
+#: ../Main.qml:673
 msgid "Reduce motion: on – use full motion"
 msgstr "Draga úr hreyfingu: kveikt – nota fulla hreyfingu"
 
@@ -1885,7 +1885,7 @@ msgstr "Endurmótaðu keyrandi viðmót — þú eða fulltrúinn þinn."
 msgid "Results from the benchmark suite, comparing Ljos.Charts against Apache ECharts in the same browser. The numbers below are reported as measured."
 msgstr "Niðurstöður úr afkastamælingunum, þar sem Ljos.Charts er borið saman við Apache ECharts í sama vafra. Tölurnar hér fyrir neðan eru birtar eins og þær mældust."
 
-#: ../Demos/Watch/TimerPage.ljos:98 ../Demos/Watch/WorkoutPage.ljos:157 ../Site/DemoFrame.qml:271 ../Site/ReplayFrame.qml:99 ../Site/ReplayFrame.qml:108
+#: ../Demos/Watch/TimerPage.ljos:98 ../Demos/Watch/WorkoutPage.ljos:157 ../Site/DemoFrame.qml:277 ../Site/ReplayFrame.qml:99 ../Site/ReplayFrame.qml:108
 msgid "Resume"
 msgstr "Halda áfram"
 
@@ -1893,7 +1893,7 @@ msgstr "Halda áfram"
 msgid "Resume timer"
 msgstr "Halda áfram með tímamæli"
 
-#: ../Site/DemoFrame.qml:284 ../Site/ReplayFrame.qml:115 ../Site/ReplayFrame.qml:124
+#: ../Site/DemoFrame.qml:290 ../Site/ReplayFrame.qml:115 ../Site/ReplayFrame.qml:124
 msgid "Resume {0}"
 msgstr "Halda áfram: {0}"
 
@@ -1937,7 +1937,7 @@ msgstr "Leið: {0}"
 msgid "Run"
 msgstr "Keyra"
 
-#: ../Site/CodeBlock.qml:868 ../Site/DemoFrame.qml:273 ../Site/ReplayFrame.qml:110
+#: ../Site/CodeBlock.qml:868 ../Site/DemoFrame.qml:279 ../Site/ReplayFrame.qml:110
 msgctxt "stage"
 msgid "Run"
 msgstr "Keyra"
@@ -1958,7 +1958,7 @@ msgstr "Keyrðu þetta á eigin vél"
 msgid "Run the {0} chart"
 msgstr "Keyra myndritið {0}"
 
-#: ../Site/CodeBlock.qml:869 ../Site/DemoFrame.qml:286 ../Site/ReplayFrame.qml:126
+#: ../Site/CodeBlock.qml:869 ../Site/DemoFrame.qml:292 ../Site/ReplayFrame.qml:126
 msgid "Run {0}"
 msgstr "Keyra: {0}"
 
@@ -2002,7 +2002,7 @@ msgstr "Þema"
 msgid "Search"
 msgstr "Leit"
 
-#: ../Demos/FieldGuide.qml:96
+#: ../Demos/FieldGuide.qml:104
 msgid "Search by name…"
 msgstr "Leita eftir nafni…"
 
@@ -2034,7 +2034,7 @@ msgstr "Kíktu inn í keyrandi forrit"
 msgid "See it run"
 msgstr "Sjáðu það í verki"
 
-#: ../Demos/FieldGuide.qml:280
+#: ../Demos/FieldGuide.qml:281
 msgid "Seen {0} of {1}"
 msgstr "Séð {0} af {1}"
 
@@ -2103,19 +2103,19 @@ msgstr "Gefa út beta"
 msgid "Show a toast"
 msgstr "Sýna tilkynningu"
 
-#: ../Site/CodeBlock.qml:1285
+#: ../Site/CodeBlock.qml:1301
 msgid "Show all {0, plural, one {# line} other {# lines}}"
 msgstr "Sýna {0, plural, one {# línu} other {allar # línur}}"
 
-#: ../Site/CodeBlock.qml:1286
+#: ../Site/CodeBlock.qml:1302
 msgid "Show all {0, plural, one {# line} other {# lines}} of {1}"
 msgstr "Sýna {0, plural, one {# línu} other {allar # línur}} í {1}"
 
-#: ../Site/CodeBlock.qml:1285
+#: ../Site/CodeBlock.qml:1301
 msgid "Show less"
 msgstr "Sýna minna"
 
-#: ../Site/CodeBlock.qml:1286
+#: ../Site/CodeBlock.qml:1302
 msgid "Show less of {0}"
 msgstr "Sýna minna úr {0}"
 
@@ -2147,7 +2147,7 @@ msgstr "Vefur/"
 msgid "Sketch the shell"
 msgstr "Teikna upp skelina"
 
-#: ../Main.qml:435 ../Main.qml:469
+#: ../Main.qml:438 ../Main.qml:472
 msgid "Skip to content"
 msgstr "Fara beint í efni"
 
@@ -2237,7 +2237,7 @@ msgstr "Ræsa skeiðklukku"
 msgid "Start timer"
 msgstr "Ræsa tímamæli"
 
-#: ../Site/CodeBlock.qml:869 ../Site/DemoFrame.qml:280 ../Site/ReplayFrame.qml:118
+#: ../Site/CodeBlock.qml:869 ../Site/DemoFrame.qml:286 ../Site/ReplayFrame.qml:118
 msgid "Starting {0}…"
 msgstr "Ræsi: {0}…"
 
@@ -2245,7 +2245,7 @@ msgstr "Ræsi: {0}…"
 msgid "Starting {what}…"
 msgstr "Ræsi: {what}…"
 
-#: ../Site/CodeBlock.qml:868 ../Site/DemoFrame.qml:267 ../Site/ReplayFrame.qml:102
+#: ../Site/CodeBlock.qml:868 ../Site/DemoFrame.qml:273 ../Site/ReplayFrame.qml:102
 msgid "Starting…"
 msgstr "Ræsi…"
 
@@ -2313,7 +2313,7 @@ msgstr "Skipta í skelina Fáguð"
 msgid "Switch to Workbench shell"
 msgstr "Skipta í skelina Vinnubekkur"
 
-#: ../Main.qml:1014
+#: ../Main.qml:1017
 msgid "Switched to {shell}. Your place and edits are kept."
 msgstr "Skipt yfir í {shell}. Staða þín og breytingar haldast."
 
@@ -2414,7 +2414,7 @@ msgstr "Kóðinn þýddist ekki: það sem þýðandinn sagði er hér fyrir ne�
 msgid "The code is yours now: Reset gives the chart back to its knobs."
 msgstr "Nú er kóðinn þinn: Endurstilla skilar myndritinu aftur til stillinganna."
 
-#: ../Main.qml:698
+#: ../Main.qml:701
 msgid "The docs"
 msgstr "Skjölunin"
 
@@ -2478,7 +2478,7 @@ msgstr "Sömu skilaboðin, eins og hver teiknaði þau"
 msgid "The shell's QML could not be loaded: {0}"
 msgstr "Ekki tókst að hlaða QML fyrir skel: {0}"
 
-#: ../Site/ComponentsDeck.qml:175
+#: ../Site/ComponentsDeck.qml:219
 msgid "The theme's colours and measures. Every component follows them."
 msgstr "Litir og mál litaþemans. Allir íhlutir fylgja þeim."
 
@@ -2494,7 +2494,7 @@ msgstr "Hnappar á úri"
 msgid "Theme"
 msgstr "Litaþema"
 
-#: ../Site/ComponentsDeck.qml:108
+#: ../Site/ComponentsDeck.qml:152
 msgid "Theme for every component"
 msgstr "Litaþema fyrir alla íhluti"
 
@@ -2514,7 +2514,7 @@ msgstr "Engin síða er á þessari slóð. Hún gæti hafa færst — leitaðu,
 msgid "There is no {0}.qml to edit."
 msgstr "Engin {0}.qml til að breyta."
 
-#: ../Main.qml:846
+#: ../Main.qml:849
 msgid "This edit has no site.source.live, where its editor is shown, so the last edit that ran stays."
 msgstr "Þessi breyting hefur ekki site.source.live þar sem ritillinn birtist, svo síðasta virka breyting helst."
 
@@ -2654,7 +2654,7 @@ msgstr "Nota dökkt þema"
 msgid "Use the light theme"
 msgstr "Nota ljóst þema"
 
-#: ../Site/CodeBlock.qml:1187 ../Site/CodeBlock.qml:1206
+#: ../Site/CodeBlock.qml:1203 ../Site/CodeBlock.qml:1222
 msgid "Values"
 msgstr "Gildi"
 
@@ -2699,7 +2699,7 @@ msgstr "Hljóðstyrkur {0} af 10"
 msgid "WED"
 msgstr "MIÐ"
 
-#: ../Demos/Watch/Main.ljos:151 ../Demos/WatchDemo.qml:241
+#: ../Demos/Watch/Main.ljos:152 ../Demos/WatchDemo.qml:241
 msgid "Wake"
 msgstr "Vekja"
 
@@ -2759,7 +2759,7 @@ msgstr "Úr hverju stærðin er"
 msgid "Whether the face stays on, dim, while the watch rests"
 msgstr "Hvort skífan helst dauft lýst á meðan úrið hvílir"
 
-#: ../Demos/FieldGuide.qml:227
+#: ../Demos/FieldGuide.qml:235
 msgid "Wingspan"
 msgstr "Vænghaf"
 
@@ -2815,7 +2815,7 @@ msgstr "Þín breyting"
 msgid "Your first app"
 msgstr "Fyrsta forritið þitt"
 
-#: ../Demos/FieldGuide.qml:270
+#: ../Demos/FieldGuide.qml:271
 msgid "Your notes on this species…"
 msgstr "Þínar athugasemdir um þessa tegund…"
 
@@ -2947,7 +2947,7 @@ msgstr "Myndritið {0}, teiknað"
 msgid "{0} chart, not drawn yet"
 msgstr "Myndritið {0}, ekki teiknað enn"
 
-#: ../Demos/FieldGuide.qml:217 ../Demos/FieldGuide.qml:244
+#: ../Demos/FieldGuide.qml:225 ../Demos/FieldGuide.qml:252
 msgid "{0} cm"
 msgstr "{0} cm"
 
@@ -2955,7 +2955,7 @@ msgstr "{0} cm"
 msgid "{0} components in the registry, listed by name with the types each gives. Those with an example also have a live card below."
 msgstr "Íhlutir í skránni: {0}, raðað eftir nafni ásamt þeim gerðum sem hver þeirra býður. Þeir sem eiga dæmi hafa líka lifandi spjald hér fyrir neðan."
 
-#: ../Site/ComponentsDeck.qml:94
+#: ../Site/ComponentsDeck.qml:138
 msgid "{0} components, all running live."
 msgstr "Íhlutir: {0}, allir keyrandi í beinni."
 
@@ -3023,7 +3023,7 @@ msgstr "{0} {1} eftir"
 msgid "{0} {1} to {2}"
 msgstr "{0} {1} að {2}"
 
-#: ../Demos/FieldGuide.qml:191
+#: ../Demos/FieldGuide.qml:199
 msgid "{0} · {1}"
 msgstr "{0} · {1}"
 
@@ -3047,7 +3047,7 @@ msgstr "{0}×"
 msgid "{count, plural, one {# in the basket} other {# in the basket}} · £{0}"
 msgstr "{count, plural, one {# í körfunni} other {# í körfunni}} · £{0}"
 
-#: ../Demos/FieldGuide.qml:142
+#: ../Demos/FieldGuide.qml:150
 msgid "{latin} · {season}"
 msgstr "{latin} · {season}"
 
@@ -3091,7 +3091,7 @@ msgstr "← {0}"
 msgid "♪ {0} · {1}"
 msgstr "♪ {0} · {1}"
 
-#: ../Demos/FieldGuide.qml:136
+#: ../Demos/FieldGuide.qml:144
 msgid "✓ {name}"
 msgstr "✓ {name}"
 

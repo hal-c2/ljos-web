@@ -234,7 +234,7 @@ msgstr "BPM"
 msgid "Back"
 msgstr "رجوع"
 
-#: ../Site/ComponentsDeck.qml:199
+#: ../Site/ComponentsDeck.qml:243
 msgid "Back to Ljós's own look"
 msgstr "العودة إلى مظهر Ljós الخاص"
 
@@ -765,7 +765,7 @@ msgstr "المُدخل"
 msgid "Every chart in Ljos.Charts, running right on this page. Adjust a control to rewrite and run its code, or open the code, edit it, and run your changes."
 msgstr "كل مخطط في Ljos.Charts، يعمل مباشرة في هذه الصفحة. عدّل عنصر تحكم لإعادة كتابة شيفرته وتشغيلها، أو افتح الشيفرة وعدّلها وشغّل تغييراتك."
 
-#: ../Site/ComponentsDeck.qml:84 ../Site/ComponentsDeck.qml:88 ../Site/ComponentsDeck.qml:127 ../Site/ComponentsPage.qml:75 ../Site/ComponentsPage.qml:93
+#: ../Site/ComponentsDeck.qml:128 ../Site/ComponentsDeck.qml:132 ../Site/ComponentsDeck.qml:171 ../Site/ComponentsPage.qml:75 ../Site/ComponentsPage.qml:93
 msgid "Every component"
 msgstr "كل المكوّنات"
 
@@ -829,7 +829,7 @@ msgstr "الميزة"
 msgid "Feeder 12 needs a crew. Find its button."
 msgstr "يحتاج Feeder 12 إلى فريق. ابحث عن زره."
 
-#: ../Demos/FieldGuide.qml:88
+#: ../Demos/FieldGuide.qml:99
 msgid "Field guide"
 msgstr "الدليل الميداني"
 
@@ -1016,7 +1016,7 @@ msgstr "كيف قيس هذا"
 msgid "Hydrated in {0} ms"
 msgstr "تم التنشيط خلال {0} ms"
 
-#: ../Demos/FieldGuide.qml:260
+#: ../Demos/FieldGuide.qml:264
 msgid "I have seen this one"
 msgstr "شاهدت هذا النوع"
 
@@ -1156,7 +1156,7 @@ msgstr "تعلّم"
 msgid "Left door"
 msgstr "الباب الأيسر"
 
-#: ../Demos/FieldGuide.qml:200
+#: ../Demos/FieldGuide.qml:208
 msgid "Length"
 msgstr "الطول"
 
@@ -1208,7 +1208,7 @@ msgstr "بيئة تشغيل حية على شجرة مفتوحة"
 msgid "Live stage"
 msgstr "المنصة الحية"
 
-#: ../Site/ComponentsDeck.qml:110 ../Site/Footer.qml:64 ../Site/Router.qml:59
+#: ../Site/ComponentsDeck.qml:154 ../Site/Footer.qml:64 ../Site/Router.qml:59
 msgid "Ljós"
 msgstr "Ljós"
 
@@ -1256,7 +1256,7 @@ msgstr "Ljós، الرئيسية"
 msgid "Locked"
 msgstr "مقفلة"
 
-#: ../Demos/Cockpit/SettingsPanel.ljos:44 ../Site/ComponentsDeck.qml:165 ../Site/ComponentsDeck.qml:169 ../Site/ComponentsPage.qml:163
+#: ../Demos/Cockpit/SettingsPanel.ljos:44 ../Site/ComponentsDeck.qml:209 ../Site/ComponentsDeck.qml:213 ../Site/ComponentsPage.qml:163
 msgid "Look"
 msgstr "المظهر"
 
@@ -1493,7 +1493,7 @@ msgstr "المراقب"
 msgid "Observer for the Pantry"
 msgstr "مراقب Pantry"
 
-#: ../Site/CodeBlock.qml:910 ../Site/DemoFrame.qml:300
+#: ../Site/CodeBlock.qml:910 ../Site/DemoFrame.qml:306
 msgid "Observer for {0}"
 msgstr "مراقب {0}"
 
@@ -1517,7 +1517,7 @@ msgstr "إيقاف"
 msgid "On"
 msgstr "تشغيل"
 
-#: ../Main.qml:724 ../Site/Toc.qml:24 ../Site/Toc.qml:27
+#: ../Main.qml:727 ../Site/Toc.qml:24 ../Site/Toc.qml:27
 msgid "On this page"
 msgstr "في هذه الصفحة"
 
@@ -1669,7 +1669,7 @@ msgstr "ضبط الراكب على {0}"
 msgid "Passenger warmer"
 msgstr "تدفئة جهة الراكب"
 
-#: ../Demos/Cockpit/MediaPanel.ljos:128 ../Demos/Lottie.qml:168 ../Demos/Watch/MusicPage.ljos:128 ../Demos/Watch/WorkoutPage.ljos:149 ../Site/ChartTile.qml:269 ../Site/DemoFrame.qml:269 ../Site/ReplayFrame.qml:106 ../Site/ShowcaseApp.qml:197
+#: ../Demos/Cockpit/MediaPanel.ljos:128 ../Demos/Lottie.qml:168 ../Demos/Watch/MusicPage.ljos:128 ../Demos/Watch/WorkoutPage.ljos:149 ../Site/ChartTile.qml:269 ../Site/DemoFrame.qml:275 ../Site/ReplayFrame.qml:106 ../Site/ShowcaseApp.qml:197
 msgid "Pause"
 msgstr "إيقاف مؤقت"
 
@@ -1689,7 +1689,7 @@ msgstr "إيقاف مخطط {0} مؤقتًا"
 msgid "Pause timer"
 msgstr "إيقاف المؤقت مؤقتًا"
 
-#: ../Site/DemoFrame.qml:282 ../Site/ReplayFrame.qml:122
+#: ../Site/DemoFrame.qml:288 ../Site/ReplayFrame.qml:122
 msgid "Pause {0}"
 msgstr "إيقاف {0} مؤقتًا"
 
@@ -1805,11 +1805,11 @@ msgstr "مسجّل أثناء التشغيل"
 msgid "Reduce motion"
 msgstr "تقليل الحركة"
 
-#: ../Main.qml:670
+#: ../Main.qml:673
 msgid "Reduce motion: off – use less motion"
 msgstr "تقليل الحركة: متوقف – استخدم حركة أقل"
 
-#: ../Main.qml:670
+#: ../Main.qml:673
 msgid "Reduce motion: on – use full motion"
 msgstr "تقليل الحركة: مفعّل – استخدم الحركة الكاملة"
 
@@ -1885,7 +1885,7 @@ msgstr "أعد تشكيل الواجهة أثناء عملها، بيدك أو �
 msgid "Results from the benchmark suite, comparing Ljos.Charts against Apache ECharts in the same browser. The numbers below are reported as measured."
 msgstr "نتائج مجموعة المقاييس، تقارن Ljos.Charts بـ Apache ECharts في المتصفح نفسه. الأرقام أدناه معروضة كما قيست."
 
-#: ../Demos/Watch/TimerPage.ljos:98 ../Demos/Watch/WorkoutPage.ljos:157 ../Site/DemoFrame.qml:271 ../Site/ReplayFrame.qml:99 ../Site/ReplayFrame.qml:108
+#: ../Demos/Watch/TimerPage.ljos:98 ../Demos/Watch/WorkoutPage.ljos:157 ../Site/DemoFrame.qml:277 ../Site/ReplayFrame.qml:99 ../Site/ReplayFrame.qml:108
 msgid "Resume"
 msgstr "استئناف"
 
@@ -1893,7 +1893,7 @@ msgstr "استئناف"
 msgid "Resume timer"
 msgstr "استئناف المؤقت"
 
-#: ../Site/DemoFrame.qml:284 ../Site/ReplayFrame.qml:115 ../Site/ReplayFrame.qml:124
+#: ../Site/DemoFrame.qml:290 ../Site/ReplayFrame.qml:115 ../Site/ReplayFrame.qml:124
 msgid "Resume {0}"
 msgstr "استئناف {0}"
 
@@ -1937,7 +1937,7 @@ msgstr "المسار: {0}"
 msgid "Run"
 msgstr "تنفيذ"
 
-#: ../Site/CodeBlock.qml:868 ../Site/DemoFrame.qml:273 ../Site/ReplayFrame.qml:110
+#: ../Site/CodeBlock.qml:868 ../Site/DemoFrame.qml:279 ../Site/ReplayFrame.qml:110
 msgctxt "stage"
 msgid "Run"
 msgstr "تشغيل"
@@ -1958,7 +1958,7 @@ msgstr "شغّلها بنفسك"
 msgid "Run the {0} chart"
 msgstr "تنفيذ مخطط {0}"
 
-#: ../Site/CodeBlock.qml:869 ../Site/DemoFrame.qml:286 ../Site/ReplayFrame.qml:126
+#: ../Site/CodeBlock.qml:869 ../Site/DemoFrame.qml:292 ../Site/ReplayFrame.qml:126
 msgid "Run {0}"
 msgstr "تشغيل {0}"
 
@@ -2002,7 +2002,7 @@ msgstr "المظهر"
 msgid "Search"
 msgstr "بحث"
 
-#: ../Demos/FieldGuide.qml:96
+#: ../Demos/FieldGuide.qml:104
 msgid "Search by name…"
 msgstr "ابحث بالاسم…"
 
@@ -2034,7 +2034,7 @@ msgstr "انظر داخل تطبيق يعمل"
 msgid "See it run"
 msgstr "شاهده يعمل"
 
-#: ../Demos/FieldGuide.qml:280
+#: ../Demos/FieldGuide.qml:281
 msgid "Seen {0} of {1}"
 msgstr "شوهد {0} من {1}"
 
@@ -2103,19 +2103,19 @@ msgstr "إطلاق النسخة التجريبية"
 msgid "Show a toast"
 msgstr "عرض إشعار منبثق"
 
-#: ../Site/CodeBlock.qml:1285
+#: ../Site/CodeBlock.qml:1301
 msgid "Show all {0, plural, one {# line} other {# lines}}"
 msgstr "إظهار {0, plural, zero {# سطر} one {سطر واحد} two {سطرين} few {جميع الـ # أسطر} many {جميع الـ # سطرًا} other {جميع الـ # سطر}}"
 
-#: ../Site/CodeBlock.qml:1286
+#: ../Site/CodeBlock.qml:1302
 msgid "Show all {0, plural, one {# line} other {# lines}} of {1}"
 msgstr "إظهار {0, plural, zero {# سطر} one {سطر واحد} two {سطرين} few {جميع الـ # أسطر} many {جميع الـ # سطرًا} other {جميع الـ # سطر}} من {1}"
 
-#: ../Site/CodeBlock.qml:1285
+#: ../Site/CodeBlock.qml:1301
 msgid "Show less"
 msgstr "عرض أقل"
 
-#: ../Site/CodeBlock.qml:1286
+#: ../Site/CodeBlock.qml:1302
 msgid "Show less of {0}"
 msgstr "عرض أقل من {0}"
 
@@ -2147,7 +2147,7 @@ msgstr "الموقع/"
 msgid "Sketch the shell"
 msgstr "رسم مخطط الغلاف"
 
-#: ../Main.qml:435 ../Main.qml:469
+#: ../Main.qml:438 ../Main.qml:472
 msgid "Skip to content"
 msgstr "تخطّ إلى المحتوى"
 
@@ -2237,7 +2237,7 @@ msgstr "بدء ساعة الإيقاف"
 msgid "Start timer"
 msgstr "بدء المؤقت"
 
-#: ../Site/CodeBlock.qml:869 ../Site/DemoFrame.qml:280 ../Site/ReplayFrame.qml:118
+#: ../Site/CodeBlock.qml:869 ../Site/DemoFrame.qml:286 ../Site/ReplayFrame.qml:118
 msgid "Starting {0}…"
 msgstr "جارٍ تشغيل {0}…"
 
@@ -2245,7 +2245,7 @@ msgstr "جارٍ تشغيل {0}…"
 msgid "Starting {what}…"
 msgstr "جارٍ تشغيل {what}…"
 
-#: ../Site/CodeBlock.qml:868 ../Site/DemoFrame.qml:267 ../Site/ReplayFrame.qml:102
+#: ../Site/CodeBlock.qml:868 ../Site/DemoFrame.qml:273 ../Site/ReplayFrame.qml:102
 msgid "Starting…"
 msgstr "جارٍ التشغيل…"
 
@@ -2313,7 +2313,7 @@ msgstr "التبديل إلى غلاف أنيق"
 msgid "Switch to Workbench shell"
 msgstr "التبديل إلى غلاف منضدة العمل"
 
-#: ../Main.qml:1014
+#: ../Main.qml:1017
 msgid "Switched to {shell}. Your place and edits are kept."
 msgstr "تم التبديل إلى {shell}. تم الاحتفاظ بموضعك وتعديلاتك."
 
@@ -2414,7 +2414,7 @@ msgstr "لم تُصرَّف الشيفرة: ما قاله المصرّف موج�
 msgid "The code is yours now: Reset gives the chart back to its knobs."
 msgstr "الشيفرة لك الآن: «إعادة ضبط» تعيد المخطط إلى عناصر التحكم الخاصة به."
 
-#: ../Main.qml:698
+#: ../Main.qml:701
 msgid "The docs"
 msgstr "التوثيق"
 
@@ -2478,7 +2478,7 @@ msgstr "الرسائل نفسها كما رسمها كلٌّ منها"
 msgid "The shell's QML could not be loaded: {0}"
 msgstr "تعذّر تحميل QML الخاص بالغلاف: {0}"
 
-#: ../Site/ComponentsDeck.qml:175
+#: ../Site/ComponentsDeck.qml:219
 msgid "The theme's colours and measures. Every component follows them."
 msgstr "ألوان السمة ومقاساتها. كل مكوّن يتبعها."
 
@@ -2494,7 +2494,7 @@ msgstr "أزرار الساعة"
 msgid "Theme"
 msgstr "السمة"
 
-#: ../Site/ComponentsDeck.qml:108
+#: ../Site/ComponentsDeck.qml:152
 msgid "Theme for every component"
 msgstr "سمة كل المكوّنات"
 
@@ -2514,7 +2514,7 @@ msgstr "لا توجد صفحة في هذا العنوان. ربما تغيّر �
 msgid "There is no {0}.qml to edit."
 msgstr "لا يوجد ملف {0}.qml لتعديله."
 
-#: ../Main.qml:846
+#: ../Main.qml:849
 msgid "This edit has no site.source.live, where its editor is shown, so the last edit that ran stays."
 msgstr "لا يحتوي هذا التعديل على site.source.live حيث يظهر محرره، لذا يبقى آخر تعديل عمل بنجاح."
 
@@ -2654,7 +2654,7 @@ msgstr "استخدام المظهر الداكن"
 msgid "Use the light theme"
 msgstr "استخدام المظهر الفاتح"
 
-#: ../Site/CodeBlock.qml:1187 ../Site/CodeBlock.qml:1206
+#: ../Site/CodeBlock.qml:1203 ../Site/CodeBlock.qml:1222
 msgid "Values"
 msgstr "القيم"
 
@@ -2699,7 +2699,7 @@ msgstr "مستوى الصوت {0} من 10"
 msgid "WED"
 msgstr "أربعاء"
 
-#: ../Demos/Watch/Main.ljos:151 ../Demos/WatchDemo.qml:241
+#: ../Demos/Watch/Main.ljos:152 ../Demos/WatchDemo.qml:241
 msgid "Wake"
 msgstr "إيقاظ"
 
@@ -2759,7 +2759,7 @@ msgstr "مما يتكوّن الحجم"
 msgid "Whether the face stays on, dim, while the watch rests"
 msgstr "ما إذا كانت الواجهة تبقى مضاءة بخفوت أثناء سكون الساعة"
 
-#: ../Demos/FieldGuide.qml:227
+#: ../Demos/FieldGuide.qml:235
 msgid "Wingspan"
 msgstr "باع الجناحين"
 
@@ -2815,7 +2815,7 @@ msgstr "تعديلك"
 msgid "Your first app"
 msgstr "تطبيقك الأول"
 
-#: ../Demos/FieldGuide.qml:270
+#: ../Demos/FieldGuide.qml:271
 msgid "Your notes on this species…"
 msgstr "ملاحظاتك حول هذا النوع…"
 
@@ -2947,7 +2947,7 @@ msgstr "مخطط {0}، مرسوم"
 msgid "{0} chart, not drawn yet"
 msgstr "مخطط {0}، لم يُرسم بعد"
 
-#: ../Demos/FieldGuide.qml:217 ../Demos/FieldGuide.qml:244
+#: ../Demos/FieldGuide.qml:225 ../Demos/FieldGuide.qml:252
 msgid "{0} cm"
 msgstr "{0} cm"
 
@@ -2955,7 +2955,7 @@ msgstr "{0} cm"
 msgid "{0} components in the registry, listed by name with the types each gives. Those with an example also have a live card below."
 msgstr "المكوّنات في السجل: {0}، مرتبة بالاسم مع الأنواع التي يوفرها كل منها. وللتي لديها مثال بطاقة حية أدناه أيضًا."
 
-#: ../Site/ComponentsDeck.qml:94
+#: ../Site/ComponentsDeck.qml:138
 msgid "{0} components, all running live."
 msgstr "المكوّنات: {0}، وكلها تعمل مباشرة."
 
@@ -3023,7 +3023,7 @@ msgstr "تبقى {0} {1}"
 msgid "{0} {1} to {2}"
 msgstr "{0} {1} إلى {2}"
 
-#: ../Demos/FieldGuide.qml:191
+#: ../Demos/FieldGuide.qml:199
 msgid "{0} · {1}"
 msgstr "{0} · {1}"
 
@@ -3047,7 +3047,7 @@ msgstr "{0}×"
 msgid "{count, plural, one {# in the basket} other {# in the basket}} · £{0}"
 msgstr "{count, plural, zero {# في السلة} one {# في السلة} two {# في السلة} few {# في السلة} many {# في السلة} other {# في السلة}} · £{0}"
 
-#: ../Demos/FieldGuide.qml:142
+#: ../Demos/FieldGuide.qml:150
 msgid "{latin} · {season}"
 msgstr "{latin} · {season}"
 
@@ -3091,7 +3091,7 @@ msgstr "← {0}"
 msgid "♪ {0} · {1}"
 msgstr "♪ {0} · {1}"
 
-#: ../Demos/FieldGuide.qml:136
+#: ../Demos/FieldGuide.qml:144
 msgid "✓ {name}"
 msgstr "✓ {name}"
 
