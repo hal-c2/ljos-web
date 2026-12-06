@@ -107,25 +107,71 @@ test("words beside an empty field that say what its placeholder says are counted
   expect(counted, "and what is counted is the Text, above the field").toBe(above);
 });
 
-// Examples from ljos-ui's docs that draw real words in the placeholder
-// colour, so they are under AA. Listed by their words, never by colour,
-// and only on their own page. The docs are to change them (ljos-ui, the
-// docs copy PR). Each listed one must still be found, so the list empties
-// as they are fixed.
-const UNDER_AA = [{ route: "/quality/layout-and-typography/", words: "Select at least one result to publish" }];
+// Examples from ljos-ui's docs that draw real words under AA. Listed by
+// their words and only on their own page; the docs are to change them,
+// each beside its ljos-ui issue. Each listed one must still be found, so
+// the list empties as they are fixed.
+// - Words in the placeholder colour are listed by their words alone: the
+//   check knows that colour (ljos-ui#1010).
+// - Words in a pair of the default palette name the scheme and the two
+//   colours axe measures them in (`pair`, foreground then background), so
+//   the same words in other colours or the other scheme are counted.
+//   The ListView example's current row is palette.highlightedText on
+//   palette.highlight, which in light is Basic's pair (Palette.ts, as
+//   ljos-ui's palette.rs has it), #090909 on #0066ff, 4.11:1 (ljos-ui#1018;
+//   before the runtime gave a plain item the style's palette it was Fusion's,
+//   #ffffff on #308cc6, 3.68:1). It was always under AA, but
+//   axe read it only once the rows were set in the site's face (#358):
+//   before, the text's box and the highlight's were not quite the same, so
+//   axe called the row partly hidden and left it out.
+const UNDER_AA = [
+  { route: "/quality/layout-and-typography/", words: "Select at least one result to publish" },
+  { route: "/data/list-and-grid-views/", words: "apple", scheme: "light", pair: ["#090909", "#0066ff"] },
+];
+
+// Whether a line axe wrote is a listed pair's own: its words, in its
+// scheme, in exactly its two colours.
+const inListedPair = (entry, colorScheme, words, line) => {
+  if (!entry.pair || entry.scheme !== colorScheme || entry.words !== words) return false;
+  const [, foreground, background] = /foreground color: (#[0-9a-f]{6}), background color: (#[0-9a-f]{6})/.exec(line) ?? [];
+  return foreground === entry.pair[0] && background === entry.pair[1];
+};
+
+// An entry for words in a pair of the default palette excuses those words,
+// in its scheme and its two colours, and nothing else: the same words in
+// any other colours or the other scheme, and other words in that pair,
+// are counted.
+test("a listed pair excuses its own words, in its scheme and colours only", () => {
+  const listed = UNDER_AA.find((each) => each.route === "/data/list-and-grid-views/");
+  const line = (foreground, background) =>
+    `.qq-text — Element has insufficient color contrast of 4.11 (foreground color: ${foreground}, background color: ${background}, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1`;
+  expect(inListedPair(listed, "light", "apple", line("#090909", "#0066ff")), "its words, scheme and pair").toBe(true);
+  expect(inListedPair(listed, "dark", "apple", line("#090909", "#0066ff")), "in the other scheme").toBe(false);
+  expect(inListedPair(listed, "light", "apple", line("#090909", "#0a66ff")), "on another highlight").toBe(false);
+  expect(inListedPair(listed, "light", "apple", line("#0a0a0a", "#0066ff")), "in other words' colour").toBe(false);
+  expect(inListedPair(listed, "light", "banana", line("#090909", "#0066ff")), "other words in the pair").toBe(false);
+  const placeholder = UNDER_AA.find((each) => each.route === "/quality/layout-and-typography/");
+  expect(inListedPair(placeholder, "light", placeholder.words, line("#090909", "#0066ff")), "a placeholder's entry names no pair").toBe(false);
+});
 
 // The listed words an example draws: they are in its code, as a reader
 // reads it on the page.
-const listedIn = (route, example) => UNDER_AA.filter((each) => each.route === route && example.files.some(({ code }) => code.includes(each.words)));
+// An entry that names a scheme is drawn under AA in that scheme only.
+const listedIn = (route, example, colorScheme) =>
+  UNDER_AA.filter((each) => each.route === route && (colorScheme === undefined || each.scheme === undefined || each.scheme === colorScheme) && example.files.some(({ code }) => code.includes(each.words)));
 
 // What of the contrast check is the example's: everything but the
-// palette's placeholders, and the listed words seen on their page.
+// listed words seen on their page, in the placeholder colour or in their
+// own pair.
 async function unexcused(page, include, colorScheme, route, seen) {
   const found = [];
   for (const { target, line } of await contrast(page, include)) {
-    if (inPlaceholderColour(colorScheme, line)) {
+    const pairs = UNDER_AA.filter((each) => each.route === route && each.pair);
+    if (inPlaceholderColour(colorScheme, line) || pairs.length > 0) {
       const { words } = await placeholderOf(page, target);
-      const listed = UNDER_AA.find((each) => each.route === route && each.words === words);
+      const listed = inPlaceholderColour(colorScheme, line)
+        ? UNDER_AA.find((each) => each.route === route && !each.pair && each.words === words)
+        : pairs.find((each) => inListedPair(each, colorScheme, words, line));
       if (listed) {
         seen.add(listed);
         continue;
@@ -167,7 +213,7 @@ for (const colorScheme of SCHEMES) {
           const seen = new Set();
           expect(await unexcused(page, "[data-themes-check]", colorScheme, route, seen)).toEqual([]);
           expect(
-            listedIn(route, example).filter((each) => !seen.has(each)),
+            listedIn(route, example, colorScheme).filter((each) => !seen.has(each)),
             "these listed words are readable now: take them out of UNDER_AA",
           ).toEqual([]);
         });
