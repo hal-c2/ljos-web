@@ -78,6 +78,10 @@ function remake(self, rows, index, names) {
   const old = row.$item;
   const dispose = row.$dispose;
   const made = instantiate(rows.make, row, rows.view.parent(), rows.view.owner);
+  // Making it can run what takes the row away (a Component.onCompleted
+  // outside a flush): the old object went with the row, and the new one
+  // has no row to be in.
+  if (row.$index < 0) return void made.dispose();
   row.$item = made.object;
   row.$dispose = made.dispose;
   rows.view.remade(row, old);

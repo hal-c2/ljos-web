@@ -42,7 +42,8 @@ export const Instantiator = defineType("Instantiator", QtObject, {
       remade(row, old) {
         changed();
         self.objectRemoved(row.$index, old);
-        self.objectAdded(row.$index, row.$item);
+        // What was told of the old one can take the row away.
+        if (row.$index >= 0) self.objectAdded(row.$index, row.$item);
       },
     }));
     effect(
