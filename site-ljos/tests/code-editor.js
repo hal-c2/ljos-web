@@ -58,7 +58,7 @@ function leftOver(want, got) {
 export async function replaceEditor(page, editor, text) {
   await editor.focus();
   await expect(editor, "the editor has the keys").toBeFocused();
-  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.insertText(text);
   await holdsWhole(editor, text);
 }
