@@ -209,7 +209,8 @@ where the web differs from desktop Ljós.
 
 Much of Qt is QML itself: a style of Qt Quick Controls is a directory of QML
 files over the types of `QtQuick.Templates`. Where no Qt 6 is installed, the
-plugin compiles Ljós's own style instead (Basic, Fusion, Material, Universal),
+plugin compiles Ljós's own style instead (Basic, Fusion, Material, Universal,
+macOS),
 ljos-ui's `crates/ljos_controls/qml` copied into `packages/runtime/controls/`
 at the commit `ljos_design` is pinned at (`mise run controls` copies it again;
 the option `styles: "ljos"` or `"qt"` says which a build takes, and
@@ -554,6 +555,13 @@ named with `Imagine.path` or the `[Imagine]` group of `qtquickcontrols2.conf`,
 are found once the page says which files there are (the kernel's `resources`,
 an address for each), since a page cannot look into a folder. The `@2x`
 pictures are not used, and the font is Qt's own, not Open Sans.
+
+And macOS, which Qt ships only on macOS, drawn by the platform: Ljós has it
+everywhere, and so does the web. As in ljos-ui, it draws `Button` itself, a
+small rounded plate, none for a flat one until it is held down, checked or
+highlighted (a toolbar item), and takes every other control from Basic, in
+Basic's colours. An `icon.name` names an SF Symbol there, which no browser
+has: a name shows nothing, so give the button an `icon.source`.
 
 The `import OpenTUI` dialect (`crates/ljos_web/src/dialects`) is the other
 way a module can be given: a table that says what its types and properties

@@ -195,6 +195,11 @@
       "needs": []
     },
     {
+      "module": "QtQuick.Controls.macOS",
+      "from": "runtime",
+      "needs": []
+    },
+    {
       "module": "QtQuick.Dialogs",
       "from": "runtime",
       "needs": []
