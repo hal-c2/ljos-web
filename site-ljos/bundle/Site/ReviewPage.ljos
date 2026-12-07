@@ -539,6 +539,21 @@ Column {
                 item.headingSize = bind(() => Theme.bodySize + 1);
             }
         }
+        // Until the tab's code has come, and if it never does: the tab is
+        // never left blank.
+        Text {
+            objectName: "reviewHistoryLoading"
+            visible: page.view === "time" && overTime.active && overTime.status !== Loader.Ready
+            x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
+            width: Math.min(parent.width, page.measure)
+            text: overTime.status === Loader.Error ? t`The numbers over time did not load. Reload the page to try again.` : t`The numbers over time come in a moment.`
+            color: Theme.textMuted
+            font.family: Theme.sans
+            font.size: Theme.bodySize
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Theme.bodyLine
+            wrap: Text.Wrap
+        }
         // The machine every pass ran on and where the numbers come from,
         // said once under the charts, in the copy's words. It links
         // nothing: "Run it yourself" links the review's repository once
