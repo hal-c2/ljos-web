@@ -122,8 +122,10 @@ function main() {
   const entries = JSON.parse(git("show", `${head}:ENTRIES-3.json`)).entries;
   if (!Array.isArray(entries)) throw new Error(`review-history: ${ufr} has no ENTRIES-3.json at ${head}`);
   // No --follow: it leaves out a merge commit that settles RESULTS.json,
-  // and the file has never been renamed.
-  const log = git("log", "--format=%H%x09%cI%x09%s", "--", "RESULTS.json").trim().split("\n").filter(Boolean);
+  // and the file has never been renamed. --full-history keeps a round
+  // measured on a side branch whose merge kept the other parent's file:
+  // without it git walks only the parent the merge's file came from.
+  const log = git("log", "--full-history", "--format=%H%x09%cI%x09%s", "--", "RESULTS.json").trim().split("\n").filter(Boolean);
   const commits = log.reverse().map((line) => {
     const [sha, date, ...subject] = line.split("\t");
     let results;

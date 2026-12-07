@@ -268,7 +268,9 @@ test.describe("each framework at the page's foot", () => {
       const summed = ["ljos", "ljos-web"].filter((id) => Review.summaryOf(review.frameworks.find((one) => one.id === id).summary) !== "").map(named);
       await expect(ljos.locator('[data-object-name="reviewSummary"]').filter({ visible: true })).toHaveCount(summed.length);
       const names = await ljos.locator('[data-object-name="reviewSummaryName"]').filter({ visible: true }).allTextContents();
-      expect(names).toEqual(summed.length > 1 ? summed : []);
+      // Two picked entries: every shown summary is named, even when the
+      // other entry's summary is all numbers and shows nothing.
+      expect(names).toEqual(summed);
       // One picked entry: its summary needs no name.
       await expect(section("egui").locator('[data-object-name="reviewSummaryName"]').filter({ visible: true })).toHaveCount(0);
     } finally {

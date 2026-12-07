@@ -17,6 +17,10 @@ Column {
     required property Review.Whole review
     required property Review.Family family
     readonly property Review.Words said: Review.wordsOf(words.family)
+    // How many of the family's entries are picked, not how many summaries
+    // are shown: one picked entry whose summary is all numbers shows none,
+    // and the other's summary must still say whose it is.
+    readonly property int picked: Review.entriesOf(words.review, words.family).length
 
     spacing: Theme.s
 
@@ -255,7 +259,6 @@ Column {
         }
     }
     Repeater {
-        id: summaries
         model: Review.summariesOf(words.review, words.family)
         Column {
             id: summary
@@ -265,7 +268,7 @@ Column {
             // A family with two picked entries says whose summary is whose.
             Text {
                 objectName: "reviewSummaryName"
-                visible: summaries.count > 1
+                visible: words.picked > 1
                 width: parent.width
                 text: summary.modelData.name
                 format: Text.PlainText
