@@ -1324,6 +1324,14 @@ export function summariesOf(review: Whole, family: Family): Summary[] {
   return out;
 }
 
+// Whether a family's summaries carry their entries' names: they do when
+// two or more of its entries are picked, counted from the pick, not from
+// the summaries shown, since an entry whose summary is all numbers shows
+// none and the other's summary must still say whose it is.
+export function summariesNamed(review: Whole, family: Family): boolean {
+  return entriesOf(review, family).length > 1;
+}
+
 // A group's rows as a drawn chart's code takes them: each bar's entry,
 // number, range and the label past its end ("80 ms"). A bar from fewer
 // than all its runs has a row of its own under it, of no length and no

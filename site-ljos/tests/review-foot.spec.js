@@ -278,6 +278,20 @@ test.describe("each framework at the page's foot", () => {
     }
   });
 
+  test("two picked entries keep their names when one summary is all numbers and shows nothing", async () => {
+    const Review = await import("../bundle/Site/logic/review.ts");
+    const family = { id: "ljos", name: "Ljós", entries: ["ljos", "ljos-web"] };
+    const frameworks = [
+      { id: "ljos", name: "Ljós", summary: "It starts in 80 ms. It holds 40 MiB." },
+      { id: "ljos-web", name: "Ljós on the web", summary: "It runs in a browser tab." },
+    ];
+    const both = { frameworks };
+    const summaries = Review.summariesOf(both, family);
+    expect(summaries).toEqual([{ name: "Ljós on the web", text: "It runs in a browser tab." }]);
+    expect(Review.summariesNamed(both, family), "one summary shown, two entries picked").toBe(true);
+    expect(Review.summariesNamed({ frameworks: frameworks.slice(1) }, family), "one entry picked").toBe(false);
+  });
+
   test("what a framework can't do (yet) says why, the framework or the entry, with its sources", async ({ browser }) => {
     const { context, page } = await live(browser, {
       later: (data) => {
