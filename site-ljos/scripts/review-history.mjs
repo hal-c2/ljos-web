@@ -121,7 +121,9 @@ function main() {
   const head = git("rev-parse", "HEAD").trim();
   const entries = JSON.parse(git("show", `${head}:ENTRIES-3.json`)).entries;
   if (!Array.isArray(entries)) throw new Error(`review-history: ${ufr} has no ENTRIES-3.json at ${head}`);
-  const log = git("log", "--follow", "--format=%H%x09%cI%x09%s", "--", "RESULTS.json").trim().split("\n").filter(Boolean);
+  // No --follow: it leaves out a merge commit that settles RESULTS.json,
+  // and the file has never been renamed.
+  const log = git("log", "--format=%H%x09%cI%x09%s", "--", "RESULTS.json").trim().split("\n").filter(Boolean);
   const commits = log.reverse().map((line) => {
     const [sha, date, ...subject] = line.split("\t");
     let results;
