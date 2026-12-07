@@ -294,7 +294,7 @@ msgstr "Хлеб · £{0}"
 msgid "Browse all interactive demos"
 msgstr "Смотреть все интерактивные демо"
 
-#: ../Site/ReviewWords.ljos:38
+#: ../Site/ReviewWords.ljos:47
 msgid "Building the app in it"
 msgstr "Как на нём строится приложение"
 
@@ -664,7 +664,7 @@ msgstr "Каждое приложение ниже — одна программ
 msgid "Each app below is one program for 64-bit Arm, its QML compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest to see where they ran."
 msgstr "Каждое приложение ниже — одна программа для 64-битного Arm с вкомпилированным QML, без парсера и только с теми частями Ljós, которые ему нужны. Вот сколько весит каждое на диске и в памяти, по замерам в гостевой Debian, работающей в этой вкладке браузера. Загрузите ту же гостевую систему, чтобы увидеть, где они работали."
 
-#: ../Site/ReviewPage.ljos:206
+#: ../Site/ReviewPage.ljos:210
 msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
 msgstr "Весь код каждого приложения, его данные и скрипты, которые его измеряли, лежат в одном репозитории, на том коммите, из которого собрана эта страница."
 
@@ -1016,7 +1016,7 @@ msgstr "Насколько лёгкие приложения Ljós"
 msgid "How much code each is"
 msgstr "Сколько кода в каждой"
 
-#: ../Site/ReviewPage.ljos:559
+#: ../Site/ReviewPage.ljos:608
 msgid "How much code each is, each entry's code, its MIME library, its pictures and a few words on each framework come once the page has loaded."
 msgstr "Сколько кода в каждой, код каждой записи, её библиотека MIME, её снимки и несколько слов о каждом фреймворке появятся, когда страница загрузится."
 
@@ -1076,7 +1076,7 @@ msgstr "Инспектор"
 msgid "It can read what’s on screen, press buttons, type, and check that its changes worked. You choose what it’s allowed to do. <a href=\"/start/mcp/\">Connect an agent</a>."
 msgstr "Он может читать экран, нажимать кнопки, вводить текст и проверять, сработали ли правки. Вы сами решаете, что ему разрешено. <a href=\"/start/mcp/\">Подключить агента</a>."
 
-#: ../Site/ReviewWords.ljos:38
+#: ../Site/ReviewWords.ljos:47
 msgid "Its ecosystem"
 msgstr "Его экосистема"
 
@@ -1084,7 +1084,7 @@ msgstr "Его экосистема"
 msgid "Its files"
 msgstr "Файлы демо"
 
-#: ../Site/ReviewWords.ljos:38
+#: ../Site/ReviewWords.ljos:47
 msgid "Its model"
 msgstr "Его модель"
 
@@ -1408,7 +1408,7 @@ msgstr "СЕЙЧАС ИГРАЕТ"
 msgid "Native"
 msgstr "Нативные"
 
-#: ../Site/ReviewPage.ljos:478
+#: ../Site/ReviewPage.ljos:493
 msgid "Native and web apps are measured differently here, so each has a scale of its own: compare within a group, not across."
 msgstr "Нативные и веб-приложения здесь измеряются по-разному, поэтому у каждой группы своя шкала: сравнивать стоит внутри группы, а не между группами."
 
@@ -1440,7 +1440,7 @@ msgstr "В открытом файле нет диагностик компил�
 msgid "No crew"
 msgstr "Без команды"
 
-#: ../Site/ReviewHistory.ljos:135
+#: ../Site/ReviewHistory.ljos:154
 msgid "No picked entry has a number for this chart over time."
 msgstr "Ни у одной выбранной записи нет чисел для этого графика во времени."
 
@@ -1677,7 +1677,7 @@ msgstr "Стояночный тормоз снят"
 msgid "Parking brake set"
 msgstr "Стояночный тормоз включён"
 
-#: ../Site/ReviewPage.ljos:448
+#: ../Site/ReviewPage.ljos:452
 msgid "Pass"
 msgstr "Прогон"
 
@@ -1982,7 +1982,7 @@ msgstr "Запустить снова"
 msgid "Run again: {0}"
 msgstr "Запустить снова: {0}"
 
-#: ../Site/ReviewPage.ljos:205
+#: ../Site/ReviewPage.ljos:209
 msgid "Run it yourself"
 msgstr "Запустите сами"
 
@@ -2414,7 +2414,11 @@ msgstr "QML оболочки, которую вы сейчас видите. О�
 msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
 msgstr "QML, из которого построена эта страница. Оболочка вокруг неё лежит в отдельном файле — откройте меню оболочки, чтобы увидеть его."
 
-#: ../Site/ReviewPage.ljos:193
+#: ../Site/ReviewHistory.ljos:169
+msgid "The axis is logarithmic: each step up multiplies the number, so a fast entry and a slow one both show how they changed."
+msgstr "Ось логарифмическая: каждый шаг вверх умножает число, поэтому и быстрая, и медленная запись показывают, как они менялись."
+
+#: ../Site/ReviewPage.ljos:197
 msgid "The bias is the point: the people who make Ljós wrote this review. So every chart puts Ljós where its number puts it, and where it loses, it says so in the same words as for any other."
 msgstr "Предвзятость — в этом и смысл: этот обзор написали те, кто делает Ljós. Поэтому каждая диаграмма ставит Ljós туда, куда его ставит число, а где он проигрывает, говорит об этом теми же словами, что и о любом другом."
 
@@ -2446,7 +2450,7 @@ msgstr "Код не скомпилировался: сообщение комп�
 msgid "The code is yours now: Reset gives the chart back to its knobs."
 msgstr "Теперь код ваш: «Сброс» вернёт диаграмму к её регуляторам."
 
-#: ../Site/ReviewHistory.ljos:234 ../Site/ReviewHistory.ljos:237
+#: ../Site/ReviewHistory.ljos:271 ../Site/ReviewHistory.ljos:274
 msgid "The commits measured"
 msgstr "Измеренные коммиты"
 
@@ -2454,7 +2458,7 @@ msgstr "Измеренные коммиты"
 msgid "The docs"
 msgstr "Документация"
 
-#: ../Site/ReviewPage.ljos:237 ../Site/ReviewPage.ljos:241 ../Site/ReviewPage.ljos:273
+#: ../Site/ReviewPage.ljos:241 ../Site/ReviewPage.ljos:245 ../Site/ReviewPage.ljos:276
 msgid "The entries"
 msgstr "Записи"
 
@@ -2482,15 +2486,15 @@ msgstr "Гостевая система открывается в вашем б�
 msgid "The live components did not load. Try again, or reload the page."
 msgstr "Живые компоненты не загрузились. Повторите попытку или перезагрузите страницу."
 
-#: ../Site/ReviewPage.ljos:416 ../Site/ReviewPage.ljos:422
+#: ../Site/ReviewPage.ljos:407 ../Site/ReviewPage.ljos:413 ../Site/ReviewPage.ljos:441
 msgid "The numbers"
 msgstr "Числа"
 
-#: ../Site/ReviewHistory.ljos:81
+#: ../Site/ReviewHistory.ljos:85 ../Site/ReviewPage.ljos:549
 msgid "The numbers over time come in a moment."
 msgstr "Числа во времени появятся через мгновение."
 
-#: ../Site/ReviewHistory.ljos:81
+#: ../Site/ReviewHistory.ljos:85 ../Site/ReviewPage.ljos:549
 msgid "The numbers over time did not load. Reload the page to try again."
 msgstr "Числа во времени не загрузились. Перезагрузите страницу, чтобы попробовать снова."
 
@@ -2498,9 +2502,13 @@ msgstr "Числа во времени не загрузились. Переза
 msgid "The programs' source, at the commit measured"
 msgstr "Исходный код программ на измеренном коммите"
 
-#: ../Site/ReviewPage.ljos:559
+#: ../Site/ReviewPage.ljos:608
 msgid "The rest of the review (how much code each is, each entry's code, its MIME library, its pictures and a few words on each framework) did not load. Reload the page to try again, or read it all in the repository."
 msgstr "Остальная часть обзора (сколько кода в каждой, код каждой записи, её библиотека MIME, её снимки и несколько слов о каждом фреймворке) не загрузилась. Перезагрузите страницу, чтобы попробовать снова, или прочитайте всё в репозитории."
+
+#: ../Site/ReviewHistory.ljos:99
+msgid "The review has no numbers over time yet."
+msgstr "У обзора пока нет чисел во времени."
 
 #: ../Demos/Cockpit/AssistView.ljos:102
 msgid "The road ahead, and your car on it"
@@ -2510,7 +2518,7 @@ msgstr "Дорога впереди и ваш автомобиль на ней"
 msgid "The rooftop place opens at eight. Bring the jacket, it gets cold up there."
 msgstr "Крыша открывается в восемь. Захвати куртку, там наверху прохладно."
 
-#: ../Site/ReviewHistory.ljos:96
+#: ../Site/ReviewHistory.ljos:114
 msgid "The rounds before these measured another app, an issue tracker, so they are left out: their numbers do not compare with these."
 msgstr "Раунды до этих измеряли другое приложение, трекер задач, поэтому они не показаны: их числа нельзя сравнивать с этими."
 
@@ -2638,7 +2646,7 @@ msgstr "Панель инструментов"
 msgid "Tools built with Ljós"
 msgstr "Инструменты, сделанные на Ljós"
 
-#: ../Site/ReviewPage.ljos:165
+#: ../Site/ReviewPage.ljos:169
 msgid "Totally biased review of mostly Rust UI frameworks"
 msgstr "Совершенно предвзятый обзор UI-фреймворков, в основном на Rust"
 
@@ -2787,7 +2795,7 @@ msgstr "Что меняет"
 msgid "What it could not render"
 msgstr "Что она не смогла отрисовать"
 
-#: ../Site/ReviewWords.ljos:38
+#: ../Site/ReviewWords.ljos:47
 msgid "What it fits"
 msgstr "Для чего подходит"
 
@@ -2795,7 +2803,7 @@ msgstr "Для чего подходит"
 msgid "What it handled and what it did not"
 msgstr "С чем справилось и с чем нет"
 
-#: ../Site/ReviewWords.ljos:76
+#: ../Site/ReviewWords.ljos:224
 msgid "What of the spec it does not do"
 msgstr "Чего из спецификации она не делает"
 

@@ -294,7 +294,7 @@ msgstr "面包 · £{0}"
 msgid "Browse all interactive demos"
 msgstr "浏览全部交互式演示"
 
-#: ../Site/ReviewWords.ljos:38
+#: ../Site/ReviewWords.ljos:47
 msgid "Building the app in it"
 msgstr "用它构建应用"
 
@@ -664,7 +664,7 @@ msgstr "下面每个应用都是一个面向 64 位 Arm 的程序，QML 已编�
 msgid "Each app below is one program for 64-bit Arm, its QML compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest to see where they ran."
 msgstr "下面每个应用都是一个面向 64 位 Arm 的程序，QML 已编译在内，不带解析器，只含它所需要的 Ljós 部分。以下是每个应用在磁盘和内存中的占用，测量自运行在此浏览器标签页中的 Debian 客户机。启动同一台客户机，看看它们是在哪里运行的。"
 
-#: ../Site/ReviewPage.ljos:206
+#: ../Site/ReviewPage.ljos:210
 msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
 msgstr "每个应用的完整代码、数据和测量它们的脚本都在同一个仓库里，位于构建本页的那次提交。"
 
@@ -1016,7 +1016,7 @@ msgstr "Ljós 应用有多轻"
 msgid "How much code each is"
 msgstr "各自的代码量"
 
-#: ../Site/ReviewPage.ljos:559
+#: ../Site/ReviewPage.ljos:608
 msgid "How much code each is, each entry's code, its MIME library, its pictures and a few words on each framework come once the page has loaded."
 msgstr "各自的代码量、每个参评项的代码、其 MIME 库、截图以及对每个框架的简短介绍，会在页面加载完成后出现。"
 
@@ -1076,7 +1076,7 @@ msgstr "检查器"
 msgid "It can read what’s on screen, press buttons, type, and check that its changes worked. You choose what it’s allowed to do. <a href=\"/start/mcp/\">Connect an agent</a>."
 msgstr "它可以读取屏幕上的内容、点击按钮、输入文字，并验证修改是否生效。由你决定允许它做什么。<a href=\"/start/mcp/\">连接智能体</a>。"
 
-#: ../Site/ReviewWords.ljos:38
+#: ../Site/ReviewWords.ljos:47
 msgid "Its ecosystem"
 msgstr "生态"
 
@@ -1084,7 +1084,7 @@ msgstr "生态"
 msgid "Its files"
 msgstr "它的文件"
 
-#: ../Site/ReviewWords.ljos:38
+#: ../Site/ReviewWords.ljos:47
 msgid "Its model"
 msgstr "模型"
 
@@ -1408,7 +1408,7 @@ msgstr "正在播放"
 msgid "Native"
 msgstr "原生"
 
-#: ../Site/ReviewPage.ljos:478
+#: ../Site/ReviewPage.ljos:493
 msgid "Native and web apps are measured differently here, so each has a scale of its own: compare within a group, not across."
 msgstr "这里原生应用和 Web 应用的测量方式不同，因此各有自己的刻度：只在组内比较，不跨组比较。"
 
@@ -1440,7 +1440,7 @@ msgstr "当前打开的文件没有编译或代码检查诊断信息。"
 msgid "No crew"
 msgstr "暂无班组"
 
-#: ../Site/ReviewHistory.ljos:135
+#: ../Site/ReviewHistory.ljos:154
 msgid "No picked entry has a number for this chart over time."
 msgstr "所选参评项都没有该图表随时间变化的数字。"
 
@@ -1677,7 +1677,7 @@ msgstr "驻车制动已松开"
 msgid "Parking brake set"
 msgstr "驻车制动已拉起"
 
-#: ../Site/ReviewPage.ljos:448
+#: ../Site/ReviewPage.ljos:452
 msgid "Pass"
 msgstr "轮次"
 
@@ -1982,7 +1982,7 @@ msgstr "重新运行"
 msgid "Run again: {0}"
 msgstr "重新运行：{0}"
 
-#: ../Site/ReviewPage.ljos:205
+#: ../Site/ReviewPage.ljos:209
 msgid "Run it yourself"
 msgstr "自己运行"
 
@@ -2414,7 +2414,11 @@ msgstr "你当前所见外壳的 QML。编辑后点击“应用”：页面和�
 msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
 msgstr "构成此页面的 QML。包在外面的是独立的外壳文件：打开外壳菜单即可查看。"
 
-#: ../Site/ReviewPage.ljos:193
+#: ../Site/ReviewHistory.ljos:169
+msgid "The axis is logarithmic: each step up multiplies the number, so a fast entry and a slow one both show how they changed."
+msgstr "坐标轴为对数刻度：每向上一格数字便成倍增加，因此快的和慢的参评项都能看出各自的变化。"
+
+#: ../Site/ReviewPage.ljos:197
 msgid "The bias is the point: the people who make Ljós wrote this review. So every chart puts Ljós where its number puts it, and where it loses, it says so in the same words as for any other."
 msgstr "偏向正是要点：这份评测由开发 Ljós 的人撰写。所以每张图都把 Ljós 放在它的数字所在的位置，它落后的地方，也用与其他框架同样的措辞说明。"
 
@@ -2446,7 +2450,7 @@ msgstr "代码未能编译：输出信息见下方。"
 msgid "The code is yours now: Reset gives the chart back to its knobs."
 msgstr "现在代码归你了：点重置可让图表重新由控件调节。"
 
-#: ../Site/ReviewHistory.ljos:234 ../Site/ReviewHistory.ljos:237
+#: ../Site/ReviewHistory.ljos:271 ../Site/ReviewHistory.ljos:274
 msgid "The commits measured"
 msgstr "测量过的提交"
 
@@ -2454,7 +2458,7 @@ msgstr "测量过的提交"
 msgid "The docs"
 msgstr "文档"
 
-#: ../Site/ReviewPage.ljos:237 ../Site/ReviewPage.ljos:241 ../Site/ReviewPage.ljos:273
+#: ../Site/ReviewPage.ljos:241 ../Site/ReviewPage.ljos:245 ../Site/ReviewPage.ljos:276
 msgid "The entries"
 msgstr "参评项"
 
@@ -2482,15 +2486,15 @@ msgstr "客户机会在你的浏览器中打开。"
 msgid "The live components did not load. Try again, or reload the page."
 msgstr "实时组件未能加载。请重试，或重新加载页面。"
 
-#: ../Site/ReviewPage.ljos:416 ../Site/ReviewPage.ljos:422
+#: ../Site/ReviewPage.ljos:407 ../Site/ReviewPage.ljos:413 ../Site/ReviewPage.ljos:441
 msgid "The numbers"
 msgstr "数字"
 
-#: ../Site/ReviewHistory.ljos:81
+#: ../Site/ReviewHistory.ljos:85 ../Site/ReviewPage.ljos:549
 msgid "The numbers over time come in a moment."
 msgstr "随时间变化的数字马上就来。"
 
-#: ../Site/ReviewHistory.ljos:81
+#: ../Site/ReviewHistory.ljos:85 ../Site/ReviewPage.ljos:549
 msgid "The numbers over time did not load. Reload the page to try again."
 msgstr "随时间变化的数字没有加载。请重新加载页面再试一次。"
 
@@ -2498,9 +2502,13 @@ msgstr "随时间变化的数字没有加载。请重新加载页面再试一次
 msgid "The programs' source, at the commit measured"
 msgstr "程序源码（所测量的提交）"
 
-#: ../Site/ReviewPage.ljos:559
+#: ../Site/ReviewPage.ljos:608
 msgid "The rest of the review (how much code each is, each entry's code, its MIME library, its pictures and a few words on each framework) did not load. Reload the page to try again, or read it all in the repository."
 msgstr "评测的其余部分（各自的代码量、每个参评项的代码、其 MIME 库、截图以及对每个框架的简短介绍）未能加载。请刷新页面重试，或在仓库中阅读全部内容。"
+
+#: ../Site/ReviewHistory.ljos:99
+msgid "The review has no numbers over time yet."
+msgstr "该评测还没有随时间变化的数字。"
 
 #: ../Demos/Cockpit/AssistView.ljos:102
 msgid "The road ahead, and your car on it"
@@ -2510,7 +2518,7 @@ msgstr "前方的道路，以及路上你的车辆"
 msgid "The rooftop place opens at eight. Bring the jacket, it gets cold up there."
 msgstr "天台那家店八点开门。记得带外套，上面挺冷的。"
 
-#: ../Site/ReviewHistory.ljos:96
+#: ../Site/ReviewHistory.ljos:114
 msgid "The rounds before these measured another app, an issue tracker, so they are left out: their numbers do not compare with these."
 msgstr "此前的几次测量的是另一个应用（一个问题跟踪器），因此未列入：它们的数字与这些不可比。"
 
@@ -2638,7 +2646,7 @@ msgstr "工具栏"
 msgid "Tools built with Ljós"
 msgstr "使用 Ljós 构建的工具"
 
-#: ../Site/ReviewPage.ljos:165
+#: ../Site/ReviewPage.ljos:169
 msgid "Totally biased review of mostly Rust UI frameworks"
 msgstr "完全偏心的 UI 框架评测（大多是 Rust）"
 
@@ -2787,7 +2795,7 @@ msgstr "作用"
 msgid "What it could not render"
 msgstr "它无法渲染的内容"
 
-#: ../Site/ReviewWords.ljos:38
+#: ../Site/ReviewWords.ljos:47
 msgid "What it fits"
 msgstr "适合什么"
 
@@ -2795,7 +2803,7 @@ msgstr "适合什么"
 msgid "What it handled and what it did not"
 msgstr "处理了什么、没处理什么"
 
-#: ../Site/ReviewWords.ljos:76
+#: ../Site/ReviewWords.ljos:224
 msgid "What of the spec it does not do"
 msgstr "规范中它没有做到的"
 

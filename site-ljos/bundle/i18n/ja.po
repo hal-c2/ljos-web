@@ -294,7 +294,7 @@ msgstr "パン · £{0}"
 msgid "Browse all interactive demos"
 msgstr "すべてのインタラクティブデモを見る"
 
-#: ../Site/ReviewWords.ljos:38
+#: ../Site/ReviewWords.ljos:47
 msgid "Building the app in it"
 msgstr "それでアプリを作る"
 
@@ -664,7 +664,7 @@ msgstr "以下の各アプリは 64 ビット Arm 向けのひとつのプログ
 msgid "Each app below is one program for 64-bit Arm, its QML compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest to see where they ran."
 msgstr "以下の各アプリは 64 ビット Arm 向けのひとつのプログラムで、QML はコンパイルして組み込まれ、パーサーはなく、Ljós のうち必要な部分だけを含みます。それぞれのディスク上とメモリ上の重さを、このブラウザータブで動く Debian ゲストで計測しました。同じゲストを起動すると、どこで動いたかがわかります。"
 
-#: ../Site/ReviewPage.ljos:206
+#: ../Site/ReviewPage.ljos:210
 msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
 msgstr "各アプリのコード全体、そのデータ、それを計測したスクリプトは、このページのビルド元のコミットで、ひとつのリポジトリにあります。"
 
@@ -1016,7 +1016,7 @@ msgstr "Ljós アプリはどれだけ軽いか"
 msgid "How much code each is"
 msgstr "それぞれのコード量"
 
-#: ../Site/ReviewPage.ljos:559
+#: ../Site/ReviewPage.ljos:608
 msgid "How much code each is, each entry's code, its MIME library, its pictures and a few words on each framework come once the page has loaded."
 msgstr "それぞれのコード量、各エントリのコード、その MIME ライブラリ、画像、各フレームワークのひとことは、ページの読み込みが終わると表示されます。"
 
@@ -1076,7 +1076,7 @@ msgstr "インスペクター"
 msgid "It can read what’s on screen, press buttons, type, and check that its changes worked. You choose what it’s allowed to do. <a href=\"/start/mcp/\">Connect an agent</a>."
 msgstr "画面の内容を読み取り、ボタンを押し、文字を入力し、変更が効いたか確かめられます。何を許可するかはあなたが選べます。<a href=\"/start/mcp/\">エージェントを接続</a>。"
 
-#: ../Site/ReviewWords.ljos:38
+#: ../Site/ReviewWords.ljos:47
 msgid "Its ecosystem"
 msgstr "エコシステム"
 
@@ -1084,7 +1084,7 @@ msgstr "エコシステム"
 msgid "Its files"
 msgstr "デモのファイル"
 
-#: ../Site/ReviewWords.ljos:38
+#: ../Site/ReviewWords.ljos:47
 msgid "Its model"
 msgstr "モデル"
 
@@ -1408,7 +1408,7 @@ msgstr "再生中"
 msgid "Native"
 msgstr "ネイティブ"
 
-#: ../Site/ReviewPage.ljos:478
+#: ../Site/ReviewPage.ljos:493
 msgid "Native and web apps are measured differently here, so each has a scale of its own: compare within a group, not across."
 msgstr "ここではネイティブアプリとウェブアプリの計測方法が異なるため、それぞれに独自の目盛りがあります。比べるのはグループの中だけで、グループ同士は比べません。"
 
@@ -1440,7 +1440,7 @@ msgstr "開いているファイルにコンパイラーやリントの診断は
 msgid "No crew"
 msgstr "チーム未定"
 
-#: ../Site/ReviewHistory.ljos:135
+#: ../Site/ReviewHistory.ljos:154
 msgid "No picked entry has a number for this chart over time."
 msgstr "選んだエントリには、このグラフの推移の数値がありません。"
 
@@ -1677,7 +1677,7 @@ msgstr "パーキングブレーキ解除"
 msgid "Parking brake set"
 msgstr "パーキングブレーキ作動"
 
-#: ../Site/ReviewPage.ljos:448
+#: ../Site/ReviewPage.ljos:452
 msgid "Pass"
 msgstr "パス"
 
@@ -1982,7 +1982,7 @@ msgstr "再実行"
 msgid "Run again: {0}"
 msgstr "再実行: {0}"
 
-#: ../Site/ReviewPage.ljos:205
+#: ../Site/ReviewPage.ljos:209
 msgid "Run it yourself"
 msgstr "自分で動かす"
 
@@ -2414,7 +2414,11 @@ msgstr "今表示しているシェルの QML です。編集して「適用」�
 msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
 msgstr "このページを構成する QML です。外側を包むシェルは別ファイルになっています。シェルメニューから確認できます。"
 
-#: ../Site/ReviewPage.ljos:193
+#: ../Site/ReviewHistory.ljos:169
+msgid "The axis is logarithmic: each step up multiplies the number, so a fast entry and a slow one both show how they changed."
+msgstr "軸は対数目盛です。1 目盛り上がるごとに数値が掛け算で増えるので、速いエントリも遅いエントリも変化がわかります。"
+
+#: ../Site/ReviewPage.ljos:197
 msgid "The bias is the point: the people who make Ljós wrote this review. So every chart puts Ljós where its number puts it, and where it loses, it says so in the same words as for any other."
 msgstr "偏りがあることが前提です。このレビューは Ljós を作っている人たちが書きました。だからどのグラフも Ljós をその数値どおりの位置に置き、負けているところは他と同じ言葉でそう書きます。"
 
@@ -2446,7 +2450,7 @@ msgstr "コードをコンパイルできませんでした。メッセージは
 msgid "The code is yours now: Reset gives the chart back to its knobs."
 msgstr "コードはもうあなたのものです。リセットを押すと、チャートはコントロールでの操作に戻ります。"
 
-#: ../Site/ReviewHistory.ljos:234 ../Site/ReviewHistory.ljos:237
+#: ../Site/ReviewHistory.ljos:271 ../Site/ReviewHistory.ljos:274
 msgid "The commits measured"
 msgstr "計測したコミット"
 
@@ -2454,7 +2458,7 @@ msgstr "計測したコミット"
 msgid "The docs"
 msgstr "ドキュメント"
 
-#: ../Site/ReviewPage.ljos:237 ../Site/ReviewPage.ljos:241 ../Site/ReviewPage.ljos:273
+#: ../Site/ReviewPage.ljos:241 ../Site/ReviewPage.ljos:245 ../Site/ReviewPage.ljos:276
 msgid "The entries"
 msgstr "エントリ一覧"
 
@@ -2482,15 +2486,15 @@ msgstr "ゲストはブラウザーで開きます。"
 msgid "The live components did not load. Try again, or reload the page."
 msgstr "ライブコンポーネントを読み込めませんでした。もう一度試すか、ページを再読み込みしてください。"
 
-#: ../Site/ReviewPage.ljos:416 ../Site/ReviewPage.ljos:422
+#: ../Site/ReviewPage.ljos:407 ../Site/ReviewPage.ljos:413 ../Site/ReviewPage.ljos:441
 msgid "The numbers"
 msgstr "数値"
 
-#: ../Site/ReviewHistory.ljos:81
+#: ../Site/ReviewHistory.ljos:85 ../Site/ReviewPage.ljos:549
 msgid "The numbers over time come in a moment."
 msgstr "推移の数値はまもなく表示されます。"
 
-#: ../Site/ReviewHistory.ljos:81
+#: ../Site/ReviewHistory.ljos:85 ../Site/ReviewPage.ljos:549
 msgid "The numbers over time did not load. Reload the page to try again."
 msgstr "推移の数値を読み込めませんでした。ページを再読み込みしてもう一度お試しください。"
 
@@ -2498,9 +2502,13 @@ msgstr "推移の数値を読み込めませんでした。ページを再読み
 msgid "The programs' source, at the commit measured"
 msgstr "プログラムのソース（計測したコミット）"
 
-#: ../Site/ReviewPage.ljos:559
+#: ../Site/ReviewPage.ljos:608
 msgid "The rest of the review (how much code each is, each entry's code, its MIME library, its pictures and a few words on each framework) did not load. Reload the page to try again, or read it all in the repository."
 msgstr "レビューの残り（それぞれのコード量、各エントリのコード、その MIME ライブラリ、画像、各フレームワークのひとこと）を読み込めませんでした。ページを再読み込みしてやり直すか、リポジトリですべてお読みください。"
+
+#: ../Site/ReviewHistory.ljos:99
+msgid "The review has no numbers over time yet."
+msgstr "このレビューにはまだ推移の数値がありません。"
 
 #: ../Demos/Cockpit/AssistView.ljos:102
 msgid "The road ahead, and your car on it"
@@ -2510,7 +2518,7 @@ msgstr "前方の道路と、そこを走るマイカー"
 msgid "The rooftop place opens at eight. Bring the jacket, it gets cold up there."
 msgstr "屋上の店は 8 時開店だよ。上は寒いからジャケット持ってきて。"
 
-#: ../Site/ReviewHistory.ljos:96
+#: ../Site/ReviewHistory.ljos:114
 msgid "The rounds before these measured another app, an issue tracker, so they are left out: their numbers do not compare with these."
 msgstr "これより前の回は別のアプリ（課題トラッカー）を計測していたため、除外しています。その数値はこれらと比較できません。"
 
@@ -2638,7 +2646,7 @@ msgstr "ツールバー"
 msgid "Tools built with Ljós"
 msgstr "Ljós で構築したツール"
 
-#: ../Site/ReviewPage.ljos:165
+#: ../Site/ReviewPage.ljos:169
 msgid "Totally biased review of mostly Rust UI frameworks"
 msgstr "ほぼ Rust の UI フレームワークの、まったく偏ったレビュー"
 
@@ -2787,7 +2795,7 @@ msgstr "変わるもの"
 msgid "What it could not render"
 msgstr "描画できなかったもの"
 
-#: ../Site/ReviewWords.ljos:38
+#: ../Site/ReviewWords.ljos:47
 msgid "What it fits"
 msgstr "向いている用途"
 
@@ -2795,7 +2803,7 @@ msgstr "向いている用途"
 msgid "What it handled and what it did not"
 msgstr "扱えたものと扱えなかったもの"
 
-#: ../Site/ReviewWords.ljos:76
+#: ../Site/ReviewWords.ljos:224
 msgid "What of the spec it does not do"
 msgstr "仕様のうち未対応のもの"
 
