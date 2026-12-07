@@ -339,7 +339,7 @@ for (const family of families) {
   const words = copied.families?.[family.id];
   if (words !== undefined) family.words = copiedOf(family.id, words);
   else Object.assign(family, wordsOf(family.id));
-  Object.assign(family, listsOf(family.id, words ?? prose[family.id], gaps));
+  Object.assign(family, listsOf(family.id, words, prose[family.id], gaps));
 }
 for (const id of Object.keys(gaps)) if (!families.some((family) => family.id === id)) throw new Error(`--gaps ${id}: no family of the review is keyed so`);
 for (const dir of Object.keys(codes)) if (!folders.some((one) => one.dir === dir)) throw new Error(`--code-at-dir ${dir}: no entry of ENTRIES-3.json is built from that folder`);

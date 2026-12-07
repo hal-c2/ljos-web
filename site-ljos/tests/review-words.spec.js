@@ -15,19 +15,30 @@ const prose = fixture("review-prose.json");
 
 test.describe("a framework's pros, cons and gaps", () => {
   test("the fixtures' two families carry pros, cons and gaps of both reasons", () => {
-    const ljos = listsOf("ljos", prose.ljos, gaps);
+    const ljos = listsOf("ljos", undefined, prose.ljos, gaps);
     expect(ljos.pros).toEqual(prose.ljos.pros);
     expect(ljos.cons).toEqual([{ text: "Placeholder con", sources: [] }]);
     expect(ljos.gaps.map(({ reason }) => reason)).toEqual(["a", "b"]);
     for (const gap of ljos.gaps) expect(gap.sources.length).toBeGreaterThan(0);
-    const qt = listsOf("qt", prose.qt, gaps);
+    const qt = listsOf("qt", undefined, prose.qt, gaps);
     expect(qt.gaps).toHaveLength(1);
     expect(qt.cons).toEqual([]);
   });
 
   test("a family without them is as it was", () => {
-    expect(listsOf("egui", { model: "words" }, gaps)).toEqual({});
-    expect(listsOf("egui", undefined, {})).toEqual({});
+    expect(listsOf("egui", { model: "words" }, undefined, gaps)).toEqual({});
+    expect(listsOf("egui", undefined, undefined, {})).toEqual({});
+  });
+
+  test("each list comes from the copy when it has one, else from the prose", () => {
+    const copy = { model: "Copy words", pros: [{ text: "Copy pro", sources: [] }] };
+    const lists = listsOf("ljos", copy, prose.ljos, gaps);
+    expect(lists.pros).toEqual([{ text: "Copy pro", sources: [] }]);
+    expect(lists.cons).toEqual([{ text: "Placeholder con", sources: [] }]);
+    const none = listsOf("ljos", { ...copy, cons: [] }, prose.ljos, gaps);
+    expect(none.cons).toEqual([]);
+    const proseOnly = listsOf("ljos", { model: "Copy words" }, prose.ljos, gaps);
+    expect(proseOnly.pros).toEqual(prose.ljos.pros);
   });
 
   test("a gap without a reason, a why or a source stops the build", () => {
