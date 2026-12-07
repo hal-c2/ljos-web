@@ -1415,6 +1415,10 @@ msgstr ""
 msgid "Native apps"
 msgstr ""
 
+#: ../Site/ReviewPage.ljos:493
+msgid "Native apps were not measured in this pass"
+msgstr ""
+
 #: ../Demos/Cockpit/Cockpit.ljos:211
 msgid "Navigation"
 msgstr ""

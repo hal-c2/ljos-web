@@ -1416,6 +1416,10 @@ msgstr "Нативные и веб-приложения здесь измеря�
 msgid "Native apps"
 msgstr "Нативные приложения"
 
+#: ../Site/ReviewPage.ljos:493
+msgid "Native apps were not measured in this pass"
+msgstr "Нативные приложения не измерялись в этом прогоне"
+
 #: ../Demos/Cockpit/Cockpit.ljos:211
 msgid "Navigation"
 msgstr "Навигация"

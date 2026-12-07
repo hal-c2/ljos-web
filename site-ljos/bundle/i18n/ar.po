@@ -1416,6 +1416,10 @@ msgstr "تُقاس التطبيقات الأصلية وتطبيقات الويب
 msgid "Native apps"
 msgstr "التطبيقات الأصلية"
 
+#: ../Site/ReviewPage.ljos:493
+msgid "Native apps were not measured in this pass"
+msgstr "لم تُقَس التطبيقات الأصلية في هذه الجولة"
+
 #: ../Demos/Cockpit/Cockpit.ljos:211
 msgid "Navigation"
 msgstr "الملاحة"

@@ -1416,6 +1416,10 @@ msgstr "यहाँ नेटिव और वेब ऐप अलग-अलग
 msgid "Native apps"
 msgstr "नेटिव ऐप"
 
+#: ../Site/ReviewPage.ljos:493
+msgid "Native apps were not measured in this pass"
+msgstr "इस पास में नेटिव ऐप नहीं मापे गए"
+
 #: ../Demos/Cockpit/Cockpit.ljos:211
 msgid "Navigation"
 msgstr "नेविगेशन"
