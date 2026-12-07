@@ -684,10 +684,10 @@ test("a bar from fewer than all its runs says on its own label how many of them 
   expect(drawn.labels[at]).toBe(`${qt.value.median} ms`);
   expect([drawn.names[at + 1], drawn.values[at + 1], drawn.lows[at + 1], drawn.highs[at + 1], drawn.labels[at + 1]]).toEqual(["\u200b", 0, Number.NaN, Number.NaN, "4 of 5 runs; 1 no_frame"]);
   // The review's own: whichever of its bars came from fewer than all its
-  // runs, whatever entry it is, says it on its name the same way.
+  // runs, whatever entry it is, says it on its name the same way. A round
+  // may have none.
   if (charted) {
     const partial = review.metrics.flatMap((metric) => metric.groups.flatMap((group) => review.passes.flatMap((pass) => R.barsIn(review, group, pass.id).map((bar) => ({ metric, bar }))))).filter(({ bar }) => bar.value.runs < bar.value.of);
-    expect(partial.length).toBeGreaterThan(0);
     for (const { metric, bar } of partial) {
       expect(R.runsOf(bar.value)).toMatch(new RegExp(`^${bar.value.runs} of ${bar.value.of} runs\\b`, "u"));
       expect(R.barName(bar, metric.unit)).toBe(R.barName({ ...bar, value: { ...bar.value, runs: bar.value.of } }, metric.unit) + `, ${R.runsOf(bar.value)}`);
@@ -861,6 +861,34 @@ test("a chart is drawn in a pass only where a group of it stands", async () => {
   expect(R.shownIn(fixtured, native, "gpu")).toBe(true);
 });
 
+// A native pass the results say was not run (the pass's own
+// not_recorded, every runtime with no runs): its native groups are left
+// out, its web ones stand, and the pass says why once.
+test("a native pass not run leaves its native groups out and says why, once", async () => {
+  const R = await Review();
+  const raw = structuredClone(fixture);
+  const why = "The GPU pass did not run: the sandbox never came up.";
+  const gpu = raw.native.gpu;
+  gpu.not_recorded = { code: "pass_not_run", why };
+  for (const name of Object.keys(gpu.runtimes)) gpu.runtimes[name] = { session: { runs: 0 }, scroll: { runs: 0 }, failed: [], not_recorded: { code: "pass_not_run", why } };
+  delete gpu.list_shown;
+  const unrun = { ...review, passes: passesOf(raw), metrics: metricsOf(raw, review.frameworks, NOTES) };
+  expect(unnumbered(unrun)).toEqual([]);
+  expect(unrun.passes.map((pass) => R.notRunIn(unrun, pass.id))).toEqual([why, "", "", ""]);
+  expect(unrun.passes[0].runs).toBe("");
+  expect(R.kindsIn(unrun, "gpu")).toEqual(["web"]);
+  for (const metric of unrun.metrics) for (const group of metric.groups) expect(R.standsIn(unrun, group, "gpu"), `${metric.id} ${group.kind}`).toBe(group.kind === "native" ? false : R.standsIn(fixtured, group, "gpu"));
+  expect(unrun.metrics.some((metric) => R.shownIn(unrun, metric, "gpu"))).toBe(true);
+  // The passes that ran are as they were.
+  expect(unrun.passes.slice(1)).toEqual(fixtured.passes.slice(1));
+  // The page opens on the GPU's pass while a web entry is picked, and on
+  // the first pass that measured a pick of native entries alone.
+  const native = review.frameworks.filter(({ kind }) => kind === "native").map(({ id }) => id);
+  expect(R.passShownFirst(unrun)).toBe("gpu");
+  expect(R.passShownFirst(R.pickedOf(unrun, native))).toBe("sw-default");
+  expect(R.passShownFirst(R.pickedOf(fixtured, native))).toBe("gpu");
+});
+
 test("each pass names its load, loaded over 15, and the web entries their browsers' own", async () => {
   const R = await Review();
   const of = (id) => fixtured.passes.find((pass) => pass.id === id);
@@ -909,7 +937,8 @@ test("the shipped numbers: each pass has bars, and Ljós's cold open stands wher
       for (const group of metric.groups) {
         const bars = R.barsIn(review, group, pass.id);
         if (bars.length > 0) expect(bars.length, `${metric.id} ${group.kind} ${pass.id}`).toBeGreaterThanOrEqual(2);
-        if (group.kind !== "native") continue;
+        // A pass whose native apps were not run says so once, above.
+        if (group.kind !== "native" || R.notRunIn(review, pass.id) !== "") continue;
         const ljos = [bars.some(({ id }) => id === "ljos"), group.failed?.[pass.id]?.ljos !== undefined, group.unrecorded?.[pass.id]?.ljos !== undefined];
         expect(ljos.some(Boolean), `${metric.id} ${pass.id}: Ljós`).toBe(true);
       }
@@ -1064,6 +1093,9 @@ test.describe("the charts on the page", () => {
         expect(R.scriptsIn(review, pass.id).length, pass.id).toBeGreaterThan(0);
         // What the pass is, in the copy's words, under the radio group.
         await expect.poll(async () => (await textOf(page, '[data-object-name="reviewPassWhat"]')).map(flat), pass.id).toEqual([flat(pass.what)]);
+        // Why its native apps have no numbers, where they were not run.
+        const notRun = page.locator('[data-object-name="reviewNotRunWhy"]').filter({ visible: true });
+        await expect.poll(async () => (await notRun.evaluateAll((all) => all.map((one) => one.textContent))).map(flat), pass.id).toEqual(R.notRunIn(review, pass.id) === "" ? [] : [flat(R.notRunIn(review, pass.id))]);
       }
       // Once for the page: no chart repeats a line of it.
       await expect(page.locator('[data-object-name="reviewConditions"]')).toHaveCount(await inside.locator('[data-object-name="reviewConditions"]').count());

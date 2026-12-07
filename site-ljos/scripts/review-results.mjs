@@ -219,8 +219,17 @@ function machineOf(machine) {
 // pass rather than null (the page's types have no null).
 const loadOf = (load) => (load?.min == null || load?.max == null ? null : { min: round(load.min), max: round(load.max), loaded: load.loaded === true });
 
+// Why a native pass ran no app, in the results' words: the pass's own
+// not_recorded, which aggregate3 writes when the pass was not run at all
+// (its every runtime then holds no runs). None for a pass that ran.
+export function notRunOf(pass) {
+  const why = pass?.not_recorded?.why;
+  return typeof why === "string" && why.trim() !== "" ? why.trim() : null;
+}
+
 // The passes, the GPU first, each with how it ran: what drew, the
-// browser its web numbers come from, the machine and the load.
+// browser its web numbers come from, the machine and the load, and
+// where its native apps were not run, why (`not_run`).
 export function passesOf(results) {
   const order = passIdsOf(results);
   return order.map((id) => {
@@ -228,7 +237,7 @@ export function passesOf(results) {
     const browser = browserOf(id);
     const runs = Object.values(pass.runtimes ?? {})
       .map((one) => one.session?.runs)
-      .filter((n) => typeof n === "number");
+      .filter((n) => typeof n === "number" && n > 0);
     const seen = Object.values(results.web ?? {})
       .map((one) => one[browser])
       .filter((one) => one != null);
@@ -241,6 +250,7 @@ export function passesOf(results) {
       date: pass.meta?.date ?? "",
       runs: runs.length ? `${Math.min(...runs)}–${Math.max(...runs)}`.replace(/^(\d+)–\1$/u, "$1") : "",
       ...(loadOf(pass.load) === null ? {} : { load: loadOf(pass.load) }),
+      ...(notRunOf(pass) === null ? {} : { not_run: notRunOf(pass) }),
       web: {
         browser,
         renderer: results.web_renderers?.[browser] ?? browser,
@@ -305,7 +315,9 @@ export function metricOf(metric, results, entries, notes = {}) {
       const out = (absent[pass] = []);
       const native = results.native[pass];
       const browser = browserOf(pass);
-      const holds = kind === "native" ? new Set(of.holds?.(native) ?? Object.keys(native.runtimes ?? {})) : null;
+      // A pass not run holds its runtimes with no runs: none of them is
+      // measured there, so the group is left out and the pass says why.
+      const holds = kind === "native" ? new Set(notRunOf(native) !== null ? [] : (of.holds?.(native) ?? Object.keys(native.runtimes ?? {}))) : null;
       for (const one of mine) {
         const name = one.results ?? one.id;
         if (kind === "native") {
