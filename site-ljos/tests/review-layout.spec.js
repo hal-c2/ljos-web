@@ -286,6 +286,48 @@ for (const width of [390, 1440]) {
   }
 }
 
+// Each framework's section at the foot is a card of its own: a border
+// you can see against its fill, in light and dark, and a gap before the
+// next card, so one framework's words never run into the next one's.
+for (const width of [390, 1440]) {
+  for (const colorScheme of SCHEMES) {
+    test(`at ${width} wide in ${colorScheme} each framework at the foot is its own bordered card, apart from the next`, async ({ browser }) => {
+      const { context, page } = await opened(browser, width, colorScheme);
+      try {
+        const cards = await page.evaluate(() => {
+          const rgb = (colour) => (colour.match(/[\d.]+/gu) ?? []).slice(0, 3).map(Number);
+          return [...document.querySelectorAll('[data-object-name="reviewFramework"]')]
+            .filter((card) => card.getBoundingClientRect().width > 0)
+            .map((card) => {
+              const box = card.getBoundingClientRect();
+              // The runtime draws a Rectangle's border as an inset shadow
+              // (QtQuick/Rectangle.js), computed as `<colour> 0px 0px 0px Npx inset`.
+              const shadow = getComputedStyle(card).boxShadow;
+              const edge = shadow.match(/(rgba?\([^)]*\)) 0px 0px 0px ([\d.]+)px inset/u);
+              const [colour, line] = edge === null ? ["", 0] : [edge[1], Number(edge[2])];
+              // Against the card's own fill, or the page's where it has none.
+              const fill = getComputedStyle(card).backgroundColor;
+              const ground = rgb(/^rgba\(.*, 0\)$/u.test(fill) || fill === "transparent" ? getComputedStyle(document.body).backgroundColor : fill);
+              const seen = colour === "" ? 0 : Math.max(...rgb(colour).map((part, at) => Math.abs(part - ground[at])));
+              return { name: card.getAttribute("aria-label"), top: box.top, bottom: box.bottom, left: box.left, right: box.right, line, seen, shadow, fill };
+            });
+        });
+        expect(cards.length, "a card per framework").toBe(review.families.filter((family) => family.words !== undefined).length);
+        expect(cards.filter(({ line }) => !(line > 0)).map(({ name, shadow }) => `${name}: ${shadow}`), "a card with no border").toEqual([]);
+        expect(cards.filter(({ seen }) => seen < 8).map(({ name, shadow, fill }) => `${name}: ${shadow} on ${fill}`), "a card whose border is its fill's colour").toEqual([]);
+        const apart = cards.slice(1).flatMap((card, at) => {
+          const before = cards[at];
+          const across = Math.min(before.right, card.right) - Math.max(before.left, card.left);
+          return across > 1 && card.top < before.bottom + 8 ? [`${before.name} (to ${Math.round(before.bottom)}) and ${card.name} (from ${Math.round(card.top)})`] : [];
+        });
+        expect(apart, "a card on or against its neighbour").toEqual([]);
+      } finally {
+        await context.close();
+      }
+    });
+  }
+}
+
 // A card's addresses stand inside it on a phone: they wrap there rather
 // than running past it.
 for (const width of [320, 390]) {

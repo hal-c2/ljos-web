@@ -282,39 +282,54 @@ Column {
         }
         Repeater {
             model: rest.review.families
-            Column {
+            // A card each, bordered and spaced apart, so one framework's
+            // words never run into the next one's.
+            Rectangle {
                 id: framework
                 required property Review.Family modelData
                 readonly property string site: Review.familySite(rest.whole, framework.modelData)
+                readonly property real pad: rest.wide ? Theme.l : Theme.m
                 objectName: "reviewFramework"
                 x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
-                width: Math.min(parent.width, rest.measure)
-                spacing: Theme.s
+                width: Math.min(parent.width, rest.measure + 2 * framework.pad)
+                height: said.height + 2 * framework.pad
+                radius: Theme.radius
+                fill: Theme.surface
+                border.color: Theme.border
+                border.width: 1
                 // A group, not a landmark: a shell names its own landmark
                 // "Ljós", and Ljós's section would stand beside it.
                 Accessible.role: Accessible.Grouping
                 Accessible.name: framework.modelData.name
 
-                Text {
-                    width: parent.width
-                    format: Text.RichText
-                    text: framework.site === "" ? Nav.escape(framework.modelData.name) : Nav.anchor(framework.site, framework.modelData.name, true, Theme.link)
-                    color: Theme.text
-                    linkColor: Theme.link
-                    font.family: Theme.sans
-                    font.size: rest.wide ? Theme.headlineSize - 6 : Theme.headlineSize - 8
-                    font.weight: Font.Bold
-                    lineHeightMode: Text.FixedHeight
-                    lineHeight: rest.wide ? Theme.headlineLine - 8 : Theme.headlineLine - 10
-                    wrap: Text.Wrap
-                    onLinkActivated: (to) => Nav.go(to)
-                    readonly property int headingLevel: 3
-                    Accessible.role: Accessible.Heading
-                }
-                ReviewWords {
-                    width: parent.width
-                    review: rest.review
-                    family: framework.modelData
+                Column {
+                    id: said
+                    x: framework.pad
+                    y: framework.pad
+                    width: framework.width - 2 * framework.pad
+                    spacing: Theme.s
+
+                    Text {
+                        width: parent.width
+                        format: Text.RichText
+                        text: framework.site === "" ? Nav.escape(framework.modelData.name) : Nav.anchor(framework.site, framework.modelData.name, true, Theme.link)
+                        color: Theme.text
+                        linkColor: Theme.link
+                        font.family: Theme.sans
+                        font.size: rest.wide ? Theme.headlineSize - 6 : Theme.headlineSize - 8
+                        font.weight: Font.Bold
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: rest.wide ? Theme.headlineLine - 8 : Theme.headlineLine - 10
+                        wrap: Text.Wrap
+                        onLinkActivated: (to) => Nav.go(to)
+                        readonly property int headingLevel: 3
+                        Accessible.role: Accessible.Heading
+                    }
+                    ReviewWords {
+                        width: parent.width
+                        review: rest.review
+                        family: framework.modelData
+                    }
                 }
             }
         }
