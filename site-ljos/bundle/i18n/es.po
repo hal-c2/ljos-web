@@ -294,7 +294,7 @@ msgstr "Pan · £{0}"
 msgid "Browse all interactive demos"
 msgstr "Explorar todas las demos interactivas"
 
-#: ../Site/ReviewWords.ljos:38
+#: ../Site/ReviewWords.ljos:47
 msgid "Building the app in it"
 msgstr "Construir la app con él"
 
@@ -664,7 +664,7 @@ msgstr "Cada app de abajo es un único programa para Arm de 64 bits, con su QML 
 msgid "Each app below is one program for 64-bit Arm, its QML compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest to see where they ran."
 msgstr "Cada app de abajo es un único programa para Arm de 64 bits, con su QML compilado dentro, sin analizador y solo con las partes de Ljós que pide. Esto es lo que pesa cada una, en disco y en memoria, medido en un invitado Debian que corre en esta pestaña del navegador. Arranca el mismo invitado para ver dónde se ejecutaron."
 
-#: ../Site/ReviewPage.ljos:206
+#: ../Site/ReviewPage.ljos:210
 msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
 msgstr "El código completo de cada app, sus datos y los scripts que la midieron están en un solo repositorio, en el commit del que se genera esta página."
 
@@ -1016,7 +1016,7 @@ msgstr "Qué tan ligera es una app de Ljós"
 msgid "How much code each is"
 msgstr "Cuánto código es cada una"
 
-#: ../Site/ReviewPage.ljos:559
+#: ../Site/ReviewPage.ljos:608
 msgid "How much code each is, each entry's code, its MIME library, its pictures and a few words on each framework come once the page has loaded."
 msgstr "Cuánto código es cada una, el código de cada entrada, su biblioteca MIME, sus imágenes y unas palabras sobre cada framework llegan cuando la página termina de cargar."
 
@@ -1076,7 +1076,7 @@ msgstr "Inspector"
 msgid "It can read what’s on screen, press buttons, type, and check that its changes worked. You choose what it’s allowed to do. <a href=\"/start/mcp/\">Connect an agent</a>."
 msgstr "Puede leer lo que hay en pantalla, pulsar botones, escribir y comprobar que sus cambios funcionaron. Tú decides qué tiene permitido hacer. <a href=\"/start/mcp/\">Conecta un agente</a>."
 
-#: ../Site/ReviewWords.ljos:38
+#: ../Site/ReviewWords.ljos:47
 msgid "Its ecosystem"
 msgstr "Su ecosistema"
 
@@ -1084,7 +1084,7 @@ msgstr "Su ecosistema"
 msgid "Its files"
 msgstr "Sus archivos"
 
-#: ../Site/ReviewWords.ljos:38
+#: ../Site/ReviewWords.ljos:47
 msgid "Its model"
 msgstr "Su modelo"
 
@@ -1408,7 +1408,7 @@ msgstr "REPRODUCIENDO"
 msgid "Native"
 msgstr "Nativo"
 
-#: ../Site/ReviewPage.ljos:478
+#: ../Site/ReviewPage.ljos:493
 msgid "Native and web apps are measured differently here, so each has a scale of its own: compare within a group, not across."
 msgstr "Las apps nativas y las apps web se miden aquí de forma distinta, así que cada grupo tiene su propia escala: la comparación vale dentro de un grupo, no entre grupos."
 
@@ -1440,7 +1440,7 @@ msgstr "Sin diagnósticos de compilación ni lint en el archivo abierto."
 msgid "No crew"
 msgstr "Sin equipo"
 
-#: ../Site/ReviewHistory.ljos:135
+#: ../Site/ReviewHistory.ljos:154
 msgid "No picked entry has a number for this chart over time."
 msgstr "Ninguna entrada elegida tiene cifras de este gráfico a lo largo del tiempo."
 
@@ -1677,7 +1677,7 @@ msgstr "Freno de mano quitado"
 msgid "Parking brake set"
 msgstr "Freno de mano puesto"
 
-#: ../Site/ReviewPage.ljos:448
+#: ../Site/ReviewPage.ljos:452
 msgid "Pass"
 msgstr "Pasada"
 
@@ -1982,7 +1982,7 @@ msgstr "Ejecutar de nuevo"
 msgid "Run again: {0}"
 msgstr "Ejecutar de nuevo: {0}"
 
-#: ../Site/ReviewPage.ljos:205
+#: ../Site/ReviewPage.ljos:209
 msgid "Run it yourself"
 msgstr "Ejecútalo tú mismo"
 
@@ -2414,7 +2414,11 @@ msgstr "El QML del shell que estás viendo. Edítalo y pulsa Aplicar: la página
 msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
 msgstr "El QML con el que está hecha esta página. El shell que la rodea es su propio archivo: abre el menú de shell para verlo."
 
-#: ../Site/ReviewPage.ljos:193
+#: ../Site/ReviewHistory.ljos:169
+msgid "The axis is logarithmic: each step up multiplies the number, so a fast entry and a slow one both show how they changed."
+msgstr "El eje es logarítmico: cada paso hacia arriba multiplica la cifra, así que tanto una entrada rápida como una lenta muestran cómo cambiaron."
+
+#: ../Site/ReviewPage.ljos:197
 msgid "The bias is the point: the people who make Ljós wrote this review. So every chart puts Ljós where its number puts it, and where it loses, it says so in the same words as for any other."
 msgstr "El sesgo es la cuestión: quienes hacen Ljós escribieron este análisis. Por eso cada gráfico pone a Ljós donde lo pone su número, y donde pierde, lo dice con las mismas palabras que para cualquier otro."
 
@@ -2446,7 +2450,7 @@ msgstr "El código no compiló: lo que dijo está abajo."
 msgid "The code is yours now: Reset gives the chart back to its knobs."
 msgstr "Ahora el código es tuyo: Restablecer devuelve el gráfico a sus controles."
 
-#: ../Site/ReviewHistory.ljos:234 ../Site/ReviewHistory.ljos:237
+#: ../Site/ReviewHistory.ljos:271 ../Site/ReviewHistory.ljos:274
 msgid "The commits measured"
 msgstr "Los commits medidos"
 
@@ -2454,7 +2458,7 @@ msgstr "Los commits medidos"
 msgid "The docs"
 msgstr "La documentación"
 
-#: ../Site/ReviewPage.ljos:237 ../Site/ReviewPage.ljos:241 ../Site/ReviewPage.ljos:273
+#: ../Site/ReviewPage.ljos:241 ../Site/ReviewPage.ljos:245 ../Site/ReviewPage.ljos:276
 msgid "The entries"
 msgstr "Las entradas"
 
@@ -2482,15 +2486,15 @@ msgstr "El invitado se abre en tu navegador."
 msgid "The live components did not load. Try again, or reload the page."
 msgstr "Los componentes en vivo no se cargaron. Inténtalo de nuevo o recarga la página."
 
-#: ../Site/ReviewPage.ljos:416 ../Site/ReviewPage.ljos:422
+#: ../Site/ReviewPage.ljos:407 ../Site/ReviewPage.ljos:413 ../Site/ReviewPage.ljos:441
 msgid "The numbers"
 msgstr "Las cifras"
 
-#: ../Site/ReviewHistory.ljos:81
+#: ../Site/ReviewHistory.ljos:85 ../Site/ReviewPage.ljos:549
 msgid "The numbers over time come in a moment."
 msgstr "Las cifras a lo largo del tiempo llegan en un momento."
 
-#: ../Site/ReviewHistory.ljos:81
+#: ../Site/ReviewHistory.ljos:85 ../Site/ReviewPage.ljos:549
 msgid "The numbers over time did not load. Reload the page to try again."
 msgstr "Las cifras a lo largo del tiempo no se cargaron. Recarga la página para intentarlo de nuevo."
 
@@ -2498,9 +2502,13 @@ msgstr "Las cifras a lo largo del tiempo no se cargaron. Recarga la página para
 msgid "The programs' source, at the commit measured"
 msgstr "El código fuente de los programas, en el commit medido"
 
-#: ../Site/ReviewPage.ljos:559
+#: ../Site/ReviewPage.ljos:608
 msgid "The rest of the review (how much code each is, each entry's code, its MIME library, its pictures and a few words on each framework) did not load. Reload the page to try again, or read it all in the repository."
 msgstr "El resto del análisis (cuánto código es cada una, el código de cada entrada, su biblioteca MIME, sus imágenes y unas palabras sobre cada framework) no se cargó. Recarga la página para intentarlo de nuevo, o léelo todo en el repositorio."
+
+#: ../Site/ReviewHistory.ljos:99
+msgid "The review has no numbers over time yet."
+msgstr "La revisión aún no tiene cifras a lo largo del tiempo."
 
 #: ../Demos/Cockpit/AssistView.ljos:102
 msgid "The road ahead, and your car on it"
@@ -2510,7 +2518,7 @@ msgstr "La carretera por delante, y tu coche en ella"
 msgid "The rooftop place opens at eight. Bring the jacket, it gets cold up there."
 msgstr "La terraza abre a las ocho. Trae la chaqueta, ahí arriba hace frío."
 
-#: ../Site/ReviewHistory.ljos:96
+#: ../Site/ReviewHistory.ljos:114
 msgid "The rounds before these measured another app, an issue tracker, so they are left out: their numbers do not compare with these."
 msgstr "Las rondas anteriores midieron otra app, un gestor de incidencias, así que quedan fuera: sus cifras no se comparan con estas."
 
@@ -2638,7 +2646,7 @@ msgstr "Barra de herramientas"
 msgid "Tools built with Ljós"
 msgstr "Herramientas hechas con Ljós"
 
-#: ../Site/ReviewPage.ljos:165
+#: ../Site/ReviewPage.ljos:169
 msgid "Totally biased review of mostly Rust UI frameworks"
 msgstr "Análisis totalmente parcial de frameworks de UI, casi todos en Rust"
 
@@ -2787,7 +2795,7 @@ msgstr "Qué cambia"
 msgid "What it could not render"
 msgstr "Lo que no pudo mostrar"
 
-#: ../Site/ReviewWords.ljos:38
+#: ../Site/ReviewWords.ljos:47
 msgid "What it fits"
 msgstr "Para qué encaja"
 
@@ -2795,7 +2803,7 @@ msgstr "Para qué encaja"
 msgid "What it handled and what it did not"
 msgstr "Qué resolvió y qué no"
 
-#: ../Site/ReviewWords.ljos:76
+#: ../Site/ReviewWords.ljos:224
 msgid "What of the spec it does not do"
 msgstr "Lo que no hace de la especificación"
 

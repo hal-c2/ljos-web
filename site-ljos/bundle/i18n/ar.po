@@ -294,7 +294,7 @@ msgstr "خبز · £{0}"
 msgid "Browse all interactive demos"
 msgstr "تصفح جميع العروض التفاعلية"
 
-#: ../Site/ReviewWords.ljos:38
+#: ../Site/ReviewWords.ljos:47
 msgid "Building the app in it"
 msgstr "بناء التطبيق به"
 
@@ -664,7 +664,7 @@ msgstr "كل تطبيق أدناه برنامج واحد لمعالجات Arm ب
 msgid "Each app below is one program for 64-bit Arm, its QML compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest to see where they ran."
 msgstr "كل تطبيق أدناه برنامج واحد لمعالجات Arm بنظام 64 بت، شيفرة QML الخاصة به مُصرَّفة بداخله، بلا محلل لغوي وبالأجزاء التي يطلبها من Ljós فقط. إليك وزن كل منها على القرص وفي الذاكرة، مقيسًا في نظام Debian ضيف يعمل في تبويب المتصفح هذا. شغّل النظام الضيف نفسه لترى أين عملت."
 
-#: ../Site/ReviewPage.ljos:206
+#: ../Site/ReviewPage.ljos:210
 msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
 msgstr "الشيفرة الكاملة لكل تطبيق وبياناته والسكربتات التي قاسته موجودة في مستودع واحد، عند الإيداع الذي بُنيت منه هذه الصفحة."
 
@@ -1016,7 +1016,7 @@ msgstr "ما مدى خفة تطبيق Ljós"
 msgid "How much code each is"
 msgstr "حجم شيفرة كلٍّ منها"
 
-#: ../Site/ReviewPage.ljos:559
+#: ../Site/ReviewPage.ljos:608
 msgid "How much code each is, each entry's code, its MIME library, its pictures and a few words on each framework come once the page has loaded."
 msgstr "حجم شيفرة كلٍّ منها، وشيفرة كل مُدخل، ومكتبة MIME الخاصة به، وصوره، وكلمات قليلة عن كل إطار عمل، تأتي بعد اكتمال تحميل الصفحة."
 
@@ -1076,7 +1076,7 @@ msgstr "الفاحص"
 msgid "It can read what’s on screen, press buttons, type, and check that its changes worked. You choose what it’s allowed to do. <a href=\"/start/mcp/\">Connect an agent</a>."
 msgstr "يمكنه قراءة ما على الشاشة، وضغط الأزرار، والكتابة، والتحقق من نجاح تعديلاته. وأنت تختار ما يُسمح له بفعله. <a href=\"/start/mcp/\">اربط وكيلًا</a>."
 
-#: ../Site/ReviewWords.ljos:38
+#: ../Site/ReviewWords.ljos:47
 msgid "Its ecosystem"
 msgstr "منظومته"
 
@@ -1084,7 +1084,7 @@ msgstr "منظومته"
 msgid "Its files"
 msgstr "ملفاته"
 
-#: ../Site/ReviewWords.ljos:38
+#: ../Site/ReviewWords.ljos:47
 msgid "Its model"
 msgstr "نموذجه"
 
@@ -1408,7 +1408,7 @@ msgstr "قيد التشغيل الآن"
 msgid "Native"
 msgstr "أصلية"
 
-#: ../Site/ReviewPage.ljos:478
+#: ../Site/ReviewPage.ljos:493
 msgid "Native and web apps are measured differently here, so each has a scale of its own: compare within a group, not across."
 msgstr "تُقاس التطبيقات الأصلية وتطبيقات الويب هنا بطرق مختلفة، لذا لكل مجموعة مقياسها الخاص: قارن داخل المجموعة، لا بين المجموعات."
 
@@ -1440,7 +1440,7 @@ msgstr "لا توجد تشخيصات مصرّف أو تدقيق في الملف 
 msgid "No crew"
 msgstr "بلا فريق"
 
-#: ../Site/ReviewHistory.ljos:135
+#: ../Site/ReviewHistory.ljos:154
 msgid "No picked entry has a number for this chart over time."
 msgstr "لا يملك أي مُدخل مختار رقمًا لهذا المخطط عبر الزمن."
 
@@ -1677,7 +1677,7 @@ msgstr "فرامل التوقف محررة"
 msgid "Parking brake set"
 msgstr "فرامل التوقف مفعّلة"
 
-#: ../Site/ReviewPage.ljos:448
+#: ../Site/ReviewPage.ljos:452
 msgid "Pass"
 msgstr "الجولة"
 
@@ -1982,7 +1982,7 @@ msgstr "تشغيل مجددًا"
 msgid "Run again: {0}"
 msgstr "تشغيل مجددًا: {0}"
 
-#: ../Site/ReviewPage.ljos:205
+#: ../Site/ReviewPage.ljos:209
 msgid "Run it yourself"
 msgstr "شغّلها بنفسك"
 
@@ -2414,7 +2414,11 @@ msgstr "شيفرة QML للغلاف الذي تنظر إليه. عدّلها و�
 msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
 msgstr "شيفرة QML التي بُنيت منها هذه الصفحة. أما الغلاف المحيط بها فله ملفه الخاص: افتح قائمة الغلاف للاطلاع عليه."
 
-#: ../Site/ReviewPage.ljos:193
+#: ../Site/ReviewHistory.ljos:169
+msgid "The axis is logarithmic: each step up multiplies the number, so a fast entry and a slow one both show how they changed."
+msgstr "المحور لوغاريتمي: كل خطوة إلى الأعلى تضاعف الرقم، فيُظهر المُدخل السريع والبطيء كلاهما كيف تغيّرا."
+
+#: ../Site/ReviewPage.ljos:197
 msgid "The bias is the point: the people who make Ljós wrote this review. So every chart puts Ljós where its number puts it, and where it loses, it says so in the same words as for any other."
 msgstr "الانحياز هو المقصد: صانعو Ljós كتبوا هذه المراجعة. لذا يضع كل مخطط Ljós حيث يضعه رقمه، وحيث يخسر يقول ذلك بالكلمات نفسها كما لأي إطار آخر."
 
@@ -2446,7 +2450,7 @@ msgstr "لم تُصرَّف الشيفرة: ما قاله المصرّف موج�
 msgid "The code is yours now: Reset gives the chart back to its knobs."
 msgstr "الشيفرة لك الآن: «إعادة ضبط» تعيد المخطط إلى عناصر التحكم الخاصة به."
 
-#: ../Site/ReviewHistory.ljos:234 ../Site/ReviewHistory.ljos:237
+#: ../Site/ReviewHistory.ljos:271 ../Site/ReviewHistory.ljos:274
 msgid "The commits measured"
 msgstr "الإيداعات التي قيست"
 
@@ -2454,7 +2458,7 @@ msgstr "الإيداعات التي قيست"
 msgid "The docs"
 msgstr "التوثيق"
 
-#: ../Site/ReviewPage.ljos:237 ../Site/ReviewPage.ljos:241 ../Site/ReviewPage.ljos:273
+#: ../Site/ReviewPage.ljos:241 ../Site/ReviewPage.ljos:245 ../Site/ReviewPage.ljos:276
 msgid "The entries"
 msgstr "المُدخلات"
 
@@ -2482,15 +2486,15 @@ msgstr "يفتح النظام الضيف في متصفحك."
 msgid "The live components did not load. Try again, or reload the page."
 msgstr "لم تُحمَّل المكوّنات الحية. حاول مجددًا، أو أعد تحميل الصفحة."
 
-#: ../Site/ReviewPage.ljos:416 ../Site/ReviewPage.ljos:422
+#: ../Site/ReviewPage.ljos:407 ../Site/ReviewPage.ljos:413 ../Site/ReviewPage.ljos:441
 msgid "The numbers"
 msgstr "الأرقام"
 
-#: ../Site/ReviewHistory.ljos:81
+#: ../Site/ReviewHistory.ljos:85 ../Site/ReviewPage.ljos:549
 msgid "The numbers over time come in a moment."
 msgstr "ستظهر الأرقام عبر الزمن بعد لحظة."
 
-#: ../Site/ReviewHistory.ljos:81
+#: ../Site/ReviewHistory.ljos:85 ../Site/ReviewPage.ljos:549
 msgid "The numbers over time did not load. Reload the page to try again."
 msgstr "لم تُحمَّل الأرقام عبر الزمن. أعد تحميل الصفحة لتحاول مرة أخرى."
 
@@ -2498,9 +2502,13 @@ msgstr "لم تُحمَّل الأرقام عبر الزمن. أعد تحميل 
 msgid "The programs' source, at the commit measured"
 msgstr "مصدر البرامج، عند الإيداع الذي قيس"
 
-#: ../Site/ReviewPage.ljos:559
+#: ../Site/ReviewPage.ljos:608
 msgid "The rest of the review (how much code each is, each entry's code, its MIME library, its pictures and a few words on each framework) did not load. Reload the page to try again, or read it all in the repository."
 msgstr "لم يُحمَّل باقي المراجعة (حجم شيفرة كلٍّ منها، وشيفرة كل مُدخل، ومكتبة MIME الخاصة به، وصوره، وكلمات قليلة عن كل إطار عمل). أعد تحميل الصفحة للمحاولة مجددًا، أو اقرأ كل شيء في المستودع."
+
+#: ../Site/ReviewHistory.ljos:99
+msgid "The review has no numbers over time yet."
+msgstr "لا تملك المراجعة أرقامًا عبر الزمن بعد."
 
 #: ../Demos/Cockpit/AssistView.ljos:102
 msgid "The road ahead, and your car on it"
@@ -2510,7 +2518,7 @@ msgstr "الطريق أمامك، وسيارتك عليه"
 msgid "The rooftop place opens at eight. Bring the jacket, it gets cold up there."
 msgstr "يفتح المكان على السطح في الثامنة. أحضر السترة، الجو بارد هناك."
 
-#: ../Site/ReviewHistory.ljos:96
+#: ../Site/ReviewHistory.ljos:114
 msgid "The rounds before these measured another app, an issue tracker, so they are left out: their numbers do not compare with these."
 msgstr "قاست الدورات التي سبقت هذه تطبيقًا آخر، متتبِّعًا للمشكلات، لذا تُركت خارجًا: أرقامها لا تُقارَن بهذه."
 
@@ -2638,7 +2646,7 @@ msgstr "شريط الأدوات"
 msgid "Tools built with Ljós"
 msgstr "أدوات مبنية باستخدام Ljós"
 
-#: ../Site/ReviewPage.ljos:165
+#: ../Site/ReviewPage.ljos:169
 msgid "Totally biased review of mostly Rust UI frameworks"
 msgstr "مراجعة منحازة تمامًا لأُطر واجهات المستخدم، ومعظمها بلغة Rust"
 
@@ -2787,7 +2795,7 @@ msgstr "ما يغيّره"
 msgid "What it could not render"
 msgstr "ما لم يستطع عرضه"
 
-#: ../Site/ReviewWords.ljos:38
+#: ../Site/ReviewWords.ljos:47
 msgid "What it fits"
 msgstr "ما يناسبه"
 
@@ -2795,7 +2803,7 @@ msgstr "ما يناسبه"
 msgid "What it handled and what it did not"
 msgstr "ما عالجه وما لم يعالجه"
 
-#: ../Site/ReviewWords.ljos:76
+#: ../Site/ReviewWords.ljos:224
 msgid "What of the spec it does not do"
 msgstr "ما لا يفعله من المواصفة"
 

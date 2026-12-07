@@ -294,7 +294,7 @@ msgstr "ब्रेड · £{0}"
 msgid "Browse all interactive demos"
 msgstr "सभी इंटरैक्टिव डेमो ब्राउज़ करें"
 
-#: ../Site/ReviewWords.ljos:38
+#: ../Site/ReviewWords.ljos:47
 msgid "Building the app in it"
 msgstr "इसमें ऐप बनाना"
 
@@ -664,7 +664,7 @@ msgstr "नीचे का हर ऐप 64-बिट Arm के लिए ए�
 msgid "Each app below is one program for 64-bit Arm, its QML compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest to see where they ran."
 msgstr "नीचे का हर ऐप 64-बिट Arm के लिए एक ही प्रोग्राम है, जिसमें उसका QML कंपाइल होकर शामिल है, कोई पार्सर नहीं, और Ljós के सिर्फ़ वही हिस्से जो उसे चाहिए। यहाँ देखें कि हर एक डिस्क पर और मेमोरी में कितना भारी है, जिसे इसी ब्राउज़र टैब में चल रहे Debian गेस्ट में मापा गया। वही गेस्ट बूट करें और देखें कि ये कहाँ चले।"
 
-#: ../Site/ReviewPage.ljos:206
+#: ../Site/ReviewPage.ljos:210
 msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
 msgstr "हर ऐप का पूरा कोड, उसका डेटा और उसे मापने वाली स्क्रिप्ट एक ही रिपॉज़िटरी में हैं, उसी कमिट पर जिससे यह पेज बना है।"
 
@@ -1016,7 +1016,7 @@ msgstr "एक Ljós ऐप कितना हल्का है"
 msgid "How much code each is"
 msgstr "हर एक कितना कोड है"
 
-#: ../Site/ReviewPage.ljos:559
+#: ../Site/ReviewPage.ljos:608
 msgid "How much code each is, each entry's code, its MIME library, its pictures and a few words on each framework come once the page has loaded."
 msgstr "हर एक कितना कोड है, हर प्रविष्टि का कोड, उसकी MIME लाइब्रेरी, उसकी तस्वीरें और हर फ़्रेमवर्क पर कुछ शब्द पेज लोड होने के बाद आते हैं।"
 
@@ -1076,7 +1076,7 @@ msgstr "इंस्पेक्टर"
 msgid "It can read what’s on screen, press buttons, type, and check that its changes worked. You choose what it’s allowed to do. <a href=\"/start/mcp/\">Connect an agent</a>."
 msgstr "यह स्क्रीन पर दिखने वाली सामग्री पढ़ सकता है, बटन दबा सकता है, टाइप कर सकता है और जाँच सकता है कि बदलाव काम किए या नहीं। आप चुनते हैं कि इसे क्या करने की अनुमति है। <a href=\"/start/mcp/\">एजेंट कनेक्ट करें</a>।"
 
-#: ../Site/ReviewWords.ljos:38
+#: ../Site/ReviewWords.ljos:47
 msgid "Its ecosystem"
 msgstr "इसका इकोसिस्टम"
 
@@ -1084,7 +1084,7 @@ msgstr "इसका इकोसिस्टम"
 msgid "Its files"
 msgstr "इसकी फ़ाइलें"
 
-#: ../Site/ReviewWords.ljos:38
+#: ../Site/ReviewWords.ljos:47
 msgid "Its model"
 msgstr "इसका मॉडल"
 
@@ -1408,7 +1408,7 @@ msgstr "अभी बज रहा है"
 msgid "Native"
 msgstr "नेटिव"
 
-#: ../Site/ReviewPage.ljos:478
+#: ../Site/ReviewPage.ljos:493
 msgid "Native and web apps are measured differently here, so each has a scale of its own: compare within a group, not across."
 msgstr "यहाँ नेटिव और वेब ऐप अलग-अलग तरीके से मापे गए हैं, इसलिए हर समूह का अपना पैमाना है: तुलना समूह के भीतर करें, समूहों के बीच नहीं।"
 
@@ -1440,7 +1440,7 @@ msgstr "खुली फ़ाइल में कोई कंपाइलर �
 msgid "No crew"
 msgstr "कोई टीम नहीं"
 
-#: ../Site/ReviewHistory.ljos:135
+#: ../Site/ReviewHistory.ljos:154
 msgid "No picked entry has a number for this chart over time."
 msgstr "किसी भी चुनी गई प्रविष्टि के पास समय के साथ इस चार्ट की कोई संख्या नहीं है।"
 
@@ -1677,7 +1677,7 @@ msgstr "पार्किंग ब्रेक हटाया गया"
 msgid "Parking brake set"
 msgstr "पार्किंग ब्रेक लगा है"
 
-#: ../Site/ReviewPage.ljos:448
+#: ../Site/ReviewPage.ljos:452
 msgid "Pass"
 msgstr "पास"
 
@@ -1982,7 +1982,7 @@ msgstr "फिर चलाएँ"
 msgid "Run again: {0}"
 msgstr "फिर चलाएँ: {0}"
 
-#: ../Site/ReviewPage.ljos:205
+#: ../Site/ReviewPage.ljos:209
 msgid "Run it yourself"
 msgstr "ख़ुद चलाकर देखें"
 
@@ -2414,7 +2414,11 @@ msgstr "आप जो शेल देख रहे हैं उसका QML�
 msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
 msgstr "यह पेज जिस QML से बना है। इसके चारों ओर का शेल अपनी अलग फ़ाइल है: इसे देखने के लिए शेल मेनू खोलें।"
 
-#: ../Site/ReviewPage.ljos:193
+#: ../Site/ReviewHistory.ljos:169
+msgid "The axis is logarithmic: each step up multiplies the number, so a fast entry and a slow one both show how they changed."
+msgstr "अक्ष लघुगणकीय है: ऊपर का हर कदम संख्या को गुणा करता है, ताकि तेज़ और धीमी दोनों प्रविष्टियाँ दिखाएँ कि वे कैसे बदलीं।"
+
+#: ../Site/ReviewPage.ljos:197
 msgid "The bias is the point: the people who make Ljós wrote this review. So every chart puts Ljós where its number puts it, and where it loses, it says so in the same words as for any other."
 msgstr "पक्षपात ही बात है: यह समीक्षा Ljós बनाने वालों ने लिखी है। इसलिए हर चार्ट Ljós को वहीं रखता है जहाँ उसकी संख्या उसे रखती है, और जहाँ वह हारता है, वहाँ उन्हीं शब्दों में कहता है जैसे किसी और के लिए।"
 
@@ -2446,7 +2450,7 @@ msgstr "कोड कंपाइल नहीं हुआ: उसने जो
 msgid "The code is yours now: Reset gives the chart back to its knobs."
 msgstr "अब कोड आपका है: रीसेट करें दबाने पर चार्ट फिर से अपने कंट्रोल से चलेगा।"
 
-#: ../Site/ReviewHistory.ljos:234 ../Site/ReviewHistory.ljos:237
+#: ../Site/ReviewHistory.ljos:271 ../Site/ReviewHistory.ljos:274
 msgid "The commits measured"
 msgstr "मापे गए कमिट"
 
@@ -2454,7 +2458,7 @@ msgstr "मापे गए कमिट"
 msgid "The docs"
 msgstr "दस्तावेज़"
 
-#: ../Site/ReviewPage.ljos:237 ../Site/ReviewPage.ljos:241 ../Site/ReviewPage.ljos:273
+#: ../Site/ReviewPage.ljos:241 ../Site/ReviewPage.ljos:245 ../Site/ReviewPage.ljos:276
 msgid "The entries"
 msgstr "प्रविष्टियाँ"
 
@@ -2482,15 +2486,15 @@ msgstr "गेस्ट आपके ब्राउज़र में खु�
 msgid "The live components did not load. Try again, or reload the page."
 msgstr "लाइव कंपोनेंट लोड नहीं हुए। फिर प्रयास करें, या पेज दोबारा लोड करें।"
 
-#: ../Site/ReviewPage.ljos:416 ../Site/ReviewPage.ljos:422
+#: ../Site/ReviewPage.ljos:407 ../Site/ReviewPage.ljos:413 ../Site/ReviewPage.ljos:441
 msgid "The numbers"
 msgstr "संख्याएँ"
 
-#: ../Site/ReviewHistory.ljos:81
+#: ../Site/ReviewHistory.ljos:85 ../Site/ReviewPage.ljos:549
 msgid "The numbers over time come in a moment."
 msgstr "समय के साथ संख्याएँ एक पल में आती हैं।"
 
-#: ../Site/ReviewHistory.ljos:81
+#: ../Site/ReviewHistory.ljos:85 ../Site/ReviewPage.ljos:549
 msgid "The numbers over time did not load. Reload the page to try again."
 msgstr "समय के साथ संख्याएँ लोड नहीं हुईं। फिर से कोशिश करने के लिए पेज रीलोड करें।"
 
@@ -2498,9 +2502,13 @@ msgstr "समय के साथ संख्याएँ लोड नही�
 msgid "The programs' source, at the commit measured"
 msgstr "प्रोग्रामों का सोर्स, मापे गए कमिट पर"
 
-#: ../Site/ReviewPage.ljos:559
+#: ../Site/ReviewPage.ljos:608
 msgid "The rest of the review (how much code each is, each entry's code, its MIME library, its pictures and a few words on each framework) did not load. Reload the page to try again, or read it all in the repository."
 msgstr "समीक्षा का बाक़ी हिस्सा (हर एक कितना कोड है, हर प्रविष्टि का कोड, उसकी MIME लाइब्रेरी, उसकी तस्वीरें और हर फ़्रेमवर्क पर कुछ शब्द) लोड नहीं हुआ। फिर से कोशिश करने के लिए पेज रीलोड करें, या सब कुछ रिपॉज़िटरी में पढ़ें।"
+
+#: ../Site/ReviewHistory.ljos:99
+msgid "The review has no numbers over time yet."
+msgstr "समीक्षा के पास अभी समय के साथ कोई संख्याएँ नहीं हैं।"
 
 #: ../Demos/Cockpit/AssistView.ljos:102
 msgid "The road ahead, and your car on it"
@@ -2510,7 +2518,7 @@ msgstr "आगे की सड़क, और उस पर आपकी का�
 msgid "The rooftop place opens at eight. Bring the jacket, it gets cold up there."
 msgstr "रूफ़टॉप वाली जगह आठ बजे खुलती है। जैकेट ले आना, वहाँ ऊपर ठंड होती है।"
 
-#: ../Site/ReviewHistory.ljos:96
+#: ../Site/ReviewHistory.ljos:114
 msgid "The rounds before these measured another app, an issue tracker, so they are left out: their numbers do not compare with these."
 msgstr "इनसे पहले के दौरों ने एक दूसरा ऐप, एक इश्यू ट्रैकर, मापा था, इसलिए वे छोड़ दिए गए हैं: उनकी संख्याओं की इनसे तुलना नहीं होती।"
 
@@ -2638,7 +2646,7 @@ msgstr "टूलबार"
 msgid "Tools built with Ljós"
 msgstr "Ljós से निर्मित उपकरण"
 
-#: ../Site/ReviewPage.ljos:165
+#: ../Site/ReviewPage.ljos:169
 msgid "Totally biased review of mostly Rust UI frameworks"
 msgstr "ज़्यादातर Rust UI फ़्रेमवर्क की पूरी तरह पक्षपाती समीक्षा"
 
@@ -2787,7 +2795,7 @@ msgstr "क्या बदलता है"
 msgid "What it could not render"
 msgstr "जो यह नहीं दिखा सका"
 
-#: ../Site/ReviewWords.ljos:38
+#: ../Site/ReviewWords.ljos:47
 msgid "What it fits"
 msgstr "यह किसके लिए ठीक है"
 
@@ -2795,7 +2803,7 @@ msgstr "यह किसके लिए ठीक है"
 msgid "What it handled and what it did not"
 msgstr "इसने क्या संभाला और क्या नहीं"
 
-#: ../Site/ReviewWords.ljos:76
+#: ../Site/ReviewWords.ljos:224
 msgid "What of the spec it does not do"
 msgstr "स्पेक का जो यह नहीं करता"
 

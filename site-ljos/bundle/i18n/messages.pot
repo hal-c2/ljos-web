@@ -293,7 +293,7 @@ msgstr ""
 msgid "Browse all interactive demos"
 msgstr ""
 
-#: ../Site/ReviewWords.ljos:38
+#: ../Site/ReviewWords.ljos:47
 msgid "Building the app in it"
 msgstr ""
 
@@ -663,7 +663,7 @@ msgstr ""
 msgid "Each app below is one program for 64-bit Arm, its QML compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest to see where they ran."
 msgstr ""
 
-#: ../Site/ReviewPage.ljos:206
+#: ../Site/ReviewPage.ljos:210
 msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
 msgstr ""
 
@@ -1015,7 +1015,7 @@ msgstr ""
 msgid "How much code each is"
 msgstr ""
 
-#: ../Site/ReviewPage.ljos:559
+#: ../Site/ReviewPage.ljos:608
 msgid "How much code each is, each entry's code, its MIME library, its pictures and a few words on each framework come once the page has loaded."
 msgstr ""
 
@@ -1075,7 +1075,7 @@ msgstr ""
 msgid "It can read what’s on screen, press buttons, type, and check that its changes worked. You choose what it’s allowed to do. <a href=\"/start/mcp/\">Connect an agent</a>."
 msgstr ""
 
-#: ../Site/ReviewWords.ljos:38
+#: ../Site/ReviewWords.ljos:47
 msgid "Its ecosystem"
 msgstr ""
 
@@ -1083,7 +1083,7 @@ msgstr ""
 msgid "Its files"
 msgstr ""
 
-#: ../Site/ReviewWords.ljos:38
+#: ../Site/ReviewWords.ljos:47
 msgid "Its model"
 msgstr ""
 
@@ -1407,7 +1407,7 @@ msgstr ""
 msgid "Native"
 msgstr ""
 
-#: ../Site/ReviewPage.ljos:478
+#: ../Site/ReviewPage.ljos:493
 msgid "Native and web apps are measured differently here, so each has a scale of its own: compare within a group, not across."
 msgstr ""
 
@@ -1439,7 +1439,7 @@ msgstr ""
 msgid "No crew"
 msgstr ""
 
-#: ../Site/ReviewHistory.ljos:135
+#: ../Site/ReviewHistory.ljos:154
 msgid "No picked entry has a number for this chart over time."
 msgstr ""
 
@@ -1676,7 +1676,7 @@ msgstr ""
 msgid "Parking brake set"
 msgstr ""
 
-#: ../Site/ReviewPage.ljos:448
+#: ../Site/ReviewPage.ljos:452
 msgid "Pass"
 msgstr ""
 
@@ -1981,7 +1981,7 @@ msgstr ""
 msgid "Run again: {0}"
 msgstr ""
 
-#: ../Site/ReviewPage.ljos:205
+#: ../Site/ReviewPage.ljos:209
 msgid "Run it yourself"
 msgstr ""
 
@@ -2413,7 +2413,11 @@ msgstr ""
 msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
 msgstr ""
 
-#: ../Site/ReviewPage.ljos:193
+#: ../Site/ReviewHistory.ljos:169
+msgid "The axis is logarithmic: each step up multiplies the number, so a fast entry and a slow one both show how they changed."
+msgstr ""
+
+#: ../Site/ReviewPage.ljos:197
 msgid "The bias is the point: the people who make Ljós wrote this review. So every chart puts Ljós where its number puts it, and where it loses, it says so in the same words as for any other."
 msgstr ""
 
@@ -2445,7 +2449,7 @@ msgstr ""
 msgid "The code is yours now: Reset gives the chart back to its knobs."
 msgstr ""
 
-#: ../Site/ReviewHistory.ljos:234 ../Site/ReviewHistory.ljos:237
+#: ../Site/ReviewHistory.ljos:271 ../Site/ReviewHistory.ljos:274
 msgid "The commits measured"
 msgstr ""
 
@@ -2453,7 +2457,7 @@ msgstr ""
 msgid "The docs"
 msgstr ""
 
-#: ../Site/ReviewPage.ljos:237 ../Site/ReviewPage.ljos:241 ../Site/ReviewPage.ljos:273
+#: ../Site/ReviewPage.ljos:241 ../Site/ReviewPage.ljos:245 ../Site/ReviewPage.ljos:276
 msgid "The entries"
 msgstr ""
 
@@ -2481,15 +2485,15 @@ msgstr ""
 msgid "The live components did not load. Try again, or reload the page."
 msgstr ""
 
-#: ../Site/ReviewPage.ljos:416 ../Site/ReviewPage.ljos:422
+#: ../Site/ReviewPage.ljos:407 ../Site/ReviewPage.ljos:413 ../Site/ReviewPage.ljos:441
 msgid "The numbers"
 msgstr ""
 
-#: ../Site/ReviewHistory.ljos:81
+#: ../Site/ReviewHistory.ljos:85 ../Site/ReviewPage.ljos:549
 msgid "The numbers over time come in a moment."
 msgstr ""
 
-#: ../Site/ReviewHistory.ljos:81
+#: ../Site/ReviewHistory.ljos:85 ../Site/ReviewPage.ljos:549
 msgid "The numbers over time did not load. Reload the page to try again."
 msgstr ""
 
@@ -2497,8 +2501,12 @@ msgstr ""
 msgid "The programs' source, at the commit measured"
 msgstr ""
 
-#: ../Site/ReviewPage.ljos:559
+#: ../Site/ReviewPage.ljos:608
 msgid "The rest of the review (how much code each is, each entry's code, its MIME library, its pictures and a few words on each framework) did not load. Reload the page to try again, or read it all in the repository."
+msgstr ""
+
+#: ../Site/ReviewHistory.ljos:99
+msgid "The review has no numbers over time yet."
 msgstr ""
 
 #: ../Demos/Cockpit/AssistView.ljos:102
@@ -2509,7 +2517,7 @@ msgstr ""
 msgid "The rooftop place opens at eight. Bring the jacket, it gets cold up there."
 msgstr ""
 
-#: ../Site/ReviewHistory.ljos:96
+#: ../Site/ReviewHistory.ljos:114
 msgid "The rounds before these measured another app, an issue tracker, so they are left out: their numbers do not compare with these."
 msgstr ""
 
@@ -2637,7 +2645,7 @@ msgstr ""
 msgid "Tools built with Ljós"
 msgstr ""
 
-#: ../Site/ReviewPage.ljos:165
+#: ../Site/ReviewPage.ljos:169
 msgid "Totally biased review of mostly Rust UI frameworks"
 msgstr ""
 
@@ -2786,7 +2794,7 @@ msgstr ""
 msgid "What it could not render"
 msgstr ""
 
-#: ../Site/ReviewWords.ljos:38
+#: ../Site/ReviewWords.ljos:47
 msgid "What it fits"
 msgstr ""
 
@@ -2794,7 +2802,7 @@ msgstr ""
 msgid "What it handled and what it did not"
 msgstr ""
 
-#: ../Site/ReviewWords.ljos:76
+#: ../Site/ReviewWords.ljos:224
 msgid "What of the spec it does not do"
 msgstr ""
 
