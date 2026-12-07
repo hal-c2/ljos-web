@@ -38,6 +38,7 @@ export const modules = {
   "ljos-web/QtQuick/Controls/Material/impl": () => import("./whole/QtQuick/Controls/Material/impl.js"),
   "ljos-web/QtQuick/Controls/Universal": () => import("./whole/QtQuick/Controls/Universal.js"),
   "ljos-web/QtQuick/Controls/Universal/impl": () => import("./whole/QtQuick/Controls/Universal/impl.js"),
+  "ljos-web/QtQuick/Controls/macOS": () => import("./whole/QtQuick/Controls/macOS.js"),
   "ljos-web/QtQuick/LocalStorage": () => import("./whole/QtQuick/LocalStorage.js"),
   "ljos-web/QtQuick/Dialogs": () => import("./whole/QtQuick/Dialogs.js"),
   "ljos-web/QtQuick3D": () => import("./whole/QtQuick3D.js"),

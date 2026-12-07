@@ -806,3 +806,188 @@ test("a point handler whose point is cancelled ends without a last move", async 
   expect(await log(page)).toEqual(["p6 active false", "p6 canceled", "p6 grab 3"]);
   expect(await page.evaluate(() => window.objects.follow.active)).toBe(false);
 });
+
+// Qt 6.11's PointHandler only watches a press: the press is not taken, so
+// what the page does with one (a field's focus and caret) is still done,
+// through a Text over the field that takes no press as well.
+test("a press a point handler only watches still gives a field its focus", async ({ page }) => {
+  await open(page, "handlers-held");
+  // On the Text that lies over the field.
+  await page.mouse.move(150, 40);
+  await page.mouse.down();
+  expect(await log(page)).toEqual(["pf active true", "field focus true"]);
+  await page.mouse.up();
+  expect(await log(page)).toEqual(["pf active false"]);
+  expect(await page.evaluate(() => window.objects.field.activeFocus)).toBe(true);
+});
+
+// Two on one item, two fingers: the last declared has the first, the
+// other the second, and each lets go of its own.
+test("two point handlers on one item each take a finger of their own", async ({ page }) => {
+  await open(page, "handlers-held");
+  const touch = await fingers(page);
+  await touch("touchStart", [1, 220, 20]);
+  expect(await log(page)).toEqual(["pb active true"]);
+  await touch("touchStart", [1, 220, 20], [2, 260, 60]);
+  expect(await log(page)).toEqual(["pa active true"]);
+  await touch("touchEnd", [1, 220, 20]);
+  expect(await log(page)).toEqual(["pb active false"]);
+  await touch("touchEnd", [2, 260, 60]);
+  expect(await log(page)).toEqual(["pa active false"]);
+});
+
+// Turned off while it has a point, a PointHandler is inactive at the next
+// move and follows the point no more; it is let go of at the release.
+test("a point handler turned off while it holds a point stops following it", async ({ page }) => {
+  await open(page, "handlers-held");
+  await page.mouse.move(310, 10);
+  await page.mouse.down();
+  expect(await log(page)).toEqual(["off grab 1", "off active true", "off tr 0,0", "off point 10,10"]);
+  await page.evaluate(() => {
+    window.objects.off.enabled = false;
+    window.flush();
+  });
+  expect(await log(page)).toEqual([]);
+  expect(await page.evaluate(() => window.objects.off.active)).toBe(true);
+  await page.mouse.move(320, 20);
+  expect(await log(page)).toEqual(["off active false"]);
+  await page.mouse.move(330, 30);
+  expect(await log(page)).toEqual([]);
+  await page.mouse.up();
+  expect(await log(page)).toEqual(["off grab 2"]);
+  // On again, it is as it was.
+  await page.evaluate(() => {
+    window.objects.off.enabled = true;
+    window.flush();
+  });
+  await page.mouse.move(310, 10);
+  await page.mouse.down();
+  expect(await log(page)).toEqual(["off grab 1", "off active true", "off tr 0,0", "off point 10,10"]);
+  await page.mouse.up();
+  expect(await log(page)).toEqual(["off active false", "off tr 0,0", "off point 0,0", "off grab 2"]);
+
+  // Over an area that has the press, the area goes on as before.
+  await page.mouse.move(10, 110);
+  await page.mouse.down();
+  expect(await log(page)).toEqual(["poff grab 1", "poff active true", "ma2 pressed"]);
+  await page.evaluate(() => {
+    window.objects.poff.enabled = false;
+    window.flush();
+  });
+  await page.mouse.move(20, 120);
+  expect(await log(page)).toEqual(["ma2 moved", "poff active false"]);
+  await page.mouse.up();
+  expect(await log(page)).toEqual(["ma2 released", "poff grab 2"]);
+});
+
+// The other handlers, as Qt 6.11 has them: a tap that only watches still
+// taps; one that has the point for its own lets go of it at the next move;
+// a drag goes still but stays active until the release.
+test("a tap or a drag turned off while it holds a point", async ({ page }) => {
+  await open(page, "handlers-held");
+  const off = (name) =>
+    page.evaluate((name) => {
+      window.objects[name].enabled = false;
+      window.flush();
+    }, name);
+
+  await page.mouse.move(110, 110);
+  await page.mouse.down();
+  expect(await log(page)).toEqual(["tap grab 1", "tap pressed true"]);
+  await off("tap");
+  await page.mouse.move(112, 112);
+  expect(await log(page)).toEqual([]);
+  expect(await page.evaluate(() => window.objects.tap.pressed)).toBe(true);
+  await page.mouse.up();
+  expect(await log(page)).toEqual(["tap grab 2", "tap tapped", "tap pressed false"]);
+
+  await page.mouse.move(210, 110);
+  await page.mouse.down();
+  expect(await log(page)).toEqual(["tap2 grab 16", "tap2 pressed true"]);
+  await off("tap2");
+  await page.mouse.move(212, 112);
+  expect(await log(page)).toEqual(["tap2 grab 32", "tap2 pressed false"]);
+  await page.mouse.up();
+  expect(await log(page)).toEqual([]);
+
+  await page.mouse.move(310, 110);
+  await page.mouse.down();
+  await page.mouse.move(330, 110);
+  await page.mouse.move(350, 110);
+  expect(await log(page)).toContain("drag active true");
+  await off("drag");
+  expect(await log(page)).toEqual([]);
+  await page.mouse.move(360, 110);
+  expect(await log(page)).toEqual([]);
+  expect(await page.evaluate(() => [window.objects.drag.active, window.objects.drag.activeTranslation.x])).toEqual([true, 40]);
+  await page.mouse.up();
+  expect(await log(page)).toEqual(["drag active false", "drag grab 32", "drag grab 2"]);
+});
+
+// Let go of where it was pressed, with no move after it was turned off, a
+// tap that has the point for its own lets go of it and is pressed no more,
+// with no tap, whatever keeps it in bounds; one that only watches taps.
+// Qt 6.11.2 has each of them so.
+test("a tap turned off while it holds a point, let go of with no move", async ({ page }) => {
+  await open(page, "handlers-held");
+  const cases = [
+    ["tap", 110, 110, ["tap grab 2", "tap tapped", "tap pressed false"]],
+    ["tap2", 210, 110, ["tap2 grab 32", "tap2 pressed false"]],
+    ["rwb", 310, 210, ["rwb grab 32", "rwb pressed false"]],
+    ["dwb", 310, 260, ["dwb grab 32", "dwb pressed false"]],
+  ];
+  for (const [name, x, y, released] of cases) {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    expect(await log(page), name).toEqual([`${name} grab ${name === "tap" ? 1 : 16}`, `${name} pressed true`]);
+    await page.evaluate((name) => {
+      window.objects[name].enabled = false;
+      window.flush();
+    }, name);
+    expect(await log(page), name).toEqual([]);
+    await page.mouse.up();
+    expect(await log(page), name).toEqual(released);
+    expect(await page.evaluate((name) => window.objects[name].pressed, name), name).toBe(false);
+    await page.evaluate((name) => {
+      window.objects[name].enabled = true;
+      window.flush();
+    }, name);
+  }
+});
+
+// Another button pressed while one is held is a press of its own: what
+// only watched the point lets go of it, and has it again if it wants that
+// button. One let go of ends what a PointHandler follows.
+test("a button pressed or let go while another is held reaches what only watches", async ({ page }) => {
+  await open(page, "handlers-held");
+  await page.mouse.move(50, 250);
+  await page.mouse.down();
+  expect(await log(page)).toEqual(["chord grab 1", "chord active true"]);
+  await page.mouse.down({ button: "right" });
+  expect(await log(page)).toEqual(["chord active false", "chord grab 2"]);
+  await page.mouse.up();
+  expect(await log(page)).toEqual([]);
+  await page.mouse.up({ button: "right" });
+  expect(await log(page)).toEqual([]);
+
+  await page.mouse.move(150, 250);
+  await page.mouse.down();
+  expect(await log(page)).toEqual(["both grab 1", "both active true"]);
+  await page.mouse.down({ button: "right" });
+  expect(await log(page)).toEqual(["both active false", "both grab 2", "both grab 1", "both active true"]);
+  await page.mouse.up();
+  expect(await log(page)).toEqual(["both active false", "both grab 2"]);
+  await page.mouse.up({ button: "right" });
+  expect(await log(page)).toEqual([]);
+
+  // What has the point for its own is told as before.
+  await page.mouse.move(250, 250);
+  await page.mouse.down();
+  expect(await log(page)).toEqual(["over grab 1", "over active true", "ma pressed 1"]);
+  await page.mouse.down({ button: "right" });
+  expect(await log(page)).toEqual(["over active false", "over grab 2", "ma pressed 2"]);
+  await page.mouse.up();
+  expect(await log(page)).toEqual(["ma released 1"]);
+  await page.mouse.up({ button: "right" });
+  expect((await log(page)).filter((line) => line.startsWith("over"))).toEqual([]);
+});

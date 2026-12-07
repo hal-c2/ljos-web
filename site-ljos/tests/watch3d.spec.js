@@ -469,6 +469,11 @@ test("asked for less motion, the watch starts held, its light still drifting", a
 // saw and the longest wait for one, whether the tab is shown, and the
 // watch's own reasons to tick (Main.ljos `tick`): `shown`, as the demo
 // (`active`) hands it on, and `ticking`, awake on a face that changes.
+// And what came of them: whether `tick` ran and how often it fired, and
+// the time the page's clock (animation/clock.js) handed out meanwhile. A
+// clock that handed out a second while `tick` ran has fired it, so a
+// window with no turn then is a tick whose turn was not written, not a
+// window too short for a slow machine.
 const turns = (page, ms, least = 2) =>
   page
     .locator("canvas.qq-view3d")
@@ -493,13 +498,19 @@ const turns = (page, ms, least = 2) =>
             attributes: true,
             attributeFilter: ["style"],
           });
+          let demo = canvas.$view3d.view;
+          while (demo && !("pictured" in demo)) demo = demo.parent;
+          let display = demo?.pages;
+          while (display && !("sleeps" in display)) display = display.parent;
+          const tick = [...(display?.resources ?? [])].find((object) => object?.objectName === "tick");
+          let fired = 0;
+          const fire = () => fired++;
+          tick?.triggered.connect(fire);
+          const clock = globalThis[Symbol.for("ljos-web/clock")];
+          const from = { time: clock?.time ?? 0, frames: clock?.frames ?? 0 };
           const start = performance.now();
           let last = start;
           const state = () => {
-            let demo = canvas.$view3d.view;
-            while (demo && !("pictured" in demo)) demo = demo.parent;
-            let display = demo?.pages;
-            while (display && !("sleeps" in display)) display = display.parent;
             const watch = demo?.watch;
             return {
               tab: document.visibilityState,
@@ -508,10 +519,15 @@ const turns = (page, ms, least = 2) =>
               ticking: watch?.ticking,
               ambient: watch?.ambient,
               page: watch?.page,
+              tick: tick ? tick.running : "missing",
+              fired,
+              handed: Math.round((clock?.time ?? 0) - from.time),
+              steps: (clock?.frames ?? 0) - from.frames,
             };
           };
           const end = () => {
             seen.disconnect();
+            tick?.triggered.disconnect(fire);
             done({
               count,
               frames,
@@ -540,7 +556,8 @@ const why = (seen) =>
   `${seen.count} turns in ${seen.ms} ms over ${seen.frames} frames ` +
   `(longest ${seen.longest} ms); tab ${seen.tab}, demo active ${seen.active}, ` +
   `watch shown ${seen.shown}, ticking ${seen.ticking}, asleep ${seen.ambient}, ` +
-  `on ${seen.page}`;
+  `on ${seen.page}; tick running ${seen.tick}, fired ${seen.fired} times, ` +
+  `the clock handed out ${seen.handed} ms in ${seen.steps} steps`;
 
 const tab = (page, hidden) =>
   page.evaluate((hidden) => {

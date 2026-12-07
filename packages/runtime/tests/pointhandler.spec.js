@@ -97,3 +97,26 @@ test("a takeOver bound to a property follows it, as the grab permissions it stan
   });
   expect(await read()).toEqual([false, 0xf6]);
 });
+
+// `takeOverChanged` is the change of `takeOver`: told when it turns, and
+// not when the grab permissions change in a way it does not show.
+test("onTakeOverChanged is told when takeOver changes, and only then", async ({ page }) => {
+  await open(page, "takeoverljos");
+  // What is told when `name` of `target` (the scene or its drag) is written.
+  const write = (target, name, value) =>
+    page.evaluate(
+      ([target, name, value]) => {
+        const { scene } = window;
+        scene.log = "";
+        (target === "drag" ? scene.boundDrag : scene)[name] = value;
+        window.flush();
+        return scene.log;
+      },
+      [target, name, value],
+    );
+  expect(await write("scene", "greedy", true)).toBe("takeOver=true ");
+  expect(await write("scene", "greedy", false)).toBe("takeOver=false ");
+  // Permissions that are still not taking over from anything.
+  expect(await write("drag", "grabPermissions", 0xf7)).toBe("");
+  expect(await write("drag", "grabPermissions", 0x0f)).toBe("takeOver=true ");
+});

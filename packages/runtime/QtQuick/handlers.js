@@ -304,15 +304,31 @@ function cancelTap(self, point) {
   if (point.exclusive === self) drop(point, self);
 }
 
-function releaseTap(self, point) {
+// Turned off while it has the point for its own, it lets go of it at the
+// next move and is pressed no more, with nothing cancelled: Qt 6.11's. One
+// that only watches the point still taps when it is let go of.
+function offTap(self, point) {
+  if (point.exclusive !== self) return;
+  const mine = self.$mine;
+  drop(point, self);
+  mine.pressed = false;
+  cancel(mine.hold);
+  slot(self, "pressed").write(false);
+  settle();
+  forget(self);
+}
+
+// `late`: `pressed` turns false after the tap is told, not before.
+function releaseTap(self, point, late = false) {
   const mine = self.$mine;
   mine.pressed = false;
   cancel(mine.hold);
   // Where it was let go, with no button down.
   self.$point.$move(self.$parent, point.x, point.y, point);
-  slot(self, "pressed").write(false);
+  if (!late) slot(self, "pressed").write(false);
   // Held for longer than a long press takes, it is no tap.
   if (mine.held) {
+    if (late) slot(self, "pressed").write(false);
     settle();
     return forget(self);
   }
@@ -344,6 +360,10 @@ function releaseTap(self, point) {
     }
   } else if (count === 1 && exclusive !== 2) self.singleTapped(at, button);
   else if (count === 2 && exclusive !== 1) self.doubleTapped(at, button);
+  if (late) {
+    slot(self, "pressed").write(false);
+    settle();
+  }
   forget(self);
 }
 
@@ -381,6 +401,7 @@ export const TapHandler = defineType("TapHandler", PointerHandler, {
     $move(point) {
       const mine = this.$mine;
       if (mine.point !== point || !mine.pressed) return;
+      if (!this.enabled) return offTap(this, point);
       const item = this.$parent;
       const threshold = this.dragThreshold;
       const policy = this.gesturePolicy;
@@ -400,6 +421,15 @@ export const TapHandler = defineType("TapHandler", PointerHandler, {
       if (!inside(this.$parent, point)) return cancelTap(this, point);
       // Another of its buttons is still down.
       if (point.type !== "touch" && point.buttons & native(this, "acceptedButtons")) return;
+      // Turned off while it had the point for its own and let go of with
+      // no move between, it lets go of it as a move would have it, with no
+      // tap. Turned off while it only watched, it is done watching first,
+      // and then says its tap before it is pressed no more: Qt 6.11's order.
+      if (!this.enabled) {
+        if (point.exclusive === this) return offTap(this, point);
+        drop(point, this);
+        return releaseTap(this, point, true);
+      }
       releaseTap(this, point);
     },
     $grab(transition, point) {
@@ -680,6 +710,9 @@ export const DragHandler = defineType("DragHandler", PointerHandler, {
       return point.type !== "touch";
     },
     $move(point) {
+      // Turned off, it moves nothing, and stays active until the release:
+      // Qt 6.11's.
+      if (!this.enabled) return;
       const mine = this.$mine;
       if (mine.points.includes(point)) {
         if (mine.points.length >= this.minimumPointCount) gatherDrag(this);
