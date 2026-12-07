@@ -4,9 +4,10 @@
 // only by the Over time tab (ReviewHistory.ljos), which the first load
 // leaves out, so this module comes with it.
 
-// One commit's numbers: per chart, per pass, per entry, the median or
-// null where the commit has none.
-export type Medians = Readonly<Record<string, number | null>>;
+// One commit's numbers: per chart, per pass, per entry, the median, or
+// none where the commit has none (review-history.json writes null there,
+// which the reading below turns into undefined).
+export type Medians = Readonly<Record<string, number | undefined>>;
 
 export interface Point {
   readonly sha: string;
@@ -72,14 +73,14 @@ export function daysOf(points: readonly Point[]): string[] {
   return out;
 }
 
-// One entry's line: its name and its median at each point, null where
-// the point has none (the line breaks there).
+// One entry's line: its name and its median at each point, undefined
+// where the point has none (the line breaks there).
 export interface Line {
   readonly id: string;
   readonly name: string;
-  readonly values: readonly (number | null)[];
-  readonly first: number | null;
-  readonly last: number | null;
+  readonly values: readonly (number | undefined)[];
+  readonly first: number;
+  readonly last: number;
 }
 
 export interface Named {
@@ -95,18 +96,19 @@ export function linesOf(history: History, entries: readonly Named[], picked: rea
   const out: Line[] = [];
   for (const one of entries) {
     if ((kind !== "all" && one.kind !== kind) || !picked.includes(one.id)) continue;
-    const values: (number | null)[] = [];
-    let first: number | null = null;
-    let last: number | null = null;
+    const values: (number | undefined)[] = [];
+    let first: number | undefined = undefined;
+    let last: number | undefined = undefined;
     for (const point of points) {
-      const value = point.values[metric]?.[pass]?.[one.id] ?? null;
+      // The file's null comes out as undefined: one kind of missing.
+      const value = point.values[metric]?.[pass]?.[one.id] ?? undefined;
       values.push(value);
-      if (value !== null) {
-        if (first === null) first = value;
+      if (value !== undefined) {
+        if (first === undefined) first = value;
         last = value;
       }
     }
-    if (first !== null) out.push({ id: one.id, name: one.name, values, first, last });
+    if (first !== undefined && last !== undefined) out.push({ id: one.id, name: one.name, values, first, last });
   }
   return out;
 }
@@ -117,8 +119,8 @@ export function namesOf(lines: readonly Line[]): string[] {
   return out;
 }
 
-export function valuesOf(lines: readonly Line[]): (readonly (number | null)[])[] {
-  const out: (readonly (number | null)[])[] = [];
+export function valuesOf(lines: readonly Line[]): (readonly (number | undefined)[])[] {
+  const out: (readonly (number | undefined)[])[] = [];
   for (const line of lines) out.push(line.values);
   return out;
 }
@@ -126,9 +128,7 @@ export function valuesOf(lines: readonly Line[]): (readonly (number | null)[])[]
 // A line as its list says it: from its first number to its last, with
 // the unit.
 export function lineSaid(line: Line, unit: string): string {
-  const first = line.first ?? 0;
-  const last = line.last ?? 0;
-  return first === last ? `${line.name}: ${last} ${unit}` : `${line.name}: ${first} → ${last} ${unit}`;
+  return line.first === line.last ? `${line.name}: ${line.last} ${unit}` : `${line.name}: ${line.first} → ${line.last} ${unit}`;
 }
 
 // A commit a point stands for, linked to the review's repository.
@@ -148,7 +148,11 @@ export function commitsOf(history: History): Commit[] {
   const points = shownPoints(history);
   const days = daysOf(points);
   const out: Commit[] = [];
-  for (const [at, point] of points.entries()) out.push({ sha: point.sha, short: point.sha.slice(0, 7), day: days[at] ?? "", label: point.label, href: `${history.repo}/commit/${point.sha}` });
+  for (let at = 0; at < points.length; at++) {
+    const point = points[at];
+    if (point === undefined) continue;
+    out.push({ sha: point.sha, short: point.sha.slice(0, 7), day: days[at] ?? "", label: point.label, href: `${history.repo}/commit/${point.sha}` });
+  }
   return out;
 }
 
