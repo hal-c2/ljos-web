@@ -190,6 +190,7 @@ test.describe("the review's numbers over time", () => {
     // The last point is the last commit that changed RESULTS.json: the
     // review's own commit may come after it and change only code or
     // words, so the numbers, not the sha, must agree.
+    test.skip(review.metrics.length === 0, "the review has no measurements to agree with");
     const last = history.points.at(-1);
     expect(last, "the history has a point").toBeDefined();
     for (const metric of review.metrics)
