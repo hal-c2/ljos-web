@@ -3200,7 +3200,7 @@
      ]
     },
     {
-     "text": "Solid 2.0.0 is the current release, with 1.x still maintained on the 1.x branch.",
+     "text": "Solid 2.0 is the current major release; 1.x is still maintained on the 1.x branch.",
      "sources": [
       "https://www.solidjs.com/",
       "https://github.com/solidjs/solid"
