@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 import { leaves, took } from "./keys.js";
 import { CAUSES, metricsOf, passesOf, metricWordsOf } from "../scripts/review-results.mjs";
-import { benchmarked, unnumbered } from "../scripts/review-check.mjs";
+import { benchmarked, marked, unnumbered } from "../scripts/review-check.mjs";
 
 const here = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(here, "dist");
@@ -932,6 +932,13 @@ test("no pro or con ranks an entry, counts it against the field or sets a ratio 
   for (const counted of ["Most code of all 26 measured entries.", "Compiles 428 of 510 bindings ahead of time.", "Among 16 web entries it starts quickly."]) expect(said(counted).some((one) => one.startsWith('an "of N" count')), counted).toBe(true);
   for (const ratio of ["About twice egui's wait.", "Under three-fifths of slint's CPU.", "Ten times ljos-rust's wait.", "About 3× the leaders.", "Roughly half of qtquick's memory."]) expect(said(ratio).some((one) => one.startsWith("a ratio")), ratio).toBe(true);
   for (const plain of ["Exposes accessibility roles through AccessKit.", "Licensed MIT or Apache-2.0.", "Pre-1.0: version 0.23 breaks its API between releases.", "Hot reload of .ljos files while the app runs.", "No list-virtualisation crate, so the entry wrote its own window.", "Targets 6 platforms from one codebase."]) expect(said(plain), plain).toEqual([]);
+});
+
+// The page sets pros, cons and gaps as plain words, so a code mark in one
+// would show as a backtick.
+test("no pro, con or gap carries a backtick the page would show", () => {
+  expect(marked(review)).toEqual([]);
+  expect(marked({ families: [{ id: "x", cons: [{ text: "Needs `Result<T, E>` spelled out.", sources: [] }] }] })).toEqual(["x cons[0]: a backtick the page would show: Needs `Result<T, E>` spelled out."]);
 });
 
 test("the fixture's numbers are never written to the shipped data", () => {

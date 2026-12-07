@@ -62,6 +62,20 @@ export const BENCHMARKED = [
 // Each pro or con that ranks, counts against the field or sets a ratio,
 // as "<family> <pros|cons>[<i>]: <what> ("<match>"): <text>", in the data's
 // order. review-data.mjs stops on any.
+// The page sets a pro, con or gap as plain words, so a Markdown code mark
+// in one would show as a backtick.
+export function marked(review) {
+  const found = [];
+  for (const family of review.families ?? []) {
+    for (const side of ["pros", "cons", "gaps"]) {
+      for (const [at, point] of (family[side] ?? []).entries()) {
+        if (point.text?.includes("`")) found.push(`${family.id} ${side}[${at}]: a backtick the page would show: ${point.text}`);
+      }
+    }
+  }
+  return found;
+}
+
 export function benchmarked(review) {
   const found = [];
   for (const family of review.families ?? []) {

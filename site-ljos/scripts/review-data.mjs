@@ -60,7 +60,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { benchmarked, unmeasured, unnumbered } from "./review-check.mjs";
+import { benchmarked, marked, unmeasured, unnumbered } from "./review-check.mjs";
 import { CAUSES, measuresOf, metricsOf, passesOf, metricWordsOf } from "./review-results.mjs";
 import { listsOf } from "./review-words.mjs";
 
@@ -413,7 +413,7 @@ const review = {
   renders: { shots: SHOTS, themes: THEMES },
 };
 
-const problems = [...unnumbered(review), ...unmeasured(review, measured), ...benchmarked(review)];
+const problems = [...unnumbered(review), ...unmeasured(review, measured), ...benchmarked(review), ...marked(review)];
 if (problems.length > 0) {
   console.error(`review-data: ${problems.length} problems: chart entries with no number or no code measures, or pros and cons that rehash the benchmark:\n  ${problems.join("\n  ")}`);
   process.exit(1);
