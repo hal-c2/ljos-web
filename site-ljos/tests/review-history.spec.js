@@ -120,11 +120,49 @@ test.describe("the review's numbers over time", () => {
     }
   });
 
-  test("the shipped history ends at the review's own commit, its numbers the charts'", () => {
+  test("a merge that settles RESULTS.json is a point of its own", () => {
+    const repo = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "review-history-"));
+    try {
+      const git = (...args) => execFileSync("git", ["-C", repo, "-c", "user.name=test", "-c", "user.email=test@example.invalid", ...args], { stdio: "pipe" });
+      git("init", "-q", "-b", "main");
+      writeFileSync(join(repo, "ENTRIES-3.json"), JSON.stringify({ entries: ENTRIES }));
+      writeFileSync(join(repo, "RESULTS.json"), JSON.stringify(mail()));
+      git("add", ".");
+      git("commit", "-q", "-m", "round 3");
+      git("checkout", "-q", "-b", "side");
+      writeFileSync(join(repo, "RESULTS.json"), JSON.stringify(mail({ alpha: 21 })));
+      git("commit", "-qam", "side round");
+      git("checkout", "-q", "main");
+      writeFileSync(join(repo, "RESULTS.json"), JSON.stringify(mail({ alpha: 22 })));
+      git("commit", "-qam", "main round");
+      try {
+        git("merge", "-q", "side", "-m", "merge side");
+      } catch {
+        // The two rounds clash: the merge settles the file with numbers of its own.
+      }
+      writeFileSync(join(repo, "RESULTS.json"), JSON.stringify(mail({ alpha: 23 })));
+      git("add", "RESULTS.json");
+      git("commit", "-q", "-m", "merge side");
+      const out = join(repo, "history.json");
+      execFileSync("node", [join(here, "scripts/review-history.mjs"), "--ufr", repo, "--out", out], { stdio: "pipe" });
+      const history = JSON.parse(readFileSync(out, "utf8"));
+      const merged = history.points.find(({ label }) => label === "merge side");
+      expect(merged, "the merge's point").toBeDefined();
+      expect(merged.values.open.gpu.alpha).toBe(23);
+      expect(history.points.at(-1).label).toBe("merge side");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+
+  test("the shipped history ends at the review's results, its numbers the charts'", () => {
     const review = JSON.parse(readFileSync(join(here, "bundle/Review/review.json"), "utf8"));
     const history = JSON.parse(readFileSync(join(here, "bundle/Review/review-history.json"), "utf8"));
+    // The last point is the last commit that changed RESULTS.json: the
+    // review's own commit may come after it and change only code or
+    // words, so the numbers, not the sha, must agree.
     const last = history.points.at(-1);
-    expect(last.sha).toBe(review.repo.sha);
+    expect(last, "the history has a point").toBeDefined();
     for (const metric of review.metrics)
       for (const group of metric.groups)
         for (const [pass, values] of Object.entries(group.values))
