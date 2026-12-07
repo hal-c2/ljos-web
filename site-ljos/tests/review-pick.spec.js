@@ -652,10 +652,15 @@ test.describe("each framework's card and words", () => {
       for (const family of familiesOf(DEFAULT)) {
         const card = page.locator('[data-object-name="reviewFramework"]').filter({ visible: true }).and(page.getByRole("group", { name: family.name, exact: true }));
         await expect(card, family.id).toBeVisible();
-        const { words } = family;
+        // A family given only pros and cons (from the prose) has no
+        // copy words: the page lays them over empty ones, as here.
+        const words = { blurb: "", model: "", ecosystem: "", building: "", fits: "", does_not_do: [], ...family.words };
         const text = flat((await card.textContent()) ?? "");
         for (const part of ["blurb", "model", "ecosystem", "building", "fits"]) expect(text, `${family.id} ${part}`).toContain(flat(words[part]));
-        for (const item of words.does_not_do) expect(text, `${family.id} does not do`).toContain(flat(item));
+        // Gaps with their reasons stand in for the old list, which shows
+        // only where a family has none.
+        if (family.gaps?.length > 0) for (const gap of family.gaps) expect(text, `${family.id} gap`).toContain(flat(gap.text));
+        else for (const item of words.does_not_do) expect(text, `${family.id} does not do`).toContain(flat(item));
         const url = review.frameworks.find(({ id }) => id === family.entries[0]).url;
         await expect(card.getByRole("heading", { level: 3 }).getByRole("link"), family.id).toHaveAttribute("href", url);
         expect(text.match(/\d\s*(?:ms|MB|MiB|kB|%)/u), family.id).toBeNull();
