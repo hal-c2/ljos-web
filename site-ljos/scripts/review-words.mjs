@@ -51,13 +51,16 @@ export function gapsOf(where, list) {
 
 /**
  * What a family carries beside its words: `{ pros?, cons?, gaps? }` from
- * its prose (or copy) words and the gaps file, each left out where none
- * is given, so a review made without them is as it was.
+ * its copy words, its prose words and the gaps file, each left out where
+ * none is given, so a review made without them is as it was. Each list is
+ * picked on its own: the copy's when the copy has that list, even an empty
+ * one, else the prose's, so copy words without pros still show the prose's.
  */
-export function listsOf(id, words, gaps) {
+export function listsOf(id, copy, prose, gaps) {
   const out = {};
-  const pros = pointsOf(`words ${id} pros`, words?.pros);
-  const cons = pointsOf(`words ${id} cons`, words?.cons);
+  const listOf = (key) => (copy?.[key] !== undefined ? copy[key] : prose?.[key]);
+  const pros = pointsOf(`words ${id} pros`, listOf("pros"));
+  const cons = pointsOf(`words ${id} cons`, listOf("cons"));
   const gapped = gapsOf(`gaps ${id}`, gaps?.[id]);
   if (pros !== undefined) out.pros = pros;
   if (cons !== undefined) out.cons = cons;
