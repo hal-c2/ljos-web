@@ -45,3 +45,34 @@ export function unmeasured(review, measured) {
   }
   return found;
 }
+
+// A pro or a con says what the framework is good or weak at, never where
+// its entry placed in the benchmark: the charts show every number, and
+// the user asked that the words not rehash them. So none ranks an entry
+// ("10th of 13", "second-lowest", "behind only egui", "last"), counts it
+// against the field ("of 13", "of all 26") or sets it against another
+// entry by a ratio ("twice", "about half of", "ten times", "3×").
+const ORDINAL = "first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|last";
+export const BENCHMARKED = [
+  ["a rank", new RegExp(`\\b\\d+(?:st|nd|rd|th)\\b|\\b(?:${ORDINAL})(?:[- ](?:lowest|highest|fastest|slowest|smallest|largest|fewest|most|least))?\\s+(?:of|on|among|in)\\b|\\b(?:${ORDINAL})-\\w+est\\b|\\b(?:lowest|highest|fastest|slowest|smallest|largest|biggest|fewest|cheapest|leanest|quickest)\\b|\\bbehind only\\b|\\b(?:tied|level) with\\b|\\bthe leaders?\\b`, "iu")],
+  ["an \"of N\" count", /\bof (?:all |the |its )?\d[\d,]*\b|\bamong (?:the )?\d+\b/iu],
+  ["a ratio against another entry", /\b(?:\d+(?:\.\d+)?|two|three|four|five|six|seven|eight|nine|ten|twenty|hundred)\s*(?:times|×)|\btwice\b|\bhalf (?:of|as|the)\b|\b(?:a|one|two|three|four)[- ](?:half|third|thirds|quarter|quarters|fifth|fifths|tenth|tenths)\b/iu],
+];
+
+// Each pro or con that ranks, counts against the field or sets a ratio,
+// as "<family> <pros|cons>[<i>]: <what> ("<match>"): <text>", in the data's
+// order. review-data.mjs stops on any.
+export function benchmarked(review) {
+  const found = [];
+  for (const family of review.families ?? []) {
+    for (const side of ["pros", "cons"]) {
+      for (const [at, point] of (family[side] ?? []).entries()) {
+        for (const [what, rule] of BENCHMARKED) {
+          const hit = point.text.match(rule);
+          if (hit !== null) found.push(`${family.id} ${side}[${at}]: ${what} ("${hit[0]}"): ${point.text}`);
+        }
+      }
+    }
+  }
+  return found;
+}

@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 import { leaves, took } from "./keys.js";
 import { CAUSES, metricsOf, passesOf, metricWordsOf } from "../scripts/review-results.mjs";
-import { unnumbered } from "../scripts/review-check.mjs";
+import { benchmarked, unnumbered } from "../scripts/review-check.mjs";
 
 const here = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(here, "dist");
@@ -920,6 +920,18 @@ test("the data check names a chart entry left with no number and no reason", () 
   const scroll = holed.metrics.find(({ id }) => id === "scroll").groups.find(({ kind }) => kind === "native");
   delete scroll.unrecorded["sw-default"]["dioxus-native"];
   expect(unnumbered(holed)).toEqual(["open gpu: Ljós (ljos) has no number", `scroll sw-default: ${named("dioxus-native")} (dioxus-native) has no number`]);
+});
+
+// The pros and cons say what each framework is good or weak at, not
+// where its entry placed: no rank, no "of N", no ratio against another
+// entry (scripts/review-check.mjs); review-data.mjs stops on any.
+test("no pro or con ranks an entry, counts it against the field or sets a ratio against another", () => {
+  expect(benchmarked(review)).toEqual([]);
+  const said = (text) => benchmarked({ families: [{ id: "x", pros: [{ text, sources: [] }] }] }).map((line) => line.replace(/^x pros\[0\]: /u, "").replace(/: .*$/u, ""));
+  for (const ranked of ["Native first frame is 10th of 13.", "Second-lowest memory after start.", "Lowest whole-session CPU.", "Starts first of the native entries.", "Shows the list 2nd, behind only egui.", "First contentful paint tied with sycamore."]) expect(said(ranked).some((one) => one.startsWith("a rank")), ranked).toBe(true);
+  for (const counted of ["Most code of all 26 measured entries.", "Compiles 428 of 510 bindings ahead of time.", "Among 16 web entries it starts quickly."]) expect(said(counted).some((one) => one.startsWith('an "of N" count')), counted).toBe(true);
+  for (const ratio of ["About twice egui's wait.", "Under three-fifths of slint's CPU.", "Ten times ljos-rust's wait.", "About 3× the leaders.", "Roughly half of qtquick's memory."]) expect(said(ratio).some((one) => one.startsWith("a ratio")), ratio).toBe(true);
+  for (const plain of ["Exposes accessibility roles through AccessKit.", "Licensed MIT or Apache-2.0.", "Pre-1.0: version 0.23 breaks its API between releases.", "Hot reload of .ljos files while the app runs.", "No list-virtualisation crate, so the entry wrote its own window.", "Targets 6 platforms from one codebase."]) expect(said(plain), plain).toEqual([]);
 });
 
 test("the fixture's numbers are never written to the shipped data", () => {
