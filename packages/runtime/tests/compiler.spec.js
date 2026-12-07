@@ -295,6 +295,12 @@ test("every type the page's modules give is one QML compiled in the page may nam
     "QtQuick.Controls.Fusion": calendar,
     "QtQuick.Controls.Material": calendar,
     "QtQuick.Controls.Universal": calendar,
+    // And SearchField, which the module brings from Basic's QML as Qt's
+    // table has it: the type table's row of the module is Ljós's own
+    // (Qt here has no macOS style), which spells out Ljós's Basic, and
+    // Ljós has no SearchField. A gap upstream, ljos-ui#1062: when that
+    // row follows the Basic the page has, SearchField leaves this list.
+    "QtQuick.Controls.macOS": [...calendar, notDefined("SearchField")],
     // This page's stand-in Qt adds them to the module (tests/qt/QtQuick/Layouts).
     "QtQuick.Layouts": ["Flexed", "Rack"].map(notDefined),
     // Bases of the module's directions and shapes, which Qt registers with no QML name.
