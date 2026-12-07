@@ -1601,7 +1601,7 @@
      ]
     },
     {
-     "text": "Development saves patch the running app keeping state; signed production bundles update QML, JS and assets.",
+     "text": "In development a saved file patches the running app, keeping its state; signed production bundles update QML, JS and assets.",
      "sources": [
       "https://github.com/hal-c2/ljos-ui/blob/d15df8203f85b9d7106f79c3311bd25cd41fcbc3/docs/ARCHITECTURE.md?plain=1#L20"
      ]
