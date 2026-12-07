@@ -144,11 +144,19 @@ async function sources() {
   for (const metric of review.metrics) said.push(metric.what ?? "");
   for (const measure of review.measures) said.push(measure.about);
   said.push(`${review.copy.machine ?? ""} ${review.copy.source ?? ""}`.trim());
-  for (const { words } of review.families) {
-    if (words === undefined) continue;
-    said.push(words.blurb, words.model, words.ecosystem, words.building, words.fits, ...words.does_not_do.map((item) => `• ${item}`), ...words.not_rendered);
+  // A point or a gap's why as the page writes it: its sources' labels
+  // after it, in brackets.
+  const pointed = (text, sources) => {
+    const labels = Review.sourcesOf(sources ?? []).map(({ label }) => label);
+    return labels.length === 0 ? text : `${text} (${labels.join(", ")})`;
+  };
+  for (const { words, pros, cons, gaps } of review.families) {
+    if (words !== undefined) said.push(words.blurb, words.model, words.ecosystem, words.building, words.fits, ...words.does_not_do.map((item) => `• ${item}`), ...words.not_rendered);
+    for (const point of [...(pros ?? []), ...(cons ?? [])]) said.push(pointed(point.text, point.sources));
+    for (const gap of gaps ?? []) said.push(`• ${gap.text}`, pointed(gap.why, gap.sources));
   }
   said.push("Its model", "Its ecosystem", "Building the app in it", "What it fits", "What of the spec it does not do");
+  said.push("Pros", "Cons", "What the framework can't do (yet)", "The framework can't do this yet", "Not done in this entry");
   return said.filter((one) => one !== "");
 }
 const WRAPPED = ['[data-object-name="reviewConditions"]', '[data-object-name="reviewPassWhat"]', '[data-object-name="reviewWhat"]', '[data-object-name="reviewMachine"]', '[data-object-name="reviewNotRendered"]', '[data-object-name="reviewProse"] .qq-text'];

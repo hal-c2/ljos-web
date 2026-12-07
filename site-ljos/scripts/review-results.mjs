@@ -137,7 +137,7 @@ export const CAUSES = [
     kind: "native",
     entry: "ljos",
     file: "ljos/NOTES.md",
-    quote: "The cause is in Ljós, not this entry (gap G23 of the review's notes): each read's reply reaches script only at the start of a frame, a reply does not start one, and frames that draw nothing are spaced to the display rate, so about 8 replies arrive per 23 ms.",
+    quote: "That is this entry's choice: it fills the list when the last message is parsed and indexed.",
   },
 ];
 

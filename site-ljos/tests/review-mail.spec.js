@@ -123,6 +123,9 @@ test("search finds the review by its name", async ({ browser }) => {
 // tracker, not to a mail app: none is left, in what the page shows or
 // what it tells a screen reader.
 const TRACKER = /\b(issues?|insights)\b/iu;
+// A source the review links to may be an upstream framework's issue
+// (the gaps cite them): the link is no word of the app's.
+const unlinked = (text) => text.replace(/(?:https?:\/\/)?github\.com\/[^\s"(),]+/gu, "");
 
 test("the intro says the app is a mail reader, and nothing of an issue tracker is left", async ({ browser }) => {
   const { context, page } = await written(browser);
@@ -138,9 +141,9 @@ test("the intro says the app is a mail reader, and nothing of an issue tracker i
       const said = [...app.querySelectorAll("*")].flatMap((one) => ["aria-label", "alt", "title"].map((name) => one.getAttribute(name) ?? ""));
       return `${document.title}\n${app.textContent}\n${said.join("\n")}`;
     });
-    expect(words.match(TRACKER), "an issue tracker's word").toBeNull();
+    expect(unlinked(words).match(TRACKER), "an issue tracker's word").toBeNull();
     // And none in the data the page is built from.
-    expect(JSON.stringify(review).match(TRACKER), "an issue tracker's word in review.json").toBeNull();
+    expect(unlinked(JSON.stringify(review)).match(TRACKER), "an issue tracker's word in review.json").toBeNull();
   } finally {
     await context.close();
   }
@@ -737,7 +740,9 @@ test("the cause of Ljós's cold open is one line quoted from the notes, and a qu
   const open = fixtured.metrics.find(({ id }) => id === "open").groups.find(({ kind }) => kind === "native");
   expect(R.causesIn(fixtured, open, "sw-default")).toEqual([`${cause.quote} (${cause.file})`]);
   expect(cause.quote).not.toMatch(/\n/u);
-  expect(cause.quote).toMatch(/Ljós/u);
+  // The notes now put the wait on the entry, not on Ljós (round 3's
+  // cause was fixed in Ljós before the re-measure).
+  expect(cause.quote).toMatch(/entry's choice/u);
   expect(cause.quote.match(QT_COMPATIBLE)).toBeNull();
   // Where the pass has no bar of Ljós's, no cause stands.
   const none = structuredClone(fixtured);

@@ -222,7 +222,7 @@ test("the review's first load leaves its code, MIME, pictures and words to later
   expect(data.features, "features in the first load").toBeUndefined();
   for (const one of data.frameworks)
     for (const key of ["mime", "html", "summary", "strategy", "missing", "shots", "noShot"]) expect(one[key], `${one.id}.${key} in the first load`).toBeUndefined();
-  for (const family of data.families) expect(family.words, `${family.id}'s words in the first load`).toBeUndefined();
+  for (const family of data.families) for (const key of ["words", "pros", "cons", "gaps"]) expect(family[key], `${family.id}'s ${key} in the first load`).toBeUndefined();
   expect(rest.features.map(({ id }) => id)).toEqual(all.features.map(({ id }) => id));
   for (const feature of rest.features)
     for (const [id, steps] of Object.entries(feature.paths)) for (const step of steps) expect(step.rich ?? step.code, `${feature.id} ${id} ${step.step}`).toBeTruthy();
@@ -231,7 +231,12 @@ test("the review's first load leaves its code, MIME, pictures and words to later
     expect(rest.frameworks[one.id]?.html, `${one.id}'s HTML later`).toEqual(one.html);
   }
   expect(all.families.some((family) => family.words !== undefined), "a family with words in the review").toBe(true);
-  for (const family of all.families) if (family.words !== undefined) expect(rest.words[family.id], `${family.id}'s words later`).toEqual(family.words);
+  // A family's pros, cons and gaps come later with its words.
+  for (const family of all.families) {
+    const words = { ...(family.words ?? {}) };
+    for (const key of ["pros", "cons", "gaps"]) if (family[key] !== undefined) words[key] = family[key];
+    if (Object.keys(words).length > 0) expect(rest.words[family.id], `${family.id}'s words later`).toEqual(words);
+  }
   expect(reaching(["ReviewRest-"]), "the rest of the review in a first load").toEqual({});
   expect([...later].some((file) => named(file, "ReviewRest-")), "a ReviewRest-* chunk the review fetches").toBe(true);
 });
