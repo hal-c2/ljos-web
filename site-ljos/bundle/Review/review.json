@@ -58,7 +58,7 @@
    "status": "partial",
    "compile": "Not ahead of time: ljos run compiles the QML and TypeScript to Ljós's IR in memory when the app loads, on its own thread while the window opens (nothing is written), and the scripts go on to QuickJS bytecode. An ahead-of-time route exists only for an app's own Rust program (include_qml!); this entry does not use it.",
    "compiled": "at_load",
-   "summary": "The mail app is written in Ljós's own QML dialect with typed TypeScript for the store, MIME, search and sanitiser, and a t template tag for every string with a Japanese catalogue. The list is a keyed ListView, files are listed by FolderListModel and read with fetch on file:, which `ljos run --allow-read` grants, and HTML mail goes through Ljós's stock rich text on a white sheet. The same app, with only the mail source swapped, builds the three web entries.",
+   "summary": "The mail app is written in Ljós's own QML dialect with typed TypeScript for the store, MIME, search and sanitiser, and a t template tag for every string with a Japanese catalogue. The list is a keyed ListView, files are listed by FolderListModel and read with fetch on file:, which ljos run --allow-read grants, and HTML mail goes through Ljós's stock rich text on a white sheet. The same app, with only the mail source swapped, builds the three web entries.",
    "missing": [
     "Drafts and archive are kept in memory, not written to disk (G3)",
     "Save does not write the attachment to MAIL_SAVE_DIR (G3)",

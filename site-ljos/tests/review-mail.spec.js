@@ -934,11 +934,12 @@ test("no pro or con ranks an entry, counts it against the field or sets a ratio 
   for (const plain of ["Exposes accessibility roles through AccessKit.", "Licensed MIT or Apache-2.0.", "Pre-1.0: version 0.23 breaks its API between releases.", "Hot reload of .ljos files while the app runs.", "No list-virtualisation crate, so the entry wrote its own window.", "Targets 6 platforms from one codebase."]) expect(said(plain), plain).toEqual([]);
 });
 
-// The page sets pros, cons and gaps as plain words, so a code mark in one
-// would show as a backtick.
-test("no pro, con or gap carries a backtick the page would show", () => {
+// The page sets pros, cons, gaps and entry summaries as plain words, so a
+// code mark in one would show as a backtick.
+test("no pro, con, gap or entry summary carries a backtick the page would show", () => {
   expect(marked(review)).toEqual([]);
   expect(marked({ families: [{ id: "x", cons: [{ text: "Needs `Result<T, E>` spelled out.", sources: [] }] }] })).toEqual(["x cons[0]: a backtick the page would show: Needs `Result<T, E>` spelled out."]);
+  expect(marked({ frameworks: [{ id: "y", summary: "Reads files that `ljos run --allow-read` grants." }] })).toEqual(["y summary: a backtick the page would show: Reads files that `ljos run --allow-read` grants."]);
 });
 
 test("the fixture's numbers are never written to the shipped data", () => {
