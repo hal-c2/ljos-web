@@ -304,7 +304,8 @@ const frameworks = entries.map((one) => ({
   status: one.status,
   compile: one.compile_mode,
   compiled: compiledOf(one),
-  summary: one.summary,
+  // ENTRIES-3.json writes Markdown code marks; the page sets plain words.
+  summary: one.summary?.replaceAll("`", ""),
   missing: one.missing ?? [],
   mime: { library: one.mime?.library ?? "", note: one.mime?.note ?? "" },
   html: { way: one.html?.way ?? "", sanitiser: one.html?.sanitiser ?? "", renders: one.html?.renders ?? [], cannot: one.html?.does_not ?? [] },
