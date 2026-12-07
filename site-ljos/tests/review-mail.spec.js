@@ -936,9 +936,10 @@ test("no pro or con ranks an entry, counts it against the field or sets a ratio 
 
 // The page sets pros, cons, gaps and entry summaries as plain words, so a
 // code mark in one would show as a backtick.
-test("no pro, con, gap or entry summary carries a backtick the page would show", () => {
+test("no pro, con, gap, gap reason or entry summary carries a backtick the page would show", () => {
   expect(marked(review)).toEqual([]);
   expect(marked({ families: [{ id: "x", cons: [{ text: "Needs `Result<T, E>` spelled out.", sources: [] }] }] })).toEqual(["x cons[0]: a backtick the page would show: Needs `Result<T, E>` spelled out."]);
+  expect(marked({ families: [{ id: "x", gaps: [{ text: "No dock.", why: "Needs `DockArea` first.", sources: [] }] }] })).toEqual(["x gaps[0] why: a backtick the page would show: Needs `DockArea` first."]);
   expect(marked({ frameworks: [{ id: "y", summary: "Reads files that `ljos run --allow-read` grants." }] })).toEqual(["y summary: a backtick the page would show: Reads files that `ljos run --allow-read` grants."]);
 });
 
