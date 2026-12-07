@@ -278,6 +278,25 @@ test.describe("each framework at the page's foot", () => {
     }
   });
 
+  test("on the page, two picked entries' one shown summary keeps its name when the other's is all numbers", async ({ browser }) => {
+    const two = ["ljos", "ljos-web"].filter((id) => review.frameworks.some((one) => one.id === id));
+    test.skip(two.length < 2, "the review has no second Ljós entry");
+    const { context, page } = await live(browser, {
+      at: `${route}?compare=${two.join(",")}`,
+      later: (data) => {
+        data.frameworks.ljos.summary = "It starts in 80 ms. It holds 40 MiB.";
+        data.frameworks["ljos-web"].summary = "It runs in a browser tab.";
+      },
+    });
+    try {
+      const ljos = visible(page, "reviewFramework").and(page.getByRole("group", { name: review.families.find(({ id }) => id === "ljos").name, exact: true }));
+      await expect(ljos.locator('[data-object-name="reviewSummary"]').filter({ visible: true })).toHaveText(["It runs in a browser tab."], { timeout: 30_000 });
+      await expect(ljos.locator('[data-object-name="reviewSummaryName"]').filter({ visible: true })).toHaveText([named("ljos-web")]);
+    } finally {
+      await context.close();
+    }
+  });
+
   test("two picked entries keep their names when one summary is all numbers and shows nothing", async () => {
     const Review = await import("../bundle/Site/logic/review.ts");
     const family = { id: "ljos", name: "Ljós", entries: ["ljos", "ljos-web"] };
