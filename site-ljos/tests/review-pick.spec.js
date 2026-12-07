@@ -99,8 +99,8 @@ test("an entry with no number is tagged in the copy's words for the results' cod
         tagged += want.length;
       }
   expect(tagged).toBeGreaterThan(0);
-  const open = review.metrics.find(({ id }) => id === "open").groups.find(({ kind }) => kind === "native");
-  expect(R.unrecordedTagsIn(review, open, "gpu"), "dioxus-native's list, never shown changed").toEqual([copy.not_recorded.no_frame]);
+  const html = review.metrics.find(({ id }) => id === "html").groups.find(({ kind }) => kind === "native");
+  expect(R.unrecordedTagsIn(review, html, "sw-default"), "dioxus-native's heavy HTML, never shown changed").toEqual([copy.not_recorded.no_frame]);
 });
 
 test.describe("the picker", () => {
@@ -250,11 +250,14 @@ test.describe("the picker", () => {
     const { context, page } = await written(browser);
     try {
       if (charted) {
-        // The default pass, the GPU's, is the one written.
+        // The default pass is the one written: the first with a chart for
+        // the default pick, the GPU's where it measured them.
+        const R = await import("../bundle/Site/logic/review.ts");
+        const first = review.passes.find(({ id }) => id === R.passShownFirst(R.pickedOf(review, DEFAULT)));
         const passes = page.getByRole("group", { name: "Pass", exact: true });
         await expect(passes.getByRole("radio", { checked: true })).toHaveCount(1);
-        await expect(passes.getByRole("radio", { name: review.passes.find(({ id }) => id === "gpu").label, exact: true })).toHaveAttribute("aria-checked", "true");
-        expect((await shownText(page, '[data-object-name="reviewPassWhat"]')).map(flat)).toEqual([flat(review.passes.find(({ id }) => id === "gpu").what)]);
+        await expect(passes.getByRole("radio", { name: first.label, exact: true })).toHaveAttribute("aria-checked", "true");
+        expect((await shownText(page, '[data-object-name="reviewPassWhat"]')).map(flat)).toEqual([flat(first.what)]);
       }
       expect(await checked(page)).toEqual(inOrder(DEFAULT).map(named));
       expect(await carded(page)).toEqual(inOrder(DEFAULT).map(named));
@@ -382,8 +385,12 @@ test.describe("the charts, drawn by Ljos.Charts", () => {
   test.skip(!charted, "the review's commit has no results");
 
   test("each group is drawn once the page is up, its list of numbers kept for a screen reader", async ({ browser }) => {
+    const R = await import("../bundle/Site/logic/review.ts");
     const { context, page } = await live(browser);
     try {
+      // The page opens on the first pass with a chart for the pick.
+      const first = review.passes.find(({ id }) => id === R.passShownFirst(R.pickedOf(review, DEFAULT)));
+      await expect(page.getByRole("group", { name: "Pass", exact: true }).getByRole("radio", { name: first.label, exact: true })).toHaveAttribute("aria-checked", "true");
       // A group none of the picked entries has a bar in, the web group of
       // an all-native pick say, stands hidden with nothing to draw.
       const lists = page.locator('[data-object-name="reviewChart"] [role="list"]').filter({ visible: true });
@@ -405,13 +412,27 @@ test.describe("the charts, drawn by Ljos.Charts", () => {
     }
   });
 
-  test("an entry the cold open could not time stands under it, tagged in the copy's words for its code", async ({ browser }) => {
-    const { context, page } = await live(browser, { at: `${route}?compare=${[...DEFAULT, "dioxus-native"].join(",")}` });
+  test("an entry a chart could not time stands under it, tagged in the copy's words for its code", async ({ browser }) => {
+    // The review's first chart with an entry it could not time that has a
+    // bar of the default pick's beside it, and the first such entry
+    // outside the pick: picked, it is named under that chart.
+    const R = await import("../bundle/Site/logic/review.ts");
+    const [{ metric, pass, id, unrecorded }] = review.metrics.flatMap((metric) =>
+      metric.groups.flatMap((group) =>
+        review.passes.flatMap((pass) =>
+          Object.entries(group.unrecorded?.[pass.id] ?? {})
+            .filter(([id]) => !DEFAULT.includes(id) && group.values[pass.id]?.[id] === undefined && !Object.keys(group.unrecorded[pass.id]).some((other) => DEFAULT.includes(other) && group.values[pass.id]?.[other] === undefined))
+            .filter(() => R.barsIn(R.pickedOf(review, DEFAULT), group, pass.id).length > 0)
+            .map(([id, unrecorded]) => ({ metric, pass, id, unrecorded })),
+        ),
+      ),
+    );
+    const { context, page } = await live(browser, { at: `${route}?compare=${[...DEFAULT, id].join(",")}` });
     try {
-      const open = page.locator('[data-object-name="reviewChart"]').filter({ visible: true }).first();
-      const unrecorded = review.metrics.find(({ id }) => id === "open").groups.find(({ kind }) => kind === "native").unrecorded.gpu["dioxus-native"];
-      await expect(open.locator('[data-object-name="reviewNotRecorded"]').filter({ visible: true })).toHaveText([copy.not_recorded[unrecorded.code]]);
-      expect((await shownText(open, '[data-object-name="reviewUnrecorded"]')).map(flat)).toEqual([`${named("dioxus-native")}: ${unrecorded.why}`]);
+      await page.getByRole("group", { name: "Pass", exact: true }).getByRole("radio", { name: pass.label, exact: true }).click();
+      const chart = page.getByRole("region", { name: metric.label, exact: true });
+      await expect(chart.locator('[data-object-name="reviewNotRecorded"]').filter({ visible: true })).toHaveText([copy.not_recorded[unrecorded.code]]);
+      expect((await shownText(chart, '[data-object-name="reviewUnrecorded"]')).map(flat)).toEqual([`${named(id)}: ${unrecorded.why}`]);
     } finally {
       await context.close();
     }
@@ -421,7 +442,11 @@ test.describe("the charts, drawn by Ljos.Charts", () => {
     const R = await import("../bundle/Site/logic/review.ts");
     // The review's first bar from fewer than all its runs that says why,
     // whatever entry, chart and pass it is in.
-    const [{ metric, group, pass, bar }] = review.metrics.flatMap((metric) => metric.groups.flatMap((group) => review.passes.flatMap((pass) => R.barsIn(review, group, pass.id).map((bar) => ({ metric, group, pass, bar }))))).filter(({ bar }) => bar.value.runs < bar.value.of && R.runsOf(bar.value).includes(";"));
+    const partial = review.metrics.flatMap((metric) => metric.groups.flatMap((group) => review.passes.flatMap((pass) => R.barsIn(review, group, pass.id).map((bar) => ({ metric, group, pass, bar }))))).filter(({ bar }) => bar.value.runs < bar.value.of && R.runsOf(bar.value).includes(";"));
+    // A round whose every bar came from all its runs has none to show; the
+    // fixture's (review-mail.spec.js) keep the rule then.
+    test.skip(partial.length === 0, "every bar of the shipped round came from all its runs");
+    const [{ metric, group, pass, bar }] = partial;
     for (const width of [390, 1440]) {
       const { context, page } = await live(browser, { viewport: { width, height: 900 } });
       try {

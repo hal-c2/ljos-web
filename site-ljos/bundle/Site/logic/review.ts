@@ -159,6 +159,9 @@ export interface Pass {
   // What the pass is, in the copy's words; left out where the copy
   // says nothing of it.
   readonly what?: string;
+  // Why its native apps were not run, in the results' words; left out
+  // where they ran.
+  readonly not_run?: string;
 }
 
 // A number: the median of its runs, their least and most, how many runs
@@ -372,6 +375,15 @@ export function themeChoices(review: Review): Choice[] {
 
 export function firstOf(choices: readonly Choice[]): string {
   return choices[0]?.id ?? "";
+}
+
+// The pass shown to begin with: the first in the row where a chart
+// stands for the picked entries. A pick the first pass did not measure,
+// every native entry in a native pass not run say, opens on numbers, not
+// on a pass with none of them; the row keeps its order.
+export function passShownFirst(review: Review): string {
+  for (const pass of review.passes) for (const metric of review.metrics) if (shownIn(review, metric, pass.id)) return pass.id;
+  return firstOf(passChoices(review));
 }
 
 export function nameOf(review: Review, id: string): string {
@@ -666,6 +678,12 @@ export function splitIn(review: Review): boolean {
 // What a pass is, in the copy's words, or "".
 export function passWhat(review: Review, pass: string): string {
   return passOf(review, pass)?.what ?? "";
+}
+
+// Why a pass ran no native app, in the results' words, or "": said once
+// under the passes, as its native groups are not drawn.
+export function notRunIn(review: Review, pass: string): string {
+  return passOf(review, pass)?.not_run ?? "";
 }
 
 // No feature: what the code section shows before the data has any.
