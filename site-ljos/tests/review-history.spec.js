@@ -155,6 +155,35 @@ test.describe("the review's numbers over time", () => {
     }
   });
 
+  test("a round measured on a side branch stays a point when its merge keeps the other file", () => {
+    const repo = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "review-history-"));
+    try {
+      const git = (...args) => execFileSync("git", ["-C", repo, "-c", "user.name=test", "-c", "user.email=test@example.invalid", ...args], { stdio: "pipe" });
+      git("init", "-q", "-b", "main");
+      writeFileSync(join(repo, "ENTRIES-3.json"), JSON.stringify({ entries: ENTRIES }));
+      writeFileSync(join(repo, "RESULTS.json"), JSON.stringify(mail()));
+      git("add", ".");
+      git("commit", "-q", "-m", "round 3");
+      git("checkout", "-q", "-b", "side");
+      writeFileSync(join(repo, "RESULTS.json"), JSON.stringify(mail({ alpha: 21 })));
+      git("commit", "-qam", "side round");
+      git("checkout", "-q", "main");
+      writeFileSync(join(repo, "RESULTS.json"), JSON.stringify(mail({ alpha: 22 })));
+      git("commit", "-qam", "main round");
+      // The merge keeps main's numbers: the side round is still a round.
+      git("merge", "-q", "-s", "ours", "side", "-m", "merge side");
+      const out = join(repo, "history.json");
+      execFileSync("node", [join(here, "scripts/review-history.mjs"), "--ufr", repo, "--out", out], { stdio: "pipe" });
+      const history = JSON.parse(readFileSync(out, "utf8"));
+      const side = history.points.find(({ label }) => label === "side round");
+      expect(side, "the side round's point").toBeDefined();
+      expect(side.values.open.gpu.alpha).toBe(21);
+      expect(history.points.map(({ label }) => label)).toContain("main round");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+
   test("the shipped history ends at the review's results, its numbers the charts'", () => {
     const review = JSON.parse(readFileSync(join(here, "bundle/Review/review.json"), "utf8"));
     const history = JSON.parse(readFileSync(join(here, "bundle/Review/review-history.json"), "utf8"));
