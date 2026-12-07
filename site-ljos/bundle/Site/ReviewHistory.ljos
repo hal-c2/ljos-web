@@ -37,7 +37,7 @@ Column {
     readonly property var chart: Review.metricOf(history.review, history.metric) ?? null
     readonly property var groups: history.chart === null ? [] : history.chart.groups
     readonly property string unit: history.chart === null ? "" : history.chart.unit
-    readonly property var days: History.daysIn(history.data)
+    readonly property var days: History.daysIn(history.data, !history.wide)
     readonly property int others: History.otherApps(history.data)
     // The site's face, as the round's charts are handed it (ReviewBars).
     readonly property string family: Review.faceOf(Theme.sans)
@@ -178,7 +178,6 @@ Column {
                     item.dark = bind(() => Theme.dark);
                     item.reducedMotion = bind(() => Theme.calm);
                     item.fontFamily = bind(() => history.face);
-                    item.narrow = bind(() => !history.wide);
                     item.unit = bind(() => history.unit);
                     item.days = bind(() => history.days);
                     item.names = bind(() => History.namesOf(group.lines));

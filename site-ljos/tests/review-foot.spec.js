@@ -80,6 +80,10 @@ test.describe("the numbers over time", () => {
 
   test("the Over time tab draws a line per picked entry, and the lines follow the pick", async ({ browser }) => {
     const { context, page } = await live(browser);
+    // A series the chart refuses throws as it is handed its values, and
+    // the chart is drawn with no line: the list under it would not say so.
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
     try {
       // Nothing of it is fetched until a reader asks.
       await expect(visible(page, "reviewHistoryGroup")).toHaveCount(0);
@@ -88,6 +92,7 @@ test.describe("the numbers over time", () => {
       const before = await expectedLines(PICK);
       expect(before.length).toBeGreaterThan(1);
       await expect.poll(async () => (await lines(page)).map((text) => text.slice(0, text.indexOf(":")))).toEqual(before);
+      expect(errors).toEqual([]);
       // Each line says its unit.
       for (const text of await lines(page)) expect(text).toContain(review.metrics[0].unit);
       // An entry with a line taken out of the pick takes its line with it.
@@ -106,6 +111,20 @@ test.describe("the numbers over time", () => {
     } finally {
       await context.close();
     }
+  });
+
+  test("the chart is handed numbers only, a missing one not a number, and a phone's axis short days", async () => {
+    const H = await History();
+    const metric = review.metrics[0];
+    const shown = review.frameworks.filter((one) => PICK.includes(one.id));
+    const drawn = metric.groups.flatMap((group) => H.linesOf(historyFile, shown, PICK, group.kind, metric.id, review.passes[0].id));
+    for (const values of H.valuesOf(drawn)) for (const value of values) expect(typeof value).toBe("number");
+    const missing = drawn.flatMap((line) => line.values).filter((value) => value === undefined).length;
+    expect(H.valuesOf(drawn).flat().filter((value) => Number.isNaN(value)).length).toBe(missing);
+    const days = H.daysIn(historyFile);
+    const short = H.daysIn(historyFile, true);
+    expect(short).toHaveLength(days.length);
+    for (const [at, day] of short.entries()) expect(day).toBe(days[at].includes(" (") ? `#${days[at].slice(days[at].indexOf("(") + 1, -1)}` : days[at].slice(5));
   });
 
   test("another chart from the Chart choice draws that chart's lines", async ({ browser }) => {
