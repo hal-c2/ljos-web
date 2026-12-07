@@ -61,14 +61,18 @@ export function otherApps(history: History): number {
 
 // Each point's place on the x axis: its commit's day, and where commits
 // share a day, their order in it after the first ("2026-12-01 (2)").
-export function daysOf(points: readonly Point[]): string[] {
+// Short, for a phone's axis, the day is its month and day and a later
+// commit only its order ("12-01", "#2"): the axis does not turn its
+// labels, and seven full dates overlap in a phone's width.
+export function daysOf(points: readonly Point[], short = false): string[] {
   const out: string[] = [];
   const seen: Record<string, number> = {};
   for (const point of points) {
     const day = point.date.slice(0, 10);
     const count = (seen[day] ?? 0) + 1;
     seen[day] = count;
-    out.push(count === 1 ? day : `${day} (${count})`);
+    if (short) out.push(count === 1 ? day.slice(5) : `#${count}`);
+    else out.push(count === 1 ? day : `${day} (${count})`);
   }
   return out;
 }
@@ -119,9 +123,12 @@ export function namesOf(lines: readonly Line[]): string[] {
   return out;
 }
 
-export function valuesOf(lines: readonly Line[]): (readonly (number | undefined)[])[] {
-  const out: (readonly (number | undefined)[])[] = [];
-  for (const line of lines) out.push(line.values);
+// What the chart takes: a series' values are numbers only (Ljos.Charts
+// refuses undefined, null or "-", and the whole series with it), and a
+// number that is not finite is its empty cell, where the line breaks.
+export function valuesOf(lines: readonly Line[]): (readonly number[])[] {
+  const out: (readonly number[])[] = [];
+  for (const line of lines) out.push(line.values.map((value) => value ?? NaN));
   return out;
 }
 
@@ -140,8 +147,8 @@ export interface Commit {
   readonly href: string;
 }
 
-export function daysIn(history: History): string[] {
-  return daysOf(shownPoints(history));
+export function daysIn(history: History, short = false): string[] {
+  return daysOf(shownPoints(history), short);
 }
 
 export function commitsOf(history: History): Commit[] {
@@ -184,7 +191,6 @@ export function linesCode(count: number): string {
     "    id: root",
     "    property bool dark: false",
     "    property bool reducedMotion: false",
-    "    property bool narrow: false",
     '    property string fontFamily: ""',
     '    property string unit: ""',
     "    property var days: []",
@@ -200,7 +206,7 @@ export function linesCode(count: number): string {
     '        Legend { kind: "scroll"; bottom: "0" }',
     '        Tooltip { trigger: "axis" }',
     '        PlotArea { left: "8"; top: "32"; right: "24"; bottom: "40"; containLabel: true }',
-    "        CategoryAxis { categories: root.days; boundaryGap: false; labelRotate: root.narrow ? 40 : 0 }",
+    "        CategoryAxis { categories: root.days; boundaryGap: false; }",
     '        ValueAxis { name: root.unit; nameLocation: "end"; min: 0 }',
     ...series,
     "    }",
