@@ -242,9 +242,11 @@ Feature: A totally biased review of mostly Rust UI frameworks
       When a reader chooses the "Over time" tab under "The numbers"
       Then a Ljos.Charts line chart comes, loaded only then, with the commits' days along it and the chosen chart's unit up it
       And it draws one line for each picked entry with a number at one commit at least, for the chosen chart and pass, each named in its legend
+      And where every number it draws is above zero its axis is logarithmic, and a line under its title says so; a chart with a zero keeps a linear axis
       And picking or unpicking an entry adds or takes away its line
       And each commit it draws is listed, linked to its commit in the review's repository
       And only the commits that measured the mail app are drawn, and a line says the earlier ones measured an issue tracker and do not compare
+      And a history with no commits says it has no numbers over time yet, not that it did not load, and the tab never stands blank while its code comes or if it never does
       And at 390 pixels wide, in light and dark, nothing runs past the page's edge, and a reader who asks for less motion sees no line move
 
     Scenario: Code measures instead of lines of code
@@ -308,6 +310,7 @@ Feature: A totally biased review of mostly Rust UI frameworks
       And each section holds the framework's words: what it is, its model, its ecosystem, what building it was like, what it fits, its pros and its cons
       And a pro or con the data gives sources for links each of them
       And an entry the copy gives words of its own stands in its own section under its own name, so no section's words speak for an entry built another way
+      And a section with two picked entries names the entry each summary under its words is about
       And no words give a number in ms, MB or %
       And nothing calls Ljós Qt-compatible
       And Ljós's words say how its files are read, as the review's data says

@@ -31,7 +31,9 @@ export interface History {
 
 const NONE: History = { repo: "", app: "", entries: [], points: [] };
 
-function isHistory(value: unknown): value is History {
+// Whether the import is a history at all, points or none: an empty one
+// came, and is not a load that failed.
+export function isHistory(value: unknown): value is History {
   return typeof value === "object" && value !== null && "repo" in value && typeof value.repo === "string" && "app" in value && typeof value.app === "string" && "points" in value && Array.isArray(value.points) && "entries" in value && Array.isArray(value.entries);
 }
 
@@ -132,6 +134,22 @@ export function valuesOf(lines: readonly Line[]): (readonly number[])[] {
   return out;
 }
 
+// Whether a chart's lines stand on a logarithmic axis: where every
+// number is above nothing, so an entry taking seconds and one taking
+// milliseconds both show how they changed. A zero (an idle CPU's) has
+// no place on a log axis, so a chart with one keeps a linear axis.
+export function logScale(lines: readonly Line[]): boolean {
+  let any = false;
+  for (const line of lines) {
+    for (const value of line.values) {
+      if (value === undefined) continue;
+      if (!(value > 0)) return false;
+      any = true;
+    }
+  }
+  return any;
+}
+
 // A line as its list says it: from its first number to its last, with
 // the unit.
 export function lineSaid(line: Line, unit: string): string {
@@ -163,10 +181,11 @@ export function commitsOf(history: History): Commit[] {
   return out;
 }
 
-// The chart for a number of lines, as Ljos.Charts draws it: compiled
-// once for each count (review-history.js), each line handed its name and
-// its numbers. No line eases in where a reader asked for less motion.
-export function linesCode(count: number): string {
+// The chart for a number of lines, as Ljos.Charts draws it, on a log
+// axis or a linear one (logScale): compiled once for each count and axis
+// (review-history.js), each line handed its name and its numbers. No
+// line eases in where a reader asked for less motion.
+export function linesCode(count: number, log = false): string {
   const series: string[] = [];
   for (let at = 0; at < count; at++) {
     series.push(
@@ -207,7 +226,7 @@ export function linesCode(count: number): string {
     '        Tooltip { trigger: "axis" }',
     '        PlotArea { left: "8"; top: "32"; right: "24"; bottom: "40"; containLabel: true }',
     "        CategoryAxis { categories: root.days; boundaryGap: false; }",
-    '        ValueAxis { name: root.unit; nameLocation: "end"; min: 0 }',
+    log ? '        LogAxis { name: root.unit; nameLocation: "end" }' : '        ValueAxis { name: root.unit; nameLocation: "end"; min: 0 }',
     ...series,
     "    }",
     "}",

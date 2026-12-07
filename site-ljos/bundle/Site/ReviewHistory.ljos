@@ -33,6 +33,9 @@ Column {
 
     property var data: History.historyOf(null)
     property bool failed: false
+    // The history came and is one, whether or not it has points: an empty
+    // one is said so, not as a load that failed.
+    property bool came: false
     readonly property bool loaded: History.loaded(history.data)
     readonly property var chart: Review.metricOf(history.review, history.metric) ?? null
     readonly property var groups: history.chart === null ? [] : history.chart.groups
@@ -61,7 +64,8 @@ Column {
             Later.reviewHistoryData().then(function (module) {
                 later(function () {
                     history.data = History.historyOf(module.default);
-                    if (!History.loaded(history.data)) history.failed = true;
+                    if (History.isHistory(module.default)) history.came = true;
+                    else history.failed = true;
                 });
             }, function (error) {
                 history.failed = true;
@@ -75,10 +79,24 @@ Column {
 
     Text {
         objectName: "reviewHistoryWaiting"
-        visible: !history.loaded
+        visible: !history.loaded && !history.came
         x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
         width: Math.min(parent.width, history.measure)
         text: history.failed ? t`The numbers over time did not load. Reload the page to try again.` : t`The numbers over time come in a moment.`
+        color: Theme.textMuted
+        font.family: Theme.sans
+        font.size: Theme.bodySize
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Theme.bodyLine
+        wrap: Text.Wrap
+    }
+
+    Text {
+        objectName: "reviewHistoryEmpty"
+        visible: history.came && !history.loaded
+        x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
+        width: Math.min(parent.width, history.measure)
+        text: t`The review has no numbers over time yet.`
         color: Theme.textMuted
         font.family: Theme.sans
         font.size: Theme.bodySize
@@ -109,6 +127,7 @@ Column {
             id: group
             required property var modelData
             readonly property var lines: History.linesOf(history.data, history.review.frameworks, history.picked, group.modelData.kind, history.metric, history.pass)
+            readonly property bool log: History.logScale(group.lines)
             objectName: "reviewHistoryGroup"
             width: history.width
             spacing: Theme.s
@@ -134,12 +153,6 @@ Column {
                 width: Math.min(parent.width, history.measure)
                 text: t`No picked entry has a number for this chart over time.`
                 format: Text.PlainText
-                color: Theme.muted
-                font.family: Theme.sans
-                font.size: Theme.bodySize
-                lineHeightMode: Text.FixedHeight
-                lineHeight: Theme.bodyLine
-                wrap: Text.Wrap
                 color: Theme.textMuted
                 font.family: Theme.sans
                 font.size: Theme.bodySize
@@ -147,13 +160,33 @@ Column {
                 lineHeight: Theme.bodyLine
                 wrap: Text.Wrap
             }
+            // Said where the axis is logarithmic, which a reader reading
+            // the steps as even would misread.
+            Text {
+                objectName: "reviewHistoryLogScale"
+                visible: group.log
+                width: Math.min(parent.width, history.measure)
+                text: t`The axis is logarithmic: each step up multiplies the number, so a fast entry and a slow one both show how they changed.`
+                format: Text.PlainText
+                color: Theme.textMuted
+                font.family: Theme.sans
+                font.size: Theme.captionSize
+                font.italic: true
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Theme.captionLine
+                wrap: Text.Wrap
+            }
             // The chart: drawn once Ljos.Charts and the site's face have
-            // come, compiled anew only for a count of lines it has not
-            // drawn yet (review-history.js).
+            // come, compiled anew only for a count of lines and an axis it
+            // has not drawn yet (review-history.js). The Loader is handed
+            // a chart only when it was made for the lines now picked, so a
+            // pick that changes the count never draws on the last chart.
             Item {
                 id: drawn
                 readonly property int count: group.lines.length
+                readonly property string key: drawn.count === 0 ? "" : Lines.keyOf(drawn.count, group.log)
                 property var made: null
+                property string madeFor: ""
                 objectName: chart.status === Loader.Ready && chart.item !== null ? (Theme.calm ? "reviewHistoryDrawnCalm" : "reviewHistoryDrawn") : "reviewHistoryDrawing"
                 visible: drawn.count > 0
                 width: parent.width
@@ -161,13 +194,18 @@ Column {
                 Accessible.ignored: true
 
                 function make() {
-                    const want = drawn.count;
-                    if (want === 0) {
+                    const want = drawn.key;
+                    const count = drawn.count;
+                    const log = group.log;
+                    if (want === "") {
                         drawn.made = null;
+                        drawn.madeFor = "";
                         return;
                     }
-                    Lines.lines(want, History.linesCode(want)).then(function (made) {
-                        if (drawn.count === want) drawn.made = made;
+                    Lines.lines(count, log, History.linesCode(count, log)).then(function (made) {
+                        if (drawn.key !== want) return;
+                        drawn.made = made;
+                        drawn.madeFor = want;
                     }, function (error) {
                         console.warn("review history chart: " + error.message);
                     });
@@ -184,13 +222,13 @@ Column {
                     item.lines = bind(() => History.valuesOf(group.lines));
                 }
 
-                onCountChanged: drawn.make()
+                onKeyChanged: drawn.make()
                 Component.onCompleted: drawn.make()
 
                 Loader {
                     id: chart
                     anchors.fill: parent
-                    source: history.face === "" || drawn.count === 0 ? null : drawn.made
+                    source: history.face === "" || drawn.key === "" || drawn.madeFor !== drawn.key ? null : drawn.made
                     onLoaded: drawn.hand(item)
                 }
             }

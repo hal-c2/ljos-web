@@ -62,6 +62,7 @@ const lines = (page) => visible(page, "reviewHistoryLine").evaluateAll((all) => 
 
 async function overTime(page) {
   await page.getByRole("tablist", { name: "The numbers", exact: true }).getByRole("tab", { name: "Over time", exact: true }).click();
+  await expect(visible(page, "reviewHistoryLoading")).toHaveCount(0, { timeout: 30_000 });
   await expect(visible(page, "reviewHistoryWaiting")).toHaveCount(0, { timeout: 30_000 });
 }
 
@@ -93,6 +94,13 @@ test.describe("the numbers over time", () => {
       expect(before.length).toBeGreaterThan(1);
       await expect.poll(async () => (await lines(page)).map((text) => text.slice(0, text.indexOf(":")))).toEqual(before);
       expect(errors).toEqual([]);
+      // A chart whose numbers are all above nothing says its axis is
+      // logarithmic; one with a zero keeps a linear axis and says nothing.
+      const H = await History();
+      const metric = review.metrics[0];
+      const shown = review.frameworks.filter((one) => PICK.includes(one.id));
+      const logs = metric.groups.filter((group) => H.logScale(H.linesOf(historyFile, shown, PICK, group.kind, metric.id, review.passes[0].id))).length;
+      await expect(visible(page, "reviewHistoryLogScale")).toHaveCount(logs);
       // Each line says its unit.
       for (const text of await lines(page)) expect(text).toContain(review.metrics[0].unit);
       // An entry with a line taken out of the pick takes its line with it.
@@ -104,7 +112,6 @@ test.describe("the numbers over time", () => {
       expect((await lines(page)).some((text) => text.startsWith(`${named(out)}:`))).toBe(false);
       // Each commit links to its commit in the review's repository.
       const commits = await visible(page, "reviewHistoryCommit").evaluateAll((all) => all.map((one) => one.querySelector("a")?.getAttribute("href") ?? ""));
-      const H = await History();
       expect(commits).toEqual(H.commitsOf(historyFile).map(({ href }) => href));
       for (const href of commits) expect(href).toMatch(/^https:\/\/github\.com\/hal-c2\/ui-framework-review\/commit\/[0-9a-f]{40}$/u);
       if (historyFile.points.some((point) => point.app !== historyFile.app)) await expect(visible(page, "reviewHistoryOtherApp")).toHaveCount(1);
@@ -125,6 +132,39 @@ test.describe("the numbers over time", () => {
     const short = H.daysIn(historyFile, true);
     expect(short).toHaveLength(days.length);
     for (const [at, day] of short.entries()) expect(day).toBe(days[at].includes(" (") ? `#${days[at].slice(days[at].indexOf("(") + 1, -1)}` : days[at].slice(5));
+  });
+
+  test("a chart stands on a log axis where every number is above nothing, else on a linear one", async () => {
+    const H = await History();
+    const line = (values) => ({ id: "a", name: "A", values, first: 0, last: 0 });
+    expect(H.logScale([line([12, undefined, 30000])])).toBe(true);
+    expect(H.logScale([line([12, 30]), line([0, 4])])).toBe(false);
+    expect(H.logScale([line([undefined])])).toBe(false);
+    expect(H.logScale([])).toBe(false);
+    expect(H.linesCode(2, true)).toContain("LogAxis {");
+    expect(H.linesCode(2, true)).not.toContain("ValueAxis");
+    expect(H.linesCode(2, false)).toContain("ValueAxis {");
+    expect(H.linesCode(2, false)).not.toContain("LogAxis");
+  });
+
+  test("a history with no points says so, not that it did not load", async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await context.newPage();
+    try {
+      await page.route("https://hal-c2.github.io/**", (request) => request.fulfill({ status: 204 }));
+      await page.route(/\/review-history-[^/]*\.js(\?.*)?$/u, (request) =>
+        request.fulfill({ contentType: "text/javascript", body: `export default ${JSON.stringify({ ...historyFile, points: [] })};\n` }),
+      );
+      await page.goto(`${route}?compare=${PICK.join(",")}`);
+      await page.waitForSelector(hydrated);
+      await expect(visible(page, "reviewWaiting")).toHaveCount(0, { timeout: 30_000 });
+      await page.getByRole("tablist", { name: "The numbers", exact: true }).getByRole("tab", { name: "Over time", exact: true }).click();
+      await expect(visible(page, "reviewHistoryEmpty")).toHaveCount(1, { timeout: 30_000 });
+      await expect(visible(page, "reviewHistoryWaiting")).toHaveCount(0);
+      await expect(visible(page, "reviewHistoryGroup")).toHaveCount(0);
+    } finally {
+      await context.close();
+    }
   });
 
   test("another chart from the Chart choice draws that chart's lines", async ({ browser }) => {
@@ -193,6 +233,44 @@ test.describe("each framework at the page's foot", () => {
       await expect(ljos.locator('[data-object-name="reviewPros"] [data-object-name="reviewPoint"]')).toContainText(prose.ljos.pros[0].text);
       await expect(ljos.locator('[data-object-name="reviewPros"] a')).toHaveAttribute("href", prose.ljos.pros[0].sources[0]);
       await expect(ljos.locator('[data-object-name="reviewCons"] [data-object-name="reviewPoint"]')).toContainText(prose.ljos.cons[0].text);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("a framework given only its pros and cons from the prose still has its section", async ({ browser }) => {
+    const errors = [];
+    const { context, page } = await live(browser, {
+      later: (data) => {
+        data.words.ljos = { pros: prose.ljos.pros, cons: prose.ljos.cons };
+      },
+    });
+    page.on("pageerror", (error) => errors.push(error.message));
+    try {
+      const ljos = visible(page, "reviewFramework").and(page.getByRole("group", { name: review.families.find(({ id }) => id === "ljos").name, exact: true }));
+      await expect(ljos.locator('[data-object-name="reviewPros"] [data-object-name="reviewPoint"]')).toContainText(prose.ljos.pros[0].text, { timeout: 30_000 });
+      await expect(ljos.locator('[data-object-name="reviewCons"] [data-object-name="reviewPoint"]')).toContainText(prose.ljos.cons[0].text);
+      expect(errors).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("a section with two picked entries names whose summary is whose", async ({ browser }) => {
+    const two = ["ljos", "ljos-web", "egui"].filter((id) => review.frameworks.some((one) => one.id === id));
+    test.skip(two.length < 3, "the review has no second Ljós entry");
+    const { context, page } = await live(browser, { at: `${route}?compare=${two.join(",")}` });
+    try {
+      const section = (id) => visible(page, "reviewFramework").and(page.getByRole("group", { name: review.families.find((family) => family.id === id).name, exact: true }));
+      const ljos = section("ljos");
+      await expect(ljos).toBeVisible({ timeout: 30_000 });
+      const Review = await import("../bundle/Site/logic/review.ts");
+      const summed = ["ljos", "ljos-web"].filter((id) => Review.summaryOf(review.frameworks.find((one) => one.id === id).summary) !== "").map(named);
+      await expect(ljos.locator('[data-object-name="reviewSummary"]').filter({ visible: true })).toHaveCount(summed.length);
+      const names = await ljos.locator('[data-object-name="reviewSummaryName"]').filter({ visible: true }).allTextContents();
+      expect(names).toEqual(summed.length > 1 ? summed : []);
+      // One picked entry: its summary needs no name.
+      await expect(section("egui").locator('[data-object-name="reviewSummaryName"]').filter({ visible: true })).toHaveCount(0);
     } finally {
       await context.close();
     }
