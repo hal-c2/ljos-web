@@ -52,9 +52,15 @@ export function unmeasured(review, measured) {
 // ("10th of 13", "second-lowest", "behind only egui", "last"), counts it
 // against the field ("of 13", "of all 26") or sets it against another
 // entry by a ratio ("twice", "about half of", "ten times", "3×").
+// An ordinal ranks only in a placing's context: before "of", "on", "in",
+// "place", a comma or the sentence's end ("10th of 13", "2nd, behind"), as
+// a superlative ("10th-lowest"), or after a verb that places ("starts
+// last", "ranked 3rd"). So "3rd-party widgets" and "the last release" pass.
 const ORDINAL = "first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|last";
+const NUMBERED = "\\d+(?:st|nd|rd|th)";
+const PLACES = "starts?|started|comes?|came|finish(?:es|ed)?|ends?|ended|ranks?|ranked|places?|placed|sits?|sat";
 export const BENCHMARKED = [
-  ["a rank", new RegExp(`\\b\\d+(?:st|nd|rd|th)\\b|\\b(?:${ORDINAL})(?:[- ](?:lowest|highest|fastest|slowest|smallest|largest|fewest|most|least))?\\s+(?:of|on|among|in)\\b|\\b(?:${ORDINAL})-\\w+est\\b|\\b(?:lowest|highest|fastest|slowest|smallest|largest|biggest|fewest|cheapest|leanest|quickest)\\b|\\bbehind only\\b|\\b(?:tied|level) with\\b|\\bthe leaders?\\b`, "iu")],
+  ["a rank", new RegExp(`\\b${NUMBERED}(?=\\s*(?:[.,;:)]|$)|\\s+(?:of|on|among|in|place)\\b)|\\b${NUMBERED}-\\w+est\\b|\\b(?:${PLACES})\\s+(?:dead\\s+)?(?:${ORDINAL}|${NUMBERED})\\b(?![-\\w])|\\b(?:${ORDINAL})(?:[- ](?:lowest|highest|fastest|slowest|smallest|largest|fewest|most|least))?\\s+(?:of|on|among|in)\\b|\\b(?:${ORDINAL})-\\w+est\\b|\\b(?:lowest|highest|fastest|slowest|smallest|largest|biggest|fewest|cheapest|leanest|quickest)\\b|\\bbehind only\\b|\\b(?:tied|level) with\\b|\\bthe leaders?\\b`, "iu")],
   ["an \"of N\" count", /\bof (?:all |the |its )?\d[\d,]*\b|\bamong (?:the )?\d+\b/iu],
   ["a ratio against another entry", /\b(?:\d+(?:\.\d+)?|two|three|four|five|six|seven|eight|nine|ten|twenty|hundred)\s*(?:times|×)|\btwice\b|\bhalf (?:of|as|the)\b|\b(?:a|one|two|three|four)[- ](?:half|third|thirds|quarter|quarters|fifth|fifths|tenth|tenths)\b/iu],
 ];
