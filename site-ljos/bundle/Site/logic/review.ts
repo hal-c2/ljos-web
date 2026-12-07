@@ -712,10 +712,14 @@ export function laterOf(data: unknown): Later {
   return { loaded: true, features: data.features, frameworks: data.frameworks, words: data.words };
 }
 
+const NO_WORDS: Words = { blurb: "", model: "", ecosystem: "", building: "", fits: "", does_not_do: [], not_rendered: [] };
+
 // The review whole: the first load's entries and families with what came
 // later, an entry the later load does not have left out. An entry whose
 // pictures are another's carries that one's list (shotUrl), so it keeps
-// them where the other is not picked.
+// them where the other is not picked. A family's later words are laid
+// over empty ones, so a family given only its pros and cons (from the
+// prose) still has every part a card reads, its old gaps an empty list.
 export function wholeOf(review: Review, later: Later): Whole {
   const frameworks: Framework[] = [];
   for (const one of review.frameworks) {
@@ -727,7 +731,7 @@ export function wholeOf(review: Review, later: Later): Whole {
   const families: Family[] = [];
   for (const family of review.families) {
     const words = later.words[family.id];
-    families.push(words === undefined ? family : { ...family, words });
+    families.push(words === undefined ? family : { ...family, words: { ...NO_WORDS, ...words } });
   }
   return { ...review, frameworks, families, features: later.features };
 }
@@ -917,8 +921,6 @@ const NO_FAMILY: Family = { id: "", name: "", entries: [] };
 export function familyOf(review: Whole, id: string): Family {
   return review.families.find((family) => family.id === id) ?? NO_FAMILY;
 }
-
-const NO_WORDS: Words = { blurb: "", model: "", ecosystem: "", building: "", fits: "", does_not_do: [], not_rendered: [] };
 
 export function wordsOf(family: Family): Words {
   return family.words ?? NO_WORDS;
@@ -1303,13 +1305,21 @@ export function summaryOf(summary: string): string {
   return out.join(" ");
 }
 
+// An entry's summary under the entry's name.
+export interface Summary {
+  readonly name: string;
+  readonly text: string;
+}
+
 // The picked review's entries of a family, the summaries a framework's
-// card shows beside its words.
-export function summariesOf(review: Whole, family: Family): string[] {
-  const out: string[] = [];
+// card shows beside its words, each with its entry's name: a family with
+// two picked entries (Qt Quick, and Qt Quick compiled at run time) says
+// which summary is whose.
+export function summariesOf(review: Whole, family: Family): Summary[] {
+  const out: Summary[] = [];
   for (const one of entriesOf(review, family)) {
     const text = summaryOf(one.summary);
-    if (text !== "") out.push(text);
+    if (text !== "") out.push({ name: one.name, text });
   }
   return out;
 }

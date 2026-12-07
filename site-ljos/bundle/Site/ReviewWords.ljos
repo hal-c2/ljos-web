@@ -255,19 +255,38 @@ Column {
         }
     }
     Repeater {
+        id: summaries
         model: Review.summariesOf(words.review, words.family)
-        Text {
-            required property string modelData
-            objectName: "reviewSummary"
+        Column {
+            id: summary
+            required property Review.Summary modelData
             width: words.width
-            text: modelData
-            format: Text.PlainText
-            color: Theme.textMuted
-            font.family: Theme.sans
-            font.size: Theme.bodySize - 1
-            lineHeightMode: Text.FixedHeight
-            lineHeight: Theme.bodyLine - 2
-            wrap: Text.Wrap
+            spacing: 2
+            // A family with two picked entries says whose summary is whose.
+            Text {
+                objectName: "reviewSummaryName"
+                visible: summaries.count > 1
+                width: parent.width
+                text: summary.modelData.name
+                format: Text.PlainText
+                color: Theme.text
+                font.family: Theme.sans
+                font.size: Theme.bodySize - 1
+                font.weight: Font.DemiBold
+                wrap: Text.Wrap
+            }
+            Text {
+                objectName: "reviewSummary"
+                width: parent.width
+                text: summary.modelData.text
+                format: Text.PlainText
+                color: Theme.textMuted
+                font.family: Theme.sans
+                font.size: Theme.bodySize - 1
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Theme.bodyLine - 2
+                wrap: Text.Wrap
+            }
         }
     }
 }
