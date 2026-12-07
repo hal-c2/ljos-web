@@ -1257,6 +1257,49 @@ for (const shell of ["workbench", "desktop", "cyberpunk"]) {
           await expect(open_.getByRole("textbox", { name: "Search", exact: true })).toBeVisible();
           await expect(open_.getByRole("button", { name: SWITCHER })).toBeVisible();
           await expect(open_.getByRole("link", { name: "Editor Setup", exact: true })).toHaveCount(1);
+
+          // Closed, it keeps what it holds while it fades out and lets it
+          // go once it has faded (its Loader is active while the menu's
+          // opacity is above 0). Each frame from before the press until a
+          // few after the fade is written down: the menu's opacity as
+          // drawn (its own times its ancestors') and how much it holds.
+          await page.evaluate(
+            ({ targets }) => {
+              const el = document.querySelector('[role="region"][aria-label="Menu"]');
+              const frames = (window.__menuClose = []);
+              let after = 0;
+              const step = () => {
+                let o = 1;
+                for (let n = el; n instanceof Element; n = n.parentElement) o *= Number(getComputedStyle(n).opacity);
+                frames.push({ o: Math.round(o * 1000) / 1000, holds: el.querySelectorAll(`${targets}, input`).length });
+                after = o === 0 ? after + 1 : 0;
+                if (after < 5 && frames.length < 2000) requestAnimationFrame(step);
+              };
+              requestAnimationFrame(step);
+            },
+            { targets: TARGETS },
+          );
+          await press(region(page, "Ljós").getByRole("button", { name: "Close menu", exact: true }));
+          await page.waitForFunction(() => {
+            const frames = window.__menuClose;
+            return frames.length >= 5 && frames.slice(-5).every(({ o }) => o === 0);
+          });
+          const frames = await page.evaluate(() => window.__menuClose);
+          const fading = frames.filter(({ o }) => o > 0 && o < 1);
+          expect(fading.length, `the close is drawn fading, not cut: ${JSON.stringify(frames)}`).toBeGreaterThan(0);
+          expect(
+            frames.filter(({ o, holds }) => o > 0 && holds === 0),
+            `while it is drawn, fading out too, the menu holds what it lists: ${JSON.stringify(frames)}`,
+          ).toEqual([]);
+          await expect(holds(page), "faded out, the menu holds none of what it lists").toHaveCount(0);
+
+          // Opened again, it makes what it holds again.
+          await press(region(page, "Ljós").getByRole("button", { name: "Menu", exact: true }));
+          const again = region(page, "Menu");
+          await expect(again).toBeVisible();
+          await expect(again.getByRole("textbox", { name: "Search", exact: true }), "opened again, search").toBeVisible();
+          await expect(again.getByRole("button", { name: SWITCHER }), "opened again, the switcher").toBeVisible();
+          await expect(again.getByRole("link", { name: "Editor Setup", exact: true }), "opened again, the docs").toHaveCount(1);
         }
         expect(said).toEqual([]);
       } finally {

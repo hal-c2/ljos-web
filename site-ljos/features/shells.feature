@@ -536,6 +536,11 @@ Feature: The site is shown in a shell the reader picks
     Then its menu holds none of what it lists
     When they open the menu
     Then it holds search, the shell switcher and the docs
+    When they close the menu
+    Then it holds what it lists for as long as it fades out
+    And once it has faded it holds none of it
+    When they open the menu again
+    Then it holds search, the shell switcher and the docs again
 
     Examples:
       | shell     |
