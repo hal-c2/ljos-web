@@ -1416,6 +1416,10 @@ msgstr "ここではネイティブアプリとウェブアプリの計測方法
 msgid "Native apps"
 msgstr "ネイティブアプリ"
 
+#: ../Site/ReviewPage.ljos:493
+msgid "Native apps were not measured in this pass"
+msgstr "このパスではネイティブアプリは計測されていません"
+
 #: ../Demos/Cockpit/Cockpit.ljos:211
 msgid "Navigation"
 msgstr "ナビ"

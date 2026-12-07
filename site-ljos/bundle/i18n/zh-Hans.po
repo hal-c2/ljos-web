@@ -1416,6 +1416,10 @@ msgstr "这里原生应用和 Web 应用的测量方式不同，因此各有自�
 msgid "Native apps"
 msgstr "原生应用"
 
+#: ../Site/ReviewPage.ljos:493
+msgid "Native apps were not measured in this pass"
+msgstr "本轮未测量原生应用"
+
 #: ../Demos/Cockpit/Cockpit.ljos:211
 msgid "Navigation"
 msgstr "导航"

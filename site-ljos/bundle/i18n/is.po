@@ -1416,6 +1416,10 @@ msgstr "Innbyggð forrit og vefforrit eru mæld á ólíkan hátt hér, svo hver
 msgid "Native apps"
 msgstr "Innbyggð forrit"
 
+#: ../Site/ReviewPage.ljos:493
+msgid "Native apps were not measured in this pass"
+msgstr "Innbyggð forrit voru ekki mæld í þessari umferð"
+
 #: ../Demos/Cockpit/Cockpit.ljos:211
 msgid "Navigation"
 msgstr "Leiðsögn"

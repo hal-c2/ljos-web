@@ -1416,6 +1416,10 @@ msgstr "Les apps natives et les apps web sont mesurées différemment ici, chaqu
 msgid "Native apps"
 msgstr "Apps natives"
 
+#: ../Site/ReviewPage.ljos:493
+msgid "Native apps were not measured in this pass"
+msgstr "Les apps natives n’ont pas été mesurées dans cette passe"
+
 #: ../Demos/Cockpit/Cockpit.ljos:211
 msgid "Navigation"
 msgstr "Navigation"
