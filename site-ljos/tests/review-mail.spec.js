@@ -928,10 +928,10 @@ test("the data check names a chart entry left with no number and no reason", () 
 test("no pro or con ranks an entry, counts it against the field or sets a ratio against another", () => {
   expect(benchmarked(review)).toEqual([]);
   const said = (text) => benchmarked({ families: [{ id: "x", pros: [{ text, sources: [] }] }] }).map((line) => line.replace(/^x pros\[0\]: /u, "").replace(/: .*$/u, ""));
-  for (const ranked of ["Native first frame is 10th of 13.", "Second-lowest memory after start.", "Lowest whole-session CPU.", "Starts first of the native entries.", "Shows the list 2nd, behind only egui.", "First contentful paint tied with sycamore."]) expect(said(ranked).some((one) => one.startsWith("a rank")), ranked).toBe(true);
+  for (const ranked of ["Native first frame is 10th of 13.", "Second-lowest memory after start.", "Lowest whole-session CPU.", "Starts first of the native entries.", "Shows the list 2nd, behind only egui.", "First contentful paint tied with sycamore.", "Starts last.", "Ranked 3rd on scroll.", "Its window is 10th-lowest."]) expect(said(ranked).some((one) => one.startsWith("a rank")), ranked).toBe(true);
   for (const counted of ["Most code of all 26 measured entries.", "Compiles 428 of 510 bindings ahead of time.", "Among 16 web entries it starts quickly."]) expect(said(counted).some((one) => one.startsWith('an "of N" count')), counted).toBe(true);
   for (const ratio of ["About twice egui's wait.", "Under three-fifths of slint's CPU.", "Ten times ljos-rust's wait.", "About 3× the leaders.", "Roughly half of qtquick's memory."]) expect(said(ratio).some((one) => one.startsWith("a ratio")), ratio).toBe(true);
-  for (const plain of ["Exposes accessibility roles through AccessKit.", "Licensed MIT or Apache-2.0.", "Pre-1.0: version 0.23 breaks its API between releases.", "Hot reload of .ljos files while the app runs.", "No list-virtualisation crate, so the entry wrote its own window.", "Targets 6 platforms from one codebase."]) expect(said(plain), plain).toEqual([]);
+  for (const plain of ["Exposes accessibility roles through AccessKit.", "Licensed MIT or Apache-2.0.", "Pre-1.0: version 0.23 breaks its API between releases.", "Hot reload of .ljos files while the app runs.", "No list-virtualisation crate, so the entry wrote its own window.", "Targets 6 platforms from one codebase.", "Supports 3rd-party widgets.", "Fixed in the last release.", "Starts the 2nd window on demand."]) expect(said(plain), plain).toEqual([]);
 });
 
 // The page sets pros, cons, gaps and entry summaries as plain words, so a
