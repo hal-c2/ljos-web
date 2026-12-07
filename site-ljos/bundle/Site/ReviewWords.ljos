@@ -78,10 +78,10 @@ Column {
         }
         // Its pros, then its cons, each with where it is shown.
         Repeater {
-            model: [{ id: "pros", label: t`Pros`, items: Review.prosOf(words.said) }, { id: "cons", label: t`Cons`, items: Review.consOf(words.said) }]
+            model: Review.sidesOf(words.said, { pros: t`Pros`, cons: t`Cons` })
             Column {
                 id: side
-                required property var modelData
+                required property Review.Side modelData
                 objectName: side.modelData.id === "pros" ? "reviewPros" : "reviewCons"
                 visible: side.modelData.items.length > 0
                 width: words.width

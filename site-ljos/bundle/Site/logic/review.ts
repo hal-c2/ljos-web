@@ -958,6 +958,20 @@ export function consOf(words: Words): readonly Sourced[] {
   return words.cons ?? [];
 }
 
+// A framework's pros, then its cons, each list under its own heading.
+export interface Side {
+  readonly id: "pros" | "cons";
+  readonly label: string;
+  readonly items: readonly Sourced[];
+}
+
+export function sidesOf(words: Words, labels: { readonly pros: string; readonly cons: string }): Side[] {
+  return [
+    { id: "pros", label: labels.pros, items: prosOf(words) },
+    { id: "cons", label: labels.cons, items: consOf(words) },
+  ];
+}
+
 export function gapsOf(words: Words): readonly Gap[] {
   return words.gaps ?? [];
 }
