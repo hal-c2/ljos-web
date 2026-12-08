@@ -5,7 +5,7 @@ import Ljos.Controls
 import "logic/fieldGuide.ts" as Guide
 
 // A complete searchable field guide app: typed species data, search filtering,
-// sightings, and notes live in logic/fieldGuide.ts while QML declares the view.
+// sightings, and notes live in logic/fieldGuide.ts while Ljós declares the view.
 // Try adding a species to logic/fieldGuide.ts or tuning maxLengthCm and listWidth.
 Rectangle {
     id: root

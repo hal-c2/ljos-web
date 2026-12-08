@@ -7,7 +7,7 @@ import "logic/shells.ts" as Sources
 
 // The switcher's popover (Site/ShellSwitcher.ljos): the three shells and
 // what each is, the note a narrow window needs, and the way to the
-// shell's own QML. It comes the first time the switcher is pressed
+// shell's own source. It comes the first time the switcher is pressed
 // (Site/later.js), with Ljós's own controls it is drawn in. It stands
 // over the switcher's button, the item the popover opens beside.
 Item {
