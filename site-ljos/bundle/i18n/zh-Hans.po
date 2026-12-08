@@ -1837,7 +1837,7 @@ msgstr "录制回放"
 msgid "Recorded running"
 msgstr "运行实录"
 
-#: ../Shells/Desktop.ljos:536 ../Site/MotionToggle.qml:25
+#: ../Shells/Desktop.ljos:536 ../Site/MotionToggle.ljos:26
 msgid "Reduce motion"
 msgstr "减少动态效果"
 

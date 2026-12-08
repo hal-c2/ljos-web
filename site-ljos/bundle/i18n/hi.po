@@ -1837,7 +1837,7 @@ msgstr "रिकॉर्डेड रीप्ले"
 msgid "Recorded running"
 msgstr "चलते हुए रिकॉर्ड किया गया"
 
-#: ../Shells/Desktop.ljos:536 ../Site/MotionToggle.qml:25
+#: ../Shells/Desktop.ljos:536 ../Site/MotionToggle.ljos:26
 msgid "Reduce motion"
 msgstr "गति कम करें"
 

@@ -1837,7 +1837,7 @@ msgstr "Aufgezeichnete Wiedergabe"
 msgid "Recorded running"
 msgstr "Im Betrieb aufgenommen"
 
-#: ../Shells/Desktop.ljos:536 ../Site/MotionToggle.qml:25
+#: ../Shells/Desktop.ljos:536 ../Site/MotionToggle.ljos:26
 msgid "Reduce motion"
 msgstr "Bewegung reduzieren"
 
