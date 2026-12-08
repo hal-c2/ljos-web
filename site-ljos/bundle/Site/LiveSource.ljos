@@ -6,7 +6,7 @@ import Ljos.Controls as C
 import "../sources.js" as Fetched
 import "logic/shells.ts" as Sources
 
-// The running shell's own QML, edited in place: each edit is compiled
+// The running shell's own source, edited in place: each edit is compiled
 // as the reader pauses, and one that compiles is the shell from then on,
 // with no press, the page and what runs on it kept. One that does not
 // says what broke (`broke`), and the shell stays the last that compiled.
@@ -16,7 +16,7 @@ import "logic/shells.ts" as Sources
 Item {
     id: live
 
-    // The shell whose QML this is, by its file under Shells/.
+    // The shell whose source this is, by its file under Shells/.
     property string name: "workbench"
     // Its source; `Sources.none` (no file) until it comes.
     property Sources.Source source: Sources.none
@@ -45,7 +45,7 @@ Item {
     width: parent !== null ? parent.width : 0
     height: parent !== null ? parent.height : 0
 
-    // Why the shell's QML did not come, until it does: said in place of
+    // Why the shell's source did not come, until it does: said in place of
     // the editor, with a Retry.
     property string failed: ""
 
@@ -153,7 +153,7 @@ Item {
         }
     }
 
-    // The shell's QML did not come: why, and another try.
+    // The shell's source did not come: why, and another try.
     Column {
         visible: live.failed !== ""
         // Where it starts, read from the left; a right-to-left page

@@ -6,7 +6,7 @@ import Ljos.Controls as C
 import "../sources.js" as Fetched
 import "logic/shells.ts" as Sources
 
-// A shell's own QML, the very file the site ships (Shells/), to read and
+// A shell's own source, the very file the site ships (Shells/), to read and
 // to change: Apply compiles the edit in the page and shows the site in
 // it, the page and the reader's place on it kept; a shell that does not
 // work gives way to the Elegant shell and says here what broke.
@@ -15,14 +15,14 @@ import "logic/shells.ts" as Sources
 C.Popup {
     id: panel
 
-    // The shell whose QML this is ("elegant", "workbench", "desktop").
+    // The shell whose source this is ("elegant", "workbench", "desktop").
     property string name: "elegant"
     // Why the shell shown is not the one asked for, as ShellLoader says.
     property string error: ""
     // Its source; `Sources.none` (no file) until it comes.
     property Sources.Source source: Sources.none
     readonly property bool has: source.file !== ""
-    // What the reader has written in each shell's QML and not reset, by
+    // What the reader has written in each shell's source and not reset, by
     // its file: the editor holds one shell's at a time.
     property Sources.Drafts drafts: ({})
 

@@ -187,7 +187,7 @@ Rectangle {
     }
 
     // What a shell's Source shows instead of the page shown, as the
-    // reader picked it (Workbench's explorer): a shell's QML by its file,
+    // reader picked it (Workbench's explorer): a shell's source by its file,
     // "Shells/Desktop.ljos", or "" for the page's own files. Kept here, so
     // an edit of the shell, or a swap and back, shows the same; let go of
     // here when the reader goes to another page (siteRouter), in a shell
@@ -197,7 +197,7 @@ Rectangle {
     // The pages the reader opened, in the order they were opened: kept
     // here, not in a shell, so a shell that shows them as tabs
     // (Workbench's files, Desktop's documents) shows the same ones after
-    // a swap or an edit of its own QML. Opened as the reader goes, never
+    // a swap or an edit of its own source. Opened as the reader goes, never
     // bound to the route, which would make the list the route alone.
     property var opened: []
     function keepOpen() {
@@ -227,7 +227,7 @@ Rectangle {
         Frames.reload();
     }
 
-    // What is wrong with the running shell's QML as the reader edits it
+    // What is wrong with the running shell's source as the reader edits it
     // in place (Site/LiveSource.ljos), each `{ file, line, column,
     // message, text }`: a shell's Problems and its count of diagnostics.
     property var problems: []
@@ -238,7 +238,7 @@ Rectangle {
         Running.calls = [];
     }
     // What a shell's reader has shown and hidden, by the shell's
-    // objectName: a shell made again, from an edit of its QML or on
+    // objectName: a shell made again, from an edit of its source or on
     // coming back to it, puts it back. Not bound to: nothing reads it as
     // it changes.
     property var shellStates: ({})
@@ -248,7 +248,7 @@ Rectangle {
     function kept(name) {
         return shellStates[name] ?? null;
     }
-    // Where the editor of the running shell's QML stands: the item the
+    // Where the editor of the running shell's source stands: the item the
     // shown shell's `site.source.live` slot holds, null in a shell with
     // none. The editor is made once and moves between them.
     property var liveHost: null
@@ -870,7 +870,7 @@ Rectangle {
         }
     }
 
-    // The running shell's QML, edited in place (Site/LiveSource.ljos): it
+    // The running shell's source, edited in place (Site/LiveSource.ljos): it
     // comes the first time a shell has a place for it, and stays.
     Loader {
         id: liveSource
@@ -991,7 +991,7 @@ Rectangle {
         easing.type: Easing.OutCubic
     }
 
-    // A shell's own QML, to read and change (Site/ShellSource.ljos): it
+    // A shell's own source, to read and change (Site/ShellSource.ljos): it
     // comes the first time a reader asks for it.
     Loader {
         id: shellSource

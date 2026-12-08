@@ -5,7 +5,7 @@ import Ljos.Blocks
 import Ljos.Controls as C
 import "logic/shell-site.ts" as L
 
-// The site as an editor's workspace: the site's own QML and pages as a
+// The site as an editor's workspace: the site's own source and pages as a
 // tree of files on the left, the pages opened as tabs over the page, and
 // on the right what the page is made of: its Source. Under them the
 // problems in the open file, and along the bottom what runs.
@@ -63,12 +63,12 @@ Rectangle {
             shell.view = 2;
     }
     // The file the inspector's Source shows, as picked in the explorer:
-    // the page shown until another is ("" here), else a shell's QML. This
+    // the page shown until another is ("" here), else a shell's source. This
     // shell's own is the one edited in place.
     readonly property string picked: L.given(site) ? site.picked : ""
     readonly property bool editing: picked === shellFile("Workbench")
     // A shell's file by its name. Joined, never one string or a sum: a
-    // string that ends in a QML file's name is that file to the compiler,
+    // string that ends in a source file's name is that file to the compiler,
     // which would bring every shell with this one.
     function shellFile(name: string): string {
         return ["Shells/", name, ".ljos"].join("");
@@ -516,7 +516,7 @@ Rectangle {
         }
     }
 
-    // The explorer: the site's QML and its pages, as a workspace's files.
+    // The explorer: the site's source and its pages, as a workspace's files.
     Rectangle {
         id: explorer
         // Under a phone's menu it is out of Tab's way, as what a
@@ -908,7 +908,7 @@ Rectangle {
             onClicked: shell.inspectorOpen = false
         }
         // The file picked in the explorer: the page shown, as the files
-        // it is made of, or a shell's QML.
+        // it is made of, or a shell's source.
         Item {
             visible: !shell.editing
             // Where it starts, read from the left; a right-to-left page
@@ -920,7 +920,7 @@ Rectangle {
             height: parent.height - y
             Slot { name: "site.source" }
         }
-        // This shell's own QML, edited in place. Made while another file
+        // This shell's own source, edited in place. Made while another file
         // is shown too: an edit of it is the shell only while it holds the
         // editor's place (Main.ljos `holds`).
         Item {

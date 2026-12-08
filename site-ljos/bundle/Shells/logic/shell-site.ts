@@ -183,7 +183,7 @@ export interface Pane {
     readonly icon: string
 }
 
-// A shell's QML in Workbench's explorer, without its suffix.
+// A shell's source in Workbench's explorer, without its suffix.
 export interface ShellFile {
     readonly file: string
     readonly name: string

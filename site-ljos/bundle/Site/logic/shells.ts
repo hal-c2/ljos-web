@@ -2,7 +2,7 @@
 // in Ljós's API that read it: a shell's source, a compile's answer, the
 // place a panel stands centred in.
 
-// A shell's QML as shell-sources.json holds it. `none` is the shell that
+// A shell's source as shell-sources.json holds it. `none` is the shell that
 // has not come (yet): no file.
 export interface Source {
   readonly file: string;
@@ -94,7 +94,7 @@ export function isBox(v: unknown): v is Box {
   return typeof v === "object" && v !== null && "width" in v && typeof v.width === "number" && "height" in v && typeof v.height === "number";
 }
 
-// What the reader wrote in each shell's QML, by its file.
+// What the reader wrote in each shell's source, by its file.
 export type Drafts = { [file: string]: string };
 
 // A shell a reader may pick, as Preferences lists them.
