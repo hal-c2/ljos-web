@@ -323,6 +323,13 @@ plain.describe("the fence contract", () => {
     expect(qtQml(ljos)).toBe(false);
     expect(qtQml(relabelled)).toBe(false);
     expect(qtQml(harnessed)).toBe(false);
+    // A comment neither makes nor hides a Ljós import.
+    const qml = (code) => assemble(extractBlocks("```qml\n" + code + "\n```\n")).examples[0];
+    expect(qtQml(qml("/*\nimport Ljos.Ui\n*/\nimport QtQuick\nRectangle {}"))).toBe(true);
+    expect(qtQml(qml("import QtQuick\n// import Ljos.Ui\nRectangle {}"))).toBe(true);
+    expect(qtQml(qml('import QtQuick\nText { text: "/*" }\nimport Ljos.Ui'))).toBe(false);
+    expect(qtQml(qml("import /* the dialect */ Ljos.Ui\nRectangle {}"))).toBe(false);
+    expect(qtQml(qml("/* a note */ import Ljos.Ui\nRectangle {}"))).toBe(false);
     expect(qt.entry).toBe("Main.qml");
     const label = '<span class="ljos-codeblock__qt">Qt QML</span>';
     expect(renderStatic(qt)).toContain(label);
