@@ -333,10 +333,13 @@ test("the nightly run never deploys", () => {
   assert.equal(d.deployJob, false);
 });
 
-test("only a push to main here and the nightly run report a main check, and never once cancelled", () => {
+// Only the whole suite moves `verified`: a push skips the heavy tier, and
+// a skipped job passes the main check, so a push reporting would hide a
+// nightly failure.
+test("only the nightly run reports a main check, and never once cancelled", () => {
   assert.deepEqual(
     runs.filter((r) => decide(r).mainCheck).map((r) => r.name),
-    ["push to main", "nightly"],
+    ["nightly"],
   );
   for (const run of runs) assert.equal(decide(run).mainCheckCancelled, false, run.name);
 });

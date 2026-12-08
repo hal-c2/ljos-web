@@ -250,8 +250,9 @@ tests, and deploys the root build with a `CNAME` naming the
 repository's Pages domain, for `https://ljos.dev/`. Only a push to
 main in hal-c2/ljos-web deploys; a fork's push builds and tests
 only. A pull request builds and tests at both bases and never
-deploys. Every push to main here, and the nightly run of the whole
-suite, is also the main check: when every
+deploys. The nightly run of the whole suite is the main check (a
+push to main skips the heavy tier, so its pass would say nothing of
+it): when every
 job passes, the `verified` branch moves to its commit; when one
 fails, the `main-check` issue names the jobs and the commits since
 `verified`. Each run builds and tests without waiting for any other;
@@ -264,7 +265,8 @@ GitHub does not promise to start waiting deploys in the order they
 were made, so the turns alone do not keep an older commit from
 landing after a newer one, or a re-run of an old run from putting
 its old build live: the freshness guard (`.github/scripts/fresh-head.sh`)
-does. Once the build and every suite pass, the `fresh` job asks it
+does. Once the build (behind the gate) and the check pass, the
+`fresh` job asks it
 whether a commit has landed on the run's branch since the run's own
 that changes a path the site is built from; if one has, a push's
 deploy is skipped, so a stale run never waits for a turn, and the
