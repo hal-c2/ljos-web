@@ -422,10 +422,10 @@ test("the Pantry is looked into while its shell is rewritten", async ({ page }) 
   // The code is taller than the frame it scrolls in: brought to the middle
   // whole, it would be scrolled inside its frame. Its caption is brought
   // there, and a line near its top pressed.
-  const code = page.getByRole("textbox", { name: "Edit the Pantry's Shell.qml" }).first();
+  const code = page.getByRole("textbox", { name: "Edit the Pantry's Shell.ljos" }).first();
   // The highlighted code keeps its runs of spaces as no-break ones.
   const text = (await code.innerText()).replaceAll("\u00a0", " ");
-  await centre(page.getByText("Shell.qml: edit it live"));
+  await centre(page.getByText("Shell.ljos: edit it live"));
   const top = await code.boundingBox();
   await page.mouse.click(top.x + 80, top.y + 30);
   await expect(page.locator(".cm-editor.cm-focused"), "the code editor has the keyboard").toBeVisible({ timeout: 30_000 });

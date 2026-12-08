@@ -1,6 +1,6 @@
 Feature: How light a Ljós app is, measured in a Linux guest in the page
   The light page (/light/) shows Ljós apps built for a small 64-bit Arm
-  machine, each one program with its QML compiled in (ljos-ui's
+  machine, each one program with its source compiled in (ljos-ui's
   `mise run bundle`), and what each weighs: the program's size, as built
   and as downloaded, and the memory it holds while it runs. The numbers
   are measured in unkernel (github.com/pithings/unkernel), a Debian

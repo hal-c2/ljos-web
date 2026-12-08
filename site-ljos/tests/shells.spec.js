@@ -1354,7 +1354,7 @@ for (const shell of ["elegant", "cyberpunk"]) {
       await expect(menu).toHaveCSS("opacity", "1");
       found.push(...(await small(menu)));
       await press(menu.getByRole("button", { name: SWITCHER }));
-      const choices = page.getByRole("radio").or(page.getByRole("button", { name: "View this shell's QML", exact: true })).filter({ visible: true });
+      const choices = page.getByRole("radio").or(page.getByRole("button", { name: "View this shell's source", exact: true })).filter({ visible: true });
       await expect(choices.first()).toBeVisible();
       found.push(...(await choices.evaluateAll(short, 44)));
       expect(found, "under 44 pixels high").toEqual([]);
@@ -1548,21 +1548,21 @@ test("with reduced motion a swap is a crossfade, never a cut", async ({ browser 
   }
 });
 
-test("the shell's own QML is shown, a broken edit falls back and says why, and Reset mends it", async ({ browser }) => {
+test("the shell's own source is shown, a broken edit falls back and says why, and Reset mends it", async ({ browser }) => {
   const context = await reader(browser);
   try {
     const page = await context.newPage();
     await open(page, "/start/first-app/");
     await pick(page, "workbench");
     await press(switcher(page));
-    await press(page.getByRole("button", { name: "View this shell's QML", exact: true }));
+    await press(page.getByRole("button", { name: "View this shell's source", exact: true }));
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByText("Source of Shells/Workbench.ljos", { exact: true })).toBeVisible();
-    const editor = dialog.getByRole("textbox", { name: "Edit this shell's QML" });
+    const editor = dialog.getByRole("textbox", { name: "Edit this shell's source" });
     await expect(editor).toContainText("workbenchShell");
     await editor.click();
     // The field becomes an editor once a reader is in it (Site/CodeEditor.ljos).
-    await expect(page.locator(`.cm-content[aria-label="Edit this shell's QML"]`)).toBeFocused({ timeout: 30_000 });
+    await expect(page.locator(`.cm-content[aria-label="Edit this shell's source"]`)).toBeFocused({ timeout: 30_000 });
     await page.keyboard.press("ControlOrMeta+End");
     await page.keyboard.type("\n}}");
     await press(dialog.getByRole("button", { name: "Apply", exact: true }));
@@ -1599,12 +1599,12 @@ for (const shell of SHELLS) {
       await open(page, "/start/first-app/");
       expect(await showing(page)).toBe(shell);
       await press(switcher(page));
-      await press(page.getByRole("button", { name: "View this shell's QML", exact: true }));
+      await press(page.getByRole("button", { name: "View this shell's source", exact: true }));
       const source = page.getByRole("dialog", { name: `Source of Shells/${LABEL[shell]}.ljos` });
-      const editor = source.getByRole("textbox", { name: "Edit this shell's QML" });
+      const editor = source.getByRole("textbox", { name: "Edit this shell's source" });
       await expect(editor).toContainText(`${shell}Shell`);
       await editor.click();
-      await expect(page.locator(`.cm-content[aria-label="Edit this shell's QML"]`)).toBeFocused({ timeout: 30_000 });
+      await expect(page.locator(`.cm-content[aria-label="Edit this shell's source"]`)).toBeFocused({ timeout: 30_000 });
       await page.keyboard.press("ControlOrMeta+a");
       await page.keyboard.insertText(edited);
       await press(source.getByRole("button", { name: "Apply", exact: true }));
@@ -1662,12 +1662,12 @@ test("the Observer follows a shell that moves the page without resizing it", asy
     await open(page, "/start/first-app/");
     await pick(page, "workbench");
     await press(switcher(page));
-    await press(page.getByRole("button", { name: "View this shell's QML", exact: true }));
+    await press(page.getByRole("button", { name: "View this shell's source", exact: true }));
     const source = page.getByRole("dialog", { name: /^Source of Shells\// });
-    const editor = source.getByRole("textbox", { name: "Edit this shell's QML" });
+    const editor = source.getByRole("textbox", { name: "Edit this shell's source" });
     await expect(editor).toContainText("workbenchShell");
     await editor.click();
-    await expect(page.locator(`.cm-content[aria-label="Edit this shell's QML"]`)).toBeFocused({ timeout: 30_000 });
+    await expect(page.locator(`.cm-content[aria-label="Edit this shell's source"]`)).toBeFocused({ timeout: 30_000 });
     await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.insertText(MOVING_SHELL);
     await press(source.getByRole("button", { name: "Apply", exact: true }));
@@ -1752,7 +1752,7 @@ test("the site's buttons are set in its own type", async ({ browser }) => {
         return "no words";
       });
     await press(switcher(page));
-    const view = page.getByRole("button", { name: "View this shell's QML", exact: true });
+    const view = page.getByRole("button", { name: "View this shell's source", exact: true });
     await expect.poll(() => face(view)).toMatch(/^"?Inter/);
     await press(view);
     const dialog = page.getByRole("dialog", { name: /^Source of Shells\// });
@@ -1933,7 +1933,7 @@ test("the header's icon takes the text colour of the shell picked", async ({ bro
   }
 });
 
-test("each shell's source shows that shell's own QML, and keeps the reader's edits to each", async ({ browser }) => {
+test("each shell's source shows that shell's own source, and keeps the reader's edits to each", async ({ browser }) => {
   const context = await reader(browser);
   try {
     const page = await context.newPage();
@@ -1941,16 +1941,16 @@ test("each shell's source shows that shell's own QML, and keeps the reader's edi
     await pick(page, "workbench");
     // Named by the file it shows; the shell choices are a dialog too.
     const dialog = page.getByRole("dialog", { name: /^Source of Shells\// });
-    const editor = dialog.getByRole("textbox", { name: "Edit this shell's QML" });
+    const editor = dialog.getByRole("textbox", { name: "Edit this shell's source" });
     const view = async () => {
       await press(switcher(page));
-      await press(page.getByRole("button", { name: "View this shell's QML", exact: true }));
+      await press(page.getByRole("button", { name: "View this shell's source", exact: true }));
       await expect(dialog).toBeVisible();
     };
     await view();
     await expect(editor).toContainText("workbenchShell");
     await editor.click();
-    await expect(page.locator(`.cm-content[aria-label="Edit this shell's QML"]`)).toBeFocused({ timeout: 30_000 });
+    await expect(page.locator(`.cm-content[aria-label="Edit this shell's source"]`)).toBeFocused({ timeout: 30_000 });
     await page.keyboard.press("ControlOrMeta+Home");
     await page.keyboard.type("// the reader's own\n");
     await expect(editor).toContainText("// the reader's own");
@@ -1959,7 +1959,7 @@ test("each shell's source shows that shell's own QML, and keeps the reader's edi
     await pick(page, "desktop");
     await view();
     await expect(dialog).toHaveAccessibleName("Source of Shells/Desktop.ljos");
-    await expect(editor, "the Desktop shell's own QML").toContainText("desktopShell");
+    await expect(editor, "the Desktop shell's own source").toContainText("desktopShell");
     await expect(editor).not.toContainText("// the reader's own");
     await press(dialog.getByRole("button", { name: "Close shell source", exact: true }));
     await expect(dialog).toBeHidden();
@@ -2384,7 +2384,7 @@ test("Cyberpunk's nav rail goes to each part of the site and marks where the rea
     await expect(rail.getByRole("link", { name: "Docs", exact: true })).not.toHaveAttribute("aria-current", "page");
     await press(rail.getByRole("button", { name: "Source", exact: true }));
     await expect(page.getByRole("dialog", { name: "Source of Shells/Cyberpunk.ljos" })).toBeVisible();
-    await expect(page.getByRole("textbox", { name: "Edit this shell's QML" })).toContainText("cyberpunkShell");
+    await expect(page.getByRole("textbox", { name: "Edit this shell's source" })).toContainText("cyberpunkShell");
   } finally {
     await context.close();
   }
@@ -2582,7 +2582,7 @@ async function tipOf(page, control, words) {
   await expect(page.getByRole("tooltip").filter({ visible: true }), `the tooltip of ${await control.getAttribute("aria-label")}`).toHaveText(words);
 }
 const statusBar = (page) => page.getByRole("status", { name: "Status bar", exact: true }).filter({ visible: true });
-// The running shell's QML is the inspector's once Workbench.ljos is picked
+// The running shell's source is the inspector's once Workbench.ljos is picked
 // in the explorer; on a phone, that pane is chosen first.
 async function editShell(page) {
   const views = page.getByRole("tablist", { name: "Views", exact: true });
@@ -2665,8 +2665,8 @@ test("editing Workbench's Source tab changes the running page in place", async (
 
     const inspector = inspectorOf(page);
     await editShell(page);
-    await inspector.getByRole("textbox", { name: "Edit the running shell's QML" }).click();
-    const source = page.locator(`.cm-content[aria-label="Edit the running shell's QML"]`);
+    await inspector.getByRole("textbox", { name: "Edit the running shell's source" }).click();
+    const source = page.locator(`.cm-content[aria-label="Edit the running shell's source"]`);
     await expect(source).toBeFocused({ timeout: 30_000 });
     await replaceEditor(page, source, edited);
     const status = statusBar(page);
@@ -2713,8 +2713,8 @@ test("an edit that compiles but fails as it is made leaves the last that ran", a
     await open(page, "/start/first-app/");
     const inspector = inspectorOf(page);
     await editShell(page);
-    await inspector.getByRole("textbox", { name: "Edit the running shell's QML" }).click();
-    const source = page.locator(`.cm-content[aria-label="Edit the running shell's QML"]`);
+    await inspector.getByRole("textbox", { name: "Edit the running shell's source" }).click();
+    const source = page.locator(`.cm-content[aria-label="Edit the running shell's source"]`);
     await expect(source).toBeFocused({ timeout: 30_000 });
     await replaceEditor(page, source, edited);
     const status = statusBar(page);
@@ -2758,8 +2758,8 @@ test("the reader's place is kept when a live edit is put back", async ({ browser
     await open(page, "/start/first-app/");
     const inspector = inspectorOf(page);
     await editShell(page);
-    await inspector.getByRole("textbox", { name: "Edit the running shell's QML" }).click();
-    const source = page.locator(`.cm-content[aria-label="Edit the running shell's QML"]`);
+    await inspector.getByRole("textbox", { name: "Edit the running shell's source" }).click();
+    const source = page.locator(`.cm-content[aria-label="Edit the running shell's source"]`);
     await expect(source).toBeFocused({ timeout: 30_000 });
     await replaceEditor(page, source, edited);
     const status = statusBar(page);
@@ -2813,8 +2813,8 @@ test("an edit still compiling doesn't take over the shell switched to", async ({
     const page = await context.newPage();
     await open(page, "/start/first-app/");
     await editShell(page);
-    await inspectorOf(page).getByRole("textbox", { name: "Edit the running shell's QML" }).click();
-    const source = page.locator(`.cm-content[aria-label="Edit the running shell's QML"]`);
+    await inspectorOf(page).getByRole("textbox", { name: "Edit the running shell's source" }).click();
+    const source = page.locator(`.cm-content[aria-label="Edit the running shell's source"]`);
     await expect(source).toBeFocused({ timeout: 30_000 });
     await replaceEditor(page, source, edited);
     await compiling;
@@ -2848,7 +2848,7 @@ test("an edit still compiling doesn't take over the shell switched to", async ({
 
 test("the editor holds the shell that asked for it", async ({ browser }) => {
   const context = await reader(browser, { kept: "workbench" });
-  // Which shell's QML the editor took is recorded (bundle/sources.js).
+  // Which shell's source the editor took is recorded (bundle/sources.js).
   await context.addInitScript(() => {
     globalThis.__ljosTest = {};
   });
@@ -2867,13 +2867,13 @@ test("the editor holds the shell that asked for it", async ({ browser }) => {
     await coming;
     await pick(page, "desktop");
     arrive();
-    // The editor has come, and taken its QML, while Desktop is shown.
-    await expect.poll(() => page.evaluate(() => globalThis.__ljosTest.liveHeld), { message: "the editor came while Desktop was shown, and took Workbench's QML", timeout: 30_000 }).toBe("workbench");
+    // The editor has come, and taken its source, while Desktop is shown.
+    await expect.poll(() => page.evaluate(() => globalThis.__ljosTest.liveHeld), { message: "the editor came while Desktop was shown, and took Workbench's source", timeout: 30_000 }).toBe("workbench");
     expect(await showing(page)).toBe("desktop");
     await pick(page, "workbench");
     await editShell(page);
-    const editor = inspectorOf(page).getByRole("textbox", { name: "Edit the running shell's QML" });
-    await expect(editor, "Workbench's QML").toContainText("workbenchShell", { timeout: 30_000 });
+    const editor = inspectorOf(page).getByRole("textbox", { name: "Edit the running shell's source" });
+    await expect(editor, "Workbench's source").toContainText("workbenchShell", { timeout: 30_000 });
   } finally {
     arrive();
     await context.close();
@@ -2895,8 +2895,8 @@ test("an edit that faults after it came up is never the one fallen back to", asy
     const page = await context.newPage();
     await open(page, "/start/first-app/");
     await editShell(page);
-    await inspectorOf(page).getByRole("textbox", { name: "Edit the running shell's QML" }).click();
-    const source = page.locator(`.cm-content[aria-label="Edit the running shell's QML"]`);
+    await inspectorOf(page).getByRole("textbox", { name: "Edit the running shell's source" }).click();
+    const source = page.locator(`.cm-content[aria-label="Edit the running shell's source"]`);
     await expect(source).toBeFocused({ timeout: 30_000 });
     await replaceEditor(page, source, edited);
     const status = statusBar(page);
@@ -2956,8 +2956,8 @@ test("an answer to text since changed is not shown over it", async ({ browser })
     const page = await context.newPage();
     await open(page, "/start/first-app/");
     await editShell(page);
-    await inspectorOf(page).getByRole("textbox", { name: "Edit the running shell's QML" }).click();
-    const source = page.locator(`.cm-content[aria-label="Edit the running shell's QML"]`);
+    await inspectorOf(page).getByRole("textbox", { name: "Edit the running shell's source" }).click();
+    const source = page.locator(`.cm-content[aria-label="Edit the running shell's source"]`);
     await expect(source).toBeFocused({ timeout: 30_000 });
     await replaceEditor(page, source, broken);
     await compiling;
@@ -3032,8 +3032,8 @@ test("an edit without the editor's place leaves the last that ran", async ({ bro
     await open(page, "/start/first-app/");
     const inspector = inspectorOf(page);
     await editShell(page);
-    await inspector.getByRole("textbox", { name: "Edit the running shell's QML" }).click();
-    const source = page.locator(`.cm-content[aria-label="Edit the running shell's QML"]`);
+    await inspector.getByRole("textbox", { name: "Edit the running shell's source" }).click();
+    const source = page.locator(`.cm-content[aria-label="Edit the running shell's source"]`);
     await expect(source).toBeFocused({ timeout: 30_000 });
     await replaceEditor(page, source, edited);
     const status = statusBar(page);
@@ -3053,9 +3053,9 @@ test("an edit without the editor's place leaves the last that ran", async ({ bro
   }
 });
 
-// The shells' QML comes in its own file: one that did not come says so
+// The shells' source comes in its own file: one that did not come says so
 // in the editor's place, with a Retry, and Reset waits for it.
-test("the editor says when the shell's QML did not come, and tries again", async ({ browser }) => {
+test("the editor says when the shell's source did not come, and tries again", async ({ browser }) => {
   const context = await reader(browser, { kept: "workbench" });
   // Asked as data, each time anew: a module script that failed may be
   // kept as failed by the browser, and a Retry would never come.
@@ -3070,10 +3070,10 @@ test("the editor says when the shell's QML did not come, and tries again", async
     await open(page, "/start/first-app/");
     const inspector = inspectorOf(page);
     await editShell(page);
-    await expect(inspector.getByRole("alert").filter({ hasText: /^The shell's QML could not be loaded/ }), "why there is nothing to edit").toBeVisible({ timeout: 30_000 });
+    await expect(inspector.getByRole("alert").filter({ hasText: /^The shell's source could not be loaded/ }), "why there is nothing to edit").toBeVisible({ timeout: 30_000 });
     await expect(inspector.getByRole("button", { name: "Reset", exact: true })).toBeDisabled();
     await press(inspector.getByRole("button", { name: "Retry", exact: true }));
-    await expect(inspector.getByRole("textbox", { name: "Edit the running shell's QML" })).toContainText("workbenchShell", { timeout: 30_000 });
+    await expect(inspector.getByRole("textbox", { name: "Edit the running shell's source" })).toContainText("workbenchShell", { timeout: 30_000 });
     await expect(inspector.getByRole("alert")).toHaveCount(0);
     await expect(inspector.getByRole("button", { name: "Reset", exact: true })).toBeEnabled();
     expect(asked, "the sources fetched, once refused and once again").toEqual(["fetch", "fetch"]);
@@ -3084,7 +3084,7 @@ test("the editor says when the shell's QML did not come, and tries again", async
 
 // An answer that came but holds no shells is no catalog: it is not kept,
 // and the editor says so with a Retry, as for one that did not come.
-test("the editor says when the shells' QML came with no shells in it, and tries again", async ({ browser }) => {
+test("the editor says when the shells' source came with no shells in it, and tries again", async ({ browser }) => {
   const context = await reader(browser, { kept: "workbench" });
   let asked = 0;
   await context.route(/\/shell-sources\.json$/, async (route) => {
@@ -3097,10 +3097,10 @@ test("the editor says when the shells' QML came with no shells in it, and tries 
     await open(page, "/start/first-app/");
     const inspector = inspectorOf(page);
     await editShell(page);
-    await expect(inspector.getByRole("alert").filter({ hasText: /^The shell's QML could not be loaded/ }), "why there is nothing to edit").toBeVisible({ timeout: 30_000 });
+    await expect(inspector.getByRole("alert").filter({ hasText: /^The shell's source could not be loaded/ }), "why there is nothing to edit").toBeVisible({ timeout: 30_000 });
     await expect(inspector.getByRole("button", { name: "Reset", exact: true })).toBeDisabled();
     await press(inspector.getByRole("button", { name: "Retry", exact: true }));
-    await expect(inspector.getByRole("textbox", { name: "Edit the running shell's QML" })).toContainText("workbenchShell", { timeout: 30_000 });
+    await expect(inspector.getByRole("textbox", { name: "Edit the running shell's source" })).toContainText("workbenchShell", { timeout: 30_000 });
     await expect(inspector.getByRole("alert")).toHaveCount(0);
     expect(asked, "the answer with no shells was not kept: Retry asked again").toBe(2);
   } finally {
@@ -3123,8 +3123,8 @@ test("Workbench on a phone keeps the pane chosen across an edit, and shows the p
     const views = page.getByRole("tablist", { name: "Views", exact: true });
     await editShell(page);
     await expect(views.getByRole("tab", { name: "Inspector", exact: true }), "picking the file chose its pane").toHaveAttribute("aria-selected", "true");
-    await page.getByRole("textbox", { name: "Edit the running shell's QML" }).filter({ visible: true }).click();
-    const source = page.locator(`.cm-content[aria-label="Edit the running shell's QML"]`);
+    await page.getByRole("textbox", { name: "Edit the running shell's source" }).filter({ visible: true }).click();
+    const source = page.locator(`.cm-content[aria-label="Edit the running shell's source"]`);
     await expect(source).toBeFocused({ timeout: 30_000 });
     await replaceEditor(page, source, edited);
     const renamed = views.getByRole("tab", { name: "Inspector, edited", exact: true });
@@ -3155,8 +3155,8 @@ test("Workbench's Problems tab on a phone says how many there are", async ({ bro
     await press(page.getByRole("tablist", { name: "Panel", exact: true }).getByRole("tab", { name: "MCP log", exact: true }));
     await editShell(page);
     await expect(views.getByRole("tab", { name: "Inspector", exact: true }), "picking the file chose its pane").toHaveAttribute("aria-selected", "true");
-    await page.getByRole("textbox", { name: "Edit the running shell's QML" }).filter({ visible: true }).click();
-    const source = page.locator(`.cm-content[aria-label="Edit the running shell's QML"]`);
+    await page.getByRole("textbox", { name: "Edit the running shell's source" }).filter({ visible: true }).click();
+    const source = page.locator(`.cm-content[aria-label="Edit the running shell's source"]`);
     await expect(source).toBeFocused({ timeout: 30_000 });
     await replaceEditor(page, source, `${shipped}\n}}`);
     await expect(views.getByRole("tab", { name: "Problems 1", exact: true }), "the broken edit is counted").toBeVisible({ timeout: 30_000 });
@@ -3265,14 +3265,14 @@ test("Workbench's explorer opens each kind of file, and the pages opened stay op
     await expect(files.nth(1)).toHaveAttribute("aria-selected", "true");
 
     await press(explorer.getByRole("button", { name: "Desktop.ljos", exact: true }));
-    await expect(inspectorOf(page).getByRole("region", { name: "Source of Shells/Desktop.ljos", exact: true }), "Desktop's QML, in the inspector").toBeVisible();
+    await expect(inspectorOf(page).getByRole("region", { name: "Source of Shells/Desktop.ljos", exact: true }), "Desktop's source, in the inspector").toBeVisible();
     await expect(page.getByRole("dialog"), "no dialog over the page").toHaveCount(0);
 
     await press(page.getByRole("button", { name: "Collapse inspector", exact: true }));
     await expect(inspectorOf(page)).toBeHidden();
     await press(explorer.getByRole("button", { name: "Workbench.ljos", exact: true }));
     await expect(inspectorOf(page), "the inspector, opened on its Source").toBeVisible();
-    await expect(inspectorOf(page).getByRole("textbox", { name: "Edit the running shell's QML" })).toContainText("workbenchShell");
+    await expect(inspectorOf(page).getByRole("textbox", { name: "Edit the running shell's source" })).toContainText("workbenchShell");
 
     const demos = explorer.getByRole("button", { name: "Demos/", exact: true });
     await expect(demos).toHaveAttribute("aria-pressed", "true");
@@ -3296,11 +3296,11 @@ test("Workbench's explorer opens each kind of file, and the pages opened stay op
 // The inspector's Source is of the file picked in the explorer: the page
 // shown until another is picked, as its files are in the bundle (and a
 // docs page's Markdown as ljos-ui's docs/site has it), each its own tab;
-// the running shell's QML, to edit, only once Workbench.ljos is picked.
+// the running shell's source, to edit, only once Workbench.ljos is picked.
 const BUNDLE = join(dirname(fileURLToPath(import.meta.url)), "../bundle");
 const sourcePane = (page, file) => inspectorOf(page).getByRole("region", { name: `Source of ${file}`, exact: true });
 const codeOf = (page, file) => sourcePane(page, file).getByRole("group", { name: `Code of ${file}`, exact: true });
-const liveEditor = (page) => inspectorOf(page).getByRole("textbox", { name: "Edit the running shell's QML" });
+const liveEditor = (page) => inspectorOf(page).getByRole("textbox", { name: "Edit the running shell's source" });
 // Its first lines, as the code's text has them: a line ends in a break,
 // which is no character of the text.
 const firstLines = (file, count) => readFileSync(join(BUNDLE, file), "utf8").split("\n").slice(0, count).join("");
@@ -3316,14 +3316,14 @@ test("Workbench's Source shows the file picked in its explorer, and the switcher
     const doc = "docs/site/start/first-app.md";
     await expect(codeOf(page, doc), "the docs page's own Markdown").toContainText("title: Your First App");
     await expect(codeOf(page, doc)).toContainText("# Your First App");
-    await expect(liveEditor(page), "not the shell's QML").toBeHidden();
+    await expect(liveEditor(page), "not the shell's source").toBeHidden();
 
     await press(explorer.getByRole("link", { name: "ChartsPage.ljos", exact: true }));
     const files = inspectorOf(page).getByRole("tablist", { name: "Files of this page", exact: true }).getByRole("tab");
     await expect(files).toHaveText(["ChartsPage.ljos", "place.ts", "charts.ts", "charts-live.js"]);
     await expect(files.nth(0)).toHaveAttribute("aria-selected", "true");
     const charts = codeOf(page, "Site/ChartsPage.ljos");
-    await expect(charts, "the page's QML as the bundle has it").toContainText(firstLines("Site/ChartsPage.ljos", 9));
+    await expect(charts, "the page's source as the bundle has it").toContainText(firstLines("Site/ChartsPage.ljos", 9));
     await expect(charts.locator("[class*=tok-]").first(), "highlighted").toBeVisible();
     await press(files.nth(2));
     await expect(files.nth(2)).toHaveAttribute("aria-selected", "true");
@@ -3339,16 +3339,16 @@ test("Workbench's Source shows the file picked in its explorer, and the switcher
     await expect(page.getByRole("dialog"), "shown in the Source, not a dialog").toHaveCount(0);
 
     await press(explorer.getByRole("button", { name: "Workbench.ljos", exact: true }));
-    await expect(liveEditor(page), "the running shell's QML, to edit").toContainText("workbenchShell");
+    await expect(liveEditor(page), "the running shell's source, to edit").toContainText("workbenchShell");
     await press(explorer.getByRole("link", { name: "Landing.ljos", exact: true }));
     await expect(codeOf(page, "Site/Landing.ljos")).toContainText(firstLines("Site/Landing.ljos", 3));
     await expect(liveEditor(page)).toBeHidden();
 
     await press(switcher(page));
-    await press(page.getByRole("button", { name: "View this shell's QML", exact: true }));
+    await press(page.getByRole("button", { name: "View this shell's source", exact: true }));
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByText("Source of Shells/Workbench.ljos", { exact: true })).toBeVisible();
-    await expect(dialog.getByRole("textbox", { name: "Edit this shell's QML" })).toContainText("workbenchShell");
+    await expect(dialog.getByRole("textbox", { name: "Edit this shell's source" })).toContainText("workbenchShell");
     expect(said).toEqual([]);
   } finally {
     await context.close();
@@ -3725,7 +3725,7 @@ test("Desktop's menus do what they say", async ({ browser }) => {
     await press(about.getByRole("button", { name: "Close", exact: true }));
     await expect(about).toBeHidden();
 
-    await menu(page, "File", "View this shell's QML");
+    await menu(page, "File", "View this shell's source");
     const source = page.getByRole("dialog", { name: "Source of Shells/Desktop.ljos" });
     await expect(source).toBeVisible();
     await press(source.getByRole("button", { name: "Close shell source", exact: true }));
@@ -3835,7 +3835,7 @@ test("Desktop's toolbar says what each button does, and its status bar what runs
       ["Observer", "Toggle live Observer panel"],
       ["Switch shell", "Switch between Elegant, Cyberpunk, Workbench, and Desktop shells"],
       ["Scheme", "Toggle light and dark colour scheme"],
-      ["View QML", "View this shell's QML source"],
+      ["View source", "View this shell's source"],
     ]) {
       const control = toolbar.getByRole("button", { name, exact: true });
       await expect(control, `${name} is in the toolbar`).toBeVisible();
