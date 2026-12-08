@@ -2683,8 +2683,8 @@ msgid "Turn the crown to set"
 msgstr "Snúðu krónunni til að stilla"
 
 #: ../Site/BuiltWith.ljos:38
-msgid "Turns a static HTML, CSS and JavaScript page into a runnable QML app you can read and edit. What it can’t convert, it reports."
-msgstr "Breytir statískri HTML-, CSS- og JavaScript-síðu í keyranlegt QML-forrit sem þú getur lesið og breytt. Það greinir frá því sem ekki tekst að umbreyta."
+msgid "Turns a static HTML, CSS and JavaScript page into a runnable app in Qt’s QML, which Ljós runs and you can read and edit. What it can’t convert, it reports."
+msgstr "Breytir statískri HTML-, CSS- og JavaScript-síðu í keyranlegt forrit í QML frá Qt, sem Ljós keyrir og þú getur lesið og breytt. Það greinir frá því sem ekki tekst að umbreyta."
 
 #: ../Demos/WatchDemo.ljos:222
 msgid "Turns the crown down a notch"

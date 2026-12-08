@@ -2683,8 +2683,8 @@ msgid "Turn the crown to set"
 msgstr "クラウンを回して設定"
 
 #: ../Site/BuiltWith.ljos:38
-msgid "Turns a static HTML, CSS and JavaScript page into a runnable QML app you can read and edit. What it can’t convert, it reports."
-msgstr "静的な HTML、CSS、JavaScript のページを、読んで編集できる実行可能な QML アプリに変換します。変換できない部分はレポートとして知らせます。"
+msgid "Turns a static HTML, CSS and JavaScript page into a runnable app in Qt’s QML, which Ljós runs and you can read and edit. What it can’t convert, it reports."
+msgstr "静的な HTML、CSS、JavaScript のページを、Qt の QML で書かれた実行可能なアプリに変換します。Ljós で動き、読んで編集できます。変換できない部分はレポートとして知らせます。"
 
 #: ../Demos/WatchDemo.ljos:222
 msgid "Turns the crown down a notch"
