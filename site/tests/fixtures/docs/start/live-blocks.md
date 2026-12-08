@@ -30,29 +30,6 @@ Rectangle {
 }
 ```
 
-An app in Ljós's dialect:
-
-```ljos
-import Ljos.Ui
-import Ljos.Core
-
-Rectangle {
-    width: 200
-    height: 60
-    color: "#20242e"
-    property int unread: 3
-    Text {
-        anchors.centerIn: parent
-        color: "#e8eaf0"
-        text: match (unread) {
-            when 0: t`No messages`;
-            when 1: t`One message`;
-            default: t`${unread} unread`;
-        }
-    }
-}
-```
-
 A snippet in a harness:
 
 ```qml harness=window
@@ -152,6 +129,29 @@ Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             text: "Press"
             onClicked: root.count += 1
+        }
+    }
+}
+```
+
+An app in Ljós's dialect:
+
+```ljos
+import Ljos.Ui
+import Ljos.Core
+
+Rectangle {
+    width: 200
+    height: 60
+    color: "#20242e"
+    property int unread: 3
+    Text {
+        anchors.centerIn: parent
+        color: "#e8eaf0"
+        text: match (unread) {
+            when 0: t`No messages`;
+            when 1: t`One message`;
+            default: t`${unread} unread`;
         }
     }
 }
