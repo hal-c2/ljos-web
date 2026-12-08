@@ -323,7 +323,7 @@ test("the heavy tier runs nightly and on a dispatch, never on a pull request, a 
     runs.filter((r) => decide(r).heavy).map((r) => r.name),
     runs.filter((r) => r.event === "schedule" || r.event === "workflow_dispatch").map((r) => r.name),
   );
-  assert.equal(decide(runs.find((r) => r.name === "push to main")).heavy, false, "a merge's deploy waits on the whole suite");
+  assert.equal(decide(runs.find((r) => r.name === "push to main")).heavy, false, "a push to main runs the heavy tier, so its deploy waits on the whole suite again");
 });
 
 test("the nightly run never deploys", () => {
