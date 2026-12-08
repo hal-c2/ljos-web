@@ -35,7 +35,7 @@ Grid {
             name: "eldur",
             title: t`Eldur`,
             href: "https://github.com/hal-c2/eldur",
-            body: t`Turns a static HTML, CSS and JavaScript page into a runnable app in Qt’s QML, which Ljós runs and you can read and edit. What it can’t convert, it reports.`,
+            body: t`Turns a static HTML, CSS and JavaScript page into a runnable app that Ljós runs and you can read and edit. What it can’t convert, it reports.`,
             bodyAt: "",
             bodyThere: "",
             picture: "/pictures/built-eldur",
