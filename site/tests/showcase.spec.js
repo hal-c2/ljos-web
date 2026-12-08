@@ -113,7 +113,7 @@ test("a broken shell is refused, the running shell stays, and the next good edit
   await fig.locator(".pantry-apply").click();
   const errors = fig.locator(".pantry-editor__errors");
   await expect(errors).toBeVisible({ timeout: 30000 });
-  await expect(errors).toContainText("Shell.qml:");
+  await expect(errors).toContainText("Shell.ljos:");
   // The app's shell never went away, and the basket still works.
   await expect(fig.getByText("The Corner Pantry", { exact: true })).toBeVisible();
   await fig.getByRole("button", { name: "Add jam" }).click();

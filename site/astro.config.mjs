@@ -133,7 +133,7 @@ export default defineConfig({
         // Only the Pantry flagship takes a visitor's shell (A9):
         // its entry carries the block contracts it is compiled
         // against, and no other demo pays for any of it.
-        liveShell: (file) => (file.endsWith("/demos/pantry/Shell.qml") ? { site: "pantry-demo" } : false),
+        liveShell: (file) => (file.endsWith("/demos/pantry/Shell.ljos") ? { site: "pantry-demo" } : false),
         // The Pantry is its own little project: its `Pantry`
         // module is the qmldir under it, found from its root.
         root: (file) => (file.includes("/demos/pantry/") ? path("src/demos/pantry") : undefined),

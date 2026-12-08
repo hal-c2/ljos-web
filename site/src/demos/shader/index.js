@@ -1,5 +1,5 @@
 import { capable, mountDemo } from "../../islands/mount.js";
-import Demo from "./Shader.qml";
+import Demo from "./Shader.ljos";
 
 export default (el) => {
   capable(["webgl"]);

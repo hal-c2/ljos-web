@@ -7,7 +7,7 @@ import "guide.ts" as Guide
 // A small but whole application: a searchable field guide with a
 // species list, a detail pane, sightings you tick off and notes you
 // keep per species. The same file is the desktop app (`ljos run
-// FieldGuide.qml`) and this page's live demo; nothing in it knows
+// FieldGuide.ljos`) and this page's live demo; nothing in it knows
 // about the browser.
 Rectangle {
     id: root

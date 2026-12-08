@@ -29,9 +29,9 @@ const image = images[demo];
 // server, so the file is looked for from the site's root (the
 // build's working directory) and from beside the component.
 const shellCandidates = [
-  resolve(process.cwd(), "src/demos/pantry/Shell.qml"),
-  fileURLToPath(new URL("../demos/pantry/Shell.qml", import.meta.url)),
-  fileURLToPath(new URL("../../src/demos/pantry/Shell.qml", import.meta.url)),
+  resolve(process.cwd(), "src/demos/pantry/Shell.ljos"),
+  fileURLToPath(new URL("../demos/pantry/Shell.ljos", import.meta.url)),
+  fileURLToPath(new URL("../../src/demos/pantry/Shell.ljos", import.meta.url)),
 ];
 const shellSource = demo === "pantry"
   ? readFileSync(shellCandidates.find((f) => existsSync(f)), "utf8")

@@ -32,11 +32,10 @@ LJOS_KERNEL=wasm VITE_LJOS_VIEW3D=wgpu pnpm --filter ljos-site build && pnpm --f
 
 ## Showcase demos
 
-Each demo is a complete app under `src/demos/<id>/` — its QML (and
-shader sources) plus one mount module (`index.js`) — so another
+Each demo is a complete app under `src/demos/<id>/` — its `.ljos`
+files (and shader sources) plus one mount module (`index.js`) — so another
 host (the Ljós-pages site, a docs page) mounts it by name without
-the Astro shell around it. Each passes `ljos check`, is written to
-lower cleanly through `ljos migrate`, mounts lazily, pauses off
+the Astro shell around it. Each passes `ljos check`, mounts lazily, pauses off
 screen (`active`), and calms under `prefers-reduced-motion`
 (`calm`); `src/islands/mount.js` drives those two root properties.
 The fallback each figure server-renders is a real screenshot of
@@ -47,19 +46,15 @@ no-WebGPU readers keep.
 
 | id | entry | Ljós-pages slot |
 |---|---|---|
-| `pantry` | `pantry/Shell.qml` over the `Pantry` blocks | `showcase-shell`, `demo-shell` |
-| `orbit` | `orbit/Orbit.qml` | `demo-orbit` |
-| `shader` | `shader/Shader.qml` + `light.frag` | `demo-shader` |
-| `fieldguide` | `fieldguide/FieldGuide.qml` | `demo-app` |
-| `motion` | `motion/Motion.qml` | `demo-motion` |
+| `pantry` | `pantry/Shell.ljos` over the `Pantry` blocks | `showcase-shell`, `demo-shell` |
+| `orbit` | `orbit/Orbit.ljos` | `demo-orbit` |
+| `shader` | `shader/Shader.ljos` + `light.frag` | `demo-shader` |
+| `fieldguide` | `fieldguide/FieldGuide.ljos` | `demo-app` |
+| `motion` | `motion/Motion.ljos` | `demo-motion` |
 
-DECISION: the demos are written in Qt's QML API even though they
-lower cleanly to Ljós's dialect, because the web compiler cannot
-run the dialect yet (migrate-gaps SC5: no `ljos-web/Ljos/Ui`
-runtime module); three of them wait on dialect types besides
-(QtQuick3D, ShaderEffect, the animations — SC1–SC3). When those
-land, each demo's dialect form is what `ljos migrate --write`
-makes of it, with no other change.
+The demos are written in Ljós's dialect (`.ljos`). One file stays in
+Qt's QML: `shader/ShaderSurface.qml`, Qt's `ShaderEffect`, which
+Ljos.Ui has no counterpart of yet; `Shader.ljos` uses it by name.
 
 This site is never deployed. `.github/workflows/site.yml` builds and
 tests it on pull requests and uploads it as an artifact, as the
