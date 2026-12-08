@@ -383,11 +383,20 @@ Decisions taken here, of a piece with the sibling lanes':
 
 - The bundle is written in Ljós's dialect (`import Ljos.Ui`,
   `import Ljos.Layout`, …), converted with `ljos migrate --write`,
-  and passes `ljos check`. What stays `.qml` is Qt's QML with no
-  home in Ljós's own API yet: `Demos/ShaderSurface.qml` (a
-  `ShaderEffect`), `Site/StageWindow.qml` (a `WindowContainer`),
-  and `Site/ControlsHost.qml`, which exists to pull Qt Quick
-  Controls into the build.
+  and passes `ljos check`. Seven files stay Qt's QML:
+  - `Demos/ShaderSurface.qml`: a `ShaderEffect`; Ljós's own API has
+    no shader item yet.
+  - `Site/StageWindow.qml`: a `WindowContainer`; Ljós's own API has
+    nothing like it yet.
+  - `Site/ControlsHost.qml`: pulls Qt Quick Controls into the build,
+    as a `.ljos` file does not import `QtQuick.Controls`.
+  - `Site/ShowcasePlayer.qml`: a `Loader` with a lazily imported
+    JavaScript module and a typed item, which Ljós's `Loader` cannot
+    take yet.
+  - `Demos/HeldBinding.qml`: a `Binding` whose target takes a value
+    of unknown type.
+  - `Demos/DispatchBuilt.qml`, `Demos/PantryBuilt.qml`: singletons
+    that read sources the build generates.
 - Showcase demos stand in named `Ljos.Blocks` Slots
   (`showcase-shell`, `showcase`, `demo-*`) as each slot's own
   delegate, so the prerender holds the demo as first made and
