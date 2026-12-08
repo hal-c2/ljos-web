@@ -2410,10 +2410,6 @@ msgstr "تطبيقات Ljós موجودة على سطح مكتب النظام ا
 msgid "The Pantry, running"
 msgstr "Pantry، قيد التشغيل"
 
-#: ../Site/PageSource.ljos:51
-msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
-msgstr "شيفرة QML التي بُنيت منها هذه الصفحة. أما الغلاف المحيط بها فله ملفه الخاص: افتح قائمة الغلاف للاطلاع عليه."
-
 #: ../Site/ReviewHistory.ljos:169
 msgid "The axis is logarithmic: each step up multiplies the number, so a fast entry and a slow one both show how they changed."
 msgstr "المحور لوغاريتمي: كل خطوة إلى الأعلى تضاعف الرقم، فيُظهر المُدخل السريع والبطيء كلاهما كيف تغيّرا."
@@ -2541,6 +2537,10 @@ msgstr "تعذّر تحميل مصدر الغلاف: {0}"
 #: ../Site/ShellSource.ljos:92
 msgid "The source of the shell you are looking at. Edit it and press Apply: the page and your place on it stay."
 msgstr "مصدر الغلاف الذي تنظر إليه. عدّله واضغط تطبيق: تبقى الصفحة وموضعك فيها كما هما."
+
+#: ../Site/PageSource.ljos:51
+msgid "The source this page is made from. The shell around it is its own file: open the shell menu to see it."
+msgstr "المصدر الذي بُنيت منه هذه الصفحة. أما الغلاف المحيط بها فله ملفه الخاص: افتح قائمة الغلاف للاطلاع عليه."
 
 #: ../Site/ComponentsDeck.ljos:219
 msgid "The theme's colours and measures. Every component follows them."

@@ -2410,10 +2410,6 @@ msgstr "Os apps Ljós estão na área de trabalho do convidado, mas seus program
 msgid "The Pantry, running"
 msgstr "O Pantry, rodando"
 
-#: ../Site/PageSource.ljos:51
-msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
-msgstr "O QML do qual esta página é feita. O shell ao redor é um arquivo separado: abra o menu de shell para vê-lo."
-
 #: ../Site/ReviewHistory.ljos:169
 msgid "The axis is logarithmic: each step up multiplies the number, so a fast entry and a slow one both show how they changed."
 msgstr "O eixo é logarítmico: cada passo para cima multiplica o número, então uma entrada rápida e uma lenta mostram como mudaram."
@@ -2541,6 +2537,10 @@ msgstr "Não foi possível carregar o código do shell: {0}"
 #: ../Site/ShellSource.ljos:92
 msgid "The source of the shell you are looking at. Edit it and press Apply: the page and your place on it stay."
 msgstr "O código-fonte do shell que você está vendo. Edite e clique em Aplicar: a página e sua posição nela permanecem."
+
+#: ../Site/PageSource.ljos:51
+msgid "The source this page is made from. The shell around it is its own file: open the shell menu to see it."
+msgstr "O código-fonte do qual esta página é feita. O shell ao redor é um arquivo separado: abra o menu de shell para vê-lo."
 
 #: ../Site/ComponentsDeck.ljos:219
 msgid "The theme's colours and measures. Every component follows them."

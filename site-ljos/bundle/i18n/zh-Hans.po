@@ -2410,10 +2410,6 @@ msgstr "Ljós 应用已在客户机桌面上，但它们的程序尚未发布，
 msgid "The Pantry, running"
 msgstr "Pantry，运行中"
 
-#: ../Site/PageSource.ljos:51
-msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
-msgstr "构成此页面的 QML。包在外面的是独立的外壳文件：打开外壳菜单即可查看。"
-
 #: ../Site/ReviewHistory.ljos:169
 msgid "The axis is logarithmic: each step up multiplies the number, so a fast entry and a slow one both show how they changed."
 msgstr "坐标轴为对数刻度：每向上一格数字便成倍增加，因此快的和慢的参评项都能看出各自的变化。"
@@ -2541,6 +2537,10 @@ msgstr "无法加载外壳的源码：{0}"
 #: ../Site/ShellSource.ljos:92
 msgid "The source of the shell you are looking at. Edit it and press Apply: the page and your place on it stay."
 msgstr "你当前所见外壳的源码。编辑后点击“应用”：页面和你的浏览位置都会保留。"
+
+#: ../Site/PageSource.ljos:51
+msgid "The source this page is made from. The shell around it is its own file: open the shell menu to see it."
+msgstr "构成此页面的源码。包在外面的是独立的外壳文件：打开外壳菜单即可查看。"
 
 #: ../Site/ComponentsDeck.ljos:219
 msgid "The theme's colours and measures. Every component follows them."

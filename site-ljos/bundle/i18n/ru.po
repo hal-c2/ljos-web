@@ -2410,10 +2410,6 @@ msgstr "Приложения Ljós есть на рабочем столе го�
 msgid "The Pantry, running"
 msgstr "Pantry, работает"
 
-#: ../Site/PageSource.ljos:51
-msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
-msgstr "QML, из которого построена эта страница. Оболочка вокруг неё лежит в отдельном файле — откройте меню оболочки, чтобы увидеть его."
-
 #: ../Site/ReviewHistory.ljos:169
 msgid "The axis is logarithmic: each step up multiplies the number, so a fast entry and a slow one both show how they changed."
 msgstr "Ось логарифмическая: каждый шаг вверх умножает число, поэтому и быстрая, и медленная запись показывают, как они менялись."
@@ -2541,6 +2537,10 @@ msgstr "Не удалось загрузить код оболочки: {0}"
 #: ../Site/ShellSource.ljos:92
 msgid "The source of the shell you are looking at. Edit it and press Apply: the page and your place on it stay."
 msgstr "Исходный код оболочки, которую вы сейчас видите. Отредактируйте его и нажмите «Применить»: страница и ваша позиция на ней сохранятся."
+
+#: ../Site/PageSource.ljos:51
+msgid "The source this page is made from. The shell around it is its own file: open the shell menu to see it."
+msgstr "Исходный код, из которого построена эта страница. Оболочка вокруг неё лежит в отдельном файле — откройте меню оболочки, чтобы увидеть его."
 
 #: ../Site/ComponentsDeck.ljos:219
 msgid "The theme's colours and measures. Every component follows them."
