@@ -55,7 +55,9 @@ export default defineConfig({
   projects: [
     { name: "components-use", testMatch: waiting, ...(ci ? { workers: 1 } : {}) },
     { name: "software-3d", testMatch: software3d, workers: 1 },
-    { name: "site", testIgnore: [...software3d, ...waiting], ...(ci ? { workers: 2 } : {}) },
+    // gate.spec.js is the gate's alone (playwright.gate.config.js), which
+    // every run of the workflow runs, the nightly one too.
+    { name: "site", testIgnore: [...software3d, ...waiting, "**/tests/gate.spec.js"], ...(ci ? { workers: 2 } : {}) },
   ],
   webServer: {
     command: "node scripts/serve.mjs dist 4471",
