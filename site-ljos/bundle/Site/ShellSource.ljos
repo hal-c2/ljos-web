@@ -90,7 +90,7 @@ C.Popup {
                 }
                 Text {
                     width: parent.width
-                    text: t`The QML of the shell you are looking at. Edit it and press Apply: the page and your place on it stay.`
+                    text: t`The source of the shell you are looking at. Edit it and press Apply: the page and your place on it stay.`
                     color: Theme.textMuted
                     font.family: Theme.sans
                     font.size: Theme.captionSize
@@ -133,7 +133,7 @@ C.Popup {
                     width: Math.max(editorScroll.width, implicitWidth)
                     code: panel.source.text
                     rich: panel.source.rich
-                    label: t`Edit this shell's QML`
+                    label: t`Edit this shell's source`
                     errors: told
                     color: Theme.codeFg
                 }

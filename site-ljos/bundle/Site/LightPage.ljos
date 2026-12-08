@@ -53,7 +53,7 @@ Column {
             // Until the programs are published, the guest's desktop shows
             // the apps but cannot start them, so the page offers the guest
             // and not a run.
-            text: light.data.guest.programsHosted ? t`Each app below is one program for 64-bit Arm, its QML compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest and run them yourself.` : t`Each app below is one program for 64-bit Arm, its QML compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest to see where they ran.`
+            text: light.data.guest.programsHosted ? t`Each app below is one program for 64-bit Arm, its source compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest and run them yourself.` : t`Each app below is one program for 64-bit Arm, its source compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest to see where they ran.`
             color: Theme.textMuted
             font.family: Theme.sans
             font.size: Theme.subtitleSize - 1

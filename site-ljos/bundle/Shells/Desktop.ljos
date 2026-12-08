@@ -494,7 +494,7 @@ Rectangle {
                             }
                             C.MenuSeparator {}
                             C.MenuItem {
-                                text: t`View this shell's QML`
+                                text: t`View this shell's source`
                                 iconName: "code"
                                 onTriggered: shell.site.showSource("desktop")
                             }
@@ -811,8 +811,8 @@ Rectangle {
                 }
                 Tool {
                     iconName: "code"
-                    text: t`View QML`
-                    tip: t`View this shell's QML source`
+                    text: t`View source`
+                    tip: t`View this shell's source`
                     onClicked: shell.site.showSource("desktop")
                 }
             }

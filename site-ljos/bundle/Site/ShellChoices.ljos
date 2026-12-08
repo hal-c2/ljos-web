@@ -147,7 +147,7 @@ Item {
                 subtle: true
                 iconName: "code"
                 font.family: Theme.sans
-                text: t`View this shell's QML`
+                text: t`View this shell's source`
                 onClicked: {
                     popover.close();
                     choices.sourceAsked(choices.shown);

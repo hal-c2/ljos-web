@@ -24,12 +24,12 @@ Grid {
             name: "studio",
             title: t`Ljós Studio`,
             href: "https://github.com/hal-c2/ljos-studio",
-            body: t`A visual designer where the design is the app’s own QML. A change on the canvas leaves the rest of the file as it was, and agents drive Studio through MCP.`,
+            body: t`A visual designer where the design is the app’s own source. A change on the canvas leaves the rest of the file as it was, and agents drive Studio through MCP.`,
             bodyAt: "",
             bodyThere: "",
             picture: "/pictures/built-studio",
             pictureDark: "/pictures/built-studio-dark",
-            alt: t`Ljós Studio with a rectangle selected on the canvas: the layers on the left, its properties on the right and its QML under the canvas.`
+            alt: t`Ljós Studio with a rectangle selected on the canvas: the layers on the left, its properties on the right and its source under the canvas.`
         },
         {
             name: "eldur",

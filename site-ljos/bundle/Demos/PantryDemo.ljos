@@ -219,7 +219,7 @@ Column {
                             color: Theme.textMuted
                             font.family: Theme.mono
                             font.size: Theme.captionSize - 1
-                            text: t`Shell.qml: edit it live`
+                            text: t`Shell.ljos: edit it live`
                         }
                         StageButton {
                             id: resetButton
@@ -277,7 +277,7 @@ Column {
                             width: Math.max(editorScroll.width, implicitWidth)
                             code: PantryBuilt.shellText
                             rich: PantryBuilt.shellRich
-                            label: t`Edit the Pantry's Shell.qml`
+                            label: t`Edit the Pantry's Shell.ljos`
                             errors: told
                             onTextChanged: {
                                 if (editor.text !== demo.applied)

@@ -83,8 +83,8 @@ msgid "A terminal for Linux and macOS, with tabs, splits and one small config fi
 msgstr "Skjáhermir fyrir Linux og macOS, með flipum, skiptirúðum og einni lítilli stillingaskrá. Hann lætur þig vita þegar fulltrúi í rúðu bíður eftir þér. Í <a href=\"/showcase/\">sýningarglugganum</a> sést hann í keyrslu."
 
 #: ../Site/BuiltWith.ljos:27
-msgid "A visual designer where the design is the app’s own QML. A change on the canvas leaves the rest of the file as it was, and agents drive Studio through MCP."
-msgstr "Sjónrænn hönnunarritill þar sem hönnunin er eigið QML forritsins. Breyting á striganum skilur afganginn af skránni eftir óbreyttan, og fulltrúar stýra Studio í gegnum MCP."
+msgid "A visual designer where the design is the app’s own source. A change on the canvas leaves the rest of the file as it was, and agents drive Studio through MCP."
+msgstr "Sjónrænn hönnunarritill þar sem hönnunin er eigin frumkóði forritsins. Breyting á striganum skilur afganginn af skránni eftir óbreyttan, og fulltrúar stýra Studio í gegnum MCP."
 
 #: ../Site/DemosPage.ljos:185
 msgid "A whole app"
@@ -657,20 +657,20 @@ msgid "Driver warmer"
 msgstr "Ökumaður hlýrri"
 
 #: ../Site/LightPage.ljos:56
-msgid "Each app below is one program for 64-bit Arm, its QML compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest and run them yourself."
-msgstr "Hvert forrit hér fyrir neðan er eitt keyrsluforrit fyrir 64 bita Arm, með QML-kóðann þýddan inn, engan þáttara og aðeins þá hluta af Ljós sem það biður um. Hér sést hvað hvert vegur, á diski og í minni, mælt í Debian-gestakerfi sem keyrir í þessum vafraflipa. Ræstu sama gestakerfið og keyrðu þau á eigin spýtur."
+msgid "Each app below is one program for 64-bit Arm, its source compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest and run them yourself."
+msgstr "Hvert forrit hér fyrir neðan er eitt keyrsluforrit fyrir 64 bita Arm, með frumkóðann þýddan inn, engan þáttara og aðeins þá hluta af Ljós sem það biður um. Hér sést hvað hvert vegur, á diski og í minni, mælt í Debian-gestakerfi sem keyrir í þessum vafraflipa. Ræstu sama gestakerfið og keyrðu þau á eigin spýtur."
 
 #: ../Site/LightPage.ljos:56
-msgid "Each app below is one program for 64-bit Arm, its QML compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest to see where they ran."
-msgstr "Hvert forrit hér fyrir neðan er eitt keyrsluforrit fyrir 64 bita Arm, með QML-kóðann þýddan inn, engan þáttara og aðeins þá hluta af Ljós sem það biður um. Hér sést hvað hvert vegur, á diski og í minni, mælt í Debian-gestakerfi sem keyrir í þessum vafraflipa. Ræstu sama gestakerfið til að sjá hvar þau keyrðu."
+msgid "Each app below is one program for 64-bit Arm, its source compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest to see where they ran."
+msgstr "Hvert forrit hér fyrir neðan er eitt keyrsluforrit fyrir 64 bita Arm, með frumkóðann þýddan inn, engan þáttara og aðeins þá hluta af Ljós sem það biður um. Hér sést hvað hvert vegur, á diski og í minni, mælt í Debian-gestakerfi sem keyrir í þessum vafraflipa. Ræstu sama gestakerfið til að sjá hvar þau keyrðu."
 
 #: ../Site/ReviewPage.ljos:210
 msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
 msgstr "Allur kóði hvers apps, gögn þess og skriftur sem mældu það eru í einni geymslu, á þeirri útgáfu sem þessi síða er byggð úr."
 
 #: ../Site/ChartsCopy.ljos:11
-msgid "Each chart below is written in Ljós's own QML dialect and compiled in your browser. The Rust charting code runs as WebAssembly and draws into Ljós's display list, just as it does on desktop."
-msgstr "Hvert myndrit hér fyrir neðan er skrifað á eigin QML-mállýsku Ljós og þýtt í vafranum þínum. Myndritakóðinn í Rust keyrir sem WebAssembly og teiknar í birtingarlista Ljós, rétt eins og á tölvu."
+msgid "Each chart below is written in Ljós and compiled in your browser. The Rust charting code runs as WebAssembly and draws into Ljós's display list, just as it does on desktop."
+msgstr "Hvert myndrit hér fyrir neðan er skrifað í Ljós og þýtt í vafranum þínum. Myndritakóðinn í Rust keyrir sem WebAssembly og teiknar í birtingarlista Ljós, rétt eins og á tölvu."
 
 #: ../Site/DemosPage.ljos:53
 msgid "Each demo is a complete Ljós app that passes ljos check, compiled ahead of time and mounted in this page. Once a demo runs, switch between light and dark themes in the header to watch it follow. Edit the live source on the cockpit and smartwatch pages, and rewrite a shop's shell while it runs on the {shopLink}. A demo keeps its picture and description where the browser lacks the WebAssembly or WebGL 2 it needs."
@@ -714,16 +714,16 @@ msgid "Edit shader"
 msgstr "Breyta skyggi"
 
 #: ../Demos/PantryDemo.ljos:280
-msgid "Edit the Pantry's Shell.qml"
-msgstr "Breyta Shell.qml fyrir Pantry"
+msgid "Edit the Pantry's Shell.ljos"
+msgstr "Breyta Shell.ljos fyrir Pantry"
 
 #: ../Demos/Shader.ljos:355
 msgid "Edit the fragment shader"
 msgstr "Breyta brotaskygginum"
 
 #: ../Site/LiveSource.ljos:209
-msgid "Edit the running shell's QML"
-msgstr "Breyta QML fyrir keyrandi skel"
+msgid "Edit the running shell's source"
+msgstr "Breyta frumkóða fyrir keyrandi skel"
 
 #: ../Demos/Shader.ljos:191
 msgid "Edit the shader's source"
@@ -734,8 +734,8 @@ msgid "Edit the {0} chart's code"
 msgstr "Breyta kóða myndritsins {0}"
 
 #: ../Site/ShellSource.ljos:135
-msgid "Edit this shell's QML"
-msgstr "Breyta QML fyrir þessa skel"
+msgid "Edit this shell's source"
+msgstr "Breyta frumkóða þessarar skeljar"
 
 #: ../Site/CodeBlock.ljos:800 ../Site/CodeBlock.ljos:873 ../Site/ShowcaseEngine.ljos:314
 msgid "Edit {0}"
@@ -1241,8 +1241,8 @@ msgid "Ljós Studio"
 msgstr "Ljós Studio"
 
 #: ../Site/BuiltWith.ljos:32
-msgid "Ljós Studio with a rectangle selected on the canvas: the layers on the left, its properties on the right and its QML under the canvas."
-msgstr "Ljós Studio með valinn rétthyrning á striganum: lögin vinstra megin, eiginleikar hans hægra megin og QML hans undir striganum."
+msgid "Ljós Studio with a rectangle selected on the canvas: the layers on the left, its properties on the right and its source under the canvas."
+msgstr "Ljós Studio með valinn rétthyrning á striganum: lögin vinstra megin, eiginleikar hans hægra megin og frumkóði hans undir striganum."
 
 #: ../Site/LandingCopy.ljos:10
 msgid "Ljós is a Rust UI toolkit for apps that people and their agents can change live, with declarative interfaces and typed TypeScript."
@@ -2100,8 +2100,8 @@ msgid "Shell switcher"
 msgstr "Skeljaskiptir"
 
 #: ../Demos/PantryDemo.ljos:222
-msgid "Shell.qml: edit it live"
-msgstr "Shell.qml: breyttu í beinni"
+msgid "Shell.ljos: edit it live"
+msgstr "Shell.ljos: breyttu í beinni"
 
 #: ../Shells/Desktop.ljos:1180
 msgid "Shell: Desktop"
@@ -2410,10 +2410,6 @@ msgstr "Ljós-forritin eru á skjáborði gestakerfisins, en keyrsluskrár þeir
 msgid "The Pantry, running"
 msgstr "Pantry, í keyrslu"
 
-#: ../Site/ShellSource.ljos:92
-msgid "The QML of the shell you are looking at. Edit it and press Apply: the page and your place on it stay."
-msgstr "QML-kóðinn fyrir skelina sem þú horfir á. Breyttu honum og ýttu á Virkja: síðan og staða þín á henni haldast."
-
 #: ../Site/PageSource.ljos:51
 msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
 msgstr "QML-kóðinn sem þessi síða er gerð úr. Skelin utan um hana er sér skrá: opnaðu skeljavalmyndina til að sjá hana."
@@ -2539,8 +2535,12 @@ msgid "The same messages, as each drew them"
 msgstr "Sömu skilaboðin, eins og hver teiknaði þau"
 
 #: ../Site/LiveSource.ljos:169
-msgid "The shell's QML could not be loaded: {0}"
-msgstr "Ekki tókst að hlaða QML fyrir skel: {0}"
+msgid "The shell's source could not be loaded: {0}"
+msgstr "Ekki tókst að hlaða frumkóða skeljarinnar: {0}"
+
+#: ../Site/ShellSource.ljos:92
+msgid "The source of the shell you are looking at. Edit it and press Apply: the page and your place on it stay."
+msgstr "Frumkóðinn fyrir skelina sem þú horfir á. Breyttu honum og ýttu á Virkja: síðan og staða þín á henni haldast."
 
 #: ../Site/ComponentsDeck.ljos:219
 msgid "The theme's colours and measures. Every component follows them."
@@ -2732,16 +2732,12 @@ msgid "View"
 msgstr "Skoða"
 
 #: ../Shells/Desktop.ljos:811
-msgid "View QML"
-msgstr "Skoða QML"
+msgid "View source"
+msgstr "Skoða frumkóða"
 
-#: ../Shells/Desktop.ljos:494 ../Site/ShellChoices.ljos:150
-msgid "View this shell's QML"
-msgstr "Skoða QML fyrir þessa skel"
-
-#: ../Shells/Desktop.ljos:812
-msgid "View this shell's QML source"
-msgstr "Skoða QML-frumkóða þessarar skeljar"
+#: ../Shells/Desktop.ljos:494 ../Shells/Desktop.ljos:812 ../Site/ShellChoices.ljos:150
+msgid "View this shell's source"
+msgstr "Skoða frumkóða þessarar skeljar"
 
 #: ../Shells/Desktop.ljos:1092 ../Shells/Workbench.ljos:1141
 msgid "Views"
