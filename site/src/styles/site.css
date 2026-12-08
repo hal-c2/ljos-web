@@ -40,6 +40,11 @@ h1, h2, .hero h1 { font-family: ui-serif, Georgia, serif; letter-spacing: -0.01e
 /* Demos mount with fill, so the scene takes the element's size:
    the stage keeps each demo's designed aspect at any width. */
 .ljos-demo__mount { width: min(720px, 100%); aspect-ratio: var(--demo-aspect, 720 / 420); }
+/* Narrow, the field guide stacks its detail under its list and Motion its
+   card under its button: below the designed aspect each keeps the height
+   what it stacks needs (at 720 wide both keep their aspect). */
+.ljos-demo[data-ljos-demo="fieldguide"] .ljos-demo__mount { min-height: 380px; }
+.ljos-demo[data-ljos-demo="motion"] .ljos-demo__mount { min-height: 400px; }
 .ljos-demo[data-state="loading"] .ljos-demo__mount,
 .ljos-demo[data-state="failed"] .ljos-demo__mount { display: none; }
 
