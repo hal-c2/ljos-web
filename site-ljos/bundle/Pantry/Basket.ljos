@@ -3,9 +3,9 @@ import Ljos.Core
 import Ljos.Blocks
 
 // The basket block owns the app's state, actions, and status contribution.
-// Because no shell owns this block, rewriting Shell.qml keeps everything
+// Because no shell owns this block, rewriting Shell.ljos keeps everything
 // already in the basket. Try changing a price below or calling emptyBasket()
-// from a button in Shell.qml.
+// from a button in Shell.ljos.
 Rectangle {
     id: basket
     width: 300

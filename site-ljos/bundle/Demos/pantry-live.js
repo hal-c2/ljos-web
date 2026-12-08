@@ -3,15 +3,18 @@
 // What the Pantry demo's visitor shell compiles with: the compiler
 // in the page (`ljos-web/compiler`, A15), given the page's own
 // modules, as bundle/live.js gives a code block's. The project a
-// shell compiles against is the edited Shell.qml over the Pantry
+// shell compiles against is the edited Shell.ljos over the Pantry
 // blocks' files exactly as the app ships them (PantryProject,
 // written by the build from bundle/Demos and bundle/Pantry), so a
 // shell is checked against the contracts the app itself runs.
 
+// The shell's name, as the editor's caption gives it: the key it
+// compiles under, so a diagnostic names the file the visitor edits.
+var SHELL = "Shell.ljos";
 var project = null;
 var shellText = "";
 var compiler = null;
-// What the last compile said of Shell.qml: the editor's squiggles.
+// What the last compile said of Shell.ljos: the editor's squiggles.
 var said = [];
 
 function diagnostics() {
@@ -66,16 +69,17 @@ async function compileWith() {
 
 async function moduleFor() {
     const compile = await compileWith();
-    const files = Object.assign({}, project, { "Shell.qml": shellText });
+    const files = Object.assign({}, project);
+    files[SHELL] = shellText;
     // With its places, as the shell the build compiled has them: the
     // Observer's tree names a rewritten shell's blocks as it did the app's.
-    const made = await compile({ files: files, entry: "Shell.qml", inspect: true });
+    const made = await compile({ files: files, entry: SHELL, inspect: true });
     said = (made.diagnostics || []).filter(function (d) {
-        return (d.file || "Shell.qml") === "Shell.qml" && d.line;
+        return (d.file || SHELL) === SHELL && d.line;
     });
     if (made.diagnostics) {
         throw new Error(made.diagnostics.map(function (d) {
-            return d.line ? (d.file || "Shell.qml") + ":" + d.line + ":" + (d.column || 1) + ": " + d.message : (d.file || "Shell.qml") + ": " + d.message;
+            return d.line ? (d.file || SHELL) + ":" + d.line + ":" + (d.column || 1) + ": " + d.message : (d.file || SHELL) + ": " + d.message;
         }).join("\n"));
     }
     return { "default": made.component };

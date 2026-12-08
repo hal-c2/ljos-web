@@ -765,7 +765,7 @@ test("the flagship: rewrite the Pantry's shell and its state survives", async ({
   // A broken shell is refused with what broke and where, and the
   // running shell stands; the next good edit takes over again.
   await replaceEditor(page, editor, "import Ljos.Ui\nimport Pantry\n\nRectangle {\n    Basket {\n}\n");
-  await expect(page.getByText(/Shell\.qml:\d+:\d+:/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/Shell\.ljos:\d+:\d+:/)).toBeVisible({ timeout: 30_000 });
   await expect(editor.locator(".cm-lintRange-error").first()).toBeVisible();
   await expect(editor).toHaveAttribute("aria-invalid", "true");
   await expect(page.getByText("My Pantry", { exact: true })).toBeVisible();
@@ -785,10 +785,10 @@ test("the flagship: rewrite the Pantry's shell and its state survives", async ({
   // A broken edit refused, then undone: the refusal clears and
   // the good shell stands again.
   await replaceEditor(page, editor, "import Ljos.Ui\nimport Pantry\n\nRectangle {\n    Basket {\n}\n");
-  await expect(page.getByText(/Shell\.qml:\d+:\d+:/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/Shell\.ljos:\d+:\d+:/)).toBeVisible({ timeout: 30_000 });
   await replaceEditor(page, editor, app);
   await expect(page.getByText("The Corner Pantry", { exact: true })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText(/Shell\.qml:\d+:\d+:/)).toHaveCount(0);
+  await expect(page.getByText(/Shell\.ljos:\d+:\d+:/)).toHaveCount(0);
 });
 
 // Reset restores the app's shell, its source and its words, in one

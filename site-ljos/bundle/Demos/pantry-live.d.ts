@@ -1,5 +1,5 @@
 // What the files in Ljós's API read of the script beside it (docs/DIALECT.md §5.1, ts-boundary).
-// The editor's squiggles: what the last compile said of Shell.qml.
+// The editor's squiggles: what the last compile said of Shell.ljos.
 export declare function diagnostics(): unknown;
 export declare function setProject(files: unknown, text: string): void;
 export declare function setShell(text: string): void;
