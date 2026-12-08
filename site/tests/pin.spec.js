@@ -1,8 +1,8 @@
-// The pages the ljos-ui pin brings (site/ljos-ui.sha at c2443e15)
+// The pages the ljos-ui pin brings (site/ljos-ui.sha at 477d68b4)
 // stand in the sidebar and answer a search, as every page does. The
 // readers walk the docs' sections, so a new page is found without
 // being named; this holds that it is, page by page.
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 const PINNED_PAGES = [
@@ -32,3 +32,23 @@ for (const route of PINNED_PAGES) {
     await expect(page.locator(`.pagefind-ui__result-link[href="${route}"]`).first()).toBeVisible({ timeout: 15_000 });
   });
 }
+
+// The docs both sites show (site/ljos-ui.sha, which CI's check job also
+// builds its ljos from), the commit site-ljos is built against
+// (site-ljos/ljos-ui.sha) and the ljos-ui the crates compile with are
+// one commit: an older docs pin is an older `ljos check`, which read no
+// `.ljos` file (#369), and docs ahead of the compiler show examples the
+// page's compiler cannot run.
+test("the docs pin is the compiler's pin", () => {
+  const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8").trim();
+  const docs = read("site/ljos-ui.sha");
+  expect(docs).toMatch(/^[0-9a-f]{40}$/);
+  expect(read("site-ljos/ljos-ui.sha"), "site-ljos/ljos-ui.sha").toBe(docs);
+  const revs = new Set();
+  for (const crate of readdirSync(new URL("../../crates/", import.meta.url))) {
+    const manifest = new URL(`../../crates/${crate}/Cargo.toml`, import.meta.url);
+    if (!existsSync(manifest)) continue;
+    for (const [, rev] of readFileSync(manifest, "utf8").matchAll(/hal-c2\/ljos-ui\.git", rev = "([0-9a-f]{40})"/g)) revs.add(rev);
+  }
+  expect([...revs], "the crates' ljos-ui rev").toEqual([docs]);
+});

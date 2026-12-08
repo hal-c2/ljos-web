@@ -149,6 +149,12 @@ jobs:
       - run: node .github/scripts/site-expressions.test.mjs table >> "$GITHUB_STEP_SUMMARY"
       - id: pin
         run: echo "sha=$(cat site/ljos-ui.sha)" >> "$GITHUB_OUTPUT"
+      # The docs both sites read and the ljos this job checks with are one
+      # commit, the one site-ljos is written against: a docs pin behind it
+      # checks the bundle with an ljos that does not read its dialect.
+      - run: |
+          [ "$(tr -d '[:space:]' < site/ljos-ui.sha)" = "$(tr -d '[:space:]' < site-ljos/ljos-ui.sha)" ] || {
+            echo "site/ljos-ui.sha and site-ljos/ljos-ui.sha differ" >&2; exit 1; }
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           repository: hal-c2/ljos-ui
@@ -173,6 +179,9 @@ jobs:
         working-directory: ljos-ui
       - run: cargo build -p ljos_cli --bin ljos --locked
         working-directory: ljos-ui
+      # The singletons the build writes, as stand-ins, so the typed seams
+      # that read them are checked to their types on a checkout.
+      - run: node site-ljos/scripts/check-stand-ins.mjs
       # The bundle is one project: its demos import Pantry from beside them.
       - run: |
           for demo in site/src/demos/*/ site-ljos/bundle; do
