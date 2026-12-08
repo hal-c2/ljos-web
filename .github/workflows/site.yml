@@ -834,8 +834,11 @@ jobs:
       - id: deployment
         if: ${{ steps.fresh.outputs.fresh == 'true' }}
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-  # The main check's verdict, on a push to main here and on the nightly
-  # run of the whole suite: `verified` moves
+  # The main check's verdict, on the nightly run of the whole suite only:
+  # a push to main skips the heavy tier, and a skipped job passes here,
+  # so a push's report would move `verified` past a nightly failure or
+  # close its issue with the whole suite not run again. A push is held
+  # by the gate, and its own run is red when it fails. `verified` moves
   # to this commit when every job passed (a skipped one passes), and the
   # `main-check` issue names the failed jobs and the commits since
   # `verified` when one did not (.github/scripts/main-check.sh, tested
@@ -850,7 +853,7 @@ jobs:
   # next to arrive cancels it, so a rerun of an older commit could drop
   # a newer failure's report.
   main-check:
-    if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' && github.repository == 'hal-c2/ljos-web' }}
+    if: ${{ !cancelled() && github.event_name == 'schedule' && github.ref == 'refs/heads/main' && github.repository == 'hal-c2/ljos-web' }}
     needs: [check, rust, rust-3d, site-native, site-ljos, site-ljos-wasm, e2e, e2e-wasm, pictures, astro, build]
     runs-on: ubuntu-24.04
     timeout-minutes: 5

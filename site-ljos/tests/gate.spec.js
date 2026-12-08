@@ -4,10 +4,11 @@
 // runs is the full suite's, which runs nightly; this asks only that
 // nothing on the site is broken.
 import { readdirSync, statSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { join, relative, sep } from "node:path";
 import { expect, test } from "@playwright/test";
 
-const DIST = new URL("../dist/", import.meta.url).pathname;
+const DIST = fileURLToPath(new URL("../dist/", import.meta.url));
 
 // The routes are what the build wrote, so a page added to the site is
 // in the gate without anyone listing it.
