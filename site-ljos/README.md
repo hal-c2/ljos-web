@@ -225,7 +225,9 @@ stand-ins, the made pictures' freshness, and the tests tagged
 whole suite, the wasm kernel's build and the pictures drawn again
 run nightly and on a dispatch (the heavy tier;
 `.github/workflows/site.yml` says which jobs), and no deploy waits
-on them.
+on them. Every job has a `timeout-minutes`, so a hang fails in
+minutes; the gate's Playwright run stops itself at 15 minutes and
+names the tests it cut off.
 
 ## Its address: ljos.dev
 

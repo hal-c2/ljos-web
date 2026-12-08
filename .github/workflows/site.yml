@@ -81,12 +81,19 @@ env:
   CARGO_PROFILE_DEV_DEBUG: "0"
 
 jobs:
+  # Every job has a timeout-minutes, so a hang fails in minutes rather
+  # than at the runner's six hours: a rerun of run 48140156000's astro
+  # job sat over two hours, long past its Playwright budget. Each is a
+  # few times what the job takes on a warm cache, with room for a cold
+  # one; astro's and the gate's leave Playwright's own globalTimeout
+  # room to fire first and name the tests it cut off.
   # A newer push to main makes an older push's build waste: the
   # freshness guard would skip its deploy. Cancelled here, the older
   # run stops holding runners the newer build needs.
   supersede:
     if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'hal-c2/ljos-web' }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     permissions:
       contents: read
       # Cancelling the older runs.
@@ -146,6 +153,7 @@ jobs:
   # than after it; the deploy waits on it.
   check:
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       # First, as they take seconds and need nothing installed.
@@ -210,6 +218,7 @@ jobs:
   # other jobs download them, so they install no Rust.
   rust:
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: ./.github/actions/site-setup
@@ -242,6 +251,7 @@ jobs:
   # ci.yml's jobs, which build only what the rust job does.
   rust-3d:
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: ./.github/actions/site-setup
@@ -269,6 +279,7 @@ jobs:
   # is built again only when the pin moves.
   site-native:
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: ./.github/actions/site-setup
@@ -319,6 +330,7 @@ jobs:
   site-ljos:
     needs: [rust, rust-3d]
     runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - id: setup
@@ -376,6 +388,7 @@ jobs:
     if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
     needs: [rust, rust-3d]
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - id: setup
@@ -418,6 +431,7 @@ jobs:
   e2e:
     needs: site-ljos
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -444,6 +458,7 @@ jobs:
     if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
     needs: site-ljos-wasm
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -478,6 +493,7 @@ jobs:
     if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
     needs: site-ljos
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: ./.github/actions/site-setup
@@ -505,6 +521,7 @@ jobs:
     if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
     needs: [rust, rust-3d, site-ljos]
     runs-on: ubuntu-24.04
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - id: setup
@@ -607,6 +624,7 @@ jobs:
   build:
     needs: [rust, rust-3d, site-ljos]
     runs-on: ubuntu-24.04
+    timeout-minutes: 40
     permissions:
       contents: read
       # The pages step reads the repository's Pages domain.
@@ -751,6 +769,7 @@ jobs:
     if: ${{ needs.build.outputs.deploy == 'true' }}
     needs: [build, check]
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       # The checkout, and its branch's head.
       contents: read
@@ -775,6 +794,7 @@ jobs:
     # guard fails its own test, or that is no longer the newest site.
     needs: [build, check, fresh]
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     # One deploy at a time to each place Pages serves, and one in
     # flight is never cancelled. A waiting one is replaced by a newer
     # one to wait, which is how a newer push supersedes an older
@@ -832,6 +852,7 @@ jobs:
     if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' && github.repository == 'hal-c2/ljos-web' }}
     needs: [check, rust, rust-3d, site-native, site-ljos, site-ljos-wasm, e2e, e2e-wasm, pictures, astro, build]
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     concurrency:
       group: main-check-report
       cancel-in-progress: false

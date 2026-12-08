@@ -127,3 +127,17 @@ test("the deploy waits on the gate and on no heavy or e2e job", () => {
     for (const heavy of ["astro", "pictures", "site-ljos-wasm", "e2e-wasm", "e2e"]) assert.ok(!waits.has(heavy), `${name} waits for ${heavy}`);
   }
 });
+
+// A hang fails in minutes: a rerun of run 48140156000's astro job sat
+// in progress for over two hours before it was cancelled.
+test("every job has a timeout-minutes, and a Playwright job's leaves its globalTimeout room to fire first", () => {
+  const minutes = (job) => Number(job.lines.map((line) => line.match(/^ {4}timeout-minutes: (\d+)$/)?.[1]).find(Boolean));
+  for (const job of all.values()) assert.ok(minutes(job) > 0, `${job.name} has no timeout-minutes`);
+  const budget = (path) => {
+    const at = readFileSync(new URL(path, import.meta.url), "utf8").match(/globalTimeout: (\d+) \* 60_000/);
+    assert.ok(at, `${path} sets no globalTimeout`);
+    return Number(at[1]);
+  };
+  assert.ok(minutes(all.get("astro")) > budget("../../site-ljos/playwright.config.js") + 5, "astro's job ends before the suite's globalTimeout can name what it cut off");
+  assert.ok(minutes(all.get("site-ljos")) > budget("../../site-ljos/playwright.gate.config.js") + 10, "site-ljos ends before the gate's globalTimeout can name what it cut off");
+});
