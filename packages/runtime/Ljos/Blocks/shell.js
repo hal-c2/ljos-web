@@ -345,6 +345,9 @@ function warn(file, binding, what, error) {
   console.warn(`${file}:${line}:${column}: ${why}`);
 }
 
+// The attached types a shell may write (crates/ljos_web/src/shell.rs).
+const ATTACHED = ["Accessible", "Keys"];
+
 const cap = (name) => name[0].toUpperCase() + name.slice(1);
 
 const DECLARED = { int: $int, real: $real, double: $real, bool: $bool, string: $string, color: $color };
@@ -412,7 +415,8 @@ export function shellOf(compiled, blocks, file = "Shell.qml") {
     const members = (props, members, prefix) => {
       for (const { name, value } of members.assignments) props[prefix + name] = literal(value);
       for (const { name, expr } of members.bindings) binding(props, prefix + name, expr, `the binding of ${(prefix + name).replaceAll("$", ".")}`);
-      for (const { signal, expr } of members.handlers) props[`on${cap(signal)}`] = handler(expr, `on${cap(signal)}`);
+      // `Keys$onSpacePressed`: a handler of what is attached keeps its group, as compiled QML's does.
+      for (const { signal, expr } of members.handlers) props[`${prefix}on${cap(signal)}`] = handler(expr, `${prefix.replaceAll("$", ".")}on${cap(signal)}`);
     };
 
     const make = (index) => {
@@ -424,8 +428,10 @@ export function shellOf(compiled, blocks, file = "Shell.qml") {
       for (const group of def.grouped) members(props, group.members, `${group.path.join("$")}$`);
       // An attached group does nothing until its type is attached:
       // compiled QML says so in its `$attach` list, and a shell's
-      // `Accessible.*` values are in the props the same way.
-      if (def.grouped.some((group) => group.path[0] === "Accessible")) props.$attach = [quick("Accessible")];
+      // `Accessible.*` values and `Keys.*` handlers are in the props the
+      // same way.
+      const attach = ATTACHED.filter((name) => def.grouped.some((group) => group.path[0] === name)).map((name) => quick(name));
+      if (attach.length > 0) props.$attach = attach;
       if (def.properties.length > 0) {
         props.$declare = { properties: Object.fromEntries(def.properties.map(({ name, ty }) => [name, DECLARED[ty]])) };
       }

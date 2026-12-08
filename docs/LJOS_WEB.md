@@ -483,10 +483,14 @@ costs a site* below: for a visitor who keeps a shell, Settings and
   - its blocks' contracts;
   - the QtQuick types `Item`, `Rectangle`, `Text`, `Row`, `Column`,
     `Grid`, `Flow`, `MouseArea` and `Image`;
-  - `Accessible`, the one attached type a shell may write, values
-    only (a name, a role and their kin, not its handlers nor the
-    members whose value is an item): a shell's own buttons say
-    what they are with it, and it makes and reaches nothing;
+  - two attached types, each makes and reaches nothing:
+    - `Accessible`, values only (a name, a role and their kin, not its
+      handlers nor the members whose value is an item): a shell's own
+      buttons say what they are with it;
+    - `Keys`, its handlers (programs in the shell's scope, as its own
+      handlers are) and its values, not `forwardTo`: a tab stop a shell
+      makes is pressed from the keyboard with `Keys.onSpacePressed` and
+      `Keys.onReturnPressed`;
   - pure builtins: `Math.*`, `qsTr*`, Qt's value functions
     (`Qt.rgba`, `Qt.point`, `Qt.lighter`, …) and a primitive's own
     methods.
