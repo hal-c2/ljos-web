@@ -1,11 +1,11 @@
-import QtQuick
+import Ljos.Ui
 import Example.Dials
 
 // Text through the hook: the browser's fonts against the bundled one.
 Rectangle {
     width: 240
     height: 80
-    color: "#fafafa"
+    fill: "#fafafa"
 
     Dial {
         x: 20
