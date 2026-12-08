@@ -66,7 +66,7 @@ Object {
     readonly property var docs: Content.sidebar
 
     // The file a route is shown from, as a workbench names its tab: the
-    // front page's and the demos' QML, a pro demo's app, a docs page's
+    // front page's and the demos' source, a pro demo's app, a docs page's
     // markdown. The two beside this file are put together with join:
     // written whole, or as a sum that ends in their suffix, each would
     // be the component and not its name.
