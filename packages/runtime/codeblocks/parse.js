@@ -36,10 +36,15 @@ export const mainOf = (lang) => (lang === "ljos" ? "Main.ljos" : "Main.qml");
 // Ljós's API in the file name docs used before the dialect had its own
 // (ljos-ui refuses that pairing now), so it is not called Qt's.
 const LJOS_IMPORT = /^\s*import\s+Ljos\b/m;
+// Comments out of the way and strings kept: an import a block comment
+// holds is not one, and one with a comment between its words still is.
+// A block comment keeps its line breaks, so `^` still finds each line.
+const COMMENT_OR_STRING = /("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/g;
+const uncommented = (code) => code.replace(COMMENT_OR_STRING, (whole, string) => string ?? whole.replace(/[^\n]/g, " "));
 export function qtQml(example) {
   const sources = example.display.filter((file) => SOURCES.has(file.lang));
   if (!sources.some((file) => file.lang === "qml") || sources.some((file) => file.lang === "ljos")) return false;
-  return ![...sources.map((file) => file.code), example.harnessTemplate ?? ""].some((code) => LJOS_IMPORT.test(code));
+  return ![...sources.map((file) => file.code), example.harnessTemplate ?? ""].some((code) => LJOS_IMPORT.test(uncommented(code)));
 }
 
 export const EXEMPT = new Set(["sh", "rust", "toml", "json", "text", "xml", "gherkin", "javascript", "diff"]);
