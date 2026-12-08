@@ -18,6 +18,9 @@ Rectangle {
 
     property bool active: true
     property bool calm: false
+    // Narrower than the button and a readable card side by side, the card
+    // goes under the button and takes the whole width.
+    readonly property bool narrow: width < 32 + 168 + 12 + 200
 
     // --- the spring tray -------------------------------------------------
     Rectangle {
@@ -27,8 +30,9 @@ Rectangle {
         anchors.top: parent.top
         anchors.margins: 16
         // What the strip, the controls and the margins leave, up to 168:
-        // in a short window the tray gives way so the buttons stay in it.
-        height: Math.max(64, Math.min(168, root.height - 182))
+        // in a short window the tray gives way so the controls stay in it,
+        // and it gives way to the card as the card opens.
+        height: Math.max(64, Math.min(168, root.height - 140 - controls.height))
         fill: "#1f2432"
         radius: 10
 
@@ -158,10 +162,12 @@ Rectangle {
     }
 
     // --- controls ---------------------------------------------------------
-    Row {
+    Grid {
+        id: controls
         anchors.left: parent.left
         anchors.top: strip.bottom
         anchors.margins: 16
+        columns: root.narrow ? 1 : 2
         spacing: 12
 
         Rectangle {
@@ -215,9 +221,10 @@ Rectangle {
 
         Rectangle {
             id: card
-            // Up to 300, and no wider than the window leaves beside the button.
-            width: Math.max(120, Math.min(300, root.width - 32 - shuffleButton.width - 12))
-            height: open ? 118 : 42
+            // Up to 300 beside the button; under it, the whole width.
+            width: root.narrow ? root.width - 32 : Math.min(300, root.width - 32 - shuffleButton.width - 12)
+            // Open, as tall as its words wrap to.
+            height: open ? about.y + about.implicitHeight + 12 : 42
             radius: 8
             fill: "#232839"
             border.width: activeFocus ? 2 : 0
@@ -250,6 +257,7 @@ Rectangle {
                 text: card.open ? t`About this motion ▾` : t`About this motion ▸`
             }
             Text {
+                id: about
                 x: 12
                 y: 42
                 width: parent.width - 24
