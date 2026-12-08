@@ -330,6 +330,9 @@ plain.describe("the fence contract", () => {
     expect(qtQml(qml('import QtQuick\nText { text: "/*" }\nimport Ljos.Ui'))).toBe(false);
     expect(qtQml(qml("import /* the dialect */ Ljos.Ui\nRectangle {}"))).toBe(false);
     expect(qtQml(qml("/* a note */ import Ljos.Ui\nRectangle {}"))).toBe(false);
+    // Nor does a string: text that shows an import is not one.
+    expect(qtQml(qml("import QtQuick\nText {\n    text: `Example:\nimport Ljos.Ui\n`\n}"))).toBe(true);
+    expect(qtQml(qml('import QtQuick\nText { text: "import Ljos.Ui" }'))).toBe(true);
     expect(qt.entry).toBe("Main.qml");
     const label = '<span class="ljos-codeblock__qt">Qt QML</span>';
     expect(renderStatic(qt)).toContain(label);
