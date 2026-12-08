@@ -166,7 +166,7 @@ Item {
 
         Text {
             width: parent.width
-            text: t`The shell's QML could not be loaded: ${live.failed}`
+            text: t`The shell's source could not be loaded: ${live.failed}`
             color: Theme.text
             font.family: Theme.sans
             font.size: 13
@@ -206,7 +206,7 @@ Item {
                 width: Math.max(editorScroll.width, implicitWidth)
                 code: live.source.text
                 rich: live.source.rich
-                label: t`Edit the running shell's QML`
+                label: t`Edit the running shell's source`
                 color: Theme.codeFg
                 diagnostics: live.diagnostics.filter((one: Sources.Diagnostic) => one.line > 0).map((one: Sources.Diagnostic) => ({ message: one.message, line: one.line, column: one.column !== 0 ? one.column : 1, endLine: one.endLine, endColumn: one.endColumn }))
                 onTextChanged: {

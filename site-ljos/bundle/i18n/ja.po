@@ -83,8 +83,8 @@ msgid "A terminal for Linux and macOS, with tabs, splits and one small config fi
 msgstr "タブ、画面分割、そして小さな設定ファイル 1 つを備えた Linux と macOS 向けのターミナルです。ペイン内のエージェントがあなたの入力を待っていると知らせてくれます。動作の様子は<a href=\"/showcase/\">ショーケース</a>で見られます。"
 
 #: ../Site/BuiltWith.ljos:27
-msgid "A visual designer where the design is the app’s own QML. A change on the canvas leaves the rest of the file as it was, and agents drive Studio through MCP."
-msgstr "デザインそのものがアプリの QML になっているビジュアルデザイナーです。キャンバス上で変更してもファイルの他の部分はそのまま残り、エージェントは MCP 経由で Studio を操作できます。"
+msgid "A visual designer where the design is the app’s own source. A change on the canvas leaves the rest of the file as it was, and agents drive Studio through MCP."
+msgstr "デザインそのものがアプリのソースになっているビジュアルデザイナーです。キャンバス上で変更してもファイルの他の部分はそのまま残り、エージェントは MCP 経由で Studio を操作できます。"
 
 #: ../Site/DemosPage.ljos:185
 msgid "A whole app"
@@ -657,20 +657,20 @@ msgid "Driver warmer"
 msgstr "運転席を上げる"
 
 #: ../Site/LightPage.ljos:56
-msgid "Each app below is one program for 64-bit Arm, its QML compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest and run them yourself."
-msgstr "以下の各アプリは 64 ビット Arm 向けのひとつのプログラムで、QML はコンパイルして組み込まれ、パーサーはなく、Ljós のうち必要な部分だけを含みます。それぞれのディスク上とメモリ上の重さを、このブラウザータブで動く Debian ゲストで計測しました。同じゲストを起動して、自分で動かしてみてください。"
+msgid "Each app below is one program for 64-bit Arm, its source compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest and run them yourself."
+msgstr "以下の各アプリは 64 ビット Arm 向けのひとつのプログラムで、ソースはコンパイルして組み込まれ、パーサーはなく、Ljós のうち必要な部分だけを含みます。それぞれのディスク上とメモリ上の重さを、このブラウザータブで動く Debian ゲストで計測しました。同じゲストを起動して、自分で動かしてみてください。"
 
 #: ../Site/LightPage.ljos:56
-msgid "Each app below is one program for 64-bit Arm, its QML compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest to see where they ran."
-msgstr "以下の各アプリは 64 ビット Arm 向けのひとつのプログラムで、QML はコンパイルして組み込まれ、パーサーはなく、Ljós のうち必要な部分だけを含みます。それぞれのディスク上とメモリ上の重さを、このブラウザータブで動く Debian ゲストで計測しました。同じゲストを起動すると、どこで動いたかがわかります。"
+msgid "Each app below is one program for 64-bit Arm, its source compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest to see where they ran."
+msgstr "以下の各アプリは 64 ビット Arm 向けのひとつのプログラムで、ソースはコンパイルして組み込まれ、パーサーはなく、Ljós のうち必要な部分だけを含みます。それぞれのディスク上とメモリ上の重さを、このブラウザータブで動く Debian ゲストで計測しました。同じゲストを起動すると、どこで動いたかがわかります。"
 
 #: ../Site/ReviewPage.ljos:210
 msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
 msgstr "各アプリのコード全体、そのデータ、それを計測したスクリプトは、このページのビルド元のコミットで、ひとつのリポジトリにあります。"
 
 #: ../Site/ChartsCopy.ljos:11
-msgid "Each chart below is written in Ljós's own QML dialect and compiled in your browser. The Rust charting code runs as WebAssembly and draws into Ljós's display list, just as it does on desktop."
-msgstr "以下の各チャートは Ljós 独自の QML 方言で書かれ、ブラウザー内でコンパイルされます。Rust のチャート描画コードは WebAssembly として動き、デスクトップと同じように Ljós のディスプレイリストへ描画します。"
+msgid "Each chart below is written in Ljós and compiled in your browser. The Rust charting code runs as WebAssembly and draws into Ljós's display list, just as it does on desktop."
+msgstr "以下の各チャートは Ljós で書かれ、ブラウザー内でコンパイルされます。Rust のチャート描画コードは WebAssembly として動き、デスクトップと同じように Ljós のディスプレイリストへ描画します。"
 
 #: ../Site/DemosPage.ljos:53
 msgid "Each demo is a complete Ljós app that passes ljos check, compiled ahead of time and mounted in this page. Once a demo runs, switch between light and dark themes in the header to watch it follow. Edit the live source on the cockpit and smartwatch pages, and rewrite a shop's shell while it runs on the {shopLink}. A demo keeps its picture and description where the browser lacks the WebAssembly or WebGL 2 it needs."
@@ -714,16 +714,16 @@ msgid "Edit shader"
 msgstr "シェーダーを編集"
 
 #: ../Demos/PantryDemo.ljos:280
-msgid "Edit the Pantry's Shell.qml"
-msgstr "Pantry の Shell.qml を編集"
+msgid "Edit the Pantry's Shell.ljos"
+msgstr "Pantry の Shell.ljos を編集"
 
 #: ../Demos/Shader.ljos:355
 msgid "Edit the fragment shader"
 msgstr "フラグメントシェーダーを編集"
 
 #: ../Site/LiveSource.ljos:209
-msgid "Edit the running shell's QML"
-msgstr "実行中のシェルの QML を編集"
+msgid "Edit the running shell's source"
+msgstr "実行中のシェルのソースを編集"
 
 #: ../Demos/Shader.ljos:191
 msgid "Edit the shader's source"
@@ -734,8 +734,8 @@ msgid "Edit the {0} chart's code"
 msgstr "{0} チャートのコードを編集"
 
 #: ../Site/ShellSource.ljos:135
-msgid "Edit this shell's QML"
-msgstr "このシェルの QML を編集"
+msgid "Edit this shell's source"
+msgstr "このシェルのソースを編集"
 
 #: ../Site/CodeBlock.ljos:800 ../Site/CodeBlock.ljos:873 ../Site/ShowcaseEngine.ljos:314
 msgid "Edit {0}"
@@ -1241,8 +1241,8 @@ msgid "Ljós Studio"
 msgstr "Ljós Studio"
 
 #: ../Site/BuiltWith.ljos:32
-msgid "Ljós Studio with a rectangle selected on the canvas: the layers on the left, its properties on the right and its QML under the canvas."
-msgstr "キャンバス上で長方形を選択した Ljós Studio。左にレイヤー、右にそのプロパティ、キャンバスの下にその QML が並んでいます。"
+msgid "Ljós Studio with a rectangle selected on the canvas: the layers on the left, its properties on the right and its source under the canvas."
+msgstr "キャンバス上で長方形を選択した Ljós Studio。左にレイヤー、右にそのプロパティ、キャンバスの下にそのソースが並んでいます。"
 
 #: ../Site/LandingCopy.ljos:10
 msgid "Ljós is a Rust UI toolkit for apps that people and their agents can change live, with declarative interfaces and typed TypeScript."
@@ -2100,8 +2100,8 @@ msgid "Shell switcher"
 msgstr "シェル切り替え"
 
 #: ../Demos/PantryDemo.ljos:222
-msgid "Shell.qml: edit it live"
-msgstr "Shell.qml: ライブで編集"
+msgid "Shell.ljos: edit it live"
+msgstr "Shell.ljos: ライブで編集"
 
 #: ../Shells/Desktop.ljos:1180
 msgid "Shell: Desktop"
@@ -2410,10 +2410,6 @@ msgstr "Ljós アプリはゲストのデスクトップにありますが、プ
 msgid "The Pantry, running"
 msgstr "Pantry（実行中）"
 
-#: ../Site/ShellSource.ljos:92
-msgid "The QML of the shell you are looking at. Edit it and press Apply: the page and your place on it stay."
-msgstr "今表示しているシェルの QML です。編集して「適用」を押しても、ページと表示位置はそのまま保たれます。"
-
 #: ../Site/PageSource.ljos:51
 msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
 msgstr "このページを構成する QML です。外側を包むシェルは別ファイルになっています。シェルメニューから確認できます。"
@@ -2539,8 +2535,12 @@ msgid "The same messages, as each drew them"
 msgstr "同じメッセージを、それぞれが描画したとおりに"
 
 #: ../Site/LiveSource.ljos:169
-msgid "The shell's QML could not be loaded: {0}"
-msgstr "シェルの QML を読み込めませんでした: {0}"
+msgid "The shell's source could not be loaded: {0}"
+msgstr "シェルのソースを読み込めませんでした: {0}"
+
+#: ../Site/ShellSource.ljos:92
+msgid "The source of the shell you are looking at. Edit it and press Apply: the page and your place on it stay."
+msgstr "今表示しているシェルのソースです。編集して「適用」を押しても、ページと表示位置はそのまま保たれます。"
 
 #: ../Site/ComponentsDeck.ljos:219
 msgid "The theme's colours and measures. Every component follows them."
@@ -2732,16 +2732,12 @@ msgid "View"
 msgstr "表示"
 
 #: ../Shells/Desktop.ljos:811
-msgid "View QML"
-msgstr "QML を見る"
+msgid "View source"
+msgstr "ソースを見る"
 
-#: ../Shells/Desktop.ljos:494 ../Site/ShellChoices.ljos:150
-msgid "View this shell's QML"
-msgstr "このシェルの QML を見る"
-
-#: ../Shells/Desktop.ljos:812
-msgid "View this shell's QML source"
-msgstr "このシェルの QML ソースを見る"
+#: ../Shells/Desktop.ljos:494 ../Shells/Desktop.ljos:812 ../Site/ShellChoices.ljos:150
+msgid "View this shell's source"
+msgstr "このシェルのソースを見る"
 
 #: ../Shells/Desktop.ljos:1092 ../Shells/Workbench.ljos:1141
 msgid "Views"

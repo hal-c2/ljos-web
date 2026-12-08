@@ -83,8 +83,8 @@ msgid "A terminal for Linux and macOS, with tabs, splits and one small config fi
 msgstr "面向 Linux 和 macOS 的终端，支持标签页、分屏和一个精简的配置文件。当某个窗格中的智能体在等待你时，它会提醒你。<a href=\"/showcase/\">作品展示</a>中展示了它的运行效果。"
 
 #: ../Site/BuiltWith.ljos:27
-msgid "A visual designer where the design is the app’s own QML. A change on the canvas leaves the rest of the file as it was, and agents drive Studio through MCP."
-msgstr "一款可视化设计器，设计稿本身就是应用自己的 QML。在画布上所做的修改不会动到文件的其余部分，智能体也可以通过 MCP 驱动 Studio。"
+msgid "A visual designer where the design is the app’s own source. A change on the canvas leaves the rest of the file as it was, and agents drive Studio through MCP."
+msgstr "一款可视化设计器，设计稿本身就是应用自己的源码。在画布上所做的修改不会动到文件的其余部分，智能体也可以通过 MCP 驱动 Studio。"
 
 #: ../Site/DemosPage.ljos:185
 msgid "A whole app"
@@ -657,20 +657,20 @@ msgid "Driver warmer"
 msgstr "主驾调暖"
 
 #: ../Site/LightPage.ljos:56
-msgid "Each app below is one program for 64-bit Arm, its QML compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest and run them yourself."
-msgstr "下面每个应用都是一个面向 64 位 Arm 的程序，QML 已编译在内，不带解析器，只含它所需要的 Ljós 部分。以下是每个应用在磁盘和内存中的占用，测量自运行在此浏览器标签页中的 Debian 客户机。启动同一台客户机，亲自运行它们。"
+msgid "Each app below is one program for 64-bit Arm, its source compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest and run them yourself."
+msgstr "下面每个应用都是一个面向 64 位 Arm 的程序，源码已编译在内，不带解析器，只含它所需要的 Ljós 部分。以下是每个应用在磁盘和内存中的占用，测量自运行在此浏览器标签页中的 Debian 客户机。启动同一台客户机，亲自运行它们。"
 
 #: ../Site/LightPage.ljos:56
-msgid "Each app below is one program for 64-bit Arm, its QML compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest to see where they ran."
-msgstr "下面每个应用都是一个面向 64 位 Arm 的程序，QML 已编译在内，不带解析器，只含它所需要的 Ljós 部分。以下是每个应用在磁盘和内存中的占用，测量自运行在此浏览器标签页中的 Debian 客户机。启动同一台客户机，看看它们是在哪里运行的。"
+msgid "Each app below is one program for 64-bit Arm, its source compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest to see where they ran."
+msgstr "下面每个应用都是一个面向 64 位 Arm 的程序，源码已编译在内，不带解析器，只含它所需要的 Ljós 部分。以下是每个应用在磁盘和内存中的占用，测量自运行在此浏览器标签页中的 Debian 客户机。启动同一台客户机，看看它们是在哪里运行的。"
 
 #: ../Site/ReviewPage.ljos:210
 msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
 msgstr "每个应用的完整代码、数据和测量它们的脚本都在同一个仓库里，位于构建本页的那次提交。"
 
 #: ../Site/ChartsCopy.ljos:11
-msgid "Each chart below is written in Ljós's own QML dialect and compiled in your browser. The Rust charting code runs as WebAssembly and draws into Ljós's display list, just as it does on desktop."
-msgstr "下面每个图表都用 Ljós 自己的 QML 方言编写，并在你的浏览器中编译。Rust 编写的图表代码以 WebAssembly 运行，绘制到 Ljós 的显示列表中，和在桌面端一样。"
+msgid "Each chart below is written in Ljós and compiled in your browser. The Rust charting code runs as WebAssembly and draws into Ljós's display list, just as it does on desktop."
+msgstr "下面每个图表都用 Ljós 编写，并在你的浏览器中编译。Rust 编写的图表代码以 WebAssembly 运行，绘制到 Ljós 的显示列表中，和在桌面端一样。"
 
 #: ../Site/DemosPage.ljos:53
 msgid "Each demo is a complete Ljós app that passes ljos check, compiled ahead of time and mounted in this page. Once a demo runs, switch between light and dark themes in the header to watch it follow. Edit the live source on the cockpit and smartwatch pages, and rewrite a shop's shell while it runs on the {shopLink}. A demo keeps its picture and description where the browser lacks the WebAssembly or WebGL 2 it needs."
@@ -714,16 +714,16 @@ msgid "Edit shader"
 msgstr "编辑着色器"
 
 #: ../Demos/PantryDemo.ljos:280
-msgid "Edit the Pantry's Shell.qml"
-msgstr "编辑 Pantry 的 Shell.qml"
+msgid "Edit the Pantry's Shell.ljos"
+msgstr "编辑 Pantry 的 Shell.ljos"
 
 #: ../Demos/Shader.ljos:355
 msgid "Edit the fragment shader"
 msgstr "编辑片段着色器"
 
 #: ../Site/LiveSource.ljos:209
-msgid "Edit the running shell's QML"
-msgstr "编辑运行中外壳的 QML"
+msgid "Edit the running shell's source"
+msgstr "编辑运行中外壳的源码"
 
 #: ../Demos/Shader.ljos:191
 msgid "Edit the shader's source"
@@ -734,8 +734,8 @@ msgid "Edit the {0} chart's code"
 msgstr "编辑 {0} 图表的代码"
 
 #: ../Site/ShellSource.ljos:135
-msgid "Edit this shell's QML"
-msgstr "编辑此外壳的 QML"
+msgid "Edit this shell's source"
+msgstr "编辑此外壳的源码"
 
 #: ../Site/CodeBlock.ljos:800 ../Site/CodeBlock.ljos:873 ../Site/ShowcaseEngine.ljos:314
 msgid "Edit {0}"
@@ -1241,8 +1241,8 @@ msgid "Ljós Studio"
 msgstr "Ljós Studio"
 
 #: ../Site/BuiltWith.ljos:32
-msgid "Ljós Studio with a rectangle selected on the canvas: the layers on the left, its properties on the right and its QML under the canvas."
-msgstr "画布上选中了一个矩形的 Ljós Studio：左侧是图层，右侧是它的属性，画布下方则是它的 QML。"
+msgid "Ljós Studio with a rectangle selected on the canvas: the layers on the left, its properties on the right and its source under the canvas."
+msgstr "画布上选中了一个矩形的 Ljós Studio：左侧是图层，右侧是它的属性，画布下方则是它的源码。"
 
 #: ../Site/LandingCopy.ljos:10
 msgid "Ljós is a Rust UI toolkit for apps that people and their agents can change live, with declarative interfaces and typed TypeScript."
@@ -2100,8 +2100,8 @@ msgid "Shell switcher"
 msgstr "外壳切换器"
 
 #: ../Demos/PantryDemo.ljos:222
-msgid "Shell.qml: edit it live"
-msgstr "Shell.qml：实时编辑"
+msgid "Shell.ljos: edit it live"
+msgstr "Shell.ljos：实时编辑"
 
 #: ../Shells/Desktop.ljos:1180
 msgid "Shell: Desktop"
@@ -2410,10 +2410,6 @@ msgstr "Ljós 应用已在客户机桌面上，但它们的程序尚未发布，
 msgid "The Pantry, running"
 msgstr "Pantry，运行中"
 
-#: ../Site/ShellSource.ljos:92
-msgid "The QML of the shell you are looking at. Edit it and press Apply: the page and your place on it stay."
-msgstr "你当前所见外壳的 QML。编辑后点击“应用”：页面和你的浏览位置都会保留。"
-
 #: ../Site/PageSource.ljos:51
 msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
 msgstr "构成此页面的 QML。包在外面的是独立的外壳文件：打开外壳菜单即可查看。"
@@ -2539,8 +2535,12 @@ msgid "The same messages, as each drew them"
 msgstr "同样的邮件，各自绘制的样子"
 
 #: ../Site/LiveSource.ljos:169
-msgid "The shell's QML could not be loaded: {0}"
-msgstr "无法加载外壳的 QML：{0}"
+msgid "The shell's source could not be loaded: {0}"
+msgstr "无法加载外壳的源码：{0}"
+
+#: ../Site/ShellSource.ljos:92
+msgid "The source of the shell you are looking at. Edit it and press Apply: the page and your place on it stay."
+msgstr "你当前所见外壳的源码。编辑后点击“应用”：页面和你的浏览位置都会保留。"
 
 #: ../Site/ComponentsDeck.ljos:219
 msgid "The theme's colours and measures. Every component follows them."
@@ -2732,16 +2732,12 @@ msgid "View"
 msgstr "视图"
 
 #: ../Shells/Desktop.ljos:811
-msgid "View QML"
-msgstr "查看 QML"
+msgid "View source"
+msgstr "查看源码"
 
-#: ../Shells/Desktop.ljos:494 ../Site/ShellChoices.ljos:150
-msgid "View this shell's QML"
-msgstr "查看此外壳的 QML"
-
-#: ../Shells/Desktop.ljos:812
-msgid "View this shell's QML source"
-msgstr "查看此外壳的 QML 源码"
+#: ../Shells/Desktop.ljos:494 ../Shells/Desktop.ljos:812 ../Site/ShellChoices.ljos:150
+msgid "View this shell's source"
+msgstr "查看此外壳的源码"
 
 #: ../Shells/Desktop.ljos:1092 ../Shells/Workbench.ljos:1141
 msgid "Views"

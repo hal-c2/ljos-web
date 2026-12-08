@@ -8,7 +8,7 @@ Object {
     readonly property string title: t`Charts`
     readonly property string intro: t`Every chart in Ljos.Charts, running right on this page. Adjust a control to rewrite and run its code, or open the code, edit it, and run your changes.`
     readonly property string galleryHeading: t`Chart gallery`
-    readonly property string galleryIntro: t`Each chart below is written in Ljós's own QML dialect and compiled in your browser. The Rust charting code runs as WebAssembly and draws into Ljós's display list, just as it does on desktop.`
+    readonly property string galleryIntro: t`Each chart below is written in Ljós and compiled in your browser. The Rust charting code runs as WebAssembly and draws into Ljós's display list, just as it does on desktop.`
     readonly property string manyHeading: t`Many points`
     readonly property string manyIntro: t`Points are generated in Rust, passed to the chart as columns, and moved every frame. With reduced motion enabled, they move twice a second instead.`
     readonly property string benchHeading: t`Benchmarks`

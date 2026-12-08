@@ -83,8 +83,8 @@ msgid "A terminal for Linux and macOS, with tabs, splits and one small config fi
 msgstr "طرفية لنظامي Linux و macOS، مع ألسنة وتقسيمات وملف إعداد واحد صغير. تخبرك عندما ينتظرك وكيل في أحد الأجزاء. يعرضها <a href=\"/showcase/\">المعرض</a> أثناء التشغيل."
 
 #: ../Site/BuiltWith.ljos:27
-msgid "A visual designer where the design is the app’s own QML. A change on the canvas leaves the rest of the file as it was, and agents drive Studio through MCP."
-msgstr "مصمم مرئي يكون فيه التصميم هو شيفرة QML الخاصة بالتطبيق نفسه. أي تغيير على لوحة التصميم يترك بقية الملف كما هو، ويتحكم الوكلاء في Studio عبر MCP."
+msgid "A visual designer where the design is the app’s own source. A change on the canvas leaves the rest of the file as it was, and agents drive Studio through MCP."
+msgstr "مصمم مرئي يكون فيه التصميم هو الشيفرة المصدرية للتطبيق نفسه. أي تغيير على لوحة التصميم يترك بقية الملف كما هو، ويتحكم الوكلاء في Studio عبر MCP."
 
 #: ../Site/DemosPage.ljos:185
 msgid "A whole app"
@@ -657,20 +657,20 @@ msgid "Driver warmer"
 msgstr "تدفئة جهة السائق"
 
 #: ../Site/LightPage.ljos:56
-msgid "Each app below is one program for 64-bit Arm, its QML compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest and run them yourself."
-msgstr "كل تطبيق أدناه برنامج واحد لمعالجات Arm بنظام 64 بت، شيفرة QML الخاصة به مُصرَّفة بداخله، بلا محلل لغوي وبالأجزاء التي يطلبها من Ljós فقط. إليك وزن كل منها على القرص وفي الذاكرة، مقيسًا في نظام Debian ضيف يعمل في تبويب المتصفح هذا. شغّل النظام الضيف نفسه وشغّلها بنفسك."
+msgid "Each app below is one program for 64-bit Arm, its source compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest and run them yourself."
+msgstr "كل تطبيق أدناه برنامج واحد لمعالجات Arm بنظام 64 بت، شيفرته المصدرية مُصرَّفة بداخله، بلا محلل لغوي وبالأجزاء التي يطلبها من Ljós فقط. إليك وزن كل منها على القرص وفي الذاكرة، مقيسًا في نظام Debian ضيف يعمل في تبويب المتصفح هذا. شغّل النظام الضيف نفسه وشغّلها بنفسك."
 
 #: ../Site/LightPage.ljos:56
-msgid "Each app below is one program for 64-bit Arm, its QML compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest to see where they ran."
-msgstr "كل تطبيق أدناه برنامج واحد لمعالجات Arm بنظام 64 بت، شيفرة QML الخاصة به مُصرَّفة بداخله، بلا محلل لغوي وبالأجزاء التي يطلبها من Ljós فقط. إليك وزن كل منها على القرص وفي الذاكرة، مقيسًا في نظام Debian ضيف يعمل في تبويب المتصفح هذا. شغّل النظام الضيف نفسه لترى أين عملت."
+msgid "Each app below is one program for 64-bit Arm, its source compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest to see where they ran."
+msgstr "كل تطبيق أدناه برنامج واحد لمعالجات Arm بنظام 64 بت، شيفرته المصدرية مُصرَّفة بداخله، بلا محلل لغوي وبالأجزاء التي يطلبها من Ljós فقط. إليك وزن كل منها على القرص وفي الذاكرة، مقيسًا في نظام Debian ضيف يعمل في تبويب المتصفح هذا. شغّل النظام الضيف نفسه لترى أين عملت."
 
 #: ../Site/ReviewPage.ljos:210
 msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
 msgstr "الشيفرة الكاملة لكل تطبيق وبياناته والسكربتات التي قاسته موجودة في مستودع واحد، عند الإيداع الذي بُنيت منه هذه الصفحة."
 
 #: ../Site/ChartsCopy.ljos:11
-msgid "Each chart below is written in Ljós's own QML dialect and compiled in your browser. The Rust charting code runs as WebAssembly and draws into Ljós's display list, just as it does on desktop."
-msgstr "كل مخطط أدناه مكتوب بلهجة QML الخاصة بـ Ljós ويُصرَّف في متصفحك. تعمل شيفرة المخططات المكتوبة بـ Rust بصيغة WebAssembly وترسم في قائمة العرض الخاصة بـ Ljós، تمامًا كما تفعل على سطح المكتب."
+msgid "Each chart below is written in Ljós and compiled in your browser. The Rust charting code runs as WebAssembly and draws into Ljós's display list, just as it does on desktop."
+msgstr "كل مخطط أدناه مكتوب بـ Ljós ويُصرَّف في متصفحك. تعمل شيفرة المخططات المكتوبة بـ Rust بصيغة WebAssembly وترسم في قائمة العرض الخاصة بـ Ljós، تمامًا كما تفعل على سطح المكتب."
 
 #: ../Site/DemosPage.ljos:53
 msgid "Each demo is a complete Ljós app that passes ljos check, compiled ahead of time and mounted in this page. Once a demo runs, switch between light and dark themes in the header to watch it follow. Edit the live source on the cockpit and smartwatch pages, and rewrite a shop's shell while it runs on the {shopLink}. A demo keeps its picture and description where the browser lacks the WebAssembly or WebGL 2 it needs."
@@ -714,16 +714,16 @@ msgid "Edit shader"
 msgstr "تحرير المظلِّل"
 
 #: ../Demos/PantryDemo.ljos:280
-msgid "Edit the Pantry's Shell.qml"
-msgstr "تعديل Shell.qml في Pantry"
+msgid "Edit the Pantry's Shell.ljos"
+msgstr "تعديل Shell.ljos في Pantry"
 
 #: ../Demos/Shader.ljos:355
 msgid "Edit the fragment shader"
 msgstr "تحرير مظلِّل الأجزاء"
 
 #: ../Site/LiveSource.ljos:209
-msgid "Edit the running shell's QML"
-msgstr "تعديل QML للغلاف الجاري تشغيله"
+msgid "Edit the running shell's source"
+msgstr "تعديل مصدر الغلاف الجاري تشغيله"
 
 #: ../Demos/Shader.ljos:191
 msgid "Edit the shader's source"
@@ -734,8 +734,8 @@ msgid "Edit the {0} chart's code"
 msgstr "تعديل شيفرة مخطط {0}"
 
 #: ../Site/ShellSource.ljos:135
-msgid "Edit this shell's QML"
-msgstr "تعديل QML لهذا الغلاف"
+msgid "Edit this shell's source"
+msgstr "تعديل مصدر هذا الغلاف"
 
 #: ../Site/CodeBlock.ljos:800 ../Site/CodeBlock.ljos:873 ../Site/ShowcaseEngine.ljos:314
 msgid "Edit {0}"
@@ -1241,8 +1241,8 @@ msgid "Ljós Studio"
 msgstr "Ljós Studio"
 
 #: ../Site/BuiltWith.ljos:32
-msgid "Ljós Studio with a rectangle selected on the canvas: the layers on the left, its properties on the right and its QML under the canvas."
-msgstr "Ljós Studio مع مستطيل محدد على لوحة التصميم: الطبقات على اليسار، وخصائصه على اليمين، وشيفرة QML الخاصة به أسفل اللوحة."
+msgid "Ljós Studio with a rectangle selected on the canvas: the layers on the left, its properties on the right and its source under the canvas."
+msgstr "Ljós Studio مع مستطيل محدد على لوحة التصميم: الطبقات على اليسار، وخصائصه على اليمين، وشيفرته المصدرية أسفل اللوحة."
 
 #: ../Site/LandingCopy.ljos:10
 msgid "Ljós is a Rust UI toolkit for apps that people and their agents can change live, with declarative interfaces and typed TypeScript."
@@ -2100,8 +2100,8 @@ msgid "Shell switcher"
 msgstr "مبدّل الغلاف"
 
 #: ../Demos/PantryDemo.ljos:222
-msgid "Shell.qml: edit it live"
-msgstr "Shell.qml: عدّله مباشرة"
+msgid "Shell.ljos: edit it live"
+msgstr "Shell.ljos: عدّله مباشرة"
 
 #: ../Shells/Desktop.ljos:1180
 msgid "Shell: Desktop"
@@ -2410,10 +2410,6 @@ msgstr "تطبيقات Ljós موجودة على سطح مكتب النظام ا
 msgid "The Pantry, running"
 msgstr "Pantry، قيد التشغيل"
 
-#: ../Site/ShellSource.ljos:92
-msgid "The QML of the shell you are looking at. Edit it and press Apply: the page and your place on it stay."
-msgstr "شيفرة QML للغلاف الذي تنظر إليه. عدّلها واضغط تطبيق: تبقى الصفحة وموضعك فيها كما هما."
-
 #: ../Site/PageSource.ljos:51
 msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
 msgstr "شيفرة QML التي بُنيت منها هذه الصفحة. أما الغلاف المحيط بها فله ملفه الخاص: افتح قائمة الغلاف للاطلاع عليه."
@@ -2539,8 +2535,12 @@ msgid "The same messages, as each drew them"
 msgstr "الرسائل نفسها كما رسمها كلٌّ منها"
 
 #: ../Site/LiveSource.ljos:169
-msgid "The shell's QML could not be loaded: {0}"
-msgstr "تعذّر تحميل QML الخاص بالغلاف: {0}"
+msgid "The shell's source could not be loaded: {0}"
+msgstr "تعذّر تحميل مصدر الغلاف: {0}"
+
+#: ../Site/ShellSource.ljos:92
+msgid "The source of the shell you are looking at. Edit it and press Apply: the page and your place on it stay."
+msgstr "مصدر الغلاف الذي تنظر إليه. عدّله واضغط تطبيق: تبقى الصفحة وموضعك فيها كما هما."
 
 #: ../Site/ComponentsDeck.ljos:219
 msgid "The theme's colours and measures. Every component follows them."
@@ -2732,16 +2732,12 @@ msgid "View"
 msgstr "عرض"
 
 #: ../Shells/Desktop.ljos:811
-msgid "View QML"
-msgstr "عرض QML"
+msgid "View source"
+msgstr "عرض المصدر"
 
-#: ../Shells/Desktop.ljos:494 ../Site/ShellChoices.ljos:150
-msgid "View this shell's QML"
-msgstr "عرض QML لهذا الغلاف"
-
-#: ../Shells/Desktop.ljos:812
-msgid "View this shell's QML source"
-msgstr "عرض شيفرة QML لهذا الغلاف"
+#: ../Shells/Desktop.ljos:494 ../Shells/Desktop.ljos:812 ../Site/ShellChoices.ljos:150
+msgid "View this shell's source"
+msgstr "عرض مصدر هذا الغلاف"
 
 #: ../Shells/Desktop.ljos:1092 ../Shells/Workbench.ljos:1141
 msgid "Views"
