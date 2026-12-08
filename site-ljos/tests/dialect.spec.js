@@ -38,17 +38,10 @@ const files = roots
   .filter(qml)
   .map((path) => ({ file: relative(repo, path), text: readFileSync(path, "utf8") }));
 
-// The first load: every page loads the site's shell before a reader does
-// anything, and Ljos.Ui and Ljos.Layout are each one module a bundler keeps
-// whole, about 23 kB gzip a docs page does not load yet (payload.spec.js
-// holds every page to 405 kB). The chrome moves over in a change of its own.
-const firstLoad = "on every page's first load, where Ljos.Ui and Ljos.Layout add about 23 kB gzip to a docs page; it moves over on its own";
-
 const site = (names, reason) => Object.fromEntries(names.map((name) => [`site-ljos/bundle/${name}.qml`, reason]));
 
 // Files that import QtQuick itself, and why.
 const qtQuick = {
-  ...site(["Site/MotionToggle"], firstLoad),
   // A Qt type Ljos.Ui lacks, in a file of Qt's API of its own: a `.ljos`
   // file may not import QtQuick (ljos-qt-import), so CodeBlock.ljos and
   // Shader.ljos name these instead.
