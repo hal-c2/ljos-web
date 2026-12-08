@@ -19,7 +19,7 @@ import { dirname, join, relative } from "node:path";
 import { highlightToHtml } from "lezer-ljos/html";
 import { askedJobs, fittingJobs, pooled } from "../pool.js";
 import { kernelNamed } from "../vite.js";
-import { assemble, exampleFiles, packGiven } from "./parse.js";
+import { assemble, exampleFiles, packGiven, qtQml } from "./parse.js";
 
 export { assemble };
 
@@ -293,7 +293,11 @@ export function renderStatic(example, { prerender } = {}) {
     .join("");
   const stage = fragment ?? `<p class="ljos-codeblock__norun">This example runs in the page, with JavaScript on.</p>`;
   const stageSize = size.width ? ` style="width:${size.width}px;height:${size.height}px"` : "";
+  // Qt's QML is named on its card: an example in Ljós's dialect is the
+  // page's own language and needs no tag, one in Qt's is a reader's way
+  // in from Qt and says so before its file name.
   const head =
+    (qtQml(example) ? `<span class="ljos-codeblock__qt">Qt QML</span>` : "") +
     (example.before ? `<span class="ljos-codeblock__before">Before</span>` : "") +
     (example.display.length === 1 ? `<span class="ljos-codeblock__file">${esc(example.harness ? `${example.entry} (in the ${example.harness} harness)` : example.display[0].name)}</span>` : "");
   return (

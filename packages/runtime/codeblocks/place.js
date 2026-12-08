@@ -4,7 +4,7 @@
 // the page imports whole to rerun an edit, so placing lives apart from
 // it and loads with no live example.
 
-import { ended, exampleFiles, spelled } from "./parse.js";
+import { SOURCES, ended, exampleFiles, mainOf, spelled } from "./parse.js";
 
 // A page shows each listing once. An example with a tab for each of its
 // files is where a reader reads, edits and runs them, so the page shows
@@ -18,7 +18,8 @@ import { ended, exampleFiles, spelled } from "./parse.js";
 //   (`pointerWords`), so the prose that introduced it points at
 //   something;
 // - a listing of a file the example holds is a fence of the same name
-//   (`file=`, or `Main.qml` for a QML fence that names none) and the
+//   (`file=`, or `Main.ljos` or `Main.qml` for an `ljos` or `qml` fence
+//   that names none) and the
 //   same code, whitespace aside. Where only the name is the same, the
 //   two are different files: both stay, and `warnings` says so where
 //   the listing wrote its name.
@@ -145,10 +146,11 @@ const sameContent = (a, b, loosely) =>
     ? typeof a === typeof b && (loosely ? squeezed(a) === squeezed(b) : ended(a) === ended(b))
     : a.length === b.length && a.every((byte, i) => byte === b[i]);
 
-// The file a fence lists: the name it writes, or a QML fence's
-// `Main.qml`; a fence of any other language that names none lists no
-// file.
-const listedName = (fence) => (fence.file != null ? spelled(fence.file) : fence.lang === "qml" ? "Main.qml" : null);
+// The file a fence lists: the name it writes, or an `ljos` or `qml`
+// fence's `Main.ljos` or `Main.qml`; a fence of any other language that
+// names none lists no file.
+const listedName = (fence) =>
+  fence.file != null ? spelled(fence.file) : SOURCES.has(fence.lang) ? mainOf(fence.lang) : null;
 
 // The fence an example's figure stands at: its entry's, else its first.
 const entryFence = (example) => example.blocks.find((fence) => listedName(fence) === example.entry) ?? example.blocks[0];

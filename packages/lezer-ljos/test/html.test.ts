@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { highlightToHtml } from "../src/html.ts";
+import { langOf } from "../src/index.ts";
 
 const unesc = (s: string): string => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
 const spans = (html: string): [string, string][] => [...html.matchAll(/<span class="([^"]+)">([^<]*)<\/span>/g)].map((m) => [m[1] ?? "", unesc(m[2] ?? "")]);
@@ -61,4 +62,16 @@ test("a broken line marks the break, not the whole block", () => {
   assert.equal(classOf(html, ")"), "tok-invalid");
   assert.equal(classOf(html, "width"), "tok-propertyName");
   assert.equal(classOf(html, "Item"), "tok-typeName");
+});
+
+// ljos-ui's docs tag Ljós's dialect `ljos` and save it as `.ljos`: the
+// same grammar as QML reads it, so the tag and the file name both do.
+test("an `ljos` fence and a `.ljos` file read as Ljós's dialect", () => {
+  assert.equal(langOf("ljos"), "ljos");
+  assert.equal(langOf("Main.ljos"), "ljos");
+  const code = "import Ljos.Ui\nText {\n  text: match (n) {\n    when 0: t`none`;\n    default: t`${n} left`;\n  }\n}";
+  const html = highlightToHtml(code, "ljos");
+  assert.equal(html, highlightToHtml(code, "qml"));
+  assert.equal(classOf(html, "match"), "tok-keyword");
+  assert.ok(!html.includes("tok-invalid"), html);
 });

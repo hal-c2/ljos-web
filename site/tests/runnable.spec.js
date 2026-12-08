@@ -53,6 +53,25 @@ test.describe("an example the ledger lists may stand plain", () => {
     ]);
   });
 
+  // ljos-ui numbers a page's `ljos` and `qml` blocks together
+  // (docs_site.rs), so relabelling one keeps every example's name.
+  test("counting its `ljos` and `qml` blocks together", () => {
+    const fences = [
+      { lang: "ljos" },
+      { lang: "qml", before: true },
+      { lang: "ljos" },
+      { lang: "ts", file: "size.lts", group: "s" },
+      { lang: "ljos", file: "Badge.ljos", group: "b" },
+      { lang: "ljos", group: "b" },
+    ];
+    const examples = [{ blocks: [fences[0]] }, { blocks: [fences[1], fences[2]] }, { blocks: [fences[4], fences[5]] }];
+    expect(exampleKeys("language/porting-from-qt.md", fences, examples).map(({ key }) => key)).toEqual([
+      "language/porting-from-qt.md 1",
+      "language/porting-from-qt.md 2",
+      "language/porting-from-qt.md 5",
+    ]);
+  });
+
   test("when every page that shows it lists it", () => {
     expect(listedEverywhere(["language/controllers.md 1"], ledger)).toBe(true);
     expect(listedEverywhere(["language/controllers.md 1", "start/index.md 2"], ledger)).toBe(false);

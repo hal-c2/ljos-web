@@ -6,7 +6,9 @@
 //
 // The contract (the docs write it the same way):
 //
-//   ```qml                      a whole app, one file
+//   ```ljos                     a whole app, one file, in Ljós's
+//                               dialect: `Main.ljos`
+//   ```qml                      the same in Qt's QML: `Main.qml`
 //   ```qml harness=<name>       a snippet, spliced into the harness at
 //                               its one `//! snippet` line
 //   ```qml before               the old half of a before/after
@@ -17,9 +19,28 @@
 //   ```qml files=<a>,<b>        a root that is given files the site
 //                               holds (pictures, sounds), shown nowhere
 //
+// Every `qml` form is an `ljos` one too: the tag says which language the
+// code is in, and so which name a file has when no file= gives one.
+//
 // Exempt tags (never runnable, shown as plain code): sh, rust, toml,
 // json, text, xml, gherkin, javascript, diff, unless they are files of
 // a group. A bare fence or any other tag is unknown, not quietly plain.
+
+// The languages an example's own code is written in, each with the
+// name its file has when the fence names none.
+export const SOURCES = new Set(["ljos", "qml"]);
+export const mainOf = (lang) => (lang === "ljos" ? "Main.ljos" : "Main.qml");
+
+// Qt's QML, as a card labels it: an example written as `qml` that asks
+// for nothing of Ljós's. A `.qml` file that imports a `Ljos` module is
+// Ljós's API in the file name docs used before the dialect had its own
+// (ljos-ui refuses that pairing now), so it is not called Qt's.
+const LJOS_IMPORT = /^\s*import\s+Ljos\b/m;
+export function qtQml(example) {
+  const sources = example.display.filter((file) => SOURCES.has(file.lang));
+  if (!sources.some((file) => file.lang === "qml") || sources.some((file) => file.lang === "ljos")) return false;
+  return ![...sources.map((file) => file.code), example.harnessTemplate ?? ""].some((code) => LJOS_IMPORT.test(code));
+}
 
 export const EXEMPT = new Set(["sh", "rust", "toml", "json", "text", "xml", "gherkin", "javascript", "diff"]);
 
@@ -90,7 +111,7 @@ export const ended = (code) => (code.endsWith("\n") ? code : `${code}\n`);
 // to compiling, where an unclaimed one may be a legacy snippet a docs
 // tree has not tagged yet.
 const runnable = (block) =>
-  block.lang === "qml" || (SCRIPTS.has(block.lang) && Boolean(block.file || block.group)) || joins(block);
+  SOURCES.has(block.lang) || (SCRIPTS.has(block.lang) && Boolean(block.file || block.group)) || joins(block);
 // A data block is in a group only when it says so: a page shows a JSON
 // reply or a JavaScript library as prose does, and those run nowhere.
 const joins = (block) => DATA.has(block.lang) && Boolean(block.group);
@@ -134,13 +155,13 @@ export function assemble(blocks, { harnesses = {}, files } = {}) {
     else if (!runnable(block)) unknown.push(block);
     else if (block.group) {
       if (!groups.has(block.group)) {
-        const example = { display: [], entry: "Main.qml", before: false, group: block.group, blocks: [] };
+        const example = { display: [], entry: mainOf(block.lang), before: false, group: block.group, blocks: [] };
         groups.set(block.group, example);
         examples.push(example);
       }
       add(groups.get(block.group), block, harnesses, files);
     } else {
-      const example = { display: [], entry: "Main.qml", before: false, blocks: [] };
+      const example = { display: [], entry: mainOf(block.lang), before: false, blocks: [] };
       add(example, block, harnesses, files);
       examples.push(example);
     }
@@ -150,9 +171,9 @@ export function assemble(blocks, { harnesses = {}, files } = {}) {
 }
 
 function add(example, block, harnesses, files) {
-  if (block.lang !== "qml" && !block.file)
+  if (!SOURCES.has(block.lang) && !block.file)
     throw new Error(`line ${block.line}: a ${block.lang} block of an example needs file= to say which file it is`);
-  const name = block.file == null ? "Main.qml" : spelled(block.file);
+  const name = block.file == null ? mainOf(block.lang) : spelled(block.file);
   // A file of an example stays in its project: a build writes these
   // names under a directory of its own, on a reader's machine and on
   // a build's alike.
@@ -198,11 +219,11 @@ const inside = (name) => name !== "" && !name.startsWith("/") && !name.split("/"
 
 // The entry is `Main.ljos` or `Main.qml` when an example has one (the
 // `.ljos` one where it has both, as `ljos run` reads them), else its first
-// QML file as written.
+// `ljos` or `qml` file as written.
 function finish(example) {
-  const qml = example.display.filter((file) => file.lang === "qml");
-  const main = (name) => qml.find((file) => file.name === name)?.name;
-  example.entry = main("Main.ljos") ?? main("Main.qml") ?? qml[0]?.name ?? "Main.qml";
+  const sources = example.display.filter((file) => SOURCES.has(file.lang));
+  const main = (name) => sources.find((file) => file.name === name)?.name;
+  example.entry = main("Main.ljos") ?? main("Main.qml") ?? sources[0]?.name ?? example.entry;
 }
 
 // What compiles, from what an editor shows: the files by name, with the

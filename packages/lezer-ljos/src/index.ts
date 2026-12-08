@@ -4,11 +4,12 @@ import { parser } from "./parser.js";
 export { parser };
 export { topic } from "./highlight.ts";
 
-// Which top rule and dialect each fence or file extension reads with. QML
-// and `.lts` are always typed; a `.js` file stays plain JavaScript so that
-// `a < b > c` keeps meaning what it means there.
+// Which top rule and dialect each fence or file extension reads with. QML,
+// Ljós's dialect and `.lts` are always typed; a `.js` file stays plain
+// JavaScript so that `a < b > c` keeps meaning what it means there.
 const LANGS = {
   qml: { top: "Program", dialect: "ts" },
+  ljos: { top: "Program", dialect: "ts" },
   lts: { top: "Script", dialect: "ts" },
   ts: { top: "Script", dialect: "ts" },
   typescript: { top: "Script", dialect: "ts" },
