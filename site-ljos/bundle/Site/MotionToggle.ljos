@@ -1,4 +1,5 @@
-import QtQuick
+import Ljos.Ui
+import Ljos.Layout
 import Site
 import Ljos.Core
 
@@ -16,7 +17,7 @@ Rectangle {
     width: Theme.target
     height: Theme.target
     radius: Theme.radiusSmall
-    color: hit.pressed ? Theme.surfacePressed : hit.containsMouse ? Theme.surfaceHover : Theme.calm ? Theme.surfaceSelected : ground
+    fill: hit.pressed ? Theme.surfacePressed : hit.containsMouse ? Theme.surfaceHover : Theme.calm ? Theme.surfaceSelected : ground
     border.width: activeFocus ? 2 : 0
     border.color: Theme.focusRing
 
@@ -27,7 +28,7 @@ Rectangle {
     Accessible.checked: Theme.calm
     Accessible.onPressAction: () => Theme.setCalm(!Theme.calm)
     Keys.onPressed: (event) => {
-        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+        if (event.key === Key.Return || event.key === Key.Enter || event.key === Key.Space) {
             Theme.setCalm(!Theme.calm);
             event.accepted = true;
         }
@@ -41,13 +42,13 @@ Rectangle {
         Accessible.ignored: true
 
         Column {
-            anchors.verticalCenter: parent.verticalCenter
+            Layout.alignment: Align.VCenter
             spacing: 3
 
             Repeater {
                 model: [7, 10, 7]
                 Item {
-                    required property var modelData
+                    required property int modelData
                     width: 10
                     height: 2
                     Rectangle {
@@ -55,7 +56,7 @@ Rectangle {
                         width: Theme.calm ? 0 : modelData
                         height: 2
                         radius: 1
-                        color: Theme.text
+                        fill: Theme.text
                         Behavior on width {
                             NumberAnimation {
                                 duration: Theme.moveSmall
@@ -67,20 +68,20 @@ Rectangle {
             }
         }
         Rectangle {
-            anchors.verticalCenter: parent.verticalCenter
+            Layout.alignment: Align.VCenter
             width: 10
             height: 10
             radius: 5
-            color: Theme.text
+            fill: Theme.text
         }
     }
 
-    MouseArea {
+    PointerArea {
         id: hit
         anchors.fill: parent
         hoverEnabled: true
         Accessible.ignored: true
-        cursorShape: Qt.PointingHandCursor
+        cursorShape: Cursor.PointingHand
         onClicked: Theme.setCalm(!Theme.calm)
     }
 }
