@@ -85,7 +85,7 @@
     }
   ],
   "how": [
-    "Each program is one file built with `mise run bundle` in ljos-ui: its QML compiled in, no parser, cross-built for aarch64 against glibc 2.34 with the small profile, and stripped. Download is that file gzipped, as the guest fetches it.",
+    "Each program is one file built with `mise run bundle` in ljos-ui: its source compiled in, no parser, cross-built for aarch64 against glibc 2.34 with the small profile, and stripped. Download is that file gzipped, as the guest fetches it.",
     "The Observer is the `ljos` command-line program, a release build made before the commit measured, with every tool Ljós has in it; it is not built with the small profile.",
     "Each app was started from the launcher of the desktop, in a guest booted for it alone, then left for a minute before its memory was read from the guest's /proc: PSS from smaps_rollup, the peak from VmHWM in status.",
     "The guest's libraries (Wayland, xkbcommon, the Vulkan loader and keymaps) are a 1.3 MB download of their own and are counted in each app's memory as they are mapped.",

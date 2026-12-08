@@ -585,8 +585,8 @@ for (const viewport of [
 for (const [route, name, nth, colorScheme, width] of [
   ["/quality/motion/", "Edit Main.qml", 1, "light", 1440],
   ["/quality/motion/", "Edit Main.qml", 1, "dark", 390],
-  ["/", "Edit the Pantry's Shell.qml", 0, "dark", 1440],
-  ["/", "Edit the Pantry's Shell.qml", 0, "light", 390],
+  ["/", "Edit the Pantry's Shell.ljos", 0, "dark", 1440],
+  ["/", "Edit the Pantry's Shell.ljos", 0, "light", 390],
 ]) {
   test(`${route}'s code editor's focus ring stands clear of its code at ${width} in ${colorScheme}`, async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width, height: 1100 }, colorScheme });

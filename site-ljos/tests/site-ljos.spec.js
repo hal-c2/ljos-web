@@ -580,7 +580,7 @@ test("a reader who moves on while the editor loads keeps their focus where they 
 // pictured (a code block's result): it is fetched once a reader edits,
 // and not before.
 for (const [route, fallback, name] of [
-  ["/", "The Corner Pantry", "Edit the Pantry's Shell.qml"],
+  ["/", "The Corner Pantry", "Edit the Pantry's Shell.ljos"],
   ["/language/overview/", null, "Edit Main.qml"],
 ]) {
   test(`${route} fetches the compiler only once a reader edits`, async ({ page }) => {
@@ -751,7 +751,7 @@ test("the flagship: rewrite the Pantry's shell and its state survives", async ({
   await page.keyboard.press("Tab");
   await expect(note, "Tab comes back to the note").toBeFocused();
 
-  const editor = await codeEditor(page, "Edit the Pantry's Shell.qml");
+  const editor = await codeEditor(page, "Edit the Pantry's Shell.ljos");
   const app = APP_SHELL;
   await replaceEditor(page, editor, MY_SHELL);
   await expect(page.getByText("My Pantry", { exact: true })).toBeVisible({ timeout: 30_000 });
@@ -819,7 +819,7 @@ test("Reset applies the app's shell once over the visitor's, keeps the basket, a
     await (await stageButton(page, "Add tea")).click();
     await shownInHeldTime(page, page.getByText("1 in the basket · £3.50").first());
 
-    const editor = await codeEditor(page, "Edit the Pantry's Shell.qml");
+    const editor = await codeEditor(page, "Edit the Pantry's Shell.ljos");
     const app = APP_SHELL;
     const typed = app.replace('"The Corner Pantry"', '"Never Landed"');
     const resetWords = page.getByText("Reset", { exact: true });
@@ -920,7 +920,7 @@ test("typed over a select-all, the Pantry's shell is replaced whole, its undrawn
   await page.goto("/");
   await page.waitForSelector('#app[data-ljos-hydrated="true"]');
   await expect(page.getByText("The Corner Pantry", { exact: true })).toBeVisible();
-  const editor = await codeEditor(page, "Edit the Pantry's Shell.qml");
+  const editor = await codeEditor(page, "Edit the Pantry's Shell.ljos");
   // The reader wheels the page to the shell's middle and clicks there:
   // CodeMirror also draws the lines that hold the caret.
   const box = await editor.boundingBox();
@@ -945,7 +945,7 @@ test("a visitor's front page holds no test hook", async ({ page }) => {
   await (await stageButton(page, "Add tea")).click();
   await expect(page.getByText("1 in the basket · £3.50").first()).toBeVisible();
   // An edit applies a shell, the path that would count.
-  await replaceEditor(page, await codeEditor(page, "Edit the Pantry's Shell.qml"), MY_SHELL);
+  await replaceEditor(page, await codeEditor(page, "Edit the Pantry's Shell.ljos"), MY_SHELL);
   await expect(page.getByText("My Pantry", { exact: true })).toBeVisible({ timeout: 30_000 });
   expect(await page.evaluate(() => ["__ljosTest", "ljosPantryApplies"].filter((name) => name in globalThis))).toEqual([]);
 });

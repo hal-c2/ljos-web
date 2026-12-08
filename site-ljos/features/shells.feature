@@ -1,6 +1,6 @@
 Feature: The site is shown in a shell the reader picks
   The site's state (where the reader is, what they chose) and its pages
-  are one thing; the shell that frames them is another, a QML file of
+  are one thing; the shell that frames them is another, a .ljos file of
   its own in site-ljos/bundle/Shells/ that only says where each of the
   site's pieces goes. Four ship: Elegant, the one every page is
   written in and the one a reader with no script gets, a wide editorial
@@ -8,9 +8,9 @@ Feature: The site is shown in a shell the reader picks
   Cyberpunk, a full-bleed console with a telemetry rail along its top,
   a nav rail down its left and the front page's live app as a mission
   console between its Observer tree and its agent's calls; Workbench, an
-  editor's workspace with an activity bar, the site's QML files in an
+  editor's workspace with an activity bar, the site's .ljos files in an
   explorer, the pages open as tabs, an inspector holding the Source of
-  the file picked there (the page shown by default, made of its QML and
+  the file picked there (the page shown by default, made of its source and
   the scripts beside it; Workbench.ljos is the running shell, edited in
   place), a panel of problems and calls, and a status bar;
   and Desktop, a menu bar whose menus do what they say, a toolbar, the
@@ -257,7 +257,7 @@ Feature: The site is shown in a shell the reader picks
     And they change the status bar's "Shell: Workbench" to "Shell: Workbench, edited" in the Source tab
     Then the status bar says "Shell: Workbench, edited" without a press of anything
     And the example still says "Count: 2", the page is where it was and the editor still has their cursor
-    When they break the QML
+    When they break the source
     Then the panel's "Problems" lists what broke, with its line, and the status bar says "Diagnostics: 1"
     And the shell stays the last one that compiled
     When they press "Reset"
@@ -279,7 +279,7 @@ Feature: The site is shown in a shell the reader picks
     Then that heading is still in view
 
   Scenario: An edit still compiling doesn't take over the shell switched to
-    Given a reader in the Workbench shell who changed its QML in the Source tab
+    Given a reader in the Workbench shell who changed its source in the Source tab
     When they pick Desktop before the edit has compiled
     Then Desktop stays once it has
     When they pick Workbench again
@@ -289,7 +289,7 @@ Feature: The site is shown in a shell the reader picks
     Given a reader in the Workbench shell whose editor is still on its way
     When they pick Desktop before it arrives, and it arrives while Desktop is shown
     And they pick Workbench again
-    Then the Source tab holds Workbench's QML
+    Then the Source tab holds Workbench's source
 
   Scenario: An edit that faults after it came up is never the one fallen back to
     Given a reader in the Workbench shell whose edit made the status bar say "Shell: Workbench, edited"
@@ -300,7 +300,7 @@ Feature: The site is shown in a shell the reader picks
     Then the status bar says "Shell: Workbench, edited", and the edit that faulted is not shown
 
   Scenario: An answer to text since changed is not shown over it
-    Given a reader in the Workbench shell who broke its QML in the Source tab
+    Given a reader in the Workbench shell who broke its source in the Source tab
     When they mend it while the broken text is still compiling, and type on
     Then the broken text is answered before anything newer is asked
     And what broke is never shown
@@ -314,17 +314,17 @@ Feature: The site is shown in a shell the reader picks
     When they press "Reset"
     Then the status bar says "Shell: Workbench" again, and "Diagnostics: 0"
 
-  Scenario: The editor says when the shell's QML did not come, and tries again
-    Given a reader in the Workbench shell whose shells' QML failed to load
-    Then the Source tab says "The shell's QML could not be loaded", and "Reset" is off
+  Scenario: The editor says when the shell's source did not come, and tries again
+    Given a reader in the Workbench shell whose shells' source failed to load
+    Then the Source tab says "The shell's source could not be loaded", and "Reset" is off
     When they press "Retry" and it loads
-    Then the Source tab holds Workbench's QML, and "Reset" is on
+    Then the Source tab holds Workbench's source, and "Reset" is on
 
-  Scenario: The editor says when the shells' QML came with no shells in it, and tries again
-    Given a reader in the Workbench shell whose shells' QML came as JSON with no shells
-    Then the Source tab says "The shell's QML could not be loaded", and "Reset" is off
+  Scenario: The editor says when the shells' source came with no shells in it, and tries again
+    Given a reader in the Workbench shell whose shells' source came as JSON with no shells
+    Then the Source tab says "The shell's source could not be loaded", and "Reset" is off
     When they press "Retry" and it loads
-    Then the Source tab holds Workbench's QML, asked for a second time
+    Then the Source tab holds Workbench's source, asked for a second time
 
   Scenario: Workbench on a phone keeps the pane chosen across an edit
     Given a reader on a phone in the Workbench shell, on "/start/first-app/"
@@ -337,7 +337,7 @@ Feature: The site is shown in a shell the reader picks
   Scenario: Workbench's Problems tab on a phone says how many there are
     Given a reader on a phone in the Workbench shell, on "/start/first-app/"
     And the tab "Problems", its panel left on "MCP log"
-    When they press the tab "Explorer", then "Workbench.ljos", and break its QML in the Source tab
+    When they press the tab "Explorer", then "Workbench.ljos", and break its source in the Source tab
     Then the tab bar's "Problems" reads "Problems 1", and lists one problem when pressed
     When they press "Reset" in the tab "Inspector"
     Then it reads "Problems" again
@@ -369,25 +369,25 @@ Feature: The site is shown in a shell the reader picks
     When they press "Desktop.ljos" under "Shells/"
     Then the inspector shows "Shells/Desktop.ljos"
     When they press "Workbench.ljos" under "Shells/"
-    Then the inspector shows the running shell's QML, to edit in place
+    Then the inspector shows the running shell's source, to edit in place
     When they press the folder "Demos/"
     Then its files are hidden, and the folder says it is shut
 
   Scenario: Workbench's Source shows the file picked in its explorer
     Given a reader with script at a desktop's width, in the Workbench shell, on "/start/first-app/"
-    Then the inspector's Source shows "first-app.md", the docs page as the build ships it, and not the shell's QML
+    Then the inspector's Source shows "first-app.md", the docs page as the build ships it, and not the shell's source
     When they press "ChartsPage.ljos" under "Site/"
     Then the Source has a tab for each file the page is made of, "ChartsPage.ljos" chosen and "charts.ts" beside it
-    And it shows the charts page's QML, highlighted, in a region named "Source of Site/ChartsPage.ljos"
+    And it shows the charts page's source, highlighted, in a region named "Source of Site/ChartsPage.ljos"
     When they choose the tab "charts.ts"
     Then it shows the script the page imports
     When they go to "/demos/" by a link rather than the explorer
     Then the Source shows "DemosPage.ljos"
     When they press "Workbench.ljos" under "Shells/"
-    Then the Source is the running shell's QML, to edit in place
+    Then the Source is the running shell's source, to edit in place
     When they press "Landing.ljos" under "Site/"
-    Then the Source shows "Landing.ljos" again, and not the shell's QML
-    When they choose "View this shell's QML" from the shell switcher
+    Then the Source shows "Landing.ljos" again, and not the shell's source
+    When they choose "View this shell's source" from the shell switcher
     Then they see "Source of Shells/Workbench.ljos"
 
   Scenario: Workbench's Source follows the keyboard and has its own pane on a phone
@@ -478,7 +478,7 @@ Feature: The site is shown in a shell the reader picks
     Then "/start/your-own-shell/" is shown
     When they pick "About ljos.dev" from the "Help" menu
     Then a dialog "About ljos.dev" says what the site runs on
-    When they pick "View this shell's QML" from the "File" menu
+    When they pick "View this shell's source" from the "File" menu
     Then they see "Source of Shells/Desktop.ljos"
     When they pick "Switch to Workbench shell" from the "View" menu
     Then the page is framed by the Workbench shell
@@ -504,10 +504,10 @@ Feature: The site is shown in a shell the reader picks
     When they press it again
     Then the shell choices are shown
 
-  Scenario: Each shell's source shows that shell's own QML, and keeps the reader's edits to each
+  Scenario: Each shell's source shows that shell's own source, and keeps the reader's edits to each
     Given a reader who edited the Workbench shell's source and closed it
     When they swap to the Desktop shell and view this shell's source
-    Then they see the Desktop shell's own QML, without their edit
+    Then they see the Desktop shell's own source, without their edit
     When they swap back to the Workbench shell and view its source
     Then they see their edit again
 
@@ -643,9 +643,9 @@ Feature: The site is shown in a shell the reader picks
     When a reader who asked for reduced motion swaps the shell
     Then the swap is a crossfade, and never a cut
 
-  Scenario: The shell's own QML is shown, and one the reader breaks falls back
+  Scenario: The shell's own source is shown, and one the reader breaks falls back
     Given a reader in the Workbench shell
-    When they choose "View this shell's QML"
+    When they choose "View this shell's source"
     Then they see "Source of Shells/Workbench.ljos", the file the site ships
     When they break it and press "Apply"
     Then the page is framed by the Elegant shell, still on their page
@@ -655,7 +655,7 @@ Feature: The site is shown in a shell the reader picks
 
   Scenario Outline: A reader's edit of any shell comes up, with every file that shell imports
     Given a reader in the <shell> shell
-    When they choose "View this shell's QML"
+    When they choose "View this shell's source"
     And they add a button "Added by the reader" to it and press "Apply"
     Then the page is framed by their edit, with that button in it
     And the source says nothing broke
@@ -702,7 +702,7 @@ Feature: The site is shown in a shell the reader picks
   Scenario: The site's buttons are set in its own type
     Given a reader in the Elegant shell
     When they open the shell switcher
-    Then "View this shell's QML" is set in Inter
+    Then "View this shell's source" is set in Inter
     When they press it
     Then "Apply" and "Reset" are set in Inter
 
