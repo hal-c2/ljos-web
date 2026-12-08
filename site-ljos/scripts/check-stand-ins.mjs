@@ -31,6 +31,7 @@ export const STAND_INS = {
   "LightData.qml": [["unknown", "data"]],
   "ComponentsData.qml": [["unknown", "data"]],
   "ComponentsIndex.qml": [["unknown", "data"]],
+  "ProText.qml": [["unknown", "of"]],
 };
 
 const EMPTY = { string: '""', unknown: "null" };
