@@ -141,7 +141,8 @@ jobs:
   # (.github/scripts/e2e-parts.test.mjs): about four minutes less on
   # the clock for six more runners at once, 14 at the most. In the run
   # measured before (44439932038) no job waited more than two seconds
-  # for a runner. Every suite still runs: the gate on every run, the rest nightly.
+  # for a runner. Every suite still runs: the gate and the e2e suite on
+  # every run, the heavy tier nightly.
   #
   # Every QML file both sites show is checked by `ljos check` at the
   # pinned revision: the demos, and the docs' blocks through ljos-ui's
