@@ -292,7 +292,7 @@ for (const shell of SHELLS) {
   });
 }
 
-test("a running example keeps its count across every swap", async ({ browser }) => {
+test("a running example keeps its count across every swap", { tag: "@gate" }, async ({ browser }) => {
   const context = await reader(browser);
   try {
     const page = await context.newPage();

@@ -263,7 +263,7 @@ test("on a phone the footer's words wrap inside the page", async ({ browser }) =
   }
 });
 
-test("a code block is its picture until the reader reaches for it, then runs beside its code, edits keep its state, and a broken edit keeps the last good result", async ({ page }) => {
+test("a code block is its picture until the reader reaches for it, then runs beside its code, edits keep its state, and a broken edit keeps the last good result", { tag: "@gate" }, async ({ page }) => {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   // Tall enough that the first block's editor and its result stand
@@ -729,7 +729,7 @@ const MY_SHELL = [
   "",
 ].join("\n");
 
-test("the flagship: rewrite the Pantry's shell and its state survives", async ({ page }) => {
+test("the flagship: rewrite the Pantry's shell and its state survives", { tag: "@gate" }, async ({ page }) => {
   await page.goto("/");
   await page.waitForSelector('#app[data-ljos-hydrated="true"]');
   await expect(page.getByText("The Corner Pantry", { exact: true })).toBeVisible();
