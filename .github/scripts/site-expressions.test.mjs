@@ -67,8 +67,8 @@ const supersede = job("supersede");
 const build = job("build");
 const fresh = job("fresh");
 const deploy = job("deploy");
-// The jobs only a run that may deploy needs: off pull requests and
-// merge groups, each by the same `if:`.
+// The whole suite: nightly and on a dispatch, each by the same `if:`.
+// No deploy waits on them; the gate in site-ljos is what it waits on.
 const heavyJobs = ["site-ljos-wasm", "e2e-wasm", "pictures", "astro"];
 const at = {
   heavy: heavyJobs.map((name) => expr(job(name), "if", 4)),
@@ -214,6 +214,7 @@ const runs = [
   { name: "merge group", event: "merge_group", ref: "refs/heads/gh-readonly-queue/main/pr-7-0123456789abcdef0123456789abcdef01234567" },
   { name: "push to main", event: "push", ref: MAIN },
   { name: "push to a fork's main", event: "push", ref: MAIN, repo: "someone/ljos-web" },
+  { name: "nightly", event: "schedule", ref: MAIN },
   { name: "dispatch, deploy off", event: "workflow_dispatch", ref: MAIN, inputs: { deploy: false, custom_domain: false, rollback: false } },
   { name: "dispatch from main, preview", event: "workflow_dispatch", ref: MAIN, inputs: { deploy: true, custom_domain: false, rollback: false } },
   { name: "dispatch from main, custom_domain", event: "workflow_dispatch", ref: MAIN, inputs: { deploy: true, custom_domain: true, rollback: false } },
@@ -317,18 +318,25 @@ test("the heavy jobs share one condition", () => {
   for (const [i, cond] of at.heavy.entries()) assert.equal(cond, at.heavy[0], `${heavyJobs[i]} runs on other runs than ${heavyJobs[0]}`);
 });
 
-test("the heavy tier runs on every run but a pull request and a merge group, and so on every run that deploys", () => {
+test("the heavy tier runs nightly and on a dispatch, never on a pull request, a merge group or a push", () => {
   assert.deepEqual(
     runs.filter((r) => decide(r).heavy).map((r) => r.name),
-    runs.filter((r) => r.event !== "pull_request" && r.event !== "merge_group").map((r) => r.name),
+    runs.filter((r) => r.event === "schedule" || r.event === "workflow_dispatch").map((r) => r.name),
   );
-  for (const run of runs.filter(deploying)) assert.ok(decide(run).heavy, `${run.name}: deploys without the suites its deploy waits on`);
+  assert.equal(decide(runs.find((r) => r.name === "push to main")).heavy, false, "a merge's deploy waits on the whole suite");
 });
 
-test("only a push to main here reports a main check, and never once cancelled", () => {
+test("the nightly run never deploys", () => {
+  const d = decide(runs.find((r) => r.event === "schedule"));
+  assert.equal(d.deploys, false);
+  assert.equal(d.freshJob, false);
+  assert.equal(d.deployJob, false);
+});
+
+test("only a push to main here and the nightly run report a main check, and never once cancelled", () => {
   assert.deepEqual(
     runs.filter((r) => decide(r).mainCheck).map((r) => r.name),
-    ["push to main"],
+    ["push to main", "nightly"],
   );
   for (const run of runs) assert.equal(decide(run).mainCheckCancelled, false, run.name);
 });

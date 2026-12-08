@@ -20,6 +20,12 @@ on:
   # change would build the site; the heavy tier is skipped there as on
   # a pull request.
   merge_group:
+  # The heavy tier, the whole suite, runs nightly on main: what the
+  # deploy waits on is the gate, which catches a broken site, and the
+  # suite catches the rest within a day. No path filter: a night with
+  # no change runs it again on the same commit, which costs one run.
+  schedule:
+    - cron: "17 3 * * *"
   workflow_dispatch:
     inputs:
       deploy:
@@ -94,14 +100,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-  # Two tiers, as hal-c2's CI has them. A pull request (and a merge
-  # group) runs the quick tier: the checks, the Rust builds, the root
-  # build with its payload ceiling, its project-path build and its six
-  # e2e parts. The heavy tier, the wasm kernel's build and e2e parts,
-  # the pictures and the Astro reference with the root build's whole
-  # suite, runs where the deploy waits on it: every push to main that
-  # changes the site, and a dispatch. A push to main is the main check:
-  # its `main-check` job moves the `verified` branch to the commit when
+  # Two tiers, as hal-c2's CI has them. A pull request, a merge group
+  # and a push to main run the quick tier: the checks, the Rust builds,
+  # the root build with its gate, its project-path build and its six
+  # e2e parts. The gate (site-ljos's `pnpm gate`) is what the deploy
+  # waits on: every page in light and dark loads, runs and says no
+  # error, the payload ceiling, the pictures are fresh, and the few
+  # interactions the site stands on. The heavy tier, the wasm kernel's
+  # build and e2e parts, the pictures drawn again and the Astro
+  # reference with the root build's whole suite, runs nightly and on a
+  # dispatch, and no deploy waits on it: it held a merge's deploy for
+  # over an hour, testing every feature several times over, which says
+  # little more about whether the site is broken than the gate does.
+  # A push to main and the nightly run are the main check: the
+  # `main-check` job moves the `verified` branch to the commit when
   # every job passed, and opens (or comments on) the `main-check` issue
   # naming the failed jobs and the commits since `verified` when one
   # did not. Each condition is the expression `heavy` below, and
@@ -122,7 +134,7 @@ jobs:
   # (.github/scripts/e2e-parts.test.mjs): about four minutes less on
   # the clock for six more runners at once, 14 at the most. In the run
   # measured before (44439932038) no job waited more than two seconds
-  # for a runner. Every suite still runs and still gates the deploy.
+  # for a runner. Every suite still runs: the gate on every run, the rest nightly.
   #
   # Every QML file both sites show is checked by `ljos check` at the
   # pinned revision: the demos, and the docs' blocks through ljos-ui's
@@ -296,13 +308,14 @@ jobs:
   # Astro build's: that one's are made for the wgpu renderer, which
   # this build does not ask for, so their stamp is not this build's.
   # Built here at a domain's root (ljos.dev), and tested from this
-  # build by the jobs after it. Nothing more runs here but the payload
-  # ceiling and the check's stand-ins, which read the files and start no
-  # page, so they cost the e2e parts that wait for this job seconds: a
-  # pull request runs no astro job, whose suite holds the ceiling too,
-  # and the ceiling is one a pull request must meet. The stand-ins'
-  # spec reads the singletons the build writes into bundle/Site, which
-  # only this job has: the astro job restores dist alone.
+  # build by the jobs after it. Then the gate (site-ljos/package.json's
+  # `gate`), what every pull request and every deploy is held to: each
+  # page the build wrote in light and dark, the payload ceiling, the
+  # check's stand-ins, the made pictures' freshness and the tests
+  # tagged @gate (a live block, a shell swap, the Pantry's drop). Here
+  # because the stand-ins' spec reads the singletons the build writes
+  # into bundle/Site, which only this job has: the astro job restores
+  # dist alone.
   site-ljos:
     needs: [rust, rust-3d]
     runs-on: ubuntu-24.04
@@ -339,8 +352,8 @@ jobs:
             site-ljos/.codeblock-prerenders
             !site-ljos/.codeblock-prerenders/wasm
           key: ${{ steps.ljos-prerenders.outputs.cache-primary-key }}
-      - id: payload
-        run: pnpm --filter ljos-site-ljos exec playwright test tests/payload.spec.js tests/check-stand-ins.spec.js
+      - id: gate
+        run: pnpm --filter ljos-site-ljos gate
         env:
           LJOS_SITE_BASE: /
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -360,7 +373,7 @@ jobs:
   # The same examples over Ljós's reactive graph (A22): built and
   # tested, never deployed. The heavy tier.
   site-ljos-wasm:
-    if: ${{ github.event_name != 'pull_request' && github.event_name != 'merge_group' }}
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
     needs: [rust, rust-3d]
     runs-on: ubuntu-24.04
     steps:
@@ -428,7 +441,7 @@ jobs:
           path: site-ljos/test-results
   # The same suite on the wasm kernel's build. The heavy tier.
   e2e-wasm:
-    if: ${{ github.event_name != 'pull_request' && github.event_name != 'merge_group' }}
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
     needs: site-ljos-wasm
     runs-on: ubuntu-24.04
     strategy:
@@ -457,13 +470,12 @@ jobs:
   # draws them (in software, on a held clock) and compared with the
   # committed ones. A change that moves what a demo looks like fails
   # here, the new pictures and the differences uploaded, until they
-  # are drawn again; the deploy waits on it, so the site never ships a
-  # picture of a demo that is no longer there. Beside the e2e parts,
-  # which take longer, so the run waits no longer for it. The heavy
-  # tier: a pull request that moves a picture finds out on main, where
-  # the deploy still waits on it.
+  # are drawn again. The heavy tier: the gate holds every deploy to
+  # pictures drawn from what the demos are now (made-pictures.spec's
+  # freshness, from the files), and this compares their pixels
+  # nightly.
   pictures:
-    if: ${{ github.event_name != 'pull_request' && github.event_name != 'merge_group' }}
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
     needs: site-ljos
     runs-on: ubuntu-24.04
     steps:
@@ -487,10 +499,10 @@ jobs:
   # payload, every live block's report). After the root build, so its
   # suite needs no job of its own: the Astro build and suites take
   # about as long as that build, which they would otherwise wait for.
-  # The heavy tier; the payload ceiling, the one spec of that suite a
-  # pull request must meet, runs in site-ljos too.
+  # The heavy tier; the gate, the part of that suite a pull request
+  # and a deploy must meet, runs in site-ljos too.
   astro:
-    if: ${{ github.event_name != 'pull_request' && github.event_name != 'merge_group' }}
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
     needs: [rust, rust-3d, site-ljos]
     runs-on: ubuntu-24.04
     steps:
@@ -737,7 +749,7 @@ jobs:
   # concurrency of its own: it takes seconds and waits for no one.
   fresh:
     if: ${{ needs.build.outputs.deploy == 'true' }}
-    needs: [build, check, astro, e2e, e2e-wasm, pictures]
+    needs: [build, check]
     runs-on: ubuntu-24.04
     permissions:
       # The checkout, and its branch's head.
@@ -758,10 +770,10 @@ jobs:
         run: .github/scripts/fresh-head.sh
   deploy:
     if: ${{ needs.fresh.outputs.fresh == 'true' }}
-    # Nothing is published that `ljos check` refused, whose demos'
-    # pictures are not what it draws, while the freshness guard fails
-    # its own test, or that is no longer the newest site.
-    needs: [build, check, astro, e2e, e2e-wasm, pictures, fresh]
+    # Nothing is published that `ljos check` refused, that the gate
+    # failed (site-ljos, which build waits on), while the freshness
+    # guard fails its own test, or that is no longer the newest site.
+    needs: [build, check, fresh]
     runs-on: ubuntu-24.04
     # One deploy at a time to each place Pages serves, and one in
     # flight is never cancelled. A waiting one is replaced by a newer
@@ -801,7 +813,8 @@ jobs:
       - id: deployment
         if: ${{ steps.fresh.outputs.fresh == 'true' }}
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-  # The main check's verdict, on a push to main here: `verified` moves
+  # The main check's verdict, on a push to main here and on the nightly
+  # run of the whole suite: `verified` moves
   # to this commit when every job passed (a skipped one passes), and the
   # `main-check` issue names the failed jobs and the commits since
   # `verified` when one did not (.github/scripts/main-check.sh, tested
@@ -816,7 +829,7 @@ jobs:
   # next to arrive cancels it, so a rerun of an older commit could drop
   # a newer failure's report.
   main-check:
-    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'hal-c2/ljos-web' }}
+    if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' && github.repository == 'hal-c2/ljos-web' }}
     needs: [check, rust, rust-3d, site-native, site-ljos, site-ljos-wasm, e2e, e2e-wasm, pictures, astro, build]
     runs-on: ubuntu-24.04
     concurrency:

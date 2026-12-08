@@ -112,8 +112,8 @@ One place holds each decision; everything else reads it.
     `tests/made-pictures.spec.js` fails on a picture whose demo, frame
     or tokens changed after it was drawn, and site.yml's `pictures`
     job draws them all again and fails, with the new pictures and the
-    differences in its artifact, where one has moved; the deploy waits
-    on it.
+    differences in its artifact, where one has moved. The deploy
+    waits on the first (it is in the gate); the second runs nightly.
   - Layout shift on the landing, demos and a docs page is held
     under 0.01 by a test.
 - **Reduced motion** reduces movement and never removes feedback.
@@ -215,11 +215,17 @@ LJOS_SITE_BASE=/ljos-web/ pnpm --filter ljos-site-ljos exec playwright test test
 
 The server answers only below the base, so a page that asks for
 anything outside it fails `tests/base.spec.js`. CI builds both
-ways on every pull request: the root build runs the e2e suite and
-the payload ceiling, the project-path build runs `base.spec.js`.
-The root build's whole suite, the wasm kernel's build and the
-pictures run on main, where the deploy waits on them (the heavy
-tier; `.github/workflows/site.yml` says which jobs).
+ways on every pull request: the root build runs the gate and the
+e2e suite, the project-path build runs `base.spec.js`. The gate
+(`pnpm --filter ljos-site-ljos gate`) is what a deploy waits on:
+every page the build wrote loads in light and dark and says no
+error (`tests/gate.spec.js`), the payload ceiling, the check's
+stand-ins, the made pictures' freshness, and the tests tagged
+`@gate`, the few interactions the site stands on. The root build's
+whole suite, the wasm kernel's build and the pictures drawn again
+run nightly and on a dispatch (the heavy tier;
+`.github/workflows/site.yml` says which jobs), and no deploy waits
+on them.
 
 ## Its address: ljos.dev
 
@@ -242,7 +248,8 @@ tests, and deploys the root build with a `CNAME` naming the
 repository's Pages domain, for `https://ljos.dev/`. Only a push to
 main in hal-c2/ljos-web deploys; a fork's push builds and tests
 only. A pull request builds and tests at both bases and never
-deploys. Every push to main here is also the main check: when every
+deploys. Every push to main here, and the nightly run of the whole
+suite, is also the main check: when every
 job passes, the `verified` branch moves to its commit; when one
 fails, the `main-check` issue names the jobs and the commits since
 `verified`. Each run builds and tests without waiting for any other;

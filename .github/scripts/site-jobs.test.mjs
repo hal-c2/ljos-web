@@ -114,3 +114,16 @@ test("a browser's system packages are fetched side by side before Playwright ins
   assert.ok(fetch < at(/exec playwright install(?!-deps --dry-run)/), "it runs after Playwright installs");
   assert.ok(runs(all.get("check"), "bash .github/scripts/fetch-debs.test.sh"), "the check job does not test fetch-debs.sh");
 });
+
+// The deploy is held to the gate, not to the whole suite: a merge's
+// deploy waited over an hour on suites that test every feature several
+// times, and timed out (run 48140156000).
+test("the deploy waits on the gate and on no heavy or e2e job", () => {
+  const gate = all.get("site-ljos");
+  assert.ok(runs(gate, "pnpm --filter ljos-site-ljos gate"), "site-ljos does not run the gate");
+  for (const name of ["fresh", "deploy"]) {
+    const waits = waitsFor(name);
+    assert.ok(waits.has("site-ljos"), `${name} does not wait for the gate`);
+    for (const heavy of ["astro", "pictures", "site-ljos-wasm", "e2e-wasm", "e2e"]) assert.ok(!waits.has(heavy), `${name} waits for ${heavy}`);
+  }
+});
