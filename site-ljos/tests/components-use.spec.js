@@ -485,15 +485,18 @@ test.use({ actionTimeout: 15_000 });
 // hours on CI).
 test.use({ trace: { mode: "retain-on-failure", snapshots: false } });
 
-// Light goes through every card, a few cards a test so the tests run side
-// by side; dark through the first few, as the page is the same page. Two
+// Every card, a few cards a test so the tests run side by side. Two
 // cards a test: each knob is changed, pictured three ways and taken back,
 // and four cards (Menu to NavigationMenu, Dock to Carousel) ran to 14.3
-// and 14.1 of a test's 15 minutes on CI.
+// and 14.1 of a test's 15 minutes on CI. In light only: a control
+// changes its component and its code the same way in either scheme,
+// and what dark draws is held by components.spec.js (every card made
+// at a phone's width in dark, each sample on its own ground) and by the
+// look's test below. The dark run of the first six cards repeated the
+// light one's checks, 2.3 minutes of the nightly suite.
 const CHUNK = 2;
 const runs = [];
 for (let at = 0; at < sampled.length; at += CHUNK) runs.push(["light", sampled.slice(at, at + CHUNK)]);
-runs.push(["dark", sampled.slice(0, 6)]);
 for (const [colorScheme, shown] of runs) {
   test(`in ${colorScheme}, every control of ${shown[0].name} to ${shown.at(-1).name} changes its component and its code where the reader is`, async ({ browser }) => {
     const { context, page } = await open(browser, colorScheme);
