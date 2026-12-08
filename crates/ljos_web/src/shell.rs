@@ -1164,6 +1164,15 @@ impl<'s> Shell<'s> {
         if (group.is_empty() || attaching.is_some())
             && let Some(signal) = handler_signal(name)
         {
+            // `Accessible` is given as values only: what an assistive
+            // technology asks for (`onPressAction`) is the item's own.
+            if let Some((group @ "Accessible", _)) = attaching {
+                self.refuse(
+                    name_span,
+                    format!("`{group}.{name}`: a shell gives `{group}` values, not handlers"),
+                );
+                return;
+            }
             let params = match attaching {
                 Some((group, ty)) => match ty.signal(&signal) {
                     Some(signal) => Some(
