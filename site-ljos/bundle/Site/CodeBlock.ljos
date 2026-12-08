@@ -50,6 +50,9 @@ Column {
     property string file: ""
     property string group: ""
     property bool before: false
+    // The block is Qt's QML (the build's `qtQml`): its language chip
+    // says so, where Ljós's own code is just its language.
+    property bool qt: false
     // Plain code whose longest line the card cannot hold wraps it, hung
     // past its indent (Editor.wrappedAs), so every line stands whole and
     // nothing scrolls sideways; otherwise such a line scrolls inside the
@@ -57,7 +60,7 @@ Column {
     // panes before any wraps).
     property bool wraps: false
     // { hash, entry, before, harness?, harnessTemplate?, harnessFile?,
-    //   display: [{ name, code, lang }], picture, width, height,
+    //   qt?, display: [{ name, code, lang }], picture, width, height,
     //   logged? }
     // `given` may be a function answering a promise of them, for files
     // only a run needs (Live.setExample).
@@ -103,7 +106,9 @@ Column {
     readonly property string fileName: isLive ? live.display[currentFile].name : ""
     // Copy has just copied: it says so for a moment.
     property bool copied: false
-    readonly property string language: languageOf(isLive ? (live.display[currentFile].lang || "qml") : lang)
+    readonly property string shownLang: isLive ? (live.display[currentFile].lang || "qml") : lang
+    // Qt's QML is named as Qt's, a product's name in every language.
+    readonly property string language: (isLive ? live.qt === true : qt) && shownLang === "qml" ? "Qt QML" : languageOf(shownLang)
     // What the card is of, as its name and Copy say it: a live block's
     // entry file, or a plain block's file, or else its language.
     readonly property string title: isLive ? live.entry : (file || language)

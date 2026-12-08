@@ -22,7 +22,7 @@ import { highlight, inline, readMarkdownSite } from "ljos-web/markdown";
 import { askedJobs, buildSite, pooled } from "ljos-web/site";
 import { measureIn } from "ljos-web/measure";
 import { checkExamplesAll, hashExample, loadHarnesses, loadPrerenders, pruneCache, renderPrerenders, siteFiles } from "ljos-web/codeblocks";
-import { assemble, packGiven, tagged } from "ljos-web/codeblocks/parse";
+import { assemble, packGiven, qtQml, tagged } from "ljos-web/codeblocks/parse";
 import { listedTwice, placeExamples, pointerWords, shownListings } from "ljos-web/codeblocks/place";
 import { kernelNamed } from "ljos-web/vite";
 import { packRich } from "ljos-web/codeblock/rich";
@@ -130,6 +130,31 @@ const liveAt = new Map(); // a page's code block -> its live payload
 // figure beside it stands for it, a line naming its tab where prose
 // stood between them (`placeExamples` in ljos-web/codeblocks/place).
 const unlisted = new Map();
+// A page's fenced blocks as the fence contract reads them, each with
+// the page's block it was read from.
+const fencesOf = (page) =>
+  page.blocks
+    .filter((block) => block.kind === "code")
+    .map((block) => ({
+      lang: block.lang,
+      code: block.code,
+      line: block.line ?? 0,
+      ...(block.harness ? { harness: block.harness } : {}),
+      ...(block.file ? { file: block.file } : {}),
+      ...(block.group ? { group: block.group } : {}),
+      ...(block.files ? { files: block.files } : {}),
+      ...(block.before ? { before: true } : {}),
+      of: block,
+    }));
+// The code blocks that are Qt's QML (`qtQml`), whose cards say so:
+// live or plain, and on the desktop's build too, where nothing runs.
+const qtAt = new Set();
+for (const page of site.pages) {
+  const said = fencesOf(page);
+  if (said.length === 0) continue;
+  for (const example of assemble(said, { harnesses, files: siteHeld }).examples)
+    if (qtQml(example)) for (const fence of example.blocks) qtAt.add(fence.of);
+}
 // For the desktop (`mise run site:native`): LJOS_SITE_NATIVE names a
 // directory, and the build writes only what the bundle reads as it runs
 // (the generated QML beside the shell) and each docs page's reading
@@ -142,19 +167,8 @@ if (!native) {
   const onPages = [];
   const given = readGiven();
   for (const page of site.pages) {
-    const fences = page.blocks.filter((block) => block.kind === "code");
-    if (!fences.length) continue;
-    const said = fences.map((block) => ({
-      lang: block.lang,
-      code: block.code,
-      line: block.line ?? 0,
-      ...(block.harness ? { harness: block.harness } : {}),
-      ...(block.file ? { file: block.file } : {}),
-      ...(block.group ? { group: block.group } : {}),
-      ...(block.files ? { files: block.files } : {}),
-      ...(block.before ? { before: true } : {}),
-      of: block,
-    }));
+    const said = fencesOf(page);
+    if (!said.length) continue;
     const { examples } = assemble(said, { harnesses, files: siteHeld });
     giveFiles(pageOfRoute(page.route), said, examples, given);
     onPages.push({ page: pageOfRoute(page.route), held: page, fences: said, examples });
@@ -317,6 +331,7 @@ if (!native) {
       hash: hash.slice(0, 16),
       entry: example.entry,
       before: example.before,
+      ...(qtQml(example) ? { qt: true } : {}),
       ...(example.harness ? { harness: example.harness, harnessTemplate: example.harnessTemplate, harnessFile: example.harnessFile } : {}),
       // Each file highlighted as its fence is: what the editor shows
       // until the reader is in it.
@@ -574,7 +589,7 @@ const slim = site.pages.map(({ route, title, description, headings, blocks }, i)
       : liveAt.has(block)
         ? { kind: "live", lang: block.lang, rich: packRich(block.rich), live: pictured(liveAt.get(block), "../".repeat(route.split("/").filter(Boolean).length)) }
         : block.kind === "code"
-          ? { ...block, rich: packRich(block.rich) }
+          ? { ...block, rich: packRich(block.rich), ...(qtAt.has(block) ? { qt: true } : {}) }
           : rooted(block),
   ),
 }));
