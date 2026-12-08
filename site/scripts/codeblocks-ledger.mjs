@@ -10,11 +10,12 @@
 //
 // An example is named as ljos-ui's own docs check names it
 // (crates/ljos_cli/tests/docs_site.rs): `<page> <n>`, the page's path
-// under docs/site and which of its `qml` fences the example starts at,
-// counted from 1.
+// under docs/site and which of its `ljos` and `qml` fences, counted
+// together from 1, the example starts at.
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { SOURCES } from "ljos-web/codeblocks/parse";
 
 export const LEDGER = join(resolve(dirname(fileURLToPath(import.meta.url)), ".."), "codeblocks-pending.txt");
 
@@ -36,11 +37,12 @@ export function pageOfRoute(route) {
  */
 export function exampleKeys(page, fences, examples) {
   const ordinals = new Map();
-  for (const fence of fences) if (fence.lang === "qml") ordinals.set(fence, ordinals.size + 1);
+  for (const fence of fences) if (SOURCES.has(fence.lang)) ordinals.set(fence, ordinals.size + 1);
   return examples.map((example) => {
-    // docs_site.rs names a group by its root, the one `qml` fence with
-    // no `file=`, even where the page shows another of its files first.
-    const root = example.blocks.find((block) => block.lang === "qml" && !block.file);
+    // docs_site.rs names a group by its root, the one `ljos` or `qml`
+    // fence with no `file=`, even where the page shows another of its
+    // files first.
+    const root = example.blocks.find((block) => SOURCES.has(block.lang) && !block.file);
     const n = root
       ? ordinals.get(root)
       : Math.min(...example.blocks.map((block) => ordinals.get(block)).filter((k) => k !== undefined));

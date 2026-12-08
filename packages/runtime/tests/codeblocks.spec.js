@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test as plain } from "@playwright/test";
 import { Text } from "@codemirror/state";
-import { assemble, displayPosition, exampleFiles, extractBlocks, parseInfo, spliceHarness } from "../codeblocks/parse.js";
+import { assemble, displayPosition, exampleFiles, extractBlocks, parseInfo, qtQml, spliceHarness } from "../codeblocks/parse.js";
 import { listedTwice, placeExamples, pointerWords, shownListings } from "../codeblocks/place.js";
 import { checkExamples, checkExamplesAll, hashExample, loadHarnesses, loadPrerenders, prerenderSize, prerenderStamp, pruneCache, renderCode, renderPrerenders, renderStatic } from "../codeblocks/build.js";
 import { toDiagnostics } from "../codeblocks/editor.js";
@@ -246,6 +246,101 @@ plain.describe("the fence contract", () => {
     expect(group.display.map((f) => f.name)).toEqual(["Main.qml", "Panel.qml"]);
 
     expect(before.before).toBe(true);
+  });
+
+  // ljos-ui's docs write Ljós's dialect as `ljos` blocks and keep `qml`
+  // for Qt's QML (crates/ljos_cli/tests/it/docs_site.rs): an `ljos`
+  // block is every kind of example a `qml` one is, saved as `.ljos`.
+  plain("an `ljos` fence is an example as a `qml` one is, saved as Main.ljos", () => {
+    expect(parseInfo("ljos")).toEqual({ lang: "ljos" });
+    expect(parseInfo("ljos harness=window")).toEqual({ lang: "ljos", harness: "window" });
+    expect(parseInfo("ljos file=Panel.ljos group=pair")).toEqual({ lang: "ljos", file: "Panel.ljos", group: "pair" });
+    const app = "import Ljos.Ui\n\nRectangle {\n    width: 120\n    height: 80\n}\n";
+    const doc = [
+      "```ljos",
+      app.trimEnd(),
+      "```",
+      "",
+      "```ljos harness=window",
+      SNIPPET,
+      "```",
+      "",
+      "```ljos group=pair",
+      "import Ljos.Ui",
+      "Rectangle { Panel {} }",
+      "```",
+      "",
+      "```ljos file=Panel.ljos group=pair",
+      "import Ljos.Ui",
+      "Text {}",
+      "```",
+      "",
+      "```ljos files=photo.jpg",
+      'Image { source: "photo.jpg" }',
+      "```",
+      "",
+    ].join("\n");
+    const { examples, plain: left, unknown } = assemble(extractBlocks(doc), {
+      harnesses: { window: WINDOW },
+      files: (name) => (name === "photo.jpg" ? new Uint8Array([1]) : undefined),
+    });
+    expect(unknown).toEqual([]);
+    expect(left).toEqual([]);
+    expect(examples).toHaveLength(4);
+    const [whole, harnessed, group, given] = examples;
+    expect(exampleFiles(whole)).toEqual({ entry: "Main.ljos", files: { "Main.ljos": app } });
+    expect(whole.display).toEqual([{ name: "Main.ljos", code: app, lang: "ljos" }]);
+    expect(harnessed.harnessFile).toBe("Main.ljos");
+    expect(exampleFiles(harnessed)).toEqual({ entry: "Main.ljos", files: { "Main.ljos": spliceHarness(WINDOW, SNIPPET) } });
+    expect(group.entry).toBe("Main.ljos");
+    expect(group.display.map((file) => file.name)).toEqual(["Main.ljos", "Panel.ljos"]);
+    expect(given.entry).toBe("Main.ljos");
+    expect(Object.keys(exampleFiles(given).files).sort()).toEqual(["Main.ljos", "photo.jpg"]);
+  });
+
+  // A page lists an `ljos` fence as the file it is saved as.
+  plain("a listing of an `ljos` fence is Main.ljos where its example stands", () => {
+    const blocks = extractBlocks(
+      ["```ljos", "Rectangle { Panel {} }", "```", "", "Now with its panel:", "", "```ljos group=pair", "Rectangle {", "    Panel {}", "}", "```", "", "```ljos file=Panel.ljos group=pair", "Text {}", "```", ""].join("\n"),
+    );
+    const slots = new Map(blocks.map((block, index) => [block, { parent: "page", index: index * 2 }]));
+    const { examples } = assemble(blocks);
+    const { placed, dropped } = placeExamples(examples, blocks, (block) => slots.get(block));
+    expect(dropped).toEqual([examples[0]]);
+    expect(placed[0].points[0]).toEqual({ fence: blocks[0], name: "Main.ljos", above: false });
+  });
+
+  // Qt's QML is labelled where it stands, and nothing else is: an
+  // `ljos` block is Ljós's, and so is a `qml` one that imports a Ljós
+  // module (a `.qml` file in Ljós's API, as docs wrote examples before
+  // they were relabelled `ljos`).
+  plain("a `qml` example is Qt's QML, and its card says so", () => {
+    const qt = assemble(extractBlocks("```qml\nimport QtQuick\n\nRectangle { width: 10 }\n```\n")).examples[0];
+    const ljos = assemble(extractBlocks("```ljos\nimport Ljos.Ui\n\nRectangle { width: 10 }\n```\n")).examples[0];
+    const relabelled = assemble(extractBlocks("```qml\nimport Ljos.Ui\n\nRectangle { width: 10 }\n```\n")).examples[0];
+    const harnessed = assemble(extractBlocks("```qml harness=window\nText {}\n```\n"), { harnesses: { window: "import Ljos.Ui\nItem {\n    //! snippet\n}\n" } }).examples[0];
+    expect(qtQml(qt)).toBe(true);
+    expect(qtQml(ljos)).toBe(false);
+    expect(qtQml(relabelled)).toBe(false);
+    expect(qtQml(harnessed)).toBe(false);
+    expect(qt.entry).toBe("Main.qml");
+    const label = '<span class="ljos-codeblock__qt">Qt QML</span>';
+    expect(renderStatic(qt)).toContain(label);
+    expect(renderStatic(qt)).toContain('<span class="ljos-codeblock__file">Main.qml</span>');
+    expect(renderStatic(ljos)).not.toContain(label);
+    expect(renderStatic(ljos)).toContain('<span class="ljos-codeblock__file">Main.ljos</span>');
+    expect(renderStatic(relabelled)).not.toContain(label);
+  });
+
+  // The grammar reads the dialect: `match`, `when` and a t`` template
+  // are words it colours, never a squiggle.
+  plain("an `ljos` block is coloured as Ljós's dialect", () => {
+    const code = "import Ljos.Ui\nText {\n    property int unread: 3\n    text: match (unread) {\n        when 0: t`No messages`;\n        default: t`${unread} messages`;\n    }\n}\n";
+    const html = highlight(code, "ljos");
+    expect(html).toContain("tok-");
+    expect(html).not.toContain("tok-invalid");
+    expect(html).toBe(highlight(code, "qml"));
+    expect(renderCode(code, "ljos")).toContain("tok-keyword");
   });
 
   plain("a fence inside a list item reads as an mdast parse reads it", () => {

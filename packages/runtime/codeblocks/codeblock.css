@@ -30,7 +30,8 @@
   cursor: pointer;
 }
 .ljos-codeblock__reset:focus-visible { outline: 2px solid var(--ljos-codeblock-focus, currentColor); outline-offset: 1px; }
-.ljos-codeblock__before {
+.ljos-codeblock__before,
+.ljos-codeblock__qt {
   padding: 0.1em 0.5em;
   border-radius: 4px;
   background: color-mix(in srgb, currentColor 14%, transparent);

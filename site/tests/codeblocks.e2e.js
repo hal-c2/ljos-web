@@ -94,3 +94,22 @@ test("a docs block hydrates, edits keep state, and a shell example runs", async 
   await controls.locator(".ljos-codeblock__stage").getByText("Press", { exact: true }).click();
   await expect(controls.locator(".ljos-codeblock__stage")).toContainText("Pressed: 1");
 });
+
+// An `ljos` block is an example in Ljós's dialect, saved as Main.ljos
+// and coloured as the dialect; a `qml` one is Qt's QML and its card
+// says so (site-ljos/features/docs-fences.feature).
+test("an `ljos` block runs as Main.ljos, and Qt's QML is labelled", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto("http://127.0.0.1:4399/start/live-blocks/");
+  const dialect = page.locator("[data-ljos-codeblock]").filter({ hasText: "No messages" });
+  await expect(dialect).toHaveCount(1);
+  await expect(dialect.locator(".ljos-codeblock__file")).toHaveText("Main.ljos");
+  await expect(dialect.locator(".ljos-codeblock__qt")).toHaveCount(0);
+  await expect(dialect.locator(".ljos-codeblock__stage")).toContainText("3 unread");
+  await expect(dialect.locator("pre code .tok-keyword", { hasText: "match" })).toHaveCount(1);
+  await expect(dialect.locator("pre code .tok-invalid")).toHaveCount(0);
+  await expect(counter(page).locator(".ljos-codeblock__file")).toHaveText("Main.qml");
+  await expect(counter(page).locator(".ljos-codeblock__qt")).toHaveText("Qt QML");
+  await context.close();
+});
