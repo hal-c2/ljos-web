@@ -119,7 +119,7 @@ Column {
             CodeBlock {
                 width: ownShell.exampleWidth
                 scroller: landing.scroller
-                lang: "qml"
+                lang: "ljos"
                 code: LandingCode.ownShellCode
                 rich: LandingCode.ownShellRich
             }

@@ -5,6 +5,6 @@ import Ljos.Core
 // blocks, as text and coloured, each a string so a typed file reads it as
 // one. Do not edit by hand.
 Object {
-    readonly property string ownShellCode: "import Ljos.Blocks\n\nShellLoader {\n    source: \"shell.qml\"       // the user's layout\n    fallback: \"AppShell.qml\"  // used if theirs won't compile\n}\n"
-    readonly property string ownShellRich: "<bimport> <fLjos<k.<fBlocks>\n\n<fShellLoader> <k{>\n    <hsource<k:> <c&quot;shell.qml&quot;>       <e// the user's layout>\n    <hfallback<k:> <c&quot;AppShell.qml&quot;>  <e// used if theirs won't compile>\n<k}>\n"
+    readonly property string ownShellCode: "import Ljos.Blocks\n\nShellLoader {\n    source: \"shell.ljos\"       // the user's layout\n    fallback: \"AppShell.ljos\"  // used if theirs won't compile\n}\n"
+    readonly property string ownShellRich: "<bimport> <fLjos<k.<fBlocks>\n\n<fShellLoader> <k{>\n    <hsource<k:> <c&quot;shell.ljos&quot;>       <e// the user's layout>\n    <hfallback<k:> <c&quot;AppShell.ljos&quot;>  <e// used if theirs won't compile>\n<k}>\n"
 }

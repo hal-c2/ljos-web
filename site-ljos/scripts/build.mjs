@@ -804,8 +804,8 @@ Object {
 const ownShellCode = `import Ljos.Blocks
 
 ShellLoader {
-    source: "shell.qml"       // the user's layout
-    fallback: "AppShell.qml"  // used if theirs won't compile
+    source: "shell.ljos"       // the user's layout
+    fallback: "AppShell.ljos"  // used if theirs won't compile
 }
 `;
 writeFileSync(
