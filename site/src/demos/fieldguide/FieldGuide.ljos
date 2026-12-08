@@ -100,7 +100,7 @@ Rectangle {
                 id: search
                 width: parent.width - heading.width - 14
                 placeholderText: t`Search by name…`
-                Accessible.name: t`Search the species`
+                Accessible.name: t`Search by name…`
                 onTextChanged: root.refilter()
             }
         }
@@ -275,7 +275,7 @@ Rectangle {
                         width: parent.width
                         height: 52
                         placeholderText: t`Your notes on this species…`
-                        Accessible.name: t`Your notes on this species`
+                        Accessible.name: t`Your notes on this species…`
                         text: root.picked ? Guide.noteFor(root.notes, root.bird.latin) : ""
                         onTextChanged: {
                             if (!root.picked)
