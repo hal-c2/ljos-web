@@ -3,7 +3,7 @@ import Ljos.Blocks
 
 // A named slot a shell can place anywhere. Basket contributes its status line
 // to "status" by name, so neither block holds a reference to the other.
-// Try moving StatusSlot in Shell.qml: the status line moves with it.
+// Try moving StatusSlot in Shell.ljos: the status line moves with it.
 Item {
     width: 280
     height: 24
