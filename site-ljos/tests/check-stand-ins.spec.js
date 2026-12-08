@@ -3,7 +3,11 @@
 // file declares, the same types under the same names, or the check
 // holds the bundle to a shape the site does not have. Read from the
 // bundle a build left (features/docs-fences.feature).
-import { readFileSync } from "node:fs";
+//
+// The site-ljos job runs it right after its build. The astro job runs
+// the whole suite on a checkout given only the build's dist, where
+// bundle/Site holds no singleton: there it is skipped, never failed.
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
@@ -13,7 +17,9 @@ const site = join(resolve(dirname(fileURLToPath(import.meta.url)), ".."), "bundl
 
 for (const file of Object.keys(STAND_INS)) {
   test(`the check's stand-in for ${file} declares what the build writes`, () => {
-    const built = readFileSync(join(site, file), "utf8");
+    const at = join(site, file);
+    test.skip(!existsSync(at), `no build here wrote bundle/Site/${file} (the site-ljos job's run holds it)`);
+    const built = readFileSync(at, "utf8");
     expect(built, `${file} is the build's, not a stand-in`).not.toContain("check-stand-ins.mjs wrote");
     expect(declared(standIn(file))).toEqual(declared(built));
   });

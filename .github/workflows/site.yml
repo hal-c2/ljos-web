@@ -297,10 +297,12 @@ jobs:
   # this build does not ask for, so their stamp is not this build's.
   # Built here at a domain's root (ljos.dev), and tested from this
   # build by the jobs after it. Nothing more runs here but the payload
-  # ceiling, which reads the files and starts no page, so it costs the
-  # e2e parts that wait for this job seconds: a pull request runs no
-  # astro job, whose suite holds it too, and the ceiling is one a pull
-  # request must meet.
+  # ceiling and the check's stand-ins, which read the files and start no
+  # page, so they cost the e2e parts that wait for this job seconds: a
+  # pull request runs no astro job, whose suite holds the ceiling too,
+  # and the ceiling is one a pull request must meet. The stand-ins'
+  # spec reads the singletons the build writes into bundle/Site, which
+  # only this job has: the astro job restores dist alone.
   site-ljos:
     needs: [rust, rust-3d]
     runs-on: ubuntu-24.04
@@ -338,7 +340,7 @@ jobs:
             !site-ljos/.codeblock-prerenders/wasm
           key: ${{ steps.ljos-prerenders.outputs.cache-primary-key }}
       - id: payload
-        run: pnpm --filter ljos-site-ljos exec playwright test tests/payload.spec.js
+        run: pnpm --filter ljos-site-ljos exec playwright test tests/payload.spec.js tests/check-stand-ins.spec.js
         env:
           LJOS_SITE_BASE: /
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
