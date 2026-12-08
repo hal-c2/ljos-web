@@ -334,7 +334,9 @@ export function replaceSite(from, out, rename = renameSync) {
 // per window size, the stylesheet showing the one a browser of the
 // reader's width is, and `prerender.schemes` (`["light", "dark"]`) once
 // per colour scheme, shown as the browser asks or as the page's root
-// says (`data-ljos-scheme`); the page hydrates the render shown. `head`
+// says (`data-ljos-scheme`); the page hydrates the render shown;
+// `prerender.inlineCode` says how the site's sheet sets rich text's inline
+// code, if not as the runtime does (below). `head`
 // is HTML put at the end of every page's `<head>`: a site's icons,
 // metadata, and a script that says the reader's own scheme before the
 // body is read. A prerendered page's script is asked for once its HTML
@@ -908,6 +910,20 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
   if (prerender && prerender.measured !== undefined && !(Array.isArray(prerender.measured) && prerender.measured.every((pair) => Array.isArray(pair) && pair.length === 2 && typeof pair[0] === "string"))) {
     throw new SiteError("prerender.measured is what a build gave back as `measured`, a list of [question, answer] pairs");
   }
+  // How the site's sheet sets rich text's inline code, where it sets it
+  // otherwise than the runtime's (`monospace`, at the text's size, no
+  // padding): `{ family, scale, padding }`, the face (a CSS family list),
+  // its size as a part of the text's (`0.875em` is 0.875), and the
+  // padding at each end in its own ems. A render sets a paragraph's
+  // inline code so, and breaks its lines where the page will.
+  const inlineCode = prerender?.inlineCode;
+  if (inlineCode !== undefined) {
+    const { family, scale, padding, ...rest } = typeof inlineCode === "object" && inlineCode !== null ? inlineCode : { rest: true };
+    const part = (value) => value === undefined || (typeof value === "number" && Number.isFinite(value) && value >= 0);
+    if (Object.keys(rest).length || !(family === undefined || (typeof family === "string" && family.trim())) || !part(scale) || !(scale ?? 1) || !part(padding)) {
+      throw new SiteError(`prerender.inlineCode is { family, scale, padding }: a CSS family list, a size above 0 as a part of the text's, padding in its own ems; not ${JSON.stringify(inlineCode)}`);
+    }
+  }
   // How long each part of the build took, in milliseconds, for whoever
   // builds a site to say where its time goes. A part under way is null,
   // so a caller that gave `timings` and stops waiting (a test's time ran
@@ -1259,6 +1275,7 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
                 // router on it shows the route the page is at.
                 ...(pages ? { route: page.route } : {}),
                 ...(measuring ? { measures: answers, misses: missed } : {}),
+                ...(prerender.inlineCode ? { inlineCode: prerender.inlineCode } : {}),
               };
             // On stdin, not as an argument: a page's props are as large as
             // its reading, and one argument has a limit of its own (E2BIG).

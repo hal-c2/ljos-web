@@ -72,11 +72,13 @@
      (Site/CodeBlock.ljos, Demos/PantryDemo.ljos). */
   #app .cm-editor.cm-focused { outline: none; }
   /* Not under #app alone: the runtime measures where markup wraps in a
-     bench beside the app, which must set inline code the same way. */
+     bench beside the app, which must set inline code the same way. Its
+     size and side padding are the build's (scripts/build.mjs `inlineCode`),
+     which sets the prerender's inline code by them too. */
   .qq-markup code:not(pre code) {
     font-family: var(--ljos-font-mono);
-    font-size: 0.875em;
-    padding: 0.1em 0.35em;
+    font-size: %INLINE_CODE_SIZE%;
+    padding: 0.1em %INLINE_CODE_PADDING%;
     border-radius: 4px;
     background: var(--ljos-code-bg);
     color: var(--ljos-code-fg);

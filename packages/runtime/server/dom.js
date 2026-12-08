@@ -200,25 +200,60 @@ function fontOf(element) {
 function linesIn(text, width, size, font, whiteSpace = "normal") {
   if (!(width > 0)) return 1;
   if (!font) return Math.max(1, Math.ceil(guess(text, size) / width));
-  const space = advance(" ", size, font);
+  return flow(tokensOf([{ text, size, font, before: 0, after: 0 }], whiteSpace), width, whiteSpace);
+}
+
+// The words and spaces of a line set in runs (`piecesOf`), each part in
+// its run's font: a word that runs on from one run into the next (`<b>a</b>b`)
+// is one word, and a run's padding (inline code's) is part of the word
+// it starts or ends.
+function tokensOf(pieces, whiteSpace) {
+  const kept = whiteSpace === "pre-wrap" || whiteSpace === "break-spaces";
+  const tokens = [];
+  let word = null;
+  const into = () => {
+    if (!word) tokens.push((word = { wide: 0, after: 0 }));
+    return word;
+  };
+  for (const piece of pieces) {
+    const space = advance(" ", piece.size, piece.font);
+    if (piece.before) into().wide += piece.before;
+    for (const part of piece.text.split(/( +)/)) {
+      if (part === "") continue;
+      if (part[0] === " ") {
+        if (word) word.after = space;
+        word = null;
+        if (kept) tokens.push({ spaces: part.length, each: space });
+        continue;
+      }
+      const at = into();
+      at.wide += advance(part, piece.size, piece.font);
+      at.after = space;
+    }
+    if (piece.after) into().wide += piece.after;
+  }
+  return tokens;
+}
+
+// How many lines the tokens take in `width` (`linesIn`).
+function flow(tokens, width, whiteSpace) {
   const kept = whiteSpace === "pre-wrap" || whiteSpace === "break-spaces";
   let lines = 1;
   let at = 0;
-  for (const part of text.split(kept ? /( +)/ : / +/)) {
-    if (part === "") continue;
-    if (part[0] === " ") {
-      if (whiteSpace === "pre-wrap") at += part.length * space;
+  for (const token of tokens) {
+    if (token.spaces) {
+      if (whiteSpace === "pre-wrap") at += token.spaces * token.each;
       else
-        for (let left = part.length; left > 0; left--) {
-          if (at > 0 && at + space > width + 0.01) {
+        for (let left = token.spaces; left > 0; left--) {
+          if (at > 0 && at + token.each > width + 0.01) {
             lines++;
             at = 0;
           }
-          at += space;
+          at += token.each;
         }
       continue;
     }
-    const wide = advance(part, size, font);
+    const wide = token.wide;
     if (at > 0 && at + wide > width + 0.01) {
       lines++;
       at = 0;
@@ -228,10 +263,73 @@ function linesIn(text, width, size, font, whiteSpace = "normal") {
       // A word that fills its last line exactly leaves that line full.
       at = wide % width || width;
     } else at += wide;
-    if (!kept) at += space;
+    if (!kept) at += token.after;
   }
   return lines;
 }
+
+// How rich text's inline code (`<code>`, `<tt>`, `<kbd>`, `<samp>` outside
+// a `<pre>`) is set: the runtime's own sheet sets it in `monospace` at the
+// text's size (richtext.js). A site whose sheet sets it otherwise (its own
+// face, a part of the size, padding at its ends) says so to the prerender
+// (`installPrerenderGlobals`' `inlineCode`), so that its lines break where
+// the page's do.
+const INLINE_CODE = { family: "monospace", scale: 1, padding: 0 };
+let inlineCode = INLINE_CODE;
+const CODE = new Set(["code", "tt", "kbd", "samp"]);
+
+// The inline code `element`'s text is part of, its outermost, or none.
+function inlineCodeOf(element) {
+  let code = null;
+  for (let at = element; at; at = at.parentElement) {
+    if (at.localName === "pre") return null;
+    if (CODE.has(at.localName)) code = at;
+  }
+  return code;
+}
+
+// The text nodes at either end of an element.
+function endText(element, last) {
+  const children = [...(element.childNodes ?? [])];
+  for (const child of last ? children.reverse() : children) {
+    if (child.nodeType === 3 && child.data !== "") return child;
+    const inner = child.nodeType === 1 ? endText(child, last) : null;
+    if (inner) return inner;
+  }
+  return null;
+}
+
+// A hard line's runs (`_runs`) as they are set: each in its own font and
+// size (a `<b>`, a `<font size>`, inline code), inline code with its
+// padding at its ends. Runs in one font that nothing pads between are
+// one piece, measured whole as a browser shapes them.
+function piecesOf(runs) {
+  const pieces = [];
+  for (const [text, parent, node] of runs) {
+    const code = inlineCodeOf(parent);
+    let font = fontOf(parent);
+    let size = fontSizeOf(parent);
+    let before = 0;
+    let after = 0;
+    if (code) {
+      size *= inlineCode.scale;
+      const said = font && /^(.*?)(\d+(?:\.\d+)?)px(\/\S+)?\s+(.*)$/.exec(font);
+      if (said) font = `${said[1]}${size}px${said[3] ?? ""} ${inlineCode.family}`;
+      const pad = inlineCode.padding * size;
+      if (pad && endText(code, false) === node) before = pad;
+      if (pad && endText(code, true) === node) after = pad;
+    }
+    const last = pieces.at(-1);
+    if (last && last.font === font && last.size === size && !last.after && !before) {
+      last.text += text;
+      last.after = after;
+    } else pieces.push({ text, size, font, before, after });
+  }
+  return pieces;
+}
+
+// Whether an element holds markup (rich text's runs), not only text.
+const holdsMarkup = (element) => [...(element.childNodes ?? [])].some((child) => child.nodeType === 1);
 
 // A length an element's style says, in pixels: its font's `ex` and `cap`
 // too, as a browser has them.
@@ -307,10 +405,18 @@ function rect(element) {
     const pitch = pitchOf(element, size);
     const whiteSpace = element.style?.getPropertyValue?.("white-space") || "normal";
     const wraps = !/^(nowrap|pre)$/.test(whiteSpace);
-    const set = element._lines?.() ?? [element.textContent];
     const font = fontOf(element);
     let lines = 0;
-    for (const line of set) lines += wraps && w > 0 ? linesIn(line, w, size, font, whiteSpace) : 1;
+    // Rich text's runs are each set in their own font (a bold word, a
+    // piece of inline code): measured in the text's alone, a paragraph
+    // that wraps to one more line in the browser would not here, and all
+    // below it would move as the page goes live.
+    if (wraps && w > 0 && font && element._runs && holdsMarkup(element)) {
+      for (const line of element._runs()) lines += flow(tokensOf(piecesOf(line), whiteSpace), w, whiteSpace);
+    } else {
+      const set = element._lines?.() ?? [element.textContent];
+      for (const line of set) lines += wraps && w > 0 ? linesIn(line, w, size, font, whiteSpace) : 1;
+    }
     h = lines * pitch;
   }
   return { x: 0, y: 0, left: 0, top: 0, right: w, bottom: h, width: w, height: h, toJSON: () => ({}) };
@@ -784,6 +890,10 @@ class Element {
       const asked = (line) => measured(["s", font, kerning, style.getPropertyValue("font-feature-settings"), style.getPropertyValue("font-variation-settings"), line].join(SEP))?.[0] ?? guess(line, size);
       return Math.max(...this._lines().map(asked));
     }
+    if (font && holdsMarkup(this)) {
+      const wide = (pieces) => pieces.reduce((sum, piece) => sum + piece.before + advance(piece.text, piece.size, piece.font) + piece.after, 0);
+      return Math.max(...this._runs().map((line) => wide(piecesOf(line))));
+    }
     return Math.max(...this._lines().map((line) => advance(line, size, font)));
   }
   // The text it holds as the lines a `<br>` breaks it into, and a
@@ -793,17 +903,33 @@ class Element {
   // start a line (between two blocks, say) collapse and make none,
   // unless white space is kept there (`<pre>`, `white-space: pre`).
   _lines() {
-    const lines = [""];
+    return this._runs().map((line) => line.map(([text]) => text).join(""));
+  }
+  // The same lines as runs: each line's text as its text nodes hold it,
+  // `[text, the element it is in, the node]`, so that each run is set in
+  // its own font.
+  _runs() {
+    const lines = [[]];
+    // Whether the last line has any text yet.
+    let written = false;
     const end = () => {
-      if (lines.at(-1) !== "") lines.push("");
+      if (written) {
+        lines.push([]);
+        written = false;
+      }
     };
     const kept = (node) => node.localName === "pre" || /^(pre|pre-wrap|break-spaces)$/.test(node.style?.getPropertyValue?.("white-space") ?? "");
     const walk = (node, keep) => {
       for (const child of node.childNodes ?? []) {
         if (child.nodeType === 3) {
-          if (keep || lines.at(-1) !== "" || child.data.trim() !== "") lines[lines.length - 1] += child.data;
-        } else if (child.localName === "br") lines.push("");
-        else if (child.nodeType === 1 && BLOCKS.has(child.localName)) {
+          if (keep || written || child.data.trim() !== "") {
+            lines.at(-1).push([child.data, node, child]);
+            if (child.data !== "") written = true;
+          }
+        } else if (child.localName === "br") {
+          lines.push([]);
+          written = false;
+        } else if (child.nodeType === 1 && BLOCKS.has(child.localName)) {
           end();
           walk(child, keep || kept(child));
           end();
@@ -811,7 +937,7 @@ class Element {
       }
     };
     walk(this, kept(this));
-    if (lines.length > 1 && lines.at(-1) === "") lines.pop();
+    if (lines.length > 1 && !written) lines.pop();
     return lines;
   }
 }
@@ -1356,7 +1482,8 @@ function storage() {
 // request can reach.
 const PLACE = "http://prerender.invalid/";
 
-export function installPrerenderGlobals({ width = 1280, height = 720, scheme, measured: answers } = {}) {
+export function installPrerenderGlobals({ width = 1280, height = 720, scheme, measured: answers, inlineCode: code } = {}) {
+  inlineCode = { ...INLINE_CODE, ...code };
   // The build's answers, as [key, answer] pairs, or none: text is then
   // guessed at, as it always was.
   measures = new Map(answers ?? []);

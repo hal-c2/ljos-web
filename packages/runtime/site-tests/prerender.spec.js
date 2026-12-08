@@ -612,6 +612,46 @@ test("the prerender sets a run in the size it is drawn at, and keeps the spaces 
   expect(said.filled).toBe(3);
 });
 
+// Rich text's runs are set in their own fonts, as the page sets them: a
+// bold word in the bold face, inline code in the face, size and padding
+// the site's sheet gives it (`inlineCode`). Measured in the text's own
+// face, a paragraph the browser wraps onto one more line would be a line
+// short in the render, and everything below it would move as the page
+// went live (e2e/steady.spec.js, /start/ at 390).
+test("the prerender sets rich text's bold and inline code in their own fonts", () => {
+  const probe = `
+    const { installPrerenderGlobals } = await import(${JSON.stringify(pathToFileURL(join(import.meta.dirname, "../server/dom.js")).href)});
+    const c = (font, text, width) => [["c", font, "auto", "normal", text].join("\\u0000"), [width, 0, 0, 0, 0, 0, 0]];
+    installPrerenderGlobals({
+      inlineCode: { family: "Mono", scale: 0.5, padding: 1 },
+      measured: [c("10px Inter", "Ab", 10), c("10px Inter", "cd", 20), c("10px Inter", "ef", 10), c("10px Inter", "gh", 20), c("10px Inter", " ", 5), c("bold 10px Inter", "Ab", 30), c("bold 10px Inter", " ", 5), c("5px Mono", "ef", 10), c("5px Mono", " ", 3), c("10px Inter", " cd", 25), c("10px Inter", "cd ", 25)],
+    });
+    const rich = (html, width) => {
+      const text = document.createElement("div");
+      for (const [name, value] of [["font", "10px Inter"], ["line-height", "10px"], ...(width ? [["width", width + "px"]] : [])]) text.style.setProperty(name, value);
+      text.innerHTML = html;
+      document.body.append(text);
+      return text.getBoundingClientRect();
+    };
+    console.log(JSON.stringify({
+      code: rich("<b>Ab</b> cd <code>ef</code> gh", 90).height / 10,
+      joined: rich("<b>Ab</b>cd", 50).height / 10,
+      wide: rich("<b>Ab</b> cd").width,
+      padded: rich("cd <code>ef</code>").width,
+    }));
+  `;
+  const said = JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e", probe], { encoding: "utf8" }));
+  // Ab (30, bold) cd (20) [5 ef 5] (20, code at half size, an em of its
+  // own each side) gh (20), a space (5) between each: 105 in 90 wraps.
+  // In the text's face alone (Ab 10, ef 10) it would be 75, one line.
+  expect(said.code).toBe(2);
+  // A word that runs from one run into the next is one word: 50 fits 50.
+  expect(said.joined).toBe(1);
+  // As wide as its runs, each in its own face, and the code's padding.
+  expect(said.wide).toBe(55);
+  expect(said.padded).toBe(45);
+});
+
 // An XmlListModel prerenders its rows: the prerender's DOMParser reads
 // XML as a browser's does, a document whose element is the one written,
 // names kept as written, and walked as XmlListModel walks it; a drawing
