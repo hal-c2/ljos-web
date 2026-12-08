@@ -205,6 +205,81 @@ fn an_accessible_member_a_shell_has_not_is_refused() {
 }
 
 #[test]
+fn a_shell_s_tab_stop_is_pressed_from_the_keyboard() {
+    // A tab stop a shell makes is one a keyboard user reaches and
+    // presses: its `Keys` handlers call the shell's blocks' actions, as
+    // a handler of its own does (docs/design/accessibility.md in ljos-ui,
+    // a11y-tab-unreachable).
+    let text = shell_with(
+        r#"    MouseArea { width: 10; height: 10; activeFocusOnTab: true; Accessible.role: Accessible.Button; Keys.onSpacePressed: basket.add(); Keys.onReturnPressed: (event) => basket.add(); Keys.enabled: true; onClicked: basket.add() }"#,
+    );
+    let file = shell::compile(&text, &blocks()).unwrap();
+    let mouse = file.components[0]
+        .objects
+        .iter()
+        .find(|object| object.grouped.iter().any(|group| group.path == ["Keys"]))
+        .expect("an object with a Keys group");
+    let keys = mouse
+        .grouped
+        .iter()
+        .find(|group| group.path == ["Keys"])
+        .unwrap();
+    let signals: Vec<_> = keys
+        .members
+        .handlers
+        .iter()
+        .map(|handler| handler.signal.as_str())
+        .collect();
+    assert_eq!(signals, ["spacePressed", "returnPressed"]);
+    assert!(
+        keys.members
+            .assignments
+            .iter()
+            .any(|a| a.name == "enabled" && a.value == ir::Literal::Bool(true))
+    );
+    for handler in &keys.members.handlers {
+        let expr = file.expr(handler.expr);
+        assert_eq!(expr.kind, ir::BindingKind::Handler);
+        assert!(
+            expr.tier1
+                .as_ref()
+                .unwrap()
+                .code
+                .iter()
+                .any(|op| matches!(op, ir::Op::Invoke { .. }))
+        );
+    }
+}
+
+#[test]
+fn what_keys_has_not_or_reaches_out_with_is_refused() {
+    says(
+        &refused(&shell_with("    Text { Keys.onNopePressed: basket.add() }")),
+        6,
+        "`Keys` has no signal `nopePressed`",
+    );
+    says(
+        &refused(&shell_with(
+            "    Text { id: label; text: \"a\" }\n    MouseArea { Keys.forwardTo: [label] }",
+        )),
+        7,
+        "`Keys.forwardTo`",
+    );
+    says(
+        &refused(&shell_with("    Text { Keys.nope: 1 }")),
+        6,
+        "`Keys` has no `nope`",
+    );
+    // A shell's own handlers are its objects', and an attached group's
+    // other than these two is not in its scope.
+    says(
+        &refused(&shell_with("    Text { KeyNavigation.tab: basket }")),
+        6,
+        "`KeyNavigation.tab` is not in a shell's scope",
+    );
+}
+
+#[test]
 fn a_number_of_a_program_goes_to_the_page_as_a_decimal_string() {
     let file = shell::compile(
         &shell_with("    Text { text: 0.1 + basket.count }"),

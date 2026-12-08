@@ -163,6 +163,43 @@ Column {
     await expect(page.locator("#scene")).toContainText("Mine 1");
   });
 
+  test("A shell's tab stop is pressed from the keyboard", async ({ page }) => {
+    await opened(page);
+    await dropped(
+      page,
+      `import Ljos.Ui
+import Ljos.Layout
+import Shop
+
+Column {
+    objectName: "mine"
+    Basket { id: basket; objectName: "basket" }
+    PointerArea {
+        width: 120
+        height: 40
+        Accessible.name: "Add tea"
+        Accessible.role: Accessible.Button
+        activeFocusOnTab: true
+        Keys.onSpacePressed: basket.add()
+        Keys.onReturnPressed: (event) => basket.add()
+        onClicked: basket.add()
+    }
+    Text { objectName: "label"; text: "Mine " + basket.count }
+}
+`,
+    );
+    await expect(errors(page)).toBeHidden();
+    const add = page.getByRole("button", { name: "Add tea" });
+    await add.focus();
+    await expect(add).toBeFocused();
+    await page.keyboard.press("Space");
+    await page.evaluate(() => window.flush());
+    expect(await read(page, "label", "text")).toBe("Mine 1");
+    await page.keyboard.press("Enter");
+    await page.evaluate(() => window.flush());
+    expect(await read(page, "label", "text")).toBe("Mine 2");
+  });
+
   test("A shell is opened from a file with the keyboard", async ({ page }) => {
     await opened(page);
     const open = page.getByRole("button", { name: "Open a shell…" });

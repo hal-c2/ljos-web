@@ -582,7 +582,9 @@ fn quick(name: &str) -> Option<&'static qt_types::Type> {
         .flatten()
 }
 
-/// The one attached type a shell may write: `Accessible`, what an
+/// The attached types a shell may write: `Accessible` and `Keys`.
+///
+/// `Accessible` is what an
 /// object is called by someone who does not see it. It makes
 /// nothing, loads nothing and reaches nowhere — a name, a role and
 /// their kin are values a shell gives its own objects, checked
@@ -596,6 +598,26 @@ fn accessible() -> Option<&'static qt_types::Type> {
 
 fn accessible_attached() -> Option<&'static qt_types::Type> {
     accessible()?.attached()
+}
+
+/// `Keys`: what a key does to an object with active focus. A tab stop
+/// a shell makes is one a keyboard user must be able to press, and
+/// `Keys.onSpacePressed`/`onReturnPressed` are how a custom control
+/// is pressed (a11y-tab-unreachable in ljos-ui's
+/// docs/design/accessibility.md). Its handlers are programs as a
+/// shell's own are, with the same scope; `forwardTo` names other items,
+/// and is not a value.
+fn keys_attached() -> Option<&'static qt_types::Type> {
+    qt_types::module("QtQuick")?.type_named("Keys")?.attached()
+}
+
+/// The attached type of the group a shell writes as `group.name`.
+fn attached(group: &str) -> Option<&'static qt_types::Type> {
+    match group {
+        "Accessible" => accessible_attached(),
+        "Keys" => keys_attached(),
+        _ => None,
+    }
 }
 
 fn accessible_enum(key: &str) -> bool {
@@ -954,13 +976,14 @@ impl<'s> Shell<'s> {
                         );
                     } else if parts.len() == 2
                         && (parts[0].starts_with(|first: char| first.is_ascii_lowercase())
-                            || parts[0] == "Accessible")
+                            || attached(parts[0]).is_some())
                     {
                         let group = parts[0];
                         // A group is a property of the object's own;
-                        // `Accessible` attaches to any item, and its
-                        // members are checked in `member_binding`.
-                        if group != "Accessible"
+                        // `Accessible` and `Keys` attach to any item,
+                        // and their members are checked in
+                        // `member_binding`.
+                        if attached(group).is_none()
                             && !matches!(
                                 self.member(index, group),
                                 Some(Member::Property { group: true, .. })
@@ -1132,11 +1155,32 @@ impl<'s> Shell<'s> {
         name_span: Span,
     ) {
         let type_name = self.type_name(index).to_string();
-        // `onClicked`, `onCountChanged`: a handler.
-        if group.is_empty()
+        let attaching = match group {
+            [group] => attached(group).map(|ty| (*group, ty)),
+            _ => None,
+        };
+        // `onClicked`, `onCountChanged`: a handler. `Keys.onSpacePressed`:
+        // one of what is attached, with the object as its scope.
+        if (group.is_empty() || attaching.is_some())
             && let Some(signal) = handler_signal(name)
         {
-            let params = match self.signal_params(index, &signal) {
+            let params = match attaching {
+                Some((group, ty)) => match ty.signal(&signal) {
+                    Some(signal) => Some(
+                        signal
+                            .parameters
+                            .iter()
+                            .map(|param| param.to_string())
+                            .collect(),
+                    ),
+                    None => {
+                        self.refuse(name_span, format!("`{group}` has no signal `{signal}`"));
+                        return;
+                    }
+                },
+                None => self.signal_params(index, &signal),
+            };
+            let params = match params {
                 Some(params) => params,
                 None => {
                     self.refuse(name_span, format!("{type_name} has no signal `{signal}`"));
@@ -1162,8 +1206,8 @@ impl<'s> Shell<'s> {
             return;
         }
         let ty = if let [group] = group {
-            let Some(member) = (if *group == "Accessible" {
-                accessible_attached().and_then(|attached| attached.property(name))
+            let Some(member) = (if let Some((_, ty)) = attaching {
+                ty.property(name)
             } else {
                 self.member(index, group).and_then(|_| {
                     let ty = match self.objects[index].kind {
@@ -1183,8 +1227,8 @@ impl<'s> Shell<'s> {
             }) else {
                 self.refuse(
                     name_span,
-                    if *group == "Accessible" {
-                        format!("`Accessible` has no `{name}`")
+                    if attaching.is_some() {
+                        format!("`{group}` has no `{name}`")
                     } else {
                         format!("{type_name}'s `{group}` has no `{name}`")
                     },
@@ -1194,12 +1238,12 @@ impl<'s> Shell<'s> {
             // What attaches is given as values: a member whose value
             // is an object, a list of them, a component or a script
             // is not one (`labelledBy` names another item).
-            if *group == "Accessible"
+            if attaching.is_some()
                 && (member.is_pointer || member.is_list || member.is_component || member.is_script)
             {
                 self.refuse(
                     name_span,
-                    format!("`Accessible.{name}` is not a value a shell gives"),
+                    format!("`{group}.{name}` is not a value a shell gives"),
                 );
                 return;
             }
