@@ -352,6 +352,46 @@ export function prerenderStamp({ qmlc, width = 1280, height = 720, dark = false,
 // that run: said without it, they are the same from run to run.
 const unstaged = (line) => String(line).replace(/file:\/\/[^\s'"]*?\/ljos-codeblock-prerender-[^/\s'"]+\/server\//g, "");
 
+// What an example's prerender names of its own files it names by where
+// the stage stood, a directory made for that run: a `file://` address no
+// page on the web may load, which says where the build ran and differs
+// from build to build. On the page the example's files are at a root of
+// its own that only its compiled code knows (live.js), so there is no
+// address to name before it mounts. A small picture of its own is put
+// in the page itself, as the picture it is, and anything else has no
+// source until the example mounts and gives it its own: never one that
+// says where the build ran.
+const INLINE_MAX_BYTES = 16 * 1024;
+const PICTURES = { svg: "image/svg+xml", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp" };
+const STAGE = String.raw`file://[^\s"'()&]*?/ljos-codeblock-prerender-[^/\s"'()&]+/server/`;
+const STAGED_ATTRIBUTE = new RegExp(String.raw`\s(src|poster|href)="${STAGE}([^"]*)"`, "g");
+const STAGED_URL = new RegExp(String.raw`url\((&quot;|"|'|)${STAGE}([^"'()&]*)\1\)`, "g");
+export function unstagedHtml(html, files) {
+  const inline = (address) => {
+    let name;
+    try {
+      name = decodeURIComponent(address.replace(/[?#].*$/, ""));
+    } catch {
+      return null;
+    }
+    const type = PICTURES[name.split(".").pop().toLowerCase()];
+    const content = Object.hasOwn(files, name) ? files[name] : undefined;
+    if (!type || content === undefined) return null;
+    const bytes = typeof content === "string" ? Buffer.from(content, "utf8") : Buffer.from(content);
+    return bytes.length > INLINE_MAX_BYTES ? null : `data:${type};base64,${bytes.toString("base64")}`;
+  };
+  return String(html)
+    .replace(STAGED_ATTRIBUTE, (_, attribute, address) => {
+      const data = attribute === "href" ? null : inline(address);
+      return data ? ` ${attribute}="${data}"` : "";
+    })
+    .replace(STAGED_URL, (_, quote, address) => {
+      const data = inline(address);
+      return data ? `url(${quote}${data}${quote})` : "none";
+    })
+    .replace(new RegExp(STAGE, "g"), "");
+}
+
 // A bundler's words, without its colours or where the stage stood: an
 // example's file is named as the example names it.
 const plain = (said) =>
@@ -624,9 +664,10 @@ export async function renderPrerenders(examples, { cacheDir, qmlc, width = 1280,
               ? [`${example.entry}:1: in the dark scheme: ${darkly ? darkly.error : "the prerender gave no answer for it"}`, ...(darkly?.logged ?? []).map(unstaged)]
               : undefined;
           const file = `${hash.slice(0, 16)}.html`;
-          writeFileSync(join(cacheDir, file), html);
+          const own = exampleFiles(example).files;
+          writeFileSync(join(cacheDir, file), unstagedHtml(html, own));
           const shade = shown ? `${hash.slice(0, 16)}-dark.html` : undefined;
-          if (shade) writeFileSync(join(cacheDir, shade), shown.html);
+          if (shade) writeFileSync(join(cacheDir, shade), unstagedHtml(shown.html, own));
           const inLight = (logged ?? []).map(unstaged);
           const onlyDark = (shown?.logged ?? []).map(unstaged).filter((line) => !inLight.includes(line));
           const said = [...inLight, ...onlyDark.map((line) => `in the dark scheme: ${line}`)];
