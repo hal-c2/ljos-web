@@ -102,7 +102,7 @@ Rectangle {
                     id: search
                     width: parent.width - heading.width - 14
                     placeholderText: t`Search by name…`
-                    Accessible.name: t`Search the species`
+                    Accessible.name: t`Search by name…`
                     onTextChanged: root.refilter()
                 }
             }
@@ -276,7 +276,7 @@ Rectangle {
                             width: parent.width
                             height: 52
                             placeholderText: t`Your notes on this species…`
-                            Accessible.name: t`Your notes on this species`
+                            Accessible.name: t`Your notes on this species…`
                             text: Guide.noteFor(root.notes, root.bird.latin)
                             // Guard against writing back unchanged text when switching species.
                             onTextChanged: if (text !== Guide.noteFor(root.notes, root.bird.latin)) root.notes = Guide.setNote(root.notes, root.bird.latin, text)
