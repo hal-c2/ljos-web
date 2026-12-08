@@ -1158,6 +1158,13 @@ const faceRules = (at) =>
     .map((face) => `  @font-face { font-family: "${face.family}"; src: url("${at(face)}") format("woff2"); font-weight: ${face.weight}; font-style: ${face.style}; font-display: swap; unicode-range: ${latin}; }`)
     .join("\n");
 
+// How the page sets rich text's inline code (head.html's `.qq-markup code`
+// rule, which these fill), and so how the prerender sets it: one table, so a
+// paragraph with code in it breaks its lines in the render where the page
+// does, and nothing below it moves as the page goes live. The face is the
+// default shell's mono, as the rule's `--ljos-font-mono` is in every render.
+const inlineCode = { family: tones().looks.elegant.fonts.mono, scale: 0.875, padding: 0.35 };
+
 // The site's head, with the colours of bundle/tokens.js (the table
 // Site/Theme.ljos reads) written in as CSS custom properties: one table,
 // so the HTML around the app and the app never disagree.
@@ -1244,6 +1251,8 @@ function siteHead() {
     .replace("%LOOKS_CSS%", () => `${base}${looksSheet.name}`)
     .replace("%FONT_FACES%", () => fontFaces)
     .replace("%FONT_PRELOADS%", () => preloads)
+    .replace("%INLINE_CODE_SIZE%", () => `${inlineCode.scale}em`)
+    .replace("%INLINE_CODE_PADDING%", () => `${inlineCode.padding}em`)
     .replaceAll("%LIGHT_CANVAS%", light.canvas)
     .replaceAll("%DARK_CANVAS%", dark.canvas);
 }
@@ -1357,6 +1366,7 @@ try {
       pages,
       measure: async (keys) => measureIn(await measurePage(), keys),
       measured,
+      inlineCode,
     },
   });
 } finally {
