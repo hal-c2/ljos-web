@@ -92,31 +92,36 @@ function measured(page, target) {
 
 // Words that stand a fraction of a pixel past the box drawn under them
 // are what axe calls partly hidden and leaves out; they are measured, and
-// counted when under AA. Words on a picture cannot be, and are counted
-// too, saying why.
+// counted when under AA, and not when at or above it. Words on a picture
+// cannot be, and are counted too, saying why.
 test("words axe cannot decide are measured, and counted when under AA or unmeasured", async ({ page }) => {
   await page.setContent(`<body style="margin:0;background:#fff;font:12px sans-serif">
-    <div data-check style="position:relative;height:40px">
+    <div data-check style="position:relative;height:60px">
       <div id="highlight" style="position:absolute;left:0;top:0;height:20px;background:#308cc6"></div>
       <span id="row" style="position:absolute;left:0;top:2px;color:#fff">apple</span>
       <span id="ok" style="position:absolute;left:0;top:22px;color:#222;background:#fff">ok</span>
+      <div id="dark" style="position:absolute;left:0;top:40px;height:20px;background:#000"></div>
+      <span id="good" style="position:absolute;left:0;top:42px;color:#fff">pear</span>
     </div>
     <div data-check style="position:relative;height:20px;background-image:linear-gradient(#308cc6,#308cc6)">
       <span id="pic" style="color:#fff">on a picture</span>
     </div></body>`);
-  // The highlight ends 0.03 px before the words do, as the row's did.
+  // Each highlight ends 0.03 px before its words do, as the row's did.
   await page.evaluate(() => {
-    const words = document.createRange();
-    words.selectNodeContents(document.querySelector("#row"));
-    document.querySelector("#highlight").style.width = `${words.getBoundingClientRect().right - 0.03}px`;
+    for (const [words, under] of [["#row", "#highlight"], ["#good", "#dark"]]) {
+      const range = document.createRange();
+      range.selectNodeContents(document.querySelector(words));
+      document.querySelector(under).style.width = `${range.getBoundingClientRect().right - 0.03}px`;
+    }
   });
   const { incomplete } = await new AxeBuilder({ page }).include("[data-check]").withRules(["color-contrast"]).analyze();
-  expect(incomplete.flatMap(({ nodes }) => nodes.map(({ target }) => target.join(" "))), "axe leaves both undecided").toEqual(expect.arrayContaining(["#row", "#pic"]));
+  expect(incomplete.flatMap(({ nodes }) => nodes.map(({ target }) => target.join(" "))), "axe leaves both undecided").toEqual(expect.arrayContaining(["#row", "#good", "#pic"]));
   const lines = (await contrast(page, "[data-check]")).map(({ line }) => line);
   expect(lines.find((line) => line.startsWith("#row")), "the row past its highlight is measured, as axe would").toMatch(
     /insufficient color contrast of 3\.\d\d \(foreground color: #ffffff, background color: #308cc6/,
   );
   expect(lines.find((line) => line.startsWith("#pic")), "words on a picture are counted, with why").toMatch(/not measured: .*draws a picture/);
+  expect(lines.some((line) => line.startsWith("#good")), "words axe left undecided that measure 21:1 are not counted").toBe(false);
   expect(lines.some((line) => line.startsWith("#ok")), "readable words are not").toBe(false);
 });
 const unreadable = async (page, include) => (await contrast(page, include)).map(({ line }) => line);
