@@ -128,6 +128,7 @@ Rectangle {
                         required property string latin
                         required property string season
                         required property int at
+                        required property int index
                         width: list.width
                         height: root.rowHeight
                         radius: 8
@@ -161,6 +162,14 @@ Rectangle {
                             activeFocusOnTab: true
                             Keys.onReturnPressed: root.current = at
                             Keys.onSpacePressed: root.current = at
+                            Keys.onEnterPressed: root.current = at
+                            // Tab moves focus without scrolling the list: the list brings the
+                            // row it reached into view by its place in `shown`, and holds
+                            // still where the row already shows.
+                            onActiveFocusChanged: {
+                                if (activeFocus)
+                                    list.positionViewAtIndex(index, ListView.Contain);
+                            }
                             onClicked: root.current = at
                         }
                     }
@@ -176,12 +185,17 @@ Rectangle {
                     x: App.layoutDirection === Direction.RightToLeft ? parent.width - width - startX : startX
                     y: root.narrow ? list.height + 12 : 0
                     width: root.narrow ? body.width : body.width - root.listWidth - 14
-                    height: body.height - y
+                    height: Math.max(0, body.height - y)
                     contentWidth: width
                     contentHeight: facts.height
                     interactive: contentHeight > height
                     boundsBehavior: Flickable.StopAtBounds
                     clip: true
+                    // Tab moves focus without scrolling: the detail brings the control
+                    // that took it into view, and holds still where it already shows.
+                    function reveal(control: Item): void {
+                        detail.contentY = Math.max(Math.min(detail.contentY, control.y), control.y + control.height - detail.height);
+                    }
 
                     Column {
                         id: facts
@@ -268,11 +282,20 @@ Rectangle {
                         }
                         CheckBox {
                             id: seenBox
+                            onActiveFocusChanged: {
+                                if (activeFocus)
+                                    detail.reveal(seenBox);
+                            }
                             text: t`I have seen this one`
                             checked: Guide.isSeen(root.seen, root.bird.latin)
                             onToggled: root.seen = Guide.setSeen(root.seen, root.bird.latin, checked)
                         }
                         TextArea {
+                            id: noteArea
+                            onActiveFocusChanged: {
+                                if (activeFocus)
+                                    detail.reveal(noteArea);
+                            }
                             width: parent.width
                             height: 52
                             placeholderText: t`Your notes on this species…`
