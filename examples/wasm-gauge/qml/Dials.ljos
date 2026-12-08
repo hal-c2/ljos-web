@@ -1,11 +1,11 @@
-import QtQuick
+import Ljos.Ui
 import Example.Dials
 
 // The rest of what a hook paints, no text: text has its own scene.
 Rectangle {
     width: 240
     height: 240
-    color: "#fafafa"
+    fill: "#fafafa"
 
     Dial {
         x: 20

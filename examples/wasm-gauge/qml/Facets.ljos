@@ -1,4 +1,5 @@
-import QtQuick
+pragma Scripts: JavaScript
+import Ljos.Ui
 import Example.Facets
 
 Item {
