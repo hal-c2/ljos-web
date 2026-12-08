@@ -6,11 +6,119 @@ import AxeBuilder from "@axe-core/playwright";
 import { centre, classify, expect, livePages, open, press, run, runButton, sceneRuns, test } from "./fixtures.js";
 
 // axe's contrast, and nothing else: the rest of what axe asks is
-// tests/a11y.spec.js's.
+// tests/a11y.spec.js's. What axe cannot decide (`incomplete`: words it
+// calls partly hidden, or on a background it cannot read) is measured
+// here, and what cannot be measured either is counted, not passed: the
+// ListView example's current row was under AA and passed until #358
+// because its highlight ended 0.03 px before its words did (#366).
 async function contrast(page, include) {
-  const { violations } = await new AxeBuilder({ page }).include(include).withRules(["color-contrast"]).analyze();
-  return violations.flatMap(({ nodes }) => nodes.map((node) => ({ target: node.target, line: `${node.target.join(" ")} — ${node.failureSummary?.split("\n").slice(1).join(" ").trim()}` })));
+  const { violations, incomplete } = await new AxeBuilder({ page }).include(include).withRules(["color-contrast"]).analyze();
+  const found = violations.flatMap(({ nodes }) => nodes.map((node) => ({ target: node.target, line: `${node.target.join(" ")} — ${node.failureSummary?.split("\n").slice(1).join(" ").trim()}` })));
+  for (const node of incomplete.flatMap(({ nodes }) => nodes)) {
+    const why = node.any.map(({ message }) => message).join(" ") || "axe gave no reason";
+    const seen = await measured(page, node.target);
+    if (seen.ratio === undefined) found.push({ target: node.target, line: `${node.target.join(" ")} — not measured: axe could not (${why}), and ${seen.why}` });
+    else if (seen.ratio < seen.needs)
+      // In axe's own words for a violation, so UNDER_AA reads it the same.
+      found.push({
+        target: node.target,
+        line: `${node.target.join(" ")} — Element has insufficient color contrast of ${seen.ratio.toFixed(2)} (foreground color: ${seen.foreground}, background color: ${seen.background}, font size: ${seen.size}; measured here, as axe could not: ${why}). Expected contrast ratio of ${seen.needs}:1`,
+      });
+  }
+  return found;
 }
+
+// The contrast of the words at `target` on what is drawn under them, as
+// the browser composites it at the middle of their first line: their
+// colour, through the opacity of every box around them, over each
+// background under that point down to the first opaque one, then the
+// page's. A picture under the words, or a colour that is not sRGB, is
+// not measured, and says why.
+function measured(page, target) {
+  return page.evaluate((target) => {
+    if (target.length !== 1) return { why: `its words are in a frame or shadow root (${target.join(" > ")})` };
+    const element = document.querySelector(target[0]);
+    if (!element) return { why: "its element is gone" };
+    const parse = (text) => {
+      const found = /^rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)$/.exec(text);
+      return found ? { rgb: [1, 2, 3].map((at) => Number(found[at])), a: found[4] === undefined ? 1 : Number(found[4]) } : null;
+    };
+    const through = (colour, box) => {
+      for (let at = box; at; at = at.parentElement) colour.a *= Number(getComputedStyle(at).opacity);
+      return colour;
+    };
+    const over = (top, under) => ({ rgb: top.rgb.map((channel, at) => top.a * channel + (1 - top.a) * under.rgb[at]), a: 1 });
+    const style = getComputedStyle(element);
+    const words = parse(style.color);
+    if (!words) return { why: `its colour ${style.color} is not sRGB` };
+    through(words, element);
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const line = [...range.getClientRects()].find((rect) => rect.width > 0 && rect.height > 0) ?? element.getBoundingClientRect();
+    const [x, y] = [line.left + line.width / 2, line.top + line.height / 2];
+    // Everything drawn at the point, whatever the pointer may reach.
+    const reach = document.createElement("style");
+    reach.textContent = "* { pointer-events: auto !important; }";
+    document.head.append(reach);
+    const stack = document.elementsFromPoint(x, y);
+    reach.remove();
+    const layers = [];
+    for (const box of stack.slice(Math.max(0, stack.indexOf(element)))) {
+      const look = getComputedStyle(box);
+      if (look.backgroundImage !== "none") return { why: `<${box.tagName.toLowerCase()} class="${box.getAttribute("class") ?? ""}"> draws a picture under them (${look.backgroundImage.slice(0, 60)})` };
+      const colour = parse(look.backgroundColor);
+      if (!colour) return { why: `a background under them, ${look.backgroundColor}, is not sRGB` };
+      through(colour, box);
+      if (colour.a > 0) layers.push(colour);
+      if (colour.a >= 1) break;
+    }
+    let ground = { rgb: [255, 255, 255], a: 1 };
+    for (const layer of layers.reverse()) ground = over(layer, ground);
+    const seen = over(words, ground);
+    const luminance = ({ rgb }) => {
+      const [r, g, b] = rgb.map((channel) => {
+        const c = channel / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const [light, dark] = [luminance(seen), luminance(ground)].sort((a, b) => b - a);
+    const hex = ({ rgb }) => `#${rgb.map((channel) => Math.round(channel).toString(16).padStart(2, "0")).join("")}`;
+    const px = parseFloat(style.fontSize);
+    const large = px >= 24 || (px >= 18.66 && Number(style.fontWeight) >= 700);
+    return { ratio: (light + 0.05) / (dark + 0.05), needs: large ? 3 : 4.5, foreground: hex(seen), background: hex(ground), size: `${px}px` };
+  }, target);
+}
+
+// Words that stand a fraction of a pixel past the box drawn under them
+// are what axe calls partly hidden and leaves out; they are measured, and
+// counted when under AA. Words on a picture cannot be, and are counted
+// too, saying why.
+test("words axe cannot decide are measured, and counted when under AA or unmeasured", async ({ page }) => {
+  await page.setContent(`<body style="margin:0;background:#fff;font:12px sans-serif">
+    <div data-check style="position:relative;height:40px">
+      <div id="highlight" style="position:absolute;left:0;top:0;height:20px;background:#308cc6"></div>
+      <span id="row" style="position:absolute;left:0;top:2px;color:#fff">apple</span>
+      <span id="ok" style="position:absolute;left:0;top:22px;color:#222;background:#fff">ok</span>
+    </div>
+    <div data-check style="position:relative;height:20px;background-image:linear-gradient(#308cc6,#308cc6)">
+      <span id="pic" style="color:#fff">on a picture</span>
+    </div></body>`);
+  // The highlight ends 0.03 px before the words do, as the row's did.
+  await page.evaluate(() => {
+    const words = document.createRange();
+    words.selectNodeContents(document.querySelector("#row"));
+    document.querySelector("#highlight").style.width = `${words.getBoundingClientRect().right - 0.03}px`;
+  });
+  const { incomplete } = await new AxeBuilder({ page }).include("[data-check]").withRules(["color-contrast"]).analyze();
+  expect(incomplete.flatMap(({ nodes }) => nodes.map(({ target }) => target.join(" "))), "axe leaves both undecided").toEqual(expect.arrayContaining(["#row", "#pic"]));
+  const lines = (await contrast(page, "[data-check]")).map(({ line }) => line);
+  expect(lines.find((line) => line.startsWith("#row")), "the row past its highlight is measured, as axe would").toMatch(
+    /insufficient color contrast of 3\.\d\d \(foreground color: #ffffff, background color: #308cc6/,
+  );
+  expect(lines.find((line) => line.startsWith("#pic")), "words on a picture are counted, with why").toMatch(/not measured: .*draws a picture/);
+  expect(lines.some((line) => line.startsWith("#ok")), "readable words are not").toBe(false);
+});
 const unreadable = async (page, include) => (await contrast(page, include)).map(({ line }) => line);
 
 // What each scheme is asked by: the browser's own setting, before
@@ -124,9 +232,22 @@ test("words beside an empty field that say what its placeholder says are counted
 //   axe read it only once the rows were set in the site's face (#358):
 //   before, the text's box and the highlight's were not quite the same, so
 //   axe called the row partly hidden and left it out.
+// - Words as short as a digit name their example too (`example`, its
+//   hash): "0" is in most examples' code. axe leaves such words out as
+//   too short to tell (#366), so the check measures them itself.
+//   - The GridView example's current cell keeps the text's own colour
+//     on the highlight: its Text reads `GridView.isCurrentItem`, which
+//     is attached to the delegate's root only, so it is never true there.
+//     ljos-ui's docs now read `cell.GridView.isCurrentItem`; this goes
+//     when the site's docs pin moves past it.
+//   - The testing page's counter is a Text with no colour on an Item
+//     with no background, so in dark it is black on the page.
 const UNDER_AA = [
   { route: "/quality/layout-and-typography/", words: "Select at least one result to publish" },
   { route: "/data/list-and-grid-views/", words: "apple", scheme: "light", pair: ["#090909", "#0066ff"] },
+  { route: "/data/list-and-grid-views/", example: "942cf536c2686a3f", words: "0", scheme: "light", pair: ["#26282a", "#0066ff"] },
+  { route: "/data/list-and-grid-views/", example: "942cf536c2686a3f", words: "0", scheme: "dark", pair: ["#d4d6d8", "#0d69f2"] },
+  { route: "/start/testing/", example: "fb234491c2ca141a", words: "0", scheme: "dark", pair: ["#000000", "#303037"] },
 ];
 
 // Whether a line axe wrote is a listed pair's own: its words, in its
@@ -158,15 +279,21 @@ test("a listed pair excuses its own words, in its scheme and colours only", () =
 // reads it on the page.
 // An entry that names a scheme is drawn under AA in that scheme only.
 const listedIn = (route, example, colorScheme) =>
-  UNDER_AA.filter((each) => each.route === route && (colorScheme === undefined || each.scheme === undefined || each.scheme === colorScheme) && example.files.some(({ code }) => code.includes(each.words)));
+  UNDER_AA.filter(
+    (each) =>
+      each.route === route &&
+      (each.example === undefined || each.example === example.hash) &&
+      (colorScheme === undefined || each.scheme === undefined || each.scheme === colorScheme) &&
+      example.files.some(({ code }) => code.includes(each.words)),
+  );
 
 // What of the contrast check is the example's: everything but the
 // listed words seen on their page, in the placeholder colour or in their
 // own pair.
-async function unexcused(page, include, colorScheme, route, seen) {
+async function unexcused(page, include, colorScheme, route, seen, example) {
   const found = [];
   for (const { target, line } of await contrast(page, include)) {
-    const pairs = UNDER_AA.filter((each) => each.route === route && each.pair);
+    const pairs = UNDER_AA.filter((each) => each.route === route && each.pair && (each.example === undefined || each.example === example?.hash));
     if (inPlaceholderColour(colorScheme, line) || pairs.length > 0) {
       const { words } = await placeholderOf(page, target);
       const listed = inPlaceholderColour(colorScheme, line)
@@ -211,7 +338,7 @@ for (const colorScheme of SCHEMES) {
           await sceneRuns(page, 400, `#${example.index} settles`);
           await block.running.evaluate((element) => element.setAttribute("data-themes-check", ""));
           const seen = new Set();
-          expect(await unexcused(page, "[data-themes-check]", colorScheme, route, seen)).toEqual([]);
+          expect(await unexcused(page, "[data-themes-check]", colorScheme, route, seen, example)).toEqual([]);
           expect(
             listedIn(route, example, colorScheme).filter((each) => !seen.has(each)),
             "these listed words are readable now: take them out of UNDER_AA",
