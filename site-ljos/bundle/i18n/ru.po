@@ -1837,7 +1837,7 @@ msgstr "Записанный повтор"
 msgid "Recorded running"
 msgstr "Записано в работе"
 
-#: ../Shells/Desktop.ljos:536 ../Site/MotionToggle.qml:25
+#: ../Shells/Desktop.ljos:536 ../Site/MotionToggle.ljos:26
 msgid "Reduce motion"
 msgstr "Уменьшить движение"
 

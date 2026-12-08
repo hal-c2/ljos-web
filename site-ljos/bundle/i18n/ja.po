@@ -1837,7 +1837,7 @@ msgstr "記録済みリプレイ"
 msgid "Recorded running"
 msgstr "実行中の録画"
 
-#: ../Shells/Desktop.ljos:536 ../Site/MotionToggle.qml:25
+#: ../Shells/Desktop.ljos:536 ../Site/MotionToggle.ljos:26
 msgid "Reduce motion"
 msgstr "視差効果を減らす"
 

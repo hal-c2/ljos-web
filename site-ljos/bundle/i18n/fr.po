@@ -1837,7 +1837,7 @@ msgstr "Rediffusion enregistrée"
 msgid "Recorded running"
 msgstr "Enregistré en fonctionnement"
 
-#: ../Shells/Desktop.ljos:536 ../Site/MotionToggle.qml:25
+#: ../Shells/Desktop.ljos:536 ../Site/MotionToggle.ljos:26
 msgid "Reduce motion"
 msgstr "Réduire les animations"
 
