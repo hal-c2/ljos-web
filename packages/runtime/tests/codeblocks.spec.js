@@ -12,7 +12,7 @@ import { test as plain } from "@playwright/test";
 import { Text } from "@codemirror/state";
 import { assemble, displayPosition, exampleFiles, extractBlocks, parseInfo, qtQml, spliceHarness } from "../codeblocks/parse.js";
 import { listedTwice, placeExamples, pointerWords, shownListings } from "../codeblocks/place.js";
-import { checkExamples, checkExamplesAll, hashExample, loadHarnesses, loadPrerenders, prerenderSize, prerenderStamp, pruneCache, renderCode, renderPrerenders, renderStatic } from "../codeblocks/build.js";
+import { checkExamples, checkExamplesAll, hashExample, loadHarnesses, loadPrerenders, prerenderSize, prerenderStamp, pruneCache, renderCode, renderPrerenders, renderStatic, unstagedHtml } from "../codeblocks/build.js";
 import { toDiagnostics } from "../codeblocks/editor.js";
 import { PACKED, packRich, unpackRich } from "../codeblocks/rich.js";
 import { highlight } from "../markdown.js";
@@ -539,6 +539,61 @@ Item {
     expect(loadPrerenders(cacheDir)[hashExample(counter)].html).toContain("Count: 0");
   } finally {
     rmSync(cacheDir, { recursive: true, force: true });
+  }
+});
+
+// An example that shows a file of its own is made on a stage the build
+// makes for that run (web #343): its prerender must not name the file by
+// where that stage stood, a `file://` address no page on the web loads,
+// which says where the build ran and differs from run to run.
+plain("a prerender names its own files by nothing of where the stage stood", () => {
+  const stage = "file:///home/builder/tmp/ljos-codeblock-prerender-fCIi2N/server";
+  const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8'/>";
+  const own = { "status-ok.svg": new TextEncoder().encode(svg), "big.png": new Uint8Array(64 * 1024), "clip.webm": new Uint8Array([0x1a]) };
+  const html = [
+    `<img class="qq-picture" src="${stage}/status-ok.svg" alt="Connected">`,
+    `<img class="qq-picture" src="${stage}/big.png" alt="Big">`,
+    `<video class="qq-video" src="${stage}/clip.webm" muted></video>`,
+    `<a href="${stage}/status-ok.svg">ok</a>`,
+    `<div class="qq-image" style="background-image: url(&quot;${stage}/status-ok.svg&quot;);"></div>`,
+    `<div class="qq-image" style="background-image: url(${stage}/big.png);"></div>`,
+  ].join("");
+  const shown = unstagedHtml(html, own);
+  expect(shown).not.toContain("file:");
+  expect(shown).not.toContain("ljos-codeblock-prerender");
+  // A small picture of its own is in the page, as the picture it is.
+  expect(shown).toContain(`src="data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}"`);
+  // A large one, or one that is no picture, waits for the example to mount.
+  expect(shown).toContain('<img class="qq-picture" alt="Big">');
+  expect(shown).toContain('<video class="qq-video" muted></video>');
+  // What is painted is the same picture, or nothing until it mounts.
+  expect(shown).toContain(`url(&quot;data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}&quot;)`);
+  expect(shown).toContain('style="background-image: none;"');
+  // Another stage is the same page.
+  expect(unstagedHtml(html.replaceAll("fCIi2N", "0ywjuo"), own)).toBe(shown);
+});
+
+plain("an example's own picture is prerendered without the stage it was made on", async ({}, info) => {
+  info.setTimeout(180_000);
+  const held = { "status-ok.svg": new TextEncoder().encode("<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8'><rect width='8' height='8' fill='green'/></svg>") };
+  const doc = "```qml files=status-ok.svg\nimport QtQuick\n\nImage {\n    width: 8\n    height: 8\n    source: \"status-ok.svg\"\n    Accessible.name: \"Connected\"\n}\n```\n";
+  const [example] = assemble(extractBlocks(doc), { files: (name) => held[name] }).examples;
+  const made = [];
+  try {
+    for (let run = 0; run < 2; run++) {
+      const cacheDir = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "ljos-codeblock-test-"));
+      made.push(cacheDir);
+      const { failures } = await renderPrerenders([example], { cacheDir, qmlc });
+      expect(failures).toEqual([]);
+      made[run] = { cacheDir, html: loadPrerenders(cacheDir)[hashExample(example)].html };
+    }
+    expect(made[0].html).toContain("data:image/svg+xml;base64,");
+    expect(made[0].html).not.toContain("file:");
+    expect(made[0].html).not.toContain("ljos-codeblock-prerender");
+    // Two runs of the same sources make the same page.
+    expect(made[1].html).toBe(made[0].html);
+  } finally {
+    for (const one of made) rmSync(one.cacheDir ?? one, { recursive: true, force: true });
   }
 });
 

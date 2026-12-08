@@ -260,53 +260,71 @@ test("the new syntax in a .ts module is a diagnostic that names the rename", asy
 // in the page. So each type a module of the page's exports is one the
 // compiler knows, named as a value (which every type may be, creatable
 // or not). A module is a specifier whose path starts with a capital, as
-// modules.js reads the package's exports; the walk names what it went
-// through, so a filter that lets nothing through fails here, not passes.
-test("every type the page's modules give is one QML compiled in the page may name", async ({ page }) => {
-  await opened(page);
-  const { walked, unknown } = await page.evaluate(async () => {
-    const { modules, translate } = window.compiler;
-    const walked = [];
-    const unknown = {};
-    for (const [specifier, load] of Object.entries(modules)) {
-      const module = specifier.match(/^ljos-web\/([A-Z].*)$/)?.[1]?.replaceAll("/", ".");
-      if (!module) continue;
-      const names = Object.keys(await load()).filter((name) => /^[A-Z]/.test(name));
-      if (names.length === 0) continue;
-      walked.push(module);
-      const files = { "Main.qml": `import QtQuick\nimport ${module}\n\nQtObject { property var types: [${names.join(", ")}] }\n` };
-      const made = await translate({ files, entry: "Main.qml" });
-      const missing = (made.diagnostics ?? []).map(({ message }) => message);
-      if (missing.length > 0) unknown[module] = missing;
-    }
-    return { walked, unknown };
-  });
+// modules.js reads the package's exports.
+//
+// One test per module: what costs is loading the module, which a dev
+// server compiles on first asking (a style's controls take seconds cold),
+// and fifty of them in one test ran up to its timeout in CI. Loaded side
+// by side they contend for the server and take longer still. Each test
+// loads one, so its time is bounded and a slow one names its module.
+const typed = Object.keys(modules).flatMap((specifier) => {
+  const module = specifier.match(/^ljos-web\/([A-Z].*)$/)?.[1]?.replaceAll("/", ".");
+  return module ? [{ specifier, module }] : [];
+});
+
+// What the runtime gives a module and Qt's module does not, so QML has
+// no name for it there either: the type table is right not to know them.
+const calendar = ["AbstractDayOfWeekRow", "AbstractMonthGrid", "AbstractWeekNumberColumn", "HeaderViewDelegate"];
+const UNKNOWN = {
+  // QtQuick.Templates' types, which a style's module carries; QML names
+  // them through QtQuick.Templates, which the walk finds known.
+  "QtQuick.Controls.Basic": calendar,
+  "QtQuick.Controls.Fusion": calendar,
+  "QtQuick.Controls.Material": calendar,
+  "QtQuick.Controls.Universal": calendar,
+  // And SearchField, which the module brings from Basic's QML as Qt's
+  // table has it: the type table's row of the module is Ljós's own
+  // (Qt here has no macOS style), which spells out Ljós's Basic, and
+  // Ljós has no SearchField. A gap upstream, ljos-ui#1062: when that
+  // row follows the Basic the page has, SearchField leaves this list.
+  "QtQuick.Controls.macOS": [...calendar, "SearchField"],
+  // This page's stand-in Qt adds them to the module (tests/qt/QtQuick/Layouts).
+  "QtQuick.Layouts": ["Flexed", "Rack"],
+  // Bases of the module's directions and shapes, which Qt registers with no QML name.
+  "QtQuick3D.Particles3D": ["Direction3D", "ParticleAbstractShape3D"],
+};
+
+// The walk names what it goes through, so a filter that lets nothing
+// through fails here, not passes; and each module the list above names
+// is one it goes through, so none of it is said of a module no test asks.
+plain("the type walk goes through the page's modules", () => {
+  const walked = typed.map(({ module }) => module);
   expect(walked).toEqual(
     expect.arrayContaining(["QtQuick", "QtQuick.Layouts", "QtQml", "QtQml.Models", "QtCore", "QtCharts", "QtQuick3D", "Qt.labs.settings", "Ljos.Ui"]),
   );
   expect(walked.length).toBeGreaterThanOrEqual(40);
-  // What the runtime gives a module and Qt's module does not, so QML has
-  // no name for it there either: the type table is right not to know them.
-  const calendar = ["AbstractDayOfWeekRow", "AbstractMonthGrid", "AbstractWeekNumberColumn", "HeaderViewDelegate"].map(notDefined);
-  expect(unknown).toEqual({
-    // QtQuick.Templates' types, which a style's module carries; QML names
-    // them through QtQuick.Templates, which the walk finds known.
-    "QtQuick.Controls.Basic": calendar,
-    "QtQuick.Controls.Fusion": calendar,
-    "QtQuick.Controls.Material": calendar,
-    "QtQuick.Controls.Universal": calendar,
-    // And SearchField, which the module brings from Basic's QML as Qt's
-    // table has it: the type table's row of the module is Ljós's own
-    // (Qt here has no macOS style), which spells out Ljós's Basic, and
-    // Ljós has no SearchField. A gap upstream, ljos-ui#1062: when that
-    // row follows the Basic the page has, SearchField leaves this list.
-    "QtQuick.Controls.macOS": [...calendar, notDefined("SearchField")],
-    // This page's stand-in Qt adds them to the module (tests/qt/QtQuick/Layouts).
-    "QtQuick.Layouts": ["Flexed", "Rack"].map(notDefined),
-    // Bases of the module's directions and shapes, which Qt registers with no QML name.
-    "QtQuick3D.Particles3D": ["Direction3D", "ParticleAbstractShape3D"].map(notDefined),
-  });
+  expect(walked).toEqual(expect.arrayContaining(Object.keys(UNKNOWN)));
 });
+
+for (const { specifier, module } of typed) {
+  test(`every type ${module} gives is one QML compiled in the page may name`, async ({ page }) => {
+    await opened(page);
+    const { names, missing } = await page.evaluate(
+      async ({ specifier, module }) => {
+        const { modules, translate } = window.compiler;
+        const names = Object.keys(await modules[specifier]()).filter((name) => /^[A-Z]/.test(name));
+        if (names.length === 0) return { names, missing: [] };
+        const files = { "Main.qml": `import QtQuick\nimport ${module}\n\nQtObject { property var types: [${names.join(", ")}] }\n` };
+        const made = await translate({ files, entry: "Main.qml" });
+        return { names, missing: (made.diagnostics ?? []).map(({ message }) => message) };
+      },
+      { specifier, module },
+    );
+    // A module that gives no type has nothing to name; say so where the run is read.
+    if (names.length === 0) test.info().annotations.push({ type: "no types", description: module });
+    expect(missing).toEqual((UNKNOWN[module] ?? []).map(notDefined));
+  });
+}
 
 const notDefined = (name) => `\`${name}\` is not defined`;
 

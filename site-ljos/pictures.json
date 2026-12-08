@@ -6,14 +6,14 @@
       "size": "page",
       "scheme": "dark",
       "drawn": {
-        "commit": "b12a012c477eb1919be73d001e3ade4d1af62bd6",
+        "commit": "8f783fd98ff193469e5684d36b2e682e1336adf2",
         "uncommitted": false,
         "ljosUi": "477d68b4039928167ceb29c001e9d4072b193553",
         "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
         "chromium": "158.0.8127.18"
       },
       "from": {
-        "bundle/Demos/FieldGuide.ljos": "sha256:a8e8faf66c4b946f2f70eae60aeff09e6a9b1b341f6cd874a6ad783be81b163c",
+        "bundle/Demos/FieldGuide.ljos": "sha256:f515e6b7e6d12c7a5af1fa97158da07d144a07e4021904cbc7619260aa4d92f4",
         "bundle/Demos/logic/fieldGuide.ts": "sha256:88d315a6c478aa1a5a90985bc5049cef4e5cc50e30fd40e82d27ff53f484bc00",
         "bundle/Site/DemosPage.ljos": "sha256:96c8b34b9173dedd25c0c5c9a6fe42613026101665e8a2a78b672f1ac549f20f",
         "bundle/Demos/later.js": "sha256:8c39bb67ce2d5b7225648404a015c483a868a7a10a81a493cc65fe883356af07",
@@ -30,14 +30,14 @@
       "size": "page",
       "scheme": "light",
       "drawn": {
-        "commit": "b12a012c477eb1919be73d001e3ade4d1af62bd6",
+        "commit": "8f783fd98ff193469e5684d36b2e682e1336adf2",
         "uncommitted": false,
         "ljosUi": "477d68b4039928167ceb29c001e9d4072b193553",
         "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
         "chromium": "158.0.8127.18"
       },
       "from": {
-        "bundle/Demos/FieldGuide.ljos": "sha256:a8e8faf66c4b946f2f70eae60aeff09e6a9b1b341f6cd874a6ad783be81b163c",
+        "bundle/Demos/FieldGuide.ljos": "sha256:f515e6b7e6d12c7a5af1fa97158da07d144a07e4021904cbc7619260aa4d92f4",
         "bundle/Demos/logic/fieldGuide.ts": "sha256:88d315a6c478aa1a5a90985bc5049cef4e5cc50e30fd40e82d27ff53f484bc00",
         "bundle/Site/DemosPage.ljos": "sha256:96c8b34b9173dedd25c0c5c9a6fe42613026101665e8a2a78b672f1ac549f20f",
         "bundle/Demos/later.js": "sha256:8c39bb67ce2d5b7225648404a015c483a868a7a10a81a493cc65fe883356af07",
