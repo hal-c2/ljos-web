@@ -2682,7 +2682,7 @@ msgid "Turn the crown to set"
 msgstr ""
 
 #: ../Site/BuiltWith.ljos:38
-msgid "Turns a static HTML, CSS and JavaScript page into a runnable app in Qt’s QML, which Ljós runs and you can read and edit. What it can’t convert, it reports."
+msgid "Turns a static HTML, CSS and JavaScript page into a runnable app that Ljós runs and you can read and edit. What it can’t convert, it reports."
 msgstr ""
 
 #: ../Demos/WatchDemo.ljos:222
