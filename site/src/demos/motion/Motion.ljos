@@ -36,6 +36,20 @@ Rectangle {
         fill: "#1f2432"
         radius: 10
 
+        // Once led, the puck has left its centring bindings, so when the
+        // tray gives way (the card opens, the window narrows or shortens)
+        // its last place is pulled back inside: it never lies over the tiles.
+        function keepPuck(): void {
+            if (!puck.led)
+                return;
+            puck.goalX = Math.max(0, Math.min(tray.width - puck.width, puck.goalX));
+            puck.goalY = Math.max(0, Math.min(tray.height - puck.height, puck.goalY));
+            puck.x = puck.goalX;
+            puck.y = puck.goalY;
+        }
+        onWidthChanged: keepPuck()
+        onHeightChanged: keepPuck()
+
         Text {
             x: 14
             y: 10
@@ -54,6 +68,7 @@ Rectangle {
             y: tray.height / 2 - height / 2
             property real goalX: x
             property real goalY: y
+            property bool led: false
             // A lively spring when motion is welcome; a soft one with no
             // overshoot when it is not, slow enough to follow. Both end
             // in the same place.
@@ -93,6 +108,7 @@ Rectangle {
                 puck.goalY = Math.max(0, Math.min(tray.height - puck.height, chase.mouseY - puck.height / 2));
                 puck.x = puck.goalX;
                 puck.y = puck.goalY;
+                puck.led = true;
             }
             onPressed: lead()
             onPositionChanged: {
