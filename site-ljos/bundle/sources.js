@@ -1,7 +1,7 @@
 .pragma library
 .import "host.js" as Host
 // The source the site shows of itself, as data the build wrote beside the
-// pages (scripts/build.mjs): each shell's QML, and the files each page is
+// pages (scripts/build.mjs): each shell's source, and the files each page is
 // made of; and a shell the reader wrote from one, compiled. Only the
 // panels that show them import this (Site/ShellSource, LiveSource and
 // PageSource, each its own module), so no page's first load carries even
@@ -113,7 +113,7 @@ function compiled(file, text) {
     };
 }
 
-// Which shell's QML the editor took, for the site's own test, which opts
+// Which shell's source the editor took, for the site's own test, which opts
 // in as it does for `checked` below: the editor may come while another
 // shell is shown, and is still of the shell that asked for it.
 function editorHeld(name) {

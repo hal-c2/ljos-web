@@ -9,7 +9,7 @@ import "../nav.js" as Nav
 
 // The source of what a workbench's explorer picked, highlighted as a
 // code block is: the page shown, as the files the build ships it from,
-// a tab each (sources/<route>/index.json), or a shell's QML
+// a tab each (sources/<route>/index.json), or a shell's source
 // (shell-sources.json). Each comes the first time this is shown for it,
 // so no page loads its own source, or another's, for a reader who never
 // looks.
@@ -17,7 +17,7 @@ Item {
     id: source
 
     // The page shown, and what was picked instead of it (Main.ljos
-    // `picked`): a shell's QML by its file under Shells/, or "" for the
+    // `picked`): a shell's source by its file under Shells/, or "" for the
     // page's own. Main lets go of what was picked when the reader goes to
     // another page, in whichever shell they are in. None until the loader
     // gives it the site: no page is asked for before.
