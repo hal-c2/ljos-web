@@ -6,6 +6,7 @@
     "build": "node scripts/build.mjs",
     "serve": "node scripts/serve.mjs dist",
     "test": "playwright test",
+    "gate": "playwright test -c playwright.gate.config.js",
     "test:e2e": "playwright test -c e2e/playwright.config.js",
     "unkernel": "node scripts/unkernel.mjs",
     "unkernel:apps": "node scripts/unkernel-apps.mjs"
