@@ -111,7 +111,7 @@ test("the landing page leads with its claim and the agent replay, and never pitc
   });
   expect(words.indexOf("Make it your own")).toBeGreaterThan(-1);
   expect(words.indexOf("Make it your own")).toBeLessThan(words.indexOf("TypeScript first"));
-  expect(words).toContain("shell.qml");
+  expect(words).toContain("shell.ljos");
   expect(words).toContain("ShellLoader");
   expect(words).toContain("Slot");
   // The TypeScript it shows first is, word for word, the part of the file
