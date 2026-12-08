@@ -6,7 +6,7 @@ prerendered Ljós pages with ljos-web's own site builder
 Pages serves (below); the Astro site stays as the parity reference
 and is built and tested, never deployed.
 
-- `bundle/` — the shell and pages as QML: header, sidebar,
+- `bundle/` — the shell and pages in Ljós (`.ljos` files): header, sidebar,
   content, an "On this page" contents list, footer; the landing
   page; the demos page; a docs page that shows Markdown blocks.
   Every fence goes through the one code-block face
@@ -381,19 +381,13 @@ to deploy for: nothing is deployed, and the preview stays as it was.
 
 Decisions taken here, of a piece with the sibling lanes':
 
-- The QML is written to lower cleanly with `ljos migrate`
-  (verified file by file; 0 errors, 0 warnings under
-  `ljos check`) and shipped in the compat form (`import QtQuick`,
-  `import Ljos.Blocks`). The dialect form (`import Ljos.Ui`,
-  `import Ljos.Layout`) runs on the web now — the compiler's pin
-  knows those modules and the runtime has them
-  (docs/LJOS_WEB.md A29) — so switching is one
-  `ljos migrate --write` over `bundle/` when migrate carries a
-  `Ljos.Blocks` import over as it stands (migrate-gaps SM1).
-  The showcase demos are the exception that stays compat for
-  now: the dialect has no QtQuick3D, `ShaderEffect` or
-  animations yet (migrate-gaps SC1–SC3), so three of them
-  cannot be lowered at all.
+- The bundle is written in Ljós's dialect (`import Ljos.Ui`,
+  `import Ljos.Layout`, …), converted with `ljos migrate --write`,
+  and passes `ljos check`. What stays `.qml` is Qt's QML with no
+  home in Ljós's own API yet: `Demos/ShaderSurface.qml` (a
+  `ShaderEffect`), `Site/StageWindow.qml` (a `WindowContainer`),
+  and `Site/ControlsHost.qml`, which exists to pull Qt Quick
+  Controls into the build.
 - Showcase demos stand in named `Ljos.Blocks` Slots
   (`showcase-shell`, `showcase`, `demo-*`) as each slot's own
   delegate, so the prerender holds the demo as first made and

@@ -244,6 +244,6 @@ Rectangle {
         anchors.margins: 14
         color: "#8b93a7"
         font.size: 13
-        text: t`One QML file, drawn by Ljós's 3D renderer`
+        text: t`One Ljós file, drawn by Ljós's 3D renderer`
     }
 }
