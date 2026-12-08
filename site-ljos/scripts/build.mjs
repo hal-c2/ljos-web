@@ -146,15 +146,18 @@ const fencesOf = (page) =>
       ...(block.before ? { before: true } : {}),
       of: block,
     }));
+// Each page's fences and examples, assembled once: the Qt marks below
+// read them in either build, and the web build's prerenders after.
+const assembled = new Map();
+for (const page of site.pages) {
+  const said = fencesOf(page);
+  if (said.length) assembled.set(page, { said, examples: assemble(said, { harnesses, files: siteHeld }).examples });
+}
 // The code blocks that are Qt's QML (`qtQml`), whose cards say so:
 // live or plain, and on the desktop's build too, where nothing runs.
 const qtAt = new Set();
-for (const page of site.pages) {
-  const said = fencesOf(page);
-  if (said.length === 0) continue;
-  for (const example of assemble(said, { harnesses, files: siteHeld }).examples)
-    if (qtQml(example)) for (const fence of example.blocks) qtAt.add(fence.of);
-}
+for (const { examples } of assembled.values())
+  for (const example of examples) if (qtQml(example)) for (const fence of example.blocks) qtAt.add(fence.of);
 // For the desktop (`mise run site:native`): LJOS_SITE_NATIVE names a
 // directory, and the build writes only what the bundle reads as it runs
 // (the generated QML beside the shell) and each docs page's reading
@@ -166,10 +169,7 @@ if (!native) {
   const gathered = [];
   const onPages = [];
   const given = readGiven();
-  for (const page of site.pages) {
-    const said = fencesOf(page);
-    if (!said.length) continue;
-    const { examples } = assemble(said, { harnesses, files: siteHeld });
+  for (const [page, { said, examples }] of assembled) {
     giveFiles(pageOfRoute(page.route), said, examples, given);
     onPages.push({ page: pageOfRoute(page.route), held: page, fences: said, examples });
     for (const example of examples) gathered.push({ page, example });
