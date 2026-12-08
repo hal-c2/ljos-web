@@ -1,7 +1,5 @@
 import Ljos.Ui
 import Ljos.Core
-// Ljos.Ui has no `ShaderEffect` yet: it comes from QtQuick, by name.
-import QtQuick as Q
 
 // An item painted entirely by a fragment shader of its own
 // (light.frag beside this file). The QML properties below are the
@@ -25,7 +23,8 @@ Rectangle {
         }
     }
 
-    Q.ShaderEffect {
+    // Qt's ShaderEffect, from the file beside this one: Ljos.Ui has none yet.
+    ShaderSurface {
         id: effect
         anchors.fill: parent
         // The uniforms, in the order light.frag declares them.

@@ -1,9 +1,9 @@
 import "ljos-web/runtime.css";
-import Shell from "./Shell.qml";
+import Shell from "./Shell.ljos";
 
 // The Pantry, with its shell open to rewrite: the app runs on the
 // right through ljos-web's live shell drop (`ljos-web/live`, A9),
-// and the editor on the left starts from the app's own Shell.qml
+// and the editor on the left starts from the app's own Shell.ljos
 // (embedded by the page from the file beside this one). Applying
 // an edit compiles it as a shell over the app's blocks — their
 // state is kept — and a shell that does not compile is said no to,
@@ -20,7 +20,7 @@ export default async (el) => {
   wrap.className = "pantry";
   wrap.innerHTML = `
     <div class="pantry-editor">
-      <label class="pantry-editor__label" for="pantry-shell-text">Shell.qml — the app's shell, yours to rewrite</label>
+      <label class="pantry-editor__label" for="pantry-shell-text">Shell.ljos — the app's shell, yours to rewrite</label>
       <textarea id="pantry-shell-text" class="pantry-editor__text" spellcheck="false" wrap="off" rows="18"></textarea>
       <div class="pantry-editor__bar">
         <button type="button" class="pantry-apply">Apply shell</button>
@@ -40,7 +40,7 @@ export default async (el) => {
   editor.value = appSource;
 
   const { liveShell } = await import("ljos-web/live");
-  const live = liveShell(Shell, wrap.querySelector(".pantry-stage"), { site: "pantry-demo", file: "Shell.qml" });
+  const live = liveShell(Shell, wrap.querySelector(".pantry-stage"), { site: "pantry-demo", file: "Shell.ljos" });
   // The editor must start from the shell actually shown: a kept
   // shell of this visitor's wins over the app's source.
   await live.idle();

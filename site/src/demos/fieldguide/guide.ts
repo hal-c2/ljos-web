@@ -1,4 +1,4 @@
-// What FieldGuide.qml reads of its ListModel, narrowed: a row is a bird
+// What FieldGuide.ljos reads of its ListModel, narrowed: a row is a bird
 // (`nobody` past the end), and the reader's sightings and notes are kept
 // by Latin name so filtering the list never loses them.
 
