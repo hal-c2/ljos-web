@@ -507,77 +507,82 @@ for (const [colorScheme, shown] of runs) {
     const unusable = [];
     try {
       for (const one of shown) {
-        const card = await reveal(page, one);
-        const code = codeOf(card);
-        // The editor writes out only the lines near the window: the example
-        // is read with the code in view, as Back to the example reads it,
-        // or a long one's last lines are missing from it.
-        await code.evaluate((el) => el.scrollIntoView({ block: "nearest" }));
-        await settled(page);
-        const exampleCode = await code.textContent();
-        await sampleOf(page, one).scrollIntoViewIfNeeded();
-        await settled(page);
-        // The example as a reader sees it, at rest, pointed at and pressed.
-        const example = {};
-        for (const how of HOWS) example[how] = await pictureOf(page, one, how);
-        if (one.knobs.some((knob) => MOTION.has(`${one.id} ${knob.name}`))) example.moves = await moves(page, one);
-        // What a screen reader says of it: a knob that names the component
-        // changes that, not its picture.
-        const said = await sampleOf(page, one).ariaSnapshot();
-        const back = card.getByRole("button", { name: "Back to the example", exact: true });
-        for (const knob of await controlledIn(card, one)) {
-          const control = controlOf(card, knob);
-          let at;
-          let written;
-          try {
-            await control.scrollIntoViewIfNeeded();
-            await settled(page);
-            at = await topOf(control);
-            written = await change(page, card, knob);
-          } catch (error) {
-            unusable.push(`${one.id} ${knob.name}: ${error.message.split("\n")[0]}`);
-            continue;
+        await test.step(one.id, async () => {
+          const card = await reveal(page, one);
+          const code = codeOf(card);
+          // The editor writes out only the lines near the window: the example
+          // is read with the code in view, as Back to the example reads it,
+          // or a long one's last lines are missing from it.
+          await code.evaluate((el) => el.scrollIntoView({ block: "nearest" }));
+          await settled(page);
+          const exampleCode = await code.textContent();
+          await sampleOf(page, one).scrollIntoViewIfNeeded();
+          await settled(page);
+          // The example as a reader sees it, at rest, pointed at and pressed.
+          const example = {};
+          for (const how of HOWS) example[how] = await pictureOf(page, one, how);
+          if (one.knobs.some((knob) => MOTION.has(`${one.id} ${knob.name}`))) example.moves = await moves(page, one);
+          // What a screen reader says of it: a knob that names the component
+          // changes that, not its picture.
+          const said = await sampleOf(page, one).ariaSnapshot();
+          const back = card.getByRole("button", { name: "Back to the example", exact: true });
+          for (const knob of await controlledIn(card, one)) {
+            // A step each, so a run cut off names the card and the control it was on.
+            await test.step(`${one.id}: ${knob.name}`, async () => {
+              const control = controlOf(card, knob);
+              let at;
+              let written;
+              try {
+                await control.scrollIntoViewIfNeeded();
+                await settled(page);
+                at = await topOf(control);
+                written = await change(page, card, knob);
+              } catch (error) {
+                unusable.push(`${one.id} ${knob.name}: ${error.message.split("\n")[0]}`);
+                return;
+              }
+              if (written === null) return;
+              await expect.poll(() => code.textContent(), { message: `${one.id} ${knob.name} written`, timeout: 10_000 }).toContain(written).catch(() => unwritten.push(`${one.id} ${knob.name}: no \`${written}\``));
+              await page.keyboard.press("Escape");
+              await settled(page);
+              const now = await topOf(control);
+              if (Math.abs(now - at) > 1) moved.push(`${one.id} ${knob.name}: ${at} → ${now}`);
+              // This knob redrew the sample: at rest, or else pointed at, or
+              // else pressed, it is not the example. A knob in STILL is not
+              // looked at: nothing is asked of its picture, and looking took
+              // a seventh of this file's time (#294), the most of it waiting
+              // out the whole moment and both presses of a knob that shows
+              // nothing.
+              if (MOTION.has(`${one.id} ${knob.name}`)) {
+                await sampleOf(page, one).scrollIntoViewIfNeeded();
+                await settled(page);
+                if ((await moves(page, one)) === example.moves) unchanged.push(`${one.id} ${knob.name}: ${example.moves ? "moves" : "still"} as the example is`);
+              } else if (!STILL.has(`${one.id} ${knob.name}`)) {
+                await sampleOf(page, one).scrollIntoViewIfNeeded();
+                await settled(page);
+                // A redraw can follow the code by a frame or a loaded picture: the
+                // rest picture is given a moment to differ before it is pressed.
+                let redrawn = (await sampleOf(page, one).ariaSnapshot()) !== said;
+                if (!redrawn) redrawn = await redrawnWithin(page, one, example.rest, 2_000);
+                for (const how of HOWS.slice(1)) if (!redrawn && (redrawn = (await pictureOf(page, one, how)) !== example[how])) break;
+                if (!redrawn) unchanged.push(`${one.id} ${knob.name}`);
+              }
+              await back.scrollIntoViewIfNeeded();
+              await settled(page);
+              // The button goes once the code is the example again: where the
+              // reader is, is where the card's code stands.
+              const from = await topOf(code);
+              await back.click();
+              await expect.poll(async () => bare(await code.textContent()), { message: `${one.id} back to its example`, timeout: 10_000 }).toBe(bare(exampleCode)).catch(async (error) => {
+                const holds = await code.textContent().catch((why) => `unread: ${why.message.split("\n")[0]}`);
+                unreset.push(`${one.id} after ${knob.name}: ${error.message.split("\n").find((line) => /Error|Received|resolved|elements/.test(line)) ?? error.message.split("\n")[0]} | the code then: ${JSON.stringify(holds.slice(-160))}`);
+              });
+              await settled(page);
+              const after = await topOf(code);
+              if (Math.abs(after - from) > 1) moved.push(`${one.id} Back to the example after ${knob.name}: ${from} → ${after}`);
+            });
           }
-          if (written === null) continue;
-          await expect.poll(() => code.textContent(), { message: `${one.id} ${knob.name} written`, timeout: 10_000 }).toContain(written).catch(() => unwritten.push(`${one.id} ${knob.name}: no \`${written}\``));
-          await page.keyboard.press("Escape");
-          await settled(page);
-          const now = await topOf(control);
-          if (Math.abs(now - at) > 1) moved.push(`${one.id} ${knob.name}: ${at} → ${now}`);
-          // This knob redrew the sample: at rest, or else pointed at, or
-          // else pressed, it is not the example. A knob in STILL is not
-          // looked at: nothing is asked of its picture, and looking took
-          // a seventh of this file's time (#294), the most of it waiting
-          // out the whole moment and both presses of a knob that shows
-          // nothing.
-          if (MOTION.has(`${one.id} ${knob.name}`)) {
-            await sampleOf(page, one).scrollIntoViewIfNeeded();
-            await settled(page);
-            if ((await moves(page, one)) === example.moves) unchanged.push(`${one.id} ${knob.name}: ${example.moves ? "moves" : "still"} as the example is`);
-          } else if (!STILL.has(`${one.id} ${knob.name}`)) {
-            await sampleOf(page, one).scrollIntoViewIfNeeded();
-            await settled(page);
-            // A redraw can follow the code by a frame or a loaded picture: the
-            // rest picture is given a moment to differ before it is pressed.
-            let redrawn = (await sampleOf(page, one).ariaSnapshot()) !== said;
-            if (!redrawn) redrawn = await redrawnWithin(page, one, example.rest, 2_000);
-            for (const how of HOWS.slice(1)) if (!redrawn && (redrawn = (await pictureOf(page, one, how)) !== example[how])) break;
-            if (!redrawn) unchanged.push(`${one.id} ${knob.name}`);
-          }
-          await back.scrollIntoViewIfNeeded();
-          await settled(page);
-          // The button goes once the code is the example again: where the
-          // reader is, is where the card's code stands.
-          const from = await topOf(code);
-          await back.click();
-          await expect.poll(async () => bare(await code.textContent()), { message: `${one.id} back to its example`, timeout: 10_000 }).toBe(bare(exampleCode)).catch(async (error) => {
-            const holds = await code.textContent().catch((why) => `unread: ${why.message.split("\n")[0]}`);
-            unreset.push(`${one.id} after ${knob.name}: ${error.message.split("\n").find((line) => /Error|Received|resolved|elements/.test(line)) ?? error.message.split("\n")[0]} | the code then: ${JSON.stringify(holds.slice(-160))}`);
-          });
-          await settled(page);
-          const after = await topOf(code);
-          if (Math.abs(after - from) > 1) moved.push(`${one.id} Back to the example after ${knob.name}: ${from} → ${after}`);
-        }
+        });
       }
       expect(unusable, "controls a reader cannot use").toEqual([]);
       expect(moved, "controls the page scrolled away from").toEqual([]);
