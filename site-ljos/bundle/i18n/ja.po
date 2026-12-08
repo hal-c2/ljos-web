@@ -2410,10 +2410,6 @@ msgstr "Ljós アプリはゲストのデスクトップにありますが、プ
 msgid "The Pantry, running"
 msgstr "Pantry（実行中）"
 
-#: ../Site/PageSource.ljos:51
-msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
-msgstr "このページを構成する QML です。外側を包むシェルは別ファイルになっています。シェルメニューから確認できます。"
-
 #: ../Site/ReviewHistory.ljos:169
 msgid "The axis is logarithmic: each step up multiplies the number, so a fast entry and a slow one both show how they changed."
 msgstr "軸は対数目盛です。1 目盛り上がるごとに数値が掛け算で増えるので、速いエントリも遅いエントリも変化がわかります。"
@@ -2541,6 +2537,10 @@ msgstr "シェルのソースを読み込めませんでした: {0}"
 #: ../Site/ShellSource.ljos:92
 msgid "The source of the shell you are looking at. Edit it and press Apply: the page and your place on it stay."
 msgstr "今表示しているシェルのソースです。編集して「適用」を押しても、ページと表示位置はそのまま保たれます。"
+
+#: ../Site/PageSource.ljos:51
+msgid "The source this page is made from. The shell around it is its own file: open the shell menu to see it."
+msgstr "このページを構成するソースです。外側を包むシェルは別ファイルになっています。シェルメニューから確認できます。"
 
 #: ../Site/ComponentsDeck.ljos:219
 msgid "The theme's colours and measures. Every component follows them."

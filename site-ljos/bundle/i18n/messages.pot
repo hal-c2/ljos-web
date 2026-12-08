@@ -2409,10 +2409,6 @@ msgstr ""
 msgid "The Pantry, running"
 msgstr ""
 
-#: ../Site/PageSource.ljos:51
-msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
-msgstr ""
-
 #: ../Site/ReviewHistory.ljos:169
 msgid "The axis is logarithmic: each step up multiplies the number, so a fast entry and a slow one both show how they changed."
 msgstr ""
@@ -2539,6 +2535,10 @@ msgstr ""
 
 #: ../Site/ShellSource.ljos:92
 msgid "The source of the shell you are looking at. Edit it and press Apply: the page and your place on it stay."
+msgstr ""
+
+#: ../Site/PageSource.ljos:51
+msgid "The source this page is made from. The shell around it is its own file: open the shell menu to see it."
 msgstr ""
 
 #: ../Site/ComponentsDeck.ljos:219

@@ -2410,10 +2410,6 @@ msgstr "Ljós ऐप गेस्ट के डेस्कटॉप पर ह�
 msgid "The Pantry, running"
 msgstr "Pantry, चल रहा है"
 
-#: ../Site/PageSource.ljos:51
-msgid "The QML this page is made from. The shell around it is its own file: open the shell menu to see it."
-msgstr "यह पेज जिस QML से बना है। इसके चारों ओर का शेल अपनी अलग फ़ाइल है: इसे देखने के लिए शेल मेनू खोलें।"
-
 #: ../Site/ReviewHistory.ljos:169
 msgid "The axis is logarithmic: each step up multiplies the number, so a fast entry and a slow one both show how they changed."
 msgstr "अक्ष लघुगणकीय है: ऊपर का हर कदम संख्या को गुणा करता है, ताकि तेज़ और धीमी दोनों प्रविष्टियाँ दिखाएँ कि वे कैसे बदलीं।"
@@ -2541,6 +2537,10 @@ msgstr "शेल का सोर्स लोड नहीं हो सका
 #: ../Site/ShellSource.ljos:92
 msgid "The source of the shell you are looking at. Edit it and press Apply: the page and your place on it stay."
 msgstr "आप जो शेल देख रहे हैं उसका सोर्स। इसे संपादित करें और “लागू करें” दबाएँ: पेज और उस पर आपका स्थान बना रहता है।"
+
+#: ../Site/PageSource.ljos:51
+msgid "The source this page is made from. The shell around it is its own file: open the shell menu to see it."
+msgstr "यह पेज जिस सोर्स से बना है। इसके चारों ओर का शेल अपनी अलग फ़ाइल है: इसे देखने के लिए शेल मेनू खोलें।"
 
 #: ../Site/ComponentsDeck.ljos:219
 msgid "The theme's colours and measures. Every component follows them."
