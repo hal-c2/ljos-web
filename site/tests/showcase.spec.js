@@ -213,6 +213,58 @@ test("the field guide searches, selects and keeps its records", async ({ page })
   await expect(fig).toContainText("✓ Northern gannet");
 });
 
+test("on a touch screen at a phone's width, a swipe scrolls the field guide's detail to its sighting box and notes", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  await page.addInitScript(() => localStorage.clear());
+  await page.goto("/demos/");
+  const fig = await live(page, "fieldguide");
+  await fig.getByRole("button", { name: "Northern gannet" }).tap();
+  await expect(fig).toContainText("Morus bassanus");
+  const seen = fig.getByRole("checkbox");
+  const notes = fig.getByRole("textbox", { name: /Your notes/ });
+  // Whether a control stands wholly inside the detail's pane (its nearest
+  // ancestor that scrolls, the box a finger moves; the content's own
+  // extent clips too, but stands as tall as the content), and that pane's box.
+  const inPane = (control) =>
+    control.evaluate((el) => {
+      let clip = el.parentElement;
+      while (clip && !/auto|scroll/.test(getComputedStyle(clip).overflowY)) clip = clip.parentElement;
+      const pane = clip.getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      return { shows: box.top >= pane.top - 1 && box.bottom <= pane.bottom + 1, pane: { x: pane.x, top: pane.top, bottom: pane.bottom, width: pane.width } };
+    });
+  const start = await inPane(notes);
+  expect(start.shows, "at 360 wide the notes start below the detail's fold").toBe(false);
+  // A finger's swipe up the pane, as touch events, not a mouse.
+  const cdp = await ctx.newCDPSession(page);
+  const swipe = async ({ x, width, top, bottom }) => {
+    const at = x + width / 2;
+    const from = bottom - 8;
+    const to = top + 8;
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: at, y: from }] });
+    for (let step = 1; step <= 10; step++) {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: at, y: from + ((to - from) * step) / 10 }] });
+    }
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  };
+  // Swipes until the control shows, at most as many as the detail is
+  // panes tall.
+  const swipeTo = async (control, what) => {
+    for (let swipes = 0; swipes < 6 && !(await inPane(control)).shows; swipes++) {
+      await swipe((await inPane(control)).pane);
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    }
+    await expect.poll(async () => (await inPane(control)).shows, { message: `swiped to ${what}`, timeout: 5000 }).toBe(true);
+  };
+  await swipeTo(seen, "the sighting box");
+  // Reached by touch, the box answers a tap.
+  await seen.tap();
+  await expect(fig).toContainText("Seen 1 of 9");
+  await swipeTo(notes, "the notes");
+  await ctx.close();
+});
+
 test("the motion demo springs, shuffles and opens", async ({ page }) => {
   await page.goto("/demos/");
   const fig = await live(page, "motion");
