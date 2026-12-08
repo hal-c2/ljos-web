@@ -32,8 +32,9 @@ async function contrast(page, include) {
 // the browser composites it at the middle of their first line: their
 // colour, through the opacity of every box around them, over each
 // background under that point down to the first opaque one, then the
-// page's. A picture under the words, or a colour that is not sRGB, is
-// not measured, and says why.
+// page's. A picture under the words (a background image, or a canvas or
+// SVG drawn there, whose pixels no style says), or a colour that is not
+// sRGB, is not measured, and says why.
 function measured(page, target) {
   return page.evaluate((target) => {
     if (target.length !== 1) return { why: `its words are in a frame or shadow root (${target.join(" > ")})` };
@@ -65,6 +66,8 @@ function measured(page, target) {
     const layers = [];
     for (const box of stack.slice(Math.max(0, stack.indexOf(element)))) {
       const look = getComputedStyle(box);
+      if (box !== element && (box.tagName === "CANVAS" || box instanceof SVGElement))
+        return { why: `a <${box.tagName.toLowerCase()}> draws under them, and what it draws is not measured` };
       if (look.backgroundImage !== "none") return { why: `<${box.tagName.toLowerCase()} class="${box.getAttribute("class") ?? ""}"> draws a picture under them (${look.backgroundImage.slice(0, 60)})` };
       const colour = parse(look.backgroundColor);
       if (!colour) return { why: `a background under them, ${look.backgroundColor}, is not sRGB` };
@@ -105,7 +108,18 @@ test("words axe cannot decide are measured, and counted when under AA or unmeasu
     </div>
     <div data-check style="position:relative;height:20px;background-image:linear-gradient(#308cc6,#308cc6)">
       <span id="pic" style="color:#fff">on a picture</span>
+    </div>
+    <div data-check style="position:relative;height:40px">
+      <canvas id="paint" width="200" height="20" style="position:absolute;left:0;top:0"></canvas>
+      <span id="oncanvas" style="position:absolute;left:0;top:2px;color:#000">on a canvas</span>
+      <svg style="position:absolute;left:0;top:20px" width="200" height="20"><rect width="200" height="20" fill="#000"/></svg>
+      <span id="onsvg" style="position:absolute;left:0;top:22px;color:#000">on an svg</span>
     </div></body>`);
+  await page.evaluate(() => {
+    const paint = document.querySelector("#paint").getContext("2d");
+    paint.fillStyle = "#000";
+    paint.fillRect(0, 0, 200, 20);
+  });
   // Each highlight ends 0.03 px before its words do, as the row's did.
   await page.evaluate(() => {
     for (const [words, under] of [["#row", "#highlight"], ["#good", "#dark"]]) {
@@ -121,6 +135,10 @@ test("words axe cannot decide are measured, and counted when under AA or unmeasu
     /insufficient color contrast of 3\.\d\d \(foreground color: #ffffff, background color: #308cc6/,
   );
   expect(lines.find((line) => line.startsWith("#pic")), "words on a picture are counted, with why").toMatch(/not measured: .*draws a picture/);
+  // Black on a black-painted canvas or SVG would measure 21:1 against the
+  // page if their pixels were skipped.
+  expect(lines.find((line) => line.startsWith("#oncanvas")), "words on a canvas are counted, with why").toMatch(/not measured: .*a <canvas> draws under them/);
+  expect(lines.find((line) => line.startsWith("#onsvg")), "words on an SVG are counted, with why").toMatch(/not measured: .*a <(svg|rect)> draws under them/);
   expect(lines.some((line) => line.startsWith("#good")), "words axe left undecided that measure 21:1 are not counted").toBe(false);
   expect(lines.some((line) => line.startsWith("#ok")), "readable words are not").toBe(false);
 });
