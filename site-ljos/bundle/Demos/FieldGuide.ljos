@@ -32,8 +32,8 @@ Rectangle {
     property string face: "sans-serif"
 
     // Reader state, keyed by Latin name so filtering never drops ticks or notes.
-    property list<string> seen
-    property list<Guide.NoteEntry> notes
+    property list<string> seen: []
+    property list<Guide.NoteEntry> notes: []
     readonly property int seenCount: seen.length
     readonly property int totalSpecies: Guide.species.length
     property int current: 0
@@ -102,6 +102,7 @@ Rectangle {
                     id: search
                     width: parent.width - heading.width - 14
                     placeholderText: t`Search by name…`
+                    Accessible.name: t`Search the species`
                     onTextChanged: root.refilter()
                 }
             }
@@ -131,6 +132,8 @@ Rectangle {
                         height: root.rowHeight
                         radius: 8
                         fill: root.current === at ? look.selected : look.raised
+                        border.width: pick.activeFocus ? 2 : 0
+                        border.color: Theme.focus
                         Column {
                             // Where it starts, read from the left; a right-to-left page
                             // sets it as far from the right (LayoutMirroring).
@@ -151,9 +154,13 @@ Rectangle {
                             }
                         }
                         PointerArea {
+                            id: pick
                             anchors.fill: parent
                             Accessible.name: name
                             Accessible.role: Accessible.Button
+                            activeFocusOnTab: true
+                            Keys.onReturnPressed: root.current = at
+                            Keys.onSpacePressed: root.current = at
                             onClicked: root.current = at
                         }
                     }
@@ -269,6 +276,7 @@ Rectangle {
                             width: parent.width
                             height: 52
                             placeholderText: t`Your notes on this species…`
+                            Accessible.name: t`Your notes on this species`
                             text: Guide.noteFor(root.notes, root.bird.latin)
                             // Guard against writing back unchanged text when switching species.
                             onTextChanged: if (text !== Guide.noteFor(root.notes, root.bird.latin)) root.notes = Guide.setNote(root.notes, root.bird.latin, text)
