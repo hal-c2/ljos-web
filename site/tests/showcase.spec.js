@@ -263,6 +263,57 @@ test("the motion demo springs, shuffles and opens", async ({ page }) => {
   await expect(fig).toContainText("Springs, behaviors, list transitions");
 });
 
+test("a puck led to the tray's foot stays in the tray when the open card makes the tray give way", async ({ page }) => {
+  // At a phone's width the card opens under the button and takes its
+  // height from the tray.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/demos/");
+  const fig = await live(page, "motion");
+  // Where the puck (the 54 px amber disc) and the tray (the dark surface
+  // it rides on) stand on the page.
+  const rects = () =>
+    fig.evaluate((f) => {
+      const boxes = [...f.querySelectorAll("div.qq")];
+      const puck = boxes.find((el) => el.style.width === "54px" && (el.style.background ?? "").includes("232"));
+      const tray = boxes.find((el) => (el.style.background ?? "").includes("31, 36, 50"));
+      const at = (el) => {
+        const box = el.getBoundingClientRect();
+        return { top: box.top, bottom: box.bottom };
+      };
+      return puck && tray ? { puck: at(puck), tray: at(tray) } : null;
+    });
+  await expect.poll(rects).not.toBeNull();
+  const before = await rects();
+  const mount = await fig.locator(".ljos-demo__mount").boundingBox();
+  await page.mouse.move(mount.x + mount.width * 0.5, before.tray.bottom - 4);
+  await page.mouse.down();
+  await page.mouse.up();
+  // The spring lands the puck at the tray's foot.
+  await expect
+    .poll(
+      async () => {
+        const now = await rects();
+        return Math.abs(now.puck.bottom - now.tray.bottom);
+      },
+      { timeout: 15000 },
+    )
+    .toBeLessThan(2);
+  await fig.getByRole("button", { name: /About this motion/ }).click();
+  await expect(fig).toContainText("Springs, behaviors, list transitions");
+  // The tray gave way to the card, and the puck came up with its foot
+  // instead of staying where it was, over the tiles.
+  await expect.poll(async () => (await rects()).tray.bottom, { timeout: 15000 }).toBeLessThan(before.tray.bottom - 1);
+  await expect
+    .poll(
+      async () => {
+        const now = await rects();
+        return now.puck.bottom - now.tray.bottom;
+      },
+      { timeout: 15000 },
+    )
+    .toBeLessThanOrEqual(1);
+});
+
 test("with wasm blocked the demos degrade to picture and words, and the Pantry still runs its app shell", async ({ browser }) => {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
