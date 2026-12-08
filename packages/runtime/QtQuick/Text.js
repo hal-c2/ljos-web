@@ -233,6 +233,13 @@ export function leading(font, factor, fixed) {
   return factor === 1 ? line : `calc(${line} * ${factor})`;
 }
 
+// The line height of the monospace font a <pre> or a `<code>` of `font`'s
+// markup is set in: Qt gives each line the height of the font it is set in,
+// so a line of it is as tall as that font's, not the text's (web #321).
+export function monoLeading(font, factor, fixed) {
+  return leading({ ...font, family: "monospace", face: undefined, metrics: null }, factor, fixed);
+}
+
 // How wide the text is when nothing constrains it: its `implicitWidth`, as
 // `{ width }`. Apart from the layout, which depends on the width: a binding
 // of `width` may read this one. Markup's is the survey itself, which the
@@ -245,7 +252,8 @@ function natural(self, state) {
   if (kind) {
     const fixed = self.lineHeightMode === 1;
     const line = leading(font, self.lineHeight, fixed);
-    return survey(text, { kind, font, line, pitch: 0, limit: Infinity, mode: 0, most: MANY, elide: ELIDE_NONE });
+    const mono = monoLeading(font, self.lineHeight, fixed);
+    return survey(text, { kind, font, line, mono, pitch: 0, limit: Infinity, mode: 0, most: MANY, elide: ELIDE_NONE });
   }
   let width = 0;
   for (const { shown } of paragraphs(text).parts) width = Math.max(width, advance(font, shown) + overhang(font, shown));
@@ -279,7 +287,7 @@ function laid(self, state, bounded) {
     const face = metrics(font);
     const pitch = fixed ? factor : face.height * factor;
     if (kind) {
-      const look = { kind, font, line: leading(font, factor, fixed), pitch, limit, mode, most, elide };
+      const look = { kind, font, line: leading(font, factor, fixed), mono: monoLeading(font, factor, fixed), pitch, limit, mode, most, elide };
       // The survey too, not only what it read: held, it holds its copies.
       const surveyed = survey(text, look);
       return { ...surveyed, surveyed, kind, text, look, font, pitch, below: 0 };

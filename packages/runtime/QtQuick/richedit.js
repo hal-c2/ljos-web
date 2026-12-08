@@ -15,7 +15,7 @@ import { fonts, metrics } from "./font.ts";
 import { AltModifier, ControlModifier, LeftButton, MetaModifier, ShiftModifier } from "./keycodes.ts";
 import { CancelGrabExclusive, receive } from "./pointer.js";
 import { arrive, clothe, elements, markupInert, styledYet, survey } from "./richtext.js";
-import { leading } from "./Text.js";
+import { leading, monoLeading } from "./Text.js";
 import { ALIGNS, dropped } from "./TextInput.js";
 
 export { cascade, lineHeight } from "./richstyle.js";
@@ -168,7 +168,7 @@ export function layout(self, limit = sized(self, "width") ? Math.max(self.width 
   fonts();
   const font = self.$edit.font();
   const mode = limit === Infinity ? 0 : self.wrapMode;
-  const look = { kind: 2, font, line: leading(font, 1, false), pitch: metrics(font).height, limit, mode, most: 2147483647, elide: 3 };
+  const look = { kind: 2, font, line: leading(font, 1, false), mono: monoLeading(font, 1, false), pitch: metrics(font).height, limit, mode, most: 2147483647, elide: 3 };
   const found = survey(String(self.text ?? ""), look);
   return { found, look, width: found.width, height: found.height, count: found.lines, ascent: found.ascent };
 }
