@@ -119,8 +119,8 @@ jobs:
   # dispatch, and no deploy waits on it: it held a merge's deploy for
   # over an hour, testing every feature several times over, which says
   # little more about whether the site is broken than the gate does.
-  # A push to main and the nightly run are the main check: the
-  # `main-check` job moves the `verified` branch to the commit when
+  # The nightly run is the main check (a push skips the heavy tier, so
+  # its pass would say nothing of it): the `main-check` job moves the `verified` branch to the commit when
   # every job passed, and opens (or comments on) the `main-check` issue
   # naming the failed jobs and the commits since `verified` when one
   # did not. Each condition is the expression `heavy` below, and
