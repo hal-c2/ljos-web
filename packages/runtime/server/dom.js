@@ -270,22 +270,32 @@ function flow(tokens, width, whiteSpace) {
 
 // How rich text's inline code (`<code>`, `<tt>`, `<kbd>`, `<samp>` outside
 // a `<pre>`) is set: the runtime's own sheet sets it in `monospace` at the
-// text's size (richtext.js). A site whose sheet sets it otherwise (its own
-// face, a part of the size, padding at its ends) says so to the prerender
-// (`installPrerenderGlobals`' `inlineCode`), so that its lines break where
-// the page's do.
+// text's size (richtext.js). A site whose sheet sets `<code>` otherwise
+// (its own face, a part of the size, padding at its ends) says so to the
+// prerender (`installPrerenderGlobals`' `inlineCode`), so that its lines
+// break where the page's do; the other three stay as the runtime sets
+// them, as a site's `code` rule leaves them.
 const INLINE_CODE = { family: "monospace", scale: 1, padding: 0 };
 let inlineCode = INLINE_CODE;
 const CODE = new Set(["code", "tt", "kbd", "samp"]);
 
-// The inline code `element`'s text is part of, its outermost, or none.
-function inlineCodeOf(element) {
-  let code = null;
+// How `element` is set as inline code, or null where it is none (another
+// element, or code in a `<pre>`).
+function codeStyleOf(element) {
+  if (!CODE.has(element.localName)) return null;
+  for (let at = element.parentElement; at; at = at.parentElement) if (at.localName === "pre") return null;
+  return element.localName === "code" ? inlineCode : INLINE_CODE;
+}
+
+// The inline code elements `element`'s text is in, the innermost first,
+// or none in a `<pre>`.
+function inlineCodesOf(element) {
+  const codes = [];
   for (let at = element; at; at = at.parentElement) {
-    if (at.localName === "pre") return null;
-    if (CODE.has(at.localName)) code = at;
+    if (at.localName === "pre") return [];
+    if (CODE.has(at.localName)) codes.push(at);
   }
-  return code;
+  return codes;
 }
 
 // The text nodes at either end of an element.
@@ -306,18 +316,24 @@ function endText(element, last) {
 function piecesOf(runs) {
   const pieces = [];
   for (const [text, parent, node] of runs) {
-    const code = inlineCodeOf(parent);
+    const codes = inlineCodesOf(parent);
     let font = fontOf(parent);
-    let size = fontSizeOf(parent);
+    // As a browser sizes it: inline code at its part of the text's size
+    // (`ownSizeOf`), and what is inside it in its own size where it says
+    // one, in pixels or in the code's ems.
+    const size = fontSizeOf(parent);
     let before = 0;
     let after = 0;
-    if (code) {
-      size *= inlineCode.scale;
+    if (codes.length) {
       const said = font && /^(.*?)(\d+(?:\.\d+)?)px(\/\S+)?\s+(.*)$/.exec(font);
-      if (said) font = `${said[1]}${size}px${said[3] ?? ""} ${inlineCode.family}`;
-      const pad = inlineCode.padding * size;
-      if (pad && endText(code, false) === node) before = pad;
-      if (pad && endText(code, true) === node) after = pad;
+      if (said) font = `${said[1]}${said[2]}px${said[3] ?? ""} ${codeStyleOf(codes[0]).family}`;
+      // Each code element pads its own ends, in its own ems, not in
+      // those of a run inside it that says a size of its own.
+      for (const code of codes) {
+        const pad = codeStyleOf(code).padding * fontSizeOf(code);
+        if (pad && endText(code, false) === node) before += pad;
+        if (pad && endText(code, true) === node) after += pad;
+      }
     }
     const last = pieces.at(-1);
     if (last && last.font === font && last.size === size && !last.after && !before) {
@@ -364,6 +380,10 @@ function ownSizeOf(at) {
   if ((part = /^(\d+(?:\.\d+)?)em$/.exec(said))) return Number(part[1]) * parent();
   if ((part = /^(\d+(?:\.\d+)?)%$/.exec(said))) return (Number(part[1]) / 100) * parent();
   if ((part = /^calc\(var\(--qq-size\)\s*\*\s*(\d+(?:\.\d+)?)\)$/.exec(said))) return Number(part[1]) * markupSizeOf(at);
+  // Inline code a site's sheet sets at a part of the text's size
+  // (`inlineCode`), which what is inside it inherits.
+  const scale = codeStyleOf(at)?.scale ?? 1;
+  if (scale !== 1) return scale * parent();
   const markup = parseFloat(at.style?.getPropertyValue?.("--qq-size"));
   return markup > 0 ? markup : null;
 }

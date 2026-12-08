@@ -652,6 +652,77 @@ test("the prerender sets rich text's bold and inline code in their own fonts", (
   expect(said.padded).toBe(45);
 });
 
+// A site's sheet that sets inline code otherwise sets `<code>` (site-ljos's
+// `.qq-markup code`); `<kbd>`, `<samp>` and `<tt>` stay as the runtime's
+// sheet sets them, `monospace` at the text's size with no padding, and
+// the render sets them so too, or a paragraph with a key in it would break
+// its lines where the page does not.
+test("the prerender sets a site's inline code rule on code alone", () => {
+  const probe = `
+    const { installPrerenderGlobals } = await import(${JSON.stringify(pathToFileURL(join(import.meta.dirname, "../server/dom.js")).href)});
+    const c = (font, text, width) => [["c", font, "auto", "normal", text].join("\\u0000"), [width, 0, 0, 0, 0, 0, 0]];
+    installPrerenderGlobals({
+      inlineCode: { family: "Mono", scale: 0.5, padding: 1 },
+      measured: [c("10px Inter", "cd ", 25), c("10px monospace", "ef", 30), c("5px Mono", "ef", 10)],
+    });
+    const rich = (html) => {
+      const text = document.createElement("div");
+      for (const [name, value] of [["font", "10px Inter"], ["line-height", "10px"]]) text.style.setProperty(name, value);
+      text.innerHTML = html;
+      document.body.append(text);
+      return text.getBoundingClientRect().width;
+    };
+    console.log(JSON.stringify({
+      kbd: rich("cd <kbd>ef</kbd>"),
+      samp: rich("cd <samp>ef</samp>"),
+      tt: rich("cd <tt>ef</tt>"),
+      code: rich("cd <code>ef</code>"),
+    }));
+  `;
+  const said = JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e", probe], { encoding: "utf8" }));
+  // cd (25) and ef in monospace at the text's 10px (30), unpadded.
+  expect(said.kbd).toBe(55);
+  expect(said.samp).toBe(55);
+  expect(said.tt).toBe(55);
+  // cd (25) and ef in the site's face at half the size (10), with its
+  // own em (5) at each end.
+  expect(said.code).toBe(45);
+});
+
+// Inline code's padding is in the code's own ems, and its size is a part
+// of the text's that what is inside it inherits: a run inside it that
+// says its own size in pixels is drawn at that size, and one in ems at
+// that part of the code's.
+test("the prerender pads inline code by its own size, and keeps the sizes said inside it", () => {
+  const probe = `
+    const { installPrerenderGlobals } = await import(${JSON.stringify(pathToFileURL(join(import.meta.dirname, "../server/dom.js")).href)});
+    const c = (font, text, width) => [["c", font, "auto", "normal", text].join("\\u0000"), [width, 0, 0, 0, 0, 0, 0]];
+    installPrerenderGlobals({
+      inlineCode: { family: "Mono", scale: 0.5, padding: 1 },
+      measured: [c("20px Mono", "XX", 40), c("10px Mono", "XX", 20), c("5px Mono", "XX", 10)],
+    });
+    const rich = (html) => {
+      const text = document.createElement("div");
+      for (const [name, value] of [["font", "10px Inter"], ["line-height", "10px"]]) text.style.setProperty(name, value);
+      text.innerHTML = html;
+      document.body.append(text);
+      return text.getBoundingClientRect().width;
+    };
+    console.log(JSON.stringify({
+      plain: rich("<code>XX</code>"),
+      pixels: rich('<code><span style="font-size:20px">XX</span></code>'),
+      ems: rich('<code><span style="font-size:2em">XX</span></code>'),
+    }));
+  `;
+  const said = JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e", probe], { encoding: "utf8" }));
+  // The code is 5px (half the text's 10): XX at 5px (10), 5 at each end.
+  expect(said.plain).toBe(20);
+  // XX at the 20px it says (40), still padded by the code's 5px ems.
+  expect(said.pixels).toBe(50);
+  // XX at two of the code's ems, 10px (20), padded by the code's 5.
+  expect(said.ems).toBe(30);
+});
+
 // An XmlListModel prerenders its rows: the prerender's DOMParser reads
 // XML as a browser's does, a document whose element is the one written,
 // names kept as written, and walked as XmlListModel walks it; a drawing
