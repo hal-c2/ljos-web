@@ -270,6 +270,13 @@ fn what_keys_has_not_or_reaches_out_with_is_refused() {
         6,
         "`Keys` has no `nope`",
     );
+    says(
+        &refused(&shell_with(
+            "    MouseArea { Accessible.onPressAction: basket.add() }",
+        )),
+        6,
+        "a shell gives `Accessible` values, not handlers",
+    );
     // A shell's own handlers are its objects', and an attached group's
     // other than these two is not in its scope.
     says(
