@@ -303,6 +303,40 @@ test("text that keeps its white space keeps it in the plain text, each line a bl
   expect(await read(page, "spaced", SIZES)).toEqual([24, 120, 24, 120, 24, 120, 6, 17]);
 });
 
+// A <pre> is set in a monospace font, and Qt gives each of its lines that
+// font's line height, not the text's (web #321): in Qt 6.12 the <pre>'s
+// lines were 22px apart where the text's were 16, and it counted 6 lines.
+// Which monospace font that is, and so how tall, is the machine's: the
+// expected height is its ascent and descent, rounded up as Qt rounds them.
+test("the lines of a <pre> are the monospace font's height, each one counted", async ({ page }) => {
+  await boxes(page);
+  const mono = await page.evaluate(() => {
+    const { pixelSize } = window.objects.kept.font;
+    const tall = (face) => {
+      const context = document.createElement("canvas").getContext("2d");
+      const size = 512;
+      context.font = `400 ${size}px ${face}`;
+      const box = context.measureText("x");
+      const fixed = (value) => Math.floor(value * 64 + 1e-6) / 64;
+      const ratio = (fixed((box.fontBoundingBoxAscent / size) * pixelSize) + fixed((box.fontBoundingBoxDescent / size) * pixelSize)) / pixelSize;
+      return Math.ceil(ratio * pixelSize);
+    };
+    return tall("monospace");
+  });
+  const [, height, , , , contentHeight, lineCount] = await read(page, "kept", SIZES);
+  expect(lineCount).toBe(6);
+  // Two lines of the text, four of the <pre>, and the 12px margins between the three blocks.
+  expect([height, contentHeight]).toEqual([2 * 16 + 4 * mono + 2 * 12, 2 * 16 + 4 * mono + 2 * 12]);
+  // Where the text is in a <pre> the lines are as far apart as its font's.
+  const tops = await page.evaluate(() => {
+    const pre = window.objects.kept.$node.querySelector("pre");
+    const range = document.createRange();
+    range.selectNodeContents(pre);
+    return [...new Set([...range.getClientRects()].map((each) => Math.round(each.top)))];
+  });
+  expect(tops.slice(1).map((top, i) => top - tops[i])).toContain(mono);
+});
+
 test("a persistent selection stays when the focus goes", async ({ page }) => {
   await boxes(page);
   await drag(page, [302, 208], [30, 0]);

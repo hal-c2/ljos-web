@@ -30,6 +30,7 @@ rules(`
 .qq-markup big { font-size: 1.2em; }
 .qq-markup small { font-size: 0.8em; }
 .qq-markup :is(pre, code, tt, kbd, samp) { font-family: monospace; font-size: 1em; }
+.qq-markup :is(pre, code, tt, kbd, samp), .qq-markup :is(pre, code, tt, kbd, samp) * { line-height: var(--qq-mono-line); }
 .qq-markup :is(ul, ol) { padding-left: 40px; }
 .qq-markup dd { margin-left: 40px; }
 .qq-markup a { color: var(--qq-link); text-decoration: underline; cursor: pointer; pointer-events: auto; }
@@ -330,6 +331,7 @@ export function clothe(element, look) {
   // inline, would win over the stylesheet's `var(--qq-line)`.
   style.lineHeight = look.line;
   style.setProperty("--qq-line", look.line);
+  style.setProperty("--qq-mono-line", look.mono ?? look.line);
   // The `font` shorthand above set the element's own line height back to
   // normal, over the sheet's: its lines are the markup's height too.
   style.lineHeight = "var(--qq-line)";
@@ -475,12 +477,12 @@ const waiting = new WeakMap();
 // of its widest line, its height, its lines, where its first baseline is.
 // An element is the only thing that can tell: the browser sets rich text.
 export function survey(markup, look) {
-  const { kind, font, line, limit, mode, most, elide } = look;
+  const { kind, font, line, mono, limit, mode, most, elide } = look;
   const inert = markupInert();
   // Only markup with a picture in it is measured again when one arrives:
   // the count is read, and so heard, by nothing else, so the text of a
   // page is not laid out anew for each picture its header loads.
-  const key = [inert, fonts(), PICTURED.test(markup) ? pictures() : -1, styledYet(markup), kind, font.face, line, limit, mode, most, elide, markup].join("|");
+  const key = [inert, fonts(), PICTURED.test(markup) ? pictures() : -1, styledYet(markup), kind, font.face, line, mono, limit, mode, most, elide, markup].join("|");
   let found = surveys.get(key);
   if (found) return found;
   if (!bench) {
