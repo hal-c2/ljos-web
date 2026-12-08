@@ -1561,3 +1561,32 @@ for (const scheme of SCHEMES) {
     }
   });
 }
+
+// Qt's QML says so on its card, and Ljós's own code does not: the
+// porting page's `before` half is Qt's, the first app is Ljós's
+// (features/docs-fences.feature).
+const chipsOf = (page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('#app [role="group"][aria-label^="Code"]')].map((card) =>
+      [...card.querySelectorAll(".qq-text")].map((node) => node.textContent.trim()).filter((text) => text === "Qt QML" || text === "Before"),
+    ),
+  );
+for (const [view, viewport] of VIEWS) {
+  test(`Qt's QML is labelled on its card, and Ljós's code is not, on a ${view}`, async ({ browser }) => {
+    const porting = await opened(browser, viewport, "light", "/language/porting-from-qt/");
+    try {
+      const chips = await chipsOf(porting.page);
+      expect(chips.filter((said) => said.includes("Qt QML") && said.includes("Before")).length, "the before half says Qt QML").toBeGreaterThan(0);
+    } finally {
+      await porting.context.close();
+    }
+    const own = await opened(browser, viewport, "light", "/start/first-app/");
+    try {
+      const chips = await chipsOf(own.page);
+      expect(chips.length, "the first app has its code cards").toBeGreaterThan(0);
+      expect(chips.flat(), "none of them is called Qt's").not.toContain("Qt QML");
+    } finally {
+      await own.context.close();
+    }
+  });
+}

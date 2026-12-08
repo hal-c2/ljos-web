@@ -333,6 +333,7 @@ Column {
                     file: isCode ? (blockItem.modelData.file || "") : ""
                     group: isCode ? (blockItem.modelData.group || "") : ""
                     before: isCode ? (blockItem.modelData.before || false) : false
+                    qt: isCode ? (blockItem.modelData.qt || false) : false
                     live: isCode ? null : blockItem.modelData.live
                 }
             }
