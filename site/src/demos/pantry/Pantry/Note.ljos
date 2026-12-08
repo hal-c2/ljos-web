@@ -37,11 +37,11 @@ Rectangle {
             radius: 6
             fill: "#171b26"
             border.width: field.activeFocus ? 2 : 1
-            border.color: field.activeFocus ? "#8ab4ff" : "#3a4256"
+            border.color: field.activeFocus ? "#8ab4ff" : "#77819a"
         }
-        // No Accessible.name: the control says its placeholder,
-        // as every TextField does; naming the wrapper here would
-        // label the box around the field instead of the field.
+        // The name is the field's own, not the wrapper's: naming the
+        // box around it would label the box instead of the field.
+        Accessible.name: t`Note for the baker`
         placeholderText: t`Note for the baker…`
     }
 }

@@ -13,7 +13,7 @@ Rectangle {
     id: root
     width: 720
     height: 420
-    fill: "#171b26"
+    fill: look.canvas
     radius: 8
 
     property bool active: true
@@ -38,8 +38,8 @@ Rectangle {
 
     // The visitor's own records, kept by latin name so filtering the
     // list never loses them.
-    property list<string> seen
-    property list<Guide.Note> notes
+    property list<string> seen: []
+    property list<Guide.Note> notes: []
     readonly property int seenCount: seen.length
     property int current: 0
 
@@ -59,6 +59,23 @@ Rectangle {
     // The bird picked, or `Guide.nobody` (no Latin name) for none.
     readonly property Guide.Bird bird: Guide.birdOf(guide.get(current))
     readonly property bool picked: bird.latin !== ""
+    // Narrower than this, the list stands over the detail, not beside it.
+    readonly property bool narrow: width < 600
+
+    // The app's colours are its controls' theme's, so its text keeps its
+    // contrast in either scheme; only the wingspan bar's green is its own.
+    Object {
+        id: look
+        readonly property color canvas: Theme.canvas
+        readonly property color raised: Theme.surfaceRaised
+        readonly property color selected: Theme.accentSurface
+        readonly property color track: Theme.border
+        readonly property color accent: Theme.accent
+        readonly property color accentText: Theme.link
+        readonly property color growth: Theme.dark ? "#7ba05b" : "#4f7a2e"
+        readonly property color ink: Theme.text
+        readonly property color muted: Theme.textMuted
+    }
 
     Column {
         anchors.fill: parent
@@ -69,34 +86,36 @@ Rectangle {
             width: parent.width
             spacing: 14
             Text {
-                width: 330
+                id: heading
+                // Narrow, the heading takes only its words and leaves the rest to search.
+                width: root.narrow ? implicitWidth : 330
                 height: 40
                 verticalAlignment: Text.AlignVCenter
-                color: "#f0ead8"
+                color: look.ink
                 font.size: 22
                 font.weight: Font.Bold
                 text: t`Field guide`
             }
             TextField {
                 id: search
-                width: parent.width - 344
-                palette.base: "#202636"
-                palette.text: "#e8eaf0"
-                palette.placeholderText: "#8b95af"
+                width: parent.width - heading.width - 14
                 placeholderText: t`Search by name…`
+                Accessible.name: t`Search the species`
                 onTextChanged: root.refilter()
             }
         }
 
-        Row {
+        // Wide, the list beside the detail; narrow, two rows and a half of
+        // the list (so it reads as one that scrolls) over the detail.
+        Item {
+            id: body
             width: parent.width
             height: parent.height - 52
-            spacing: 14
 
             ListView {
                 id: list
-                width: 272
-                height: parent.height
+                width: root.narrow ? body.width : 272
+                height: root.narrow ? Math.round(52 * 2.5 + spacing * 2) : body.height
                 clip: true
                 spacing: 6
                 model: shown
@@ -108,142 +127,168 @@ Rectangle {
                     width: list.width
                     height: 52
                     radius: 8
-                    fill: root.current === at ? "#2e3a55" : "#202636"
+                    fill: root.current === at ? look.selected : look.raised
+                    border.width: pick.activeFocus ? 2 : 0
+                    border.color: Theme.focus
                     Column {
                         x: 12
                         y: 7
+                        width: parent.width - 24
                         spacing: 1
                         Text {
-                            color: "#eef0f6"
+                            width: parent.width
+                            color: look.ink
                             font.size: 15
+                            elide: Text.ElideRight
                             text: (Guide.isSeen(root.seen, latin) ? "✓ " : "") + name
                         }
                         Text {
-                            color: "#93a0ba"
+                            width: parent.width
+                            color: look.muted
                             font.size: 12
                             font.italic: true
+                            elide: Text.ElideRight
                             text: latin + " · " + season
                         }
                     }
                     PointerArea {
+                        id: pick
                         anchors.fill: parent
                         Accessible.name: name
+                        Accessible.description: latin + " · " + season
                         Accessible.role: Accessible.Button
+                        activeFocusOnTab: true
+                        Keys.onReturnPressed: root.current = at
+                        Keys.onSpacePressed: root.current = at
                         onClicked: root.current = at
                     }
                 }
             }
 
-            Column {
-                width: parent.width - 286
-                spacing: 7
-                Text {
-                    width: parent.width
-                    color: "#f5efdd"
-                    font.size: 26
-                    font.weight: Font.Bold
-                    elide: Text.ElideRight
-                    text: root.picked ? root.bird.name : ""
-                }
-                Text {
-                    width: parent.width
-                    color: "#a8b3c9"
-                    font.size: 14
-                    font.italic: true
-                    text: root.picked ? root.bird.latin + " · " + root.bird.season.toLowerCase() : ""
-                }
-                Row {
-                    spacing: 10
+            // The detail scrolls where the frame leaves it less height than
+            // it needs, and holds still where it fits.
+            Flickable {
+                id: detail
+                x: root.narrow ? 0 : 286
+                y: root.narrow ? list.height + 12 : 0
+                width: root.narrow ? body.width : body.width - 286
+                height: body.height - y
+                contentWidth: width
+                contentHeight: facts.height
+                interactive: contentHeight > height
+                boundsBehavior: Flickable.StopAtBounds
+                clip: true
+
+                Column {
+                    id: facts
+                    width: detail.width
+                    spacing: 7
+                    // A bar leaves room for its label and a value as wide as "136 cm".
+                    readonly property real barWidth: Math.max(48, Math.min(170, width - 86 - 20 - 52))
                     Text {
-                        width: 86
-                        color: "#93a0ba"
-                        font.size: 13
-                        text: t`Length`
+                        width: parent.width
+                        color: look.ink
+                        font.size: 26
+                        font.weight: Font.Bold
+                        elide: Text.ElideRight
+                        text: root.picked ? root.bird.name : ""
                     }
-                    Rectangle {
-                        width: 170
-                        height: 10
-                        radius: 5
-                        fill: "#39415a"
+                    Text {
+                        width: parent.width
+                        color: look.muted
+                        font.size: 14
+                        font.italic: true
+                        wrap: Text.WordWrap
+                        text: root.picked ? root.bird.latin + " · " + root.bird.season.toLowerCase() : ""
+                    }
+                    Row {
+                        spacing: 10
+                        Text {
+                            width: 86
+                            color: look.muted
+                            font.size: 13
+                            text: t`Length`
+                        }
                         Rectangle {
-                            width: parent.width * (root.picked ? root.bird.lengthCm / 100 : 0)
-                            height: parent.height
+                            width: facts.barWidth
+                            height: 10
                             radius: 5
-                            fill: "#e8a33d"
+                            fill: look.track
+                            Rectangle {
+                                width: parent.width * (root.picked ? root.bird.lengthCm / 100 : 0)
+                                height: parent.height
+                                radius: 5
+                                fill: look.accent
+                            }
+                        }
+                        Text {
+                            color: look.ink
+                            font.size: 13
+                            text: root.picked ? root.bird.lengthCm + " cm" : ""
+                        }
+                    }
+                    Row {
+                        spacing: 10
+                        Text {
+                            width: 86
+                            color: look.muted
+                            font.size: 13
+                            text: t`Wingspan`
+                        }
+                        Rectangle {
+                            width: facts.barWidth
+                            height: 10
+                            radius: 5
+                            fill: look.track
+                            Rectangle {
+                                width: parent.width * (root.picked ? root.bird.wingspanCm / 200 : 0)
+                                height: parent.height
+                                radius: 5
+                                fill: look.growth
+                            }
+                        }
+                        Text {
+                            color: look.ink
+                            font.size: 13
+                            text: root.picked ? root.bird.wingspanCm + " cm" : ""
                         }
                     }
                     Text {
-                        color: "#dfe4ef"
-                        font.size: 13
-                        text: root.picked ? root.bird.lengthCm + " cm" : ""
+                        width: parent.width
+                        wrap: Text.WordWrap
+                        color: look.ink
+                        font.size: 14
+                        text: root.picked ? root.bird.blurb : ""
                     }
-                }
-                Row {
-                    spacing: 10
-                    Text {
-                        width: 86
-                        color: "#93a0ba"
-                        font.size: 13
-                        text: t`Wingspan`
+                    CheckBox {
+                        id: seenBox
+                        width: Math.min(implicitWidth, parent.width)
+                        text: t`I have seen this one`
+                        checked: root.picked ? Guide.isSeen(root.seen, root.bird.latin) : false
+                        onToggled: {
+                            if (!root.picked)
+                                return;
+                            root.seen = Guide.setSeen(root.seen, root.bird.latin, checked);
+                        }
                     }
-                    Rectangle {
-                        width: 170
-                        height: 10
-                        radius: 5
-                        fill: "#39415a"
-                        Rectangle {
-                            width: parent.width * (root.picked ? root.bird.wingspanCm / 200 : 0)
-                            height: parent.height
-                            radius: 5
-                            fill: "#7ba05b"
+                    TextArea {
+                        width: parent.width
+                        height: 52
+                        placeholderText: t`Your notes on this species…`
+                        Accessible.name: t`Your notes on this species`
+                        text: root.picked ? Guide.noteFor(root.notes, root.bird.latin) : ""
+                        onTextChanged: {
+                            if (!root.picked)
+                                return;
+                            root.notes = Guide.setNote(root.notes, root.bird.latin, text);
                         }
                     }
                     Text {
-                        color: "#dfe4ef"
-                        font.size: 13
-                        text: root.picked ? root.bird.wingspanCm + " cm" : ""
+                        width: parent.width
+                        color: look.accentText
+                        font.size: 14
+                        text: t`Seen ${root.seenCount} of ${guide.count}`
                     }
-                }
-                Text {
-                    width: parent.width
-                    wrap: Text.WordWrap
-                    color: "#ccd3e2"
-                    font.size: 14
-                    text: root.picked ? root.bird.blurb : ""
-                }
-                CheckBox {
-                    id: seenBox
-                    palette.text: "#dfe4ef"
-                    palette.buttonText: "#dfe4ef"
-                    palette.windowText: "#dfe4ef"
-                    palette.base: "#202636"
-                    text: t`I have seen this one`
-                    checked: root.picked ? Guide.isSeen(root.seen, root.bird.latin) : false
-                    onToggled: {
-                        if (!root.picked)
-                            return;
-                        root.seen = Guide.setSeen(root.seen, root.bird.latin, checked);
-                    }
-                }
-                TextArea {
-                    width: parent.width
-                    height: 52
-                    palette.base: "#202636"
-                    palette.text: "#e8eaf0"
-                    palette.placeholderText: "#8b95af"
-                    placeholderText: t`Your notes on this species…`
-                    text: root.picked ? Guide.noteFor(root.notes, root.bird.latin) : ""
-                    onTextChanged: {
-                        if (!root.picked)
-                            return;
-                        root.notes = Guide.setNote(root.notes, root.bird.latin, text);
-                    }
-                }
-                Text {
-                    width: parent.width
-                    color: "#e8a33d"
-                    font.size: 14
-                    text: t`Seen ${root.seenCount} of ${guide.count}`
                 }
             }
         }
