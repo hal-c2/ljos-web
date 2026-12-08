@@ -26,7 +26,9 @@ Rectangle {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 16
-        height: 168
+        // What the strip, the controls and the margins leave, up to 168:
+        // in a short window the tray gives way so the buttons stay in it.
+        height: Math.max(64, Math.min(168, root.height - 182))
         fill: "#1f2432"
         radius: 10
 
@@ -100,11 +102,11 @@ Rectangle {
     ListModel {
         id: tiles
         ListElement { label: "Ljós"; tone: "#e8a33d" }
-        ListElement { label: "holds"; tone: "#5b7ba8" }
+        ListElement { label: "holds"; tone: "#6f8fbf" }
         ListElement { label: "state"; tone: "#7ba05b" }
-        ListElement { label: "while"; tone: "#a85b7d" }
+        ListElement { label: "while"; tone: "#c06f93" }
         ListElement { label: "it"; tone: "#5ba8a0" }
-        ListElement { label: "moves"; tone: "#c4572e" }
+        ListElement { label: "moves"; tone: "#d8693f" }
     }
 
     ListView {
@@ -127,6 +129,12 @@ Rectangle {
             fill: tone
             Text {
                 anchors.centerIn: parent
+                // A word wider than its tile (large text, a narrow window)
+                // is set smaller, not spilt onto the canvas.
+                width: Math.min(implicitWidth, parent.width - 8)
+                fontSizeMode: Text.HorizontalFit
+                minimumPointSize: 8
+                horizontalAlignment: Text.AlignHCenter
                 color: "#14161d"
                 font.size: 17
                 font.weight: Font.Bold
@@ -162,6 +170,9 @@ Rectangle {
             height: 42
             radius: 8
             fill: shufflePress.pressed ? "#c77f2a" : "#e8a33d"
+            // The keyboard's place, drawn as a ring the dark canvas shows.
+            border.width: activeFocus ? 2 : 0
+            border.color: "#f5efdd"
             scale: shufflePress.pressed ? 0.97 : 1.0
             activeFocusOnTab: true
             Accessible.name: t`Shuffle the tiles`
@@ -204,10 +215,13 @@ Rectangle {
 
         Rectangle {
             id: card
-            width: 300
+            // Up to 300, and no wider than the window leaves beside the button.
+            width: Math.max(120, Math.min(300, root.width - 32 - shuffleButton.width - 12))
             height: open ? 118 : 42
             radius: 8
             fill: "#232839"
+            border.width: activeFocus ? 2 : 0
+            border.color: "#f5efdd"
             clip: true
             property bool open: false
             activeFocusOnTab: true
@@ -229,6 +243,8 @@ Rectangle {
             Text {
                 x: 12
                 y: 11
+                width: parent.width - 24
+                elide: Text.ElideRight
                 color: "#e8eaf0"
                 font.size: 15
                 text: card.open ? t`About this motion ▾` : t`About this motion ▸`

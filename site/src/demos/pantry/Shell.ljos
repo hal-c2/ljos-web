@@ -8,55 +8,83 @@ import Pantry
 // the status contribution are the app's blocks, so they stay
 // exactly as they were while everything around them changes.
 Rectangle {
+    id: shell
     objectName: "appShell"
     width: 480
     height: 400
     fill: "#171a23"
 
-    Column {
-        x: 18
-        y: 14
-        spacing: 12
+    // A window smaller than the shell scrolls it, and a narrow one
+    // wraps the goods, so nothing a visitor can press is cut off.
+    Flickable {
+        anchors.fill: parent
+        contentWidth: width
+        contentHeight: column.height + 28
+        interactive: contentHeight > height
+        boundsBehavior: Flickable.StopAtBounds
+        clip: true
 
-        Text {
-            objectName: "pantryTitle"
-            color: "#f0ead8"
-            font.size: 24
-            text: "The Corner Pantry"
-        }
-        // The status line lives here, in the header. Move the
-        // StatusSlot somewhere else and it moves.
-        StatusSlot {
-            objectName: "statusSlot"
-        }
+        Column {
+            id: column
+            x: 18
+            y: 14
+            width: shell.width - 36
+            spacing: 12
 
-        Row {
-            height: 58
-            spacing: 10
+            Text {
+                objectName: "pantryTitle"
+                width: parent.width
+                wrap: Text.WordWrap
+                color: "#f0ead8"
+                font.size: 24
+                text: "The Corner Pantry"
+            }
+            // The status line lives here, in the header. Move the
+            // StatusSlot somewhere else and it moves.
+            StatusSlot {
+                objectName: "statusSlot"
+            }
+
+            Flow {
+                width: parent.width
+                spacing: 10
             Rectangle {
                 objectName: "teaButton"
                 width: 140
-                height: 58
+                height: Math.max(58, teaLabels.height + 16)
                 radius: 8
                 fill: "#232839"
-                Text {
+                border.width: teaPress.activeFocus ? 2 : 0
+                border.color: "#8ab4ff"
+                Column {
+                    id: teaLabels
                     x: 10
                     y: 8
-                    color: "#e8eaf0"
-                    font.size: 15
-                    text: "Tea · £" + basket.teaPrice.toFixed(2)
-                }
-                Text {
-                    objectName: "teaCount"
-                    x: 10
-                    y: 32
-                    color: "#9aa3b2"
-                    font.size: 13
-                    text: basket.teaCount + " in basket"
+                    width: parent.width - 20
+                    spacing: 2
+                    Text {
+                        width: parent.width
+                        wrap: Text.WordWrap
+                        color: "#e8eaf0"
+                        font.size: 15
+                        text: "Tea · £" + basket.teaPrice.toFixed(2)
+                    }
+                    Text {
+                        objectName: "teaCount"
+                        width: parent.width
+                        wrap: Text.WordWrap
+                        color: "#9aa3b2"
+                        font.size: 13
+                        text: basket.teaCount + " in basket"
+                    }
                 }
                 PointerArea {
+                    id: teaPress
                     Accessible.name: "Add tea"
                     Accessible.role: Accessible.Button
+                    activeFocusOnTab: true
+                    Keys.onReturnPressed: basket.addTea()
+                    Keys.onSpacePressed: basket.addTea()
                     width: parent.width
                     height: parent.height
                     onClicked: basket.addTea()
@@ -65,27 +93,40 @@ Rectangle {
             Rectangle {
                 objectName: "breadButton"
                 width: 140
-                height: 58
+                height: Math.max(58, breadLabels.height + 16)
                 radius: 8
                 fill: "#232839"
-                Text {
+                border.width: breadPress.activeFocus ? 2 : 0
+                border.color: "#8ab4ff"
+                Column {
+                    id: breadLabels
                     x: 10
                     y: 8
-                    color: "#e8eaf0"
-                    font.size: 15
-                    text: "Bread · £" + basket.breadPrice.toFixed(2)
-                }
-                Text {
-                    objectName: "breadCount"
-                    x: 10
-                    y: 32
-                    color: "#9aa3b2"
-                    font.size: 13
-                    text: basket.breadCount + " in basket"
+                    width: parent.width - 20
+                    spacing: 2
+                    Text {
+                        width: parent.width
+                        wrap: Text.WordWrap
+                        color: "#e8eaf0"
+                        font.size: 15
+                        text: "Bread · £" + basket.breadPrice.toFixed(2)
+                    }
+                    Text {
+                        objectName: "breadCount"
+                        width: parent.width
+                        wrap: Text.WordWrap
+                        color: "#9aa3b2"
+                        font.size: 13
+                        text: basket.breadCount + " in basket"
+                    }
                 }
                 PointerArea {
+                    id: breadPress
                     Accessible.name: "Add bread"
                     Accessible.role: Accessible.Button
+                    activeFocusOnTab: true
+                    Keys.onReturnPressed: basket.addBread()
+                    Keys.onSpacePressed: basket.addBread()
                     width: parent.width
                     height: parent.height
                     onClicked: basket.addBread()
@@ -94,47 +135,63 @@ Rectangle {
             Rectangle {
                 objectName: "jamButton"
                 width: 140
-                height: 58
+                height: Math.max(58, jamLabels.height + 16)
                 radius: 8
                 fill: "#232839"
-                Text {
+                border.width: jamPress.activeFocus ? 2 : 0
+                border.color: "#8ab4ff"
+                Column {
+                    id: jamLabels
                     x: 10
                     y: 8
-                    color: "#e8eaf0"
-                    font.size: 15
-                    text: "Jam · £" + basket.jamPrice.toFixed(2)
-                }
-                Text {
-                    objectName: "jamCount"
-                    x: 10
-                    y: 32
-                    color: "#9aa3b2"
-                    font.size: 13
-                    text: basket.jamCount + " in basket"
+                    width: parent.width - 20
+                    spacing: 2
+                    Text {
+                        width: parent.width
+                        wrap: Text.WordWrap
+                        color: "#e8eaf0"
+                        font.size: 15
+                        text: "Jam · £" + basket.jamPrice.toFixed(2)
+                    }
+                    Text {
+                        objectName: "jamCount"
+                        width: parent.width
+                        wrap: Text.WordWrap
+                        color: "#9aa3b2"
+                        font.size: 13
+                        text: basket.jamCount + " in basket"
+                    }
                 }
                 PointerArea {
+                    id: jamPress
                     Accessible.name: "Add jam"
                     Accessible.role: Accessible.Button
+                    activeFocusOnTab: true
+                    Keys.onReturnPressed: basket.addJam()
+                    Keys.onSpacePressed: basket.addJam()
                     width: parent.width
                     height: parent.height
                     onClicked: basket.addJam()
                 }
             }
-        }
+            }
 
-        Basket {
-            id: basket
-            objectName: "basket"
-            width: 444
-        }
-        Note {
-            objectName: "note"
-            width: 444
-        }
-        Text {
-            color: "#7c869e"
-            font.size: 13
-            text: "Tap a good to add it. Then rewrite this shell — nothing you bought moves."
+            Basket {
+                id: basket
+                objectName: "basket"
+                width: parent.width
+            }
+            Note {
+                objectName: "note"
+                width: parent.width
+            }
+            Text {
+                width: parent.width
+                wrap: Text.WordWrap
+                color: "#7c869e"
+                font.size: 13
+                text: "Tap a good to add it. Then rewrite this shell — nothing you bought moves."
+            }
         }
     }
 }

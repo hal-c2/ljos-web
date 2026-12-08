@@ -56,6 +56,7 @@ Rectangle {
         delegate: Component {
             Text {
                 objectName: "statusText"
+                Accessible.role: Accessible.StatusBar
                 color: "#f3c97e"
                 font.size: 14
                 text: basket.summary
