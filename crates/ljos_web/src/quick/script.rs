@@ -92,6 +92,24 @@ fn directives(source: &str) -> Directives {
     found
 }
 
+/// What is said of a script, `name.js`, whose statement at `span` is an
+/// ECMAScript module's `import` or `export`.
+fn written_as_module(text: &str, span: Span, name: &str) -> Error {
+    let keyword = if text[span.start as usize..].starts_with("import") {
+        "import"
+    } else {
+        "export"
+    };
+    Error::coded(
+        format!(
+            "`{name}.js` runs as a classic script, as every `.js` file does, where `{keyword}` is \
+             an ECMAScript module's: write it as `{name}.ts`, or as a script without `{keyword}`"
+        ),
+        Span::new(span.start, span.start + keyword.len() as u32),
+        "script-syntax",
+    )
+}
+
 pub(crate) fn imports(source: &str) -> Result<crate::Imports, Vec<Error>> {
     let Directives {
         imports, errors, ..
@@ -124,6 +142,23 @@ pub(crate) fn compile(source: &str, options: &Options) -> Result<String, Vec<Err
     let parsed = Parser::new(&allocator, text, SourceType::script()).parse();
     if !parsed.diagnostics.is_empty() {
         return Err(parse_errors(parsed.diagnostics));
+    }
+    // The parser reads a script's `import` and `export` as a module's and
+    // says nothing. The desktop runs a `.js` file as a classic script, so
+    // one written as a module would be refused there as it loads: which a
+    // file is follows from its name, not from what it holds, and an app
+    // runs one way on every target (ljos-ui's `script-syntax`).
+    if let Some(statement) = parsed
+        .program
+        .body
+        .iter()
+        .find(|statement| statement.is_module_declaration())
+    {
+        return Err(vec![written_as_module(
+            text,
+            statement.span(),
+            &options.name,
+        )]);
     }
     let mut program = parsed.program;
     let b = B::new(&allocator);

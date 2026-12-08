@@ -2221,6 +2221,40 @@ fn a_script_is_told_it_cannot_import_a_module_of_its_project() {
 }
 
 #[test]
+fn a_js_file_written_as_a_module_is_refused_as_the_desktop_refuses_it() {
+    // A `.js` file is a classic script, as it is on the desktop: an
+    // `import` or `export` in one is told where it is, with the names to
+    // write it as instead.
+    let options = Options {
+        name: "logic".into(),
+        ..Options::default()
+    };
+    let refused = |source: &str| {
+        let errors = ljos_web::compile_script(source, &options)
+            .expect_err("a `.js` file written as a module is refused");
+        let (line, column) = errors[0].position(source);
+        assert_eq!(errors[0].code, Some("script-syntax"));
+        (errors[0].message.clone(), line, column)
+    };
+    let (message, line, column) = refused("var n = 1;\nexport function f() { return n; }\n");
+    assert_eq!(
+        message,
+        "`logic.js` runs as a classic script, as every `.js` file does, where `export` is an \
+         ECMAScript module's: write it as `logic.ts`, or as a script without `export`"
+    );
+    assert_eq!((line, column), (2, 1));
+    let (message, line, _) = refused(".pragma library\nimport { g } from \"./other.js\";\n");
+    assert!(message.contains("where `import` is"), "{message}");
+    assert_eq!(line, 2);
+    // What a classic script may say still compiles, `.import` included.
+    ljos_web::compile_script(
+        ".pragma library\n.import \"other.js\" as Other\nfunction f() { return 1; }\n",
+        &options,
+    )
+    .expect("a classic script compiles");
+}
+
+#[test]
 fn a_namespace_named_as_a_global_of_javascript_is_bound_under_a_name_of_its_own() {
     // `Math` the file imports a module as is that module only where a type
     // goes: in a script `Math` is still JavaScript's.
