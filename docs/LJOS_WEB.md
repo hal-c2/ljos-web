@@ -1477,7 +1477,7 @@ run.
 
 ### A22. The kernel at ljos-ui's graph, and what an editor asks of a page
 
-The kernel's `ljos_reactive` follows ljos-ui (rev 477d68b4), whose graph takes a
+The kernel's `ljos_reactive` follows ljos-ui (rev 2dafe70a), whose graph takes a
 mark for a value a type places: a loop through such a value goes on to the next
 binding instead of ending there. `placed` in both kernels is that mark; Solid's
 has nothing to mark.
@@ -2533,7 +2533,7 @@ kept).
 ### A31. ERGO: compiler — the Ljós dialect in `qmlc` and in the page
 
 `qmlc` and the compiler in the page (A15) take what `ljos check` takes
-at the ljos-ui pin (`477d68b4`, see A34), with its
+at the ljos-ui pin (`2dafe70a`, see A34), with its
 meaning, its errors and its desugaring. Neither has a second parser: each
 file goes through ljos-ui's `ljos_syntax::desugar` before anything else
 reads it, and every span is mapped back through its `SpanMap`, so an
@@ -3664,7 +3664,7 @@ Ljos.Design` build with no Qt installed, as `QtQuick.Controls` in Ljós's
 style does (A20): their QML is ljos-ui's (`crates/ljos_controls/qml/Ljos`
 and `crates/ljos_design_qml/qml`), copied into `packages/runtime/controls/`
 by `mise run controls` at the commit the compiler is pinned to
-(`477d68b4`), with a hash of each file in `controls/LJOS_UI.json`, and the
+(`2dafe70a`), with a hash of each file in `controls/LJOS_UI.json`, and the
 `qmldir`s written as ljos-ui's engine makes the modules
 (`ljos_controls::ljos`): `Ljos.Controls` is its own files and, for each
 control Basic draws that it has no file of, Basic's; `Ljos.Controls.Basic`
@@ -3721,7 +3721,7 @@ ljos-ui runs Qt's QML in one of two ways (its
 `qml_compat`'s pass, text to text, and then compiled
 (`--compat lower`). The web has the same choice, by the same names
 and through the same pass, so the Qt surface stays in one place,
-`qml_compat` at the commit the compiler is pinned to (`477d68b4`). A
+`qml_compat` at the commit the compiler is pinned to (`2dafe70a`). A
 file lowers to the same text on both targets, and that is the text
 `ljos migrate` writes.
 

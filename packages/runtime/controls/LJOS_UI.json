@@ -12,7 +12,7 @@
       "Ljos/Observer/"
     ]
   },
-  "rev": "477d68b4039928167ceb29c001e9d4072b193553",
+  "rev": "2dafe70a4dee7e6361ae98d4a20ee75a0a64c7c7",
   "files": {
     "Ljos/Controls/ApplicationWindow.qml": "c029e2f6409fdc15d54a6a78df2358d72e05a4bf47aca3a704f52be33c0b8ed5",
     "Ljos/Controls/Basic/Card.qml": "2ad78097dfcbc78b956e24293afcd48bc0b6488659d0a8916c5c7cbf96534cfc",
@@ -50,7 +50,7 @@
     "Ljos/Controls/RadioButton.qml": "d35cddfbec7349a4baab3b122c246534a4aef06c6fe3f51a7fcad39a66ae73a1",
     "Ljos/Controls/RangeSlider.qml": "27d2eb7fa60011b4caeae473d25cf046e23019248daa7c5c520de0b7bf889de1",
     "Ljos/Controls/RoundButton.qml": "8654645a63dc88025f5805e1072374127968e26ed7febd0e513cbb6d8a8e757c",
-    "Ljos/Controls/ScrollBar.qml": "7ba87c21e0d22c3a42a21168f6263fb1574e1f3ea36a1dae5ead227fb0ccc117",
+    "Ljos/Controls/ScrollBar.qml": "a2d0b6cfd1e61807628da4d7c4352888c7c887d951f617a2c7336e2d567fe3c6",
     "Ljos/Controls/ScrollView.qml": "ad13a9e7d22aa9b681ed7cb69caf6af1e744ec13f62c47f686229f191987db5b",
     "Ljos/Controls/Slider.qml": "27dc40ea2bd9492131b4114fd8af6d6be163c6c7d8bafb67cd16294560bb4429",
     "Ljos/Controls/SpinBox.qml": "d4116c55804064e29ca9be53eb6e77fe6bc44b60fa32ca385caf17216800e1ff",
@@ -75,6 +75,7 @@
     "Ljos/Design/Corners.qml": "8bdeae7c4eea88d191f9693434a1ed922e39c0f6c51507db3d4e4a78e4fb1867",
     "Ljos/Design/EnterTransition.qml": "a44b36d23c37e272893ab51e0f7023d78ba50823f05f0c2470d58dc5b99cba68",
     "Ljos/Design/ExitTransition.qml": "e7ed9f2d6f8ba8e8b7791f20d7929512eefc0369f2518b3fcce5910e87d006d3",
+    "Ljos/Design/Materials.qml": "aae01d51803adfcae3b73cadf519dde48d1858a00e312a400e7d613dc3a1508e",
     "Ljos/Design/Motion.qml": "b4ef87560e39a80c888162117f54372730e388a1d08d47276aaf54a8015fcb44",
     "Ljos/Design/MoveBehavior.qml": "ead16ba4fbc35957b3a072aa0e95f5735d7639e9be87464f9579d3b408b79050",
     "Ljos/Design/PressBehavior.qml": "94e1113a6f6f0dfd1c9d6ca971ec57a8a68cb65e3c0aba7e91428cb307c978f5",
@@ -82,7 +83,7 @@
     "Ljos/Design/Typography.qml": "1b9e3fb6817dcdf613ac1916030edfbbb77d4e44365e2aafe51eec9cc2444407",
     "Ljos/Observer/Elided.qml": "bd4535c07c771252722f51addfae53b99a92b24caf231df545317d3e626bff01",
     "Ljos/Observer/Marked.qml": "7d635078fe2e07548495ce5461b5ef6eac102f46d35f761e7d8b79f337b868d7",
-    "Ljos/Observer/Observer.qml": "9265363a3a3201b8dff8729fe470dbccca054c875b5d422a429f597b69d5830e",
+    "Ljos/Observer/Observer.qml": "03bed4f49f64cddd85088c730c5601f159beee55f60a1f68e7b38c534afc6be6",
     "QtQuick/Controls/Basic/ApplicationWindow.qml": "01abfabc1541be99c236914853d2b34b1c672fb4df75eda9e559588e0a05468a",
     "QtQuick/Controls/Basic/BusyIndicator.qml": "22523d690df065e2126ea1a0bb773f6b5e71f8b78349f0221397d3ac115f5c62",
     "QtQuick/Controls/Basic/Button.qml": "90f17f0a040c3a2c347ff8cb94329d131714bde93eb444a6e21c899c1cbf449d",

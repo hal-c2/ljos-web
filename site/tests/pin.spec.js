@@ -1,4 +1,4 @@
-// The pages the ljos-ui pin brings (site/ljos-ui.sha at 477d68b4)
+// The pages the ljos-ui pin brings (site/ljos-ui.sha at 2dafe70a)
 // stand in the sidebar and answer a search, as every page does. The
 // readers walk the docs' sections, so a new page is found without
 // being named; this holds that it is, page by page.
