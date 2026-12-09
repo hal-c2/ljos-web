@@ -546,7 +546,7 @@ test("the application is the page, and quitting is said, not done", async ({ pag
         return log.join();
       },
     ]),
-  ).toEqual([true, "", "Sans Serif", 12, 0, true, 0, true, 400, 10, 1, false, "about,quit,about,exit 3"]);
+  ).toEqual([true, "", "Sans Serif", 12, 2, true, 0, true, 400, 10, 1, false, "about,quit,about,exit 3"]);
 
   // The scheme is the browser's, and follows it.
   await page.emulateMedia({ colorScheme: "dark" });

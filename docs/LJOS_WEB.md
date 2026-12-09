@@ -1328,6 +1328,22 @@ animation, memory, and a binding typed in the Observer.
   time against the file that uses the component; qmlc resolves a url when
   it compiles, against the file it is written in.
 
+`import Ljos.Net` is `ljos-web/Ljos/Net`: its `WebSocket` is QtWebSockets'
+one, as ljos-ui's type table names one type under both modules
+(`tests/websocket.spec.js`).
+
+`App.arguments` (`Qt.application.arguments`) is what the page was started
+with: its address first, as a program is named first, then each parameter
+of its query as an option. `?doc=a%20letter&draft` gives
+`[address, "--doc=a letter", "--draft"]`, so a program reads `--doc=…` the
+same from a page as from `ljos run app.ljos -- --doc=…`, and the host that
+served the page from the address (`tests/ljoshomes.spec.js`).
+
+- DECISION: a page made on a server is started with the prerender's
+  address and no query; the page in the browser has its own.
+- DECISION: a part of the query that is no proper escape (`%E0`) is
+  given as written.
+
 ### A20. Controls without an installed Qt
 
 `import QtQuick.Controls` compiles on a machine with no Qt. The

@@ -88,6 +88,17 @@ test("the application's own names read and write through App", async ({ page }) 
   ).toEqual(["Almanac", "function", true, "string"]);
 });
 
+// ljos-web#406: what a page is started with is its address, and its query
+// as options, as `ljos run app.ljos -- --doc=a` gives a program its own.
+test("App.arguments are the page's address and its query as options", async ({ page }) => {
+  await page.goto("/?scene=ljoshomes&doc=a%20letter&draft&q=1+2&bad=%E0");
+  await page.waitForFunction(() => window.ready);
+  const [address, ...options] = await page.evaluate(() => window.objects.core.App.arguments);
+  expect(address).toBe(page.url());
+  expect(new URL(address).host).toBe(new URL(page.url()).host);
+  expect(options).toEqual(["--scene=ljoshomes", "--doc=a letter", "--draft", "--q=1 2", "--bad=%E0"]);
+});
+
 test("Locale has its formats and enums beside current and named", async ({ page }) => {
   await open(page, "ljoshomes");
   expect(
