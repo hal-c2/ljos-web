@@ -666,6 +666,41 @@ Item {
     );
 }
 
+// A lowercase name is read by another path than a type's, and a value
+// imported only as a type (`import type`, or `type` on the one name) is
+// no more a value there: it is an error, not a bare name nothing imports.
+#[test]
+fn a_lowercase_name_imported_as_a_type_only_is_no_value_of_the_script() {
+    let module = "export function one(): number { return 1 }\nexport const two: number = 2\n";
+    let main = r#"import Ljos.Ui
+import type { one } from "./m.lts"
+import { type two } from "./m.lts"
+
+Item {
+    property int n: one()
+    property int m: two
+}
+"#;
+    let diagnostics = compile(&Request {
+        files: project(&[("Main.ljos", main), ("m.lts", module)]),
+        entry: "Main.ljos".to_string(),
+        ..Request::default()
+    })
+    .expect_err("a value imported as a type only does not compile");
+    let at: Vec<(Option<usize>, &str)> = diagnostics
+        .iter()
+        .map(|diagnostic| (diagnostic.line, diagnostic.message.as_str()))
+        .collect();
+    assert_eq!(
+        at,
+        [
+            (Some(6), "`one` has no type: it is not in scope"),
+            (Some(7), "`two` has no type: it is not in scope"),
+        ],
+        "{diagnostics:?}"
+    );
+}
+
 // The scripts a `.ljos` file imports by name are imported in the order the
 // file first imports them, which is the order they are run in: one may set
 // up what the next reads. `b.lts` is run first though the names read of it
