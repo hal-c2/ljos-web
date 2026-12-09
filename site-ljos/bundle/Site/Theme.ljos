@@ -5,6 +5,7 @@ import "../motion.js" as Motion
 import "../scheme.js" as Scheme
 import "../tokens.js" as Tokens
 import "../looks.ts" as Looks
+import "../shells.js" as Frames
 
 // The site's design system, in one place: colour roles, type, spacing,
 // shape and motion. Every page, demo frame and the code theme read it
@@ -65,8 +66,11 @@ Object {
 
     // The shell shown, by name (Main.ljos says it as it changes), and its
     // look; a shell the reader wrote, which names no look, wears the
-    // default one, Elegant, which is what every page is written in.
-    property string shell: "elegant"
+    // default one, Elegant, which is what every page is written in. A
+    // page made afresh in a kept shell (shells.js `startsIn`) wears that
+    // shell's look from the start, so it is not dressed twice: once in
+    // Elegant's and again when the shell comes in (#264).
+    property string shell: Frames.startsIn()
     readonly property string lookName: Tokens.looks[shell] ? shell : "elegant"
     readonly property Looks.Look look: Tokens.looks[lookName] ?? Tokens.looks.elegant
 

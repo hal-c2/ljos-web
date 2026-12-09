@@ -18,7 +18,7 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 function bundled(dir) {
   cpSync(fixture, dir, { recursive: true });
   mkdirSync(join(dir, "Site"));
-  for (const name of ["looks.ts", "motion.js", "motion.d.ts", "scheme.js", "scheme.d.ts", "tokens.js", "tokens.d.ts"]) cpSync(join(site, name), join(dir, name));
+  for (const name of ["looks.ts", "shells.js", "motion.js", "motion.d.ts", "scheme.js", "scheme.d.ts", "tokens.js", "tokens.d.ts"]) cpSync(join(site, name), join(dir, name));
   for (const name of ["Theme.ljos", "StageButton.ljos"]) cpSync(join(site, "Site", name), join(dir, "Site", name));
   writeFileSync(join(dir, "Site/qmldir"), "module Site\nsingleton Theme 1.0 Theme.ljos\nStageButton 1.0 StageButton.ljos\n");
   cpSync(join(site, "Demos/DispatchCard.ljos"), join(dir, "DispatchCard.ljos"));
