@@ -1506,18 +1506,40 @@ const uncover = () => {
     element.removeAttribute("data-hk");
     element.removeAttribute("id");
   }
-  // Where the reader scrolled the page as written to before the script came.
-  const from = [written, ...written.querySelectorAll("*")];
-  const to = [cover, ...cover.querySelectorAll("*")];
-  const scrolled = from.flatMap((element, index) => (element.scrollTop || element.scrollLeft ? [[to[index], element.scrollTop, element.scrollLeft]] : []));
-  const at = written.getBoundingClientRect();
   cover.inert = true;
   cover.setAttribute("aria-hidden", "true");
   // On the page's own ground: where a render stands narrower than the
   // window, the page being taken over is not seen past its sides.
-  cover.style.cssText = \`position:absolute;left:\${at.left + scrollX}px;top:\${at.top + scrollY}px;width:\${at.width}px;height:\${at.height}px;margin:0;z-index:2147483647;pointer-events:none;background:\${getComputedStyle(document.body).backgroundColor}\`;
-  written.after(cover);
-  for (const [element, top, left] of scrolled) element.scrollTo({ top, left, behavior: "instant" });
+  const lay = (at, top) => {
+    cover.style.cssText = \`position:absolute;left:\${at.left + scrollX}px;top:\${top + scrollY}px;width:\${at.width}px;height:\${at.height}px;margin:0;z-index:2147483647;pointer-events:none;background:\${getComputedStyle(document.body).backgroundColor}\`;
+  };
+  if (fresh && written.checkVisibility?.() === false) {
+    // A page held back unseen (its head left it out of layout, as
+    // \`content-visibility\` does) was not scrolled, and is not laid out
+    // to find where it stands, which on a slow phone is most of a
+    // second of the main thread before the page is made (#264). The
+    // cover finds that once the page is laid out to be shown: in the
+    // flow, unseen, after the page, as wide and as high as the page
+    // was (it is a copy of it), and moved over it before that frame is
+    // drawn (a ResizeObserver is told between layout and paint).
+    cover.style.cssText = "visibility:hidden;pointer-events:none";
+    written.after(cover);
+    new ResizeObserver((_, watching) => {
+      const at = cover.getBoundingClientRect();
+      if (!at.width && !at.height) return;
+      watching.disconnect();
+      lay(at, written.getBoundingClientRect().top);
+    }).observe(cover);
+  } else {
+    // Where the reader scrolled the page as written to before the script came.
+    const from = [written, ...written.querySelectorAll("*")];
+    const to = [cover, ...cover.querySelectorAll("*")];
+    const scrolled = from.flatMap((element, index) => (element.scrollTop || element.scrollLeft ? [[to[index], element.scrollTop, element.scrollLeft]] : []));
+    const at = written.getBoundingClientRect();
+    lay(at, at.top);
+    written.after(cover);
+    for (const [element, top, left] of scrolled) element.scrollTo({ top, left, behavior: "instant" });
+  }
   for (const kind of acts) addEventListener(kind, uncover, { capture: true, passive: true });
 }
 // What a page made afresh empties out, for it to be put back should
