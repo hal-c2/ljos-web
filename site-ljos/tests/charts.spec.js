@@ -233,7 +233,7 @@ test("code that does not compile says where, and the chart it replaced stays", a
   await typeInto(page, "Line", "\n}}\n");
   await expect(line.getByText("Edited", { exact: true }), "the broken code is the reader's").toBeVisible();
   await line.getByRole("button", { name: "Run the Line chart" }).click();
-  await expect(line.getByText(/Main\.qml:\d+:\d+:/u)).toBeVisible({ timeout: 30_000 });
+  await expect(line.getByText(/Main\.ljos:\d+:\d+:/u)).toBeVisible({ timeout: 30_000 });
   await expect(drawn(page, "Line")).toHaveCount(1);
 });
 
