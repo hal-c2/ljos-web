@@ -301,14 +301,16 @@ function arranged(self) {
 // `parent`. A root that says `anchors.fill: parent` fills the element. With
 // `{ fill: true }` any root does, whatever size its file gives it, as with
 // QQuickView's SizeRootObjectToView: its own width and height are assigned.
-function viewed(self, host, options) {
+function viewed(self, host, options, room = { width: host.clientWidth, height: host.clientHeight }) {
   const sized = () => {
     if (!options?.fill) return;
-    self.width = host.clientWidth;
-    self.height = host.clientHeight;
+    self.width = width();
+    self.height = height();
   };
-  const [width, setWidth] = signal(host.clientWidth, self.$owner);
-  const [height, setHeight] = signal(host.clientHeight, self.$owner);
+  // The size `mount` read before the object went in: read here, it would
+  // lay the whole object out first (object.ts `mount`).
+  const [width, setWidth] = signal(room.width, self.$owner);
+  const [height, setHeight] = signal(room.height, self.$owner);
   const view = inside(null, () =>
     Item({
       get width() {
@@ -473,8 +475,8 @@ export const Item = defineType("Item", QtObject, {
       this.$touch((version) => version + 1);
     },
     // Called by `mount` for the object it mounted.
-    $mounted(host, options) {
-      viewed(this, host, options);
+    $mounted(host, options, room) {
+      viewed(this, host, options, room);
     },
     // `mapToItem`, `mapFromItem`, `mapToGlobal`, `mapFromGlobal`, `contains`
     // and `childAt`.
