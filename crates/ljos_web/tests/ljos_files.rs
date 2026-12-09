@@ -120,6 +120,30 @@ fn a_ljos_file_uses_a_qml_file_by_name() {
     assert!(links_to(&page, "Main.ljos", "Card.qml"));
 }
 
+/// A `.ljos` file sees the prelude (ljos-ui's docs/DIALECT.md §4.24):
+/// `Column` and `Row` are `Ljos.Layout`'s, which it never imports.
+const STACKED: &str = r#"import Ljos.Ui
+
+Item {
+    Column {
+        Row { Rectangle { width: 10; height: 10 } }
+    }
+}
+"#;
+
+#[test]
+fn a_ljos_file_sees_the_prelude_it_does_not_import() {
+    let files = project(&[("Main.ljos", STACKED)]);
+    compiled(&files, "Main.ljos", Compat::Keep);
+}
+
+#[test]
+fn a_ljos_file_that_imports_nothing_sees_the_prelude() {
+    let bare = STACKED.trim_start_matches("import Ljos.Ui\n");
+    let files = project(&[("Main.ljos", bare)]);
+    compiled(&files, "Main.ljos", Compat::Keep);
+}
+
 #[test]
 fn a_directory_imported_by_path_gives_its_ljos_files() {
     let main = r#"import Ljos.Ui
@@ -871,6 +895,13 @@ fn a_literal_above_the_project_is_not_walked() {
         options.files.as_deref(),
         Some(&["Main.qml".to_string()][..])
     );
+}
+
+#[test]
+fn qmlc_gives_a_ljos_file_the_prelude() {
+    let dir = scratch("prelude");
+    std::fs::write(dir.join("Main.ljos"), STACKED).expect("writable");
+    qmlc(&dir, &[], "Main.ljos");
 }
 
 fn scratch(name: &str) -> PathBuf {
