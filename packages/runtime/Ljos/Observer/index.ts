@@ -601,6 +601,9 @@ function refusal(error: Refused): Result {
 const NOT_HERE: Record<string, string> = {
   app_trace: "an object's signals, changes and binding runs are written down by the engine of `ljos run`, and this page's runtime keeps no such record; the Objects page still reads and changes each property, and the Logs page has what the app said",
   app_audit: "the design audit runs in ljos-ui's inspector, which this page does not have; run the application with `ljos run` and audit it there",
+  app_modules: "module libraries are the shared libraries a native application loads, and `ljos observe` lists them for one run with `ljos run`; this page's runtime is the JavaScript and WebAssembly the browser loaded, which the browser's network panel lists",
+  app_routes: "this page's inspector does not read its routers' tables yet; the application's own links and the browser's address go to its routes",
+  app_navigate: "this page's inspector does not drive its routers yet; the application's own links and the browser's address go to its routes",
 };
 
 type Args = Record<string, unknown>;
