@@ -404,7 +404,7 @@ if (!native) {
     const singleton = catalogue.look?.singleton ?? "Look";
     const made = Cards.cards(pageData).map((card) => {
       const code = Cards.fileOf(card, [], [], singleton, Cards.WIDTH, Cards.HEIGHT);
-      const { examples } = assemble([{ lang: "qml", code, line: 0, file: "Main.qml" }]);
+      const { examples } = assemble([{ lang: "ljos", code, line: 0, file: "Main.ljos" }]);
       examples[0].given = { ...given };
       return { card, code, example: examples[0] };
     });
@@ -429,7 +429,7 @@ if (!native) {
         hash: hashExample(example).slice(0, 16),
         entry: example.entry,
         before: false,
-        display: [{ name: "Main.qml", code, lang: "qml", rich: packRich(highlight(code, "qml")) }],
+        display: [{ name: "Main.ljos", code, lang: "ljos", rich: packRich(highlight(code, "ljos")) }],
         width: Cards.WIDTH,
         height: Cards.HEIGHT,
       };

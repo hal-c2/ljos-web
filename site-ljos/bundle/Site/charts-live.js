@@ -38,17 +38,17 @@ async function compileWith() {
 async function compile(key, code) {
     const made = await compileWith();
     const result = await made.compile({
-        files: { "Main.qml": code, "charts/ljostypes.json": made.types },
-        entry: "Main.qml",
+        files: { "Main.ljos": code, "charts/ljostypes.json": made.types },
+        entry: "Main.ljos",
         base: "ljos-example://chart-" + key + "/",
         closed: true
     });
     if (result.diagnostics) {
         const error = new Error(result.diagnostics.map(function (d) {
-            return (d.line ? "Main.qml:" + d.line + ":" + (d.column || 1) : "Main.qml") + ": " + d.message;
+            return (d.line ? "Main.qml:" + d.line + ":" + (d.column || 1) : "Main.ljos") + ": " + d.message;
         }).join("\n"));
         error.diagnostics = result.diagnostics.filter(function (d) {
-            return (d.file || "Main.qml") === "Main.qml" && d.line;
+            return (d.file || "Main.ljos") === "Main.ljos" && d.line;
         });
         throw error;
     }

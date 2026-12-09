@@ -21,7 +21,7 @@ DeviceFrame {
         { depth: 1, type: "Repeater", name: "#list", key: "count", value: String(app.tasks.length), point: "" }
     ]
 
-    title: "TaskList.qml"
+    title: "TaskList.ljos"
     tabs: [t`Source`, t`Observer`, t`Agent`]
     // The app alone until a tab is picked, and all of it: its four tasks
     // clear of the tabs.

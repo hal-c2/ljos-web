@@ -82,7 +82,7 @@ export function projectOf(root, colour, commit) {
     commit,
     files: pathsOf(root).map((path) => {
       const code = readFileSync(join(root, path), "utf8");
-      const lang = path.endsWith(".ts") ? "ts" : "qml";
+      const lang = path.endsWith(".ts") ? "ts" : path.endsWith(".ljos") ? "ljos" : "qml";
       return { path, lang, code, rich: colour(code, lang) };
     }),
   };
