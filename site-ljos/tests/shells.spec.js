@@ -622,22 +622,23 @@ test("a kept shell's page asks for its modules before its stylesheet comes, and 
     const page = await context.newPage();
     const html = await (await page.request.get(at("/"))).text();
     const start = new URL(html.match(/data-ljos-start="([^"]+)"/)[1], new URL(at("/"), "http://127.0.0.1:4471")).href;
+    // Which of the two the browser asks for first is its own business:
+    // what matters is that the list does not wait for the stylesheet.
     let listed = false;
-    let listedWhileStyled = false;
-    let styling = false;
+    let styled = false;
+    let listedUnstyled = false;
     page.on("request", (request) => {
       if (/\/index\.modules\.json$/.test(request.url())) {
         listed = true;
-        listedWhileStyled ||= styling;
+        listedUnstyled ||= !styled;
       }
     });
     // The page's stylesheet comes once the list has been asked for, or
     // after a while: a head that waits for it asks for the list only then.
     await page.route(/\/assets\/site-[^/]+\.css$/, async (route) => {
-      styling = true;
       const until = Date.now() + 3000;
       while (!listed && Date.now() < until) await new Promise((done) => setTimeout(done, 25));
-      styling = false;
+      styled = true;
       await route.continue();
     });
     // The page's entry waits, so the page stays held, as written.
@@ -652,7 +653,7 @@ test("a kept shell's page asks for its modules before its stylesheet comes, and 
     );
     await page.addInitScript(watchdog);
     await page.goto(at("/"), { waitUntil: "domcontentloaded" });
-    expect(listedWhileStyled, "the list of modules is asked for while the page's stylesheet is still on its way").toBe(true);
+    expect(listedUnstyled, "the list of modules is asked for before the page's stylesheet has come").toBe(true);
     // What the page says as written, not the runtime's own.
     const drawn = () =>
       page.evaluate(() => {
