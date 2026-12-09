@@ -50,6 +50,10 @@ pub(crate) struct Uses {
     pub files: BTreeMap<String, String>,
     /// What the file imports `as` something.
     pub namespaces: BTreeSet<String>,
+    /// What a `.ljos` file imports from a script by name and reads: each
+    /// name it is read by, and what the script exports it as, by the
+    /// script as the import writes it.
+    pub imported: BTreeMap<String, BTreeMap<String, String>>,
     /// The objects something names: the others need no binding.
     pub handles: HashSet<String>,
     /// The QML files something names by their path.
@@ -918,15 +922,17 @@ impl<'a, 's> Lower<'a, 's> {
     }
 
     /// Whether `declared` is a type a script the file imports declares:
-    /// `Logic.Filter` of `import "logic.ts" as Logic`.
+    /// `Logic.Filter` of `import "logic.ts" as Logic`, or `Filter` of
+    /// `import type { Filter } from "./logic.lts"`.
     fn is_script_type(&self, declared: &str) -> bool {
-        declared.split_once('.').is_some_and(|(namespace, _)| {
-            matches!(
+        match declared.split_once('.') {
+            Some((namespace, _)) => matches!(
                 self.types.namespace(namespace),
                 Some(ljos_front::project::Source::Path(path))
                     if ljos_front::project::is_script(path)
-            )
-        })
+            ),
+            None => self.types.script_import(declared).is_some(),
+        }
     }
 
     /// `property Rectangle thing`: `$instance(Rectangle, "Rectangle*")`, a

@@ -68,6 +68,19 @@ impl<'p> Types<'p> {
         self.front().is_key(kind, scope, key)
     }
 
+    /// What a `.ljos` file imports from a script as `name`: `import { a }`,
+    /// `import { a as b }` or `import type { T }`, with the import it is of.
+    pub(crate) fn script_import(
+        &self,
+        name: &str,
+    ) -> Option<(
+        &'p ljos_front::project::ModuleImport,
+        &'p ljos_front::project::ImportedName,
+    )> {
+        let (import, imported) = self.project.summary(self.file)?.named(name)?;
+        ljos_front::project::is_script(&import.specifier).then_some((import, imported))
+    }
+
     /// Whether `name` is what the file imports something `as`.
     pub(crate) fn namespace(&self, name: &str) -> Option<&'p ljos_front::project::Source> {
         self.front().namespace(name)

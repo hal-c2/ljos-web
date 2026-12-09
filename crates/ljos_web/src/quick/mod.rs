@@ -493,6 +493,21 @@ fn lower_from<'a>(
             )),
         }
     }
+    for (specifier, names) in &uses.imported {
+        let source = names::namespace_source(
+            &ljos_front::project::Source::Path(specifier.clone()),
+            prefix,
+        )
+        .unwrap_or_else(|| specifier.clone());
+        imports.push(
+            b.import_as(
+                names
+                    .iter()
+                    .map(|(local, exported)| (exported.as_str(), local.as_str())),
+                &source,
+            ),
+        );
+    }
     if !errors.is_empty() {
         return Err(errors);
     }

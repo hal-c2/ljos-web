@@ -539,6 +539,28 @@ impl<'a> B<'a> {
         self.import(specifiers, source)
     }
 
+    /// `import { a, b as c } from "source";`: each name the source exports,
+    /// under the name the module reads it by.
+    pub(crate) fn import_as<'n>(
+        &self,
+        names: impl IntoIterator<Item = (&'n str, &'n str)>,
+        source: &str,
+    ) -> Statement<'a> {
+        let specifiers = ArenaVec::from_iter_in(
+            names.into_iter().map(|(exported, local)| {
+                ImportDeclarationSpecifier::new_import_specifier(
+                    SPAN,
+                    ModuleExportName::new_identifier_name(SPAN, self.ident(exported), &self.ast()),
+                    BindingIdentifier::new(SPAN, self.ident(local), &self.ast()),
+                    ImportOrExportKind::Value,
+                    &self.ast(),
+                )
+            }),
+            &self.ast(),
+        );
+        self.import(specifiers, source)
+    }
+
     /// `import { A, Object as $Object } from "source";`: types, each under
     /// the name the module calls it by (`quick::names::local`).
     pub(crate) fn import_types<'n>(
