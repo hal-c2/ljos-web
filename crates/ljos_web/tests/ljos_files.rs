@@ -630,6 +630,93 @@ fn qmlc_imports_what_a_ljos_file_of_a_module_names_from_a_script() {
     assert!(import_from(&code, "./m.lts").contains("greet"), "{code}");
 }
 
+// A name `import type` takes is a type only: read as a value it is not in
+// scope, as TypeScript says, and the script is not asked for it when the
+// program runs, as it exports no such value.
+#[test]
+fn a_name_imported_as_a_type_only_is_no_value_of_the_script() {
+    let module = "export type Tag = { name: string }\nexport function one(): number { return 1 }\n";
+    let main = r#"import Ljos.Ui
+import type { Tag } from "./m.lts"
+import { one } from "./m.lts"
+
+Item {
+    property var t: Tag
+    property var u: Tag.name
+    property int n: one()
+}
+"#;
+    let diagnostics = compile(&Request {
+        files: project(&[("Main.ljos", main), ("m.lts", module)]),
+        entry: "Main.ljos".to_string(),
+        ..Request::default()
+    })
+    .expect_err("a type read as a value does not compile");
+    let at: Vec<(Option<usize>, &str)> = diagnostics
+        .iter()
+        .map(|diagnostic| (diagnostic.line, diagnostic.message.as_str()))
+        .collect();
+    assert_eq!(
+        at,
+        [
+            (Some(6), "`Tag` has no type: it is not in scope"),
+            (Some(7), "`Tag` has no type: it is not in scope"),
+        ],
+        "{diagnostics:?}"
+    );
+}
+
+// The scripts a `.ljos` file imports by name are imported in the order the
+// file first imports them, which is the order they are run in: one may set
+// up what the next reads. `b.lts` is run first though the names read of it
+// are imported last.
+#[test]
+fn a_ljos_file_imports_its_scripts_in_the_order_it_names_them() {
+    let main = r#"import Ljos.Ui
+import { early } from "./b.lts"
+import { set } from "./z.lts"
+import { read } from "./a.lts"
+import { again } from "./z.lts"
+import { late } from "./b.lts"
+
+Item {
+    property int s: set()
+    property int r: read()
+    property int g: again()
+    property int l: late()
+}
+"#;
+    let files = project(&[
+        ("Main.ljos", main),
+        (
+            "z.lts",
+            "export function set(): number { return 1 }\nexport function again(): number { return 2 }\n",
+        ),
+        ("a.lts", "export function read(): number { return 3 }\n"),
+        (
+            "b.lts",
+            "export const early: number = 4\nexport function late(): number { return 5 }\n",
+        ),
+    ]);
+    let compiled = compiled(&files, "Main.ljos", Compat::Keep);
+    let code = code(&compiled, "Main.ljos");
+    let scripts: Vec<&str> = code
+        .lines()
+        .filter(|line| line.starts_with("import ") && line.contains(".lts\""))
+        .collect();
+    assert_eq!(scripts.len(), 3, "one import of each script:\n{code}");
+    for (import, (script, names)) in scripts.iter().zip([
+        ("./b.lts", &["late"][..]),
+        ("./z.lts", &["set", "again"][..]),
+        ("./a.lts", &["read"][..]),
+    ]) {
+        assert!(import.contains(&format!("from \"{script}\"")), "{code}");
+        for name in names {
+            assert!(import.contains(name), "{name} in {import}");
+        }
+    }
+}
+
 fn scratch(name: &str) -> PathBuf {
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR"))
         .join("ljos-files")
