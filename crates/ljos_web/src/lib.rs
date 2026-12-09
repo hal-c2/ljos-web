@@ -357,8 +357,9 @@ fn lower<'a>(
     // components are used nowhere else.
     let open = options.project.is_none();
     let mut project = options.project.clone().unwrap_or_default();
-    project.insert_document(&options.name, &parsed.document);
-    project.set_dialect(&options.name, options.dialect);
+    // The file being compiled is its project's in its own dialect, whatever
+    // was read beside it.
+    project.insert_document(&options.name, &parsed.document, options.dialect);
     let types = Types::of(&parsed.document.imports);
     let b = B::new(allocator);
     if !types.has_dialect() {

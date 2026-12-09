@@ -180,17 +180,28 @@ impl Project {
             self.extras.remove(name);
             return Err(parsed.diagnostics.into_iter().map(Error::from).collect());
         }
-        self.insert_document(name, &parsed.document);
-        if dialect == Dialect::Ljos {
-            self.ljos.insert(name.to_string());
-        }
+        self.insert_document(name, &parsed.document, dialect);
         Ok(())
     }
 
-    /// Adds a file that has been parsed, with what the lowering reads of it.
-    pub(crate) fn insert_document(&mut self, name: &str, document: &LjosDocument<'_>) {
-        self.front.insert(name, summarize(document));
+    /// Adds a file that has been parsed, written in `dialect`, with what the
+    /// lowering reads of it.
+    pub(crate) fn insert_document(
+        &mut self,
+        name: &str,
+        document: &LjosDocument<'_>,
+        dialect: Dialect,
+    ) {
+        let mut summary = summarize(document);
+        // The front end gives a `.ljos` file the prelude (ljos-ui's
+        // docs/DIALECT.md §4.24) only when its summary says it is one.
+        summary.ljos = dialect == Dialect::Ljos;
+        self.front.insert(name, summary);
         self.extras.insert(name.to_string(), extras(document));
+        match dialect {
+            Dialect::Ljos => self.ljos.insert(name.to_string()),
+            Dialect::Qml => self.ljos.remove(name),
+        };
     }
 
     /// The directories the files import by path (`import "content"`), as the
@@ -318,15 +329,6 @@ impl Project {
         } else {
             Dialect::Qml
         }
-    }
-
-    /// Says the file `file` (a key) is written in `dialect`: the file being
-    /// compiled, which is its project's whatever was read beside it.
-    pub(crate) fn set_dialect(&mut self, file: &str, dialect: Dialect) {
-        match dialect {
-            Dialect::Ljos => self.ljos.insert(file.to_string()),
-            Dialect::Qml => self.ljos.remove(file),
-        };
     }
 
     /// The file `file` (a key) is, by its path: `parts/Badge.ljos`.
