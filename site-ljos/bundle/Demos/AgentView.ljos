@@ -44,6 +44,11 @@ Rectangle {
     // A poster: nothing moves, and only the layout can be changed.
     property bool still: false
     property bool editable: !still
+    // Whether the room under the card is held for the tallest state its
+    // buttons reach (`rooms`). Measuring them all makes the card once per
+    // state: a page can ask for it after its first paint, the room then
+    // being only as tall as what the card shows until it comes.
+    property bool measured: true
     // The small Observer's tree (Stage.treeRows) and the picked object's
     // properties (Stage.propertyRows).
     property list<Stage.TreeRow> treeRows: []
@@ -279,7 +284,7 @@ Rectangle {
         objectName: "dispatchRoom"
 
         Repeater {
-            model: AgentReplay.reachable
+            model: view.measured ? AgentReplay.reachable : []
             DispatchCard {
                 required property Replay.Reachable modelData
                 width: shell.width
