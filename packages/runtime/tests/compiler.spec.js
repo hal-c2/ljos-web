@@ -274,24 +274,24 @@ const typed = Object.keys(modules).flatMap((specifier) => {
 
 // What the runtime gives a module and Qt's module does not, so QML has
 // no name for it there either: the type table is right not to know them.
-const calendar = ["AbstractDayOfWeekRow", "AbstractMonthGrid", "AbstractWeekNumberColumn", "HeaderViewDelegate"];
+// SwipeDelegateSwipe is the type of a SwipeDelegate's `swipe` group, which
+// ljos-ui's table lists from 2dafe70a: QML never names it, only reads
+// `swipe.` through a delegate.
+const templated = ["AbstractDayOfWeekRow", "AbstractMonthGrid", "AbstractWeekNumberColumn", "HeaderViewDelegate", "SwipeDelegateSwipe"];
 const UNKNOWN = {
   // QtQuick.Templates' types, which a style's module carries; QML names
   // them through QtQuick.Templates, which the walk finds known.
-  "QtQuick.Controls.Basic": calendar,
-  "QtQuick.Controls.Fusion": calendar,
-  "QtQuick.Controls.Material": calendar,
-  "QtQuick.Controls.Universal": calendar,
-  // And SearchField, which the module brings from Basic's QML as Qt's
-  // table has it: the type table's row of the module is Ljós's own
-  // (Qt here has no macOS style), which spells out Ljós's Basic, and
-  // Ljós has no SearchField. A gap upstream, ljos-ui#1062: when that
-  // row follows the Basic the page has, SearchField leaves this list.
-  "QtQuick.Controls.macOS": [...calendar, "SearchField"],
+  "QtQuick.Controls.Basic": templated,
+  "QtQuick.Controls.Fusion": templated,
+  "QtQuick.Controls.Material": templated,
+  "QtQuick.Controls.Universal": templated,
+  // SearchField, which the module brings from Basic's QML, is known since
+  // ljos-ui#1062: the table's macOS row follows the Basic the page has.
+  "QtQuick.Controls.macOS": templated,
   // This page's stand-in Qt adds them to the module (tests/qt/QtQuick/Layouts).
   "QtQuick.Layouts": ["Flexed", "Rack"],
-  // Bases of the module's directions and shapes, which Qt registers with no QML name.
-  "QtQuick3D.Particles3D": ["Direction3D", "ParticleAbstractShape3D"],
+  // QtQuick3D.Particles3D has none since 2dafe70a: ljos-ui's own table of
+  // it names the bases of its directions and shapes, which Qt's does not.
 };
 
 // The walk names what it goes through, so a filter that lets nothing
