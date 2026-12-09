@@ -21,6 +21,9 @@ const waits = ({ example }) =>
     return kind.window || kind.threeD || kind.moves || kind.video;
   });
 const plain = examples.find((each) => !waits(each));
+// An example's editor is named by its file: Main.ljos for Ljós's own
+// language, Main.qml for Qt's.
+const MAIN = /^Edit Main\.(?:ljos|qml)$/;
 const window = examples.find(({ example }) => classify(example.code).window);
 
 // A demo on /demos/ by its heading, as demos.spec.js finds it.
@@ -307,7 +310,7 @@ test.describe("examples", () => {
     await expect(code, "and shows it again").toBeVisible();
     await expect(source).toHaveAttribute("aria-pressed", "true");
     await source.click();
-    await runButton(block.toolbar, "Edit Main.qml").click();
+    await runButton(block.toolbar, MAIN).click();
     await expect(block.block.locator(".cm-editor.cm-focused"), "Edit shows the code and takes the reader to it").toBeVisible();
     await expect(source).toHaveAttribute("aria-pressed", "true");
     expect(unexpected(errors)).toEqual([]);
@@ -398,7 +401,7 @@ test.describe("examples", () => {
     // The example's code with what it logs changed, written over it in
     // one edit.
     const written = livePages().find(({ route }) => route === "/ui/items/").examples[1].code;
-    const said = 'console.log("hit: " + nameAt(10, 10))';
+    const said = "console.log(`hit: ${nameAt(10, 10)}`)";
     expect(written, "the example logs what it hit").toContain(said);
     await intoCode(block);
     await page.keyboard.press("ControlOrMeta+a");
@@ -521,7 +524,7 @@ test.describe("examples", () => {
     const [first, second] = [liveBlock(page, 0), liveBlock(page, 1)];
     // The code as a reader sees it before pressing into it: the editor
     // proper is made only then.
-    const code = (block) => block.block.getByRole("textbox", { name: "Edit Main.qml" }).textContent();
+    const code = (block) => block.block.getByRole("textbox", { name: MAIN }).textContent();
     expect(await code(first), "the copy is the same code").toBe(await code(second));
     await run(page, 0);
     await expect(first.values, "the first ran, and shows its root").toContainText("total: 3");

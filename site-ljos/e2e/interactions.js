@@ -35,6 +35,15 @@ const after = (...steps) => async (context) => {
 export const interactions = {
   "/start/hot-reload/#0": { act: button("Change label"), expect: "text" },
   "/ui/layouts/#3": { act: button("Second"), expect: "look" },
+  // One has the focus as it starts; Tab takes it into the scope, to the
+  // child that asked for it there, whose border turns to the highlight.
+  "/data/keyboard-and-focus/#0": {
+    act: async ({ page, stage }) => {
+      await press(stage.getByRole("button", { name: "One" }));
+      await page.keyboard.press("Tab");
+    },
+    expect: "look",
+  },
   "/ui/text-input/#1": {
     // A double-click selects a word of the read-only field, and the
     // line below it says which.
@@ -43,6 +52,10 @@ export const interactions = {
       await page.mouse.dblclick(x, y);
     },
     expect: (text) => /Selected: \S/.test(text),
+    // The focus ring is a Rectangle over the field: the double-click lands
+    // on it, not on the browser's field, which selects nothing. In Qt a
+    // Rectangle takes no press and the field under it selects the word.
+    fails: "a Rectangle over a TextInput takes its double-click, so no word is selected (ljos-web#410)",
   },
   "/ui/text-input/#2": {
     act: async ({ page, stage }) => {
@@ -107,7 +120,8 @@ export const interactions = {
     // does not say yet.
     fails: "the stage keeps the root at the picture's width, so the tap's write to page.width does not hold",
   },
-  "/language/controllers/#2": { act: tap, expect: (text) => /^1 taps/m.test(text) },
+  // The count is a plural: one tap is "1 tap".
+  "/language/controllers/#2": { act: tap, expect: (text) => /^1 tap,/m.test(text) },
   "/language/match/#6": { act: tap, expect: (text) => /^Next: \S/m.test(text) },
   // The handler's pipe resolves a promise: 12 doubled, in pixels.
   "/language/pipe/#5": { act: tap, expect: (text) => text.includes("24 px") },
@@ -153,6 +167,7 @@ export const invisible = new Set([
   "/controls/overview/#2", // its button has no handler: the example is about fonts
   "/quality/accessibility/#3", // the first row is current already, and Delete has no handler
   "/quality/color/#5", // its buttons have no handler: the example is about colour
+  "/language/pipe/#2", // a tap pipes the level into `shown`, which it does not draw
 ]);
 
 // Examples whose code reads as moving on its own but that draw nothing
