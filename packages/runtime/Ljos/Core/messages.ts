@@ -258,10 +258,12 @@ export class Message {
     return out;
   }
 
-  format(values: Map<string, Value>, language: Plurals, numbers: Intl.NumberFormat): string {
+  // `numbers` is asked for only by a message that writes a number: making
+  // the language's format is dear, and most messages write none.
+  format(values: Map<string, Value>, language: Plurals, numbers: () => Intl.NumberFormat): string {
     const number = (value: Value): string => {
       const n = asNumber(value);
-      return n === undefined ? value.text : numbers.format(n);
+      return n === undefined ? value.text : numbers().format(n);
     };
     const write = (parts: Part[], pound: Value | undefined): string => {
       let out = "";
@@ -682,7 +684,7 @@ function lookup(message: string, context: string, key: string, values: Map<strin
   const language: string = Qt.uiLanguage;
   revision();
   const known = source(message);
-  const format = numbers(language);
+  const format = () => numbers(language);
   const chain = installed.length ? fallbacks(language) : [];
   let catalogued: string | undefined;
   for (const name of chain) {
