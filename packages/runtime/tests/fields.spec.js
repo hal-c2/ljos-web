@@ -226,3 +226,14 @@ test("a Rectangle over a field lets the field place the cursor and select a word
   await expect.poll(() => page.evaluate(() => window.scene.ringed.selectedText.trim())).toBe("second");
   expect(await page.evaluate(() => window.scene.ringed.activeFocus)).toBe(true);
 });
+
+// A link inside a field is the browser's to follow (link.js), so it is
+// still what a press lands on, where a Rectangle there lets it through.
+test("a link inside a field keeps the press it lands on", async ({ page }) => {
+  await open(page, "coveredfield");
+  const point = await page.evaluate(() => {
+    const box = window.scene.linked.$node.getBoundingClientRect();
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  });
+  expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest("a")?.getAttribute("href"), point)).toBe("/help");
+});
