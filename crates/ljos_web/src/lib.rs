@@ -69,9 +69,9 @@ pub struct Options {
     pub project: Option<Project>,
     /// The QML files in the file's directory and under it, by their path
     /// from it (`towers/Melee.qml`): what a path may name that is only put
-    /// together when the program runs. With the project's others, above the
-    /// directory (`../Shells/Focus/Shell.qml`), which a literal may name.
-    /// None when nobody looked.
+    /// together when the program runs. With those in the directories above
+    /// it the file's literals climb to (`../Shells/Focus/Shell.qml`), inside
+    /// the project or an import path. None when nobody looked.
     pub files: Option<Vec<String>>,
     /// The other files there, likewise (`images/logo.png`): what a source
     /// written with no suffix (`images/logo`) may be the picture of.
