@@ -418,16 +418,16 @@ build gains a cleaner layering from every item.
 | Item | Budget | Measured (phase 1) |
 |---|---|---|
 | First useful page, gzip, JS + wasm | ≤ 250 kB | W8, every QtQuick type + runtime (`test:size`): 149.1 kB JS (Solid kernel); 149.1 kB JS + 26.9 kB wasm = 176.0 kB (wasm kernel) |
-| Kernel wasm | ≤ 30 kB gzip until value kinds move; every later move must remove more JS than it adds wasm, or say why | W8: 68,531 B raw / 26,916 B gzip (`opt-level=2`, LTO, one CGU, `panic=abort`, strip; no `wasm-opt` installed). At 2 the read path is inlined, which folds away more than it copies; "z" and "s" were larger |
-| Compiler in the page (A15), fetched on a page's first compile only | ≤ 1,300 kB gzip wasm, ≤ 6.5 kB gzip JS | W9.1: 3,717,395 B raw / 1,085,222 B gzip wasm (`opt-level="z"`); 4,061 B gzip JS as written. With the Ljós dialect (A31): 4,327,487 B raw / 1,247,112 B gzip wasm, 4,916 B gzip JS. With live examples' own files, fetch and the WebAssembly check (43bb866): 6,093 B gzip JS, 3.5 kB of it without comments. With one oxc parser (plain JavaScript read by ljos-ui's fork too): 4,044,143 B raw / 1,155,711 B gzip / 837,556 B brotli. `opt-level="s"` is 4,930,010 B, and `wasm-opt -Oz` gains about 1 % gzip but grows brotli, so neither is used. A page that does not compile: unchanged, byte for byte |
+| Kernel wasm | ≤ 34 kB gzip (30 kB until ljos_reactive's run semantics, ljos-ui 18f6d6ec and 3bdb194e: correctness, not weight); every move of value kinds must remove more JS than it adds wasm, or say why | W8: 68,531 B raw / 26,916 B gzip (`opt-level=2`, LTO, one CGU, `panic=abort`, strip; no `wasm-opt` installed). At 2 the read path is inlined, which folds away more than it copies; "z" and "s" were larger |
+| Compiler in the page (A15), fetched on a page's first compile only | ≤ 1,410 kB gzip wasm, ≤ 7 kB gzip JS | W9.1: 3,717,395 B raw / 1,085,222 B gzip wasm (`opt-level="z"`); 4,061 B gzip JS as written. With the Ljós dialect (A31): 4,327,487 B raw / 1,247,112 B gzip wasm, 4,916 B gzip JS. With live examples' own files, fetch and the WebAssembly check (43bb866): 6,093 B gzip JS, 3.5 kB of it without comments. With one oxc parser (plain JavaScript read by ljos-ui's fork too): 4,044,143 B raw / 1,155,711 B gzip / 837,556 B brotli. `opt-level="s"` is 4,930,010 B, and `wasm-opt -Oz` gains about 1 % gzip but grows brotli, so neither is used. A page that does not compile: unchanged, byte for byte. With compat lowering (58958194) and ljos-ui 477d68b4's front end: 4,919,431 B raw / 1,403,012 B gzip wasm (main's CI, ee679afb); with faces and compat's options, 6,844 B gzip JS |
 | Tracked clean read | ≤ 2× Solid's before the Solid kernel is deleted | W8: 18 ns against Solid's 3.5 (9.5 against 1.5 warmed), from 40.5; not met (A4) |
 | Write → DOM | one Solid flush per write batch, zero polling | holds (faces) |
 | Idle | 0 % CPU | holds (nothing ticks; graph is push on write) |
 
 `mise run test:size` is the gate: it bundles a page that imports the
 runtime and every QtQuick type (`packages/runtime/size/`) on both
-kernels and fails over 250 kB gzip of JS + wasm, or over 30 kB gzip of
-kernel wasm. It is part of `mise run test`. The compiler (A15) is a line
+kernels and fails over 250 kB gzip of JS + wasm, or over 34 kB gzip of
+kernel wasm. CI does not run it (#428). It is part of `mise run test`. The compiler (A15) is a line
 of its own, against its own budget, and a page bundle with the compiler
 in it fails.
 
@@ -957,8 +957,9 @@ where it gets smaller.
 budget (A8): a page that never compiles never fetches it (`index.js`
 imports `link.js`, which fetches the wasm, only inside `compile`), and
 `test:size` fails a page bundle that has it. It has its own line,
-1,300 kB gzip for the wasm and 6.5 kB for its JS (5 kB until a live
-example's files became its own, ad12356 on): what it is, with room
+1,410 kB gzip for the wasm and 7 kB for its JS (1,300 kB and 6.5 kB
+until compat lowering and faces, 5 kB until a live example's files
+became its own, ad12356 on): what it is, with room
 for Qt's table to grow, so that what would add to it (another parser,
 a table twice) is seen when it comes. It was 1,200 kB until the Ljós
 dialect (A31): ljos-ui's front end at its pin is 29 kB more (1,185 kB
