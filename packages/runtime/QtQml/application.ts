@@ -260,6 +260,35 @@ const InputMethod = defineType("InputMethod", QtObject, {
 
 export const inputMethod = singleton(InputMethod);
 
+// A part of a query as it was meant; one that is no proper escape, as written.
+function word(text: string): string {
+  const spaced = text.replaceAll("+", " ");
+  try {
+    return decodeURIComponent(spaced);
+  } catch {
+    return spaced;
+  }
+}
+
+// What a page is started with: its address first, as a program is named
+// first, then each parameter of its query as an option, `?doc=a&draft` as
+// `--doc=a` and `--draft`. A program reads `--doc=a` the same from the page
+// as from `ljos run app.ljos -- --doc=a`, and the page's host from the
+// address. A page made on a server has no address.
+function started(): string[] {
+  const address = (globalThis as { location?: { href?: string } }).location?.href;
+  if (!address) return [];
+  const query = new URL(address).search.slice(1);
+  const options = query
+    .split("&")
+    .filter(Boolean)
+    .map((part) => {
+      const at = part.indexOf("=");
+      return at < 0 ? `--${word(part)}` : `--${word(part.slice(0, at))}=${word(part.slice(at + 1))}`;
+    });
+  return [address, ...options];
+}
+
 // `quit` and `exit` are what `Qt.quit()` and `Qt.exit(code)` emit: a page
 // cannot end itself, so whoever embeds the program decides what ending is.
 export const Application = defineType("Application", QtObject, {
@@ -269,7 +298,7 @@ export const Application = defineType("Application", QtObject, {
     organization: "",
     domain: "",
     displayName: derived((self) => self.name),
-    arguments: derived(() => []),
+    arguments: derived(started),
     state: ApplicationState.ApplicationActive,
     active: derived((self) => self.state === ApplicationState.ApplicationActive),
     // The direction of the UI language at every moment, as in native Ljós
