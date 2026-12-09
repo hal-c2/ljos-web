@@ -1,5 +1,5 @@
 // The page budget (docs/LJOS_WEB.md A8): a QtQuick page's JS and wasm, gzip,
-// within 250 kB on either kernel, and the kernel's wasm within 30 kB. The
+// within 250 kB on either kernel, and the kernel's wasm within 34 kB. The
 // compiler (`ljos-web/compiler`) is no part of such a page: it is a line of
 // its own, what a page that compiles fetches the first time it does.
 // usage: node size/check.js <solid dist> <wasm dist>
@@ -8,15 +8,19 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const PAGE = 250_000;
-const KERNEL = 30_000;
-// DECISION: the compiler's wasm within 1,300 kB gzip and its JS within 6.5 kB.
+// 30 kB until ljos_reactive's run semantics (ljos-ui 18f6d6ec, 3bdb194e) took
+// it to 33,681 B gzip on main's CI (33,771 B here): correctness, not weight.
+const KERNEL = 34_000;
+// DECISION: the compiler's wasm within 1,410 kB gzip and its JS within 7 kB.
 // It is fetched once, on a page's first compile, and no frame waits on it;
 // the budget is what it is (1,246 kB with the Ljós dialect: ljos-ui's
 // desugar at its pin, the TypeScript erasure, and the table of where Qt's
 // members went that the `Qt` error names) with room for Qt's type table to
 // grow, so that what would add to it (another parser, a table twice) is
 // seen when it comes.
-const COMPILER_WASM = 1_300_000;
+// 1,300 kB until 58958194 lowered Qt QML with qml_compat (1,224 kB to
+// 1,380 kB) and ljos-ui 477d68b4's front end (to 1,403,012 B on main's CI).
+const COMPILER_WASM = 1_410_000;
 // The JS was 5 kB, against 4,061 B. It went over at ad12356 (4,963 B to
 // 5,301 B: a live example's files are its own, and what it names and has
 // not is not there), and grew with 092b907 (asked for by address among
@@ -25,7 +29,9 @@ const COMPILER_WASM = 1_300_000;
 // file): 6,093 B at 43bb866. Each is what a live example needs of the
 // linker. As written, more than 2.5 kB of it is the comments, which a
 // page's build drops: 3.5 kB without them.
-const COMPILER_JS = 6_500;
+// 6.5 kB until faces (5cc28dba) and compat's `compat`, `style` and `kept`
+// (ed9fbc39) took it to 6,844 B, half of that comments.
+const COMPILER_JS = 7_000;
 const COMPILER = /ljos_web_compiler/;
 // DECISION: View3D's renderer within 1,500 kB gzip of wasm and 30 kB of its
 // glue. Only a page that makes a View3D on it fetches them, once, and that is
