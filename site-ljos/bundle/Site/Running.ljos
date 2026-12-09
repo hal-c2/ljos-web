@@ -2,6 +2,7 @@ pragma Singleton
 pragma Scripts: JavaScript
 import Ljos.Ui
 import Ljos.Core
+import "../shells.js" as Frames
 
 // What runs on the page. The rule of thumb (site-ljos/README.md):
 // nothing runs until the reader asks, but the front page's replay,
@@ -33,6 +34,14 @@ Object {
     // head holds the page back for the kept shell only so long, and work
     // started under the swap takes that time from it.
     property bool settled: false
+
+    // The page is made afresh for a kept shell and held unseen until that
+    // is in (Main.ljos `revealing`): what is below its first screen is
+    // made once the shell has been drawn (Main.ljos `settle`), so the
+    // shell is not held back for what the reader cannot see yet (#264).
+    // A page taken over as written, or shown before the shell came
+    // (Main.ljos `late`), has all of it at once.
+    property bool waiting: Frames.startsIn() !== "elegant"
 
     readonly property int most: 3
     // The runners started, the one that started first first; a paused

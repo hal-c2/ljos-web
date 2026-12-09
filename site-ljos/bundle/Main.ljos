@@ -377,6 +377,24 @@ Rectangle {
             release();
     }
 
+    // Calls `then` once the page that loads by route has come: on a page
+    // made afresh, its module is taken only after the shell is made, and
+    // a kept shell shown before it would frame an empty page (#264).
+    property var paged: null
+    function withPage(then) {
+        if (pageView.fetching)
+            main.paged = then;
+        else
+            then();
+    }
+    function pageCame() {
+        if (pageView.fetching || !main.paged)
+            return;
+        const then = main.paged;
+        main.paged = null;
+        then();
+    }
+
     // The page is the reader's: shown, its kept shell in, and what waits
     // for that (Running.settled) may start.
     function settle() {
@@ -384,6 +402,9 @@ Rectangle {
         Frames.madeFresh();
         main.alone = false;
         Running.settled = true;
+        Frames.whenDrawn(() => {
+            Running.waiting = false;
+        });
     }
 
     // The head's watchdog showed the page while the kept shell was still
@@ -400,6 +421,7 @@ Rectangle {
         main.revealing = false;
         main.alone = false;
         Running.settled = true;
+        Running.waiting = false;
         // A page made afresh in the kept shell is now made in Elegant: the
         // page as written stands over it until it is laid out.
         later(() => Frames.madeFresh());
@@ -496,6 +518,7 @@ Rectangle {
         router: siteRouter
         wide: sitePreferences.wide && pageView.width >= 720
         widest: loader.item && loader.item.pageWidest ? loader.item.pageWidest : Theme.pageWidth
+        onFetchingChanged: main.pageCame()
     }
 
     // The pieces, by the slot each goes in. One that fills its place
@@ -938,7 +961,7 @@ Rectangle {
                 // Shown once its colours are in too (as a swap into it
                 // waits for them), unless the head's watchdog has shown
                 // the page meanwhile (a machine too busy to hear it said).
-                later(() => Frames.whenDressed(() => {
+                later(() => Frames.whenDressed(() => main.withPage(() => {
                     if (!main.revealing)
                         return;
                     if (Frames.late()) {
@@ -947,7 +970,7 @@ Rectangle {
                         main.revealing = false;
                         main.settle();
                     }
-                }));
+                })));
             }
             later(main.count);
         }
