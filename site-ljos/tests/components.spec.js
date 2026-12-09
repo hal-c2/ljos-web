@@ -86,10 +86,13 @@ test("the registry has a component the page can run", () => {
   expect(catalogue.look, "the look the theme switch sets").not.toBeNull();
 });
 
-// Every card at a phone's width in dark and a desktop's in light, so each
-// is run at both widths and in both schemes; the other two, the first few
-// (one further down is made with every one above it).
-const WHOLE = new Set(["390 dark", "1440 light"]);
+// Every card at a phone's width in dark, each with a control for every
+// knob it has a control for; the other three, the first few (one further
+// down is made with every one above it). components-use.spec.js makes
+// and uses every card at a desktop's width in light, so a second whole
+// walk there, and a third for the controls alone, checked again what it
+// does (11.3 and 7.9 minutes of the suite on CI).
+const WHOLE = new Set(["390 dark"]);
 for (const width of [390, 1440]) {
   for (const colorScheme of ["light", "dark"]) {
     const whole = WHOLE.has(`${width} ${colorScheme}`);
@@ -124,6 +127,11 @@ for (const width of [390, 1440]) {
           const table = card.getByRole("table", { name: `What ${one.name} takes`, exact: true });
           for (const knob of one.knobs) await expect(table.getByRole("row", { name: knob.name, exact: true }), `${one.id} ${knob.name}`).toBeAttached();
           if (one.sampled) await expect(sampleOf(page, one), one.id).toBeVisible();
+          // Every controlled knob has its control.
+          if (one.sampled && whole)
+            for (const knob of one.knobs.filter((k) => CONTROLLED.has(k.kind) && k.how !== "look")) {
+              await expect(card.getByLabel(knob.name, { exact: true }).first(), `${one.id} ${knob.name} has its control`).toBeAttached();
+            }
         }
         // Nothing wider than the window.
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -647,20 +655,6 @@ test("a choice of an enum's key sets the key, in the code and live", async ({ br
     await expect(control).toHaveText(value);
     await expect(code).toContainText(`${knob.name}: ${value}`);
     await expect(code).not.toContainText(`"${value}"`);
-  } finally {
-    await context.close();
-  }
-});
-
-test("every controlled knob has its control", async ({ browser }) => {
-  const { context, page } = await open(browser);
-  try {
-    for (const one of sampled) {
-      const card = await reveal(page, one);
-      for (const knob of one.knobs.filter((k) => CONTROLLED.has(k.kind) && k.how !== "look")) {
-        await expect(card.getByLabel(knob.name, { exact: true }).first(), `${one.id} ${knob.name}`).toBeAttached();
-      }
-    }
   } finally {
     await context.close();
   }

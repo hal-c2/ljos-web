@@ -78,6 +78,8 @@ Feature: The components page
     Then the live component is drawn anew
     And the card's code sets the knob to that value
 
+  # In light only: a control works the same in either scheme, and what
+  # dark draws is held by the scenarios above and below.
   Scenario Outline: A reader plays with every control where it stands
     Given a reader at a desktop's width in <scheme>
     When they change each control of each card by hand, one at a time from the example
@@ -90,7 +92,6 @@ Feature: The components page
     Examples:
       | scheme |
       | light  |
-      | dark   |
 
   Scenario: Back to the example takes back the colour typed in a knob
     Given a card whose component has a colour knob

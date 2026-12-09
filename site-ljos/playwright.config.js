@@ -35,6 +35,12 @@ const software3d = readdirSync(tests)
 // first so it takes that worker from the start, and the software 3D
 // specs next so they keep theirs until they are done. Off CI, each
 // machine gives its own share.
+//
+// One worker of its own made it the suite's longest path: its tests,
+// one after another, came to 67 of the 75 minutes the run may take
+// (run 48140156000, cut off with 34 tests not run). It gets two, and the
+// run a fourth worker, on the runner's four cores: its workers mostly
+// wait, so the fourth costs the others little.
 const waiting = ["**/tests/components-use.spec.js"];
 const ci = Boolean(process.env.CI);
 
@@ -48,12 +54,12 @@ export default defineConfig({
   // action wait, and nothing failed until the end. Past this the run
   // stops, and the tests still running are named as cut off.
   globalTimeout: 75 * 60_000,
-  workers: ci ? 3 : undefined,
+  workers: ci ? 4 : undefined,
   // A failure keeps its trace, which CI uploads: the actions' times
   // and the page's console are the evidence of what went wrong.
   use: { baseURL: "http://127.0.0.1:4471", trace: "retain-on-failure" },
   projects: [
-    { name: "components-use", testMatch: waiting, ...(ci ? { workers: 1 } : {}) },
+    { name: "components-use", testMatch: waiting, ...(ci ? { workers: 2 } : {}) },
     { name: "software-3d", testMatch: software3d, workers: 1 },
     // gate.spec.js is the gate's alone (playwright.gate.config.js), which
     // every run of the workflow runs, the nightly one too.

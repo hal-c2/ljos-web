@@ -1,4 +1,4 @@
-// The watch (on its page and on the front page's "See it run") and the
+// The watch (on the front page's "See it run") and the
 // cockpit draw their models in 3D where WebGPU is not
 // to be had: off in the browser, or offered with no adapter for the
 // page. Their View3D is on the wgpu renderer there too, on its WebGL 2
@@ -39,8 +39,10 @@ const pauseWatch = async (page) => {
 };
 
 // Each demo by its name, where it stands and what its Run calls it.
+// The watch where front-page.feature names it, on the front page: its
+// own page draws the same watch with the same View3D, and drawing it
+// there too took 7 minutes of the suite's one software-3D worker.
 const DEMOS = [
-  { name: "watch", route: "/demos/watch/", what: "the watch", open: pauseWatch },
   { name: "watch on the front page", route: "/", what: "the watch", open: pauseWatch },
   {
     name: "cockpit",
