@@ -51,6 +51,23 @@ fn assert_lacks(haystack: &str, needle: &str) {
     );
 }
 
+/// TypeScript's type arguments, as ljos-ui's docs write `new Array<string>()`,
+/// are erased with the rest of its types: left in, the page does not parse.
+#[test]
+fn type_arguments_are_erased() {
+    let code = lowered(
+        r#"import QtQuick
+Item {
+    property var payload: ({ items: new Array<string>() })
+    property var made: Array.of<int>(1, 2)
+}"#,
+    );
+    assert_contains(&code, "new Array()");
+    assert_contains(&code, "Array.of(1, 2)");
+    assert_lacks(&code, "<string>");
+    assert_lacks(&code, "<int>");
+}
+
 #[test]
 fn an_object_is_a_component_of_the_runtime() {
     let code = lowered(
