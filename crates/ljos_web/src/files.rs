@@ -249,9 +249,10 @@ impl<'f> Load<'f> {
             self.walk(directory, directory, &is_component_file, &mut files);
             // A literal may name a file of the project above the directory
             // (`"../Shells/Focus/Shell.qml"`), as Qt resolves it against
-            // the file that names it.
-            for place in self.project_places(path) {
-                self.walk(&place, directory, &is_component_file, &mut files);
+            // the file that names it: only the directories the literals
+            // climb to are listed, not the rest of the project.
+            for climbed in self.climbed(path, &source) {
+                self.walk(&climbed, directory, &is_component_file, &mut files);
             }
             files.sort();
             files.dedup();
@@ -439,11 +440,32 @@ impl<'f> Load<'f> {
         }
     }
 
-    /// The directories a file of `path`'s project is in: the import paths
-    /// given, then the project's directory.
-    fn project_places(&self, path: &Path) -> Vec<PathBuf> {
+    /// The directories above `path`'s a literal of `source` climbs to
+    /// (`"../Shells/" + name` names `../Shells`), those inside the project
+    /// or an import path, and none inside another: what a url above the
+    /// directory can name.
+    fn climbed(&self, path: &Path, source: &str) -> Vec<PathBuf> {
+        let Some(base) = self.files.canonicalize(directory(path)) else {
+            return Vec::new();
+        };
         let root = self.root.clone().unwrap_or_else(|| self.project_root(path));
-        self.imports.iter().cloned().chain([root]).collect()
+        let fences: Vec<PathBuf> = self
+            .imports
+            .iter()
+            .chain([&root])
+            .filter_map(|place| self.files.canonicalize(place))
+            .collect();
+        let mut climbed: Vec<PathBuf> = climbing_literals(source)
+            .filter_map(|literal| {
+                let named = &literal[..=literal.rfind('/')?];
+                self.files.canonicalize(&normalized(&base.join(named))?)
+            })
+            .filter(|named| fences.iter().any(|fence| named.starts_with(fence)))
+            .collect();
+        climbed.sort();
+        // A directory under one already listed is listed with it.
+        climbed.dedup_by(|inner, outer| inner.starts_with(outer));
+        climbed
     }
 
     /// Where `path` looks for its modules; none when it is not there.
@@ -929,6 +951,26 @@ pub(crate) fn directory(path: &Path) -> &Path {
         Some(parent) if !parent.as_os_str().is_empty() => parent,
         _ => Path::new("."),
     }
+}
+
+/// The start of each quoted text in `source` that climbs out of its
+/// directory (`"../Shells/Focus/Shell.qml"`, `` `../Shells/${name}` ``), up to
+/// where the quote or a template's first substitution ends it. Read off the
+/// text, not the tree: one that is no url only lists a directory more.
+fn climbing_literals(source: &str) -> impl Iterator<Item = &str> {
+    source.char_indices().filter_map(move |(at, quote)| {
+        if !matches!(quote, '"' | '\'' | '`') {
+            return None;
+        }
+        let rest = &source[at + 1..];
+        let rest = rest.strip_prefix("./").unwrap_or(rest);
+        if !rest.starts_with("../") {
+            return None;
+        }
+        let end = rest.find([quote, '\n']).unwrap_or(rest.len());
+        let literal = &rest[..end];
+        Some(literal.find("${").map_or(literal, |at| &literal[..at]))
+    })
 }
 
 /// What a build or a package manager put there is not the project, and

@@ -38,7 +38,8 @@ use crate::{Options, build::B};
 #[derive(Default)]
 pub(crate) struct Paths {
     /// The QML files in the module's directory and under it, by their path
-    /// from it, and the project's others (`../Shells/Focus/Shell.qml`).
+    /// from it, and those above it a literal climbs to
+    /// (`../Shells/Focus/Shell.qml`).
     /// None when nobody looked: then a path is taken at its word.
     pub known: Option<Vec<String>>,
     /// The other files there, likewise.
@@ -124,8 +125,8 @@ impl Paths {
 
     /// The files that start with `prefix` and end with `suffix`. One above
     /// the directory only where the prefix climbs there: a path put together
-    /// is looked up among the directory's files, as it was before the
-    /// project's others were known.
+    /// is looked up among the directory's files, as it was before those
+    /// above were known.
     fn among(&self, prefix: &str, suffix: &str) -> Vec<String> {
         let prefix = prefix.strip_prefix("./").unwrap_or(prefix);
         let climbs = prefix.starts_with("../");
