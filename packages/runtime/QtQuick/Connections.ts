@@ -16,7 +16,9 @@ interface Conn extends QObject {
   $named?: boolean;
 }
 
-const HANDLER = /^on[A-Z]/;
+// `on_hiddenChanged` is a handler too: a property's name may start with an
+// underscore, and the handler is `on` before it, as Qt names it.
+const HANDLER = /^on[A-Z_]/;
 
 const signalName = (handler: string): string => handler[2]!.toLowerCase() + handler.slice(3);
 

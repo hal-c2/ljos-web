@@ -33,8 +33,11 @@ const isScript = (id) => {
 
 // A component file: Qt's QML (`.qml`) or Ljós's API (`.ljos`, ljos-ui's
 // docs/DIALECT.md §4.23), each the type its name is without the extension.
+// A name that starts with a dot is none: `.ljos/` beside a component is
+// the directory `ljos` keeps its type cache in, not a component named "".
 const COMPONENT = /\.(?:qml|ljos)$/;
-export const isComponentFile = (path) => COMPONENT.test(path);
+const COMPONENT_NAME = /(?:^|[\\/])[^.\\/][^\\/]*\.(?:qml|ljos)$/;
+export const isComponentFile = (path) => COMPONENT_NAME.test(path);
 
 // The modules the runtime has, by what they are imported as.
 const runtime = import.meta.dirname;
