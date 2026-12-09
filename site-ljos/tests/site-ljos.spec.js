@@ -276,6 +276,9 @@ test("a code block is its picture until the reader reaches for it, then runs bes
   await page.setViewportSize({ width: 1440, height: 1800 });
   // The language overview's first block is a counter that runs on the
   // web; the first app's counter waits on Ljos.Controls there.
+  // Since ljos-ui 2dafe70a the block is Main.ljos and counts with
+  // plural(): one press reads "Pressed 1 time", so that is matched whole
+  // and not as the start of "times".
   await page.goto("/language/overview/");
   await page.waitForSelector('#app[data-ljos-hydrated="true"]');
   // Until the reader reaches for it, the block is its picture: the
@@ -288,24 +291,24 @@ test("a code block is its picture until the reader reaches for it, then runs bes
   await press(page, picture);
   await expect(page.getByText("Pressed 0 times").first()).toBeVisible({ timeout: 30_000 });
   await pressWords(page, "Pressed 0 times");
-  await expect(page.getByText("Pressed 1 times").first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Pressed 1 time", { exact: true }).first()).toBeVisible({ timeout: 30_000 });
   // Edit the code in its editor: the result takes the edit and
   // keeps its state.
-  const editor = await codeEditor(page, "Edit Main.qml");
+  const editor = await codeEditor(page, "Edit Main.ljos");
   await page.keyboard.press("Control+Home");
   await page.keyboard.type("// edited\n");
-  await expect(page.getByText("Pressed 1 times").first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Pressed 1 time", { exact: true }).first()).toBeVisible({ timeout: 30_000 });
   // A broken edit says why, and the last good result still stands.
   await page.keyboard.press("Control+Home");
   await page.keyboard.type("Broken {");
-  await expect(page.getByText(/Main\.qml:\d+/).first()).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("Pressed 1 times").first()).toBeVisible();
+  await expect(page.getByText(/Main\.ljos:\d+/).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Pressed 1 time", { exact: true }).first()).toBeVisible();
   // The editor marks where, and says it is wrong to a screen reader,
   // pointing at the words that say why.
   await expect(editor.locator(".cm-lintRange-error").first()).toBeVisible();
   await expect(editor).toHaveAttribute("aria-invalid", "true");
   const why = await editor.getAttribute("aria-errormessage");
-  await expect(page.locator(`[id="${why}"]`)).toContainText(/Main\.qml:\d+/);
+  await expect(page.locator(`[id="${why}"]`)).toContainText(/Main\.ljos:\d+/);
   // Edited, the toolbar says so and offers to put it back as written,
   // which takes the edits and the complaint away.
   const reset = page.getByRole("button", { name: "Reset this example to as written" });
@@ -314,7 +317,7 @@ test("a code block is its picture until the reader reaches for it, then runs bes
   await expect(editor, "as written again").not.toContainText("Broken");
   await expect(editor).not.toContainText("// edited");
   await expect(reset, "nothing left to reset").toHaveCount(0);
-  await expect(page.getByText(/Main\.qml:\d+/), "nothing wrong to say").toHaveCount(0, { timeout: 30_000 });
+  await expect(page.getByText(/Main\.ljos:\d+/), "nothing wrong to say").toHaveCount(0, { timeout: 30_000 });
   expect(errors).toEqual([]);
 });
 
@@ -513,10 +516,10 @@ test("a block whose first edit does not compile stays its picture and says why",
   await expect(picture).toBeVisible();
   // The first thing the reader does is break it: nothing has run, so
   // there is no last good result, and the build's picture stands.
-  await codeEditor(page, "Edit Main.qml");
+  await codeEditor(page, "Edit Main.ljos");
   await page.keyboard.press("Control+Home");
   await page.keyboard.type("Broken {");
-  await expect(page.getByText(/Main\.qml:\d+/).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/Main\.ljos:\d+/).first()).toBeVisible({ timeout: 30_000 });
   await expect(picture).toBeVisible();
   // Its toolbar does not go on Starting: it offers to stop, back to
   // the picture, and Edit takes the reader to the code to mend.
@@ -547,7 +550,7 @@ test("an editor goes with its page: the next page keeps none of its views or lis
   await page.goto("/language/overview/");
   await page.waitForSelector('#app[data-ljos-hydrated="true"]');
   const before = await listening();
-  await codeEditor(page, "Edit Main.qml");
+  await codeEditor(page, "Edit Main.ljos");
   expect(await listening()).toBeGreaterThan(before);
   await press(page, page.getByText("MCP Servers for Agents", { exact: true }).first());
   await page.waitForURL("**/start/mcp/");
@@ -568,11 +571,11 @@ test("a reader who moves on while the editor loads keeps their focus where they 
   await page.goto("/language/overview/");
   await page.waitForSelector('#app[data-ljos-hydrated="true"]');
   // In with a press, and on with Tab before the editor has come.
-  await page.getByRole("textbox", { name: "Edit Main.qml" }).first().click();
+  await page.getByRole("textbox", { name: "Edit Main.ljos" }).first().click();
   await page.keyboard.press("Tab");
   await page.evaluate(() => (window.away = document.activeElement));
   release();
-  const editor = page.locator('.cm-content[aria-label="Edit Main.qml"]');
+  const editor = page.locator('.cm-content[aria-label="Edit Main.ljos"]');
   await expect(editor).toHaveCount(1, { timeout: 30_000 });
   await expect(editor).not.toBeFocused();
   expect(await page.evaluate(() => document.activeElement === window.away)).toBe(true);
@@ -584,7 +587,7 @@ test("a reader who moves on while the editor loads keeps their focus where they 
 // and not before.
 for (const [route, fallback, name] of [
   ["/", "The Corner Pantry", "Edit the Pantry's Shell.ljos"],
-  ["/language/overview/", null, "Edit Main.qml"],
+  ["/language/overview/", null, "Edit Main.ljos"],
 ]) {
   test(`${route} fetches the compiler only once a reader edits`, async ({ page }) => {
     const compilers = [];
@@ -609,7 +612,7 @@ test("with JavaScript off a runnable block is its code beside a picture of its r
     const page = await context.newPage();
     await page.goto("/language/overview/");
     // The code stands in its editor field, readable as written.
-    await expect(page.getByRole("textbox", { name: "Edit Main.qml" }).first()).toContainText("property int count: 0");
+    await expect(page.getByRole("textbox", { name: "Edit Main.ljos" }).first()).toContainText("property int count: 0");
     // The stage's picture: the example's prerendered result as an
     // image in the page, not words promising one.
     const pictured = shown(page.locator('img[src*="Examples/"][src$=".png"]')).first();
