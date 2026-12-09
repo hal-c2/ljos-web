@@ -27,11 +27,11 @@ const hide = (self, name, value) => Object.defineProperty(self, name, { value, w
 
 // Where the instance is in the shell: in its place among its parent's
 // children (`$siblings`), as a Repeater's delegates are, while it is not
-// itself an item there.
+// itself an item there. A block that is no item has no place among them.
 const Placed = defineType("Placed", QtObject, {
   methods: {
     $siblings() {
-      return [this.$block];
+      return this.$block.$node ? [this.$block] : [];
     },
   },
   setup(self, props) {
