@@ -45,7 +45,7 @@ async function compile(key, code) {
     });
     if (result.diagnostics) {
         const error = new Error(result.diagnostics.map(function (d) {
-            return (d.line ? "Main.qml:" + d.line + ":" + (d.column || 1) : "Main.ljos") + ": " + d.message;
+            return (d.line ? "Main.ljos:" + d.line + ":" + (d.column || 1) : "Main.ljos") + ": " + d.message;
         }).join("\n"));
         error.diagnostics = result.diagnostics.filter(function (d) {
             return (d.file || "Main.ljos") === "Main.ljos" && d.line;
