@@ -493,7 +493,9 @@ fn lower_from<'a>(
             )),
         }
     }
-    for (specifier, names) in &uses.imported {
+    let mut imported: Vec<_> = uses.imported.iter().collect();
+    imported.sort_by_key(|(_, (first, _))| *first);
+    for (specifier, (_, names)) in imported {
         let source = names::namespace_source(
             &ljos_front::project::Source::Path(specifier.clone()),
             prefix,

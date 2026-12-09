@@ -15,7 +15,7 @@
 //! function, and JavaScript finds it. Anything else is a compile error
 //! rather than an `undefined` at run time.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 use oxc_allocator::{ArenaVec, CloneIn, TakeIn};
 use oxc_ast::ast::*;
@@ -707,10 +707,12 @@ impl<'a> Resolver<'a, '_, '_> {
         if imported.type_only {
             return false;
         }
+        let first = self.types.first_import_of(&import.specifier);
         self.uses
             .imported
             .entry(import.specifier.clone())
-            .or_default()
+            .or_insert_with(|| (first, BTreeMap::new()))
+            .1
             .insert(name.to_string(), imported.imported.clone());
         true
     }

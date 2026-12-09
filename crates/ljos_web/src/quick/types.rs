@@ -81,6 +81,20 @@ impl<'p> Types<'p> {
         ljos_front::project::is_script(&import.specifier).then_some((import, imported))
     }
 
+    /// Where among the file's imports it first imports `specifier`, which
+    /// is where the module is run: an import whose names go unread too.
+    pub(crate) fn first_import_of(&self, specifier: &str) -> usize {
+        self.project
+            .summary(self.file)
+            .and_then(|summary| {
+                summary
+                    .module_imports
+                    .iter()
+                    .position(|import| import.specifier == specifier)
+            })
+            .unwrap_or(usize::MAX)
+    }
+
     /// Whether `name` is what the file imports something `as`.
     pub(crate) fn namespace(&self, name: &str) -> Option<&'p ljos_front::project::Source> {
         self.front().namespace(name)

@@ -52,8 +52,10 @@ pub(crate) struct Uses {
     pub namespaces: BTreeSet<String>,
     /// What a `.ljos` file imports from a script by name and reads: each
     /// name it is read by, and what the script exports it as, by the
-    /// script as the import writes it.
-    pub imported: BTreeMap<String, BTreeMap<String, String>>,
+    /// script as the import writes it, with where among its imports the
+    /// file first imports that script. The scripts are imported in that
+    /// order, as one may set up what the next reads when it runs.
+    pub imported: BTreeMap<String, (usize, BTreeMap<String, String>)>,
     /// The objects something names: the others need no binding.
     pub handles: HashSet<String>,
     /// The QML files something names by their path.
