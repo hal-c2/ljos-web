@@ -54,7 +54,12 @@ const OBSERVED = ["Elided.qml", "Marked.qml", "Observer.qml"];
 // the qmldir from there: natively `InspectorClient` is Rust of the `ljos`
 // program, and `Inspector` is no type at all but the application's own
 // inspector, which a page has none of.
-const WEB_OWN = { [OBSERVER]: ["Inspector.qml", "InspectorClient.qml"] };
+//
+// `Ljos.Mcp` is only the web's own: ljos-ui has its types in Rust and in
+// its type table, which the pinned table may not have yet, and a module
+// qmlc does not find in its table it takes from its `qmldir`.
+const MCP = "Ljos/Mcp";
+const WEB_OWN = { [OBSERVER]: ["Inspector.qml", "InspectorClient.qml"], [MCP]: ["McpResource.qml", "McpTool.qml"] };
 // The controls of Ljós's own API that have a look of their own drawn as
 // Basic would, which stand in for Basic's of the same name in
 // `Ljos.Controls.Basic` (its TabButton has `iconName`).
@@ -148,7 +153,8 @@ const taken = (file) => isComponent(file) && (file.startsWith(`${STYLES}/`) || f
 // no file of; `Ljos.Controls` and `Ljos.Controls.Basic` name Basic's files
 // where they are Basic's.
 export function qmldirs(files, read = () => "") {
-  const modules = new Map(NATIVE.map((directory) => [directory, []]));
+  // A module whose types are all the web's own has a `qmldir` all the same.
+  const modules = new Map([...NATIVE, ...Object.keys(WEB_OWN)].map((directory) => [directory, []]));
   for (const file of files) {
     if (!isComponent(file)) continue;
     const directory = posix(dirname(file));

@@ -43,6 +43,11 @@
       "needs": []
     },
     {
+      "module": "Ljos.Mcp",
+      "from": "runtime",
+      "needs": []
+    },
+    {
       "module": "Ljos.Models",
       "from": "runtime",
       "needs": []
