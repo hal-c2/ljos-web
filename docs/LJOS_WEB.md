@@ -4103,5 +4103,13 @@ answer that does not fit is the application's fault and says where.
   own over the same JavaScript, as `Ljos.Observer`'s `Inspector` is
   (A19); once the table has `Ljos.Mcp` it is the table's, and the
   runtime's `McpTool` (`ljos-web/Ljos/Mcp`) is the type a page gets.
+- DECISION: the runtime's `McpTool` and `McpResource` stay while no page
+  gets them, and are tested, not removed until the table has `Ljos.Mcp`
+  (#427). They are the types a page gets then, and they share the
+  offering with McpTool.qml, so removing them would only mean writing them
+  again. `tests/scenes/mcpruntime.js` makes `mcp.qml`'s tools from them, and
+  `mcp.spec.js` runs every test on both scenes, so the offer on completion,
+  the offer again when a name or schema changes, and the withdrawal when the
+  object ends are covered on the path a page takes once #427 lands.
 - DECISION: a tool's `call` is given the arguments only, as natively;
   WebMCP's client (the agent asking) is not passed on.
