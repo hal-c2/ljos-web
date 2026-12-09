@@ -21,6 +21,11 @@ rules(`
   background: none; appearance: none; resize: none; overflow: hidden;
 }
 .qq-edit::selection { background: var(--qq-selection); color: var(--qq-selected); }
+/* In Qt a press goes through an item that takes none to what is under it: an
+   item inside a field, a focus ring or a placeholder, leaves the press to the
+   field, which places the cursor or selects a word where it lands. */
+.qq-editor .qq { pointer-events: none; }
+.qq-editor .qq-takes, .qq-editor .qq-editor { pointer-events: auto; }
 `);
 
 export const MANY = 2147483647;
@@ -45,6 +50,7 @@ export const string = (self) => String(self.text ?? "");
 // program does: to the end in a TextInput, to the start in a TextEdit.
 export function editor(self, field, { changed, home, finished, rich = () => false }) {
   field.className = "qq-edit";
+  self.$node.classList.add("qq-editor");
   self.$node.append(field);
   // The field itself, for whoever moves the focus about.
   self.$input = field;
