@@ -8,11 +8,12 @@
 // exported: `QtQuick.Controls` is put together by the Vite plugin from the
 // QML of a style, Ljós's own (`controls/`) where no Qt 6 is installed, and
 // `Ljos.Design` and `Ljos.Controls.impl` are Ljós's QML, held in
-// `controls/` with Ljos.Controls'. A style Ljós has none of (Imagine) is
+// `controls/` with Ljos.Controls', as are Ljós's looks of its API
+// (`Ljos.Controls.Material`) and the glass they share. A style Ljós has none of (Imagine) is
 // QML of Qt's own, and needs that Qt to be built.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { CONTROLS } from "./controls.js";
+import { CONTROLS, styled } from "./controls.js";
 
 const runtime = import.meta.dirname;
 
@@ -21,10 +22,15 @@ export const VERSION = 1;
 
 // Where a module's types come from: the runtime's own JavaScript, Qt's QML,
 // Ljós's QML.
+// Of ljos_styles, a site imports the looks: the `impl` modules of Qt's
+// styles they draw with are theirs.
 const COMPILED = [
   { module: "QtQuick.Controls", from: "ljos" },
   { module: "Ljos.Controls.impl", from: "ljos" },
   { module: "Ljos.Design", from: "ljos" },
+  ...styled()
+    .filter((directory) => directory.startsWith("Ljos/"))
+    .map((directory) => ({ module: directory.replaceAll("/", "."), from: "ljos" })),
 ];
 
 // What a build of a site that imports `module` must be given besides

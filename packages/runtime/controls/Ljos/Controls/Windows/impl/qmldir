@@ -1,0 +1,13 @@
+# Written by ljos-web (packages/runtime/controls.js) for Ljós's own QML: not Qt's.
+module Ljos.Controls.Windows.impl
+Arrow 1.0 Arrow.ljos
+ArrowButton 1.0 ArrowButton.ljos
+ButtonFace 1.0 ButtonFace.ljos
+CheckIndicator 1.0 CheckIndicator.ljos
+FieldFrame 1.0 FieldFrame.ljos
+FocusFrame 1.0 FocusFrame.ljos
+MenuFrame 1.0 MenuFrame.ljos
+PopupFade 1.0 PopupFade.ljos
+RadioIndicator 1.0 RadioIndicator.ljos
+SliderGroove 1.0 SliderGroove.ljos
+SliderThumb 1.0 SliderThumb.ljos

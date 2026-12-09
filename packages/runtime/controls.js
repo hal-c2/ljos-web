@@ -5,9 +5,13 @@
 // (`Ljos.Design`, ljos-ui's `crates/ljos_design_qml/qml`), and the window
 // `ljos observe` opens (`Ljos.Observer`'s `Observer`, ljos-ui's
 // `crates/ljos_cli/src/observe/Observer.qml`), which a page opens on its
-// own objects (`Ljos/Observer/index.ts` answers its tools). Written for
-// Ljós from Qt's documentation and from what a running Qt shows (ljos-ui's
-// CLEAN_ROOM.md), with Ljós's metrics. They are copied into `controls/` at
+// own objects (`Ljos/Observer/index.ts` answers its tools), and Ljós's
+// own looks of its API (`Ljos.Controls.Material`, `.Fluent`, `.macOS`,
+// `.iOS`, `.Windows`, and the `Ljos.Controls.LiquidGlass` the Apple ones
+// draw, ljos-ui's `crates/ljos_styles/qml/Ljos`) with the parts of Qt's
+// styles' `impl` modules they import (`QtQuick.Controls.Material.impl`).
+// Written for Ljós from Qt's documentation and from what a running Qt
+// shows (ljos-ui's CLEAN_ROOM.md), with Ljós's metrics. They are copied into `controls/` at
 // one commit of ljos-ui, which `controls/LJOS_UI.json` names with a hash of
 // every file.
 //
@@ -20,13 +24,14 @@
 // `ljos_controls::style`, `ljos_controls::ljos`, `ljos_controls::ljos_style`):
 // `check` holds both to the commit.
 //
-// `node controls.js write DIR REV [DESIGN [OBSERVE]]` copies them from DIR,
-// ljos-ui's `crates/ljos_controls/qml` at REV (`mise run controls`),
-// Ljos.Design from DESIGN, its `crates/ljos_design_qml/qml` at REV, and the
-// Observer from OBSERVE, its `crates/ljos_cli/src/observe` at REV. Without
-// DESIGN or OBSERVE, that directory is read at REV out of the ljos-ui
-// checkout `mise run controls` was given (LJOS_UI, else `../ljos-ui`),
-// which has it.
+// `node controls.js write DIR REV [DESIGN [OBSERVE [STYLES]]]` copies them
+// from DIR, ljos-ui's `crates/ljos_controls/qml` at REV (`mise run
+// controls`), Ljos.Design from DESIGN, its `crates/ljos_design_qml/qml` at
+// REV, the Observer from OBSERVE, its `crates/ljos_cli/src/observe` at REV,
+// and the looks from STYLES, its `crates/ljos_styles/qml` at REV. Without
+// DESIGN, OBSERVE or STYLES, that directory is read at REV out of the
+// ljos-ui checkout `mise run controls` was given (LJOS_UI, else
+// `../ljos-ui`), which has it.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -43,6 +48,9 @@ const FROM = "crates/ljos_controls/qml";
 const DESIGN_FROM = "crates/ljos_design_qml/qml";
 const DESIGN = "Ljos/Design";
 const OWN = "Ljos/Controls";
+// Ljós's looks of its own API, and what of Qt's styles they draw with
+// (ljos-ui's `ljos_styles`): each under its own directory, beside the rest.
+const STYLES_FROM = "crates/ljos_styles/qml";
 // The Observer's window is a file of the `ljos` program, not of a QML
 // module: it is copied to the module the web gives it.
 const OBSERVE_FROM = "crates/ljos_cli/src/observe";
@@ -146,6 +154,44 @@ const byType = (names) => {
 // Whether a file of a checkout is one `controls/` takes.
 const taken = (file) => isComponent(file) && (file.startsWith(`${STYLES}/`) || file.startsWith("Ljos/"));
 
+// The modules a component file imports, by their directories.
+const imported = (text) => [...text.matchAll(/^\s*import\s+([A-Za-z][\w.]*)/gm)].map(([, uri]) => uri.replaceAll(".", "/"));
+
+// What of ljos-ui's `ljos_styles` `controls/` takes, from its files (`read`
+// is a file's text): every module of Ljós's (its looks, `Ljos/Controls/<Look>`,
+// and the glass they share), and of Qt's styles only the `impl` modules
+// those import, as far as they import more. The rest is Qt's API in Ljós's
+// looks (`import QtQuick.Controls.Material`), which the web has of
+// `ljos_controls` (`QtQuick/Controls/Material`): the looks of Ljós's API
+// draw with none of it.
+export function fromStyles(files, read) {
+  const modules = new Map();
+  for (const file of files.filter(isComponent)) {
+    const directory = posix(dirname(file));
+    if (!modules.has(directory)) modules.set(directory, []);
+    modules.get(directory).push(file);
+  }
+  const kept = new Set([...modules.keys()].filter((directory) => directory.startsWith("Ljos/")));
+  const next = [...kept];
+  while (next.length > 0) {
+    for (const module of modules.get(next.pop()).flatMap((file) => imported(read(file)))) {
+      if (kept.has(module) || !modules.has(module) || !/^QtQuick\/Controls\/\w+\/impl$/.test(module)) continue;
+      kept.add(module);
+      next.push(module);
+    }
+  }
+  return [...kept].sort().flatMap((directory) => modules.get(directory));
+}
+
+// Whether the module in `directory` is a look of Ljós's API
+// (`Ljos.Controls.Material`): one beside Ljos.Controls' own parts that
+// draws a `Control`, as each look does. Its every other name is
+// Ljos.Controls', as ljos-ui's `ljos_styles::register_dialect` has it: a
+// file moves from one look to another by its import alone. The glass the
+// Apple looks share draws no `Control`, and has only its own.
+const isLook = (directory, names) =>
+  dirname(directory) === OWN && directory !== OWN_BASIC && directory !== `${OWN}/impl` && names.some((name) => typeOf(name) === "Control");
+
 // The `qmldir` of each module, by its directory, from the QML files there
 // are (`read(file)` is a file's text: whether it is a singleton): a module
 // per directory that has some, and what Ljós's engine makes of them. A
@@ -195,6 +241,10 @@ export function qmldirs(files, read = () => "") {
     }
     // From `controls/<directory>` to the runtime's `<directory>`.
     for (const name of WEB_OWN[directory] ?? []) lines.push(`${typeOf(name)} 1.0 ${"../".repeat(directory.split("/").length + 1)}${directory}/${name}`);
+    // What the look has no file of: Ljos.Controls' own, Basic's it draws
+    // with, and what draws nothing (`AbstractButton`), whose files and the
+    // runtime's code its module is put together from.
+    if (isLook(directory, names)) lines.push(`import ${uri(OWN)} auto`);
     const style = dirname(directory) === STYLES ? directory.split("/").at(-1) : null;
     if (styles.includes(style) && style !== DEFAULT) lines.push(`import ${uri(STYLES)}.${DEFAULT} auto`);
     // What no style draws (`Action`, `AbstractButton`) is Templates', and is
@@ -246,9 +296,15 @@ export function check(root = CONTROLS) {
 // What `controls/LJOS_UI.json` says: the commit and where in ljos-ui.
 export const source = (root = CONTROLS) => JSON.parse(readFileSync(join(root, SOURCE), "utf8"));
 
+// The modules `controls/` holds of ljos_styles, by directory
+// (`Ljos/Controls/Material`, `QtQuick/Controls/Material/impl`).
+export const styled = (root = CONTROLS) => (source(root).paths[STYLES_FROM] ?? []).map((directory) => directory.replace(/\/$/, ""));
+
 // Copies the QML of `from` (ljos-ui's `crates/ljos_controls/qml`), of
-// `design` (its `crates/ljos_design_qml/qml`) and of `observe` (its
-// `crates/ljos_cli/src/observe`), all at `rev`, into `root`.
+// `design` (its `crates/ljos_design_qml/qml`), of `observe` (its
+// `crates/ljos_cli/src/observe`) and of `styles` (its
+// `crates/ljos_styles/qml`, as `fromStyles` takes it), all at `rev`, into
+// `root`.
 //
 // The tree is made in a directory of its own beside `root` and then put
 // in `root`'s place, so `root` is only ever a whole tree: two writes at
@@ -256,17 +312,23 @@ export const source = (root = CONTROLS) => JSON.parse(readFileSync(join(root, SO
 // the last to finish is the one kept. Wiping `root` and writing into it
 // made one write delete the files the other was writing, which failed
 // with ENOTEMPTY and left tracked files deleted.
-export function write(from, rev, root = CONTROLS, design, observe) {
+export function write(from, rev, root = CONTROLS, design, observe, styles) {
   const listed = (directory, keep) =>
     walk(directory)
       .map((file) => posix(relative(directory, file)))
       .filter(keep)
       .map((file) => [file, join(directory, file)]);
+  const looks = styles ? fromStyles(walk(styles).map((file) => posix(relative(styles, file))), (file) => readFileSync(join(styles, file), "utf8")) : [];
   const copied = [
     ...listed(from, (file) => taken(file) && !file.startsWith(`${DESIGN}/`)),
     ...(design ? listed(design, (file) => file.startsWith(`${DESIGN}/`) && isComponent(file)) : []),
     ...(observe ? OBSERVED.map((file) => [`${OBSERVER}/${file}`, join(observe, file)]) : []),
+    ...looks.map((file) => [file, join(styles, file)]),
   ].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  // Two of ljos-ui's crates with a file of one name would have one put
+  // over the other, unsaid.
+  const twice = copied.map(([file]) => file).filter((file, index, all) => all.indexOf(file) !== index);
+  if (twice.length > 0) throw new Error(`controls: more than one of ljos-ui's directories has ${twice.join(", ")}`);
   mkdirSync(dirname(root), { recursive: true });
   // Beside `root`, so it is on its file system and moves into place whole.
   const fresh = mkdtempSync(join(dirname(root), `.${basename(root)}-`));
@@ -286,6 +348,8 @@ export function write(from, rev, root = CONTROLS, design, observe) {
       ...(design ? { [DESIGN_FROM]: [`${DESIGN}/`] } : {}),
       // Its files are put in `Ljos/Observer/`, not under their own path.
       ...(observe ? { [OBSERVE_FROM]: [`${OBSERVER}/`] } : {}),
+      // Each module of it that is taken: not all of its directory is.
+      ...(styles ? { [STYLES_FROM]: tops(looks.map((file) => `${posix(dirname(file))}/`)) } : {}),
     };
     const said = { repository: "https://github.com/hal-c2/ljos-ui", paths, rev, files: sums };
     writeFileSync(join(fresh, SOURCE), JSON.stringify(said, null, 2) + "\n");
@@ -296,6 +360,9 @@ export function write(from, rev, root = CONTROLS, design, observe) {
   }
   return copied.length;
 }
+
+// The directories of `all` that are in none of the others.
+const tops = (all) => [...new Set(all)].sort().filter((directory, _, every) => !every.some((other) => other !== directory && directory.startsWith(other)));
 
 // Puts the tree `fresh` in `root`'s place. A directory cannot be renamed
 // over one that has files, so the old tree is moved aside first; under a
@@ -358,7 +425,7 @@ function readAt(checkout, rev, path) {
 }
 
 if (process.argv[1] === import.meta.filename) {
-  const [command, from, rev, design, observe] = process.argv.slice(2);
+  const [command, from, rev, design, observe, styles] = process.argv.slice(2);
   if (command === "write" && from && /^[0-9a-f]{40}$/.test(rev ?? "")) {
     const checkout = process.env.usage_ljos_ui ?? process.env.LJOS_UI ?? "../ljos-ui";
     const given = (dir, path) => (dir ? { dir, remove: () => {} } : readAt(checkout, rev, path));
@@ -368,7 +435,8 @@ if (process.argv[1] === import.meta.filename) {
     try {
       read.push(given(design, DESIGN_FROM));
       read.push(given(observe, OBSERVE_FROM));
-      console.log(`controls: ${write(from, rev, CONTROLS, read[0].dir, read[1].dir)} files of ljos-ui ${rev}`);
+      read.push(given(styles, STYLES_FROM));
+      console.log(`controls: ${write(from, rev, CONTROLS, read[0].dir, read[1].dir, read[2].dir)} files of ljos-ui ${rev}`);
     } finally {
       for (const each of read) each.remove();
     }
@@ -377,7 +445,7 @@ if (process.argv[1] === import.meta.filename) {
     for (const problem of problems) console.error(problem);
     process.exit(problems.length > 0 ? 1 : 0);
   } else {
-    console.error("usage: node controls.js write DIR REV [DESIGN [OBSERVE]] | check");
+    console.error("usage: node controls.js write DIR REV [DESIGN [OBSERVE [STYLES]]] | check");
     process.exit(2);
   }
 }

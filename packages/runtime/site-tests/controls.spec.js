@@ -7,9 +7,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { build } from "vite";
 import { buildSite } from "../site.js";
-import { check, DRAWN, qmldirs, source } from "../controls.js";
+import { check, DRAWN, fromStyles, qmldirs, source } from "../controls.js";
 import qml, { installed } from "../vite.js";
-import { bundle, compilerFile as qmlc, fixtures } from "./bundle.js";
+import { bundle, compilerFile as qmlc, fixtures, manifest } from "./bundle.js";
 import { expect, serve, test } from "./served.js";
 
 // A stand-in for an installed Qt with Qt Quick Controls (`qt-styles/README.md`).
@@ -109,6 +109,46 @@ test("a site that imports Ljos.Controls and Ljos.Design builds where no Qt is in
     });
   } finally {
     made.remove();
+  }
+});
+
+// What of Ljós's looks of its API (ljos_styles) a site's scripts carry: a
+// singleton of compiled QML is named in them by its module
+// (`Ljos.Controls.Material.MaterialTheme`, `QtQuick.Controls.Material.impl.M3`).
+const LOOKS = /\b(?:Ljos\.Controls\.(?:Fluent|LiquidGlass|Material|Windows|iOS|macOS)|QtQuick\.Controls\.(?:FluentWinUI3|Material|iOS|macOS)\.impl)\.\w+/g;
+const looks = (out) =>
+  new Set(
+    readdirSync(out, { recursive: true })
+      .filter((file) => file.endsWith(".js"))
+      .flatMap((file) => readFileSync(join(out, file), "utf8").match(LOOKS) ?? []),
+  );
+
+// A look is a module a page imports (#397): it carries the one it imports
+// and none of the others, and a page of Ljos.Controls alone none of them.
+test("a site carries the look of Ljos.Controls it imports, and none it does not", async ({ page }) => {
+  const plain = bundle("ljos-controls");
+  const material = bundle("ljos-controls", (dir, written) => {
+    const shell = join(dir, "Shell.qml");
+    writeFileSync(shell, readFileSync(shell, "utf8").replace("import Ljos.Controls\n", "import Ljos.Controls.Material\n"));
+    Object.assign(written, manifest(dir));
+  });
+  try {
+    await test.step("build the site of Ljos.Controls", () => withoutQt(() => buildSite({ dir: plain.dir, out: plain.out, qmlc })), { timeout: BUILD });
+    expect([...looks(plain.out)]).toEqual([]);
+    await test.step("build the site of Ljos.Controls.Material", () => withoutQt(() => buildSite({ dir: material.dir, out: material.out, qmlc })), { timeout: BUILD });
+    const carried = [...looks(material.out)];
+    expect(carried).toContain("Ljos.Controls.Material.MaterialTheme");
+    expect(carried.filter((name) => !/^(?:Ljos\.Controls|QtQuick\.Controls)\.Material\./.test(name))).toEqual([]);
+    await opened(page, material.out, async () => {
+      const go = page.getByRole("button", { name: "Go" });
+      // M3's height of a button, as ljos-ui's features/controls/styles/material.feature has it.
+      expect(await go.boundingBox()).toMatchObject({ height: 40 });
+      await go.click();
+      await expect(page.getByText("clicked 1", { exact: true })).toBeVisible();
+    });
+  } finally {
+    plain.remove();
+    material.remove();
   }
 });
 
@@ -274,6 +314,18 @@ test("Ljós's own modules, Ljos.Design and the Observer are copied with its cont
     "crates/ljos_controls/qml": ["QtQuick/Controls/", "Ljos/Controls/"],
     "crates/ljos_design_qml/qml": ["Ljos/Design/"],
     "crates/ljos_cli/src/observe": ["Ljos/Observer/"],
+    "crates/ljos_styles/qml": [
+      "Ljos/Controls/Fluent/",
+      "Ljos/Controls/LiquidGlass/",
+      "Ljos/Controls/Material/",
+      "Ljos/Controls/Windows/",
+      "Ljos/Controls/iOS/",
+      "Ljos/Controls/macOS/",
+      "QtQuick/Controls/FluentWinUI3/impl/",
+      "QtQuick/Controls/Material/impl/",
+      "QtQuick/Controls/iOS/impl/",
+      "QtQuick/Controls/macOS/impl/",
+    ],
   });
   // The window `ljos observe` opens, as a type of the module its client is.
   const observer = qmldirs(["Ljos/Observer/Observer.qml"]).get("Ljos/Observer/qmldir");
@@ -283,4 +335,40 @@ test("Ljós's own modules, Ljos.Design and the Observer are copied with its cont
     expect(observer).toContain(`\n${name} 1.0 ../../../Ljos/Observer/${name}.qml\n`);
     expect(existsSync(new URL(`../Ljos/Observer/${name}.qml`, import.meta.url))).toBe(true);
   }
+});
+
+// Of ljos_styles, the web takes Ljós's modules and the `impl` modules of
+// Qt's styles they import, as far as those import more: Qt's API in Ljós's
+// looks (`QtQuick/Controls/Material`) is `ljos_controls`' on the web. A
+// look's every other name is Ljos.Controls', as ljos-ui's
+// `ljos_styles::register_dialect` has it; the glass is only its own.
+test("Ljós's looks are copied with the impl modules they draw with, and name Ljos.Controls' types besides their own", () => {
+  const singleton = "pragma Singleton\nimport QtQuick\nQtObject {}\n";
+  const files = {
+    "Ljos/Controls/Material/Button.qml": "import QtQuick.Templates as T\nimport QtQuick.Controls.Material.impl\nT.Button {}\n",
+    "Ljos/Controls/Material/Control.qml": "import QtQuick.Templates as T\nT.Control {}\n",
+    "Ljos/Controls/Material/MaterialTheme.qml": singleton,
+    "Ljos/Controls/LiquidGlass/Glass.qml": "import QtQuick\nItem {}\n",
+    "QtQuick/Controls/Material/impl/Ripple.qml": "import QtQuick\nItem {}\n",
+    "QtQuick/Controls/Material/impl/M3.qml": singleton,
+    "QtQuick/Controls/Material/Button.qml": "import QtQuick.Controls.Material.impl\nItem {}\n",
+    "QtQuick/Controls/Windows/impl/Bevel.qml": "import QtQuick\nItem {}\n",
+  };
+  const kept = fromStyles(Object.keys(files), (file) => files[file]);
+  expect(kept).toEqual([
+    "Ljos/Controls/LiquidGlass/Glass.qml",
+    "Ljos/Controls/Material/Button.qml",
+    "Ljos/Controls/Material/Control.qml",
+    "Ljos/Controls/Material/MaterialTheme.qml",
+    "QtQuick/Controls/Material/impl/Ripple.qml",
+    "QtQuick/Controls/Material/impl/M3.qml",
+  ]);
+  const made = qmldirs(kept, (file) => files[file] ?? "");
+  const header = "# Written by ljos-web (packages/runtime/controls.js) for Ljós's own QML: not Qt's.";
+  const qmldir = (...lines) => [header, ...lines].join("\n") + "\n";
+  expect(made.get("Ljos/Controls/Material/qmldir")).toBe(
+    qmldir("module Ljos.Controls.Material", "Button 1.0 Button.qml", "Control 1.0 Control.qml", "singleton MaterialTheme 1.0 MaterialTheme.qml", "import Ljos.Controls auto"),
+  );
+  expect(made.get("Ljos/Controls/LiquidGlass/qmldir")).toBe(qmldir("module Ljos.Controls.LiquidGlass", "Glass 1.0 Glass.qml"));
+  expect(made.get("QtQuick/Controls/Material/impl/qmldir")).toBe(qmldir("module QtQuick.Controls.Material.impl", "singleton M3 6.0 M3.qml", "Ripple 6.0 Ripple.qml"));
 });

@@ -1,0 +1,127 @@
+// Ljos.Controls.iOS (docs/DIALECT.md §4.16; docs/research/native-styles.md): Ljos.Controls' TabBar drawn after Apple's Human Interface Guidelines, "Segmented controls" (developer.apple.com/design/human-interface-guidelines/segmented-controls).
+//
+// A UISegmentedControl: a 32-point track on the tertiary fill, its tabs of
+// equal width, and the current one a raised pill that springs to it (it
+// moves without the spring with reduced motion). Tabs too many to fit
+// scroll, and the current one is kept in view.
+import QtQuick
+import QtQuick.Templates as T
+import QtQuick.Controls.iOS.impl
+import Ljos.Controls.LiquidGlass
+
+T.TabBar {
+    id: control
+
+    implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
+                            contentWidth + leftPadding + rightPadding)
+    implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
+                             contentHeight + topPadding + bottomPadding)
+
+    // DECISION: under glass the row clips its tabs and the bar does not,
+    // so the glass's shadow is not cut at the bar's edge.
+    clip: !IOSTheme.glass
+    spacing: 0
+    // The pill's inset from the track.
+    padding: IOSTheme.spacingSmall / 2
+
+    // A row of the tabs that scrolls when they do not fit, and keeps the
+    // current one in view. The pill is its first child, under the tabs.
+    contentItem: Component {
+        ListView {
+            model: control.contentModel
+            currentIndex: control.currentIndex
+
+            spacing: control.spacing
+            orientation: ListView.Horizontal
+            boundsBehavior: Flickable.StopAtBounds
+            flickableDirection: Flickable.AutoFlickIfNeeded
+            snapMode: ListView.SnapToItem
+
+            highlightMoveDuration: 0
+            highlightRangeMode: ListView.ApplyRange
+            preferredHighlightBegin: IOSTheme.minimumTarget
+            preferredHighlightEnd: width - IOSTheme.minimumTarget
+            clip: IOSTheme.glass
+
+            Item {
+                id: pill
+                objectName: "pill"
+                // `count` is read so the pill finds its tab once they exist.
+                readonly property Item target: control.count > 0 && control.currentIndex >= 0
+                                               ? control.itemAt(control.currentIndex) : null
+                z: -1
+                visible: target !== null
+                x: target ? target.x : 0
+                y: target ? target.y : 0
+                width: target ? target.width : 0
+                height: target ? target.height : 0
+
+                // DECISION: a spring where the pill settles, none with
+                // reduced motion; the tabs' weight still changes.
+                Behavior on x {
+                    enabled: !IOSTheme.reducedMotion && pill.visible
+                    SpringAnimation {
+                        spring: IOSTheme.spring
+                        damping: IOSTheme.damping
+                        epsilon: 0.25
+                    }
+                }
+                Behavior on width {
+                    enabled: !IOSTheme.reducedMotion && pill.visible
+                    NumberAnimation { duration: IOSTheme.settle; easing.type: Easing.OutCubic }
+                }
+
+                // On glass: a capsule of plain fill, no shadow, since glass
+                // is never laid on glass (docs/research/liquid-glass.md §6).
+                SoftShadow {
+                    visible: !IOSTheme.glass
+                    width: parent.width
+                    height: parent.height
+                    radius: IOSTheme.segmentRadius - control.padding
+                    offset: 1
+                    spread: 2
+                    color: IOSTheme.shadow
+                }
+                Rectangle {
+                    width: parent.width
+                    height: parent.height
+                    radius: IOSTheme.glass ? height / 2 : IOSTheme.segmentRadius - control.padding
+                    color: IOSTheme.glass ? IOSTheme.tertiarySystemFill : IOSTheme.selectedSegment
+                }
+            }
+        }
+    }
+
+    background: Component {
+        Item {
+            implicitHeight: IOSTheme.segmentHeight
+
+            Rectangle {
+                objectName: "track"
+                width: parent.width
+                height: parent.height
+                radius: IOSTheme.segmentRadius
+                color: IOSTheme.tertiarySystemFill
+                visible: !IOSTheme.glass
+            }
+            // Liquid Glass (iOS 26; docs/research/liquid-glass.md §6): the bar is
+            // a capsule of glass floating over the content, the current tab a
+            // capsule of plain fill on it. DECISION: the style gives the shape and
+            // the material; where the bar floats (inset from the bottom edge) is
+            // the app's layout, as any control's place is.
+            Glass {
+                objectName: "glass"
+                width: parent.width
+                height: parent.height
+                visible: IOSTheme.glass
+                size: LiquidGlass.medium
+                schemeDark: IOSTheme.dark
+                highContrast: IOSTheme.highContrast
+                borders: IOSStyle.glassBorders
+                reducedMotion: IOSTheme.reducedMotion
+                glassLook: IOSTheme.glassLook
+                radius: height / 2
+            }
+        }
+    }
+}

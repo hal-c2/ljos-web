@@ -1,0 +1,16 @@
+# Written by ljos-web (packages/runtime/controls.js) for Ljós's own QML: not Qt's.
+module QtQuick.Controls.FluentWinUI3.impl
+AcrylicBackground 6.0 AcrylicBackground.qml
+BottomStroke 6.0 BottomStroke.qml
+CheckIndicator 6.0 CheckIndicator.qml
+Chevron 6.0 Chevron.qml
+ControlBackground 6.0 ControlBackground.qml
+FocusFrame 6.0 FocusFrame.qml
+PopupBackground 6.0 PopupBackground.qml
+RadioIndicator 6.0 RadioIndicator.qml
+SliderGroove 6.0 SliderGroove.qml
+SliderHandle 6.0 SliderHandle.qml
+SubtleBackground 6.0 SubtleBackground.qml
+SwitchIndicator 6.0 SwitchIndicator.qml
+TextFieldBackground 6.0 TextFieldBackground.qml
+singleton Tokens 6.0 Tokens.qml

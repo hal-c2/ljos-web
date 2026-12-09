@@ -1,0 +1,5 @@
+# Written by ljos-web (packages/runtime/controls.js) for Ljós's own QML: not Qt's.
+module Ljos.Controls.LiquidGlass
+Glass 1.0 Glass.qml
+GlassGroup 1.0 GlassGroup.qml
+singleton LiquidGlass 1.0 LiquidGlass.qml
