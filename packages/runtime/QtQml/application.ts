@@ -274,7 +274,9 @@ function word(text: string): string {
 // first, then each parameter of its query as an option, `?doc=a&draft` as
 // `--doc=a` and `--draft`. A program reads `--doc=a` the same from the page
 // as from `ljos run app.ljos -- --doc=a`, and the page's host from the
-// address. A page made on a server has no address.
+// address. A page prerendered on a server has the prerender's address
+// (server/dom.js) and no query; only where there is no location at all
+// are there no arguments.
 function started(): string[] {
   const address = (globalThis as { location?: { href?: string } }).location?.href;
   if (!address) return [];
