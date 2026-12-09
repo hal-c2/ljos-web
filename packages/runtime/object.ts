@@ -94,7 +94,9 @@ export interface QObject {
   $remove?: (child: QObject) => void;
   // What an Item's `resources` holds without drawing it.
   $held?: readonly QObject[];
-  $mounted?: (element: Element, options: MountOptions) => void;
+  // `room`, where `mount` gives it, is the element's size as it was
+  // before the object went in.
+  $mounted?: (element: Element, options: MountOptions, room?: { width: number; height: number }) => void;
   $block?: QObject;
 }
 
@@ -3764,8 +3766,12 @@ export function mount(Component: Mountable, element: Element, props: Props = {},
   asMaking(() => {
     root = made(Component, props, reloadable);
     element.classList.add("q-scene");
+    // The element's room, read before the object is in it: read after,
+    // the browser would lay the whole object out to answer, in the middle
+    // of making it, and again once it is made (#264).
+    const room = { width: element.clientWidth, height: element.clientHeight };
     if (root.object.$node) element.append(root.object.$node);
-    root.within(() => root.object.$mounted?.(element, options));
+    root.within(() => root.object.$mounted?.(element, options, room));
   });
   if (!reloadable) return root;
   const handle: Mounted = {
