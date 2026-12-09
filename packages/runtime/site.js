@@ -1028,9 +1028,18 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
     // repository. The prerender below is made with the same one, so
     // what it writes is what the page would make.
     const kernel = kernelNamed() === "wasm" ? join(runtime, "kernel/checked.js") : join(runtime, "kernel/solid.js");
+    // The bundle as a module's id names it, through a link or not.
+    const bundled = [...new Set([dir, realpathSync(dir)])].map((at) => at + sep);
     const shared = {
       configFile: false,
       root: stage,
+      // The bundle's scripts are each `qmlc`'s to compile to JavaScript
+      // (`?qml`): Vite's TypeScript pass, which goes by a file's name and not
+      // by that mark, is kept off them, as it would only read them again,
+      // and with them the bundle's tsconfig.json, whose `extends` may name
+      // the file ljos-ui's `ljos check` writes into `.ljos/`, which a fresh
+      // checkout has not got.
+      oxc: { exclude: [/\.js$/, ...bundled.map((at) => new RegExp(`^${at.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}`))] },
       base: "./",
       logLevel,
       cacheDir: join(runtime, "node_modules/.vite/ljos-site"),
@@ -1060,8 +1069,6 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
           return !path.startsWith("../") && !isAbsolute(path) && inspect(path) ? path : false;
         }
       : false;
-    // The bundle as a module's id names it, through a link or not.
-    const bundled = [...new Set([dir, realpathSync(dir)])].map((at) => at + sep);
     // What the entry's own file would hold: the modules the entry imports,
     // however far down, that no module imported later reaches. A module
     // imported later that the entry already imports is loaded with it,

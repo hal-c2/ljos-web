@@ -21,6 +21,13 @@ const edit = (dir, manifest, path, line) => {
   file(manifest, path).bytes = Buffer.byteLength(text);
 };
 
+// A listed file's `what` changed to `to`, the manifest kept true of it.
+const use = (dir, manifest, path, what, to) => {
+  const text = readFileSync(join(dir, path), "utf8").replace(what, to);
+  writeFileSync(join(dir, path), text);
+  file(manifest, path).bytes = Buffer.byteLength(text);
+};
+
 const REFUSED = [
   ["a bundle of another format is refused", (_, m) => (m.format = "ljos-bundle"), /a ljos-bundle 1 for web is not a site bundle this builds/],
   ["a bundle of another version is refused", (_, m) => (m.version = 2), /a ljos-site 2 for web is not a site bundle this builds/],
@@ -125,11 +132,31 @@ test("what a document imports by path from the bundle's own files is built", asy
   }
 });
 
+// An app's tsconfig.json extends the one `ljos check` writes into `.ljos/`
+// (ljos-ui's `ljos check`), which a clean checkout does not have yet: it is
+// for the editor and the checker, and the site builds without it.
+test("a tsconfig that extends a file Ljós's checker writes builds before the checker has run", async () => {
+  const made = bundle("project", (dir, m) => {
+    add(dir, m, "tsconfig.json", '{\n  "extends": "./.ljos/tsconfig.base.json"\n}\n');
+    // A module a module imports is the bundler's to read, as TypeScript.
+    add(dir, m, "parts/twice.ts", "export function twice(n: number): number { return n * 2 }\n");
+    add(dir, m, "parts/half.lts", 'import { twice } from "./twice.ts"\nexport function half(n: number): number { return twice(n) / 4 }\n');
+    edit(dir, m, "Shell.qml", 'import "parts/half.lts" as Half\n');
+    use(dir, m, "Shell.qml", "Column {", 'Column {\n    Text { text: "half " + Half.half(8) }');
+  });
+  try {
+    await expect(buildSite({ dir: made.dir, out: made.out, qmlc, with: [design] })).resolves.toMatchObject({ out: made.out });
+  } finally {
+    made.remove();
+  }
+});
+
 test("a declaration file beside a module is the editor's, and not read for what it imports", async () => {
   const made = bundle("project", (dir, m) => {
     add(dir, m, "parts/half.lts", "export function half(n: number): number { return n / 2 }\n");
     add(dir, m, "parts/half.d.ts", 'import type { Rect } from "geometry"\nexport declare function half(n: number): number\n');
     edit(dir, m, "Shell.qml", 'import "parts/half.lts" as Half\n');
+    use(dir, m, "Shell.qml", "Column {", 'Column {\n    Text { text: "half " + Half.half(8) }');
   });
   try {
     await expect(buildSite({ dir: made.dir, out: made.out, qmlc, with: [design] })).resolves.toMatchObject({ out: made.out });
