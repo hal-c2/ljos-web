@@ -19,7 +19,7 @@ import { awaitedLoad, whenAwaited, connect, contents, defineType, derived, effec
 import { speaks } from "../QtQuick/Accessible.ts";
 import { Item } from "../QtQuick/Item.js";
 import { MouseArea } from "../QtQuick/MouseArea.js";
-import { prerenderedAt } from "./address.js";
+import { carriedLoads, prerenderedAt } from "./address.js";
 import { History, Location, Pattern, relative, resolve, Table } from "./route.js";
 
 const MAX_REDIRECTS = 8;
@@ -193,9 +193,24 @@ function go(self, location, how, { redirects = 0, first = location, at = undefin
       return go(self, to, how, { redirects: redirects + 1, first, at, redirected: true });
     }
   }
+  // A page a site's build made carries what its routes loaded there: the
+  // first navigation of its router, to where the page was made, is given
+  // that instead of loading it again. Any later one loads its own.
+  const carried = s.carried?.location === location && s.carried.data.length === chain.length ? s.carried.data : null;
+  const waited = s.carried?.waited === true;
+  s.carried = null;
   const data = [];
   let waits = false;
-  for (const route of chain) {
+  for (const [depth, route] of chain.entries()) {
+    if (Array.isArray(carried?.[depth])) {
+      // Where the page was made, what it waited for came in its own time,
+      // and the page was written in that order: what it carries comes the
+      // same way, so the hydration takes it over as written.
+      const v = carried[depth][0];
+      waits ||= waited;
+      data.push(waited ? Promise.resolve(v) : v);
+      continue;
+    }
     const f = read(route, "load");
     if (!callable(f)) {
       data.push(undefined);
@@ -215,7 +230,7 @@ function go(self, location, how, { redirects = 0, first = location, at = undefin
     waits ||= thenable(v);
     data.push(v);
   }
-  const prepared = { location, path: loc.path, pattern, how, at, redirected, chain, names, params, search, data };
+  const prepared = { location, path: loc.path, pattern, how, at, redirected, chain, names, params, search, data, waited: waits };
   if (!waits) return commit(self, prepared);
   let released;
   const gone = new Promise((done) => (released = done));
@@ -361,6 +376,20 @@ function popTo(h, mark, location) {
   h.replace(location);
 }
 
+// What a route loaded as a page carries it: `[value]` for plain data (what
+// JSON keeps as it is), null for anything else, which the page loads again.
+function carriable(value) {
+  const plain = (v, depth) => {
+    if (v === null || typeof v === "string" || typeof v === "boolean") return true;
+    if (typeof v === "number") return Number.isFinite(v);
+    if (typeof v !== "object" || depth > 64) return false;
+    if (Array.isArray(v)) return v.every((each) => plain(each, depth + 1));
+    const proto = Object.getPrototypeOf(v);
+    return (proto === Object.prototype || proto === null) && Object.values(v).every((each) => plain(each, depth + 1));
+  };
+  return plain(value, 0) ? [value] : null;
+}
+
 function noComponent(p, depth) {
   return depth + 1 === p.chain.length ? `the route ${p.pattern} has no component` : `a route above ${p.pattern} has no component`;
 }
@@ -405,6 +434,9 @@ function commit(self, p) {
     }
   }
   s.current = p;
+  // Where a site's page is made, what it loaded is written with it, as
+  // far as it is data a page can carry.
+  if (s.page?.base === null) globalThis.document?.$routeLoaded?.({ location: p.location, waited: p.waited === true, data: p.data.map(carriable) });
   publish(self, p, s.history.canGoBack());
   const done = { p, before, wrote: wrote && { how: wrote, mark: markOf(s.history), location: s.history.current() } };
   // A page made for a location went somewhere else as it was made: the
@@ -865,6 +897,8 @@ export const Router = defineType("Router", Item, {
       // The id of the browser's entry for each of the router's marks.
       entries: new Map(),
     });
+    // What the page was made with, for its first navigation.
+    s.carried = s.page && s.page.base !== null ? carriedLoads() : null;
     routers.push(self);
     if (s.page && s.page.base !== null && browsing()) arrived(s, markOfEntry(), entryOf());
     const popped = () => {
