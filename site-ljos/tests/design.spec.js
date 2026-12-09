@@ -583,8 +583,8 @@ for (const viewport of [
 // wherever it was scrolled to, so its second is read, in a window tall
 // enough to hold it whole at any of the shells' code sizes.
 for (const [route, name, nth, colorScheme, width] of [
-  ["/quality/motion/", "Edit Main.qml", 1, "light", 1440],
-  ["/quality/motion/", "Edit Main.qml", 1, "dark", 390],
+  ["/quality/motion/", "Edit Main.ljos", 1, "light", 1440],
+  ["/quality/motion/", "Edit Main.ljos", 1, "dark", 390],
   ["/", "Edit the Pantry's Shell.ljos", 0, "dark", 1440],
   ["/", "Edit the Pantry's Shell.ljos", 0, "light", 390],
 ]) {
@@ -698,9 +698,9 @@ test("a live example that is a window stands in its block, not over the page", a
     await page.waitForSelector('#app[data-ljos-hydrated="true"]');
     // The example runs once a reader edits it; until then its picture
     // stands, and there is no window.
-    const code = page.getByRole("textbox", { name: "Edit Main.qml" }).filter({ hasText: "Fades in without moving" });
+    const code = page.getByRole("textbox", { name: "Edit Main.ljos" }).filter({ hasText: "Fades in without moving" });
     await code.click();
-    const editor = page.locator('.cm-content[aria-label="Edit Main.qml"]').filter({ hasText: "Fades in without moving" });
+    const editor = page.locator('.cm-content[aria-label="Edit Main.ljos"]').filter({ hasText: "Fades in without moving" });
     await expect(editor).toBeFocused({ timeout: 30_000 });
     await page.keyboard.press("ControlOrMeta+End");
     await page.keyboard.type("\n// edited");
@@ -710,7 +710,7 @@ test("a live example that is a window stands in its block, not over the page", a
     const place = () =>
       page.evaluate(() => {
         const held = [...document.querySelectorAll(".qq-window")].find((window) => !window.querySelector(".qq-window") && /Fades in without moving/.test(window.textContent));
-        const code = [...document.querySelectorAll('.cm-content[aria-label="Edit Main.qml"]')].find((node) => /Fades in without moving/.test(node.textContent));
+        const code = [...document.querySelectorAll('.cm-content[aria-label="Edit Main.ljos"]')].find((node) => /Fades in without moving/.test(node.textContent));
         if (!held || !code) return null;
         let scroller = held.parentElement;
         while (scroller && !(scroller.scrollHeight > scroller.clientHeight && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
