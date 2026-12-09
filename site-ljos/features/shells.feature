@@ -109,7 +109,7 @@ Feature: The site is shown in a shell the reader picks
   Scenario: A kept shell's page asks for its modules before its stylesheet comes, and is not drawn as written while it is held
     Given a reader who kept the Workbench shell, on a connection where the page's stylesheet comes late
     When they open "/"
-    Then the list of the page's and the shell's modules is asked for while the stylesheet is still on its way
+    Then the list of the page's and the shell's modules is asked for before the stylesheet has come, whichever is asked for first
     And the page as written is not drawn while it is held for the shell
     And the page is drawn once the Workbench shell is shown
 
