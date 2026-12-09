@@ -178,6 +178,22 @@ function shown() {
     }
 }
 
+// Calls `then()` once the browser has drawn the next frame: work that
+// would hold that frame back (what is below the page's first screen,
+// Running.ljos `waiting`) comes after the shell is seen. Where nothing
+// is drawn (a build, a page with no window) it is called at once.
+function whenDrawn(then) {
+    if (!globalThis.requestAnimationFrame || !globalThis.setTimeout || !globalThis.document || globalThis.document.hidden) {
+        then();
+        return;
+    }
+    // A frame's callbacks run before it is drawn; a task they set going
+    // runs after.
+    globalThis.requestAnimationFrame(function () {
+        globalThis.setTimeout(then, 0);
+    });
+}
+
 // Whether the head's watchdog (assets/head.html) has shown the page
 // already, the kept shell not yet in: it says so on the root,
 // `data-ljos-shell-late`, on its timer or as its fade starts. A page
