@@ -1,0 +1,23 @@
+# Written by ljos-web (packages/runtime/controls.js) for Ljós's own QML: not Qt's.
+module QtQuick.Controls.iOS.impl
+ActivitySpokes 6.0 ActivitySpokes.qml
+ButtonPlate 6.0 ButtonPlate.qml
+CheckIndicator 6.0 CheckIndicator.qml
+Checkmark 6.0 Checkmark.qml
+Chevron 6.0 Chevron.qml
+DisclosureIndicator 6.0 DisclosureIndicator.qml
+FieldBackground 6.0 FieldBackground.qml
+FocusRing 6.0 FocusRing.qml
+singleton IOSStyle 6.0 IOSStyle.qml
+Platter 6.0 Platter.qml
+RadioIndicator 6.0 RadioIndicator.qml
+RowBackground 6.0 RowBackground.qml
+RowLabel 6.0 RowLabel.qml
+ScrollThumb 6.0 ScrollThumb.qml
+SegmentPill 6.0 SegmentPill.qml
+SheetGrabber 6.0 SheetGrabber.qml
+SliderHandle 6.0 SliderHandle.qml
+SliderTrack 6.0 SliderTrack.qml
+SoftShadow 6.0 SoftShadow.qml
+Stepper 6.0 Stepper.qml
+SwitchIndicator 6.0 SwitchIndicator.qml

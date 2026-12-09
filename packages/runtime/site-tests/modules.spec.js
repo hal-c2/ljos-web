@@ -20,6 +20,10 @@ test("modules.json is what the package exports, with what is compiled from Qt an
   expect(list.modules).toContainEqual({ module: "Ljos.Controls.impl", from: "ljos", needs: [] });
   expect(list.modules).toContainEqual({ module: "Ljos.Controls", from: "runtime", needs: [] });
   expect(list.modules).toContainEqual({ module: "Ljos.Controls.Basic", from: "runtime", needs: [] });
+  // Ljós's looks of its API, from ljos_styles (#397).
+  for (const look of ["Fluent", "LiquidGlass", "Material", "Windows", "iOS", "macOS"]) {
+    expect(list.modules).toContainEqual({ module: `Ljos.Controls.${look}`, from: "ljos", needs: [] });
+  }
   expect(list.modules).toContainEqual({ module: "QtQuick", from: "runtime", needs: [] });
   // What the runtime has of a style is its C++ types; its controls are
   // Ljós's QML, and an installed Qt's for a style Ljós has none of.

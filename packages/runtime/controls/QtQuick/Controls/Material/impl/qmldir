@@ -1,2 +1,12 @@
 # Written by ljos-web (packages/runtime/controls.js) for Ljós's own QML: not Qt's.
 module QtQuick.Controls.Material.impl
+CheckIndicator 6.0 CheckIndicator.qml
+ElevationShadow 6.0 ElevationShadow.qml
+FloatingPlaceholder 6.0 FloatingPlaceholder.qml
+singleton M3 6.0 M3.qml
+RadioIndicator 6.0 RadioIndicator.qml
+Ripple 6.0 Ripple.qml
+SliderHandle 6.0 SliderHandle.qml
+StateLayer 6.0 StateLayer.qml
+SwitchIndicator 6.0 SwitchIndicator.qml
+TextContainer 6.0 TextContainer.qml

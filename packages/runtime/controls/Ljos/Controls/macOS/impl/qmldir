@@ -1,0 +1,4 @@
+# Written by ljos-web (packages/runtime/controls.js) for Ljós's own QML: not Qt's.
+module Ljos.Controls.macOS.impl
+PopupEnter 1.0 PopupEnter.qml
+PopupExit 1.0 PopupExit.qml

@@ -1,0 +1,21 @@
+# Written by ljos-web (packages/runtime/controls.js) for Ljós's own QML: not Qt's.
+module QtQuick.Controls.macOS.impl
+singleton Aqua 6.0 Aqua.qml
+Bezel 6.0 Bezel.qml
+CheckMark 6.0 CheckMark.qml
+FieldBezel 6.0 FieldBezel.qml
+FocusRing 6.0 FocusRing.qml
+Glyph 6.0 Glyph.qml
+MenuSurface 6.0 MenuSurface.qml
+PopUpArrows 6.0 PopUpArrows.qml
+PopUpPlate 6.0 PopUpPlate.qml
+PopupFade 6.0 PopupFade.qml
+PopupFadeOut 6.0 PopupFadeOut.qml
+ProgressTrack 6.0 ProgressTrack.qml
+RadioMark 6.0 RadioMark.qml
+Segment 6.0 Segment.qml
+SliderKnob 6.0 SliderKnob.qml
+SliderTrack 6.0 SliderTrack.qml
+Spinner 6.0 Spinner.qml
+StepperArrows 6.0 StepperArrows.qml
+SwitchMark 6.0 SwitchMark.qml

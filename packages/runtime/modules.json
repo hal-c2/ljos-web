@@ -23,7 +23,37 @@
       "needs": []
     },
     {
+      "module": "Ljos.Controls.Fluent",
+      "from": "ljos",
+      "needs": []
+    },
+    {
+      "module": "Ljos.Controls.LiquidGlass",
+      "from": "ljos",
+      "needs": []
+    },
+    {
+      "module": "Ljos.Controls.Material",
+      "from": "ljos",
+      "needs": []
+    },
+    {
+      "module": "Ljos.Controls.Windows",
+      "from": "ljos",
+      "needs": []
+    },
+    {
+      "module": "Ljos.Controls.iOS",
+      "from": "ljos",
+      "needs": []
+    },
+    {
       "module": "Ljos.Controls.impl",
+      "from": "ljos",
+      "needs": []
+    },
+    {
+      "module": "Ljos.Controls.macOS",
       "from": "ljos",
       "needs": []
     },
