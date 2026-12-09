@@ -36,6 +36,7 @@ import {
 } from "../../QtQuick/animation/PropertyAnimation.js";
 import { calmed } from "./motion.js";
 import { Flickable } from "../../QtQuick/Flickable.js";
+import { FocusScope } from "../../QtQuick/FocusScope.js";
 import { font } from "../../QtQml/application.ts";
 import { Font as FontEnums } from "../../QtQuick/font.ts";
 import { DropArea } from "../../QtQuick/Drag.js";
@@ -43,6 +44,7 @@ import { PointerDevice } from "../../QtQuick/handlers.js";
 import { Image } from "../../QtQuick/Image.js";
 import { Item } from "../../QtQuick/Item.js";
 import { KeyNavigation, Keys, Shortcut } from "../../QtQuick/Keys.js";
+import { StandardKey } from "../../QtQuick/keycodes.ts";
 import { LayoutMirroring } from "../../QtQuick/LayoutMirroring.ts";
 import { Loader as LoaderBase } from "../../QtQuick/Loader.js";
 import { MouseArea } from "../../QtQuick/MouseArea.js";
@@ -139,6 +141,7 @@ export {
   DropArea,
   Easing,
   Flickable,
+  FocusScope,
   FontMetrics,
   FrameAnimation,
   Gradient,
@@ -184,6 +187,7 @@ export {
   ShapeGradient,
   ShapePath,
   Shortcut,
+  StandardKey,
   State,
   TextEdit,
   TextInput,
