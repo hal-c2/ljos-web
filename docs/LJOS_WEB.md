@@ -4087,3 +4087,44 @@ reports kept, file for file and cause for cause.
 `site-tests/compat.spec.js` migrates the compat fixture with `ljos-web
 migrate --write` and checks that its `Shell.ljos` site draws and acts
 as the lowered build does, on both kernels.
+
+### A39. An application's own tools on the web: `Ljos.Mcp`
+
+`McpTool { name; description; inputSchema; outputSchema; call }` and
+`McpResource { uri; name; description; mimeType; read }` (`import
+Ljos.Mcp`) are ljos-ui's (DIALECT.md §4.29,
+`features/tooling/mcp/app-tools.feature`). Natively an application's
+inspector serves them; a page has no inspector, so its tools are given
+to the browser's agent surface, `navigator.modelContext` (WebMCP, the
+W3C Web Machine Learning CG's draft), while the object that declares
+each is there: registered as it completes, again under its new name or
+schemas, and taken back as it goes. A browser without the surface is
+offered nothing, and the page runs as it does without it.
+
+A call is answered as the inspector answers it (`Ljos/Mcp/schema.js` is
+`ljos_mcp_core::schema` line for line): the arguments are checked
+against `inputSchema` before `call` is asked, and refused with where and
+why; what `call` gives is structured content, an object as it is and
+anything else as `{ value }`, checked against `outputSchema`, so an
+answer that does not fit is the application's fault and says where.
+`tests/mcp.spec.js` stands in for the surface.
+
+- DECISION: WebMCP, not a relay to a server's MCP endpoint. A page's
+  tools are the page's: they act on what the person in front of it sees,
+  in their session, as a native application's act on its window. An
+  application whose tools live in its backend already serves them from
+  there (its own `POST /mcp`), whatever its UI is; a relay would be
+  one more endpoint per deployment, with its own sign-in, for the same
+  tools. A relay can be added beside it if a consumer needs one.
+- DECISION: `McpResource` is declared as natively, so one `.ljos` file
+  serves both, but WebMCP has no resources: a page offers none.
+- DECISION: the schemas are what the object holds, JSON text. Natively
+  the compiler writes them from `call`'s types; the ljos-ui ljos-web is
+  built with has no `Ljos.Mcp` yet, so on the web they are written by
+  hand, and a tool with none takes any object. `controls/Ljos/Mcp/qmldir`
+  names `Ljos/Mcp/McpTool.qml` and `McpResource.qml`, QML of the web's
+  own over the same JavaScript, as `Ljos.Observer`'s `Inspector` is
+  (A19); once the table has `Ljos.Mcp` it is the table's, and the
+  runtime's `McpTool` (`ljos-web/Ljos/Mcp`) is the type a page gets.
+- DECISION: a tool's `call` is given the arguments only, as natively;
+  WebMCP's client (the agent asking) is not passed on.
