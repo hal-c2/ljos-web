@@ -2284,7 +2284,10 @@ function isA(this: QmlType, object: unknown): boolean {
   if (!type) return false;
   if (Object.hasOwn(this, "chain")) return type.chain.includes(this);
   const made = (object as QObject).$props.$is;
-  return Array.isArray(made) ? made.includes(this) : made === this;
+  // A block of a page with a live shell is named by what holds it (`$held`
+  // in Ljos/Blocks/held.js), and made by the block's own component.
+  const self = (this as QmlType & { $held?: QmlType }).$held ?? this;
+  return Array.isArray(made) ? made.includes(self) : made === self;
 }
 
 // What waits for the tree being created: QML makes every object of a

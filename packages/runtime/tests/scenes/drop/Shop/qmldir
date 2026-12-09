@@ -19,3 +19,7 @@ Sinks 1.0 Sinks.qml
 Keeps 1.0 Keeps.qml
 # block Hostile 1.0 Hostile.qml Shop "Hands what a shell gives it to one sink"
 Hostile 1.0 Hostile.qml
+# block Session 1.0 Session.qml Shop "State a shell reads, with nothing to show"
+Session 1.0 Session.qml
+# block Reader 1.0 Reader.qml Shop "Reads a Session it is handed"
+Reader 1.0 Reader.qml

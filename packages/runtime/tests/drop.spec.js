@@ -92,6 +92,25 @@ test.describe("A visitor drops a shell of their own", () => {
     expect(await page.locator("#scene").textContent()).toContain("Mine 3 3");
   });
 
+  // ljos-web#396 and #405: a block that is no item sits among a shell's
+  // items with no place of its own, and is of its block's type.
+  test("A block that is no item is held inside an item, and is of its type", async ({ page }) => {
+    await opened(page);
+    await dropped(
+      page,
+      over(`    Session { id: session }
+    Text { objectName: "label"; text: "Count " + session.count }
+    Reader { objectName: "reader"; session: session }`),
+    );
+    await expect(errors(page)).toBeHidden();
+    expect(await read(page, "label", "text")).toBe("Count 0");
+    expect(await read(page, "reader", "text")).toBe("Count 0");
+    await page.evaluate(() => window.named("reader").session.bump());
+    await page.evaluate(() => window.flush());
+    expect(await read(page, "label", "text")).toBe("Count 1");
+    expect(await read(page, "reader", "text")).toBe("Count 1");
+  });
+
   test("A shell's Accessible words are said on the page, as a compiled shell's are", async ({ page }) => {
     await opened(page);
     await dropped(
