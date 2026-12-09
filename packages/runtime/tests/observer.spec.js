@@ -3,6 +3,8 @@
 // client is answered by the inspector of the application it observes: a
 // serial at once, the answer later by `answered`, results in the
 // inspector's shapes, and what a page cannot answer refused with why.
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { expect, test } from "./open.js";
 
 const opened = async (page, scene = "inspectobserved") => {
@@ -224,12 +226,14 @@ test("a picture of the application is a PNG of it", async ({ page }) => {
 
 test("what a page cannot answer is refused with why", async ({ page }) => {
   await opened(page);
-  for (const tool of ["app_trace", "app_audit"]) {
+  for (const tool of ["app_trace", "app_audit", "app_modules", "app_routes", "app_navigate"]) {
     const refused = await call(page, tool, {});
     expect(refused.ok).toBe(false);
     expect(refused.result.error).toMatchObject({ code: "unsupported" });
     expect(refused.result.error.message).toContain("web");
   }
+  // The Modules page is told where module libraries are listed.
+  expect((await call(page, "app_modules", {})).result.error.message).toContain("ljos observe");
   const mailboxes = await call(page, "app_processes", { kind: "mailbox" });
   expect(mailboxes.ok).toBe(false);
   expect(mailboxes.result.error.code).toBe("unsupported");
@@ -661,6 +665,20 @@ test("the Observer runs on the page, and shows the application's tree", async ({
   // The Objects page lists the application's own items.
   await page.getByRole("tab", { name: "Objects", exact: true }).first().click();
   await expect(page.getByText(/\blabel\b/).first()).toBeVisible({ timeout: 15000 });
+});
+
+// Every tool the Observer asks of an application is answered or refused
+// with why, never "there is no tool": a page of it would stay empty and say
+// nothing. app_watch is left out, as it waits for the application to change.
+test("every tool the Observer asks is answered or refused with why", async ({ page }) => {
+  const observer = readFileSync(fileURLToPath(new URL("../controls/Ljos/Observer/Observer.qml", import.meta.url)), "utf8");
+  const asked = [...new Set([...observer.matchAll(/\bask\("(app_[a-z_]+)"/g)].map(([, tool]) => tool))].filter((tool) => tool !== "app_watch");
+  expect(asked).toContain("app_modules");
+  await opened(page);
+  for (const tool of asked) {
+    const { ok, result } = await call(page, tool, {});
+    if (!ok) expect(result.error.code, tool).not.toBe("not_found");
+  }
 });
 
 // ljos-ui's features/tooling/observe-status.feature: a Go the application
