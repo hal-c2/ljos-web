@@ -2423,6 +2423,34 @@ take no chooser yet. A `PathView` gives each row its first choice and
 keeps it, and a `TableView` reuses its cells' objects, which a choice
 per cell would have to undo.
 
+`BackdropEffect` and `BackdropGroup`, Ljós's own material (ljos-ui's
+`backdrop.rs`), are in `Ljos.Ui` and in `QtQuick.Effects`, as
+natively (`QtQuick/Effects/BackdropEffect.js`). The browser draws what
+lies beneath. `backdrop-filter` blurs it with `blur` as the gaussian's
+deviation. An SVG filter after that turns the colours about
+`saturationLuma` (Rec. 601's unless given) and adds `brightness`,
+where CSS's `saturate()` and `brightness()` would turn about another
+luma and scale. The same filter blends the `tint` as a colour. A layer
+of its own with `mix-blend-mode` would make the effect an isolated
+group, and a backdrop-filter inside one sees nothing beneath. `fill`,
+the border and the shadow are layers. `quality: Auto` turns opaque
+while the reader asks for less transparency, and changes when they
+change it, with nothing listening. `tests/backdrop.spec.js` holds the
+pictures to the colours of ljos-ui's
+`features/items/backdrop-effect.feature` on both kernels. DIVERGENCE:
+CSS cannot bend or measure what lies beneath, so a number of members
+are kept and read back but not drawn:
+- the lens at the rim;
+- the rim's light;
+- the tone's knee;
+- the spill, `clarity` and `contrastFill`;
+- `blurTail`;
+- `highlight` and `noise`.
+
+A shadow is even on every side. `contentLuminance` says light, which
+is what native says before it has measured. A `BackdropGroup` does not
+join its effects into one shape.
+
 Not mapped, and said so rather than papered over:
 - **The `Ljos` module's** `ErrorBoundary` and `SelectionScope`. A file
   that uses either fails where it is used, with that said. Lowering
