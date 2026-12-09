@@ -451,13 +451,18 @@ export const ItemView = defineType("ItemView", Flickable, {
       state.last = -1;
       bump(next);
     };
+    // The current index as Qt has it when rows come and go: a binding of
+    // it (a TabBar's `currentIndex: control.currentIndex`) evaluated at the
+    // write, not as it was when the flush that changes the rows began
+    // (ljos-web#412: a Repeater's tabs inserted one by one).
+    const currentNow = () => slot(self, "currentIndex").afresh();
     const rows = new Rows({
       self,
       owner: self.$owner,
       parent: () => content,
       inserted(index, count) {
         const before = rows.count - count;
-        const current = untrack(() => self.currentIndex);
+        const current = currentNow();
         // The current item is the same one, further on.
         if (current >= index && current < before) setCurrent(self, state, current + count);
         else if (!before && state.emptied) setCurrent(self, state, 0);
@@ -467,7 +472,7 @@ export const ItemView = defineType("ItemView", Flickable, {
         changed();
       },
       removed(index, count, gone) {
-        const current = untrack(() => self.currentIndex);
+        const current = currentNow();
         if (current >= index + count) {
           setCurrent(self, state, current - count);
         } else if (current >= index) {
@@ -482,7 +487,7 @@ export const ItemView = defineType("ItemView", Flickable, {
         for (const row of gone) notify(self, row.$item, "remove", "onRemove");
       },
       moved(from, to, count) {
-        const current = untrack(() => self.currentIndex);
+        const current = currentNow();
         const now = moved(current, from, to, count);
         if (now !== current) setCurrent(self, state, now);
         changed();

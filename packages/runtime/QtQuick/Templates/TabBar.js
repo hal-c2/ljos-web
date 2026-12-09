@@ -1,6 +1,6 @@
 // TabBar: a container of tab buttons, of which the current one is the one
 // checked. It shares its width among those that say none.
-import { defineType, derived, effect, QtObject, slot } from "../../object.ts";
+import { defineType, derived, effect, QtObject, slot, whenCompleted } from "../../object.ts";
 import { sized } from "../compute.ts";
 import { receive, wheels } from "../pointer.js";
 import { containerOf, Container, indexOf } from "./Container.js";
@@ -112,15 +112,23 @@ export const TabBar = defineType("TabBar", Container, {
     // is current. Qt checks none when the current one goes and the next
     // takes its index.
     let named;
+    const check = (index) => {
+      named = index;
+      const tab = self.$model.$objects[index];
+      if (tab && "checked" in tab && !untrack(() => tab.checked)) tab.checked = true;
+    };
     effect(
       () => self.currentIndex,
       (index) => {
-        if (index === named) return;
-        named = index;
-        const tab = self.$model.$objects[index];
-        if (tab && "checked" in tab && !untrack(() => tab.checked)) tab.checked = true;
+        if (index !== named) check(index);
       },
     );
+    // A tab made with the bar (a Repeater's under `currentIndex: 0`) comes
+    // where the index already names it, which then does not change: Qt
+    // checks it all the same as the bar is told it is complete. One that
+    // comes later is checked only when the index moves to it
+    // (ljos-web#412).
+    whenCompleted(() => check(self.currentIndex));
     let checked = [];
     effect(
       () => self.contentChildren.filter((tab) => tab.checked),
