@@ -300,6 +300,13 @@ fn typescript_syntax_is_erased() {
 }"#);
     assert_contains(&code, "const root$entry = () => Shell.state.entry;");
     assert_contains(&code, "return root$entry().name;");
+    let code = js(r#"Item {
+    readonly property var names: new Array<string>()
+}"#);
+    assert!(
+        !code.contains("<string>"),
+        "type arguments are erased:\n{code}"
+    );
 }
 
 #[test]

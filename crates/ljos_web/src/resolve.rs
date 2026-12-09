@@ -421,6 +421,21 @@ impl<'a> VisitMut<'a> for Resolver<'a, '_> {
         declarator.type_annotation = None;
         walk_mut::walk_variable_declarator(self, declarator);
     }
+
+    fn visit_new_expression(&mut self, new: &mut NewExpression<'a>) {
+        new.type_arguments = None;
+        walk_mut::walk_new_expression(self, new);
+    }
+
+    fn visit_call_expression(&mut self, call: &mut CallExpression<'a>) {
+        call.type_arguments = None;
+        walk_mut::walk_call_expression(self, call);
+    }
+
+    fn visit_tagged_template_expression(&mut self, tagged: &mut TaggedTemplateExpression<'a>) {
+        tagged.type_arguments = None;
+        walk_mut::walk_tagged_template_expression(self, tagged);
+    }
 }
 
 /// What QML puts in every script's scope, whatever is imported.
