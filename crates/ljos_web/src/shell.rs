@@ -701,6 +701,9 @@ impl<'s> Shell<'s> {
                 in_project: is_blocks,
                 stands_in: false,
                 stood_in: None,
+                // Every import a shell has is one it writes: a shell is a
+                // `.qml` file, which has no prelude.
+                implicit: false,
             });
         }
         imports
@@ -890,6 +893,8 @@ impl<'s> Shell<'s> {
             js: ir::JsModule::default(),
             invocable: Vec::new(),
             scripts: Vec::new(),
+            // The page shows no tool a shell's `///` comments, so it keeps none.
+            docs: ir::Docs::default(),
         }
     }
 
@@ -1070,6 +1075,8 @@ impl<'s> Shell<'s> {
                     def.properties.push(ir::PropertyDecl {
                         name: name.clone(),
                         ty,
+                        // DECLARED is value types only, never a component.
+                        names_component: false,
                         is_list: property.type_name.as_ref().is_some_and(|ty| ty.is_list),
                         is_default: false,
                         is_readonly: property.is_readonly,
