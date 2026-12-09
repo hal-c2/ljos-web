@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { createServer } from "vite";
-import qml from "../vite.js";
+import qml, { isComponentFile } from "../vite.js";
 
 const qmlc = process.env.QMLC ?? join(import.meta.dirname, "../../../target/debug/qmlc");
 
@@ -83,4 +83,40 @@ test("a saved QML file of a Qt root is compiled again, with what is beside it an
 
 test("a saved `.ljos` file of a Qt root is compiled again, with what is beside it and what imports it, and nothing else", async () => {
   await savedAgain("Box.ljos");
+});
+
+// #409: `ljos check` keeps its types in a `.ljos/` directory beside the
+// modules it reads. A directory is no component: a dev server that watched
+// it as one took it for an import the page could not resolve.
+test("the .ljos directory beside a component is no component of it", async () => {
+  expect(isComponentFile(".ljos")).toBe(false);
+  expect(isComponentFile("own/.ljos")).toBe(false);
+  expect(isComponentFile("A.ljos")).toBe(true);
+  expect(isComponentFile("own/A.qml")).toBe(true);
+  const dir = mkdtempSync(join(tmpdir(), "ljos-web-checked-"));
+  const files = {
+    "own/A.ljos": 'import Ljos.Ui\nimport * as B from "./b.lts"\n\nItem { width: B.size() }\n',
+    "own/b.lts": "export function size(): number { return 12 }\n",
+    "own/.ljos/.gitignore": "*\n",
+    "own/.ljos/types/b.d.lts.ts": "export declare function size(): number;\n",
+  };
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(dir, path)), { recursive: true });
+    writeFileSync(join(dir, path), text);
+  }
+  const server = await createServer({
+    configFile: false,
+    root: dir,
+    logLevel: "silent",
+    server: { middlewareMode: true, ws: false, watch: null },
+    plugins: [qml({ qmlc, qt: [join(import.meta.dirname, "qt")], styles: "qt" })],
+  });
+  try {
+    // What failed was the import analysis of the dev server's client.
+    const { code } = await server.environments.client.transformRequest("/own/A.ljos");
+    expect(code).toContain("b.lts");
+  } finally {
+    await server.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

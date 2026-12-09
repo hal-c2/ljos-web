@@ -61,6 +61,16 @@ test("a Connections' handler is a function it may call itself", async ({ page })
   expect(await page.evaluate(() => window.scene.heard)).toEqual([0, 2]);
 });
 
+// #408: Qt's handler of `_hidden` is `on_hiddenChanged`.
+test("a handler of a property whose name starts with an underscore is connected", async ({ page }) => {
+  await open(page, "connectionunderscore");
+  await page.evaluate(() => window.scene.poke());
+  const heard = await page.evaluate(() => window.scene.heard);
+  expect(heard).toContain("hidden 1");
+  expect(heard).toContain("own hidden 1");
+  expect(heard).toContain("shown 1");
+});
+
 test("a Connections whose target is Component hears of its own completion", async ({ page }) => {
   await open(page, "connectionown");
   expect(await page.evaluate(() => window.scene.said)).toEqual(["own", "root"]);
