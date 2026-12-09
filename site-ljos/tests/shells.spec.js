@@ -608,6 +608,71 @@ test("a kept shell's module is asked for as the page starts, not once it is take
   }
 });
 
+// A page held for its kept shell asks for its modules from the head's
+// script, and a script in the head waits for every stylesheet above it:
+// one round trip for the page's stylesheet, then one for the list, then
+// the modules. Before the stylesheet it asks at once. The page as written
+// is never seen while it is held, so it is not laid out or drawn then
+// either: on a phone four times slower than a desktop that is most of a
+// second of the main thread, and the list's answer, which only the main
+// thread can act on, waited behind it (#264).
+test("a kept shell's page asks for its modules before its stylesheet comes, and is not drawn as written while it is held", async ({ browser }) => {
+  const context = await reader(browser, { kept: "workbench" });
+  try {
+    const page = await context.newPage();
+    const html = await (await page.request.get(at("/"))).text();
+    const start = new URL(html.match(/data-ljos-start="([^"]+)"/)[1], new URL(at("/"), "http://127.0.0.1:4471")).href;
+    let listed = false;
+    let listedWhileStyled = false;
+    let styling = false;
+    page.on("request", (request) => {
+      if (/\/index\.modules\.json$/.test(request.url())) {
+        listed = true;
+        listedWhileStyled ||= styling;
+      }
+    });
+    // The page's stylesheet comes once the list has been asked for, or
+    // after a while: a head that waits for it asks for the list only then.
+    await page.route(/\/assets\/site-[^/]+\.css$/, async (route) => {
+      styling = true;
+      const until = Date.now() + 3000;
+      while (!listed && Date.now() < until) await new Promise((done) => setTimeout(done, 25));
+      styling = false;
+      await route.continue();
+    });
+    // The page's entry waits, so the page stays held, as written.
+    let release;
+    const held = new Promise((done) => (release = done));
+    await page.route(
+      (href) => href.href === start,
+      async (route) => {
+        await held;
+        await route.continue();
+      },
+    );
+    await page.addInitScript(watchdog);
+    await page.goto(at("/"), { waitUntil: "domcontentloaded" });
+    expect(listedWhileStyled, "the list of modules is asked for while the page's stylesheet is still on its way").toBe(true);
+    // What the page says as written, not the runtime's own.
+    const drawn = () =>
+      page.evaluate(() => {
+        const words = [...document.querySelectorAll("#app *")].filter((node) => !node.closest("[inert]") && node.children.length === 0 && node.textContent.trim());
+        return { words: words.length, drawn: words.filter((node) => node.checkVisibility()).length };
+      });
+    const whileHeld = await drawn();
+    expect(whileHeld.words, "the page is written").toBeGreaterThan(0);
+    expect(whileHeld.drawn, "none of the page as written is drawn while it is held for its shell").toBe(0);
+    release();
+    await page.waitForSelector(HYDRATED, { timeout: 40_000 });
+    await page.waitForFunction(() => "ljosShellShown" in document.documentElement.dataset, null, { timeout: 40_000 });
+    const shown = await drawn();
+    expect(shown.drawn, "the page is drawn once its shell is shown").toBeGreaterThan(0);
+    expect(await page.evaluate(() => "ljosShellLate" in document.documentElement.dataset), "the watchdog is held").toBe(false);
+  } finally {
+    await context.close();
+  }
+});
+
 // A page held back for its kept shell is never seen as written, so it
 // is made once, in that shell (site.js `data-ljos-fresh`, shells.js
 // `startsIn`): not taken over in Elegant, laid out there, and laid out

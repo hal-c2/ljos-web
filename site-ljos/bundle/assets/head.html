@@ -26,23 +26,23 @@
      asks for them again if another shell is picked). A reader with no
      script runs none of this. -->
 <!-- The kept shell's module, and those only it imports, are asked for
-     here too, as the page starts: Shells/later.js asks for them only
-     once the page has been taken over, and a module still on its way
-     then is time the watchdog counts. The page's own modules are asked
-     for here first (its entry, what that imports, and the page module
-     it waits for). The build lists both beside the page, in the file
-     `ljos-modules` names (`page`, and one list per shell), not in the
-     page itself: a page read in Elegant, most of them, would carry a
-     kilobyte and more of hashed names it never asks for. A reader who
-     kept a shell waits one request for the list. Left to the page, the entry is asked for
-     after the first paint and the page module only once the entry
-     runs, one after the other; a page held unseen for its shell gains
-     nothing from that first paint, and on a slow connection the wait
-     is most of the watchdog's. Both at low priority, the page's ahead
-     of the shell's: at the default one, seventy-odd modules crowd out
-     the HTML, colours and fonts the first frame waits for, and the
-     page's entry waits on that frame. A page read in Elegant still
-     asks after its first paint, as written. -->
+     as the page starts, and the page's own first (its entry, what that
+     imports, and the page module it waits for): Shells/later.js asks
+     for them only once the page has been taken over, and a module still
+     on its way then is time the watchdog counts. The build lists both
+     beside the page, in the file `ljos-modules` names (`page`, and one
+     list per shell), not in the page itself: a page read in Elegant,
+     most of them, would carry a kilobyte and more of hashed names it
+     never asks for. The script that asks is not here but at the top of
+     the head, written by the build with that name (scripts/build.mjs
+     `askKept`): a script waits for the stylesheets above it, and this
+     one comes after the page's. -->
+<!-- The page held for its kept shell is not seen as written, so it is
+     not laid out or drawn either until the shell is shown or the
+     watchdog shows it as written (`content-visibility`): on a slow
+     phone that is most of a second of the main thread, which the
+     list's answer above waits behind before its modules are asked for
+     (#264). -->
 <!-- A page held back for a kept shell was never going to be shown as
      written, so it is made afresh in that shell rather than taken over
      in Elegant and laid out again in the next (`data-ljos-fresh`, the
@@ -51,7 +51,7 @@
      for once a reader keeps or shows another shell (here, and
      shells.js `dress`), never by a page read in the default one. -->
 <meta name="ljos-looks" content="%LOOKS_CSS%" />
-<script>try{const k=localStorage.getItem(%SHELL_KEY%);if(k==="cyberpunk"||k==="workbench"||k==="desktop"){const r=document.documentElement;r.dataset.ljosShell=k;r.dataset.ljosFresh="";const m=document.querySelector('meta[name="ljos-modules"]');if(m)fetch(m.content).then(o=>o.json()).then(j=>{for(const h of[...j.page,...j[k]]){const p=document.createElement("link");p.rel="modulepreload";p.href=h;p.crossOrigin="";p.fetchPriority="low";document.head.append(p)}}).catch(()=>{});const s=document.createElement("link");s.id="ljos-looks";s.rel="stylesheet";s.href=document.querySelector('meta[name="ljos-looks"]').content;s.blocking="render";s.onerror=()=>s.remove();document.head.append(s);const l=()=>{s.removeAttribute("blocking");if(!("ljosShellShown"in r.dataset)){r.dataset.ljosShellLate="";s.remove()}};setTimeout(l,%SHELL_WAIT%);addEventListener("animationstart",e=>{if(e.animationName==="ljos-shell-late")l()})}}catch{}</script>
+<script>try{const k=localStorage.getItem(%SHELL_KEY%);if(k==="cyberpunk"||k==="workbench"||k==="desktop"){const r=document.documentElement;r.dataset.ljosShell=k;r.dataset.ljosFresh="";const s=document.createElement("link");s.id="ljos-looks";s.rel="stylesheet";s.href=document.querySelector('meta[name="ljos-looks"]').content;s.blocking="render";s.onerror=()=>s.remove();document.head.append(s);const l=()=>{s.removeAttribute("blocking");if(!("ljosShellShown"in r.dataset)){r.dataset.ljosShellLate="";s.remove()}};setTimeout(l,%SHELL_WAIT%);addEventListener("animationstart",e=>{if(e.animationName==="ljos-shell-late")l()})}}catch{}</script>
 <!-- The design tokens as the HTML around the app reads them: the
      build writes tokens.js's colours here as `--ljos-<role>` and
      `--ljos-code-<tag>` (which the code blocks' `.tok-<tag>` classes
@@ -112,6 +112,7 @@
   #app [data-object-name^="componentCard-"] { content-visibility: auto; }
   /* The kept shell's page, held back until it is in (above). */
   :root[data-ljos-shell]:not([data-ljos-shell-shown]) #app { opacity: 0; animation: ljos-shell-late 160ms ease-out %SHELL_WAIT%ms forwards; }
+  :root[data-ljos-shell]:not([data-ljos-shell-shown]):not([data-ljos-shell-late]) #app { content-visibility: hidden; }
   :root[data-ljos-shell][data-ljos-shell-shown] #app { animation: ljos-shell-in 160ms ease-out; }
   @keyframes ljos-shell-late { to { opacity: 1; } }
   @keyframes ljos-shell-in { from { opacity: 0; } }

@@ -1168,6 +1168,14 @@ const inlineCode = { family: tones().looks.elegant.fonts.mono, scale: 0.875, pad
 // The site's head, with the colours of bundle/tokens.js (the table
 // Site/Theme.ljos reads) written in as CSS custom properties: one table,
 // so the HTML around the app and the app never disagree.
+// Where the app keeps the shell the reader kept, read from the script
+// that keeps it (shells.js), so the head's scripts never ask for another.
+// Its imports go too: `key` needs none of them.
+function keptShellKey() {
+  const shells = readFileSync(join(bundle, "shells.js"), "utf8").replace(/^\.(pragma library|import .*)$/gm, "");
+  return new Function(`${shells}\nreturn key;`)();
+}
+
 function siteHead() {
   const { light, dark, looks } = tones();
   const css = (name) => `--ljos-${name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`;
@@ -1233,10 +1241,7 @@ function siteHead() {
   // keeps it, so the head's script never asks for another.
   const scheme = readFileSync(join(bundle, "scheme.js"), "utf8").replace(/^\.pragma library$/m, "");
   const { key } = new Function(`${scheme}\nreturn { key };`)();
-  // The same for the shell kept (shells.js).
-  // Its imports go too: `key` needs none of them.
-  const shells = readFileSync(join(bundle, "shells.js"), "utf8").replace(/^\.(pragma library|import .*)$/gm, "");
-  const shellKey = new Function(`${shells}\nreturn key;`)();
+  const shellKey = keptShellKey();
   // How long the head waits for a kept shell before it shows the page
   // anyway: its fade's delay and its script's timer, one number.
   const shellWait = 2500;
@@ -1434,6 +1439,20 @@ const shellChunks = Object.fromEntries(
     return [shell, closureOf([chunk])];
   }),
 );
+// What asks for a kept shell's modules, and the page's own, as the page
+// starts: the list named just above it (`ljos-modules`), then each in it.
+// At the top of the head, not with the rest of the kept shell's script
+// (assets/head.html): a script waits for every stylesheet above it to
+// come, and this one only asks, so it need not, which takes the
+// stylesheet's round trip off the way to the page being taken over.
+// When the list comes the main thread puts the asks in, so the page
+// held unseen for its shell is not laid out meanwhile (head.html).
+// Both at low priority, the page's ahead of the shell's: at the default
+// one, seventy-odd modules crowd out the HTML, colours and fonts the
+// first frame waits for. A reader with no script, or who kept no shell,
+// asks for nothing.
+const askKept = `<script>try{const k=localStorage.getItem(${JSON.stringify(keptShellKey())});if(${JSON.stringify(Object.keys(shellChunks))}.includes(k)){const m=document.querySelector('meta[name="ljos-modules"]');fetch(m.content).then(o=>o.json()).then(j=>{for(const h of[...j.page,...j[k]]){const p=document.createElement("link");p.rel="modulepreload";p.href=h;p.crossOrigin="";p.fetchPriority="low";document.head.append(p)}}).catch(()=>{})}}catch{}</script>`;
+
 // The module a page waits for before it is written or taken over, chosen
 // by its address alone (Site/PageView.ljos's `page`, each an `awaited`
 // one of Site/later.js): the entry asks for it only once it runs, after
@@ -1505,7 +1524,7 @@ for (const file of htmlUnder(out)) {
   writeFileSync(sidecar, JSON.stringify(modules));
   const meta = `<meta name="ljos-modules" content="${prefix}${relative(out, sidecar).split(sep).join("/")}">`;
   const at = html.indexOf("<head>");
-  writeFileSync(file, `${html.slice(0, at + 6)}\n    ${meta}${html.slice(at + 6)}`);
+  writeFileSync(file, `${html.slice(0, at + 6)}\n    ${meta}\n    ${askKept}${html.slice(at + 6)}`);
 }
 
 // Each page's icon is named in its head, at the base: a page that names

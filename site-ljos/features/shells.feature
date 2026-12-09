@@ -106,6 +106,13 @@ Feature: The site is shown in a shell the reader picks
     And they are asked for once
     And a reader who kept no shell asks for none of them
 
+  Scenario: A kept shell's page asks for its modules before its stylesheet comes, and is not drawn as written while it is held
+    Given a reader who kept the Workbench shell, on a connection where the page's stylesheet comes late
+    When they open "/"
+    Then the list of the page's and the shell's modules is asked for while the stylesheet is still on its way
+    And the page as written is not drawn while it is held for the shell
+    And the page is drawn once the Workbench shell is shown
+
   Scenario: A kept shell's page is made once, in that shell
     Given a reader who kept the Workbench shell
     When they open "/"
