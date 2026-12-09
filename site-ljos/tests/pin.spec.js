@@ -1,4 +1,4 @@
-// The pages the ljos-ui pin brings (site/ljos-ui.sha at 477d68b4) are
+// The pages the ljos-ui pin brings (site/ljos-ui.sha at 2dafe70a) are
 // built and stand in every docs page's sidebar, named by their title,
 // with no script. The reader walks the docs' sections, so a new page is
 // found without being named; this holds that it is, page by page.
