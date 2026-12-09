@@ -399,6 +399,9 @@ impl<'a> VisitMut<'a> for Resolver<'a, '_> {
 
     fn visit_formal_parameter(&mut self, parameter: &mut FormalParameter<'a>) {
         parameter.type_annotation = None;
+        // `value?: string`: JavaScript has no such mark, and a parameter
+        // left out is undefined there as it is.
+        parameter.optional = false;
         walk_mut::walk_formal_parameter(self, parameter);
     }
 
