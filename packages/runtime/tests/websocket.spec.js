@@ -111,3 +111,14 @@ test("a WebSocket says every step of connecting, talking and closing", async ({ 
   ]);
   expect(refused.every((text) => text.includes("WebSocket connection to"))).toBe(true);
 });
+
+// ljos-web#400: a file of Ljós's API imports the same WebSocket from Ljos.Net.
+test("Ljos.Net's WebSocket is QtWebSockets' under Ljós's module name", async ({ page }) => {
+  await open(page, "ljosnet");
+  expect(await page.evaluate(() => window.scene.socket.status)).toBe(CLOSED);
+  await page.evaluate((server) => (window.scene.server = server + "/net"), server.url);
+  await page.waitForFunction((open) => window.scene.socket.status === open, OPEN);
+  expect(await page.evaluate(() => window.scene.socket.sendTextMessage("hi"))).toBe(2);
+  await page.waitForFunction(() => window.scene.heard.length > 0);
+  expect(await page.evaluate(() => window.scene.heard)).toEqual(["echo:hi"]);
+});

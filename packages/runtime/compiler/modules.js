@@ -68,6 +68,7 @@ export const modules = {
   "ljos-web/Qt/labs/qmlmodels": () => import("./whole/Qt/labs/qmlmodels.js"),
   "ljos-web/Ljos": () => import("./whole/Ljos.js"),
   "ljos-web/Ljos/Models": () => import("./whole/Ljos/Models.js"),
+  "ljos-web/Ljos/Net": () => import("./whole/Ljos/Net.js"),
   "ljos-web/Ljos/Ui": () => import("./whole/Ljos/Ui.js"),
   "ljos-web/Ljos/Layout": () => import("./whole/Ljos/Layout.js"),
   "ljos-web/Ljos/Core": () => import("./whole/Ljos/Core.js"),

@@ -53,6 +53,11 @@
       "needs": []
     },
     {
+      "module": "Ljos.Net",
+      "from": "runtime",
+      "needs": []
+    },
+    {
       "module": "Ljos.Observer",
       "from": "runtime",
       "needs": []
