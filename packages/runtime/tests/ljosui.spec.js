@@ -473,3 +473,14 @@ test("Ljos.Ui has LayoutMirroring, FrameAnimation, RectangularShadow, MultiEffec
   await open(page, "ljosuieffects");
   expect(await page.evaluate(() => window.scene.reduced)).toBe(true);
 });
+
+// Ljós's `Ljos.Ui` has Qt Quick's FocusScope and StandardKey as Qt Quick
+// has them, so a file of Ljós's API scopes focus and names standard keys
+// with no `QtQuick` import.
+test("Ljos.Ui has FocusScope and StandardKey", async ({ page }) => {
+  await open(page, "ljosuifocus");
+  expect(await page.evaluate(() => window.scene.copy)).toBe(9);
+  // Given focus as a whole, the scope hands it to the child that asked.
+  await page.evaluate(() => window.scene.scope.forceActiveFocus());
+  expect(await page.evaluate(() => [window.scene.scope.activeFocus, window.scene.inner.activeFocus])).toEqual([true, true]);
+});
