@@ -4,6 +4,8 @@
 // rows with delegates are those of the lines near what is shown.
 import { defineType, derived, QtObject, slot } from "../object.ts";
 import { attachedProperties, clamp, ItemView, length, place } from "./ItemView.js";
+import { settle } from "./settle.ts";
+import { drive } from "./Templates/driven.js";
 import { untrack } from "#kernel";
 
 const FlowLeftToRight = 0;
@@ -56,9 +58,10 @@ export const GridView = defineType("GridView", ItemView, {
       untrack(() => {
         const count = this.$v.rows.count;
         const index = this.currentIndex + by * across(this, this.$vertical());
-        if (index >= 0 && index < count) this.currentIndex = index;
-        else if (count && this.keyNavigationWraps) this.currentIndex = by > 0 ? index % count : count - 1;
+        if (index >= 0 && index < count) drive(this, "currentIndex", index);
+        else if (count && this.keyNavigationWraps) drive(this, "currentIndex", by > 0 ? index % count : count - 1);
       });
+      settle();
     },
     // The row whose cell a point of the content is in.
     indexAt(x, y) {

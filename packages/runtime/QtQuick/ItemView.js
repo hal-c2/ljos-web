@@ -12,6 +12,7 @@ import { Flickable } from "./Flickable.js";
 import { Item } from "./Item.js";
 import { delegateOf, modelOf, moved, Rows, size } from "./model.js";
 import { settle } from "./settle.ts";
+import { assignable, drive, driven } from "./Templates/driven.js";
 import { signal, untrack } from "#kernel";
 
 const next = (version) => version + 1;
@@ -227,7 +228,7 @@ function arrange(self, state) {
   if (count && self.moving && self.highlightRangeMode === StrictlyEnforceRange) {
     const under = self.$rowAt(state, self[positionKey(state)] + self.preferredHighlightBegin);
     if (under >= 0 && under !== current) {
-      slot(self, "currentIndex").write(under);
+      drive(self, "currentIndex", under);
       state.shown = current = under;
     }
   }
@@ -340,8 +341,10 @@ function position(self, index, mode, edge = 0) {
   settle();
 }
 
+// The view's own change of its current row: what the QML binds the
+// property to stays bound, as in Qt, where only an assignment ends it.
 function setCurrent(self, state, index) {
-  slot(self, "currentIndex").write(index);
+  drive(self, "currentIndex", index);
   state.shown = index;
 }
 
@@ -356,8 +359,9 @@ export const ItemView = defineType("ItemView", Flickable, {
     model: undefined,
     delegate: undefined,
     count: 0,
-    // The first row, once there is one, until something says otherwise.
-    currentIndex: derived((self) => (self.count > 0 ? 0 : -1)),
+    // Whichever changed last of what the QML gives it and what the view
+    // does itself (`resolve`).
+    currentIndex: undefined,
     currentItem: null,
     highlight: undefined,
     highlightItem: null,
@@ -384,6 +388,14 @@ export const ItemView = defineType("ItemView", Flickable, {
     ApplyRange: 1,
     StrictlyEnforceRange,
     NoSnap: 0,
+  },
+  resolve: {
+    // The first row, once there is one, until either says otherwise.
+    currentIndex: (self) => {
+      const held = self.$driven.currentIndex;
+      held.version();
+      return held.value ?? (self.count > 0 ? 0 : -1);
+    },
   },
   methods: {
     $minX() {
@@ -420,14 +432,17 @@ export const ItemView = defineType("ItemView", Flickable, {
       settle();
     },
     // The current index, a step on: `wrapped` is where it goes from the end.
+    // The view's own move, as a key's is: a binding on it stays.
     $step(by, wrapped) {
       const count = this.$v.rows.count;
       const index = untrack(() => this.currentIndex) + by;
-      if (index >= 0 && index < count) this.currentIndex = index;
-      else if (count && untrack(() => this.keyNavigationWraps)) this.currentIndex = wrapped;
+      if (index >= 0 && index < count) drive(this, "currentIndex", index);
+      else if (count && untrack(() => this.keyNavigationWraps)) drive(this, "currentIndex", wrapped);
+      settle();
     },
   },
   setup(self, props) {
+    driven(self, "currentIndex", undefined);
     const [version, bump] = signal(0, self.$owner);
     const [loosely, loose] = signal(Boolean(props.$lax), self.$owner);
     const content = self.$contentItem;
@@ -586,6 +601,8 @@ export const ItemView = defineType("ItemView", Flickable, {
   // is: only the rows are in what moves.
   adopt: Item.adopt,
 });
+
+assignable(ItemView, "currentIndex");
 
 // `ListView.view`, `GridView.isCurrentItem`: what a delegate knows of the
 // view it is in. The row is noted on the delegate when it is made.
