@@ -142,9 +142,15 @@ test("a Vignette darkens the edges to its colour and leaves the middle", async (
   // the effect's shader is here. Its shader is held back until the middle
   // is drawn, so that is what this run does every time, and the corner is
   // waited for.
+  // The shader's own fetch, not the `vignette.frag?url` module that names
+  // it: the page's modules are waited for before the middle is read, so
+  // holding that one would hold the page.
+  const shader = /\/vignette\.frag$/;
   let release;
   const held = new Promise((resolve) => (release = resolve));
-  await page.route(/\/vignette\.frag$/, async (route) => {
+  let holds = 0;
+  await page.route(shader, async (route) => {
+    holds += 1;
     await held;
     await route.continue();
   });
@@ -152,10 +158,12 @@ test("a Vignette darkens the edges to its colour and leaves the middle", async (
   await settled(page, [150, 187], [55, 55, 55], 3, "the middle");
   release();
   // A corner that never darkens says what it read, and whether the shader
-  // came at all.
+  // came at all; a shader whose address no longer matches is no pass,
+  // since nothing would have been held.
   await expect(async () => {
+    expect(holds, `no fetch matching ${shader} was held, so the shader came unheld: has its address changed?`).toBeGreaterThan(0);
     const [corner] = await colour(page, [101, 151]);
-    const fetched = await page.evaluate(() => performance.getEntriesByType("resource").filter((entry) => /\/vignette\.frag$/.test(entry.name)).length);
+    const fetched = await page.evaluate((source) => performance.getEntriesByType("resource").filter((entry) => new RegExp(source).test(entry.name)).length, shader.source);
     expect(corner, `the corner reads ${corner}, the vignette's shader was fetched ${fetched} times`).toBeLessThan(45);
   }).toPass({ timeout: 5000 });
   await settled(page, [150, 187], [55, 55, 55], 3, "the middle, with the vignette drawn");
