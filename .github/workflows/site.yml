@@ -146,8 +146,9 @@ jobs:
   #
   # Every QML file both sites show is checked by `ljos check` at the
   # pinned revision: the demos, and the docs' blocks through ljos-ui's
-  # own docs_site test, which knows each fence's harness and what is
-  # still listed as missing. And the freshness guard, the supersede
+  # own docs_site tests (in ljos_cli's one `it` test program), which
+  # know each fence's harness and what is still listed as missing.
+  # And the freshness guard, the supersede
   # step and the decisions in this file, checked: the scripts against
   # a stubbed gh, and the workflow's expressions for every way a run
   # can start. A job of its own so it runs beside the long build rather
@@ -196,7 +197,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       # Font discovery links fontconfig and the audio sink ALSA.
       - run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libasound2-dev pkg-config
-      - run: cargo test -p ljos_cli --test docs_site --locked
+      - run: "cargo test -p ljos_cli --test it --locked -- docs_site::"
         working-directory: ljos-ui
       - run: cargo build -p ljos_cli --bin ljos --locked
         working-directory: ljos-ui
