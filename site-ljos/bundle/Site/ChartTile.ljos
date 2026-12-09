@@ -329,7 +329,7 @@ Panel {
                             id: editor
                             width: Math.max(editorScroll.width, implicitWidth)
                             code: tile.own
-                            lang: "qml"
+                            lang: "ljos"
                             label: t`Edit the ${tile.name} chart's code`
                             errors: told
                             diagnostics: tile.marks

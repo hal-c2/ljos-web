@@ -78,8 +78,8 @@ test("a demo ships its `.ljos` files, and its editor holds those read", () => {
   write(root, "logic/sea.ts", "export const tide = 1;\n");
   expect(shippedBy({ upstream: { leave: [] } })("parts/Dock.ljos")).toBe(true);
   expect(demoProject(root, () => [], "c0ffee").files.map(({ path, lang }) => [path, lang])).toEqual([
-    ["Main.ljos", "qml"],
+    ["Main.ljos", "ljos"],
     ["logic/sea.ts", "ts"],
-    ["parts/Dock.ljos", "qml"],
+    ["parts/Dock.ljos", "ljos"],
   ]);
 });

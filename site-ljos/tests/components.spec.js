@@ -122,7 +122,12 @@ for (const width of [390, 1440]) {
           await expect(card.getByRole("heading", { level: 2, name: one.name, exact: true }), one.id).toBeAttached();
           // Run and Edit, as every live block has them.
           await expect(card.getByRole("button", { name: `Run ${one.name}`, exact: true }), one.id).toBeAttached();
-          await expect(card.getByRole("button", { name: "Edit Main.qml", exact: true }), one.id).toBeAttached();
+          await expect(card.getByRole("button", { name: "Edit Main.ljos", exact: true }), one.id).toBeAttached();
+          // Its code is Ljós's own, and its card says so: the file is
+          // Main.ljos and the chip reads Ljós, never QML.
+          await expect(card.getByText("Main.ljos", { exact: true }).first(), one.id).toBeAttached();
+          await expect(card.getByText("Ljós", { exact: true }).first(), one.id).toBeAttached();
+          await expect(card.getByText(/^(Qt )?QML$|\.qml$/), one.id).toHaveCount(0);
           // The knob table, a row for each knob.
           const table = card.getByRole("table", { name: `What ${one.name} takes`, exact: true });
           for (const knob of one.knobs) await expect(table.getByRole("row", { name: knob.name, exact: true }), `${one.id} ${knob.name}`).toBeAttached();
@@ -158,7 +163,7 @@ const OPENERS = /^Open |^Show a toast$/;
 
 // A reader's edit at the top of a card's code, the keyboard then given back.
 async function edited(page, card) {
-  await card.getByRole("textbox", { name: "Edit Main.qml", exact: true }).click();
+  await card.getByRole("textbox", { name: "Edit Main.ljos", exact: true }).click();
   await expect(card.locator(".cm-editor.cm-focused"), "the code editor has the keyboard").toBeVisible({ timeout: 30000 });
   await page.keyboard.press("ControlOrMeta+Home");
   await page.keyboard.type("// as edited\n");
@@ -172,7 +177,7 @@ test("a popup's card opens it, a toaster's shows a toast, and a control that dra
       const card = await reveal(page, one);
       const before = await page.getByRole("dialog").or(page.getByRole("menu")).count();
       // The file a reader runs opens it too, with the same button.
-      const editor = card.getByRole("textbox", { name: "Edit Main.qml", exact: true });
+      const editor = card.getByRole("textbox", { name: "Edit Main.ljos", exact: true });
       await expect(editor, id).toContainText(`text: t\`Open ${one.name}\``);
       await edited(page, card);
       await sampleOf(page, one).getByRole("button", { name: `Open ${one.name}`, exact: true }).click();
@@ -188,7 +193,7 @@ test("a popup's card opens it, a toaster's shows a toast, and a control that dra
     // The example's own delegate gives a toast its title alone.
     const notice = page.getByRole("status", { name: "Saved", exact: true });
     await expect(notice).toHaveCount(0);
-    const editor = card.getByRole("textbox", { name: "Edit Main.qml", exact: true });
+    const editor = card.getByRole("textbox", { name: "Edit Main.ljos", exact: true });
     await expect(editor).toContainText("text: t`Show a toast`");
     await edited(page, card);
     await sampleOf(page, toast).getByRole("button", { name: "Show a toast", exact: true }).click();
@@ -414,7 +419,7 @@ test("a knob's control changes the live component and the code that makes it", a
   const { context, page } = await open(browser);
   try {
     const card = await reveal(page, one);
-    const code =card.getByRole("textbox", { name: "Edit Main.qml", exact: true });
+    const code =card.getByRole("textbox", { name: "Edit Main.ljos", exact: true });
     let redrawn = false;
     for (const knob of one.knobs.filter(isChoice)) {
       const before = await pictureOf(page, one);
@@ -452,7 +457,7 @@ for (const [kind, named] of [["color", "colour"], ["text", "text"]]) {
     const { context, page } = await open(browser);
     try {
       const card = await reveal(page, one);
-      const code = card.getByRole("textbox", { name: "Edit Main.qml", exact: true });
+      const code = card.getByRole("textbox", { name: "Edit Main.ljos", exact: true });
       const field = card.getByRole("group", { name: `Set ${one.name}`, exact: true }).getByRole("textbox", { name: knob.name, exact: true });
       const example = await field.inputValue();
       const typed = typedFor[kind](example);
@@ -515,7 +520,7 @@ test("a knob of a component an example holds in another is set on the component"
   const { context, page } = await open(browser);
   try {
     const card = await reveal(page, one);
-    const code = card.getByRole("textbox", { name: "Edit Main.qml", exact: true });
+    const code = card.getByRole("textbox", { name: "Edit Main.ljos", exact: true });
     const control = card.getByRole("combobox", { name: knob.name, exact: true });
     const now = (await control.textContent()).trim();
     const value = knob.values.find((v) => v !== "" && v !== now);
@@ -544,7 +549,7 @@ test("a knob of the rows a list holds is set on its first row and redraws it", a
   const { context, page } = await open(browser);
   try {
     const card = await reveal(page, one);
-    const code = card.getByRole("textbox", { name: "Edit Main.qml", exact: true });
+    const code = card.getByRole("textbox", { name: "Edit Main.ljos", exact: true });
     const before = await pictureOf(page, one);
     const control = card.getByRole("combobox", { name: knob.name, exact: true });
     const now = (await control.textContent()).trim();
@@ -572,7 +577,7 @@ test("a dashed card draws its line in dashes", async ({ browser }) => {
   const { context, page } = await open(browser);
   try {
     const card = await reveal(page, one);
-    const code = card.getByRole("textbox", { name: "Edit Main.qml", exact: true });
+    const code = card.getByRole("textbox", { name: "Edit Main.ljos", exact: true });
     const before = await pictureOf(page, one);
     const control = card.getByRole("switch", { name: "dashed", exact: true });
     await expect(control).toHaveAttribute("aria-checked", "false");
@@ -626,7 +631,7 @@ test("a list's own switch starts from the list, beside its rows' knobs", async (
   try {
     const card = await reveal(page, one);
     await expect(card.getByRole("switch", { name: "bordered", exact: true })).toHaveAttribute("aria-checked", "true");
-    await expect(card.getByRole("textbox", { name: "Edit Main.qml", exact: true })).not.toContainText("bordered:");
+    await expect(card.getByRole("textbox", { name: "Edit Main.ljos", exact: true })).not.toContainText("bordered:");
   } finally {
     await context.close();
   }
@@ -647,7 +652,7 @@ test("a choice of an enum's key sets the key, in the code and live", async ({ br
   const { context, page } = await open(browser);
   try {
     const card = await reveal(page, one);
-    const code = card.getByRole("textbox", { name: "Edit Main.qml", exact: true });
+    const code = card.getByRole("textbox", { name: "Edit Main.ljos", exact: true });
     const control = card.getByRole("combobox", { name: knob.name, exact: true });
     const now = (await control.textContent()).trim();
     const value = knob.values.find((v) => isEnum(v) && v !== now);

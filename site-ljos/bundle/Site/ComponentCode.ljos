@@ -16,7 +16,7 @@ CodeBlock {
     property var made: undefined
     property string written: ""
 
-    lang: "qml"
+    lang: "ljos"
     code: view.made === undefined ? view.written : ""
     rich: ""
     pictured: false

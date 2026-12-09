@@ -398,7 +398,7 @@ function partOf(id: string, picked: Picked): Part {
             ...(v === "radial" ? [`layout: "radial"`] : [`left: "12%"`, `right: "24%"`]),
             "initialTreeDepth: 2",
             "symbolSize: 8",
-            `root: [{ name: "app", children: [{ name: "ui", children: [{ name: "Main.qml", value: 12 }, { name: "Chart.qml", value: 8 }] }, { name: "logic", children: [{ name: "data.ts", value: 6 }, { name: "rules.ts", value: 4 }] }, { name: "assets", children: [{ name: "icon.svg", value: 2 }] }] }]`,
+            `root: [{ name: "app", children: [{ name: "ui", children: [{ name: "Main.ljos", value: 12 }, { name: "Chart.ljos", value: 8 }] }, { name: "logic", children: [{ name: "data.ts", value: 6 }, { name: "rules.ts", value: 4 }] }, { name: "assets", children: [{ name: "icon.svg", value: 2 }] }] }]`,
           ),
         ],
       };

@@ -19,7 +19,7 @@ const live = catalogue.components.filter((one) => one.example !== "" && one.id !
 const sampled = live.filter((one) => one.sampled);
 const cardOf = (page, one) => page.getByRole("region", { name: one.name, exact: true });
 const sampleOf = (page, one) => page.locator(`[data-object-name="componentSample-${one.id}"]`);
-const codeOf = (card) => card.getByRole("textbox", { name: "Edit Main.qml", exact: true });
+const codeOf = (card) => card.getByRole("textbox", { name: "Edit Main.ljos", exact: true });
 const controlsOf = (card, one) => card.getByRole("group", { name: `Set ${one.name}`, exact: true });
 
 // The cards are a module the page fetches once it runs: until it is in,

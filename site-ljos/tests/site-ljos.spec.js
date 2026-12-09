@@ -114,6 +114,9 @@ test("the landing page leads with its claim and the agent replay, and never pitc
   expect(words).toContain("shell.ljos");
   expect(words).toContain("ShellLoader");
   expect(words).toContain("Slot");
+  // The agent's stage names Ljós's own file, never a .qml one.
+  expect(words).toContain("TaskList.ljos");
+  expect(words).not.toMatch(/\w\.qml\b/);
   // The TypeScript it shows first is, word for word, the part of the file
   // the app runs that lays it out: from `lanes` to the file's end. The
   // poster's app is the board; the replay, once it plays, starts from the
