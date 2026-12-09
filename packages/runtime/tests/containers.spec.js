@@ -39,6 +39,10 @@ test("a TabBar shares its width among its tabs, and the one checked is current",
   await open(page, "tabbar");
   await stages(page, TABBAR);
 });
+test("a TabBar's currentIndex set before a Repeater makes its tabs stays on the tab it names", async ({ page }) => {
+  await open(page, "tabrepeater");
+  await stages(page, TABREPEATER);
+});
 
 test("a StackView shows the top of what is pushed, and tells each item as it comes and goes", async ({ page }) => {
   await open(page, "stackview");
@@ -766,6 +770,21 @@ const TABBAR = [
     [77, 22, 77, 22],
     [[0, 0, 40, 22], [0, 0, 60, 22], [60, 0, 60, 22]],
     [[-1, false, false, 0], [1, false, true, 0], [0, false, true, 0]],
+  ],
+];
+
+// Qt checks no tab when the tabs come after the index stopped changing: the
+// one it names is current, but nothing told the tab so.
+const TABREPEATER = [
+  [
+    [3, 0, "tab 0"],
+    [0, 0, ""],
+    [2, 2, ""],
+  ],
+  [
+    [3, 0, "tab 0"],
+    [3, 0, ""],
+    [5, 1, "tab 0"],
   ],
 ];
 

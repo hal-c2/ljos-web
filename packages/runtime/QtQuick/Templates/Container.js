@@ -46,19 +46,22 @@ export function indexOf(item) {
   return model.$objects.indexOf(item);
 }
 
-// `keep` is for an item that comes where it was declared, a Repeater's: the
-// current item is the one it was. Otherwise only a view that shows the items
-// keeps its current item, and is followed.
+// `keep` is for an item that comes where it was declared, a Repeater's. Qt
+// appends it and then moves it there: a current index at the end names the
+// new item, which the move takes along; one past the end names nothing and
+// stays; otherwise the current item is the one it was. Without `keep` only a
+// view that shows the items keeps its current item, and is followed.
 function insert(self, index, item, keep) {
   if (!self.$isContent(item)) return;
   const model = self.$model;
-  const first = !model.$objects.length;
+  const end = model.$objects.length;
   const index$ = current(self);
   reparent(item, within(untrack(() => self.contentItem)));
   self.$adding?.(item);
   model.insert(index, item);
-  if (first && index$ === -1) drive(self, "currentIndex", index);
-  else if (keep && index <= index$) drive(self, "currentIndex", index$ + 1);
+  if (!end && index$ === -1) drive(self, "currentIndex", index);
+  else if (keep && index$ === end) drive(self, "currentIndex", index);
+  else if (keep && index$ < end && index <= index$) drive(self, "currentIndex", index$ + 1);
   settle();
 }
 
