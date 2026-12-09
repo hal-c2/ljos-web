@@ -437,9 +437,11 @@ impl<'a> Resolver<'a, '_, '_> {
             | ljos_front::names::Target::Namespace(_)
             | ljos_front::names::Target::Global(_) => None,
             // A value a `.ljos` file imports from a script by name is read
-            // by its name, as it was before the front end told it apart:
-            // this compiler does not lower those imports yet.
-            ljos_front::names::Target::Imported { .. } => None,
+            // by its name, which the module imports.
+            ljos_front::names::Target::Imported { .. } => {
+                self.imported(name);
+                None
+            }
         });
         let read = match read {
             Some(Some(read)) => Some(read),
@@ -657,6 +659,12 @@ impl<'a> Resolver<'a, '_, '_> {
 
     /// A capitalised name: a type, a namespace, or a global.
     fn type_name(&mut self, name: &str, span: Span) -> Option<Kind> {
+        // What the file says it imports, it means, as it does to `ljos
+        // check` ([`ljos_front::names`]): `VERSION` of `import { VERSION }`
+        // is the script's, read by its name.
+        if self.imported(name) {
+            return None;
+        }
         if let Some(global) = QML_GLOBALS.iter().find(|global| **global == name) {
             self.uses.globals.insert(global);
             return None;
@@ -688,6 +696,23 @@ impl<'a> Resolver<'a, '_, '_> {
                 None
             }
         }
+    }
+
+    /// Whether `name` is a value a `.ljos` file imports from a script by
+    /// name; the module then imports it under that name.
+    fn imported(&mut self, name: &str) -> bool {
+        let Some((import, imported)) = self.types.script_import(name) else {
+            return false;
+        };
+        if imported.type_only {
+            return false;
+        }
+        self.uses
+            .imported
+            .entry(import.specifier.clone())
+            .or_default()
+            .insert(name.to_string(), imported.imported.clone());
+        true
     }
 
     fn access(&mut self, name: &str, member: &str, span: Span) -> Access {
