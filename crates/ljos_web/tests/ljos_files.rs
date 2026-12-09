@@ -555,6 +555,81 @@ fn qmlc_under_compat_lower_lowers_a_mixed_project_and_keeps_its_ljos_files() {
     );
 }
 
+/// The import statement of the compiled file that takes from `source`.
+fn import_from<'c>(code: &'c str, source: &str) -> &'c str {
+    let from = format!("from \"{source}\"");
+    code.lines()
+        .find(|line| line.starts_with("import ") && line.contains(&from))
+        .unwrap_or_else(|| panic!("an import from {source} in\n{code}"))
+}
+
+const NAMED_MODULE: &str = r#"export const VERSION: number = 1
+export function one(): number { return 1 }
+export function greet(): string { return "hi" }
+"#;
+
+// #401: a capitalised name a `.ljos` file imports from a script is the
+// script's value, not a type the file has to have.
+#[test]
+fn a_const_a_ljos_file_imports_by_name_from_a_script_is_its_value() {
+    let main = r#"import Ljos.Ui
+import { VERSION, one } from "./m.lts"
+
+Item {
+    property int v: VERSION
+    property int w: one()
+}
+"#;
+    let files = project(&[("Main.ljos", main), ("m.lts", NAMED_MODULE)]);
+    let compiled = compiled(&files, "Main.ljos", Compat::Keep);
+    let import = import_from(code(&compiled, "Main.ljos"), "./m.lts");
+    assert!(import.contains("VERSION"), "{import}");
+    assert!(import.contains("one"), "{import}");
+}
+
+// #403: what a `.ljos` file imports by name from a script is imported by the
+// JavaScript too, under the name the file gives it.
+#[test]
+fn a_ljos_file_imports_what_it_names_from_a_script() {
+    let main = r#"import Ljos.Ui
+import { greet, one as uno } from "./m.lts"
+
+Item {
+    property string s: greet()
+    property int n: uno()
+}
+"#;
+    let files = project(&[("Main.ljos", main), ("m.lts", NAMED_MODULE)]);
+    let compiled = compiled(&files, "Main.ljos", Compat::Keep);
+    let import = import_from(code(&compiled, "Main.ljos"), "./m.lts");
+    assert!(import.contains("greet"), "{import}");
+    assert!(import.contains("one as uno"), "{import}");
+}
+
+#[test]
+fn qmlc_imports_what_a_ljos_file_of_a_module_names_from_a_script() {
+    let dir = scratch("named-import");
+    let module = dir.join("M");
+    std::fs::create_dir_all(&module).expect("writable");
+    std::fs::write(module.join("m.lts"), NAMED_MODULE).expect("writable");
+    std::fs::write(
+        module.join("UseNamed.ljos"),
+        "import Ljos.Ui\nimport { greet } from \"./m.lts\"\nItem { property string s: greet() }\n",
+    )
+    .expect("writable");
+    std::fs::write(
+        module.join("qmldir"),
+        "module M\nUseNamed 1.0 UseNamed.ljos\n",
+    )
+    .expect("writable");
+    let code = qmlc(
+        &dir,
+        &["--import-path", dir.to_str().expect("UTF-8 path")],
+        "M/UseNamed.ljos",
+    );
+    assert!(import_from(&code, "./m.lts").contains("greet"), "{code}");
+}
+
 fn scratch(name: &str) -> PathBuf {
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR"))
         .join("ljos-files")

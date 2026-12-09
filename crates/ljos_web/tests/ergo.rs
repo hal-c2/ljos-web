@@ -1024,6 +1024,35 @@ export const made = (): Scene => ({ yaw: 0 })"#,
     assert_contains(&code, "item: $instance(Item");
 }
 
+/// #407: the dialect's own way to name a module's type, imported by name,
+/// is the module's type as much as `Scenes.MaybeScene` is.
+#[test]
+fn a_property_of_a_type_imported_by_name_is_undefined_until_set() {
+    let main = bare(
+        r#"import Ljos.Ui
+import type { MaybeScene } from "./scenes.ts"
+import { Scene, made } from "./scenes.ts"
+Item {
+    property MaybeScene scene
+    property Scene given: made()
+    property Item item
+}"#,
+    );
+    let scenes = bare(
+        r#"export type Scene = { yaw: number }
+export type MaybeScene = Scene | undefined
+export const made = (): Scene => ({ yaw: 0 })"#,
+    );
+    let code = code_of(
+        &[("Main.ljos", main), ("scenes.ts", scenes)],
+        "Main.ljos",
+        "Main.ljos",
+    );
+    assert_contains(&code, "scene: void 0");
+    assert_contains(&code, "given: void 0");
+    assert_contains(&code, "item: $instance(Item");
+}
+
 /// Erasing a type-only name from an import or an export list moves nothing
 /// after it: an error further on is where the file has it.
 #[test]
