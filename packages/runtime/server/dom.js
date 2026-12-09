@@ -136,6 +136,9 @@ const guess = (text, size) => [...text].length * size * 0.55;
 //   u NUL font — the font's units: [1ex, 1cap] in pixels
 let measures = new Map();
 const missed = new Set();
+// What the router of the page loaded, for the page to be written with
+// (`prerenderLoaded`); null until a site's router commits.
+let routeLoaded = null;
 const SEP = "\u0000";
 
 function measured(key) {
@@ -147,6 +150,12 @@ function measured(key) {
 // The questions this render asked that the build had no answer for.
 export function prerenderMisses() {
   return [...missed];
+}
+
+// What the router of a site's page loaded where it was made, as
+// `{ location, waited, data }` (Ljos/router.js), or null.
+export function prerenderLoaded() {
+  return routeLoaded;
 }
 
 // How wide `text` is in the CSS font `font` (a canvas's, kerned), else
@@ -1508,7 +1517,14 @@ export function installPrerenderGlobals({ width = 1280, height = 720, scheme, me
   // guessed at, as it always was.
   measures = new Map(answers ?? []);
   missed.clear();
+  routeLoaded = null;
   const document = new ServerDocument();
+  // The router of a site's page tells the document what it loaded: the
+  // render that installed it, not the bundle that made the page, writes
+  // it out.
+  document.$routeLoaded = (loaded) => {
+    routeLoaded = loaded;
+  };
   const globals = {
     document,
     CSSStyleSheet: ServerStyleSheet,

@@ -3906,8 +3906,30 @@ What the web adds is the address, and only on a site's page:
   script, wherever the site is served from, and the page a link opens
   with no script is that route's prerendered page. A click with script
   goes through the router: no page loads again.
+- What the route's loaders gave as it was prerendered is written in the
+  page (`<script type="application/json" id="ljos-loaded">`, with the
+  location it is of), and the first router takes it as it hydrates
+  instead of loading again: the page's `loaderData` is the one its HTML
+  was made with. Back at that route later, it loads as any route does.
+  What the prerender waited for, the hydration takes in its own turn too
+  (`waited`), so the page is made in the order it was written and nothing
+  is made again.
+  A route with parameters is prerendered at each value the site lists
+  (`/docs/faq/`).
 - A router on any other page (a scene, an app, a second router) starts at
   `initial` and keeps its history to itself; its links have no `href`.
+
+- DECISION: only what JSON keeps as it is is carried (strings, finite
+  numbers, booleans, null, plain arrays and objects); a loader that gave
+  anything else (a `Date`, a class's object) loads again as the page
+  hydrates. A page whose loaders gave nothing of the kind carries no
+  script.
+- DECISION: a prerendered loader that fetches the site's own files is
+  given a 404, as prerendering fetches nothing; it loads at hydration as
+  before. Serving the build's files to prerendering is left for later.
+- DECISION: the router restores no scroll position on Back and Forward
+  (#302 has it optional); a page the browser loads anew keeps the
+  browser's own.
 
 Not the same as natively, and said so: a page with a `required`
 property its route does not give is made without it, as the compiler

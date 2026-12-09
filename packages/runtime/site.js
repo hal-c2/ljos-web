@@ -1267,6 +1267,7 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
               const { page, size, scheme } = asked[index];
               const { width, height } = sizes[size];
               const missed = join(stage, `misses-${index}.json`);
+              const loaded = join(stage, `loaded-${index}.json`);
               const options = {
                 ...(width !== undefined ? { width } : {}),
                 ...(height !== undefined ? { height } : {}),
@@ -1274,7 +1275,7 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
                 ...(page.props ? { props: page.props } : {}),
                 // A site that lists its pages has a page per route: a
                 // router on it shows the route the page is at.
-                ...(pages ? { route: page.route } : {}),
+                ...(pages ? { route: page.route, loaded } : {}),
                 ...(measuring ? { measures: answers, misses: missed } : {}),
                 ...(prerender.inlineCode ? { inlineCode: prerender.inlineCode } : {}),
               };
@@ -1288,7 +1289,8 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
                 const asks = JSON.parse(readFileSync(missed, "utf8")).filter((key) => !table.has(key));
                 if (asks.length) misses.set(index, asks);
               }
-              return { index, render: { size, scheme, html: ran.stdout, said: ran.stderr } };
+              const carried = pages ? JSON.parse(readFileSync(loaded, "utf8")) : null;
+              return { index, render: { size, scheme, html: ran.stdout, said: ran.stderr, carried } };
             }),
             jobs,
           ),
@@ -1359,6 +1361,14 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
           // `<!--` before a `<script`) ends or reopens the element.
           const carried = JSON.stringify(page.props).replaceAll("<", "\\u003c");
           html = html.replace('<div id="app"></div>', () => `<script type="application/json" id="ljos-props">${carried}</script>\n    <div id="app"></div>`);
+        }
+        // What its router loaded where it was made (every render loads the
+        // same), for its script to take over instead of loading again.
+        // Every `<` escaped, as the props' are.
+        const loads = each[0]?.carried;
+        if (loads?.data.some((one) => one !== null)) {
+          const json = JSON.stringify(loads).replaceAll("<", "\\u003c");
+          html = html.replace('<div id="app"></div>', () => `<script type="application/json" id="ljos-loaded">${json}</script>\n    <div id="app"></div>`);
         }
         // The route it is at, for a router on it to start there and
         // to know the site's address from the page's.

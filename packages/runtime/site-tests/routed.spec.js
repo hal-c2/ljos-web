@@ -9,7 +9,7 @@ import { buildSite } from "../site.js";
 import { bundle, qmlc } from "./bundle.js";
 import { expect, part, serve, shared, test } from "./served.js";
 
-const pages = [{ route: "/" }, { route: "/docs/" }, { route: "/docs/guide/" }, { route: "/later/" }];
+const pages = [{ route: "/" }, { route: "/docs/" }, { route: "/docs/guide/" }, { route: "/docs/faq/" }, { route: "/later/" }];
 const hrefs = (html) => Object.fromEntries([...html.matchAll(/<a [^>]*?href="([^"]*)"[^>]*?aria-label="([^"]*)"|<a [^>]*?aria-label="([^"]*)"[^>]*?href="([^"]*)"/g)].map((m) => (m[1] !== undefined ? [m[2], m[1]] : [m[3], m[4]])));
 
 test.describe("a site whose pages are a router's", () => {
@@ -59,6 +59,32 @@ test.describe("a site whose pages are a router's", () => {
     await expect(page.getByText("Deep words", { exact: true })).toBeVisible();
     await expect(page.getByText("Loaded by the route", { exact: true })).toBeVisible();
     expect(problems).toEqual([]);
+  });
+
+  test("a route with parameters is prerendered for the values the site lists", () => {
+    const faq = readFileSync(join(made.out, "docs", "faq", "index.html"), "utf8");
+    expect(faq).toContain('data-ljos-route="/docs/faq/"');
+    expect(faq).toContain("Docs layout");
+    expect(faq).toContain("Topic faq");
+  });
+
+  test("a page carries what its route loaded, which its script takes instead of loading it again", async ({ page }) => {
+    const later = readFileSync(join(made.out, "later", "index.html"), "utf8");
+    const carried = /<script type="application\/json" id="ljos-loaded">([^<]*)<\/script>/.exec(later)?.[1];
+    expect(carried && JSON.parse(carried)).toEqual({ location: "/later", waited: true, data: [["Loaded by the route"]] });
+    // A page with nothing loaded carries nothing.
+    expect(readFileSync(join(made.out, "docs", "index.html"), "utf8")).not.toContain("ljos-loaded");
+    await page.goto(`${origin}/later/`);
+    await page.waitForSelector('#app[data-ljos-hydrated="true"]');
+    await expect(page.getByText("Loaded by the route", { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => globalThis.__laterLoads ?? 0), "loads of /later's route by the hydrated page").toBe(0);
+    // Going there again in place, the route loads its own.
+    await page.getByRole("link", { name: "Home" }).click();
+    await expect(page.getByText("Home page words", { exact: true })).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(`${origin}/later/`);
+    await expect(page.getByText("Loaded by the route", { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => globalThis.__laterLoads ?? 0), "loads of /later's route once gone back to").toBe(1);
   });
 
   test("its links are followed with no script", async ({ browser }) => {

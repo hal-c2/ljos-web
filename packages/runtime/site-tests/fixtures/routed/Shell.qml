@@ -61,7 +61,8 @@ Column {
         // makes loads a part of its own: the page is written with both.
         Route {
             path: "/later"
-            load: (ctx) => Promise.resolve().then(() => "Loaded by the route")
+            // Counted, so the page can tell whether its script loaded it again.
+            load: (ctx) => { globalThis.__laterLoads = (globalThis.__laterLoads ?? 0) + 1; return Promise.resolve().then(() => "Loaded by the route") }
             component: Column {
                 Text { text: loaderData }
                 Loader { source: Later.deep }

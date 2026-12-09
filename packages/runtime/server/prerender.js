@@ -14,12 +14,14 @@
 //
 // `measures`, a file of what a browser measured for the build (dom.js),
 // sets the page's text as that browser does; `misses`, a file this
-// writes the questions the page asked that it had no answer for to.
+// writes the questions the page asked that it had no answer for to;
+// `loaded`, a file this writes what the router of a site's page loaded
+// to (null for none), for the page to carry.
 import { readFileSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { installPrerenderGlobals, prerenderMisses } from "./dom.js";
+import { installPrerenderGlobals, prerenderLoaded, prerenderMisses } from "./dom.js";
 
 const [bundle, said] = process.argv.slice(2);
 const options = said === "-" ? JSON.parse(readFileSync(0, "utf8") || "{}") : said ? JSON.parse(said) : {};
@@ -62,4 +64,5 @@ const page = await import(pathToFileURL(resolve(bundle)).href);
 // the render is what it was run for, and it ends with it.
 const html = await page.default(options);
 if (options.misses) writeFileSync(options.misses, JSON.stringify(prerenderMisses()));
+if (options.loaded) writeFileSync(options.loaded, JSON.stringify(prerenderLoaded()));
 process.stdout.write(html, () => process.exit(0));
