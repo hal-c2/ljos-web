@@ -28,11 +28,13 @@ function become(self, state) {
 }
 
 // Pending keeps the value the last run gave; a Task that is pending already
-// stays the state it is, so a superseded run is told of by nobody.
+// stays the state it is, so a superseded run is told of by nobody. Every
+// state after the first has a `value`, undefined before a run is done, as
+// ljos-ui's has: `when { status: "pending", let value }` matches it.
 function pend(self) {
   const now = untrack(() => self.state);
   if (now.status === "pending") return;
-  become(self, now.status === "initial" ? { status: "pending" } : { status: "pending", value: now.value });
+  become(self, { status: "pending", value: now.value });
 }
 
 // The run in progress is aborted: its signal says so, and nothing it gives

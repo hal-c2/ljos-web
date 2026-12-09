@@ -26,6 +26,8 @@ const settle = (page, at, how, what) =>
 test("a Task is pending on load, and done with what its run gave", async ({ page }) => {
   await open(page, "task");
   expect(await parts(page, "weather")).toEqual({ status: "pending", value: null, error: null });
+  // The state has its `value` before a run is done, as ljos-ui's has.
+  expect(await page.evaluate(() => Object.keys(window.objects.weather.state))).toEqual(["status", "value"]);
   expect(await page.evaluate(() => window.objects.runs.map((run) => run.args))).toEqual([["Oslo"]]);
   await log(page);
   await settle(page, 0, "resolve", "Sunny in Oslo");
