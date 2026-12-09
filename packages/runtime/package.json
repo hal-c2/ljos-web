@@ -104,6 +104,7 @@
     "./Ljos/Controls": "./Ljos/Controls/index.js",
     "./Ljos/Controls/Basic": "./Ljos/Controls/Basic/index.js",
     "./Ljos/Models": "./Ljos/Models/index.ts",
+    "./Ljos/Net": "./Ljos/Net/index.js",
     "./Ljos/Blocks": "./Ljos/Blocks/index.js",
     "./Ljos/Ui": "./Ljos/Ui/index.js",
     "./Ljos/Layout": "./Ljos/Layout/index.ts",
