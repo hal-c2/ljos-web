@@ -752,6 +752,66 @@ Item {
     }
 }
 
+// #404: a parameter that may be left out is one JavaScript has without
+// the mark that says so.
+#[test]
+fn a_ljos_files_optional_parameter_is_plain_javascript() {
+    let main = r#"import Ljos.Ui
+
+Item {
+    function send(name: string, value?: string): string { return name + (value ?? "") }
+    property var sent: (to?: string) => send("a", to)
+}
+"#;
+    let files = project(&[("Main.ljos", main)]);
+    let compiled = compiled(&files, "Main.ljos", Compat::Keep);
+    let code = code(&compiled, "Main.ljos");
+    assert!(code.contains("function send(name, value)"), "{code}");
+    assert!(code.contains("(to) =>"), "{code}");
+    assert!(
+        !code.contains("?:") && !code.contains("value?") && !code.contains("to?"),
+        "{code}"
+    );
+}
+
+// #411: a url literal that climbs out of the file's directory to a file of
+// the project is that file, imported, as one beside it is.
+#[test]
+fn qmlc_imports_a_file_a_literal_names_above_the_files_directory() {
+    let dir = scratch("above");
+    for directory in ["Shell", "Shells/Focus", "Elsewhere"] {
+        std::fs::create_dir_all(dir.join(directory)).expect("writable");
+    }
+    std::fs::write(
+        dir.join("Shell/Main.qml"),
+        r#"import QtQuick
+Item {
+    property bool focused
+    property string name
+    Loader { source: parent.focused ? "../Shells/Focus/Shell.qml" : "Shell.qml" }
+    Loader { source: parent.name + ".qml" }
+}
+"#,
+    )
+    .expect("writable");
+    for file in [
+        "Shell/Shell.qml",
+        "Shells/Focus/Shell.qml",
+        "Elsewhere/Far.qml",
+    ] {
+        std::fs::write(dir.join(file), "import QtQuick\nItem {}\n").expect("writable");
+    }
+    let code = qmlc(&dir, &[], "Shell/Main.qml");
+    assert!(
+        code.contains(r#"from "../Shells/Focus/Shell.qml"#),
+        "{code}"
+    );
+    assert!(code.contains(r#"from "./Shell.qml"#), "{code}");
+    // A path put together as the program runs is looked up among the files
+    // of the directory, as before: only a literal reaches above it.
+    assert!(!code.contains("Far.qml"), "{code}");
+}
+
 fn scratch(name: &str) -> PathBuf {
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR"))
         .join("ljos-files")
