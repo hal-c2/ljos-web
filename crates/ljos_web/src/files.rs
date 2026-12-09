@@ -247,7 +247,14 @@ impl<'f> Load<'f> {
         options.files = (!alone).then(|| {
             let mut files = Vec::new();
             self.walk(directory, directory, &is_component_file, &mut files);
+            // A literal may name a file of the project above the directory
+            // (`"../Shells/Focus/Shell.qml"`), as Qt resolves it against
+            // the file that names it.
+            for place in self.project_places(path) {
+                self.walk(&place, directory, &is_component_file, &mut files);
+            }
             files.sort();
+            files.dedup();
             files
         });
         options.pictures = (!alone).then(|| {
@@ -430,6 +437,13 @@ impl<'f> Load<'f> {
                 found.push(relative(base, &path));
             }
         }
+    }
+
+    /// The directories a file of `path`'s project is in: the import paths
+    /// given, then the project's directory.
+    fn project_places(&self, path: &Path) -> Vec<PathBuf> {
+        let root = self.root.clone().unwrap_or_else(|| self.project_root(path));
+        self.imports.iter().cloned().chain([root]).collect()
     }
 
     /// Where `path` looks for its modules; none when it is not there.
