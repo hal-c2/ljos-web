@@ -211,7 +211,7 @@ test("words beside an empty field that say what its placeholder says are counted
   await page.emulateMedia({ colorScheme: "light" });
   const route = "/controls/value-inputs/";
   const { examples } = livePages().find((each) => each.route === route);
-  const example = examples.find((each) => /placeholderText: "Notes"/.test(each.code));
+  const example = examples.find((each) => /placeholderText: (?:"Notes"|t`Notes`)/.test(each.code));
   await open(page, route);
   const block = await run(page, example.index);
   await press(block.block.getByRole("textbox").first());
@@ -257,20 +257,11 @@ test("words beside an empty field that say what its placeholder says are counted
 //   axe called the row partly hidden and left it out.
 // - Words as short as a digit name their example too (`example`, its
 //   hash): "0" is in most examples' code. axe leaves such words out as
-//   too short to tell (#366), so the check measures them itself.
-//   - The GridView example's current cell keeps the text's own colour
-//     on the highlight: its Text reads `GridView.isCurrentItem`, which
-//     is attached to the delegate's root only, so it is never true there.
-//     ljos-ui's docs now read `cell.GridView.isCurrentItem`; this goes
-//     when the site's docs pin moves past it.
-//   - The testing page's counter is a Text with no colour on an Item
-//     with no background, so in dark it is black on the page.
+//   too short to tell (#366), so the check measures them itself. The
+//   GridView example's current cell is the ListView's pair, in light.
 const UNDER_AA = [
-  { route: "/quality/layout-and-typography/", words: "Select at least one result to publish" },
   { route: "/data/list-and-grid-views/", words: "apple", scheme: "light", pair: ["#090909", "#0066ff"] },
-  { route: "/data/list-and-grid-views/", example: "942cf536c2686a3f", words: "0", scheme: "light", pair: ["#26282a", "#0066ff"] },
-  { route: "/data/list-and-grid-views/", example: "942cf536c2686a3f", words: "0", scheme: "dark", pair: ["#d4d6d8", "#0d69f2"] },
-  { route: "/start/testing/", example: "fb234491c2ca141a", words: "0", scheme: "dark", pair: ["#000000", "#303037"] },
+  { route: "/data/list-and-grid-views/", example: "71ce37ea69774557", words: "0", scheme: "light", pair: ["#090909", "#0066ff"] },
 ];
 
 // Whether a line axe wrote is a listed pair's own: its words, in its
@@ -294,7 +285,9 @@ test("a listed pair excuses its own words, in its scheme and colours only", () =
   expect(inListedPair(listed, "light", "apple", line("#090909", "#0a66ff")), "on another highlight").toBe(false);
   expect(inListedPair(listed, "light", "apple", line("#0a0a0a", "#0066ff")), "in other words' colour").toBe(false);
   expect(inListedPair(listed, "light", "banana", line("#090909", "#0066ff")), "other words in the pair").toBe(false);
-  const placeholder = UNDER_AA.find((each) => each.route === "/quality/layout-and-typography/");
+  // The docs draw no words in the placeholder colour now; such an entry
+  // is still listed by its words alone.
+  const placeholder = { route: "/quality/layout-and-typography/", words: "Select at least one result to publish" };
   expect(inListedPair(placeholder, "light", placeholder.words, line("#090909", "#0066ff")), "a placeholder's entry names no pair").toBe(false);
 });
 
@@ -417,12 +410,14 @@ for (const colorScheme of SCHEMES) {
     // An empty field: one with words in it shows them, not its
     // placeholder. Its placeholder's words are read from that field's
     // own body, not from the first placeholder in the example.
-    const PLACEHOLDER_WORDS = /placeholderText:\s*(?:qsTr\()?"([^"]+)"/;
+    // Ljós's docs give it as `` t`…` ``, Qt's QML as a string or qsTr().
+    const PLACEHOLDER_WORDS = /placeholderText:\s*(?:qsTr\()?(?:"([^"]+)"|t`([^`]+)`)/;
     const example = livePages()
       .flatMap(({ route, examples }) => examples.map((each) => ({ route, ...each })))
       .map((each) => {
         const empty = [...each.code.matchAll(/\b(TextField|TextArea)\s*\{([^}]*)\}/gs)].find(([, , body]) => PLACEHOLDER_WORDS.test(body) && !/(^|\s)text:/.test(body));
-        return empty && { ...each, words: PLACEHOLDER_WORDS.exec(empty[2])[1] };
+        const [, quoted, tagged] = empty ? PLACEHOLDER_WORDS.exec(empty[2]) : [];
+        return empty && { ...each, words: quoted ?? tagged };
       })
       .find(Boolean);
     expect(example, "an example with an empty Ljós field and a placeholder").toBeTruthy();
