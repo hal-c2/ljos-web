@@ -3712,6 +3712,38 @@ gives. `site-tests/controls.spec.js` builds a page of `Ljos.Controls` and
 `Ljos.Design` (`site-tests/fixtures/ljos-controls`) where no Qt is, and
 reads the design's spacing from a control.
 
+**Ljós's looks (#397).** `import Ljos.Controls.Material`, `.Fluent`,
+`.macOS`, `.iOS`, `.Windows` and the glass the Apple looks share,
+`Ljos.Controls.LiquidGlass`, are ljos-ui's `crates/ljos_styles/qml`,
+copied with the rest (`controls.js`'s `fromStyles`): every module of
+Ljós's there, and of Qt's styles only the `impl` modules those import
+(`QtQuick.Controls.Material.impl`, `….FluentWinUI3.impl`, `….macOS.impl`,
+`….iOS.impl`). A look's `qmldir` is its own files and `import
+Ljos.Controls auto`, so its every other name is `Ljos.Controls`', as
+`ljos_styles::register_dialect` has it: a file moves from one look to
+another by its import alone. A look's files name the `impl` files they
+draw with by their paths, as `qmlc` compiles a type of a QML file it
+finds, so the look's `Button` ripples with `Material.impl`'s `Ripple.qml`
+from where it was pressed. Each look is
+a module of its own in `modules.json`, so a page carries the one it
+imports and none of the others (`site-tests/controls.spec.js`), and
+`tests/dialectstyles.spec.js` holds each to what ljos-ui's
+`features/controls/styles` say of its sizes.
+
+- DIVERGENCE: `import QtQuick.Controls.Material` (Qt's API in Material's
+  look) is still `ljos_controls`' Material on the web (A20), where the
+  native `ljos` program draws it with `ljos_styles`' compat files.
+- DIVERGENCE: a program's own `import QtQuick.Controls.Material.impl`
+  still has the runtime's `Ripple`, Qt's (`anchor`, `trigger`; held to
+  Qt 6.11 by `tests/painters.spec.js`), and the runtime's other types of
+  Qt's C++ there, where the native engine registers `ljos_styles`' files
+  of those names over its own for every importer.
+- Not done: the Vite plugin with an installed Qt that has a style of the
+  same name (Qt's Material) finds that Qt's `QtQuick.Controls.Material.impl`
+  for a look, which has none of `M3`. A site (`buildSite`) builds with
+  Ljós's controls whether or not a Qt is installed, and with a Qt that
+  has no such style the plugin builds a look from Ljós's `impl` modules.
+
 **The keyboard switches.** Ljós's style sets five switches on the
 templates, and the runtime does what ljos-ui's engine does with each
 (`QtQuick/Templates/`, `tests/ljoscontrolkeys.spec.js`). A control
