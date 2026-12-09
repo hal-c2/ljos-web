@@ -117,6 +117,8 @@ test("Ljos.Net's WebSocket is QtWebSockets' under Ljós's module name", async ({
   await open(page, "ljosnet");
   expect(await page.evaluate(() => window.scene.socket.status)).toBe(CLOSED);
   await page.evaluate((server) => (window.scene.server = server + "/net"), server.url);
+  expect(await page.evaluate(() => window.scene.socket.status)).toBe(CLOSED);
+  await page.evaluate(() => (window.scene.connected = true));
   await page.waitForFunction((open) => window.scene.socket.status === open, OPEN);
   expect(await page.evaluate(() => window.scene.socket.sendTextMessage("hi"))).toBe(2);
   await page.waitForFunction(() => window.scene.heard.length > 0);
