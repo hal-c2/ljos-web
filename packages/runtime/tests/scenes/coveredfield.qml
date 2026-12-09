@@ -12,6 +12,7 @@ Item {
     property alias covered: covered
     property alias area: area
     property alias taken: taken
+    property alias ringed: ringed
     property int presses: 0
 
     T.TextField {
@@ -53,6 +54,25 @@ Item {
         MouseArea {
             anchors.fill: parent
             onPressed: root.presses++
+        }
+    }
+
+    // A focus ring drawn as a child of a read-only field: a Rectangle over
+    // the text. It takes no press, so a double-click on a word selects it.
+    TextInput {
+        id: ringed
+        x: 10
+        y: 200
+        width: 300
+        height: 20
+        readOnly: true
+        selectByMouse: true
+        font.pixelSize: 16
+        text: "first second third"
+        Rectangle {
+            anchors.fill: parent
+            color: "transparent"
+            border.width: 1
         }
     }
 }

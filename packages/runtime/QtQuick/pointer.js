@@ -164,6 +164,9 @@ export const hoverable = (by) => void (hovers += by);
 export function receive(item) {
   if (receivers.has(item.$node)) return;
   receivers.set(item.$node, item);
+  // What takes presses keeps them inside a field, whose other items let
+  // them through to it (TextInput.js).
+  item.$node.classList.add("qq-takes");
   listen();
 }
 

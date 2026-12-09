@@ -209,3 +209,20 @@ test("a press on a Text over a field is the field's, and one a MouseArea over it
   expect(await focused()).toEqual(["area"]);
   expect(await page.evaluate(() => window.scene.taken.text)).toBe("");
 });
+
+// A focus ring drawn as a Rectangle over a read-only field (ljos-web#410):
+// in Qt the Rectangle takes no press, so the field under it places the
+// cursor, and a double-click selects the word.
+test("a Rectangle over a field lets the field place the cursor and select a word", async ({ page }) => {
+  await open(page, "coveredfield");
+  const point = await page.evaluate(() => {
+    const { $input } = window.scene.ringed;
+    const box = $input.getBoundingClientRect();
+    // Over "second": past "first " and into the word.
+    return { x: box.x + 70, y: box.y + box.height / 2 };
+  });
+  expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.localName, point)).toBe("input");
+  await page.mouse.dblclick(point.x, point.y);
+  await expect.poll(() => page.evaluate(() => window.scene.ringed.selectedText.trim())).toBe("second");
+  expect(await page.evaluate(() => window.scene.ringed.activeFocus)).toBe(true);
+});
