@@ -13,6 +13,7 @@ Item {
     property alias area: area
     property alias taken: taken
     property alias ringed: ringed
+    property alias linked: linked
     property int presses: 0
 
     T.TextField {
@@ -73,6 +74,24 @@ Item {
             anchors.fill: parent
             color: "transparent"
             border.width: 1
+        }
+    }
+
+    // A link inside a field: an item whose role is Link and which has an
+    // address. The browser follows it (link.js), so it keeps its presses.
+    TextInput {
+        x: 10
+        y: 240
+        width: 300
+        height: 20
+        text: "see help"
+        Item {
+            id: linked
+            x: 200
+            width: 60
+            height: 20
+            Accessible.role: Accessible.Link
+            property string href: "/help"
         }
     }
 }

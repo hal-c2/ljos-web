@@ -23,9 +23,10 @@ rules(`
 .qq-edit::selection { background: var(--qq-selection); color: var(--qq-selected); }
 /* In Qt a press goes through an item that takes none to what is under it: an
    item inside a field, a focus ring or a placeholder, leaves the press to the
-   field, which places the cursor or selects a word where it lands. */
+   field, which places the cursor or selects a word where it lands. A link
+   with an address keeps its presses, as the browser follows it (link.js). */
 .qq-editor .qq { pointer-events: none; }
-.qq-editor .qq-takes, .qq-editor .qq-editor { pointer-events: auto; }
+.qq-editor .qq-takes, .qq-editor .qq-editor, .qq-editor a.qq[href] { pointer-events: auto; }
 `);
 
 export const MANY = 2147483647;
