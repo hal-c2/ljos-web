@@ -125,6 +125,8 @@ export { Drag, Hover, Tap, Wheel } from "./gestures.js";
 export { Pointer } from "./pointer.js";
 export { GridView, ListView } from "./views.js";
 export { DragSource } from "./drag-source.js";
+// Ljós's own material, natively in `Ljos.Ui` (`ljos_ui.rs`).
+export { BackdropEffect, BackdropGroup } from "../../QtQuick/Effects/BackdropEffect.js";
 
 export * from "./enums.js";
 
