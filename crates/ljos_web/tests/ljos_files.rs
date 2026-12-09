@@ -812,6 +812,67 @@ Item {
     assert!(!code.contains("Far.qml"), "{code}");
 }
 
+// #411: what a compile knows above the directory is the directories its
+// literals climb to, not the whole project: the rest is a listing nothing
+// in the file can name.
+#[test]
+fn a_compile_knows_only_the_directories_above_it_its_literals_name() {
+    let files = Memory::new([
+        (
+            "Shell/Main.qml",
+            "import QtQuick\nItem {\n    property string name\n    \
+             Loader { source: name ? \"../Shells/\" + name + \".qml\" : \"../Shells/Focus/Shell.qml\" }\n}\n",
+        ),
+        ("Shell/Shell.qml", "import QtQuick\nItem {}\n"),
+        ("Shells/Focus/Shell.qml", "import QtQuick\nItem {}\n"),
+        ("Shells/Plain.qml", "import QtQuick\nItem {}\n"),
+        ("Elsewhere/Far.qml", "import QtQuick\nItem {}\n"),
+        ("Elsewhere/Deep/Farther.qml", "import QtQuick\nItem {}\n"),
+    ]);
+    let load = Load {
+        root: Some(PathBuf::from("/")),
+        ..Load::new(&files)
+    };
+    let mut options = ljos_web::Options::default();
+    load.compile(Path::new("/Shell/Main.qml"), &mut options, false, false)
+        .expect("Main.qml is read");
+    assert_eq!(
+        options.files.as_deref(),
+        Some(
+            &[
+                "../Shells/Focus/Shell.qml".to_string(),
+                "../Shells/Plain.qml".to_string(),
+                "Main.qml".to_string(),
+                "Shell.qml".to_string(),
+            ][..]
+        ),
+    );
+}
+
+// A literal that climbs out of the project names nothing the compile
+// lists: the walk stays inside the project and its import paths.
+#[test]
+fn a_literal_above_the_project_is_not_walked() {
+    let files = Memory::new([
+        (
+            "app/Main.qml",
+            "import QtQuick\nItem { Loader { source: \"../outside/Other.qml\" } }\n",
+        ),
+        ("outside/Other.qml", "import QtQuick\nItem {}\n"),
+    ]);
+    let load = Load {
+        root: Some(PathBuf::from("/app")),
+        ..Load::new(&files)
+    };
+    let mut options = ljos_web::Options::default();
+    load.compile(Path::new("/app/Main.qml"), &mut options, false, false)
+        .expect("Main.qml is read");
+    assert_eq!(
+        options.files.as_deref(),
+        Some(&["Main.qml".to_string()][..])
+    );
+}
+
 fn scratch(name: &str) -> PathBuf {
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR"))
         .join("ljos-files")
