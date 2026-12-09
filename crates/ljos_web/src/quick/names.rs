@@ -437,9 +437,13 @@ impl<'a> Resolver<'a, '_, '_> {
             | ljos_front::names::Target::Namespace(_)
             | ljos_front::names::Target::Global(_) => None,
             // A value a `.ljos` file imports from a script by name is read
-            // by its name, which the module imports.
+            // by its name, which the module imports. One imported as a type
+            // only is no value, and is not imported: it is not in scope, as
+            // it is to a capitalised name ([`type_name`](Self::type_name)).
             ljos_front::names::Target::Imported { .. } => {
-                self.imported(name);
+                if !self.imported(name) {
+                    self.undefined(name, span);
+                }
                 None
             }
         });
