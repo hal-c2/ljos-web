@@ -837,6 +837,8 @@ for (const colorScheme of ["light", "dark"]) {
 // wrongly called empty. These are the docs' own examples, by a line of
 // each: whether it draws as it starts is told from its source, and the
 // build must say the same, with the picture's own pixels behind it.
+// The lines are as ljos-ui 2dafe70a writes them: typed handlers, t``
+// text and template literals.
 const AT_START = {
   "/language/signals-and-handlers/": {
     draws: [],
@@ -844,21 +846,21 @@ const AT_START = {
       'ping(3, "start")',
       'objectName: "entry"',
       "count = 5",
-      "function onPing(n)",
+      "function onPing(n: int)",
       "later(finishBatch)",
     ],
   },
   "/data/repeater-and-delegates/": {
-    draws: ['"count " + inst.count'],
-    empty: ['objectName: "d" + index'],
+    draws: ["t`count ${inst.count}"],
+    empty: ["objectName: `d${index}`"],
   },
   "/quality/motion/": {
     draws: ["t`Menu transition`", "t`Drawer reveal`"],
     // Its popup starts at opacity 0, and fades in once it runs.
-    empty: ['qsTr("Reduced motion")'],
+    empty: ["t`Reduced motion`"],
   },
   "/quality/accessibility/": {
-    draws: ['qsTr("Compose note")'],
+    draws: ["t`Compose note`"],
     empty: [],
   },
 };
