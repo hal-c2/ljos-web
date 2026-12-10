@@ -1497,7 +1497,11 @@ const written = shown ?? app;
 const fresh = "ljosFresh" in document.documentElement.dataset;
 const cover = written.cloneNode(true);
 const acts = ["pointerdown", "wheel", "touchstart", "keydown"];
+// The watch that puts a held-back page's cover over it, let go with the
+// cover: uncovered before the page is laid out, it has nothing to watch.
+let placing;
 const uncover = () => {
+  placing?.disconnect();
   cover.remove();
   for (const kind of acts) removeEventListener(kind, uncover, true);
 };
@@ -1524,12 +1528,13 @@ const uncover = () => {
     // drawn (a ResizeObserver is told between layout and paint).
     cover.style.cssText = "visibility:hidden;pointer-events:none";
     written.after(cover);
-    new ResizeObserver((_, watching) => {
+    placing = new ResizeObserver(() => {
       const at = cover.getBoundingClientRect();
       if (!at.width && !at.height) return;
-      watching.disconnect();
+      placing.disconnect();
       lay(at, written.getBoundingClientRect().top);
-    }).observe(cover);
+    });
+    placing.observe(cover);
   } else {
     // Where the reader scrolled the page as written to before the script came.
     const from = [written, ...written.querySelectorAll("*")];

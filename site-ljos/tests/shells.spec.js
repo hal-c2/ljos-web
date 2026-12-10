@@ -761,6 +761,49 @@ test("a kept shell is shown with the front page in it, and what is below the fir
   }
 });
 
+// A kept shell's page is held unseen, and the cover over it is placed by
+// a ResizeObserver once the page is laid out. A reader who acts before
+// then takes the cover away: the observer goes with it, not left
+// watching a node that is no longer in the page.
+test("a kept shell's cover taken away before it is placed lets go of its watch", async ({ browser }) => {
+  const context = await reader(browser, { kept: "workbench" });
+  try {
+    const page = await context.newPage();
+    await page.addInitScript(watchdog);
+    await page.addInitScript(() => {
+      const Own = window.ResizeObserver;
+      window.__covers = [];
+      window.ResizeObserver = class extends Own {
+        observe(target, options) {
+          if (target.inert) window.__covers.push({ watch: this, target, let: false });
+          return super.observe(target, options);
+        }
+        disconnect() {
+          for (const cover of window.__covers) if (cover.watch === this) cover.let = true;
+          return super.disconnect();
+        }
+      };
+      new MutationObserver((_, watching) => {
+        if (!window.__covers.length) return;
+        watching.disconnect();
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Shift" }));
+        window.__acted = true;
+      }).observe(document, { childList: true, subtree: true });
+    });
+    const said = listen(page);
+    await page.goto(at("/"));
+    await page.waitForFunction(() => window.__acted === true, null, { timeout: 40_000 });
+    expect(
+      await page.evaluate(() => window.__covers.map((cover) => ({ inPage: cover.target.isConnected, let: cover.let }))),
+      "the cover's watch, once the reader acted",
+    ).toEqual([{ inPage: false, let: true }]);
+    await expect(page.getByRole("heading", { name: "Make it your own" })).toHaveCount(1);
+    expect(said).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
 // The front page's replay starts itself, and its module is the most the
 // page asks for after it is taken over. Asked for while the kept shell is
 // still coming, it takes the time the head holds the page back for, and
