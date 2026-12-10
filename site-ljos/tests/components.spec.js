@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { findComponentsDir } from "../scripts/components-dir.mjs";
 import { readCatalogue, withPartBindings } from "../scripts/components.mjs";
+import { controlled } from "../bundle/Site/logic/components.ts";
 
 const found = findComponentsDir();
 if (found.problem) throw new Error(found.problem);
@@ -18,9 +19,28 @@ const hydrated = '#app[data-ljos-hydrated="true"]';
 // (the page's theme panel is its card).
 const live = catalogue.components.filter((one) => one.example !== "" && one.id !== catalogue.look?.id);
 const sampled = live.filter((one) => one.sampled);
-const CONTROLLED = new Set(["color", "choice", "number", "bool", "text"]);
 const cardOf = (page, one) => page.getByRole("region", { name: one.name, exact: true });
 const sampleOf = (page, one) => page.locator(`[data-object-name="componentSample-${one.id}"]`);
+const controlsOf = (card, one) => card.getByRole("group", { name: `Set ${one.name}`, exact: true });
+// The names of the nodes an accessibility snapshot holds, of the roles
+// asked for. A card's knobs are read so, a table or a group in one read,
+// not a query a knob: each query searches the whole page, which grows to
+// some 78,000 elements as the cards are made, at 100 to 400 ms a query.
+// A query a row and a control came to some 1,500 of them in the phone
+// walk below, ten of its fifteen minutes on a quiet machine, and past
+// fifteen on a busy CI runner (#436).
+const namedIn = (snapshot, roleWanted) => {
+  const names = new Set();
+  for (const [, role, quoted] of snapshot.matchAll(/^\s*- '?([a-z]+) "((?:[^"\\]|\\.)*)"/gm)) {
+    if (!roleWanted(role)) continue;
+    try {
+      names.add(JSON.parse(`"${quoted}"`));
+    } catch {
+      names.add(quoted);
+    }
+  }
+  return names;
+};
 // The page's own switch: ThemeController's card, once made, has a "Theme"
 // too, for its sample alone.
 const themes = (page) => page.getByRole("combobox", { name: "Theme for every component", exact: true });
@@ -130,13 +150,17 @@ for (const width of [390, 1440]) {
           await expect(card.getByText(/^(Qt )?QML$|\.qml$/), one.id).toHaveCount(0);
           // The knob table, a row for each knob.
           const table = card.getByRole("table", { name: `What ${one.name} takes`, exact: true });
-          for (const knob of one.knobs) await expect(table.getByRole("row", { name: knob.name, exact: true }), `${one.id} ${knob.name}`).toBeAttached();
+          const rows = namedIn(await table.ariaSnapshot(), (role) => role === "row");
+          expect(one.knobs.map((knob) => knob.name).filter((name) => !rows.has(name)), `${one.id}: knobs with no row`).toEqual([]);
           if (one.sampled) await expect(sampleOf(page, one), one.id).toBeVisible();
-          // Every controlled knob has its control.
-          if (one.sampled && whole)
-            for (const knob of one.knobs.filter((k) => CONTROLLED.has(k.kind) && k.how !== "look")) {
-              await expect(card.getByLabel(knob.name, { exact: true }).first(), `${one.id} ${knob.name} has its control`).toBeAttached();
-            }
+          // Every controlled knob has its control, among the card's controls.
+          if (one.sampled && whole) {
+            const controls = namedIn(await controlsOf(card, one).ariaSnapshot(), (role) => role !== "row");
+            // The knobs the card sets: a part's only where its example
+            // makes the part (ScrollArea's shows no ScrollAreaBar).
+            const wanted = controlled({ knobs: one.knobs, example: one.body }).map((knob) => knob.name);
+            expect(wanted.filter((name) => !controls.has(name)), `${one.id}: knobs with no control`).toEqual([]);
+          }
         }
         // Nothing wider than the window.
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

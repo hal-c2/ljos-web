@@ -37,9 +37,37 @@ async function open(browser, colorScheme) {
   return { context, page };
 }
 
+// A card far down is made after every card above it, one at a time
+// (ComponentsDeck.ljos), so how long it takes grows with how far down it
+// is and how busy the machine is: sixty-odd cards above Roll took twenty
+// seconds on a quiet machine and over a minute on a CI runner with the
+// suite's four workers on its four cores (#436). So the wait is on the
+// deck making cards, not on a clock: it fails once no card has been made
+// for half a minute, saying how many were and which was last. Counting
+// them is a CSS lookup, not a search by role of a page that grows to
+// some 78,000 elements as they are made.
+const STALL = 30_000;
+const madeCards = (page) => page.locator('[data-object-name^="componentCard-"]');
 const reveal = async (page, one) => {
   const card = cardOf(page, one);
   await card.scrollIntoViewIfNeeded();
+  const made = page.locator(`[data-object-name="componentCard-${one.id}"]`);
+  let count = -1;
+  let since = Date.now();
+  while ((await made.count()) === 0) {
+    const now = await madeCards(page).count();
+    if (now !== count) {
+      count = now;
+      since = Date.now();
+    } else if (Date.now() - since > STALL) {
+      const last = await madeCards(page)
+        .last()
+        .getAttribute("data-object-name")
+        .catch(() => null);
+      throw new Error(`${one.id}: no card made for ${STALL / 1000} s while waiting for it, ${count} made, the last ${last ?? "none"}`);
+    }
+    await page.waitForTimeout(250);
+  }
   await expect(card.getByRole("table", { name: `What ${one.name} takes`, exact: true }), one.id).toBeAttached({ timeout: 60_000 });
   return card;
 };
