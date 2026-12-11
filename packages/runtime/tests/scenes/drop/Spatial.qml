@@ -3,7 +3,8 @@ import QtQuick3D
 import Shop
 
 // A site's shell that shows its blocks in space: one at the top of a view's
-// scene, one inside a node of its own beside a block that is no node.
+// scene, one inside a node of its own beside a block that is no node and
+// one that is an item.
 Item {
     objectName: "spatial"
     width: 100
@@ -17,6 +18,7 @@ Item {
             objectName: "holder"
             Spot { objectName: "inner" }
             Session {}
+            Card { objectName: "card" }
         }
     }
 }

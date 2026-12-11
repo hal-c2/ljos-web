@@ -112,7 +112,8 @@ test.describe("A visitor drops a shell of their own", () => {
   });
 
   // A block that is a node is held in its place among a node's, or a view's
-  // scene's: an item's are elements on the page, which it has none of.
+  // scene's: an item's are elements on the page, which it has none of. A
+  // node's are nodes: an item block written inside one is none of them.
   test("A block that is a node is in its scene, inside a node or at its top, and no item", async ({ page }) => {
     await opened(page);
     const seen = await page.evaluate(async () => {
