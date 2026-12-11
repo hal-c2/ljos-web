@@ -120,6 +120,16 @@ test("BackdropEffect draws what lies beneath as its material, under its children
   near(await colours(page, [[100, 283]]), [[228, 228, 228]], 3);
 });
 
+// The border is drawn inside the outline, as natively, in its own colour:
+// its 4 pixels are green, and inside and outside them black shows as it was.
+test("BackdropEffect draws its border inside its outline, in its colour", async ({ page }) => {
+  await open(page, "backdrop");
+  near(
+    await colours(page, [[21, 350], [23, 350], [50, 321], [50, 378], [25, 350], [50, 350], [19, 350], [50, 381]]),
+    [[0, 255, 0], [0, 255, 0], [0, 255, 0], [0, 255, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
+  );
+});
+
 test("BackdropEffect on Auto turns opaque while the reader asks for less transparency", async ({ page }) => {
   await open(page, "backdrop");
   near(await colours(page, [[250, 150]]), [[255, 0, 0]]);

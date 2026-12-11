@@ -100,5 +100,11 @@ Item {
         BackdropEffect { x: 20; y: 20; width: 60; height: 60; brightness: -0.2 }
     }
 
+    // A border of 4 in its colour, inside the outline, over black.
+    Rectangle {
+        y: 300; width: 100; height: 100; fill: "#000000"
+        BackdropEffect { x: 20; y: 20; width: 60; height: 60; borderWidth: 4; borderColor: "#00ff00" }
+    }
+
     BackdropEffect { id: plain; x: 300; y: 300; width: 1; height: 1 }
 }
