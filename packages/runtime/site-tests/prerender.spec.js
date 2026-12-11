@@ -8,7 +8,7 @@ import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { buildSite } from "../site.js";
-import { bundle, design, qmlc } from "./bundle.js";
+import { bundle, design, manifest, qmlc } from "./bundle.js";
 import { building, expect, part, serve, shared, test } from "./served.js";
 
 for (const kernel of ["solid", "wasm"]) {
@@ -488,8 +488,22 @@ test("a page made afresh that fails is the page as written again, uncovered", as
 // minutes, and a part that runs past its bound fails naming itself with
 // time left to stop the server. A build's compiles run beside each other
 // and hold no event loop, so the build's bound rings when it is passed.
+//
+// The page without its ShellLoader, so without `import Ljos.Blocks`: that
+// import brings the page's compiler, and with it every module the page
+// might compile, some 290 runs of qmlc and minutes of CPU, in Qt's own
+// QML where a Qt is installed. In a full run that build stood beside the
+// other builds of this page, every worker compiling the same modules,
+// and passed its bound (#430); nothing here asks for the page's compiler.
 test("a site built without prerender keeps its empty page and mounts as before", async ({ page }) => {
-  const made = bundle("prerender");
+  const made = bundle("prerender", (dir, written) => {
+    const shell = join(dir, "Shell.qml");
+    const source = readFileSync(shell, "utf8");
+    const plain = source.replace("import Ljos.Blocks\n", "").replace(/\n    \/\/ A part made as the page settles[^]*?\n    Component \{[^]*?\n    \}\n/u, "\n");
+    if (plain.includes("Ljos.Blocks") || plain.includes("ShellLoader")) throw new Error("the fixture's ShellLoader part is not where this test takes it out: take it out as the fixture now has it");
+    writeFileSync(shell, plain);
+    Object.assign(written, manifest(dir));
+  });
   let server;
   try {
     const timings = {};
