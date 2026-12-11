@@ -728,11 +728,9 @@ test("a kept shell's page is made once, in that shell, not taken over in Elegant
 });
 
 // A page made afresh in a kept shell is shown with its page in it, not
-// with an empty page the front page's module fills a task later; and its
-// first paint waits on the first screen alone: the footer and the
-// sections below it (Running.waiting) are made once the shell is drawn
-// (#264). The watchdog is held, as above.
-test("a kept shell is shown with the front page in it, and what is below the first screen is made once it is drawn", async ({ browser }) => {
+// with an empty page the front page's module fills a task later (#264).
+// The watchdog is held, as above.
+test("a kept shell is shown with the front page in it", async ({ browser }) => {
   const context = await reader(browser, { kept: "workbench" });
   try {
     const page = await context.newPage();
@@ -745,16 +743,14 @@ test("a kept shell is shown with the front page in it, and what is below the fir
         const live = (selector) => [...document.querySelectorAll(`#app ${selector}`)].filter((node) => !node.closest("[inert]"));
         window.__atShown = {
           headline: live("h1").some((node) => node.textContent.includes("Software you can")),
-          footer: live("[role=contentinfo], footer").length > 0,
+          below: live("h2").some((node) => node.textContent.includes("Make it your own")),
         };
       }).observe(document, { attributes: true, subtree: true, attributeFilter: ["data-ljos-shell-shown"] });
     });
     const said = listen(page);
     await page.goto(at("/"));
     await page.waitForFunction(() => window.__atShown !== undefined, null, { timeout: 40_000 });
-    expect(await page.evaluate(() => window.__atShown), "the page when the shell is shown").toEqual({ headline: true, footer: false });
-    await expect(page.getByRole("contentinfo"), "the footer, once the shell is drawn").toHaveCount(1);
-    await expect(page.getByRole("heading", { name: "Make it your own" })).toHaveCount(1);
+    expect(await page.evaluate(() => window.__atShown), "the page when the shell is shown").toEqual({ headline: true, below: true });
     expect(said).toEqual([]);
   } finally {
     await context.close();
