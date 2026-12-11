@@ -12,7 +12,7 @@ import { Flickable } from "./Flickable.js";
 import { Item } from "./Item.js";
 import { delegateOf, modelOf, moved, Rows, size } from "./model.js";
 import { settle } from "./settle.ts";
-import { assignable, drive, driven } from "./Templates/driven.js";
+import { assignable, caughtUp, drive, driven } from "./Templates/driven.js";
 import { signal, untrack } from "#kernel";
 
 const next = (version) => version + 1;
@@ -455,7 +455,7 @@ export const ItemView = defineType("ItemView", Flickable, {
     // it (a TabBar's `currentIndex: control.currentIndex`) evaluated at the
     // write, not as it was when the flush that changes the rows began
     // (ljos-web#412: a Repeater's tabs inserted one by one).
-    const currentNow = () => slot(self, "currentIndex").afresh();
+    const currentNow = () => caughtUp(self, "currentIndex");
     const rows = new Rows({
       self,
       owner: self.$owner,

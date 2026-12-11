@@ -117,10 +117,16 @@ export const TabBar = defineType("TabBar", Container, {
       const tab = self.$model.$objects[index];
       if (tab && "checked" in tab && !untrack(() => tab.checked)) tab.checked = true;
     };
+    // Each change is heard, even one that comes back within a flush: a
+    // Repeater's number that changes takes every tab away, the index going
+    // to -1, and makes them anew, the first of which the index names again
+    // (ljos-web#417). The same index assigned again is no change.
+    let heard;
     effect(
-      () => self.currentIndex,
-      (index) => {
-        if (index !== named) check(index);
+      () => [self.currentIndex, self.$driven.currentIndex.version()],
+      ([index, version]) => {
+        if (index !== named || version !== heard) check(index);
+        heard = version;
       },
     );
     // A tab made with the bar (a Repeater's under `currentIndex: 0`) comes

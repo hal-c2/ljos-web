@@ -9,7 +9,7 @@ import { Item } from "../Item.js";
 import { ObjectModel } from "../model.js";
 import { settle } from "../settle.ts";
 import { Control } from "./Control.js";
-import { assignable, drive, driven, reads } from "./driven.js";
+import { assignable, drive, driven, echoes, reads } from "./driven.js";
 import { untrack } from "#kernel";
 
 const next = (version) => version + 1;
@@ -263,7 +263,9 @@ export const Container = defineType("Container", Control, {
       ([into, viewed]) => house(self.$items.housed, model.$objects, into, viewed),
     );
     // A view moves its current index itself: when it is flicked, and to
-    // keep its current item when rows come and go. The container follows.
+    // keep its current item when rows come and go. The container follows,
+    // though not what the view's binding gave it back of the container's own
+    // index, which may be one the container has left since.
     let view = null;
     let seen;
     effect(
@@ -276,7 +278,7 @@ export const Container = defineType("Container", Control, {
         const changed = index !== seen;
         view = item;
         seen = index;
-        if (same && changed && index !== undefined) drive(self, "currentIndex", index);
+        if (same && changed && index !== undefined && !echoes(item, "currentIndex")) drive(self, "currentIndex", index);
       },
     );
     // And having moved it, the view's index is its own, not the binding a

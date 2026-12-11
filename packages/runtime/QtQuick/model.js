@@ -492,10 +492,12 @@ function defineRowRole(proto, name) {
 }
 
 // `view` is what uses the rows: `{ owner, parent(), inserted(index, count),
-// removed(index, count, rows), moved(from, to, count) }` and, optionally,
-// `created(row)` and `destroyed(row)`. `self`, if given, is what a row's
-// `$view` is. A row has `$index`, `$value` and, once made, `$item`: the
-// delegate's object.
+// removed(index, count, rows, reset), moved(from, to, count) }` and,
+// optionally, `created(row)` and `destroyed(row, reset)`; `reset` is true
+// when every row goes at once, for another model or delegate. `self`, if given, is what a row's
+// `$view` is. A view that takes all its rows down at once the last first,
+// as a Repeater does, says `last`. A row has `$index`, `$value` and, once
+// made, `$item`: the delegate's object.
 export class Rows {
   constructor(view) {
     this.view = view;
@@ -524,23 +526,19 @@ export class Rows {
     const kind = kindOf(source);
     const length = size(source);
     if (component !== this.component) {
-      this.remove(0, this.count);
+      this.remove(0, this.count, true);
       this.component = component;
-    } else if (kind === NUMBER && this.kind === NUMBER) {
-      this.source = source;
-      if (length > this.count) this.insert(this.count, length - this.count);
-      else this.remove(length, this.count - length);
-      return;
     } else if (kind === ARRAY && this.kind === ARRAY) {
       this.source = source;
       this.reconcile(source);
       return;
     } else if (kind === this.kind && source === this.source) {
       // The same model: one that reports is followed, one that does not
-      // has changed in a way only it knows.
+      // has changed in a way only it knows. Another number is another
+      // model, all of whose rows are made anew, as in Qt.
       if (kind !== COUNTED || length === this.count) return;
     }
-    this.remove(0, this.count);
+    this.remove(0, this.count, true);
     this.unobserve?.();
     this.unobserve = null;
     this.source = source;
@@ -614,8 +612,10 @@ export class Rows {
     this.discard(row);
   }
 
-  discard(row) {
-    this.view.destroyed?.(row);
+  // A row's delegate is destroyed at once: what it binds must not be asked
+  // of a row that went (`scenes/shrink.qml`).
+  discard(row, reset = false) {
+    this.view.destroyed?.(row, reset);
     row.$dispose?.();
     row.$dispose = null;
     row.$index = -1;
@@ -650,14 +650,16 @@ export class Rows {
     this.view.inserted(index, count);
   }
 
-  remove(index, count) {
+  // The rows that go, first to last; of a reset, in the order the view takes
+  // them all down (`last`, a Repeater's).
+  remove(index, count, reset = false) {
     if (count <= 0) return;
     if (this.values) this.values.splice(index, count);
     const gone = this.reindex((at) => (at < index ? at : at < index + count ? -1 : at - count));
-    gone.sort((a, b) => a.$index - b.$index);
+    gone.sort((a, b) => (reset && this.view.last ? b.$index - a.$index : a.$index - b.$index));
     this.count -= count;
-    this.view.removed(index, count, gone);
-    for (const row of gone) this.discard(row);
+    this.view.removed(index, count, gone, reset);
+    for (const row of gone) this.discard(row, reset);
   }
 
   move(from, to, count) {
