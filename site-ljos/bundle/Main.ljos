@@ -402,6 +402,9 @@ Rectangle {
         Frames.madeFresh();
         main.alone = false;
         Running.settled = true;
+        Frames.whenDrawn(() => {
+            Running.waiting = false;
+        });
     }
 
     // The head's watchdog showed the page while the kept shell was still
@@ -418,6 +421,7 @@ Rectangle {
         main.revealing = false;
         main.alone = false;
         Running.settled = true;
+        Running.waiting = false;
         // A page made afresh in the kept shell is now made in Elegant: the
         // page as written stands over it until it is laid out.
         later(() => Frames.madeFresh());

@@ -23,6 +23,11 @@ AgentView {
     editable: awake
     property bool awake: false
     total: AgentReplay.steps.length
+    // The room for every state the reader's buttons reach is measured
+    // once a kept shell is drawn (Running.waiting): it holds what is
+    // under the card, which is below the first screen, and costs the
+    // first paint of a page made afresh a card per state (#264).
+    measured: !Running.waiting
     at: AgentReplay.steps.length
 
     Timer {
