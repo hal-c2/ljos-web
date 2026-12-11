@@ -11,6 +11,9 @@ Item {
     property alias plain: plain
     property alias auto: auto
     property alias grouped: grouped
+    property alias striped: striped
+    property alias grey: grey
+    property alias tinted: tinted
     property var qualities: [BackdropEffect.Auto, BackdropEffect.Full, BackdropEffect.BlurOnly, BackdropEffect.Opaque]
 
     // Nothing set: what lies beneath, unchanged.
@@ -26,13 +29,13 @@ Item {
             model: 13
             Rectangle { x: index * 8; width: 4; height: 100; fill: "#ffffff" }
         }
-        BackdropEffect { x: 10; y: 10; width: 80; height: 80; blur: 20 }
+        BackdropEffect { id: striped; x: 10; y: 10; width: 80; height: 80; blur: 20 }
     }
 
     // Saturation 0 over red: red's luma, 0.299 × 255.
     Rectangle {
         x: 200; width: 100; height: 100; fill: "#ff0000"
-        BackdropEffect { x: 20; y: 20; width: 60; height: 60; saturation: 0 }
+        BackdropEffect { id: grey; x: 20; y: 20; width: 60; height: 60; saturation: 0 }
     }
 
     // Half white over black.
@@ -65,7 +68,7 @@ Item {
     // The tint's hue at what lies beneath's luma.
     Rectangle {
         x: 300; y: 100; width: 100; height: 100; fill: "#808080"
-        BackdropEffect { x: 20; y: 20; width: 60; height: 60; tint: "#3366cc" }
+        BackdropEffect { id: tinted; x: 20; y: 20; width: 60; height: 60; tint: "#3366cc" }
     }
 
     // A shadow cast 6 down, outside the shape (the page holds 300 down).

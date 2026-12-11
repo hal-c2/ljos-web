@@ -25,7 +25,9 @@
 // A shadow is even on every side (`shadowSides` is not drawn), and
 // `contentLuminance` and `contentIsDark` say what native says before it
 // has measured anything: light. A BackdropGroup does not join its effects;
-// each draws its own shape.
+// each draws its own shape. With those not drawn, `quality: BlurOnly`, which
+// natively leaves out only the lens and the rim's light and glow, draws as
+// Full does.
 import { Point } from "../../QtQml/values.ts";
 import { defineType, effect } from "../../object.ts";
 import { allowedStyle } from "../../guard.js";
@@ -211,6 +213,8 @@ export const BackdropEffect = defineType("BackdropEffect", Item, {
               : "",
           // Drawn opaque, whatever its alpha, as natively.
           fallback: css(opaque(self.fallbackColor)),
+          // BlurOnly is Full natively without the lens, dispersion, rim and
+          // glow, none of which is drawn here on Full either: they draw alike.
           quality: quality === Quality.Opaque ? "opaque" : quality === Quality.Auto ? "auto" : "",
         };
       },

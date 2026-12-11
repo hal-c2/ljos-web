@@ -2447,6 +2447,9 @@ are kept and read back but not drawn:
 - `blurTail`;
 - `highlight` and `noise`.
 
+With those not drawn, `quality: BlurOnly`, which natively leaves out
+only the lens and the rim's light and glow, draws as `Full` does.
+
 A shadow is even on every side. `contentLuminance` says light, which
 is what native says before it has measured. A `BackdropGroup` does not
 join its effects into one shape.
