@@ -17,6 +17,13 @@ import { Color, color } from "./QtQuick/color.ts";
 import { WASM, binding, cell, followed, read as follow, placed as typeOwn, signal as counted, touch, untrack } from "#kernel";
 import type { Accessor, Owner, Setter } from "solid-js";
 
+// The address the page was started at, read as the object model loads,
+// which every page does before any program of its runs: what
+// `ljos-web/started` gives as `App.arguments`, though the page moved with
+// `history.pushState` before the first program that reads them loaded
+// (ljos-web#431). A page that reads no arguments drops it with the rest.
+export const startedAt: string | undefined = (globalThis as { location?: { href?: string } }).location?.href;
+
 // What the object model is to the types and pages built on it.
 
 // A handler of a signal, or anything connected to one. Its arguments are
