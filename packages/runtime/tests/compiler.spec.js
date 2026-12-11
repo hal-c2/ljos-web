@@ -56,7 +56,9 @@ plain("compiled QML may import every module the runtime package exports", () => 
   // script asks before any QML runs (whether WebAssembly runs, and the
   // early fetch of View3D's renderer), and the check of a translator's
   // catalogue, which tooling asks for. The code blocks' halves are an
-  // editor a page mounts, not a QML module.
+  // editor a page mounts, not a QML module. Nor is the reading of a page's
+  // arguments: the build imports it for compiled code that reads them, and
+  // the compiler in the page imports it itself (ljos-web#406).
   const host = [
     "./vite.js",
     "./site.js",
@@ -70,6 +72,7 @@ plain("compiled QML may import every module the runtime package exports", () => 
     "./QtQuick3D/early-at-once.js",
     "./QtQuick3D/early-held.js",
     "./Ljos/Core/catalogCheck.ts",
+    "./QtQml/started.ts",
   ];
   const kept = Object.entries(exports)
     .filter(([name, file]) => /\.[jt]s$/.test(file) && !host.includes(file) && !file.startsWith("./codeblocks/"))

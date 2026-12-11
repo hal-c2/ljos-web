@@ -442,3 +442,26 @@ test("a build does not add to the timings an earlier build returned", async () =
     made.remove();
   }
 });
+
+// What a page is started with, in a site as a production build makes it:
+// the reading of the query is a bare import the build adds, which a build
+// that shakes out what the package says is free of side effects would drop,
+// leaving every page with no arguments (ljos-web#406). The dev server shakes
+// nothing, so only a built site shows it, and only one whose bundle is in a
+// project that installed ljos-web: a bundle beside no node_modules has the
+// runtime's files by their paths, which a bundler asks no package about.
+test("a built site's program reads what its page was started with", async ({ page }) => {
+  const made = bundle("started");
+  let server;
+  try {
+    mkdirSync(join(made.root, "node_modules"));
+    symlinkSync(join(import.meta.dirname, ".."), join(made.root, "node_modules/ljos-web"), "dir");
+    await part("build the site", () => buildSite({ dir: made.dir, out: made.out, qmlc }));
+    server = await part("serve it", () => serve(made.out));
+    await page.goto(`${server.origin}/?doc=a&draft`);
+    await expect(page.getByText("started --doc=a --draft", { exact: true })).toBeVisible();
+  } finally {
+    await server?.stop();
+    made.remove();
+  }
+});
