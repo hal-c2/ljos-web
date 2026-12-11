@@ -372,8 +372,10 @@ test("the reader's pick of light or dark is kept, and is the first paint next ti
     await page.getByRole("button", { name: "Use the dark theme" }).click();
     await expect(page.getByRole("button", { name: "Use the light theme" })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.dataset.ljosScheme)).toBe("dark");
-    // Kept under the one key the head's script reads, and no other.
-    const asked = /localStorage\.getItem\(("[^"]+")\)/.exec(await (await page.request.get("/start/mcp/")).text());
+    // Kept under the one key the head's script reads, and no other. The
+    // head reads the kept shell's key too, so the key is the one read by
+    // the script that sets the scheme.
+    const asked = /localStorage\.getItem\(("[^"]+")\)[^<]*ljosScheme/.exec(await (await page.request.get("/start/mcp/")).text());
     expect(asked, "the head reads a key").not.toBeNull();
     const kept = await page.evaluate(() => Object.fromEntries(Object.entries(localStorage)));
     const key = JSON.parse(asked[1]);
