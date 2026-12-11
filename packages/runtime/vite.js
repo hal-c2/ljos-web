@@ -13,8 +13,10 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { basename, delimiter, dirname, isAbsolute, join, relative, resolve as resolvePath, sep } from "node:path";
+import { readdir } from "node:fs/promises";
 import { inflateSync } from "node:zlib";
 import { parseAst, searchForWorkspaceRoot } from "vite";
+import { cachedRun, compilerStamp, treeDigest } from "./compile-cache.js";
 import { CONTROLS, LOOKS } from "./controls.js";
 import { heldShader } from "./QtQuick/baked.ts";
 import { forBrowser } from "./QtQuick/qsb.ts";
@@ -126,7 +128,16 @@ const FALLBACK = "Basic";
 // no `--query`, and Qt 5's `qmake` answers of a Qt whose QML no runtime
 // here compiles. What a tool says on its way to failing is nobody's
 // business: the next one is asked.
+// Asked once a process for each PATH: each build is a plugin of its own, and
+// three spawns of `qtpaths` a build held the event loop each time.
+const installations = new Map();
 export function installed() {
+  const path = process.env.PATH ?? "";
+  if (!installations.has(path)) installations.set(path, askInstalled());
+  return installations.get(path);
+}
+
+function askInstalled() {
   for (const tool of ["qtpaths6", "qtpaths", "qmake6", "qmake"]) {
     const ask = (what) => {
       const asked = spawnSync(tool, [tool.startsWith("qmake") ? "-query" : "--query", what], { encoding: "utf8" });
@@ -507,6 +518,74 @@ export function runCompiler(qmlc, args, options = {}) {
   return ran;
 }
 
+// What the compiler's tables say of each module (`--types`, the types Qt
+// has of it in C++; `--qml-types`, those it has as QML files), for every
+// build this process runs with that compiler: the same of each, and asked
+// of one module a run, each holding the event loop, they were fifty runs a
+// build.
+const tables = new Map();
+function tablesOf(qmlc) {
+  const stamp = compilerStamp(compilerAt(qmlc));
+  if (!tables.has(stamp)) tables.set(stamp, new Map());
+  return tables.get(stamp);
+}
+
+// The modules there are under a root: each directory with a `qmldir`.
+const rooted = new Map();
+function modulesUnder(root) {
+  if (!rooted.has(root)) {
+    rooted.set(
+      root,
+      readdir(root, { recursive: true }).then(
+        (paths) => paths.filter((path) => basename(path) === "qmldir" && path !== "qmldir").map((path) => dirname(path).split(sep).join("/")),
+        () => [],
+      ),
+    );
+  }
+  return rooted.get(root);
+}
+
+// Each module under `roots` and each the runtime has, asked of in one run
+// of each kind, which does not hold the event loop. What one is not known
+// for (a run that failed) is asked of when a build needs it, as before.
+const prefetching = new Map();
+async function prefetchTables(qmlc, roots, exported) {
+  const known = tablesOf(qmlc);
+  const modules = new Set(exported.filter((key) => key.startsWith("./Qt")).map((key) => key.slice(2)));
+  for (const root of roots) for (const module of await modulesUnder(root)) modules.add(module);
+  await Promise.all(
+    ["--types", "--qml-types"].map(async (kind) => {
+      const asking = [...modules].filter((module) => !known.has(`${kind} ${module}`)).sort();
+      if (asking.length === 0) return;
+      const key = `${compilerStamp(compilerAt(qmlc))} ${kind} ${asking.join(" ")}`;
+      if (!prefetching.has(key)) {
+        prefetching.set(
+          key,
+          compilerRun(qmlc, [kind, ...asking.map((module) => module.replaceAll("/", "."))], { encoding: "utf8", maxBuffer: 1 << 26 }).then((ran) => {
+            if (ran.error || ran.status !== 0) return;
+            // A line a module, its URI and then its types; none for a
+            // module the table lacks.
+            const lines = new Map(
+              ran.stdout
+                .split("\n")
+                .filter((line) => line.trim())
+                .map((line) => {
+                  const [uri, ...names] = line.trim().split(" ");
+                  return [uri, names];
+                }),
+            );
+            for (const module of asking) {
+              const names = lines.get(module.replaceAll("/", ".")) ?? [];
+              known.set(`${kind} ${module}`, names.length > 0 ? names : null);
+            }
+          }),
+        );
+      }
+      await prefetching.get(key);
+    }),
+  );
+}
+
 // How many compiles a dev server runs at once: a style of controls is
 // dozens of files asked for together.
 const COMPILING_AT_ONCE = Math.max(1, availableParallelism());
@@ -665,6 +744,12 @@ export async function compilerRun(qmlc, args, options = {}) {
 // - `kept`: a Map the plugin puts each file the pass kept in, by its path,
 //   with why, for a build that gives the list back (`buildSite`). Builds
 //   sharing it warn of a file once between them.
+// - `compileCache`: a directory where the compiles of Qt's own QML and of
+//   Ljós's (the modules every page imports alike) are kept for every build
+//   that names it, in this process or another (compile-cache.js): the
+//   builds of one test run. `LJOS_WEB_COMPILE_CACHE` names one otherwise;
+//   with neither, nothing is kept beyond the build. A dev server, whose
+//   files change under it, asks every time.
 // - `answers`: a Map the plugin keeps what the compiler said in, for a
 //   build that shares it with another build of the same files at the same
 //   time (a site's page and its server bundle, `buildSite`): what one has
@@ -688,6 +773,7 @@ export default function qml({
   liveShell = false,
   lacking,
   answers,
+  compileCache = process.env.LJOS_WEB_COMPILE_CACHE || null,
   compat = "keep",
   kept: passKept = new Map(),
 } = {}) {
@@ -757,6 +843,26 @@ export default function qml({
     const key = JSON.stringify(["load", qmlc, options.cwd ?? process.cwd(), argv]);
     if (!answers.has(key)) answers.set(key, compilerRun(qmlc, argv, options));
     return answers.get(key);
+  };
+  // The compile of a file of Qt's own QML or of Ljós's, which every build of
+  // a page asks for alike, from `compileCache` when there is one: keyed by
+  // the trees it reads (the roots it is told of and the directories it is
+  // told to look in), which hold the file and its siblings too.
+  const trees = new Map();
+  const treeOf = (directory) => {
+    if (!trees.has(directory)) trees.set(directory, treeDigest(directory));
+    return trees.get(directory);
+  };
+  const compileOwn = async (argv, options, read) => {
+    if (serving || !compileCache) return compile(argv, options);
+    const directories = [...new Set(read)].sort();
+    const inputs = {
+      cwd: options.cwd ?? process.cwd(),
+      // What the compiler reads of its environment where no root is told.
+      env: [process.env.QML_IMPORT_PATH ?? null, process.env.QT_INSTALL_QML ?? null],
+      trees: await Promise.all(directories.map(async (directory) => [directory, await treeOf(directory)])),
+    };
+    return cachedRun(compileCache, { qmlc, argv, inputs }, () => compile(argv, options));
   };
   // Saves of QML seen so far: a compile that a save came during gives back
   // what the file said before it, and is not kept in `compiled`.
@@ -919,8 +1025,10 @@ export default function qml({
   };
   // The types Qt has of a module in C++, as the compiler's table has them:
   // what the runtime is to have of it. None for a module the table lacks.
-  const tables = new Map();
+  // Most are known before the build asks (`tablesOf`, from `buildStart`);
+  // one that is not is asked for then, holding the event loop.
   const listed = (kind, module) => {
+    const tables = tablesOf(qmlc);
     const key = `${kind} ${module}`;
     if (!tables.has(key)) {
       const asked = ask([kind, module.replaceAll("/", ".")], { encoding: "utf8" });
@@ -1009,6 +1117,11 @@ export default function qml({
       serving = config.command === "serve";
       wgpuAtOnce = serving || config.env?.VITE_LJOS_VIEW3D !== "js";
       base = config.root;
+    },
+    // The compiler's tables of every module there is here, asked in one run
+    // that holds nothing up, before the build asks of them one by one.
+    async buildStart() {
+      await prefetchTables(qmlc, [...searched, ...roots], Object.keys(natives()));
     },
     // Qt's own QML is outside the project. What the runtime itself is built
     // on that is no module (SQLite, for QtQuick.LocalStorage) is bundled
@@ -1269,7 +1382,7 @@ export default function qml({
       // compile beside it.
       const options = { encoding: "utf8", maxBuffer: 1 << 28 };
       const savesBefore = saves;
-      const result = await compile([...given, file], options);
+      const result = own ? await compileOwn([...given, file], options, [...searched, ...more, ...looked(file)]) : await compile([...given, file], options);
       if (result.error) this.error(`could not run ${qmlc}: ${result.error.message}`);
       // What the pass kept, as `qmlc --compat-report-json` says it: each
       // file of the project, whichever of its files was compiled, so once a

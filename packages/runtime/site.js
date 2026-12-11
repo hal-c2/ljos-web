@@ -364,6 +364,9 @@ export function replaceSite(from, out, rename = renameSync) {
 // in its prerender: text that names no family is then set in the site's own
 // face rather than in the reader's machine's sans-serif, which differs from
 // one machine to the next. Without it the default family is the browser's.
+// `compileCache`: a directory where the compiles of Qt's and Ljós's own QML
+// are kept for the next build that names it, in this process or another
+// (vite.js's option of that name); `$LJOS_WEB_COMPILE_CACHE` otherwise.
 // What it wrote, and its size.
 //
 // A site's controls are Ljós's whether or not the machine that builds it
@@ -876,7 +879,7 @@ export function mendOf(made, { again = false } = {}) {
   throw new Error(`the site's files import \`site-*\` back through ${back.map(told).join("; ")}`);
 }
 
-export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", qt, styles = "ljos", with: standins = [], liveShell = false, compat = "keep", prerender = false, css = [], head = "", metadata: given = undefined, logLevel = "warn", jobs, inspect, timings = {}, languages = {}, defaultFamily } = {}) {
+export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", qt, styles = "ljos", with: standins = [], liveShell = false, compat = "keep", prerender = false, css = [], head = "", metadata: given = undefined, logLevel = "warn", jobs, inspect, timings = {}, languages = {}, defaultFamily, compileCache } = {}) {
   if (!dir) throw new SiteError("which bundle? buildSite({ dir })");
   if (defaultFamily !== undefined && (typeof defaultFamily !== "string" || !defaultFamily.trim() || /[,"'\\]/u.test(defaultFamily))) {
     throw new SiteError(`defaultFamily is the name of one family the site ships (Inter), not ${JSON.stringify(defaultFamily)}`);
@@ -1096,7 +1099,7 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
         for (const id of entry) if (!later.has(id)) firstOnly.add(id);
       },
     };
-    const plugin = () => qml({ qmlc, args: ["--root", dir], qt, styles, compat, standins, theme: theme ? join(dir, theme) : false, liveShell, answers, inspect: placed, kept });
+    const plugin = () => qml({ qmlc, args: ["--root", dir], qt, styles, compat, standins, theme: theme ? join(dir, theme) : false, liveShell, answers, compileCache, inspect: placed, kept });
     // The page's build and, for a prerender, the server bundle of the same
     // entry, at once: neither reads what the other writes, and each has a
     // plugin of its own. A file's compile runs beside the others
