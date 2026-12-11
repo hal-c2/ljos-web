@@ -6,6 +6,7 @@
   "sideEffects": [
     "**/*.css",
     "./QtQml/Qt.*",
+    "./QtQml/started.*",
     "./QtQuick/Item.*",
     "./QtQuick/style.*",
     "./QtQuick/font.*",
@@ -17,6 +18,7 @@
     "./QtQuick/Controls/*/index.*",
     "./Ljos/Controls/Basic/index.*",
     "./Ljos/Blocks/shell-worker.*",
+    "./compiler/index.*",
     "./codeblocks/prerender-bundle.*",
     "./codeblocks/prerender-run.*",
     "./files.*"
