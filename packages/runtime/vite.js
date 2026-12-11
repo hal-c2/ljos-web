@@ -482,8 +482,12 @@ function askingEarly(code, atOnce, warn) {
 
 // Whether a compiled document or script reads an object's `arguments`
 // (`App.arguments`, `Qt.application.arguments`): a property read, which
-// neither a comment nor a function's own `arguments` is.
-const READS_ARGUMENTS = /\.arguments\b|\[\s*["']arguments["']\s*\]/;
+// neither a comment nor a function's own `arguments` is. Destructuring
+// reads one too (`const { arguments: args } = app`, ljos-web#431), and
+// looks as an object's own `arguments:` does, which brings the small
+// module that reads them where nothing needed it, against a program given
+// no arguments. A name computed as the program runs is not seen.
+const READS_ARGUMENTS = /\.arguments\b|\[\s*["']arguments["']\s*\]|[{,]\s*["']?arguments["']?\s*:/;
 // Such a one brings the reading of the page's address and query
 // (`QtQml/started.ts`), which no other page loads (ljos-web#406).
 const startedFor = (code) => (READS_ARGUMENTS.test(code) ? `import "ljos-web/started";\n${code}` : code);

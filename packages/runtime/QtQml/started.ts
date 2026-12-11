@@ -4,6 +4,7 @@
 // in the page for what it compiles; a program of the runtime's JavaScript
 // imports `ljos-web/started` itself. Kept apart so that a page whose
 // program never reads its arguments, as most do not, loads none of it.
+import { startedAt } from "../object.ts";
 import { Application } from "./application.ts";
 
 // A part of a query as it was meant; one that is no proper escape, as written.
@@ -22,9 +23,11 @@ function word(text: string): string {
 // as from `ljos run app.ljos -- --doc=a`, and the page's host from the
 // address. A page prerendered on a server has the prerender's address
 // (server/dom.js) and no query; only where there is no location at all
-// are there no arguments.
+// are there no arguments. The address is the one the page started at
+// (`startedAt`), not where it has moved since; where the object model
+// loaded before the page had a location, it is the one it has now.
 function started(): string[] {
-  const address = (globalThis as { location?: { href?: string } }).location?.href;
+  const address = startedAt ?? (globalThis as { location?: { href?: string } }).location?.href;
   if (!address) return [];
   const query = new URL(address).search.slice(1);
   const options = query

@@ -120,6 +120,29 @@ test("a program that reads App.arguments brings their reading, and one that does
   expect(await page.evaluate(() => window.objects.startedWith.slice(1))).toEqual(["--scene=startedwith", "--doc=a"]);
 });
 
+// A program that loads after the page moved with `history.pushState` is
+// still given the address the page started at (ljos-web#431).
+test("App.arguments read first after the page moved are the ones it started with", async ({ page }) => {
+  await page.goto("/?scene=ljosnet&doc=a");
+  await page.waitForFunction(() => window.ready);
+  const first = page.url();
+  const read = await page.evaluate(async () => {
+    history.pushState(null, "", "/?scene=ljosnet&doc=b");
+    const failed = await window.reload("startedwith");
+    window.flush();
+    return failed ?? window.objects.startedWith;
+  });
+  expect(read).toEqual([first, "--scene=ljosnet", "--doc=a"]);
+});
+
+// What reads them by destructuring, in a helper the program imports, brings
+// their reading as `.arguments` does (ljos-web#431).
+test("a TypeScript helper that destructures App's arguments brings their reading", async ({ page }) => {
+  await page.goto("/?scene=startedfrom&doc=a");
+  await page.waitForFunction(() => window.ready);
+  expect(await page.evaluate(() => window.objects.startedWith.slice(1))).toEqual(["--scene=startedfrom", "--doc=a"]);
+});
+
 test("Locale has its formats and enums beside current and named", async ({ page }) => {
   await open(page, "ljoshomes");
   expect(
