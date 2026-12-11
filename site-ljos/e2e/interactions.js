@@ -51,11 +51,9 @@ export const interactions = {
       const { x, y } = await at(0.1, 0.12);
       await page.mouse.dblclick(x, y);
     },
+    // The focus ring is a Rectangle over the field; it takes no press, so
+    // the double-click reaches the field under it, as in Qt (ljos-web#410).
     expect: (text) => /Selected: \S/.test(text),
-    // The focus ring is a Rectangle over the field: the double-click lands
-    // on it, not on the browser's field, which selects nothing. In Qt a
-    // Rectangle takes no press and the field under it selects the word.
-    fails: "a Rectangle over a TextInput takes its double-click, so no word is selected (ljos-web#410)",
   },
   "/ui/text-input/#2": {
     act: async ({ page, stage }) => {
