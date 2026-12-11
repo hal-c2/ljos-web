@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Copy Ljós's styles of Qt Quick Controls and its looks of Ljos.Controls into packages/runtime/controls from ljos-ui, at the commit Ljos.Design is pinned at unless REV is given: from the checkout LJOS_UI names, else fetched"
+#MISE description="Copy Ljós's styles of Qt Quick Controls and its looks of Ljos.Controls into packages/runtime/controls and packages/runtime/looks from ljos-ui, at the commit Ljos.Design is pinned at unless REV is given: from the checkout LJOS_UI names, else fetched"
 #MISE depends=["packages"]
 #USAGE arg "[rev]" help="The ljos-ui commit to copy from; default the one crates/ljos_web/Cargo.toml pins ljos_design at"
 #USAGE flag "--ljos-ui <dir>" env="LJOS_UI" help="A checkout of ljos-ui to copy from; without one, the commit's QML directories are fetched from GitHub into a cache under the target dir"

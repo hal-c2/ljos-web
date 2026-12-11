@@ -15,7 +15,7 @@
 /// newer docs, so it may stand behind these. The `ljos` that `site:native`
 /// builds is not its: it runs the bundle, so it is built at
 /// `site-ljos/ljos-ui.sha`, which is among them.
-const PINNED: [(&str, &str); 13] = [
+const PINNED: [(&str, &str); 14] = [
     ("Cargo.lock", include_str!("../../../Cargo.lock")),
     ("crates/ljos_web/Cargo.toml", include_str!("../Cargo.toml")),
     (
@@ -41,6 +41,10 @@ const PINNED: [(&str, &str); 13] = [
     (
         "packages/runtime/controls/LJOS_UI.json",
         include_str!("../../../packages/runtime/controls/LJOS_UI.json"),
+    ),
+    (
+        "packages/runtime/looks/LJOS_UI.json",
+        include_str!("../../../packages/runtime/looks/LJOS_UI.json"),
     ),
     (
         "packages/runtime/quick3d/LJOS_UI.json",
@@ -198,7 +202,7 @@ fn ljos_ui_is_pinned_at_one_commit_everywhere() {
         pins.len(),
         1,
         "ljos-ui is pinned at more than one commit; move every pin together \
-         (crates/*/Cargo.toml, vendor/solidjs-compiler, the examples, both LJOS_UI.json, \
+         (crates/*/Cargo.toml, vendor/solidjs-compiler, the examples, each LJOS_UI.json, \
          site-ljos/ljos-ui.sha, docs/LJOS_WEB.md, then Cargo.lock):\n  {}",
         listed.join("\n  ")
     );

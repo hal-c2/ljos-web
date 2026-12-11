@@ -3715,10 +3715,16 @@ reads the design's spacing from a control.
 **Ljós's looks (#397).** `import Ljos.Controls.Material`, `.Fluent`,
 `.macOS`, `.iOS`, `.Windows` and the glass the Apple looks share,
 `Ljos.Controls.LiquidGlass`, are ljos-ui's `crates/ljos_styles/qml`,
-copied with the rest (`controls.js`'s `fromStyles`): every module of
-Ljós's there, and of Qt's styles only the `impl` modules those import
-(`QtQuick.Controls.Material.impl`, `….FluentWinUI3.impl`, `….macOS.impl`,
-`….iOS.impl`). A look's `qmldir` is its own files and `import
+copied at the same commit as the rest (`controls.js`'s `fromStyles`):
+every module of Ljós's there, and of Qt's styles only the `impl` modules
+those import (`QtQuick.Controls.Material.impl`, `….FluentWinUI3.impl`,
+`….macOS.impl`, `….iOS.impl`). They are in `packages/runtime/looks/`, a
+root of modules of its own beside `controls/`, with an `LJOS_UI.json` of
+its own. `qmlc` reads every file of the root it compiles one of Ljós's
+files in. With the looks in `controls/`, each of Qt's controls a page
+compiled took twice as long, though no page imports them. A module is in
+one root only, so `QtQuick.Controls.Material.impl`, which the looks give
+QML, is in `looks/`. A look's `qmldir` is its own files and `import
 Ljos.Controls auto`, so its every other name is `Ljos.Controls`', as
 `ljos_styles::register_dialect` has it: a file moves from one look to
 another by its import alone. A look's files name the `impl` files they
