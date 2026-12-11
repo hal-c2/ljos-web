@@ -133,3 +133,17 @@ test("BackdropEffect on Auto turns opaque while the reader asks for less transpa
   });
   near(await colours(page, [[250, 150]]), [[255, 0, 0]]);
 });
+
+// Native's BlurOnly is Full without the lens, dispersion, rim and glow: the
+// blur, the colours, the tint and the fill stay. The web draws none of
+// those four on Full either, so the two draw alike.
+test("BackdropEffect on BlurOnly blurs, turns and tints what lies beneath as on Full", async ({ page }) => {
+  await open(page, "backdrop");
+  await page.evaluate(() => {
+    for (const name of ["striped", "grey", "tinted"]) window.objects[name].quality = 2;
+    window.flush();
+  });
+  near(await colours(page, [[150, 50], [151, 50]]), [[128, 128, 128], [128, 128, 128]], 12);
+  near(await colours(page, [[250, 50]]), [[76, 76, 76]]);
+  near(await colours(page, [[350, 150]]), [[81, 132, 234]], 3);
+});
