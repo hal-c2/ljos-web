@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { build } from "vite";
 import { buildSite } from "../site.js";
-import { check, DRAWN, fromStyles, qmldirs, source } from "../controls.js";
+import { CONTROLS, check, DRAWN, fromStyles, LOOKS as LOOKS_ROOT, qmldirs, source, styled } from "../controls.js";
 import qml, { installed } from "../vite.js";
 import { bundle, compilerFile as qmlc, fixtures, manifest } from "./bundle.js";
 import { expect, serve, test } from "./served.js";
@@ -314,6 +314,10 @@ test("Ljós's own modules, Ljos.Design and the Observer are copied with its cont
     "crates/ljos_controls/qml": ["QtQuick/Controls/", "Ljos/Controls/"],
     "crates/ljos_design_qml/qml": ["Ljos/Design/"],
     "crates/ljos_cli/src/observe": ["Ljos/Observer/"],
+  });
+  // The looks are a root of their own, at the same commit (#434).
+  expect(source(LOOKS_ROOT).rev).toBe(source().rev);
+  expect(source(LOOKS_ROOT).paths).toEqual({
     "crates/ljos_styles/qml": [
       "Ljos/Controls/Fluent/",
       "Ljos/Controls/LiquidGlass/",
@@ -335,6 +339,21 @@ test("Ljós's own modules, Ljos.Design and the Observer are copied with its cont
     expect(observer).toContain(`\n${name} 1.0 ../../../Ljos/Observer/${name}.qml\n`);
     expect(existsSync(new URL(`../Ljos/Observer/${name}.qml`, import.meta.url))).toBe(true);
   }
+});
+
+// `qmlc` reads every file of the root it compiles one of Ljós's files in,
+// so the looks, which no page of Qt's controls imports, are kept out of
+// `controls/`: with them there, each of Qt's controls took twice as long
+// to compile and #434's CI ran out of time. A module is in one root only.
+test("Ljós's looks are in looks/, a root of their own, and no module of theirs is in controls/", () => {
+  const modules = (root) => new Set(Object.keys(source(root).files).map((file) => file.slice(0, file.lastIndexOf("/"))));
+  const looks = modules(LOOKS_ROOT);
+  expect(styled()).toContain("Ljos/Controls/Material");
+  expect(styled()).toContain("QtQuick/Controls/Material/impl");
+  for (const module of styled()) expect(looks).toContain(module);
+  for (const module of modules(CONTROLS)) expect(looks.has(module), module).toBe(false);
+  expect(existsSync(join(CONTROLS, "QtQuick/Controls/Material/impl/qmldir"))).toBe(false);
+  expect(existsSync(join(LOOKS_ROOT, "QtQuick/Controls/Material/impl/qmldir"))).toBe(true);
 });
 
 // Of ljos_styles, the web takes Ljós's modules and the `impl` modules of

@@ -5,7 +5,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { test as plain } from "@playwright/test";
 import { modules } from "../compiler/modules.js";
-import { CONTROLS } from "../controls.js";
+import { CONTROLS, LOOKS } from "../controls.js";
 import { expect, rect, test } from "./open.js";
 
 const scenes = join(import.meta.dirname, "scenes");
@@ -73,10 +73,10 @@ plain("compiled QML may import every module the runtime package exports", () => 
   ];
   const kept = Object.entries(exports)
     .filter(([name, file]) => /\.[jt]s$/.test(file) && !host.includes(file) && !file.startsWith("./codeblocks/"))
-    // Ljós's own modules of QML (`controls/`) are as Qt's Controls: the
+    // Ljós's own modules of QML (`controls/`, `looks/`) are as Qt's Controls: the
     // Vite plugin puts them together, so only a page built with them has
     // them, and it gives them to `createCompiler({ modules })`.
-    .filter(([name]) => !(name.startsWith("./Ljos/") && existsSync(join(CONTROLS, name.slice(2), "qmldir"))))
+    .filter(([name]) => !(name.startsWith("./Ljos/") && [CONTROLS, LOOKS].some((root) => existsSync(join(root, name.slice(2), "qmldir")))))
     .map(([name]) => name.replace(/^\./, "ljos-web"));
   expect(Object.keys(modules).sort()).toEqual(["solid-js", ...kept].sort());
 });

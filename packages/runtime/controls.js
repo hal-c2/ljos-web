@@ -11,9 +11,17 @@
 // draw, ljos-ui's `crates/ljos_styles/qml/Ljos`) with the parts of Qt's
 // styles' `impl` modules they import (`QtQuick.Controls.Material.impl`).
 // Written for Ljós from Qt's documentation and from what a running Qt
-// shows (ljos-ui's CLEAN_ROOM.md), with Ljós's metrics. They are copied into `controls/` at
-// one commit of ljos-ui, which `controls/LJOS_UI.json` names with a hash of
-// every file.
+// shows (ljos-ui's CLEAN_ROOM.md), with Ljós's metrics. They are copied into
+// `controls/`, and the looks into `looks/` beside it, at one commit of
+// ljos-ui, which the `LJOS_UI.json` of each names with a hash of every
+// file.
+//
+// The looks are a root of their own because `qmlc` reads every file of the
+// root a file of it is compiled in (`--root`): in `controls/` they made
+// each of Qt's controls a page compiles take twice as long, though none of
+// those imports a look (#434's CI ran out of time). A module is in one root
+// or the other, never both: `QtQuick.Controls.Material.impl`, which the
+// looks give QML, is in `looks/`.
 //
 // `controls/` is laid out as a directory of QML modules is
 // (`QtQuick/Controls/Basic/Button.qml`, `Ljos/Controls/Button.qml`), so the
@@ -39,6 +47,10 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, sep } from "node:path";
 
 export const CONTROLS = join(import.meta.dirname, "controls");
+// Ljós's looks of its API, from ljos-ui's `ljos_styles`: the root beside
+// `controls/`, as `looksOf` names it for any root.
+export const LOOKS = join(import.meta.dirname, "looks");
+const looksOf = (root) => join(dirname(root), basename(LOOKS));
 const SOURCE = "LJOS_UI.json";
 const STYLES = "QtQuick/Controls";
 const BASIC = `${STYLES}/Basic`;
@@ -267,44 +279,120 @@ export function qmldirs(files, read = () => "") {
   return new Map([...written].map(([directory, lines]) => [`${directory}/qmldir`, lines.join("\n") + "\n"]));
 }
 
-// What is wrong with `controls/` against what it says it was copied from:
-// a file missing, changed or added, or a `qmldir` not as its files make it.
-export function check(root = CONTROLS) {
+// The `qmldir`s of the two trees, by the tree each is written in: one of
+// a module with files in `looks` (the files of `looks/`) is there, and every
+// other in `controls/`. Made from both trees' files at once, as one
+// directory of modules would be.
+function placed(files, looks, read) {
+  const theirs = new Set(looks.map((file) => posix(dirname(file))));
+  const made = qmldirs([...files, ...looks], read);
+  const split = { controls: new Map(), looks: new Map() };
+  for (const [file, text] of made) split[theirs.has(posix(dirname(file))) ? "looks" : "controls"].set(file, text);
+  return split;
+}
+
+// What is wrong with `controls/` and `looks/` beside it against what they
+// say they were copied from: a file missing, changed or added, a `qmldir`
+// not as its files make it, or the two at two commits. A root with no
+// `looks/` beside it has no looks.
+export function check(root = CONTROLS, looks = looksOf(root)) {
   const problems = [];
   const at = join(root, SOURCE);
   if (!existsSync(at)) return [`${SOURCE} is not there: copy the styles with \`mise run controls\``];
-  const source = JSON.parse(readFileSync(at, "utf8"));
-  const present = walk(root).map((file) => posix(relative(root, file))).filter((file) => file !== SOURCE);
-  const text = (file) => (existsSync(join(root, file)) ? readFileSync(join(root, file), "utf8") : "");
-  const made = qmldirs(Object.keys(source.files), text);
-  for (const [file, sum] of Object.entries(source.files)) {
-    const path = join(root, file);
-    if (!existsSync(path)) problems.push(`${file} is missing`);
-    else if (hash(readFileSync(path)) !== sum) problems.push(`${file} is not as ljos-ui has it at ${source.rev}`);
+  const read = (tree) => (existsSync(join(tree, SOURCE)) ? JSON.parse(readFileSync(join(tree, SOURCE), "utf8")) : null);
+  const trees = { controls: [root, read(root)], looks: [looks, read(looks)] };
+  if (!trees.looks[1] && existsSync(looks)) problems.push(`${basename(looks)}/${SOURCE} is not there: copy the looks with \`mise run controls\``);
+  if (trees.looks[1] && trees.looks[1].rev !== trees.controls[1].rev) {
+    problems.push(`${basename(looks)}/ is ljos-ui's at ${trees.looks[1].rev}, and ${basename(root)}/ at ${trees.controls[1].rev}`);
   }
-  for (const [file, text] of made) {
-    const path = join(root, file);
-    if (!existsSync(path)) problems.push(`${file} is missing`);
-    else if (readFileSync(path, "utf8") !== text) problems.push(`${file} is not the qmldir its files make`);
-  }
-  for (const file of present) {
-    if (!(file in source.files) && !made.has(file)) problems.push(`${file} is not ljos-ui's at ${source.rev}`);
+  const theirs = Object.keys(trees.looks[1]?.files ?? {});
+  const text = (file) => {
+    const tree = theirs.includes(file) ? looks : root;
+    return existsSync(join(tree, file)) ? readFileSync(join(tree, file), "utf8") : "";
+  };
+  const made = placed(Object.keys(trees.controls[1].files), theirs, text);
+  for (const [name, [tree, source]] of Object.entries(trees)) {
+    if (!source) continue;
+    const named = (file) => (tree === root ? file : `${basename(looks)}/${file}`);
+    const present = walk(tree).map((file) => posix(relative(tree, file))).filter((file) => file !== SOURCE);
+    for (const [file, sum] of Object.entries(source.files)) {
+      const path = join(tree, file);
+      if (!existsSync(path)) problems.push(`${named(file)} is missing`);
+      else if (hash(readFileSync(path)) !== sum) problems.push(`${named(file)} is not as ljos-ui has it at ${source.rev}`);
+    }
+    for (const [file, text] of made[name]) {
+      const path = join(tree, file);
+      if (!existsSync(path)) problems.push(`${named(file)} is missing`);
+      else if (readFileSync(path, "utf8") !== text) problems.push(`${named(file)} is not the qmldir its files make`);
+    }
+    for (const file of present) {
+      if (!(file in source.files) && !made[name].has(file)) problems.push(`${named(file)} is not ljos-ui's at ${source.rev}`);
+    }
   }
   return problems;
 }
 
-// What `controls/LJOS_UI.json` says: the commit and where in ljos-ui.
+// What a tree's `LJOS_UI.json` says: the commit and where in ljos-ui.
 export const source = (root = CONTROLS) => JSON.parse(readFileSync(join(root, SOURCE), "utf8"));
 
-// The modules `controls/` holds of ljos_styles, by directory
-// (`Ljos/Controls/Material`, `QtQuick/Controls/Material/impl`).
-export const styled = (root = CONTROLS) => (source(root).paths[STYLES_FROM] ?? []).map((directory) => directory.replace(/\/$/, ""));
+// The modules `looks/` holds of ljos_styles, by directory
+// (`Ljos/Controls/Material`, `QtQuick/Controls/Material/impl`): none
+// where there is no `looks/`.
+export const styled = (root = LOOKS) =>
+  existsSync(join(root, SOURCE)) ? (source(root).paths[STYLES_FROM] ?? []).map((directory) => directory.replace(/\/$/, "")) : [];
 
 // Copies the QML of `from` (ljos-ui's `crates/ljos_controls/qml`), of
 // `design` (its `crates/ljos_design_qml/qml`), of `observe` (its
 // `crates/ljos_cli/src/observe`) and of `styles` (its
 // `crates/ljos_styles/qml`, as `fromStyles` takes it), all at `rev`, into
-// `root`.
+// `root`, and the looks into `looks`: each a whole tree (`tree`).
+export function write(from, rev, root = CONTROLS, design, observe, styles, looks = looksOf(root)) {
+  const listed = (directory, keep) =>
+    walk(directory)
+      .map((file) => posix(relative(directory, file)))
+      .filter(keep)
+      .map((file) => [file, join(directory, file)]);
+  const chosen = styles ? fromStyles(walk(styles).map((file) => posix(relative(styles, file))), (file) => readFileSync(join(styles, file), "utf8")) : [];
+  const byName = ([a], [b]) => (a < b ? -1 : a > b ? 1 : 0);
+  const copied = [
+    ...listed(from, (file) => taken(file) && !file.startsWith(`${DESIGN}/`)),
+    ...(design ? listed(design, (file) => file.startsWith(`${DESIGN}/`) && isComponent(file)) : []),
+    ...(observe ? OBSERVED.map((file) => [`${OBSERVER}/${file}`, join(observe, file)]) : []),
+  ].sort(byName);
+  const theirs = chosen.map((file) => [file, join(styles, file)]);
+  // Two of ljos-ui's crates with a file of one name would have one put
+  // over the other, unsaid.
+  const all = [...copied, ...theirs].map(([file]) => file);
+  const twice = all.filter((file, index) => all.indexOf(file) !== index);
+  if (twice.length > 0) throw new Error(`controls: more than one of ljos-ui's directories has ${twice.join(", ")}`);
+  const origin = Object.fromEntries([...copied, ...theirs]);
+  const made = placed(
+    copied.map(([file]) => file),
+    chosen,
+    (file) => {
+      const path = origin[file];
+      return path ? readFileSync(path, "utf8") : "";
+    },
+  );
+  const paths = {
+    [FROM]: [`${STYLES}/`, `${OWN}/`],
+    ...(design ? { [DESIGN_FROM]: [`${DESIGN}/`] } : {}),
+    // Its files are put in `Ljos/Observer/`, not under their own path.
+    ...(observe ? { [OBSERVE_FROM]: [`${OBSERVER}/`] } : {}),
+  };
+  // The looks first: a `controls/` that has given up a module to them is
+  // never there without them.
+  if (styles) {
+    // Each module of it that is taken: not all of its directory is.
+    tree(looks, theirs, made.looks, rev, { [STYLES_FROM]: tops(chosen.map((file) => `${posix(dirname(file))}/`)) });
+  }
+  tree(root, copied, made.controls, rev, paths);
+  return copied.length + theirs.length;
+}
+
+// Writes the tree `root` of `copied` (each file's place in it and where it
+// is copied from), `made` (each `qmldir` and its text), and an
+// `LJOS_UI.json` that names `rev` and `paths`.
 //
 // The tree is made in a directory of its own beside `root` and then put
 // in `root`'s place, so `root` is only ever a whole tree: two writes at
@@ -312,23 +400,7 @@ export const styled = (root = CONTROLS) => (source(root).paths[STYLES_FROM] ?? [
 // the last to finish is the one kept. Wiping `root` and writing into it
 // made one write delete the files the other was writing, which failed
 // with ENOTEMPTY and left tracked files deleted.
-export function write(from, rev, root = CONTROLS, design, observe, styles) {
-  const listed = (directory, keep) =>
-    walk(directory)
-      .map((file) => posix(relative(directory, file)))
-      .filter(keep)
-      .map((file) => [file, join(directory, file)]);
-  const looks = styles ? fromStyles(walk(styles).map((file) => posix(relative(styles, file))), (file) => readFileSync(join(styles, file), "utf8")) : [];
-  const copied = [
-    ...listed(from, (file) => taken(file) && !file.startsWith(`${DESIGN}/`)),
-    ...(design ? listed(design, (file) => file.startsWith(`${DESIGN}/`) && isComponent(file)) : []),
-    ...(observe ? OBSERVED.map((file) => [`${OBSERVER}/${file}`, join(observe, file)]) : []),
-    ...looks.map((file) => [file, join(styles, file)]),
-  ].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  // Two of ljos-ui's crates with a file of one name would have one put
-  // over the other, unsaid.
-  const twice = copied.map(([file]) => file).filter((file, index, all) => all.indexOf(file) !== index);
-  if (twice.length > 0) throw new Error(`controls: more than one of ljos-ui's directories has ${twice.join(", ")}`);
+function tree(root, copied, made, rev, paths) {
   mkdirSync(dirname(root), { recursive: true });
   // Beside `root`, so it is on its file system and moves into place whole.
   const fresh = mkdtempSync(join(dirname(root), `.${basename(root)}-`));
@@ -339,18 +411,10 @@ export function write(from, rev, root = CONTROLS, design, observe, styles) {
       cpSync(path, join(fresh, file));
       sums[file] = hash(readFileSync(join(fresh, file)));
     }
-    for (const [file, text] of qmldirs(Object.keys(sums), (file) => readFileSync(join(fresh, file), "utf8"))) {
+    for (const [file, text] of made) {
       mkdirSync(dirname(join(fresh, file)), { recursive: true });
       writeFileSync(join(fresh, file), text);
     }
-    const paths = {
-      [FROM]: [`${STYLES}/`, `${OWN}/`],
-      ...(design ? { [DESIGN_FROM]: [`${DESIGN}/`] } : {}),
-      // Its files are put in `Ljos/Observer/`, not under their own path.
-      ...(observe ? { [OBSERVE_FROM]: [`${OBSERVER}/`] } : {}),
-      // Each module of it that is taken: not all of its directory is.
-      ...(styles ? { [STYLES_FROM]: tops(looks.map((file) => `${posix(dirname(file))}/`)) } : {}),
-    };
     const said = { repository: "https://github.com/hal-c2/ljos-ui", paths, rev, files: sums };
     writeFileSync(join(fresh, SOURCE), JSON.stringify(said, null, 2) + "\n");
     publish(fresh, root);
@@ -358,7 +422,6 @@ export function write(from, rev, root = CONTROLS, design, observe, styles) {
     // Gone once published; what is left of a write that failed.
     rmSync(fresh, { recursive: true, force: true });
   }
-  return copied.length;
 }
 
 // The directories of `all` that are in none of the others.

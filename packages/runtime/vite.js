@@ -15,7 +15,7 @@ import { availableParallelism } from "node:os";
 import { basename, delimiter, dirname, isAbsolute, join, relative, resolve as resolvePath, sep } from "node:path";
 import { inflateSync } from "node:zlib";
 import { parseAst, searchForWorkspaceRoot } from "vite";
-import { CONTROLS } from "./controls.js";
+import { CONTROLS, LOOKS } from "./controls.js";
 import { heldShader } from "./QtQuick/baked.ts";
 import { forBrowser } from "./QtQuick/qsb.ts";
 import { QUICK3D } from "./quick3d.js";
@@ -68,8 +68,14 @@ const held = (code, component, block) =>
 // `ljos-web/Ljos/Controls`: one of Ljós's that is QML (`controls/`), which
 // is put together as one of Qt's is; Ljós's others are the runtime's alone.
 const MODULE = /^ljos-web\/((?:Qt|Ljos\/)[\w/]*)$/;
-// Whether `module` is one of Ljós's own of QML, held in `controls/`.
-const ofLjos = (module) => module.startsWith("Ljos/") && existsSync(join(CONTROLS, module, "qmldir"));
+// Ljós's roots of QML modules: its controls, and its looks of them
+// (`Ljos.Controls.Material`), which are a root of their own so that a page
+// that imports none compiles none of them (`controls.js`).
+const OURS = [CONTROLS, LOOKS];
+// Where `module` is when it is one of Ljós's own of QML, held in
+// `controls/` or `looks/`: undefined when it is not.
+const ljosHome = (module) => (module.startsWith("Ljos/") ? OURS.map((root) => join(root, module)).find((at) => existsSync(join(at, "qmldir"))) : undefined);
+const ofLjos = (module) => ljosHome(module) !== undefined;
 const VIRTUAL = "\0ljos-web:";
 // The theme an entry reads (ljos-ui's `docs/theme.md`): a module of its own,
 // so that a change of the file is taken without the page being made again.
@@ -694,15 +700,15 @@ export default function qml({
   const ljos = (styles ?? (qts.some(hasControls) ? "qt" : "ljos")) === "ljos";
   // Ljós's 3D is last: what there is where no Qt has those modules. A Qt that
   // has them has all of them, with what Ljós has not written.
-  const roots = [...(ljos ? [CONTROLS] : []), ...qts, QUICK3D];
+  const roots = [...(ljos ? OURS : []), ...qts, QUICK3D];
   // Where the compiler looks: Ljós's own modules (`Ljos.Controls`) are in
-  // `controls/` whichever style the controls of Qt's are, and after
+  // `controls/` and `looks/` whichever style the controls of Qt's are, and after
   // every Qt where those are Qt's own.
-  const searched = ljos ? roots : [...roots, CONTROLS];
+  const searched = ljos ? roots : [...roots, ...OURS];
   // Where a module of Qt's is: null when Qt has none of that name here.
   // One of Ljós's is only ever Ljós's.
   const home = (module) => {
-    if (module.startsWith("Ljos/")) return ofLjos(module) ? join(CONTROLS, module) : null;
+    if (module.startsWith("Ljos/")) return ljosHome(module) ?? null;
     const root = roots.find((root) => existsSync(join(root, module, "qmldir")));
     return root ? join(root, module) : null;
   };
@@ -1156,7 +1162,7 @@ export default function qml({
           // Not so in Ljós's controls, whose QML stands in for what Qt has
           // in C++ where Ljós's native engine has none of it
           // (`BusyIndicatorImpl`): what the runtime has of that is it.
-          const ours = home(module).startsWith(CONTROLS + sep);
+          const ours = OURS.some((root) => home(module).startsWith(root + sep));
           const own = ours && native ? exported(this, join(runtime, native)) : new Set();
           const shared = [...about.types.keys()].filter((name) => about.singletons.has(name) && !own.has(name));
           if (shared.length > 0) lines.push(`import { $shared } from ${kernel};`);

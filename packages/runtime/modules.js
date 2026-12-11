@@ -8,12 +8,13 @@
 // exported: `QtQuick.Controls` is put together by the Vite plugin from the
 // QML of a style, Ljós's own (`controls/`) where no Qt 6 is installed, and
 // `Ljos.Design` and `Ljos.Controls.impl` are Ljós's QML, held in
-// `controls/` with Ljos.Controls', as are Ljós's looks of its API
-// (`Ljos.Controls.Material`) and the glass they share. A style Ljós has none of (Imagine) is
-// QML of Qt's own, and needs that Qt to be built.
+// `controls/` with Ljos.Controls', as Ljós's looks of its API
+// (`Ljos.Controls.Material`) and the glass they share are in `looks/`. A
+// style Ljós has none of (Imagine) is QML of Qt's own, and needs that Qt to
+// be built.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { CONTROLS, styled } from "./controls.js";
+import { CONTROLS, LOOKS, styled } from "./controls.js";
 
 const runtime = import.meta.dirname;
 
@@ -37,7 +38,7 @@ const COMPILED = [
 // ljos-web: `qt`, an installed Qt 6's QML modules; `with`, a directory of
 // the module's QML (`--with`), for one of Ljós's QML `controls/` lacks.
 function needs(module, from) {
-  const held = existsSync(join(CONTROLS, ...module.split("."), "qmldir"));
+  const held = [CONTROLS, LOOKS].some((root) => existsSync(join(root, ...module.split("."), "qmldir")));
   if (module.startsWith("QtQuick.Controls.")) return held ? [] : ["qt"];
   if (module === "QtQuick.Controls") return [];
   return from === "ljos" && !held ? ["with"] : [];
