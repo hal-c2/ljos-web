@@ -164,6 +164,7 @@ jobs:
       - run: bash .github/scripts/drawn-with.test.sh
       - run: bash .github/scripts/keep-installed-debs.test.sh
       - run: bash .github/scripts/fetch-debs.test.sh
+      - run: bash .github/scripts/apt-sources.test.sh
       - run: python3 .github/scripts/main-check.test.py
       - run: node --test .github/scripts/site-expressions.test.mjs
       - run: node --test .github/scripts/site-jobs.test.mjs
@@ -196,7 +197,7 @@ jobs:
           shared-key: ljos-ui
           save-if: ${{ github.ref == 'refs/heads/main' }}
       # Font discovery links fontconfig and the audio sink ALSA.
-      - run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libasound2-dev pkg-config
+      - run: bash .github/scripts/apt-install.sh libfontconfig1-dev libasound2-dev pkg-config
       - run: "cargo test -p ljos_cli --test it --locked -- docs_site::"
         working-directory: ljos-ui
       - run: cargo build -p ljos_cli --bin ljos --locked
@@ -290,7 +291,7 @@ jobs:
           docs: "true"
       # What ljos-ui's own CI gives a ljos: a software Vulkan to draw
       # off-screen with, and the libraries its fonts and sound link to.
-      - run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers libfontconfig1-dev libasound2-dev pkg-config
+      - run: bash .github/scripts/apt-install.sh mesa-vulkan-drivers libfontconfig1-dev libasound2-dev pkg-config
       - id: pin
         run: echo "sha=$(tr -d '[:space:]' < site-ljos/ljos-ui.sha)" >> "$GITHUB_OUTPUT"
       - id: ljos
