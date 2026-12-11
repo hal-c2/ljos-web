@@ -4000,10 +4000,11 @@ for (const shell of SHELLS) {
   });
 }
 
-// A result's title once ran past the list's right edge ("How a Rust
-// and QML App Fits Together" in Elegant's header): a link is rich
-// text, which is never elided. Every result stays inside the list, and
-// the list inside the window, at a desktop's width and a phone's.
+// A result's title once ran past the list's right edge (the Rust
+// overview's, "How a Rust and Ljós App Fits Together", in Elegant's
+// header): a link is rich text, which is never elided. Every result
+// stays inside the list, and the list inside the window, at a desktop's
+// width and a phone's.
 for (const shell of SHELLS)
   for (const viewport of [DESKTOP, PHONE]) {
     test(`${LABEL[shell]}'s search results stay inside their list at ${viewport.width}`, async ({ browser }) => {
@@ -4019,7 +4020,7 @@ for (const shell of SHELLS)
         await field().first().click();
         await page.keyboard.type("h");
         const list = page.getByRole("list", { name: "Search results" }).filter({ visible: true }).first();
-        await expect(list.getByRole("link", { name: "How a Rust and QML App Fits Together" })).toBeVisible();
+        await expect(list.getByRole("link", { name: "How a Rust and Ljós App Fits Together" })).toBeVisible();
         const spilled = await list.evaluate((box, width) => {
           const edge = box.getBoundingClientRect();
           const out = [];
