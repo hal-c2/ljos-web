@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Each check is a string eval'd by check(), which reads the variables set
+# here when it runs.
+# shellcheck disable=SC2016,SC2034
 # apt-sources.sh and apt-install.sh against a scratch /etc/apt and a
 # stubbed apt-get: a source naming packages.microsoft.com, one-line or
 # deb822, is moved aside and kept as it was; a commented-out one and
@@ -23,9 +26,6 @@ echo "$*" >> "$APT_ROOT/calls"
 STUB
 chmod +x "$work/bin/apt-get"
 
-# Each check is a string eval'd by check(), which reads the variables set
-# here when it runs.
-# shellcheck disable=SC2016,SC2034
 fail=0
 check() { if eval "$2"; then echo "ok - $1"; else echo "not ok - $1"; fail=1; fi; }
 
