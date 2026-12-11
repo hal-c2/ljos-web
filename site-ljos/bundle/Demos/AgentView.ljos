@@ -400,63 +400,74 @@ Rectangle {
             }
         }
 
-        Text {
-            id: stepLine
-            visible: view.tab === "agent"
-            y: head.height + Theme.xs
-            text: t`Step ${view.at} of ${view.total}`
-            color: Theme.textMuted
-            font.family: Theme.sans
-            font.size: Theme.captionSize
-        }
+        // A poster makes the step line and the log only once their tab is
+        // picked: written hidden into the page as written (twice, wide and
+        // narrow), its log was some 4 kB of the front page's gzip. A live
+        // stage keeps them made, as it fills the log while another tab shows.
+        Repeater {
+            model: view.tab === "agent" || !view.still ? 1 : 0
+            Item {
+                visible: view.tab === "agent"
+                width: side.width
+                height: side.height
 
-        // The agent's log, kept at its newest line while the reader
-        // has not scrolled back up it.
-        Flickable {
-            id: logView
-            visible: view.tab === "agent"
-            y: stepLine.y + stepLine.height + Theme.xs
-            width: parent.width
-            height: parent.height - y
-            contentWidth: width
-            contentHeight: lines.height + Theme.xs
-            clip: true
-            interactive: !view.still
-            boundsBehavior: Flickable.StopAtBounds
-            property bool following: true
-            onMovementEnded: following = contentY >= contentHeight - height - 4
-            function follow() {
-                if (!following)
-                    return;
-                const end = Math.max(0, contentHeight - height);
-                if (view.calm || view.still)
-                    contentY = end;
-                else {
-                    scrollTo.to = end;
-                    scrollTo.restart();
+                Text {
+                    id: stepLine
+                    y: head.height + Theme.xs
+                    text: t`Step ${view.at} of ${view.total}`
+                    color: Theme.textMuted
+                    font.family: Theme.sans
+                    font.size: Theme.captionSize
                 }
-            }
-            onContentHeightChanged: follow()
-            onHeightChanged: follow()
-            NumberAnimation {
-                id: scrollTo
-                target: logView
-                property: "contentY"
-                duration: Theme.enterPanel
-                easing.type: Easing.OutCubic
-            }
 
-            Column {
-                id: lines
-                width: logView.width
-                spacing: Theme.xs
+                // The agent's log, kept at its newest line while the reader
+                // has not scrolled back up it.
+                Flickable {
+                    id: logView
+                    y: stepLine.y + stepLine.height + Theme.xs
+                    width: parent.width
+                    height: parent.height - y
+                    contentWidth: width
+                    contentHeight: lines.height + Theme.xs
+                    clip: true
+                    interactive: !view.still
+                    boundsBehavior: Flickable.StopAtBounds
+                    property bool following: true
+                    onMovementEnded: following = contentY >= contentHeight - height - 4
+                    function follow() {
+                        if (!following)
+                            return;
+                        const end = Math.max(0, contentHeight - height);
+                        if (view.calm || view.still)
+                            contentY = end;
+                        else {
+                            scrollTo.to = end;
+                            scrollTo.restart();
+                        }
+                    }
+                    onContentHeightChanged: follow()
+                    onHeightChanged: follow()
+                    NumberAnimation {
+                        id: scrollTo
+                        target: logView
+                        property: "contentY"
+                        duration: Theme.enterPanel
+                        easing.type: Easing.OutCubic
+                    }
 
-                Repeater {
-                    model: logModel
-                    AgentLogRow {
-                        width: lines.width
-                        fresh: !view.still
-                        calm: view.calm
+                    Column {
+                        id: lines
+                        width: logView.width
+                        spacing: Theme.xs
+
+                        Repeater {
+                            model: logModel
+                            AgentLogRow {
+                                width: lines.width
+                                fresh: !view.still
+                                calm: view.calm
+                            }
+                        }
                     }
                 }
             }
@@ -540,123 +551,127 @@ Rectangle {
 
         // A small Observer: the card's live tree, and what the picked
         // object holds. It is the replay's one Observer.
-        Item {
-            id: observerView
-            visible: view.tab === "observer"
-            y: head.height + Theme.s
-            width: parent.width
-            height: parent.height - y
-            readonly property bool sideBySide: width >= 440
+        // A poster makes it only once its tab is picked, as it does the log.
+        Repeater {
+            model: view.tab === "observer" || !view.still ? 1 : 0
+            Item {
+                id: observerView
+                visible: view.tab === "observer"
+                y: head.height + Theme.s
+                width: side.width
+                height: side.height - y
+                readonly property bool sideBySide: width >= 440
 
-            Flickable {
-                id: treeView
-                width: observerView.sideBySide ? Math.round(parent.width * 0.5) - Theme.xs : parent.width
-                // Beside the properties, it changes sides with them on a right-to-left page.
-                x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
-                height: observerView.sideBySide ? parent.height : Math.round(parent.height * 0.5) - Theme.xs
-                contentHeight: treeColumn.height
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
+                Flickable {
+                    id: treeView
+                    width: observerView.sideBySide ? Math.round(parent.width * 0.5) - Theme.xs : parent.width
+                    // Beside the properties, it changes sides with them on a right-to-left page.
+                    x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
+                    height: observerView.sideBySide ? parent.height : Math.round(parent.height * 0.5) - Theme.xs
+                    contentHeight: treeColumn.height
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
 
-                Column {
-                    id: treeColumn
-                    width: treeView.width
-                    Repeater {
-                        model: view.treeRows
-                        Rectangle {
-                            id: treeRow
-                            required property Stage.TreeRow modelData
-                            width: treeColumn.width
-                            height: 24
-                            radius: 4
-                            fill: view.pickedRef === modelData.ref ? Theme.surfaceSelected : rowHit.containsMouse ? Theme.surfaceHover : "transparent"
-                            activeFocusOnTab: true
-                            Accessible.role: Accessible.Button
-                            Accessible.name: t`Inspect ${modelData.label}`
-                            Keys.onPressed: (event: KeyEvent) => {
-                                if (event.key === Key.Return || event.key === Key.Enter || event.key === Key.Space) {
-                                    view.treePicked(treeRow.modelData.ref);
-                                    event.accepted = true;
-                                }
-                            }
-                            // A row Tab reaches past what the list shows is
-                            // scrolled to, as far as it takes to show it whole.
-                            onActiveFocusChanged: {
-                                if (!activeFocus)
-                                    return;
-                                if (y < treeView.contentY)
-                                    treeView.contentY = y;
-                                else if (y + height > treeView.contentY + treeView.height)
-                                    treeView.contentY = y + height - treeView.height;
-                            }
-                            Text {
-                                // Where it starts, read from the left; a right-to-left page
-                                // sets it as far from the right (LayoutMirroring).
-                                readonly property real startX: 4 + 12 * treeRow.modelData.depth
-                                x: App.layoutDirection === Direction.RightToLeft ? parent.width - width - startX : startX
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width - startX - 4
-                                text: treeRow.modelData.label
-                                color: Theme.text
-                                font.family: Theme.mono
-                                font.size: Theme.captionSize - 1
-                                elide: Text.ElideRight
-                            }
-                            // Inside the row: the list clips what is past it.
+                    Column {
+                        id: treeColumn
+                        width: treeView.width
+                        Repeater {
+                            model: view.treeRows
                             Rectangle {
-                                visible: treeRow.activeFocus
-                                anchors.fill: parent
-                                radius: treeRow.radius
-                                fill: "transparent"
-                                border.color: Theme.focusRing
-                                border.width: 2
-                            }
-                            PointerArea {
-                                id: rowHit
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                Accessible.ignored: true
-                                onClicked: view.treePicked(treeRow.modelData.ref)
+                                id: treeRow
+                                required property Stage.TreeRow modelData
+                                width: treeColumn.width
+                                height: 24
+                                radius: 4
+                                fill: view.pickedRef === modelData.ref ? Theme.surfaceSelected : rowHit.containsMouse ? Theme.surfaceHover : "transparent"
+                                activeFocusOnTab: true
+                                Accessible.role: Accessible.Button
+                                Accessible.name: t`Inspect ${modelData.label}`
+                                Keys.onPressed: (event: KeyEvent) => {
+                                    if (event.key === Key.Return || event.key === Key.Enter || event.key === Key.Space) {
+                                        view.treePicked(treeRow.modelData.ref);
+                                        event.accepted = true;
+                                    }
+                                }
+                                // A row Tab reaches past what the list shows is
+                                // scrolled to, as far as it takes to show it whole.
+                                onActiveFocusChanged: {
+                                    if (!activeFocus)
+                                        return;
+                                    if (y < treeView.contentY)
+                                        treeView.contentY = y;
+                                    else if (y + height > treeView.contentY + treeView.height)
+                                        treeView.contentY = y + height - treeView.height;
+                                }
+                                Text {
+                                    // Where it starts, read from the left; a right-to-left page
+                                    // sets it as far from the right (LayoutMirroring).
+                                    readonly property real startX: 4 + 12 * treeRow.modelData.depth
+                                    x: App.layoutDirection === Direction.RightToLeft ? parent.width - width - startX : startX
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: parent.width - startX - 4
+                                    text: treeRow.modelData.label
+                                    color: Theme.text
+                                    font.family: Theme.mono
+                                    font.size: Theme.captionSize - 1
+                                    elide: Text.ElideRight
+                                }
+                                // Inside the row: the list clips what is past it.
+                                Rectangle {
+                                    visible: treeRow.activeFocus
+                                    anchors.fill: parent
+                                    radius: treeRow.radius
+                                    fill: "transparent"
+                                    border.color: Theme.focusRing
+                                    border.width: 2
+                                }
+                                PointerArea {
+                                    id: rowHit
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    Accessible.ignored: true
+                                    onClicked: view.treePicked(treeRow.modelData.ref)
+                                }
                             }
                         }
                     }
                 }
-            }
-            Flickable {
-                // Where it starts, read from the left; a right-to-left page
-                // sets it as far from the right (LayoutMirroring).
-                readonly property real startX: observerView.sideBySide ? treeView.width + 2 * Theme.xs : 0
-                x: App.layoutDirection === Direction.RightToLeft ? parent.width - width - startX : startX
-                y: observerView.sideBySide ? 0 : treeView.height + 2 * Theme.xs
-                width: parent.width - startX
-                height: parent.height - y
-                contentHeight: propertyColumn.height
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
+                Flickable {
+                    // Where it starts, read from the left; a right-to-left page
+                    // sets it as far from the right (LayoutMirroring).
+                    readonly property real startX: observerView.sideBySide ? treeView.width + 2 * Theme.xs : 0
+                    x: App.layoutDirection === Direction.RightToLeft ? parent.width - width - startX : startX
+                    y: observerView.sideBySide ? 0 : treeView.height + 2 * Theme.xs
+                    width: parent.width - startX
+                    height: parent.height - y
+                    contentHeight: propertyColumn.height
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
 
-                Column {
-                    id: propertyColumn
-                    width: parent.width
-                    spacing: 2
-                    Text {
-                        visible: view.propertyRows.length === 0
+                    Column {
+                        id: propertyColumn
                         width: parent.width
-                        text: t`Pick an object to see its properties.`
-                        color: Theme.textMuted
-                        font.family: Theme.sans
-                        font.size: Theme.captionSize
-                        wrap: Text.Wrap
-                    }
-                    Repeater {
-                        model: view.propertyRows
+                        spacing: 2
                         Text {
-                            required property Stage.PropertyRow modelData
-                            width: propertyColumn.width
-                            text: `${modelData.name}: ${modelData.value}${modelData.mine ? "  ·  " + t`set by the agent` : ""}`
-                            color: modelData.mine ? Theme.link : Theme.text
-                            font.family: Theme.mono
-                            font.size: Theme.captionSize - 1
-                            elide: Text.ElideRight
+                            visible: view.propertyRows.length === 0
+                            width: parent.width
+                            text: t`Pick an object to see its properties.`
+                            color: Theme.textMuted
+                            font.family: Theme.sans
+                            font.size: Theme.captionSize
+                            wrap: Text.Wrap
+                        }
+                        Repeater {
+                            model: view.propertyRows
+                            Text {
+                                required property Stage.PropertyRow modelData
+                                width: propertyColumn.width
+                                text: `${modelData.name}: ${modelData.value}${modelData.mine ? "  ·  " + t`set by the agent` : ""}`
+                                color: modelData.mine ? Theme.link : Theme.text
+                                font.family: Theme.mono
+                                font.size: Theme.captionSize - 1
+                                elide: Text.ElideRight
+                            }
                         }
                     }
                 }
