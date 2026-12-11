@@ -120,12 +120,11 @@ Feature: The site is shown in a shell the reader picks
     And it is shown in Workbench, with no frame of another shell
     And a reader who kept no shell is shown the page as written, taken over in Elegant
 
-  Scenario: A kept shell is shown with the front page in it, and what is below the first screen is made once it is drawn
+  Scenario: A kept shell is shown with the front page in it
     Given a reader who kept the Workbench shell
     When they open "/"
     Then the front page's headline is in the page when the Workbench shell is shown
-    And the footer is not made yet then
-    And the footer and the sections below the first screen are there once the shell is drawn
+    And the sections below the first screen are there with it
 
   Scenario Outline: A kept shell's page asks for its modules as it starts, on a slow phone
     Given a reader who kept the Workbench shell

@@ -359,16 +359,11 @@ Flickable {
             width: 1
             height: Theme.xxxl
         }
-        // Below the first screen: on a page made afresh in a kept shell,
-        // made once the shell is drawn (Running.waiting, #264).
-        Repeater {
-            model: Running.waiting ? 0 : 1
-            Footer {
-                width: view.width
-                route: view.router ? view.router.route : "/"
-                gutter: view.gutter
-                measure: view.measure
-            }
+        Footer {
+            width: view.width
+            route: view.router ? view.router.route : "/"
+            gutter: view.gutter
+            measure: view.measure
         }
     }
 

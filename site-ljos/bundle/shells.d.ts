@@ -11,7 +11,6 @@ export declare function alive(root: unknown): number;
 // `change()` answers false when it changed nothing; `arrived(go)` calls `go` once the new shell is in.
 export declare function swap(change: () => unknown, kind: string, arrived: (go: () => void) => void): boolean;
 export declare function shown(): void;
-export declare function whenDrawn(then: () => void): void;
 export declare function late(): boolean;
 export declare function whenLate(then: () => void): void;
 export declare function back(): void;
