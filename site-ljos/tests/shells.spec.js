@@ -746,15 +746,18 @@ test("a kept shell is shown with the front page in it, and what is below the fir
         window.__atShown = {
           headline: live("h1").some((node) => node.textContent.includes("Software you can")),
           footer: live("[role=contentinfo], footer").length > 0,
+          // Inside Landing's deferred delegate, not the section's title,
+          // which is made with the page either way.
+          ownExample: live("*").some((node) => node.childElementCount === 0 && node.textContent.includes("Try it on this shop.")),
         };
       }).observe(document, { attributes: true, subtree: true, attributeFilter: ["data-ljos-shell-shown"] });
     });
     const said = listen(page);
     await page.goto(at("/"));
     await page.waitForFunction(() => window.__atShown !== undefined, null, { timeout: 40_000 });
-    expect(await page.evaluate(() => window.__atShown), "the page when the shell is shown").toEqual({ headline: true, footer: false });
+    expect(await page.evaluate(() => window.__atShown), "the page when the shell is shown").toEqual({ headline: true, footer: false, ownExample: false });
     await expect(page.getByRole("contentinfo"), "the footer, once the shell is drawn").toHaveCount(1);
-    await expect(page.getByRole("heading", { name: "Make it your own" })).toHaveCount(1);
+    await expect(page.locator("#app").getByText("Try it on this shop."), "the section's example, once the shell is drawn").not.toHaveCount(0);
     expect(said).toEqual([]);
   } finally {
     await context.close();
