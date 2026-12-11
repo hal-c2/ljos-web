@@ -38,10 +38,14 @@ Item {
         BackdropEffect { id: grey; x: 20; y: 20; width: 60; height: 60; saturation: 0 }
     }
 
-    // Half white over black.
+    // Half white over black, in a border of 4 in its colour inside the
+    // outline (the page holds 300 down, so the panels share their room).
     Rectangle {
         x: 300; width: 100; height: 100; fill: "#000000"
-        BackdropEffect { x: 20; y: 20; width: 60; height: 60; fill: "#80ffffff" }
+        BackdropEffect {
+            x: 20; y: 20; width: 60; height: 60; fill: "#80ffffff"
+            borderWidth: 4; borderColor: "#00ff00"
+        }
     }
 
     // Outside its rounded corners what lies beneath shows untouched.
@@ -98,12 +102,6 @@ Item {
     Rectangle {
         x: 300; y: 200; width: 100; height: 100; fill: "#808080"
         BackdropEffect { x: 20; y: 20; width: 60; height: 60; brightness: -0.2 }
-    }
-
-    // A border of 4 in its colour, inside the outline, over black.
-    Rectangle {
-        y: 300; width: 100; height: 100; fill: "#000000"
-        BackdropEffect { x: 20; y: 20; width: 60; height: 60; borderWidth: 4; borderColor: "#00ff00" }
     }
 
     BackdropEffect { id: plain; x: 300; y: 300; width: 1; height: 1 }

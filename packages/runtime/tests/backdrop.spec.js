@@ -120,13 +120,16 @@ test("BackdropEffect draws what lies beneath as its material, under its children
   near(await colours(page, [[100, 283]]), [[228, 228, 228]], 3);
 });
 
-// The border is drawn inside the outline, as natively, in its own colour:
-// its 4 pixels are green, and inside and outside them black shows as it was.
+// The border is drawn inside the outline, as natively, in its own colour
+// over the fill. The effect spans 320–380 by 20–80 on the 400 by 300 page,
+// so its border holds 320–324 and 376–380 each way: the middle of each side
+// (322 and 378) is green, the fill's half white shows inside it (326) and
+// black outside (317).
 test("BackdropEffect draws its border inside its outline, in its colour", async ({ page }) => {
   await open(page, "backdrop");
   near(
-    await colours(page, [[21, 350], [23, 350], [50, 321], [50, 378], [25, 350], [50, 350], [19, 350], [50, 381]]),
-    [[0, 255, 0], [0, 255, 0], [0, 255, 0], [0, 255, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
+    await colours(page, [[322, 50], [378, 50], [350, 22], [350, 78], [326, 50], [350, 74], [317, 50], [350, 83]]),
+    [[0, 255, 0], [0, 255, 0], [0, 255, 0], [0, 255, 0], [128, 128, 128], [128, 128, 128], [0, 0, 0], [0, 0, 0]],
   );
 });
 
