@@ -111,6 +111,27 @@ test.describe("A visitor drops a shell of their own", () => {
     expect(await read(page, "reader", "text")).toBe("Count 1");
   });
 
+  // A block that is a node is held in its place among a node's, or a view's
+  // scene's: an item's are elements on the page, which it has none of.
+  test("A block that is a node is in its scene, inside a node or at its top, and no item", async ({ page }) => {
+    await opened(page);
+    const seen = await page.evaluate(async () => {
+      const element = document.createElement("div");
+      document.body.append(element);
+      const spatial = window.liveShell(await window.Spatial(), element, { site: "spatial" });
+      await spatial.idle();
+      window.flush();
+      const names = (list) => list.map((object) => object.objectName);
+      const view = spatial.object.children.find((child) => child.objectName === "view");
+      const holder = view.scene.children.find((child) => child.objectName === "holder");
+      return { items: names(view.children), tops: names(view.scene.children), inner: names(holder.children) };
+    });
+    await expect(errors(page)).toBeHidden();
+    expect(seen.items).not.toContain("top");
+    expect(seen.tops).toEqual(expect.arrayContaining(["top", "holder"]));
+    expect(seen.inner).toEqual(["inner"]);
+  });
+
   test("A shell's Accessible words are said on the page, as a compiled shell's are", async ({ page }) => {
     await opened(page);
     await dropped(

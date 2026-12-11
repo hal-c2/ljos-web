@@ -72,13 +72,14 @@ parental(Object3D);
 Object.defineProperties(Object3D.proto, Object.getOwnPropertyDescriptors(stateful.methods));
 
 // The nodes inside one, in order. A child may stand for others that come
-// before it (`$siblings`), as a repeater's do.
+// before it (`$siblings`), as a repeater's do. Only the nodes among them:
+// a block a live shell holds may be an item.
 export function inside(self) {
   self.$track();
   const all = self.$extra ? [...(self.$static ?? []), ...self.$extra] : (self.$static ?? []);
   const nodes = [];
   for (const child of all) {
-    if (child.$siblings) nodes.push(...child.$siblings());
+    if (child.$siblings) for (const sibling of child.$siblings()) if (sibling.$spatial) nodes.push(sibling);
     if (child.$spatial) nodes.push(child);
   }
   return nodes;
