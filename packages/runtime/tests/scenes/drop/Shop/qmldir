@@ -23,3 +23,5 @@ Hostile 1.0 Hostile.qml
 Session 1.0 Session.qml
 # block Reader 1.0 Reader.qml Shop "Reads a Session it is handed"
 Reader 1.0 Reader.qml
+# block Spot 1.0 Spot.qml Shop "A model in a scene"
+Spot 1.0 Spot.qml

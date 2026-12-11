@@ -189,13 +189,14 @@ function transform(self) {
 }
 
 // The items inside one, in order. A child may stand for others that come
-// before it (`$siblings`): a Repeater's are its parent's children.
+// before it (`$siblings`): a Repeater's are its parent's children. Only
+// the items among them: a block a live shell holds in a View3D is a node.
 function children(self) {
   self.$track();
   const all = self.$extra ? [...self.$static, ...self.$extra] : self.$static;
   const items = [];
   for (const child of all) {
-    if (child.$siblings) items.push(...child.$siblings());
+    if (child.$siblings) for (const sibling of child.$siblings()) if (sibling.$node) items.push(sibling);
     if (child.$node) items.push(child);
   }
   return items;

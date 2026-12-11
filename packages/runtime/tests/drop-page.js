@@ -17,6 +17,8 @@ window.pictureOf = async (root) => (await import("ljos-web/picture")).picture(ro
 window.Shell = Shell;
 window.Reaches = Reaches;
 window.Keeping = Keeping;
+// Loaded by the spec that asks for it: the other specs' page has no View3D.
+window.Spatial = async () => (await import("./scenes/drop/Spatial.qml")).default;
 window.databasesSaved = databasesSaved;
 // As a dev server does on a save: the new root is made before the old one goes.
 window.saved = (less) => $reloaded(Shell, less ? UsesLess : Shell);
