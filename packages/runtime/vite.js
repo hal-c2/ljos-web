@@ -16,7 +16,7 @@ import { basename, delimiter, dirname, isAbsolute, join, relative, resolve as re
 import { readdir } from "node:fs/promises";
 import { inflateSync } from "node:zlib";
 import { parseAst, searchForWorkspaceRoot } from "vite";
-import { cachedRun, compilerStamp, treeDigest } from "./compile-cache.js";
+import { cachedRun, compilerStamp, fileState, treeDigestSince } from "./compile-cache.js";
 import { CONTROLS, LOOKS } from "./controls.js";
 import { heldShader } from "./QtQuick/baked.ts";
 import { forBrowser } from "./QtQuick/qsb.ts";
@@ -520,14 +520,40 @@ export function runCompiler(qmlc, args, options = {}) {
 
 // What the compiler's tables say of each module (`--types`, the types Qt
 // has of it in C++; `--qml-types`, those it has as QML files), for every
-// build this process runs with that compiler: the same of each, and asked
-// of one module a run, each holding the event loop, they were fifty runs a
-// build.
+// build this process runs with that compiler in that environment: the same
+// of each, and asked of one module a run, each holding the event loop, they
+// were fifty runs a build. Run with no root, the compiler is the one to say
+// what of the environment it reads: today none of it (its tables are built
+// in), but a build under another Qt (controls.spec's `withoutQt`) is not
+// given what was asked under this one.
 const tables = new Map();
+const tablesKey = (qmlc) =>
+  JSON.stringify([compilerStamp(compilerAt(qmlc)), ...["PATH", "QT_INSTALL_QML", "QML_IMPORT_PATH"].map((name) => process.env[name] ?? null)]);
 function tablesOf(qmlc) {
-  const stamp = compilerStamp(compilerAt(qmlc));
-  if (!tables.has(stamp)) tables.set(stamp, new Map());
-  return tables.get(stamp);
+  const key = tablesKey(qmlc);
+  if (!tables.has(key)) tables.set(key, new Map());
+  return tables.get(key);
+}
+
+// What a compile run with `argv` (the file to compile last) reads besides
+// its environment: the directories it is told to look in, as `trees`, and
+// the type dumps it is told of, as `files`, each as the path it was given.
+// Null where an argument says something this does not know what of it is
+// read: such a compile is not kept.
+const LOOKS_IN = new Set(["--root", "-I", "--import-path", "--with", "--qt"]);
+const VALUED = new Set(["--emit", "--select", "--compat", "--style", "--host", "--runtime", "--inspect", "--component-extension"]);
+const SWITCHES = new Set(["--compat-report", "--compat-report-json", "--alone", "--shell", "--urls-on-assignment"]);
+function compileReads(argv) {
+  const trees = [];
+  const files = [];
+  for (let at = 0; at < argv.length - 1; at++) {
+    const arg = argv[at];
+    if (arg === "--types" && argv[at + 1]?.endsWith(".json") && at + 1 < argv.length - 1) files.push(argv[++at]);
+    else if (LOOKS_IN.has(arg)) trees.push(argv[++at]);
+    else if (VALUED.has(arg)) at++;
+    else if (!SWITCHES.has(arg)) return null;
+  }
+  return { trees, files };
 }
 
 // The modules there are under a root: each directory with a `qmldir`.
@@ -557,11 +583,13 @@ async function prefetchTables(qmlc, roots, exported) {
     ["--types", "--qml-types"].map(async (kind) => {
       const asking = [...modules].filter((module) => !known.has(`${kind} ${module}`)).sort();
       if (asking.length === 0) return;
-      const key = `${compilerStamp(compilerAt(qmlc))} ${kind} ${asking.join(" ")}`;
+      const key = `${tablesKey(qmlc)} ${kind} ${asking.join(" ")}`;
       if (!prefetching.has(key)) {
         prefetching.set(
           key,
-          compilerRun(qmlc, [kind, ...asking.map((module) => module.replaceAll("/", "."))], { encoding: "utf8", maxBuffer: 1 << 26 }).then((ran) => {
+          // In the environment the tables are kept for, though the run waits
+          // for a turn while it changes.
+          compilerRun(qmlc, [kind, ...asking.map((module) => module.replaceAll("/", "."))], { encoding: "utf8", maxBuffer: 1 << 26, env: { ...process.env } }).then((ran) => {
             if (ran.error || ran.status !== 0) return;
             // A line a module, its URI and then its types; none for a
             // module the table lacks.
@@ -580,6 +608,10 @@ async function prefetchTables(qmlc, roots, exported) {
             }
           }),
         );
+        // Shared only while it runs: a run that failed is asked again by a
+        // later build.
+        const forget = () => prefetching.delete(key);
+        prefetching.get(key).then(forget, forget);
       }
       await prefetching.get(key);
     }),
@@ -846,23 +878,28 @@ export default function qml({
   };
   // The compile of a file of Qt's own QML or of Ljós's, which every build of
   // a page asks for alike, from `compileCache` when there is one: keyed by
-  // the trees it reads (the roots it is told of and the directories it is
-  // told to look in), which hold the file and its siblings too.
-  const trees = new Map();
-  const treeOf = (directory) => {
-    if (!trees.has(directory)) trees.set(directory, treeDigest(directory));
-    return trees.get(directory);
-  };
-  const compileOwn = async (argv, options, read) => {
-    if (serving || !compileCache) return compile(argv, options);
-    const directories = [...new Set(read)].sort();
-    const inputs = {
-      cwd: options.cwd ?? process.cwd(),
+  // what it reads (`compileReads`: the roots it is told of and the
+  // directories it is told to look in, which hold the file and its siblings
+  // too, and the dumps it is told of), as they read once this build
+  // started, and kept only if they read so still once it is done.
+  let started = -Infinity;
+  const compileOwn = async (argv, options) => {
+    const reads = compileReads(argv);
+    if (serving || !compileCache || !reads) return compile(argv, options);
+    const cwd = options.cwd ?? process.cwd();
+    const at = (path) => resolvePath(cwd, path);
+    const directories = [...new Set(reads.trees.map(at))].sort();
+    const files = [...new Set(reads.files.map(at))].sort();
+    const read = async (since) => ({
+      cwd,
       // What the compiler reads of its environment where no root is told.
       env: [process.env.QML_IMPORT_PATH ?? null, process.env.QT_INSTALL_QML ?? null],
-      trees: await Promise.all(directories.map(async (directory) => [directory, await treeOf(directory)])),
-    };
-    return cachedRun(compileCache, { qmlc, argv, inputs }, () => compile(argv, options));
+      trees: await Promise.all(directories.map(async (directory) => [directory, await treeDigestSince(directory, since)])),
+      files: await Promise.all(files.map(async (file) => [file, await fileState(file)])),
+    });
+    const inputs = await read(started);
+    const unchanged = async () => JSON.stringify(await read(performance.now())) === JSON.stringify(inputs);
+    return cachedRun(compileCache, { qmlc, argv, inputs, unchanged }, () => compile(argv, options));
   };
   // Saves of QML seen so far: a compile that a save came during gives back
   // what the file said before it, and is not kept in `compiled`.
@@ -1027,14 +1064,23 @@ export default function qml({
   // what the runtime is to have of it. None for a module the table lacks.
   // Most are known before the build asks (`tablesOf`, from `buildStart`);
   // one that is not is asked for then, holding the event loop.
+  // A run that failed is taken for none, for this build alone: the tables
+  // outlive it, and a later build asks again.
+  const unanswered = new Set();
   const listed = (kind, module) => {
     const tables = tablesOf(qmlc);
     const key = `${kind} ${module}`;
     if (!tables.has(key)) {
+      const asking = `${tablesKey(qmlc)} ${key}`;
+      if (unanswered.has(asking)) return null;
       const asked = ask([kind, module.replaceAll("/", ".")], { encoding: "utf8" });
       // A compiler that hung says nothing of the module: not its absence.
       if (asked.error?.code === "ETIMEDOUT") throw new Error(`could not run ${qmlc}: ${asked.error.message}`);
-      const names = asked.status === 0 ? asked.stdout.trim().split(" ").slice(1) : [];
+      if (asked.error || asked.status !== 0) {
+        unanswered.add(asking);
+        return null;
+      }
+      const names = asked.stdout.trim().split(" ").slice(1);
       tables.set(key, names.length > 0 ? names : null);
     }
     return tables.get(key);
@@ -1121,6 +1167,7 @@ export default function qml({
     // The compiler's tables of every module there is here, asked in one run
     // that holds nothing up, before the build asks of them one by one.
     async buildStart() {
+      started = performance.now();
       await prefetchTables(qmlc, [...searched, ...roots], Object.keys(natives()));
     },
     // Qt's own QML is outside the project. What the runtime itself is built
@@ -1382,7 +1429,7 @@ export default function qml({
       // compile beside it.
       const options = { encoding: "utf8", maxBuffer: 1 << 28 };
       const savesBefore = saves;
-      const result = own ? await compileOwn([...given, file], options, [...searched, ...more, ...looked(file)]) : await compile([...given, file], options);
+      const result = own ? await compileOwn([...given, file], options) : await compile([...given, file], options);
       if (result.error) this.error(`could not run ${qmlc}: ${result.error.message}`);
       // What the pass kept, as `qmlc --compat-report-json` says it: each
       // file of the project, whichever of its files was compiled, so once a

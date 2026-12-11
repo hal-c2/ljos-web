@@ -7,19 +7,24 @@
 //
 // An answer is kept under a digest of all it was compiled from: the
 // compiler's own bytes, what it was run with, and the contents of every
-// file in the directories it reads (`trees`). What the digest does not
-// cover is not kept: the caller keeps only compiles whose every input is
-// in those directories.
+// file in the directories it reads (`trees`), links to directories
+// followed, and of each other file it reads (`files`). What the digest does
+// not cover is not kept: the caller keeps only compiles whose every input
+// it can name. A compile is kept only if what it read reads the same once
+// it is done (`unchanged`): one that read a file edited while it ran is
+// not kept under the digest of the file as it was before.
 //
 // Builds run at once: a compile one process is running is waited for by
 // the others rather than run again (a lock file beside the answer, naming
-// the process). An answer is written whole under another name and then
-// renamed into place, so no reader sees half of one; a lock whose process
-// is gone is taken over. The lock only saves work: two processes that both
+// the process, which touches it while it compiles). An answer is written
+// whole under another name and then renamed into place, so no reader sees
+// half of one. A lock is taken over once its process is gone, or once it
+// has gone untouched for a minute: a process number may be another
+// process's by then. The lock only saves work: two processes that both
 // think they hold it compile the same file twice and write the same answer.
-import { createHash } from "node:crypto";
-import { createReadStream, existsSync, linkSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, watch, writeFileSync } from "node:fs";
-import { readdir, readFile, stat } from "node:fs/promises";
+import { createHash, randomUUID } from "node:crypto";
+import { accessSync, constants, createReadStream, existsSync, linkSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, utimesSync, watch, writeFileSync } from "node:fs";
+import { readdir, readFile, realpath, stat } from "node:fs/promises";
 import { delimiter, isAbsolute, join, relative, sep } from "node:path";
 
 // Changes when what is kept changes shape.
@@ -43,46 +48,117 @@ async function fileDigest(file, at) {
   return digest;
 }
 
+// The files under `directory`, by the paths they are read through: a link
+// to a directory is followed, as the compiler follows it, except back into
+// a directory it is already under, which would never end.
+async function filesUnder(directory, above = new Set()) {
+  const real = await realpath(directory);
+  if (above.has(real)) return [];
+  const under = new Set(above).add(real);
+  const entries = await readdir(directory, { withFileTypes: true });
+  const found = await Promise.all(
+    entries.map(async (entry) => {
+      const path = join(directory, entry.name);
+      let isDirectory = entry.isDirectory();
+      if (entry.isSymbolicLink()) {
+        try {
+          isDirectory = (await stat(path)).isDirectory();
+        } catch {
+          // A link to nothing: said as unreadable, below.
+        }
+      }
+      if (isDirectory) return filesUnder(path, under);
+      return entry.isFile() || entry.isSymbolicLink() ? [path] : [];
+    }),
+  );
+  return found.flat();
+}
+
 // What a directory holds, as one digest: each file's path in it and its
 // contents. One that is not there is told from an empty one.
 export async function treeDigest(directory) {
-  let entries;
+  let files;
   try {
-    entries = await readdir(directory, { recursive: true, withFileTypes: true });
+    files = (await filesUnder(directory)).sort();
   } catch (error) {
     if (error.code === "ENOENT" || error.code === "ENOTDIR") return `absent ${directory}`;
     throw error;
   }
-  const files = entries
-    .filter((entry) => entry.isFile() || entry.isSymbolicLink())
-    .map((entry) => join(entry.parentPath, entry.name))
-    .sort();
   const lines = new Array(files.length);
   for (let at = 0; at < files.length; at += READING_AT_ONCE) {
     await Promise.all(
       files.slice(at, at + READING_AT_ONCE).map(async (file, index) => {
         const name = relative(directory, file).split(sep).join("/");
-        let digest;
-        try {
-          const found = await stat(file, { bigint: true });
-          digest = found.isFile() ? await fileDigest(file, found) : "not a file";
-        } catch (error) {
-          // A link to nothing, or a file gone since the listing.
-          digest = `unreadable ${error.code}`;
-        }
-        lines[at + index] = `${name}\0${digest}`;
+        // Unreadable: a link to nothing, or a file gone since the listing.
+        lines[at + index] = `${name}\0${await fileState(file)}`;
       }),
     );
   }
   return createHash("sha256").update(lines.join("\n")).digest("hex");
 }
 
+// What a file reads as now: its digest, or why there is none.
+export async function fileState(file) {
+  try {
+    const found = await stat(file, { bigint: true });
+    return found.isFile() ? await fileDigest(file, found) : "not a file";
+  } catch (error) {
+    return `unreadable ${error.code}`;
+  }
+}
+
+// A tree's digest as it was read no earlier than `since` (a
+// `performance.now()` of this process): walks asked for while one is under
+// way share the next one, so compiles that end together read each tree
+// once.
+const walks = new Map();
+export function treeDigestSince(directory, since = -Infinity) {
+  const last = walks.get(directory);
+  if (last && last.started >= since) return last.digest;
+  if (last?.next) return last.next;
+  const start = () => {
+    const walk = { started: performance.now(), next: null };
+    walk.digest = treeDigest(directory);
+    const settled = () => {
+      walk.settled = true;
+    };
+    walk.digest.then(settled, settled);
+    walks.set(directory, walk);
+    return walk.digest;
+  };
+  if (!last || last.settled) return start();
+  // Started after the walk under way ends, so after `since`.
+  last.next = last.digest.then(start, start);
+  return last.next;
+}
+
 // The compiler, by its bytes: another build of it is another compiler,
-// wherever it is. A bare name is the one the PATH finds, as it is run.
+// wherever it is. A bare name is the one the PATH finds as `spawn` runs it:
+// the first that is a file it may run. A PATH that names a directory by a
+// relative path (or by nothing, the directory the compiler is run in) is
+// not followed: which file that is depends on where it is run, so none is
+// named and nothing is kept.
 const compilers = new Map();
 
-const compilerFile = (qmlc) =>
-  isAbsolute(qmlc) ? qmlc : (process.env.PATH ?? "").split(delimiter).map((dir) => join(dir, qmlc)).find((path) => existsSync(path));
+const runnable = (path) => {
+  try {
+    if (!statSync(path).isFile()) return false;
+    accessSync(path, constants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+function compilerFile(qmlc) {
+  if (isAbsolute(qmlc)) return qmlc;
+  for (const dir of (process.env.PATH ?? "").split(delimiter)) {
+    if (!isAbsolute(dir)) return null;
+    const path = join(dir, qmlc);
+    if (runnable(path)) return path;
+  }
+  return null;
+}
 
 // The compiler as the file it is now, without reading it: enough to tell
 // apart what one process asked of two builds of it, which rebuild it in
@@ -154,15 +230,27 @@ const alive = (pid) => {
   }
 };
 
-// The process a lock names, or null when it names none that is running.
-function holder(lock) {
-  let pid;
+// A lock's process touches it this often while it compiles, and a lock
+// untouched for STALE is taken over though its process seems to be
+// running: the number may be another process's by now, the one that took
+// it having died. Far past a heartbeat, so that a loaded machine's late
+// timers do not lose a lock that is held; a compile is bounded by its own
+// timeout besides (vite.js's COMPILER_TIMEOUT).
+const HEARTBEAT = 5_000;
+const STALE = 60_000;
+
+// Whether a lock is held: its process running and its heartbeat recent.
+function held(lock) {
+  let said;
+  let at;
   try {
-    pid = Number(readFileSync(lock, "utf8"));
+    said = readFileSync(lock, "utf8");
+    at = statSync(lock).mtimeMs;
   } catch {
-    return null;
+    return false;
   }
-  return Number.isInteger(pid) && pid > 0 && alive(pid) ? pid : null;
+  const pid = Number(said.split(" ")[0]);
+  return Number.isInteger(pid) && pid > 0 && alive(pid) && Date.now() - at < STALE;
 }
 
 function waitFor(dir, name) {
@@ -182,7 +270,7 @@ function waitFor(dir, name) {
     looking ??= setInterval(() => {
       for (const waited of [...waiters.keys()]) {
         const lock = `${waited}.lock`;
-        if (existsSync(waited) || !existsSync(lock) || holder(lock) === null) settle(waited);
+        if (existsSync(waited) || !held(lock)) settle(waited);
       }
     }, 1000);
     // Settled between the lock refusing us and the watch starting.
@@ -199,22 +287,24 @@ function readKept(file) {
   }
 }
 
-// Takes the lock: true once it is ours. Made whole and then linked into
-// place, so a lock is never seen before it names its process.
+// Takes the lock: what it says once it is ours (this process and a word of
+// its own, told from any other holding of it), else null. Made whole and
+// then linked into place, so a lock is never seen before it says whose.
 function lockFor(lock) {
   const made = `${lock}.${process.pid}.tmp`;
-  writeFileSync(made, String(process.pid));
+  const ours = `${process.pid} ${randomUUID()}`;
+  writeFileSync(made, ours);
   try {
     linkSync(made, lock);
-    return true;
+    return ours;
   } catch (error) {
     if (error.code !== "EEXIST") throw error;
   } finally {
     unlinkSync(made);
   }
-  if (holder(lock) !== null) return false;
-  // Its process is gone: the lock is taken away, and whoever then makes it
-  // first has it.
+  if (held(lock)) return null;
+  // Its process is gone, or has not touched it in a long while: the lock
+  // is taken away, and whoever then makes it first has it.
   try {
     unlinkSync(lock);
   } catch {
@@ -223,11 +313,23 @@ function lockFor(lock) {
   return lockFor(lock);
 }
 
+// Gives the lock back, if it is still ours: one taken over meanwhile is
+// the new holder's.
+function unlock(lock, ours) {
+  try {
+    if (readFileSync(lock, "utf8") === ours) unlinkSync(lock);
+  } catch {
+    // Taken away already.
+  }
+}
+
 // What `run` answers, a run of `qmlc` with `argv` from what `inputs` says
 // (JSON: the directory it runs in, the digests of the trees it reads, …),
 // kept in `dir` for every build that shares it. Only an answer of a run that
-// succeeded is kept: a failure is run again, and says so again.
-export async function cachedRun(dir, { qmlc, argv, inputs }, run) {
+// succeeded is kept, and only if `unchanged` (when given) says once it ends
+// that its inputs read as they did: a failure is run again, and says so
+// again.
+export async function cachedRun(dir, { qmlc, argv, inputs, unchanged }, run) {
   const compiler = await compilerDigest(qmlc);
   // A compiler that is not on the disk is nothing to key by.
   if (!compiler) return run();
@@ -239,29 +341,39 @@ export async function cachedRun(dir, { qmlc, argv, inputs }, run) {
       (async () => {
         mkdirSync(dir, { recursive: true });
         const lock = `${file}.lock`;
+        let ours;
         for (;;) {
           const kept = readKept(file);
           if (kept) return kept;
-          if (lockFor(lock)) break;
+          ours = lockFor(lock);
+          if (ours) break;
           await waitFor(dir, key);
         }
+        const beating = setInterval(() => {
+          try {
+            const now = new Date();
+            utimesSync(lock, now, now);
+          } catch {
+            // Taken over: the compile goes on, and its answer is as good.
+          }
+        }, HEARTBEAT);
+        // The compile holds the process open; the heartbeat need not.
+        beating.unref();
         try {
           // Put in place while we took the lock.
           const kept = readKept(file);
           if (kept) return kept;
           const result = await run();
-          if (!result.error && result.status === 0 && !result.signal && typeof result.stdout === "string" && typeof result.stderr === "string") {
+          const succeeded = !result.error && result.status === 0 && !result.signal && typeof result.stdout === "string" && typeof result.stderr === "string";
+          if (succeeded && (!unchanged || (await unchanged()))) {
             const written = `${file}.${process.pid}.tmp`;
             writeFileSync(written, JSON.stringify({ format: FORMAT, result: { status: result.status, stdout: result.stdout, stderr: result.stderr } }));
             renameSync(written, file);
           }
           return result;
         } finally {
-          try {
-            unlinkSync(lock);
-          } catch {
-            // Taken over by a waiter that thought this process gone.
-          }
+          clearInterval(beating);
+          unlock(lock, ours);
         }
       })().finally(() => running.delete(file)),
     );
