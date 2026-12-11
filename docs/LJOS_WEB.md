@@ -1343,6 +1343,14 @@ served the page from the address (`tests/ljoshomes.spec.js`).
   address and no query; the page in the browser has its own.
 - DECISION: a part of the query that is no proper escape (`%E0`) is
   given as written.
+- DECISION: they are read once, as the page starts. A page that then
+  moves to another address without loading again (`history.pushState`)
+  keeps them, as a program keeps what it was started with.
+- DECISION: the reading of them (`QtQml/started.ts`) is brought only by
+  a program that reads them: the Vite plugin imports it for compiled code
+  that reads `.arguments`, the in-page compiler carries it, and a script
+  imports `ljos-web/started`. A page whose program never reads them, as
+  "/" does not, keeps it off its first load (ljos-web#431's payload).
 
 ### A20. Controls without an installed Qt
 

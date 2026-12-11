@@ -11,6 +11,7 @@
 import * as core from "ljos-web/Ljos/Core";
 import * as ui from "ljos-web/Ljos/Ui";
 import { $object } from "ljos-web/object";
+import "ljos-web/started";
 import { make } from "../scene.js";
 
 export const objects = { core, ui };

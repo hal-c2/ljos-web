@@ -97,6 +97,27 @@ test("App.arguments are the page's address and its query as options", async ({ p
   expect(address).toBe(page.url());
   expect(new URL(address).host).toBe(new URL(page.url()).host);
   expect(options).toEqual(["--scene=ljoshomes", "--doc=a letter", "--draft", "--q=1 2", "--bad=%E0"]);
+  // What a program was started with stays put when the page then moves to
+  // another address without loading again, as a program's own do.
+  const later = await page.evaluate(() => {
+    history.pushState(null, "", "/?scene=ljoshomes&doc=b");
+    window.flush();
+    return window.objects.core.App.arguments;
+  });
+  expect(later).toEqual([address, ...options]);
+});
+
+// What reads them is brought only by a program that reads them: a page whose
+// program never does, as most do not, fetches none of it (ljos-web#431).
+test("a program that reads App.arguments brings their reading, and one that does not goes without", async ({ page }) => {
+  const asked = [];
+  page.on("request", (request) => asked.push(new URL(request.url()).pathname));
+  await page.goto("/?scene=ljosnet&doc=a");
+  await page.waitForFunction(() => window.ready);
+  expect(asked.filter((path) => path.endsWith("/QtQml/started.ts"))).toEqual([]);
+  await page.goto("/?scene=startedwith&doc=a");
+  await page.waitForFunction(() => window.ready);
+  expect(await page.evaluate(() => window.objects.startedWith.slice(1))).toEqual(["--scene=startedwith", "--doc=a"]);
 });
 
 test("Locale has its formats and enums beside current and named", async ({ page }) => {

@@ -5,6 +5,9 @@
 // is a few hundred bytes, and the wasm and the linker come with a dynamic
 // import. A page that never compiles pays for neither.
 import { modules as runtime } from "./modules.js";
+// What the page compiles may read its arguments (`QtQml/started.ts`): a
+// page that compiles nothing loads neither.
+import "../QtQml/started.ts";
 
 let loading;
 const compiler = () => (loading ??= import("./link.js"));

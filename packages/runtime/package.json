@@ -47,6 +47,7 @@
     "./wasm-check": "./wasm-check.js",
     "./early3d": "./QtQuick3D/early-at-once.js",
     "./early3d-held": "./QtQuick3D/early-held.js",
+    "./started": "./QtQml/started.ts",
     "./compiler/modules": "./compiler/modules.js",
     "./compiler/sugar": "./compiler/sugar.js",
     "./inspect": "./inspect.js",
