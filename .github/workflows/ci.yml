@@ -161,7 +161,7 @@ jobs:
           save-if: false
       - run: git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
       # The example's Rust is also a desktop application, whose text finds fonts by fontconfig.
-      - run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev pkg-config
+      - run: bash .github/scripts/apt-install.sh libfontconfig1-dev pkg-config
       # Chromium, kept between runs by Playwright's version (one in the
       # lockfile); what it needs of the system is installed each run.
       - id: playwright

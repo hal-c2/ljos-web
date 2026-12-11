@@ -115,6 +115,30 @@ test("a browser's system packages are fetched side by side before Playwright ins
   assert.ok(runs(all.get("check"), "bash .github/scripts/fetch-debs.test.sh"), "the check job does not test fetch-debs.sh");
 });
 
+// packages.microsoft.com's source on the runner images answered 403,
+// and `apt-get update` failed site / check with it (ljos-web#431).
+// apt-sources.sh moves such sources aside, so every apt-get update
+// runs after it: through apt-install.sh in the workflows, and in
+// site-setup before its own update and Playwright's.
+test("apt-get update runs only after the sources nothing installs from are moved aside", () => {
+  for (const file of ["../workflows/site.yml", "../workflows/ci.yml"]) {
+    const direct = read(file).filter((line) => /apt-get (update|install)/.test(line) && !/^\s*#/.test(line));
+    assert.deepEqual(direct, [], `${file} runs apt-get itself, not through apt-install.sh`);
+  }
+  const action = read("../actions/site-setup/action.yml");
+  const at = (pattern) => action.findIndex((line) => pattern.test(line));
+  const sources = at(/run: bash \.github\/scripts\/apt-sources\.sh$/);
+  assert.ok(sources >= 0, "site-setup never runs apt-sources.sh");
+  const step = action.slice(0, sources).findLastIndex((line) => /^ {4}- /.test(line));
+  assert.ok(action.slice(step, sources).some((line) => line.includes("inputs.browser == 'true'") && !line.includes("cache-hit")), "it is skipped on some browser run");
+  for (const [what, pattern] of [["apt-get update", /^\s*sudo apt-get update/], ["Playwright's install", /exec playwright install(?!-deps --dry-run)/]]) {
+    const first = at(pattern);
+    assert.ok(first >= 0, `site-setup no longer runs ${what}; check this test`);
+    assert.ok(sources < first, `${what} runs before apt-sources.sh`);
+  }
+  assert.ok(runs(all.get("check"), "bash .github/scripts/apt-sources.test.sh"), "the check job does not test apt-sources.sh");
+});
+
 // The deploy is held to the gate, not to the whole suite: a merge's
 // deploy waited over an hour on suites that test every feature several
 // times, and timed out (run 48140156000).
