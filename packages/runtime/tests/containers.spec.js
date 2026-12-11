@@ -774,7 +774,9 @@ const TABBAR = [
 ];
 
 // Qt checks no tab when the tabs come after the index stopped changing: the
-// one it names is current, but nothing told the tab so.
+// one it names is current, but nothing told the tab so. Fewer of them makes
+// them all anew, the last first: the current one goes with the rest, and
+// the first that is left, or made, is current and checked.
 const TABREPEATER = [
   [
     [3, 0, "tab 0"],
@@ -785,6 +787,11 @@ const TABREPEATER = [
     [3, 0, "tab 0"],
     [3, 0, ""],
     [5, 1, "tab 0"],
+  ],
+  [
+    [3, 0, "tab 0"],
+    [1, 0, "tab 0"],
+    [3, 0, "first"],
   ],
 ];
 

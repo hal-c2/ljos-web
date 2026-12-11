@@ -56,15 +56,18 @@ export function repeating(name, base, { at, added, removed, own = false }) {
           if (rows.ready) for (let at = index; at < index + count; at++) rows.row(at);
           changed();
         },
-        // Of those in itself the last goes first, as in Qt.
-        removed(index, count, gone) {
+        // Rows a model removes are all told of, and then destroyed; all of
+        // them at once go the last first, each told of just before it is
+        // destroyed, as in Qt.
+        removed(index, count, gone, reset) {
           changed();
-          for (const row of own ? gone.toReversed() : gone) {
-            if (own) self.$remove(row.$item);
-            self[removed](row.$index, row.$item);
-          }
+          if (!reset) for (const row of gone) told(row, false);
         },
         moved: changed,
+        last: true,
+        destroyed(row, reset) {
+          if (reset) told(row, true);
+        },
         // A row no DelegateChoice matches has no object, and is in it as
         // nothing.
         created(row) {
@@ -91,12 +94,13 @@ export function repeating(name, base, { at, added, removed, own = false }) {
           return [model, delegateOf(self.model, self.delegate), size(model)];
         },
         ([model, delegate]) =>
-          void untrack(() => {
-            // A number of them that changes is all of them anew there.
-            if (own && typeof model === "number" && typeof rows.source === "number" && model !== rows.source) rows.set(undefined, delegate);
-            rows.set(model, delegate);
-          }),
+          void untrack(() => rows.set(model, delegate)),
       );
+      function told(row, now) {
+        if (own) self.$remove(row.$item);
+        const emit = self[removed];
+        (now ? emit.now : emit)(row.$index, row.$item);
+      }
     },
   });
 }

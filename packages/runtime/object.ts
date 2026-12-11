@@ -30,6 +30,9 @@ type Method<A extends unknown[], R> = { bivarianceHack(...args: A): R }["bivaria
 // A signal is the function that emits it.
 export interface Signal {
   (...args: unknown[]): void;
+  // Emitted at once, even in a flush: what Qt tells of in the middle of a
+  // change, as a view of each row it destroys before the next goes.
+  now(...args: unknown[]): void;
   connect(listener: Handler): void;
   disconnect(listener: Handler): void;
 }
@@ -675,8 +678,9 @@ export function last(work: () => unknown): void {
   ask();
 }
 
-// Now, unless a flush is on.
-function soon(work: () => unknown): void {
+// Now, unless a flush is on: then once it is over, in its turn with what is
+// told of it (Templates/driven.js's `caughtUp`).
+export function soon(work: () => unknown): void {
   if (settling) after(work);
   else untrack(work);
 }
@@ -1457,8 +1461,10 @@ class Slot {
     return this.shown ? this.shown() : this.target();
   }
 
-  private freshable(): boolean {
-    return !WASM && !!this.bound?.source && !this.assigned && !this.superseded && !this.layers && !this.shown && !this.resolve && this.placed === undefined;
+  // Whether what the property is given is its binding's, which can be
+  // evaluated again, and, unless `asked`, is what it shows.
+  private freshable(asked = false): boolean {
+    return !WASM && !!this.bound?.source && !this.assigned && !this.superseded && !this.layers && this.placed === undefined && (asked || (!this.shown && !this.resolve));
   }
 
   // What the property's binding gives now, read by no one. On the wasm
@@ -1466,8 +1472,12 @@ class Slot {
   // memo has what it gave when its flush last ended, so in a flush the
   // expression is evaluated again, and so is each binding it reads
   // (`target: root.selected`), as Qt has them all evaluated at the write.
-  afresh(): unknown {
-    if (!this.freshable()) return untrack(() => this.held());
+  // `asked`: what it is given, before its type has its say, a driven one's
+  // binding, which the type hears of once the flush is over
+  // (Templates/driven.js's `caughtUp`).
+  afresh(asked = false): unknown {
+    const otherwise = () => (asked ? this.own() : this.held());
+    if (!this.freshable(asked)) return untrack(otherwise);
     const outermost = !afreshing;
     if (outermost) freshened = new Map();
     afreshing++;
@@ -1477,7 +1487,7 @@ class Slot {
       try {
         value = untrack(this.bound!.source!);
       } catch {}
-      if (value === undefined) value = untrack(() => this.held());
+      if (value === undefined) value = untrack(otherwise);
       freshened!.set(this, value);
       return value;
     } finally {
@@ -2147,12 +2157,13 @@ export function bounded<T>(boundary: Boundary, make: () => T): T {
 // the object was given (`onClicked`) and whatever was connected since.
 export function signal(given?: (() => Handler | null | undefined) | null, self?: QObject): Signal {
   const listeners = new Set<Handler>();
-  const emit = ((...args: unknown[]) =>
-    soon(() => {
-      const handler = given?.();
-      if (handler) heard(handler, args, self);
-      for (const listener of [...listeners]) heard(listener, args, self);
-    })) as Signal;
+  const hear = (args: unknown[]) => {
+    const handler = given?.();
+    if (handler) heard(handler, args, self);
+    for (const listener of [...listeners]) heard(listener, args, self);
+  };
+  const emit = ((...args: unknown[]) => soon(() => hear(args))) as Signal;
+  emit.now = (...args) => void untrack(() => hear(args));
   emit.connect = (listener) => void listeners.add(listener);
   emit.disconnect = (listener) => void listeners.delete(listener);
   return emit;
@@ -3353,7 +3364,7 @@ export function $component(file: File): Component {
 }
 
 // A signal nothing ever emits.
-const silent: Signal = Object.assign(() => {}, { connect() {}, disconnect() {} });
+const silent: Signal = Object.assign(() => {}, { now() {}, connect() {}, disconnect() {} });
 
 // A QML file as a `Component`: what `Qt.createComponent("Block.qml")` and
 // `source: "Block.qml"` are, the compiler having imported the file. `File` is

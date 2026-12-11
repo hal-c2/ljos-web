@@ -4,15 +4,16 @@ import QtQuick.Controls
 // TabBars whose currentIndex is set before a Repeater makes their tabs
 // (ljos-web#412). Qt appends each item a Repeater makes and then moves it to
 // where the Repeater stands: currentIndex shifts only when the move passes the
-// current item, and follows the item the move takes. `answers` is asked of Qt,
-// before and after each `step`.
+// current item, and follows the item the move takes. A number that changes
+// makes every tab anew, the last going first (ljos-web#417). `answers` is
+// asked of Qt, before and after each `step`.
 
 Item {
     id: root
     width: 400
     height: 300
 
-    property int steps: 1
+    property int steps: 2
     property int n: 0
     property alias fixed: fixed
     property alias grown: grown
@@ -59,7 +60,7 @@ Item {
     }
 
     function step(index) {
-        n = 3
+        n = [3, 1][index]
     }
 
     function checked(bar) {

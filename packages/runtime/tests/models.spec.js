@@ -182,7 +182,9 @@ test("rows inserted, moved, changed and removed keep the delegates of the others
   );
 });
 
-test("a count that changes adds and removes rows at the end", async ({ page }) => {
+// What qml6 (Qt 6.12) says of scenes/models.qml's QML: another count makes every
+// row anew.
+test("a count that changes makes every row anew", async ({ page }) => {
   await open(page, "models");
   const read = await page.evaluate(() => {
     const { root, byNumber, made, things, log } = window.objects;
@@ -191,17 +193,61 @@ test("a count that changes adds and removes rows at the end", async ({ page }) =
     log.length = 0;
     root.rows = 5;
     const grown = [byNumber.count, byNumber.itemAt(0) === first, byNumber.itemAt(4).value, made.byNumber, things.count];
+    const again = byNumber.itemAt(0);
     root.rows = 1;
-    const shrunk = [byNumber.count, byNumber.itemAt(0) === first, byNumber.itemAt(1), made.byNumber, things.objectAt(1)];
+    const shrunk = [byNumber.count, byNumber.itemAt(0) === again, byNumber.itemAt(1), made.byNumber, things.objectAt(1)];
     return { before, grown, shrunk, log: log.filter((line) => line.includes("object")) };
   });
   expect(read).toEqual({
     before: [3, 3, "thing 0", "thing 2"],
-    grown: [5, true, 4, 5, 5],
-    shrunk: [1, true, null, 5, null],
-    log: ["object 3", "object 4", "no object 1", "no object 2", "no object 3", "no object 4"],
+    grown: [5, false, 4, 8, 5],
+    shrunk: [1, false, null, 9, null],
+    log: [
+      ...["no object 0", "no object 1", "no object 2", "object 0", "object 1", "object 2", "object 3", "object 4"],
+      ...["no object 0", "no object 1", "no object 2", "no object 3", "no object 4", "object 0"],
+    ],
   });
   expect(await rect(page, "byNumber")).toEqual({ x: 0, y: 0, width: 0, height: 0 });
+});
+
+// qml6 (Qt 6.12) of scenes/numbermodel.qml (ljos-web#417): a Repeater's rows
+// go last first and an Instantiator's first first, each told of and then
+// destroyed while it still has its index, and every view's first item is
+// current; the same number again is nothing.
+// Which of the two hears first is the order Qt binds them in, so each is
+// read on its own.
+test("a number of rows that changes makes them all anew, each told of as it goes", async ({ page }) => {
+  await open(page, "numbermodel");
+  const read = await page.evaluate(() =>
+    [5, 1, 1].map((to) => {
+      const { log, counts, same, current } = window.scene.change(to);
+      const repeater = log.filter((line) => line.startsWith("r"));
+      return { repeater, instantiator: log.filter((line) => line.startsWith("o")), counts, same, current };
+    }),
+  );
+  expect(read).toEqual([
+    {
+      repeater: ["rrem 2 r2", "rd r2 i2", "rrem 1 r1", "rd r1 i1", "rrem 0 r0", "rd r0 i0", "radd 0", "radd 1", "radd 2", "radd 3", "radd 4"],
+      instantiator: ["orem 0 o0", "od o0", "orem 1 o1", "od o1", "orem 2 o2", "od o2", "oadd 0", "oadd 1", "oadd 2", "oadd 3", "oadd 4"],
+      counts: [5, 5, 5],
+      same: [false, false, false],
+      current: [0, 0, 0],
+    },
+    {
+      repeater: [
+        ...["rrem 4 r4", "rd r4 i4", "rrem 3 r3", "rd r3 i3", "rrem 2 r2", "rd r2 i2"],
+        ...["rrem 1 r1", "rd r1 i1", "rrem 0 r0", "rd r0 i0", "radd 0"],
+      ],
+      instantiator: [
+        ...["orem 0 o0", "od o0", "orem 1 o1", "od o1", "orem 2 o2", "od o2"],
+        ...["orem 3 o3", "od o3", "orem 4 o4", "od o4", "oadd 0"],
+      ],
+      counts: [1, 1, 1],
+      same: [false, false, false],
+      current: [0, 0, 0],
+    },
+    { repeater: [], instantiator: [], counts: [1, 1, 1], same: [true, true, true], current: [0, 0, 0] },
+  ]);
 });
 
 test("what calls objectAt runs again when the Instantiator's objects change", async ({ page }) => {

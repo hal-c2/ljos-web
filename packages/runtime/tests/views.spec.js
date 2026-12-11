@@ -392,7 +392,8 @@ test("a ListView makes delegates for the rows near what is shown and no others",
   });
   // 14 rows at the end, then 14 at the beginning: the first was kept.
   expect(end).toEqual([29900, true, 74, 0, 88]);
-  // Fewer rows: those there are delegates for stay.
+  // Another number of rows: every delegate is made anew, as in Qt
+  // (ljos-web#417).
   const fewer = await page.evaluate(() => {
     const { long, root, made } = window.objects;
     root.rows = 5;
@@ -400,7 +401,7 @@ test("a ListView makes delegates for the rows near what is shown and no others",
     root.rows = 8;
     return [...out, long.count, long.contentHeight, made.long];
   });
-  expect(fewer).toEqual([5, 150, 88, 5, 8, 240, 91]);
+  expect(fewer).toEqual([5, 150, 93, 5, 8, 240, 101]);
 });
 
 test("rows as long as they like are estimated as Qt estimates them", async ({ page }) => {
