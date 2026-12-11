@@ -480,6 +480,14 @@ function askingEarly(code, atOnce, warn) {
   return `import { early as $$early3d } from "ljos-web/${atOnce ? "early3d" : "early3d-held"}";\n${code.replace(MADE, (start) => `${start}\n\t$$early3d();`)}`;
 }
 
+// Whether a compiled document or script reads an object's `arguments`
+// (`App.arguments`, `Qt.application.arguments`): a property read, which
+// neither a comment nor a function's own `arguments` is.
+const READS_ARGUMENTS = /\.arguments\b|\[\s*["']arguments["']\s*\]/;
+// Such a one brings the reading of the page's address and query
+// (`QtQml/started.ts`), which no other page loads (ljos-web#406).
+const startedFor = (code) => (READS_ARGUMENTS.test(code) ? `import "ljos-web/started";\n${code}` : code);
+
 // The compiler as what is run from anywhere: it is run from other directories,
 // where a path the caller gave would mean something else. A bare name is left
 // for the PATH.
@@ -1280,7 +1288,7 @@ export default function qml({
         this.warn(`compat lower kept ${relative(home, path).split(sep).join("/")} as written: ${cause}`);
       }
       // Kept with its ask, so what is kept of Qt's own QML asks too.
-      let code = askingEarly(result.stdout, wgpuAtOnce, (message) => this.warn(`${relative(base, file)}: ${message}`));
+      let code = askingEarly(startedFor(result.stdout), wgpuAtOnce, (message) => this.warn(`${relative(base, file)}: ${message}`));
       if (own && saves === savesBefore) compiled.set(file, code);
       const component = !own && /^export default (?:function\s+|class\s+)?([A-Za-z_$][\w$]*)/m.exec(code)?.[1];
       if (!component) return { code, map: null };

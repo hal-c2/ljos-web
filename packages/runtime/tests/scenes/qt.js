@@ -8,6 +8,7 @@
 import { $define, $object, $signal } from "ljos-web/object";
 import { Component, gc, Locale, print, qsTr, qsTrId, qsTranslate, Qt, QT_TR_NOOP, QT_TRANSLATE_NOOP, QT_TRID_NOOP } from "ljos-web/QtQml";
 import { Application, Item, Rectangle } from "ljos-web/QtQuick";
+import "ljos-web/started";
 import { make } from "../scene.js";
 
 export const objects = {
