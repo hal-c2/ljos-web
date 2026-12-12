@@ -461,9 +461,16 @@ test("asked for less motion, the watch starts held, its light still drifting", a
 // moves, that clock is advanced only at a frame. A frame of the 3D watch
 // drawn without a GPU (SwiftShader) on a busy machine takes seconds, and
 // a window of `ms` alone, which ends before the next frame comes, would
-// see no tick for that. The second hand (FacePulse.ljos) is the box that
-// turns whose first child, the hand, is 2.5 wide: not the light, the
-// turntable or anything else that turns.
+// see no tick for that. Nor does a tick write its turn in the frame it
+// fires in: the hand's Behavior starts an animation there, and a job one
+// job starts is first given time at the next frame (clock.js `step`). On
+// SwiftShader the clock jumps seconds in the one long frame of a window,
+// the tick fires in it, and a window ended at that frame saw the fire and
+// not its turn, which came in the gap before the next window. So a window
+// ends only at a frame with no fire since the frame before it. The
+// second hand (FacePulse.ljos) is the box that turns whose first child,
+// the hand, is 2.5 wide: not the light, the turntable or anything else
+// that turns.
 //
 // What it gives says why, when nothing turned: the frames the window
 // saw and the longest wait for one, whether the tab is shown, and the
@@ -537,12 +544,19 @@ const turns = (page, ms, least = 2) =>
             });
           };
           // Counted at the frame after: the clock's own frame callback,
-          // asked for before this one, has run by then.
+          // asked for before this one, has run by then. A tick that fired
+          // since the frame before has its turn written at the next one,
+          // so the window goes on to it; past three times `ms` it ends
+          // all the same, for a tick that fires in every frame.
+          let firedBefore = 0;
           const frame = (now) => {
             frames++;
             longest = Math.max(longest, now - last);
             last = now;
-            if (now - start >= ms && frames > least)
+            const firing = fired !== firedBefore;
+            firedBefore = fired;
+            const over = now - start >= ms && frames > least;
+            if ((over && !firing) || now - start >= 3 * ms)
               setTimeout(end); // what the frame wrote is observed first
             else requestAnimationFrame(frame);
           };
