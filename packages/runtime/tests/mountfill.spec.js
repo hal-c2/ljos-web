@@ -41,3 +41,18 @@ test("a reload keeps following the element", async ({ page }) => {
   });
   await expect.poll(() => size(page).then(([width]) => width)).toBe(222);
 });
+
+// A page may mount a demo while its box is hidden (the site's demos do,
+// until they have loaded): the root first has no room, then all of it.
+test("a root mounted where it had no room takes the element's size once it is shown", async ({ page }) => {
+  await page.goto("/?scene=mountfill&fill");
+  await page.waitForFunction(() => window.ready);
+  await page.evaluate(() => {
+    document.getElementById("scene").style.display = "none";
+  });
+  await expect.poll(() => size(page)).toEqual([0, 0, 0]);
+  await page.evaluate(() => {
+    document.getElementById("scene").style.display = "";
+  });
+  await expect.poll(() => size(page)).toEqual([400, 300, 200]);
+});
