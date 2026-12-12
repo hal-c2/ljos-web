@@ -547,7 +547,9 @@ const turns = (page, ms, least = 2) =>
           // asked for before this one, has run by then. A tick that fired
           // since the frame before has its turn written at the next one,
           // so the window goes on to it; past three times `ms` it ends
-          // all the same, for a tick that fires in every frame.
+          // all the same, for a tick that fires in every frame, but not
+          // before `least` frames: on SwiftShader one frame can outlast
+          // the cap, and a window of one frame settles nothing.
           let firedBefore = 0;
           const frame = (now) => {
             frames++;
@@ -556,7 +558,7 @@ const turns = (page, ms, least = 2) =>
             const firing = fired !== firedBefore;
             firedBefore = fired;
             const over = now - start >= ms && frames > least;
-            if ((over && !firing) || now - start >= 3 * ms)
+            if ((over && !firing) || (now - start >= 3 * ms && frames > least))
               setTimeout(end); // what the frame wrote is observed first
             else requestAnimationFrame(frame);
           };
