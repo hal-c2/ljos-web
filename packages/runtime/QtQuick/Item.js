@@ -303,10 +303,14 @@ function arranged(self) {
 // `{ fill: true }` any root does, whatever size its file gives it, as with
 // QQuickView's SizeRootObjectToView: its own width and height are assigned.
 function viewed(self, host, options, room = { width: host.clientWidth, height: host.clientHeight }) {
-  const sized = () => {
+  // Given the size rather than reading `width()` back: a signal read in the
+  // turn it is written in answers what it was before, until the flush, and
+  // the root would keep the room it had at the last resize (0 × 0 for a
+  // root mounted while its element was hidden).
+  const sized = (w, h) => {
     if (!options?.fill) return;
-    self.width = width();
-    self.height = height();
+    self.width = w;
+    self.height = h;
   };
   // The size `mount` read before the object went in: read here, it would
   // lay the whole object out first (object.ts `mount`).
@@ -325,9 +329,11 @@ function viewed(self, host, options, room = { width: host.clientWidth, height: h
   host.append(view.$node);
   // The element is another size when the page is, with nothing here asking.
   const observer = new ResizeObserver(() => {
-    setWidth(host.clientWidth);
-    setHeight(host.clientHeight);
-    sized();
+    const w = host.clientWidth;
+    const h = host.clientHeight;
+    setWidth(w);
+    setHeight(h);
+    sized(w, h);
     flush();
   });
   observer.observe(host);
@@ -337,7 +343,7 @@ function viewed(self, host, options, room = { width: host.clientWidth, height: h
   });
   under(self, view);
   self.parent = view;
-  sized();
+  sized(room.width, room.height);
 }
 
 export const Item = defineType("Item", QtObject, {
