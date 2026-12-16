@@ -55,6 +55,12 @@ export async function drawsTheScene(page) {
     ],
     // What the page shows where a shader failed.
     fallback: [[260, 20]],
+    // A uniform named as the item's own `scale`: split where the file's
+    // says, the item at its own size (half as big, it would miss 250).
+    named: [
+      [250, 80],
+      [330, 80],
+    ],
     // A curve a grid of one cell cannot show, and one of eight rows does.
     grid: [
       [95, 80],
@@ -95,6 +101,7 @@ export async function drawsTheScene(page) {
       split: [RED, BLUE],
       tint: [GREEN, BLUE],
       fallback: [GRAY],
+      named: [RED, BLUE],
       grid: [GREEN, WHITE, GREEN],
       picture: [RED, BLUE, BLUE, BLUE],
       wrap: [RED, BLUE, RED, RED, BLUE],

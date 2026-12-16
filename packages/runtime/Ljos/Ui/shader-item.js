@@ -22,7 +22,7 @@ import { awaited, defineType, effect, flush, located, slot } from "../../object.
 import { Rect, Size } from "../../QtQml/values.ts";
 import { Canvas } from "../../QtQuick/Canvas.js";
 import { Color, color } from "../../QtQuick/color.ts";
-import { drawn as shown } from "../../QtQuick/drawn.ts";
+import { drawnAsNamed as shown } from "../../QtQuick/drawn.ts";
 import { Image } from "../../QtQuick/Image.js";
 import { Item } from "../../QtQuick/Item.js";
 import { paper as paperOf } from "../../paper.js";

@@ -6,6 +6,7 @@ import "shaders/wrong.wgsl" as Wrong
 import "shaders/pinch.wgsl" as Pinch
 import "shaders/sample.wgsl" as Sample
 import "shaders/measure.wgsl" as Measure
+import "shaders/scaled.wgsl" as Scaled
 
 // Items Ljós's shader files draw (shaderitem.spec.js). flag.png is red on
 // its left half and blue on its right; so is `card`, drawn by the page.
@@ -34,6 +35,9 @@ Rectangle {
     // The item's rectangle as one cell and as eight rows of them.
     Pinch { id: plain; y: 60; width: 100; height: 40; squeeze: 0.5 }
     Pinch { id: pinched; x: 120; y: 60; width: 100; height: 40; squeeze: 0.5; grid: size(1, 8) }
+    // A uniform named as the item's own `scale`: the shader's is the one
+    // the file sets, and the item is drawn by its own, at 1.
+    Scaled { x: 240; y: 60; width: 100; height: 40; tint: "red"; scale: 0.5 }
 
     Image { id: flag; x: 360; y: 280; source: "/assets/flag.png"; visible: false }
     // A picture as it is, the part of it an area is of, and its smallest

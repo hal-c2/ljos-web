@@ -20,6 +20,14 @@ Item {
         property var source: flag
         fragmentShader: "shaders/swap.frag.qsb"
     }
+    // A property named as the item's own `scale`: the shader's is the one
+    // the effect declares, and the item is drawn by its own, at 1.
+    ShaderEffect {
+        x: 120; y: 60; width: 100; height: 50
+        property color tint: "red"
+        property real scale: 0.5
+        fragmentShader: "shaders/scaled.frag.qsb"
+    }
     ShaderEffect {
         id: shown
         y: 120; width: 100; height: 50

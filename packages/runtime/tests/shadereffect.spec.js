@@ -66,6 +66,13 @@ plain("an item is painted by its shaders, with its properties as their uniforms"
     [210, 145],
   ];
   expect(await pixels(page, points)).toEqual([RED, RED, BLUE, WHITE, BLUE, RED, RED, BLUE, GREEN, GREEN, WHITE, WHITE, WHITE, BLUE, BLUE]);
+  // A property named as the item's own `scale` is the shader's: split
+  // where the effect's says, the item at its own size (half as big, it
+  // would miss 130).
+  expect(await pixels(page, [
+    [130, 85],
+    [210, 85],
+  ])).toEqual([RED, BLUE]);
 
   await page.evaluate(() => window.scene.step(0));
   expect((await pixels(page, points)).slice(0, 8)).toEqual([GREEN, BLUE, BLUE, WHITE, BLUE, RED, GREEN, BLUE]);
