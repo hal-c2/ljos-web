@@ -25,6 +25,7 @@ import { Rectangle } from "../Rectangle.js";
 import { AllButtons, AltModifier, buttonOf, Key, MetaModifier, RightButton, ShiftModifier } from "../keycodes.ts";
 import { drivenRoot, gone, hoverable, overhear, receive, wheels, inRoot } from "../pointer.js";
 import { windowOf } from "../Window.js";
+import { rules } from "../compute.ts";
 import { Page } from "./Pane.js";
 import { signal as graphed, untrack } from "#kernel";
 import { roleOf, speaks } from "../Accessible.ts";
@@ -204,6 +205,12 @@ const OverlayAttached = defineType("OverlayAttached", QtObject, {
   },
 });
 
+// An overlay with no modal popup lets presses through to the page, but
+// what it holds takes them where it would on the page: in Qt a press goes
+// to the item under it that takes it, and through one that takes none.
+// A popup's own node takes them all (PopupItem below).
+rules("[data-ljos-overlay] .qq-takes, [data-ljos-overlay] .qq-editor { pointer-events: auto; }");
+
 export const Overlay = defineType("Overlay", Item, {
   properties: {
     z: 1000001,
@@ -244,6 +251,8 @@ export const Overlay = defineType("Overlay", Item, {
     // An overlay is in the way of what is the page's own, a field that is
     // typed in, only while a popup in it is modal: a press beside any other
     // is for what is under it.
+    // What it holds that is not a popup (a Toaster's stack of notices) is
+    // in the way only where it takes presses, as on the page (see below).
     effect(
       () => self.children.some((item) => item.$popup?.modal === true),
       (modal) => {
