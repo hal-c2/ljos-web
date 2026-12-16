@@ -173,8 +173,9 @@ function describe(error, object, file) {
 }
 
 // A shell that is not part of the build: its text fetched and compiled in
-// the page (`ljos-web/compiler`), against the page's own modules. It is a
-// project of one file, named as the URL names it, at the URL's directory.
+// the page (`ljos-web/compiler`), against the page's own modules
+// (`part.js`). It is a project of one file, named as the URL names it, at
+// the URL's directory.
 // A file of a project that is only what it was given (a live code block's
 // example) is one of that project's, made as its files were, or not there.
 async function compiled(url) {
@@ -196,10 +197,7 @@ async function compiled(url) {
   } catch (error) {
     return { error: `${file}: cannot load ${address.href}: ${error.message}` };
   }
-  return finished(file, async () => {
-    const { createCompiler } = await import("../../compiler/index.js");
-    return createCompiler({ base: new URL(".", address).href }).compile({ files: { [file]: text }, entry: file, inspect: true });
-  });
+  return finished(file, async () => (await import("./part.js")).compilePart(file, text, new URL(".", address).href));
 }
 
 // What a source or fallback resolved to, now that the loader uses it: a

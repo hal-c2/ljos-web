@@ -1,0 +1,6 @@
+import Ljos.Ui
+
+Rectangle {
+    width: 10; height: 10
+    property string said: Registry.said
+}

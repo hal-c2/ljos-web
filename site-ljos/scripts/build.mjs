@@ -1336,6 +1336,11 @@ try {
     // tags, and its JSON-LD. ljos-web writes them (site.js `metadata`),
     // as it does for any site; this build gives what is the site's own.
     metadata: { origin, name: "Ljós", image: "/og-image.png" },
+    // DECISION (#452): the site offers a fetched part none of its own
+    // modules. Its parts are a visitor's dropped shell and the live code
+    // blocks' examples, which need only the runtime's, and the offer costs
+    // / ~5 kB gzip of a ceiling it is within a few of.
+    offerModules: false,
     // DECISION (SITE-I18N): the site is written in English and read in
     // the languages bundle/i18n has a catalogue for; the reader's pick is
     // kept beside their scheme's (scheme.js).
