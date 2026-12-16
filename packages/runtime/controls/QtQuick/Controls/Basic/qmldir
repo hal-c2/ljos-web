@@ -38,6 +38,7 @@ RoundButton 6.0 RoundButton.qml
 ScrollBar 6.0 ScrollBar.qml
 ScrollIndicator 6.0 ScrollIndicator.qml
 ScrollView 6.0 ScrollView.qml
+SearchField 6.0 SearchField.qml
 SelectionRectangle 6.0 SelectionRectangle.qml
 Slider 6.0 Slider.qml
 SpinBox 6.0 SpinBox.qml

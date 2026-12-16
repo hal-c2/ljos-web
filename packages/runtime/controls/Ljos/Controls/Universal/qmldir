@@ -1,0 +1,3 @@
+# Written by ljos-web (packages/runtime/controls.js) for Ljós's own QML: not Qt's.
+module Ljos.Controls.Universal
+ApplicationWindow 1.0 ApplicationWindow.qml

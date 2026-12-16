@@ -12,7 +12,8 @@ DelayButton 1.0 DelayButton.qml
 Dialog 1.0 Dialog.qml
 DialogButtonBox 1.0 DialogButtonBox.qml
 EmptyState 1.0 EmptyState.qml
-singleton FluentTheme 1.0 FluentTheme.qml
+FluentScheme 1.0 FluentScheme.qml
+singleton FluentTheme 1.0 FluentTheme.ljos
 Frame 1.0 Frame.qml
 GroupBox 1.0 GroupBox.qml
 Icon 1.0 Icon.qml
@@ -34,6 +35,7 @@ RangeSlider 1.0 RangeSlider.qml
 RoundButton 1.0 RoundButton.qml
 ScrollBar 1.0 ScrollBar.qml
 ScrollView 1.0 ScrollView.qml
+SearchField 1.0 SearchField.qml
 Slider 1.0 Slider.qml
 SpinBox 1.0 SpinBox.qml
 SplitButton 1.0 SplitButton.qml
