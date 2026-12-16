@@ -78,7 +78,7 @@ Feature: Every picture the site shows comes from the build it ships with
     Then it is drawn with that GPU, WebGL 2 on it and WebGPU on, as a reader's browser draws it, at the same fixed size, scale and clock
     And the manifest records that it was drawn on a GPU, naming the renderer and the WebGPU adapter that drew it
     And on a machine where WebGL 2 is drawn in software, or WebGPU has only its fallback adapter, it is left as it was and said to be, and asking for it by name fails, naming why
-    And `mise run site:pictures --check` compares it only on the Chromium and GPU that drew it; elsewhere it says it is left out and why, and still checks every picture drawn in software
+    And `mise run site:pictures --check` compares it only on the Chromium and GPU that drew it; elsewhere it says it is left out and why, on a CI run's page as a notice and in its summary too, and its pass says how many it did not compare, and it still checks every picture drawn in software
     And it is held to its sources as every made picture is, so a change to the demo makes it stale on every machine
 
   Scenario: A check in another Chromium than drew the pictures says so once

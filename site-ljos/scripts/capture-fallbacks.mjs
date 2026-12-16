@@ -49,7 +49,7 @@
 // needed beside Playwright.
 import { chromium } from "@playwright/test";
 import { execFileSync, spawn } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
 import { digestOf, drawnByAnother, frameAround, gpuElsewhere, inputsOf, manifestPath, onAGpu, readManifest, recipes, shots as allShots, siteRoot } from "./made-pictures.mjs";
 import { refusal, textInOtherFonts } from "./picture-fonts.mjs";
@@ -208,6 +208,14 @@ if (drawnElsewhere) {
 }
 if (leftOut.length) {
   console.log(`\nsite:pictures: ${leftOut.length} of ${shots.length} pictures, drawn on a GPU, left as they were${check ? " and not compared" : ""} (their sources are still held by tests/made-pictures.spec.js):\n  ${leftOut.join("\n  ")}`);
+  // A pass that compared fewer pictures must not read as one that
+  // compared them all: on a runner the job's page says which were not.
+  if (check && process.env.GITHUB_ACTIONS) {
+    for (const why of leftOut) console.log(`::notice title=Not compared here::${why}`);
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${leftOut.length} of ${shots.length} pictures not compared\n\nDrawn on a GPU, so only \`mise run site:pictures --check\` on that GPU compares them:\n\n${leftOut.map((why) => `- ${why}`).join("\n")}\n`);
+    }
+  }
 }
 if (cannot.length) {
   console.error(`\nsite:pictures: ${cannot.length} of ${shots.length} pictures asked for by name cannot be drawn here; draw them on a machine with a GPU:\n  ${cannot.join("\n  ")}`);
@@ -220,7 +228,11 @@ if (differing.length) {
   console.error("Draw them again with `mise run site:pictures`, look at them, and commit them with pictures.json.");
 }
 if (refused.length || differing.length || cannot.length) process.exit(1);
-if (check) console.log(`site:pictures --check: all ${shots.length - leftOut.length} pictures compared are what the build draws`);
+if (check) {
+  const compared = shots.length - leftOut.length;
+  const said = compared ? `all ${compared} pictures compared are what the build draws` : "no picture was compared here";
+  console.log(`site:pictures --check: ${said}${leftOut.length ? `; ${leftOut.length} drawn on a GPU were not compared` : ""}`);
+}
 
 // One picture: the demo run in its frame on a held clock, the frame's
 // picture area cut from the page, as a PNG at the shot's scale.
