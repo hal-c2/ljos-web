@@ -177,7 +177,11 @@ test("a Qt site whose lowering names Ljós's own faces runs the same as built as
 // The Vite plugin tells the pass the style (`--style`): Basic's controls
 // are Ljos.Controls.Basic's, another style's are its own, and a file that
 // imports them is built as written.
-test("the Vite plugin lowers Qt's controls where the style is Basic, and builds them as written in another", async () => {
+// Qt's controls are lowered to Ljós's look of the style they run in:
+// Basic's to Ljos.Controls.Basic, Material's to Ljos.Controls.Material.
+// Where Ljós's controls lowered to have no look of that style, as for
+// Imagine's here, the file is built as written.
+test("the Vite plugin lowers Qt's controls where Ljós has their style, and builds them as written in another", async () => {
   const stage = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "ljos-compat-style-"));
   // No Qt: the controls are Ljós's, whichever Qt the machine has.
   const none = join(stage, "no-qt");
@@ -198,11 +202,11 @@ test("the Vite plugin lowers Qt's controls where the style is Basic, and builds 
       .join("\n");
   };
   try {
-    for (const style of ["Basic", "Material"]) {
+    for (const style of ["Basic", "Material", "Imagine"]) {
       const kept = await test.step(`build ${style} as written`, () => page({ style, compat: "keep" }), { timeout: BUILD });
       const lowered = await test.step(`build ${style} lowered`, () => page({ style, compat: "lower" }), { timeout: BUILD });
-      if (style === "Basic") expect(lowered, "Basic's controls are lowered").not.toEqual(kept);
-      else expect(lowered, `${style}'s controls are built as written`).toEqual(kept);
+      if (style === "Imagine") expect(lowered, `${style}'s controls are built as written`).toEqual(kept);
+      else expect(lowered, `${style}'s controls are lowered`).not.toEqual(kept);
     }
   } finally {
     rmSync(stage, { recursive: true, force: true });
@@ -250,15 +254,15 @@ test("the Vite plugin lowers a file's rows module with the file, whatever a func
 });
 
 test("a site whose group the pass cannot lower is built as written under compat lower", async ({ page }) => {
-  const kept = await built(page, "compat-named", "keep");
-  const lowered = await built(page, "compat-named", "lower");
+  const kept = await built(page, "compat-kept", "keep");
+  const lowered = await built(page, "compat-kept", "lower");
   expect(lowered.scripts).toEqual(kept.scripts);
 });
 
 // What the pass kept is said, as `qmlc --compat-report` says it: a build
 // under lower cannot otherwise tell a lowered app from one kept whole.
-// `compat-named` names a module of its own under a name, which the pass
-// keeps with everything that names it; `compat` lowers whole.
+// `compat-kept` makes objects from QML text through an object other than
+// `Qt`, which the pass keeps with the files it uses; `compat` lowers whole.
 const KEPT = ["Parts/Card.qml", "Shell.qml"];
 
 test("the Vite plugin warns of each file the pass kept, with why", async () => {
@@ -283,7 +287,7 @@ test("the Vite plugin warns of each file the pass kept, with why", async () => {
     return warnings.filter((message) => message.includes("compat lower"));
   };
   try {
-    const kept = await test.step("build a kept group lowered", () => warned("compat-named", "lower"), { timeout: BUILD });
+    const kept = await test.step("build a kept group lowered", () => warned("compat-kept", "lower"), { timeout: BUILD });
     for (const file of KEPT) {
       const said = kept.filter((message) => message.includes(`compat lower kept ${file} as written: `));
       expect(said, `${file} is warned of once, with its cause:\n${kept.join("\n")}`).toHaveLength(1);
@@ -291,12 +295,12 @@ test("the Vite plugin warns of each file the pass kept, with why", async () => {
     }
     expect(kept, "and nothing else").toHaveLength(KEPT.length);
     expect(await test.step("build a lowered group", () => warned("compat", "lower"), { timeout: BUILD }), "a lowered group is not warned of").toEqual([]);
-    expect(await test.step("build it as written", () => warned("compat-named", "keep"), { timeout: BUILD }), "keep keeps nothing for a cause").toEqual([]);
+    expect(await test.step("build it as written", () => warned("compat-kept", "keep"), { timeout: BUILD }), "keep keeps nothing for a cause").toEqual([]);
     // A directory whose name has `: ` in it is named whole: the compiler
     // says what it kept as records, not as a line to be split.
     const odd = join(stage, "demo: old");
-    cpSync(join(fixtures, "compat-named"), odd, { recursive: true });
-    const there = await test.step("build a kept group from a directory named with ': '", () => warned("compat-named", "lower", odd), { timeout: BUILD });
+    cpSync(join(fixtures, "compat-kept"), odd, { recursive: true });
+    const there = await test.step("build a kept group from a directory named with ': '", () => warned("compat-kept", "lower", odd), { timeout: BUILD });
     for (const file of KEPT) {
       expect(there.filter((message) => message.includes(`compat lower kept ${file} as written: `)), `${file} is named whole:\n${there.join("\n")}`).toHaveLength(1);
     }
@@ -307,7 +311,7 @@ test("the Vite plugin warns of each file the pass kept, with why", async () => {
 });
 
 test("buildSite says which files the pass kept, and gives them back", async () => {
-  const made = bundle("compat-named");
+  const made = bundle("compat-kept");
   const logged = [];
   const warn = console.warn;
   console.warn = (...said) => logged.push(said.join(" "));

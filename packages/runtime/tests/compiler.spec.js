@@ -380,22 +380,23 @@ test("an aliased module is the directory it names", async ({ page }) => {
 
 // `"compat": "lower"` (docs/LJOS_WEB.md A35): the answer says which files
 // the pass kept and why, as `qmlc --compat-report` does, so a page can tell
-// a lowered project from one kept whole. A module of the project named
-// under a name is kept with what names it; the same files without the name
-// lower whole.
+// a lowered project from one kept whole. A file that makes objects from QML
+// text through an object other than `Qt` is kept, and the module of the
+// project it uses with it; the same files without that lower whole.
 test("a compile under compat lower answers which files the pass kept and why", async ({ page }) => {
   await opened(page);
   const card = 'import QtQuick\nRectangle { objectName: "card"; width: 30; height: 20; color: "blue" }\n';
-  const named = {
-    "Main.qml": "import QtQuick\nimport Parts as P\nItem {\n    property alias card: card\n    P.Card { id: card }\n}\n",
+  const kept = {
+    "Main.qml":
+      'import QtQuick\nimport Parts\nItem {\n    property alias card: card\n    function copy(q) { return q.createQmlObject("import QtQuick; Item {}", this) }\n    Card { id: card }\n}\n',
     "Parts/qmldir": "module Parts\nCard 1.0 Card.qml\n",
     "Parts/Card.qml": card,
   };
-  const made = await page.evaluate((request) => window.compiler.translate(request), { files: named, entry: "Main.qml", compat: "lower" });
+  const made = await page.evaluate((request) => window.compiler.translate(request), { files: kept, entry: "Main.qml", compat: "lower" });
   expect(made.diagnostics).toBeUndefined();
   expect(made.kept.map(({ file }) => file)).toEqual(["Main.qml", "Parts/Card.qml"]);
   for (const { file, cause } of made.kept) expect(cause, file).not.toEqual("");
-  const shown = await show(page, { files: named, entry: "Main.qml", compat: "lower" });
+  const shown = await show(page, { files: kept, entry: "Main.qml", compat: "lower" });
   expect(shown).toMatchObject({ mounted: true });
   expect(shown.kept).toEqual(made.kept);
   expect(await rect(page, "card")).toEqual({ x: 0, y: 0, width: 30, height: 20 });
@@ -415,15 +416,16 @@ test("a compile under compat lower answers which files the pass kept and why", a
 
 // A `.ljos` entry is Ljós's API already and is compiled as written, but the
 // `.qml` files of its project are lowered around it, and the ones the pass
-// kept are said: a badge that lowers alone, and a panel that names a module
-// of the project under a name, which is kept with that module.
+// kept are said: a badge that lowers alone, and a panel that makes objects
+// from QML text through an object other than `Qt`, which is kept with the
+// module of the project it uses.
 test("a .ljos entry has its project's Qt files lowered under compat lower, and says which were kept", async ({ page }) => {
   await opened(page);
   const card = 'import QtQuick\nRectangle { objectName: "card"; width: 30; height: 20; color: "blue" }\n';
   const files = {
     "Main.ljos": "import QtQuick\nItem {\n    Badge { }\n    Panel { }\n}\n",
     "Badge.qml": card,
-    "Panel.qml": "import QtQuick\nimport Parts as P\nItem { P.Card { } }\n",
+    "Panel.qml": 'import QtQuick\nimport Parts\nItem {\n    function copy(q) { return q.createQmlObject("import QtQuick; Item {}", this) }\n    Card { }\n}\n',
     "Parts/qmldir": "module Parts\nCard 1.0 Card.qml\n",
     "Parts/Card.qml": card,
   };
