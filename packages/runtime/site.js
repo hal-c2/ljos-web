@@ -1499,11 +1499,15 @@ const written = shown ?? app;
 // page as written, not one half made.
 const fresh = "ljosFresh" in document.documentElement.dataset;
 const cover = written.cloneNode(true);
+const held = () => document.documentElement.dataset.ljosFresh === "held";
+// What puts the cover over a held page once its head shows it.
+let whenShown = null;
 const acts = ["pointerdown", "wheel", "touchstart", "keydown"];
 // The watch that puts a held-back page's cover over it, let go with the
 // cover: uncovered before the page is laid out, it has nothing to watch.
 let placing;
 const uncover = () => {
+  whenShown = null;
   placing?.disconnect();
   cover.remove();
   for (const kind of acts) removeEventListener(kind, uncover, true);
@@ -1520,15 +1524,30 @@ const uncover = () => {
   const lay = (at, top) => {
     cover.style.cssText = \`position:absolute;left:\${at.left + scrollX}px;top:\${top + scrollY}px;width:\${at.width}px;height:\${at.height}px;margin:0;z-index:2147483647;pointer-events:none;background:\${getComputedStyle(document.body).backgroundColor}\`;
   };
-  if (fresh && written.checkVisibility?.() === false) {
-    // A page held back unseen (its head left it out of layout, as
-    // \`content-visibility\` does) was not scrolled, and is not laid out
-    // to find where it stands, which on a slow phone is most of a
-    // second of the main thread before the page is made (#264). The
-    // cover finds that once the page is laid out to be shown: in the
-    // flow, unseen, after the page, as wide and as high as the page
-    // was (it is a copy of it), and moved over it before that frame is
-    // drawn (a ResizeObserver is told between layout and paint).
+  // Where the reader scrolled the page as written to before the script came.
+  const put = () => {
+    const from = [written, ...written.querySelectorAll("*")];
+    const to = [cover, ...cover.querySelectorAll("*")];
+    const scrolled = from.flatMap((element, index) => (element.scrollTop || element.scrollLeft ? [[to[index], element.scrollTop, element.scrollLeft]] : []));
+    const at = written.getBoundingClientRect();
+    lay(at, at.top);
+    written.after(cover);
+    for (const [element, top, left] of scrolled) element.scrollTo({ top, left, behavior: "instant" });
+  };
+  // A page its head holds back unseen (\`data-ljos-fresh="held"\`, left
+  // out of layout as \`content-visibility\` does) has no cover until the
+  // head shows it (the attribute's value no longer \`held\`): a cover
+  // put in the flow beside it would be laid out with the page being made
+  // (its first measure, object.ts \`mount\`), on a slow phone most of a
+  // second of the main thread before the page is made (#264), for a
+  // picture nobody sees when the page is made in time. Shown while still
+  // being made, the page was not scrolled, and is not laid out to find
+  // where it stands: the cover finds that once it is laid out to be
+  // shown, in the flow, unseen, after the page, as wide and as high as
+  // the page was (it is a copy of it), and is moved over it before that
+  // frame is drawn (a ResizeObserver is told between layout and paint).
+  const placeShown = () => {
+    if (placing) return;
     cover.style.cssText = "visibility:hidden;pointer-events:none";
     written.after(cover);
     placing = new ResizeObserver(() => {
@@ -1538,16 +1557,9 @@ const uncover = () => {
       lay(at, written.getBoundingClientRect().top);
     });
     placing.observe(cover);
-  } else {
-    // Where the reader scrolled the page as written to before the script came.
-    const from = [written, ...written.querySelectorAll("*")];
-    const to = [cover, ...cover.querySelectorAll("*")];
-    const scrolled = from.flatMap((element, index) => (element.scrollTop || element.scrollLeft ? [[to[index], element.scrollTop, element.scrollLeft]] : []));
-    const at = written.getBoundingClientRect();
-    lay(at, at.top);
-    written.after(cover);
-    for (const [element, top, left] of scrolled) element.scrollTo({ top, left, behavior: "instant" });
-  }
+  };
+  if (held()) whenShown = placeShown;
+  else put();
   for (const kind of acts) addEventListener(kind, uncover, { capture: true, passive: true });
 }
 // What a page made afresh empties out, for it to be put back should
@@ -1563,7 +1575,10 @@ if (fresh) {
   written.replaceChildren();
   addEventListener("unhandledrejection", unheard);
   new MutationObserver((_, watching) => {
-    if ("ljosFresh" in document.documentElement.dataset) return;
+    if ("ljosFresh" in document.documentElement.dataset) {
+      if (!held()) whenShown?.();
+      return;
+    }
     watching.disconnect();
     removeEventListener("unhandledrejection", unheard);
     uncover();

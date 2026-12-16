@@ -214,6 +214,10 @@ function late() {
     if (!app || !globalThis.getComputedStyle || Number(globalThis.getComputedStyle(app).opacity) === 0)
         return false;
     root.dataset.ljosShellLate = "";
+    // Shown, so no longer held: a page still being made afresh is
+    // covered by the page as written (site.js).
+    if ("ljosFresh" in root.dataset)
+        root.dataset.ljosFresh = "";
     return true;
 }
 

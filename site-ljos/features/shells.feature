@@ -118,6 +118,7 @@ Feature: The site is shown in a shell the reader picks
     When they open "/"
     Then the page is made in the Workbench shell from the start, not taken over in Elegant and swapped
     And it is shown in Workbench, with no frame of another shell
+    And the page as written is never laid out beside it while it is held, unseen
     And a reader who kept no shell is shown the page as written, taken over in Elegant
 
   Scenario: A kept shell is shown with the front page in it, and what is below the first screen is made once it is drawn

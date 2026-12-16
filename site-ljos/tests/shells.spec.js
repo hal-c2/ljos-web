@@ -674,6 +674,17 @@ test("a kept shell's page asks for its modules before its stylesheet comes, and 
   }
 });
 
+// Each copy of the page as written put over the page (site.js \`cover\`),
+// with whether the page was held unseen then (\`data-ljos-fresh="held"\`).
+const covers = () => {
+  window.__coversPut = [];
+  new MutationObserver((records) => {
+    for (const record of records)
+      for (const node of record.addedNodes)
+        if (node.nodeType === 1 && node.inert && node.getAttribute("aria-hidden") === "true") window.__coversPut.push(document.documentElement.dataset.ljosFresh ?? null);
+  }).observe(document, { childList: true, subtree: true });
+};
+
 // A page held back for its kept shell is never seen as written, so it
 // is made once, in that shell (site.js `data-ljos-fresh`, shells.js
 // `startsIn`): not taken over in Elegant, laid out there, and laid out
@@ -692,6 +703,7 @@ test("a kept shell's page is made once, in that shell, not taken over in Elegant
     await page.addInitScript(watchdog);
     await page.addInitScript(transitions);
     await page.addInitScript(frames);
+    await page.addInitScript(covers);
     const said = listen(page);
     await page.goto(at("/"));
     await page.waitForSelector(HYDRATED, { timeout: 40_000 });
@@ -699,6 +711,9 @@ test("a kept shell's page is made once, in that shell, not taken over in Elegant
       const set = document.documentElement.dataset;
       return "ljosShellShown" in set || "ljosShellLate" in set;
     }, null, { timeout: 30_000 });
+    // Made in time, the page as written was never put beside it: laid out
+    // there, unseen, it is time the shell is shown late by (#264).
+    expect(await page.evaluate(() => window.__coversPut), "the page as written put in the page while it was held").toEqual([]);
     expect(await page.evaluate(() => "ljosShellLate" in document.documentElement.dataset), "nothing said the page is late").toBe(false);
     expect(await showing(page)).toBe("workbench");
     expect(await page.evaluate(() => window.__swapAt ?? null), "no swap from another shell as the page starts").toBe(null);
@@ -764,14 +779,22 @@ test("a kept shell is shown with the front page in it, and what is below the fir
   }
 });
 
-// A kept shell's page is held unseen, and the cover over it is placed by
-// a ResizeObserver once the page is laid out. A reader who acts before
-// then takes the cover away: the observer goes with it, not left
-// watching a node that is no longer in the page.
+// A kept shell's page is held unseen, and is covered only once the
+// head's watchdog shows it still being made: the cover is placed by a
+// ResizeObserver once the page is laid out to be shown. A reader who
+// acts before then takes the cover away: the observer goes with it, not
+// left watching a node that is no longer in the page. The shell's module
+// is held back, so the watchdog shows the page before it is made.
 test("a kept shell's cover taken away before it is placed lets go of its watch", async ({ browser }) => {
-  const context = await reader(browser, { kept: "workbench" });
+  const context = await reader(browser, { kept: "desktop" });
+  let release = () => {};
   try {
     const page = await context.newPage();
+    const held = new Promise((done) => (release = done));
+    await page.route("**/Desktop-*.js", async (route) => {
+      await held;
+      await route.continue().catch(() => {});
+    });
     await page.addInitScript(watchdog);
     await page.addInitScript(() => {
       const Own = window.ResizeObserver;
@@ -795,6 +818,9 @@ test("a kept shell's cover taken away before it is placed lets go of its watch",
     });
     const said = listen(page);
     await page.goto(at("/"));
+    await page.waitForSelector(HYDRATED, { timeout: 40_000 });
+    expect(await page.evaluate(() => window.__covers.length), "no cover while the page is held").toBe(0);
+    await page.evaluate(() => window.__fade(2500, true));
     await page.waitForFunction(() => window.__acted === true, null, { timeout: 40_000 });
     expect(
       await page.evaluate(() => window.__covers.map((cover) => ({ inPage: cover.target.isConnected, let: cover.let }))),
@@ -803,6 +829,7 @@ test("a kept shell's cover taken away before it is placed lets go of its watch",
     await expect(page.getByRole("heading", { name: "Make it your own" })).toHaveCount(1);
     expect(said).toEqual([]);
   } finally {
+    release();
     await context.close();
   }
 });
@@ -933,6 +960,7 @@ test("a page made in its kept shell that the head's watchdog shows first is show
     const page = await context.newPage();
     await page.addInitScript(watchdog);
     await page.addInitScript(frames);
+    await page.addInitScript(covers);
     const held = new Promise((done) => (release = done));
     let asked = false;
     await page.route("**/Desktop-*.js", async (route) => {
@@ -946,6 +974,7 @@ test("a page made in its kept shell that the head's watchdog shows first is show
     // The watchdog shows the page now, its fade run through.
     await page.evaluate(() => window.__fade(2500, true));
     await page.waitForFunction(() => "ljosShellLate" in document.documentElement.dataset, null, { timeout: 10_000 });
+    expect(await page.evaluate(() => window.__coversPut), "the page as written is put over it once it is shown, not while it was held").toEqual([""]);
     expect(
       await page.evaluate(() => document.querySelector("#app > [inert][aria-hidden=true]") !== null || !("ljosFresh" in document.documentElement.dataset)),
       "as it is shown, the page as written stands over the page being made",
