@@ -16,6 +16,18 @@ test("what holds a ComboBox is made once, whatever the box asks for as it is mad
   await play(page, "popupcomboheld", HELD);
 });
 
+// Qt 6.12.1 answered (qmltestrunner, the same scene): a box given -1, by
+// itself or through the alias of what holds it, shows no row until one is
+// picked, and one left to itself shows its first.
+test("a ComboBox given no current row keeps none, also through an alias, and the next box keeps its own", async ({ page }) => {
+  await play(page, "comboaliased", ALIASED);
+});
+
+const ALIASED = [
+  ["", [], [0, "Small", -1, "", -1, "", -1, ""]],
+  ["step 0", [], [0, "Small", 1, "Green", -1, "", -1, ""]],
+];
+
 const COMBOS = [
   ["",[],[["words",4,0,"Apple","Apple","Apple",-1,false,false,null,18,false,"Apple",false],["roles",3,0,"One",1,"One",-1,false,false,null,18,false,"One",false],["count",3,0,"0",0,"0",-1,false,false,null,18,false,"0",false],["things",3,1,"Twenty",20,"Twenty",-1,false,false,null,18,false,"Twenty",false],["typed",4,0,"Apple","Apple","Apple",-1,false,false,null,18,false,"Apple",false],["set",2,1,"green","green","Pick green",-1,false,false,null,18,false,"green",false],["empty",0,-1,"",null,"",-1,false,false,null,18,false,"",false],["low",4,0,"a","a","a",-1,false,false,null,18,false,"a",false],["styled",4,0,"Apple","Apple","Apple",-1,false,false,null,18,false,"Apple",false],["Apple","",false,5],[]]],
   ["step 0",["words 11 false false 12 24 true true 64 true 0 false true   false true true 400 300","roles 11 false false 12 24 true true 64 true 0 false true name code false true true 400 300","count 11 false false 12 24 true true 64 true 0 false true   true true true 400 300","things 11 false false 12 24 true true 64 true 0 false true text value false true true 400 300","typed 11 true false 12 24 true true 64 true 0 false true   false true true 400 300","set 11 false false 12 24 true true 64 true 0 false true   false true true 400 300","empty 11 false false 12 24 true true 64 true 0 false false   false true true 400 300","low 11 false false 12 24 true true 64 true 0 false true   false true true 400 300","styled 11 false false 12 24 true true 64 true 0 false true   false true true 400 300"],[["words",4,0,"Apple","Apple","Apple",-1,false,false,null,18,false,"Apple",false],["roles",3,0,"One",1,"One",-1,false,false,null,18,false,"One",false],["count",3,0,"0",0,"0",-1,false,false,null,18,false,"0",false],["things",3,1,"Twenty",20,"Twenty",-1,false,false,null,18,false,"Twenty",false],["typed",4,0,"Apple","Apple","Apple",-1,false,false,null,18,false,"Apple",false],["set",2,1,"green","green","Pick green",-1,false,false,null,18,false,"green",false],["empty",0,-1,"",null,"",-1,false,false,null,18,false,"",false],["low",4,0,"a","a","a",-1,false,false,null,18,false,"a",false],["styled",4,0,"Apple","Apple","Apple",-1,false,false,null,18,false,"Apple",false],["Apple","",false,5],[]]],
