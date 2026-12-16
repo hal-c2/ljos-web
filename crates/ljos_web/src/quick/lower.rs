@@ -161,6 +161,10 @@ pub(crate) struct Lower<'a, 's> {
     /// A path is taken from this file wherever it is given: the program's
     /// `QML_COMPAT_RESOLVE_URLS_ON_ASSIGNMENT`.
     pub(crate) assigned: bool,
+    /// This file is a shader's type (`ripple.wgsl/Shader.ljos`): the shader
+    /// it names is the `.ljsh` the build makes of it. A shader any other
+    /// file names (an Effect's `.frag`) is the file, read as it is written.
+    pub(crate) draws: bool,
     /// The enum keys each open frame has a constant for.
     keys: Vec<HashSet<String>>,
     /// The keys of the enums the component being built declares.
@@ -186,6 +190,7 @@ impl<'a, 's> Lower<'a, 's> {
             urls: Vec::new(),
             home: None,
             assigned: false,
+            draws: false,
             keys: Vec::new(),
             enums: Vec::new(),
             dynamic: types.project.dynamic_names(),
@@ -1447,10 +1452,10 @@ impl<'a, 's> Lower<'a, 's> {
         let name = format!("$url{}", self.urls.len());
         // A shader is baked from its source when the program is built, as
         // Qt's build does: the build has it, and no file need be there.
-        // So is a shader a `ShaderItem` draws (`ripple.wgsl`, a `.frag`, or
-        // the `.ljsh` made of one), which the build compiles to the `.ljsh`
-        // the page draws, beside the module (vite.js).
-        if value.ends_with(".qsb") || crate::shader::is_shader(value) {
+        // So is the shader a shader's type draws (`ripple.wgsl`, a `.frag`,
+        // or the `.ljsh` made of one), which the build compiles to the
+        // `.ljsh` the page draws, beside the module (vite.js).
+        if value.ends_with(".qsb") || (self.draws && crate::shader::is_shader(value)) {
             let relative = value.starts_with("./") || value.starts_with("../");
             let source = if relative {
                 value.to_string()

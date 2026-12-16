@@ -361,6 +361,9 @@ const BAKED = ".qsb";
 // on no disk: `qmlc` makes it of the shader, a property each uniform.
 const SHADER = /\.(?:wgsl|frag|ljsh)$/;
 const SHADER_TYPE = /\.(?:wgsl|frag|ljsh)\/Shader\.ljos$/;
+// The query a shader's type imports its shader under: what a page is given
+// of that is its `.ljsh`, and of the same file named anywhere else the file.
+const DRAWN = "ljsh";
 const isDirectory = (path) => {
   try {
     return statSync(path).isDirectory();
@@ -1388,11 +1391,14 @@ export default function qml({
       if (!importer || (!isComponentFile(importer.split("?")[0]) && !isScript(importer))) return null;
       // A baked shader is made here, whether or not the file is there.
       if (source.endsWith(BAKED) && /^\.\.?\//.test(source)) return join(dirname(importer.split("?")[0]), source);
-      // So is a shader's `.ljsh`, and the type its import names, which is
-      // on no disk. A shader given only as its `.ljsh` is that file.
-      if ((SHADER.test(source) || SHADER_TYPE.test(source)) && /^\.\.?\//.test(source)) {
+      // So is the type a shader's import names, which is on no disk, and
+      // the `.ljsh` that type draws. A shader given only as its `.ljsh` is
+      // that file. A shader file any other QML names (an Effect's `.frag`,
+      // a url) is a file as any other, which the page reads as written.
+      if (/^\.\.?\//.test(source) && (SHADER_TYPE.test(source) || (SHADER.test(source) && SHADER_TYPE.test(importer.split("?")[0])))) {
         const at = join(dirname(importer.split("?")[0]), source);
-        return SHADER.test(at) && !existsSync(at) && existsSync(`${at}.ljsh`) ? `${at}.ljsh` : at;
+        if (!SHADER.test(at)) return at;
+        return `${!existsSync(at) && existsSync(`${at}.ljsh`) ? `${at}.ljsh` : at}?${DRAWN}`;
       }
       // What compiled QML imports is the runtime's to find, wherever the QML
       // is: Qt's own is in no project.
@@ -1616,7 +1622,7 @@ export default function qml({
         const text = baked(this, file);
         return { code: `export default ${JSON.stringify(text)};\n`, map: null };
       }
-      if (SHADER.test(file)) {
+      if (SHADER.test(file) && new URLSearchParams(id.slice(file.length + 1)).has(DRAWN)) {
         const text = await shaded(this, file);
         // A file of the site beside the module that draws it, which only a
         // page that draws it fetches; a dev server has no files to emit.
