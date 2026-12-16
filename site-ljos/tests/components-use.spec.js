@@ -412,19 +412,43 @@ const STILL = new Set([
 const PICTURE = `data:image/svg+xml;base64,${Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="#2a7fd4"/><circle cx="160" cy="100" r="60" fill="#d1307a"/></svg>').toString("base64")}`;
 
 // Uses of a sample, as a reader goes about it, for SEE.
-// Words typed into its first field, over what it held.
-const typed = (words) => async (page, sample) => {
-  await sample.locator('input, textarea, [contenteditable="true"]').first().click();
-  await page.keyboard.press("ControlOrMeta+A");
-  await page.keyboard.type(words);
+const FIELD = 'input, textarea, [contenteditable="true"]';
+// Words a use typed into a field, reached as the use reached it, and
+// the field given back what it held. A field keeps what is typed into
+// it, and the knob's change does not make the sample afresh: without
+// this the use after the change would start from the first use's words,
+// and a field the change made read-only would show them as its own.
+const typing = (reach, words, replace) => {
+  let was = "";
+  const how = async (page, sample) => {
+    const field = sample.locator(FIELD).first();
+    was = await field.evaluate((el) => ("value" in el ? el.value : el.textContent));
+    await reach(page, field);
+    if (replace) await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.type(words);
+  };
+  how.undo = async (page, sample) => {
+    await reach(page, sample.locator(FIELD).first());
+    await page.keyboard.press("ControlOrMeta+A");
+    // A box a letter (a one-time code's) takes them back one at a time.
+    for (let i = 0; i <= words.length; i++) await page.keyboard.press("Backspace");
+    if (was !== "") await page.keyboard.type(was);
+  };
+  return how;
 };
+// Words typed into its first field, over what it held.
+const typed = (words) => typing((page, field) => field.click(), words, true);
 // Words typed into its first field where it is drawn over: a press on
 // where the field is, as a reader's lands on the boxes drawn on it.
-const typedOver = (words) => async (page, sample) => {
-  const box = await sample.locator("input").first().boundingBox();
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  await page.keyboard.type(words);
-};
+const typedOver = (words) =>
+  typing(
+    async (page, field) => {
+      const box = await field.boundingBox();
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    },
+    words,
+    false,
+  );
 // Keys pressed with its first field focused.
 const keyed = (...keys) => async (page, sample) => {
   await sample.locator('input, textarea, [contenteditable="true"]').first().click();
@@ -497,6 +521,8 @@ const turnsOf = (sample, time) =>
 // - `how`: what is done to the sample before it is pictured (a field
 //   typed into, a list opened, a row pressed), done before the change and
 //   after it;
+// - `told`: what `how` answers is all that is looked at, where a
+//   picture of the moment it ends would differ by when it is taken;
 // - `motion`: whether it moves is what is looked at, with motion as a
 //   reader who did not ask for less of it has it.
 // The sample before the change is the one set up so, not the example.
@@ -547,7 +573,9 @@ const SEE = {
   "hero figureSide": { with: [["figure", PICTURE], ["breakpoint", 0]] },
   "hero shade": { with: [["backdrop", PICTURE]] },
   "hero spacing": { with: [["figure", PICTURE]] },
-  "input echoMode": { how: typed("hunter2") },
+  // Hidden as it is typed: the last choice, PasswordEchoOnEdit, shows
+  // the words while they are typed, which is when they are pictured.
+  "input echoMode": { to: "TextInput.Password", how: typed("hunter2") },
   "input readOnly": { how: typed("hunter2") },
   "input-group color": { how: typed("42") },
   // A choice other than the example's that draws otherwise: "xl" is drawn
@@ -604,7 +632,7 @@ const SEE = {
   // How many times the word turns in three seconds, by the page's clock:
   // a picture at one moment shows one word or another by when it is
   // taken, which a busy page decides.
-  "text-rotate interval": { to: 0, how: async (page, sample) => `the word turned ${(await turnsOf(sample, 3_000)) >= 4 ? "four times or more" : "fewer than four times"} in 3 s` },
+  "text-rotate interval": { to: 0, told: true, how: async (page, sample) => `the word turned ${(await turnsOf(sample, 3_000)) >= 4 ? "four times or more" : "fewer than four times"} in 3 s` },
   // A toast shown, and looked at a while after: the example's stays 4 s,
   // and one of under a second (0.07 of the track, 0 being one that
   // stays until closed) is gone by then.
@@ -662,7 +690,19 @@ async function seenAs(page, one, see) {
       await page.emulateMedia({ reducedMotion: "reduce" });
     }
   }
-  return `${await sampleOf(page, one).ariaSnapshot()}\n${await pictureOf(page, one, see.how ?? "rest")}`;
+  if (see.told) return String(await see.how(page, sampleOf(page, one)));
+  const picture = await pictureOf(page, one, see.how ?? "rest");
+  // What a screen reader says of it once it is used, as its picture is:
+  // said before the use, a field's words would differ from the use
+  // after the change by the words typed, whatever the knob does.
+  const said = await sampleOf(page, one).ariaSnapshot();
+  if (see.how?.undo !== undefined) {
+    await see.how.undo(page, sampleOf(page, one));
+    // The reader goes back to the code, as after any use (see pictureOf).
+    await codeOf(cardOf(page, one)).evaluate((el) => el.focus({ preventScroll: true }));
+    await settled(page);
+  }
+  return `${said}\n${picture}`;
 }
 
 // Knobs that start or stop a sample's motion, told by whether it moves
