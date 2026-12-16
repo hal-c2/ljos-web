@@ -711,7 +711,10 @@ async function seenAs(page, one, see) {
 // rather than by one picture of it (see moves). Under reduced motion,
 // as these tests read the page, Spinner's ring breathes instead of
 // turning, and running: false holds it at whatever opacity it had.
-const MOTION = new Set(["spinner running"]);
+// Status's example pulses, which under reduced motion is its dot
+// breathing: pulse: false stops it at full opacity, the top of each
+// breath, where the example's one picture can have been taken.
+const MOTION = new Set(["spinner running", "status pulse"]);
 
 test.describe.configure({ mode: "parallel", timeout: 900_000 });
 // A control a reader cannot reach is said as such, not waited on until the
