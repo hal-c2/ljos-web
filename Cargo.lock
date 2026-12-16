@@ -829,6 +829,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "ljos_shader"
+version = "0.0.0"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=b61a09b0a5e03fae3a50ceb2bbb7d20fe84240a6#b61a09b0a5e03fae3a50ceb2bbb7d20fe84240a6"
+dependencies = [
+ "naga",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
 name = "ljos_syntax"
 version = "0.0.0"
 source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=b61a09b0a5e03fae3a50ceb2bbb7d20fe84240a6#b61a09b0a5e03fae3a50ceb2bbb7d20fe84240a6"
@@ -851,6 +862,7 @@ dependencies = [
  "ljos_front",
  "ljos_ir",
  "ljos_oxc_parser",
+ "ljos_shader",
  "ljos_syntax",
  "oxc_allocator",
  "oxc_ast",

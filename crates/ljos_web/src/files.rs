@@ -196,7 +196,33 @@ impl<'f> Load<'f> {
     /// What `file` says: what the one a selector puts in its place says,
     /// when there is one.
     pub fn read(&self, file: &Path) -> Option<String> {
-        self.files.read(&self.chosen(file))
+        self.files
+            .read(&self.chosen(file))
+            .or_else(|| self.shader_type(file))
+    }
+
+    /// The text of the type a shader is, when `file` is the one made of it
+    /// (`ripple.wgsl/Shader.ljos`), which is on no disk: read from the
+    /// shader, or from the `.ljsh` made of it beside it.
+    pub fn shader_type(&self, file: &Path) -> Option<String> {
+        let shader = crate::shader::type_of(file.to_str()?)?;
+        let source = self.files.read(Path::new(shader));
+        let artifact = self.files.read(Path::new(&crate::shader::prebuilt(shader)));
+        if source.is_none() && artifact.is_none() {
+            return None;
+        }
+        let name = Path::new(shader).file_name()?.to_str()?;
+        Some(crate::shader::type_text(
+            name,
+            source.as_deref(),
+            artifact.as_deref(),
+        ))
+    }
+
+    /// Whether `file` is there to compile: on the disk, or the type of a
+    /// shader that is.
+    pub fn has(&self, file: &Path) -> bool {
+        self.files.is_file(&self.chosen(file)) || self.shader_type(file).is_some()
     }
 
     /// The file read for `file`: the one a selector puts in its place, when
@@ -899,6 +925,17 @@ impl<'f> Load<'f> {
                     continue;
                 };
                 let _ = project.add_file(file, &source);
+            }
+        }
+        // A shader a file imports is the type made of it (`ripple.wgsl/
+        // Shader`), which no walk finds: it is on no disk.
+        for shader in project.imported_shaders() {
+            let key = format!("{shader}/{}", crate::shader::TYPE);
+            if project.has(&key) {
+                continue;
+            }
+            if let Some(text) = self.shader_type(&root.join(format!("{key}.ljos"))) {
+                let _ = project.add_ljos(&key, &text);
             }
         }
         // A part of the project may import a module of Qt's own QML that

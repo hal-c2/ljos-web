@@ -5,6 +5,14 @@ edition.workspace = true
 license.workspace = true
 publish = false
 
+[features]
+default = ["shaders"]
+# Compiling shader sources (naga), which `qmlc` and the build do. The
+# compiler as wasm leaves it out: naga would take it past its size budget
+# (packages/runtime/size/check.js), and a live example's shader is the
+# `.ljsh` given with it.
+shaders = ["ljos_shader/compile"]
+
 [dependencies]
 ljos_front = { git = "ssh://git@github.com/hal-c2/ljos-ui.git", rev = "b61a09b0a5e03fae3a50ceb2bbb7d20fe84240a6" }
 qt_types = { git = "ssh://git@github.com/hal-c2/ljos-ui.git", rev = "b61a09b0a5e03fae3a50ceb2bbb7d20fe84240a6" }
@@ -20,6 +28,11 @@ thiserror = "2"
 # What a dropped shell compiles to: data the page runs, not code.
 ljos_ir = { git = "ssh://git@github.com/hal-c2/ljos-ui.git", rev = "b61a09b0a5e03fae3a50ceb2bbb7d20fe84240a6" }
 blake3 = "1"
+# A shader file is a type (`import "ripple.wgsl" as Ripple`): its uniforms
+# are read, and its stages compiled to the `.ljsh` the page draws, as
+# ljos-ui's `ljos shaders` compiles them (with `shaders`; without it, only
+# a prebuilt `.ljsh` is read). Same rev as ljos-ui above.
+ljos_shader = { git = "ssh://git@github.com/hal-c2/ljos-ui.git", rev = "b61a09b0a5e03fae3a50ceb2bbb7d20fe84240a6" }
 oxc_allocator = "0.144"
 oxc_ast = "0.144"
 oxc_ast_visit = "0.144"

@@ -212,6 +212,13 @@ impl Project {
         self.front.directories()
     }
 
+    /// The shaders the files import as types (`import "ripple.wgsl" as
+    /// Ripple`), as keys: what each type is made of, under
+    /// `ripple.wgsl/Shader` ([`crate::shader`]).
+    pub fn imported_shaders(&self) -> Vec<String> {
+        self.front.imported_shaders()
+    }
+
     /// Says the module `uri` has the type `name`, which is the file `file`:
     /// what a `qmldir` says, or the build that makes the module.
     pub fn add_type(&mut self, uri: &str, name: &str, file: &str) {
