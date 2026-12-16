@@ -325,8 +325,8 @@ async function pressOn(page, control) {
 // One knob changed by hand, as its control takes it: to `value` where
 // one is given (a choice's value, a switch's state, how far along its
 // track a number is dragged, a colour's or a text's words), else as
-// below. Returns what the code then holds for it, or null where the knob
-// has no single word.
+// below. Returns what the code then holds for it, or null where a
+// choice has no other value to take.
 async function change(page, card, knob, value) {
   // A part's knob (`Radio.mark`) is written in each of the part's
   // blocks, by its name there.
@@ -339,6 +339,10 @@ async function change(page, card, knob, value) {
       // The last other choice: the first after `base` is `neutral`, which
       // a light look draws as it draws `base`.
       const at = value === undefined ? values.findLastIndex((v) => v !== "" && v !== now) : values.indexOf(value);
+      // A value SEE names that the knob does not have is a mistake in SEE,
+      // never a knob with nothing else to be: it would leave the knob
+      // unlooked at.
+      if (at < 0 && value !== undefined) throw new Error(`${knob.name} has no choice ${JSON.stringify(value)}`);
       if (at < 0) return null;
       await control.click();
       await page.keyboard.press("Home");
@@ -385,7 +389,8 @@ async function change(page, card, knob, value) {
       return value ?? "Changed by hand";
     }
   }
-  return null;
+  // Only SEE's `with` reaches a knob no control is made for.
+  throw new Error(`${knob.name} is a ${knob.kind} knob, which has no control to change it`);
 }
 
 // The knobs whose change a reader cannot see in the sample, even by
