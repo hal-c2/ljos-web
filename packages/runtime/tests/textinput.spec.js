@@ -165,8 +165,10 @@ test("a validator refuses what could never be right and accepts only what is", a
   await page.mouse.click(10, 148);
   await page.keyboard.type("abc");
   expect(await call(page, () => [window.objects.word.text, window.objects.word.acceptableInput])).toEqual(["abc", true]);
+  // No text that starts "abcd" matches [a-c]+, so Qt's expression says it
+  // is wrong, not "not yet right", and the field refuses the d.
   await page.keyboard.type("d");
-  expect(await call(page, () => window.objects.word.acceptableInput)).toBe(false);
+  expect(await call(page, () => [window.objects.word.text, window.objects.word.acceptableInput])).toEqual(["abc", true]);
   // What a program assigns is kept, acceptable or not, as in Qt.
   const assigned = await call(page, () => {
     const { number } = window.objects;
@@ -178,6 +180,84 @@ test("a validator refuses what could never be right and accepts only what is", a
   expect(assigned).toEqual([
     ["300", false],
     ["3x", false],
+  ]);
+});
+
+// A one-time code's field (hal-c2/ljos-web#464): digits only, until its
+// expression is changed to take letters too. A letter typed before then
+// is refused, as Qt refuses what its expression could not match even
+// partly; the old web validator took it as "not yet right".
+test("a field refuses a letter its expression could never match, and takes it once the expression changes", async ({ page }) => {
+  await fields(page);
+  await call(page, () => {
+    window.objects.word.validator.regularExpression = /[0-9]*/;
+  });
+  await page.mouse.click(10, 148);
+  await page.keyboard.type("ab12cd");
+  expect(await call(page, () => [window.objects.word.text, window.objects.word.acceptableInput])).toEqual(["12", true]);
+  await call(page, () => {
+    window.objects.word.validator.regularExpression = /[0-9A-Za-z]*/;
+  });
+  await page.keyboard.type("ab12cd");
+  expect(await call(page, () => window.objects.word.text)).toBe("12ab12cd");
+});
+
+// What Qt's RegularExpressionValidator says of a text: 0 when no text that
+// starts with it matches, 1 when one does, 2 when it matches whole.
+test("a regular expression validator says what Qt says of a partial match", async ({ page }) => {
+  await fields(page);
+  const said = await call(page, () => {
+    const { validator } = window.objects.word;
+    const cases = [
+      [/[0-9]*/, ["", "1", "12", "a", "1a"]],
+      [/[a-c]+/, ["", "a", "abc", "abcd"]],
+      [/\d{3}-[A-Z]{2}/, ["", "12", "123", "123-", "123-A", "123-AB", "123-ABC", "12a", "123-a"]],
+      [/(cat|dog)s?/, ["c", "ca", "cats", "catss", "do", "dot", "x"]],
+      [/a{2,3}/, ["a", "aa", "aaa", "aaaa"]],
+      [/(?:ab)+c/, ["a", "ab", "aba", "abab", "ababc", "abb"]],
+      [/[^x]y/, ["x", "a", "ay", "az"]],
+      [/a.c/, ["a", "ab", "abc", "b"]],
+      [/a.c/s, ["a\n"]],
+      [/[a-z]+/i, ["ABC", "AB1"]],
+      [/\$\d+\.\d\d/, ["$", "$1", "$1.", "$1.5", "$1.50", "1"]],
+      [/a\{2\}|b/, ["a{", "a{2}", "c"]],
+      [/x{,2}/, ["x{", "x{,2}", "xx"]],
+      [/\u0041\x42\cJ?/, ["A", "AB", "AB\n", "B"]],
+      [/\p{Lu}+/u, ["A", "AB", "a"]],
+      [/^\d+$/, ["", "1", "a"]],
+      [/\bfoo\b/, ["f", "foo", "fox"]],
+      // What a prefix cannot be told of without looking ahead is never
+      // refused: not yet right, as before.
+      [/(a)\1/, ["a", "aa", "ab"]],
+      [/(?=\d{3})\d+/, ["1", "a"]],
+    ];
+    return cases.map(([expression, texts]) => {
+      validator.regularExpression = expression;
+      // Each text with what is said of it: a RegExp's printed source is
+      // not kept as written once the spec is bundled.
+      return texts.map((text) => [text, validator.$validate(text)]);
+    });
+  });
+  expect(said).toEqual([
+    [["", 2], ["1", 2], ["12", 2], ["a", 0], ["1a", 0]],
+    [["", 1], ["a", 2], ["abc", 2], ["abcd", 0]],
+    [["", 1], ["12", 1], ["123", 1], ["123-", 1], ["123-A", 1], ["123-AB", 2], ["123-ABC", 0], ["12a", 0], ["123-a", 0]],
+    [["c", 1], ["ca", 1], ["cats", 2], ["catss", 0], ["do", 1], ["dot", 0], ["x", 0]],
+    [["a", 1], ["aa", 2], ["aaa", 2], ["aaaa", 0]],
+    [["a", 1], ["ab", 1], ["aba", 1], ["abab", 1], ["ababc", 2], ["abb", 0]],
+    [["x", 0], ["a", 1], ["ay", 2], ["az", 0]],
+    [["a", 1], ["ab", 1], ["abc", 2], ["b", 0]],
+    [["a\n", 1]],
+    [["ABC", 2], ["AB1", 0]],
+    [["$", 1], ["$1", 1], ["$1.", 1], ["$1.5", 1], ["$1.50", 2], ["1", 0]],
+    [["a{", 1], ["a{2}", 2], ["c", 0]],
+    [["x{", 1], ["x{,2}", 2], ["xx", 0]],
+    [["A", 1], ["AB", 2], ["AB\n", 2], ["B", 0]],
+    [["A", 2], ["AB", 2], ["a", 0]],
+    [["", 1], ["1", 2], ["a", 0]],
+    [["f", 1], ["foo", 2], ["fox", 0]],
+    [["a", 1], ["aa", 2], ["ab", 1]],
+    [["1", 1], ["a", 1]],
   ]);
 });
 
