@@ -835,6 +835,10 @@ const shownIn = async (page, shell) => {
   expect(await showing(page)).toBe(shell);
 };
 const downTo = async (locator) => (await locator.boundingBox())?.y ?? Infinity;
+// How far from 600 px the page's heading moved up from where it stood at
+// the top: where nav.js left the page, as it keeps it in an entry's state.
+const LEFT_AT = 600;
+const offBy = async (heading, top) => Math.abs(top - (await downTo(heading)) - LEFT_AT);
 
 test("a docs page opened at a fragment in its kept shell is at that heading once made", async ({ browser }) => {
   const context = await reader(browser, { kept: "workbench" });
@@ -845,7 +849,9 @@ test("a docs page opened at a fragment in its kept shell is at that heading once
     await page.goto(at("/start/first-app/#render-a-picture-without-a-window"));
     await shownIn(page, "workbench");
     const heading = page.getByText("Render a picture without a window", { exact: true }).filter({ visible: true }).first();
-    await expect.poll(() => downTo(heading)).toBeLessThan(page.viewportSize().height / 3);
+    // In the top third of the window, not above it.
+    const { height } = page.viewportSize();
+    await expect.poll(async () => { const y = await downTo(heading); return y >= 0 && y < height / 3; }).toBe(true);
     expect(said).toEqual([]);
   } finally {
     await context.close();
@@ -863,10 +869,44 @@ test("a docs page loaded again in its kept shell is where the reader left it onc
     const heading = page.getByRole("heading", { level: 1 }).filter({ visible: true }).first();
     const top = await downTo(heading);
     // Left 600 down the page, as nav.js keeps it in the entry's state.
-    await page.evaluate(() => history.replaceState({ ...history.state, offset: 600 }, ""));
+    await page.evaluate((left) => history.replaceState({ ...history.state, offset: left }, ""), LEFT_AT);
     await page.reload();
     await shownIn(page, "workbench");
-    await expect.poll(() => downTo(heading)).toBeLessThan(top - 500);
+    await expect.poll(() => offBy(heading, top)).toBeLessThanOrEqual(24);
+    expect(said).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
+// Back to an entry left at an offset, while the page is still held for
+// its kept shell after it was opened at a fragment: the offset is where
+// it opens, not the fragment, as Router `show` puts an offset first.
+test("a docs page held for its kept shell goes back to where it was left, not to the fragment it was opened at", async ({ browser }) => {
+  const context = await reader(browser, { kept: "workbench" });
+  try {
+    const page = await context.newPage();
+    await heldShell(page);
+    const said = listen(page);
+    await page.goto(at("/start/first-app/"));
+    await shownIn(page, "workbench");
+    const heading = page.getByRole("heading", { level: 1 }).filter({ visible: true }).first();
+    const top = await downTo(heading);
+    // This entry left 600 down the page; the next one is the same page at
+    // a heading's fragment, which is loaded again.
+    await page.evaluate((left) => {
+      history.replaceState({ ...history.state, offset: left }, "");
+      history.pushState({ entry: "at-the-fragment", offset: 0 }, "", `${location.pathname}#render-a-picture-without-a-window`);
+    }, LEFT_AT);
+    await page.reload();
+    await page.waitForSelector(HYDRATED, { timeout: 40_000 });
+    expect(await page.evaluate(() => "ljosShellShown" in document.documentElement.dataset), "the page is still held when the reader goes back").toBe(false);
+    await page.evaluate(() => new Promise((done) => {
+      addEventListener("popstate", () => done(), { once: true });
+      history.back();
+    }));
+    await shownIn(page, "workbench");
+    await expect.poll(() => offBy(heading, top)).toBeLessThanOrEqual(24);
     expect(said).toEqual([]);
   } finally {
     await context.close();

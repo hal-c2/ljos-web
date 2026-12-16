@@ -77,6 +77,9 @@ Flickable {
     // a kept shell is shown with the page in it, not before (Main).
     readonly property bool fetching: pageLoader.visible && pageLoader.status === Loader.Loading
     function restore(offset) {
+        // An offset goes before a fragment, as Router `show` puts it: one
+        // given while the page is held cancels an anchor still waiting.
+        view.anchoring = "";
         later(() => {
             if (!view.inPlace || (pageLoader.visible && pageLoader.status === Loader.Loading)) {
                 view.waiting = offset;
