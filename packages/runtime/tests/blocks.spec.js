@@ -285,10 +285,12 @@ test.describe("A ShellLoader shows a user's shell, or the application's own when
     // Named through a namespace (`import Ljos.Blocks as Blocks`), the
     // ShellLoader offers the page's modules all the same; and of a module,
     // what is under its directory too: a type its qmldir names in `impl/`,
-    // and the script that type imports from `js/`.
+    // and the script that type imports from `js/`, which runs once, as the
+    // page's. A singleton its qmldir names as `./Registry.ljos`, or as
+    // `Tally.qml` beside a `Tally.ljos`, is the page's too.
     test("A page that names its ShellLoader through a namespace offers its modules, with what is under them", async ({ page }) => {
       await serve(page, {
-        "Nested.ljos": 'import Ljos.Ui\nimport App\n\nItem {\n    objectName: "part"\n    property string said: Registry.said\n    Badge { objectName: "badge" }\n}\n',
+        "Nested.ljos": 'import Ljos.Ui\nimport App\n\nItem {\n    objectName: "part"\n    property string said: Registry.said\n    property int count: Tally.count\n    Badge { objectName: "badge" }\n}\n',
       });
       await opened(page, "pagemodulesas");
       await settled(page);
@@ -296,6 +298,11 @@ test.describe("A ShellLoader shows a user's shell, or the application's own when
       expect(await read(page, "loader", "status")).toBe(1);
       expect(await read(page, "loader/part", "said")).toBe("the page's, named");
       expect(await read(page, "loader/part/badge", "word")).toBe("from the page's script");
+      // The page's Tally, its `.ljos` file the one its qmldir names as `.qml`.
+      expect(await read(page, "loader/part", "count")).toBe(3);
+      // The script only the page's Badge imports ran once, as the page's:
+      // the part did not run it again.
+      expect(await page.evaluate(() => globalThis.ljosWordsRuns)).toBe(1);
     });
 
     // The stage is never empty while the user's shell is fetched and

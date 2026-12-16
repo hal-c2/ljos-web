@@ -1400,49 +1400,62 @@ export default function qml({
         // DECISION: a module is its directory's code files and those under
         // it, at the paths they have there (a script a type imports from
         // `js/`, a type its qmldir names in `impl/`); a file a module
-        // imports from outside its own directory is not offered.
+        // imports from outside its own directory is not offered, nor one a
+        // link names outside it. A directory that is a module of its own
+        // (whichever root has it) is that module's, not its parent's: each
+        // path offered is one file, its text and its built module both.
+        // Where the page's QML looks, in the order its compile is told:
+        // the caller's own import paths, then the ones found for the file,
+        // then the project's root. Of a module two roots have, the first's.
+        const said = typeof args === "function" ? args(importer) : args;
+        const told = said.flatMap((arg, at) => (arg === "-I" || arg === "--import-path") && at + 1 < said.length ? [said[at + 1]] : []);
+        const found = new Map();
+        for (const top of [...new Set([...told, ...looked(importer)].map((directory) => resolvePath(directory))), project]) {
+          for (const [uri, directory] of projectModules(top)) if (!found.has(uri)) found.set(uri, directory);
+        }
+        const owned = new Set([...found.keys()].map((uri) => uri.replaceAll(".", "/")));
         const files = {};
         const built = [];
         const lines = [];
-        const builtAt = new Set();
-        const seen = new Set();
-        // Where the page's QML looks, in the order its compile is told:
-        // the caller's own import paths, then the ones found for the file,
-        // then the project's root.
-        const said = typeof args === "function" ? args(importer) : args;
-        const told = said.flatMap((arg, at) => (arg === "-I" || arg === "--import-path") && at + 1 < said.length ? [said[at + 1]] : []);
-        for (const top of [...new Set([...told, ...looked(importer)].map((directory) => resolvePath(directory))), project]) {
-          for (const [uri, directory] of projectModules(top)) {
-            if (seen.has(uri)) continue;
-            seen.add(uri);
-            const at = `${OFFERED}/${uri.replaceAll(".", "/")}`;
-            const types = new Set(described(directory)?.types.values() ?? []);
-            const offer = (folder, under) => {
-              for (const entry of readdirSync(folder, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
-                const file = join(folder, entry.name);
-                const name = under ? `${under}/${entry.name}` : entry.name;
-                if (entry.isDirectory()) {
-                  if (!/^[.+]/.test(entry.name) && entry.name !== "node_modules") offer(file, name);
+        for (const [uri, directory] of found) {
+          const at = `${OFFERED}/${uri.replaceAll(".", "/")}`;
+          const real = realpathSync(directory);
+          // The files its qmldir names, as the walk below names them: no
+          // leading `./`, and the `.ljos` file of a name that has both, as
+          // the compiler reads it (ljos-ui docs/DIALECT.md §4.23).
+          const types = new Set(
+            [...(described(directory)?.types.values() ?? [])].map((named) => {
+              const name = named.replace(/^(?:\.\/)+/, "");
+              const ljos = name.replace(/\.qml$/, ".ljos");
+              return ljos !== name && existsSync(join(directory, ljos)) ? ljos : name;
+            }),
+          );
+          const offer = (folder, under) => {
+            for (const entry of readdirSync(folder, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
+              const file = join(folder, entry.name);
+              const name = under ? `${under}/${entry.name}` : entry.name;
+              if (entry.isSymbolicLink()) {
+                let target;
+                try {
+                  target = realpathSync(file);
+                } catch {
                   continue;
                 }
-                if (entry.name !== "qmldir" && !isComponentFile(entry.name) && !/\.(?:m?js|ts|lts)$/.test(entry.name)) continue;
-                if (!statSync(file).isFile()) continue;
-                const key = `${at}/${name}`;
-                // A module under another is walked with it first, and its
-                // types are its own qmldir's: a file is offered once, built
-                // as whichever module names it.
-                if (!Object.hasOwn(files, key)) {
-                  this.addWatchFile(file);
-                  files[key] = readFileSync(file, "utf8");
-                }
-                if (!types.has(name) || builtAt.has(key)) continue;
-                builtAt.add(key);
-                lines.push(`import * as $built${built.length} from ${JSON.stringify(file)};`);
-                built.push(`${JSON.stringify(key)}: () => $built${built.length}`);
-              }
-            };
-            offer(directory, "");
-          }
+                if (!target.startsWith(real + sep) || !statSync(target).isFile()) continue;
+              } else if (entry.isDirectory()) {
+                if (!/^[.+]/.test(entry.name) && entry.name !== "node_modules" && !owned.has(`${uri.replaceAll(".", "/")}/${name}`)) offer(file, name);
+                continue;
+              } else if (!entry.isFile()) continue;
+              if (entry.name !== "qmldir" && !isComponentFile(entry.name) && !/\.(?:m?js|ts|lts)$/.test(entry.name)) continue;
+              const key = `${at}/${name}`;
+              this.addWatchFile(file);
+              files[key] = readFileSync(file, "utf8");
+              if (!types.has(name)) continue;
+              lines.push(`import * as $built${built.length} from ${JSON.stringify(file)};`);
+              built.push(`${JSON.stringify(key)}: () => $built${built.length}`);
+            }
+          };
+          offer(directory, "");
         }
         return {
           code: [
