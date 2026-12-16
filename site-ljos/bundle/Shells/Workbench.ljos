@@ -158,15 +158,31 @@ Rectangle {
         display: C.Button.IconOnly
         width: 40
         height: 40
-        Hover { id: over }
-        C.ToolTip {
-            visible: over.hovered
-            text: tool.tip
-            // Where it starts, read from the left; a right-to-left page
-            // sets it as far from the right (LayoutMirroring).
-            readonly property real startX: tool.beside ? tool.width + 6 : (tool.width - implicitWidth) / 2
-            x: App.layoutDirection === Direction.RightToLeft ? tool.width - width - startX : startX
-            y: tool.beside ? (tool.height - implicitHeight) / 2 : -implicitHeight - 3
+        // The tip is made the first time the pointer comes, and kept to
+        // fade out and in again: made with the shell, each is time a
+        // slow phone spends before the shell is shown (#264).
+        property bool tipMade: false
+        Hover {
+            id: over
+            onHoveredChanged: if (hovered) tool.tipMade = true
+        }
+        Loader {
+            active: tool.tipMade
+            component: Component {
+                C.ToolTip {
+                    // Hidden as it is made, and shown once it is: made
+                    // under the pointer, it still waits as a tip does.
+                    property bool made: false
+                    Component.onCompleted: made = true
+                    visible: made && over.hovered
+                    text: tool.tip
+                    // Where it starts, read from the left; a right-to-left page
+                    // sets it as far from the right (LayoutMirroring).
+                    readonly property real startX: tool.beside ? tool.width + 6 : (tool.width - implicitWidth) / 2
+                    x: App.layoutDirection === Direction.RightToLeft ? tool.width - width - startX : startX
+                    y: tool.beside ? (tool.height - implicitHeight) / 2 : -implicitHeight - 3
+                }
+            }
         }
     }
 
@@ -472,19 +488,32 @@ Rectangle {
                     id: switcherSpot
                     width: 40
                     height: 40
-                    Hover { id: overSwitcher }
+                    // Its tip is made the first time the pointer comes (Tool).
+                    property bool tipMade: false
+                    Hover {
+                        id: overSwitcher
+                        onHoveredChanged: if (hovered) switcherSpot.tipMade = true
+                    }
                     Row {
                         anchors.centerIn: parent
                         Slot { name: "site.switcher.compact" }
                     }
-                    C.ToolTip {
-                        visible: overSwitcher.hovered
-                        text: t`Shell switcher`
-                        // Where it starts, read from the left; a right-to-left page
-                        // sets it as far from the right (LayoutMirroring).
-                        readonly property real startX: 46
-                        x: App.layoutDirection === Direction.RightToLeft ? switcherSpot.width - width - startX : startX
-                        y: (40 - implicitHeight) / 2
+                    Loader {
+                        active: switcherSpot.tipMade
+                        component: Component {
+                            C.ToolTip {
+                                // Shown once made, so it waits as a tip does (Tool).
+                                property bool made: false
+                                Component.onCompleted: made = true
+                                visible: made && overSwitcher.hovered
+                                text: t`Shell switcher`
+                                // Where it starts, read from the left; a right-to-left page
+                                // sets it as far from the right (LayoutMirroring).
+                                readonly property real startX: 46
+                                x: App.layoutDirection === Direction.RightToLeft ? switcherSpot.width - width - startX : startX
+                                y: (40 - implicitHeight) / 2
+                            }
+                        }
                     }
                 }
                 Tool {
@@ -1171,34 +1200,41 @@ Rectangle {
             height: 1
             fill: look.divider
         }
-        Row {
-            y: 1
-            Accessible.role: Accessible.PageTabList
-            Accessible.name: t`Views`
+        // Made only on a phone, where it is seen: a desktop that never
+        // shows it makes none of it before the shell is shown (#264).
+        Loader {
+            active: !shell.wide
+            component: Component {
+                Row {
+                    y: 1
+                    Accessible.role: Accessible.PageTabList
+                    Accessible.name: t`Views`
 
-            Repeater {
-                model: [
-                    { label: t`Explorer`, icon: "folder" },
-                    { label: t`Preview`, icon: "eye" },
-                    { label: t`Inspector`, icon: "code" },
-                    { label: t`Problems`, icon: "circle-alert" }
-                ]
-                Tab {
-                    required property L.Pane modelData
-                    required property int index
-                    colours: look
-                    width: Math.floor(views.width / 4)
-                    height: 55
-                    stacked: true
-                    icon: modelData.icon
-                    label: index === 3 && shell.problems.length > 0 ? `${modelData.label} ${shell.problems.length}` : modelData.label
-                    current: shell.view === index
-                    // Problems is the bottom panel, shown at its Problems
-                    // whichever of its tabs it was left on, as it says.
-                    onPressed: {
-                        shell.view = index;
-                        if (index === 3)
-                            shell.panelShown = 0;
+                    Repeater {
+                        model: [
+                            { label: t`Explorer`, icon: "folder" },
+                            { label: t`Preview`, icon: "eye" },
+                            { label: t`Inspector`, icon: "code" },
+                            { label: t`Problems`, icon: "circle-alert" }
+                        ]
+                        Tab {
+                            required property L.Pane modelData
+                            required property int index
+                            colours: look
+                            width: Math.floor(views.width / 4)
+                            height: 55
+                            stacked: true
+                            icon: modelData.icon
+                            label: index === 3 && shell.problems.length > 0 ? `${modelData.label} ${shell.problems.length}` : modelData.label
+                            current: shell.view === index
+                            // Problems is the bottom panel, shown at its Problems
+                            // whichever of its tabs it was left on, as it says.
+                            onPressed: {
+                                shell.view = index;
+                                if (index === 3)
+                                    shell.panelShown = 0;
+                            }
+                        }
                     }
                 }
             }
