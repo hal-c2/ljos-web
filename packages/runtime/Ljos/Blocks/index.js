@@ -178,7 +178,7 @@ function describe(error, object, file) {
 // the URL's directory.
 // A file of a project that is only what it was given (a live code block's
 // example) is one of that project's, made as its files were, or not there.
-async function compiled(url) {
+async function compiled(url, offer) {
   const address = new URL(url, document.baseURI);
   const ours = own(address);
   if (ours) {
@@ -197,7 +197,7 @@ async function compiled(url) {
   } catch (error) {
     return { error: `${file}: cannot load ${address.href}: ${error.message}` };
   }
-  return finished(file, async () => (await import("./part.js")).compilePart(file, text, new URL(".", address).href));
+  return finished(file, async () => (await import("./part.js")).compilePart(file, text, new URL(".", address).href, offer));
 }
 
 // What a source or fallback resolved to, now that the loader uses it: a
@@ -225,8 +225,9 @@ async function finished(file, compile) {
 
 // What `source` or `fallback` is: a component the compiler made of a file
 // of the build, a module of one still to come, or the URL of one that is
-// not part of the build. Null for none.
-async function resolve(value) {
+// not part of the build. Null for none. `offer` is what the page offers a
+// part the loader's file makes it compile (`$offer`, `part.js`).
+async function resolve(value, offer) {
   if (value == null || value === "") return null;
   if (typeof value === "function" && value.$component === true) return { component: value, file: fileOf(value) };
   if (typeof value === "function") {
@@ -239,8 +240,12 @@ async function resolve(value) {
     }
     return component ? { component, file: fileOf(component) } : { error: `${name}: its module has no component` };
   }
-  return compiled(String(value));
+  return compiled(String(value), offer);
 }
+
+// What the page offers a part this loader compiles: its file's own, which
+// the build gives the loader (`vite.js`, `givesOffer`).
+const offerOf = (self) => self.$props?.$offer;
 
 export const ShellLoader = defineType("ShellLoader", Item, {
   properties: {
@@ -378,7 +383,7 @@ async function load(self, state) {
   // kept waiting for it: a fallback slower to come than the source is
   // never shown.
   if (!state.shown && arrives(source) && untrack(() => self.fallback) != null) void showFallback(self, state, "", turn, true);
-  const resolved = await resolve(source);
+  const resolved = await resolve(source, offerOf(self));
   if (turn !== state.turn) return;
   used(resolved);
   state.arrived = turn;
@@ -431,7 +436,7 @@ async function showFallback(self, state, why, turn, standsIn = false) {
   // One fallback had per turn: what stood in and what falls back are
   // the same file, fetched and compiled once.
   if (state.falling?.turn !== turn || state.falling.fallback !== fallback)
-    state.falling = { turn, fallback, resolving: resolve(fallback) };
+    state.falling = { turn, fallback, resolving: resolve(fallback, offerOf(self)) };
   const puts = state.puts;
   const resolved = await state.falling.resolving;
   // A later turn, or a shell put meanwhile (the source that came while
@@ -475,7 +480,7 @@ async function showFallback(self, state, why, turn, standsIn = false) {
 async function reloaded(self) {
   const state = self.$shell;
   const turn = ++state.turn;
-  const resolved = await resolve(untrack(() => self.source));
+  const resolved = await resolve(untrack(() => self.source), offerOf(self));
   if (turn !== state.turn) return "";
   used(resolved);
   const old = state.shown;

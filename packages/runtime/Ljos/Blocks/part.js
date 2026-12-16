@@ -12,17 +12,21 @@
 import { createCompiler } from "../../compiler/index.js";
 import { modules as runtime } from "../../compiler/modules.js";
 
-// DECISION: of two offers of one module or file (two projects on a page),
-// the first the page made is the one: a part is one project, and natively
-// an import path found first wins.
-async function offered() {
+// A loader given its file's offer (`vite.js`, `givesOffer`) compiles its
+// part against that one: two files of a project may look for one module in
+// roots of their own (#454).
+// DECISION: a loader given none (one made from merged props) has every
+// offer the page made, and of two offers of one module or file (two
+// projects on a page), the first the page made is the one: a part is one
+// project, and natively an import path found first wins.
+async function offered(own) {
   const modules = { ...runtime };
   const files = {};
   const built = {};
   const imports = [];
-  // One offer a project, which each of its files that makes a
-  // ShellLoader registers (`vite.js`, `OFFER`).
-  for (const offer of globalThis[Symbol.for("ljos-web/page")]?.values() ?? []) {
+  // The loader's own offer, else each the page registered (`vite.js`,
+  // `OFFER`), once each.
+  for (const offer of own ? [own] : (globalThis[Symbol.for("ljos-web/page")]?.values() ?? [])) {
     // DECISION: an offer that does not load (a chunk gone after a deploy)
     // is passed over with a warning: a part compiles against the others,
     // and fails only if it imports what that one had.
@@ -46,8 +50,8 @@ async function offered() {
 }
 
 // `file`'s `text`, compiled as a project of one file at `base`, against the
-// page's modules.
-export async function compilePart(file, text, base) {
-  const { modules, files, built, imports } = await offered();
+// page's modules: `offer`'s, else all it offers.
+export async function compilePart(file, text, base, offer) {
+  const { modules, files, built, imports } = await offered(offer);
   return createCompiler({ base, modules }).compile({ files: { ...files, [file]: text }, entry: file, imports, built, inspect: true });
 }

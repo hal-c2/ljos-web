@@ -305,6 +305,19 @@ test.describe("A ShellLoader shows a user's shell, or the application's own when
       expect(await page.evaluate(() => globalThis.ljosWordsRuns)).toBe(1);
     });
 
+    // Two files of one project may look for one module in roots of their
+    // own: each one's part imports the module its own file was compiled
+    // against, as each file's import paths are its own natively (#454).
+    test("Each file's ShellLoader offers its part the modules that file was compiled against", async ({ page }) => {
+      await serve(page, { "Part.ljos": 'import Ljos.Ui\nimport Alt\n\nItem {\n    objectName: "part"\n    property string said: Said.word\n}\n' });
+      await opened(page, "pageroots");
+      await page.waitForFunction(() => window.named("one/loader")?.status > 0 && window.named("two/loader")?.status > 0);
+      expect(await page.evaluate(() => ["one", "two"].map((side) => [window.named(side).said, window.named(`${side}/loader`).error, window.named(`${side}/loader/part`)?.said]))).toEqual([
+        ["one", "", "one"],
+        ["two", "", "two"],
+      ]);
+    });
+
     // The stage is never empty while the user's shell is fetched and
     // compiled, nor a page prerendered meanwhile: the application's own
     // stands in, and the loader is not done (status Null) until the

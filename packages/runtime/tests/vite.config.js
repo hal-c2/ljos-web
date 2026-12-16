@@ -21,6 +21,12 @@ export default defineConfig({
             ? { Controls: { Style: "Oak" } }
             : undefined,
       standins: [join(import.meta.dirname, "standins")],
+      // Two files of one project, each looking for `Alt` in a root of its
+      // own (#454).
+      importPaths: (file) => {
+        const side = /\/scenes\/pageroots\/(One|Two)\.qml$/.exec(file)?.[1];
+        return side ? [join(import.meta.dirname, "scenes/pageroots/roots", side.toLowerCase())] : [];
+      },
       // The scenes an inspector reads say where their objects are written.
       inspect: (file) => /\/scenes\/inspect/.test(file),
       // The page a visitor drops a shell on: its blocks are the Shop module
@@ -30,7 +36,7 @@ export default defineConfig({
       // anywhere in it, as a preview of one is compiled, the drop page's, and
       // the page whose modules a part its ShellLoader fetches imports.
       root: (file) => {
-        for (const project of ["dumped", "drop", "qualified", "pagemodules"]) if (file.includes(`/scenes/${project}/`)) return join(import.meta.dirname, "scenes", project);
+        for (const project of ["dumped", "drop", "qualified", "pagemodules", "pageroots"]) if (file.includes(`/scenes/${project}/`)) return join(import.meta.dirname, "scenes", project);
         return undefined;
       },
     }),
