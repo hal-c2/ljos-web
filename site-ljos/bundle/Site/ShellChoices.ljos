@@ -56,7 +56,9 @@ Item {
                 wrap: Text.Wrap
             }
             Repeater {
-                model: choices.preferences !== null ? Sources.choicesIn(choices.preferences.shells) : []
+                // None until the switcher gives it, which Ljós reads as
+                // undefined and the web as null.
+                model: choices.preferences !== null && choices.preferences !== undefined ? Sources.choicesIn(choices.preferences.shells) : []
 
                 Rectangle {
                     id: row
