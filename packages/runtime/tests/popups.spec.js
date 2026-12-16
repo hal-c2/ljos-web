@@ -80,6 +80,25 @@ test("a press outside a popup closes it as its policy says, a modal one lets not
   await play(page, "popuppress", PRESSES);
 });
 
+// Qt 6.12.1 answered (qmltestrunner, the same moves): an item a window's
+// overlay holds that is not a popup, as a Toaster's stack of notices is,
+// takes the presses it takes while no popup is modal, and one that takes
+// none lets them through to what is under it.
+test("what a window's overlay holds takes its presses, and lets the rest through", async ({ page }) => {
+  await play(page, "overlayitem", OVERLAY_ITEMS);
+});
+
+const OVERLAY_ITEMS = [
+  ["", [], [false, false]],
+  ["step 0", [], [true, true]],
+  ["press 120 120", ["kept pressed"], [true, true]],
+  ["release 120 120", ["kept clicked"], [true, true]],
+  ["press 220 120", ["under pressed"], [true, true]],
+  ["release 220 120", ["under clicked"], [true, true]],
+  ["press 50 50", ["under pressed"], [true, true]],
+  ["release 50 50", ["under clicked"], [true, true]],
+];
+
 const POPUPS = [
   [[0,0,0,0,0,0,60,30,0,0,60,80,false,false,1,1,0,[0,0],[5,5,0,0,false],[0,0,0,0,-1],false,false,false,false,false,false,17,-1,-1,true],[0,0,120,90,120,90,0,0,120,90,0,0,false,false,1,1,0,[0,0],[0,0,120,90,false],null,false,false,false,false,false,false,17,-1,-1,true],["shown opened"],[0,0,400,300,1000001,true,1],[0,0,31,21,0,0,false],[0,0,101,51,0,0,false],[5,250,40,30,5,250,true]],
   [[10,20,0,0,0,0,60,30,0,0,60,80,true,true,1,1,0,[60,60],[5,5,0,0,true],[0,0,0,0,-1],true,true,false,false,false,false,17,-1,-1,true],[0,0,120,90,120,90,0,0,120,90,0,0,false,false,1,1,0,[0,0],[0,0,120,90,false],null,false,false,false,false,false,false,17,-1,-1,true],["aboutToShow true true","x 10","visible true","openedChanged true","opened true true"],[0,0,400,300,1000001,true,2],[0,0,31,21,0,0,false],[0,0,101,51,0,0,false],[5,250,40,30,5,250,true]],
