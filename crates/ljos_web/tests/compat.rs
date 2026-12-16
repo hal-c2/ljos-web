@@ -38,7 +38,10 @@ Rectangle {
 "#;
 
 /// A page the pass cannot lower: it names a module of the project under a
-/// name, whose types the pass would have to follow through it.
+/// name, whose types the pass would have to follow through it. It binds
+/// `color`, which Ljós's `Rectangle` names `fill`, on that module's `Card`,
+/// so the pass keeps the card with it: a kept file keeps only the files it
+/// binds a renamed name on (ljos-ui's qml_compat).
 const NAMED_MAIN: &str = r#"import QtQuick
 import Parts as P
 
@@ -46,7 +49,19 @@ Rectangle {
     width: 200
     height: 120
     color: "steelblue"
-    P.Card { anchors.centerIn: parent; label: "kept" }
+    P.Card { anchors.centerIn: parent; label: "kept"; color: "white" }
+}
+"#;
+
+/// [`NAMED_MAIN`] binding nothing on its card that Ljós renames.
+const NAMED_PLAIN_MAIN: &str = r#"import QtQuick
+import Parts as P
+
+Rectangle {
+    width: 200
+    height: 120
+    color: "steelblue"
+    P.Card { anchors.centerIn: parent; label: "lowered" }
 }
 "#;
 
@@ -186,10 +201,27 @@ fn a_page_of_qt_controls_is_lowered_to_ljos_basic_controls_where_the_style_is_ba
     }
 }
 
+/// Qt's styles by name are lowered to Ljós's look of the same name.
+#[test]
+fn a_page_of_qt_controls_in_the_material_style_is_lowered_to_ljos_material() {
+    let files = project(&[("Main.qml", CONTROLS_MAIN)]);
+    let done = lowered_styled(&files, "Main.qml", Some("Material"));
+    assert!(done.kept.is_empty(), "nothing kept: {:?}", done.kept);
+    let text = &done.texts[Path::new("/Main.qml")];
+    assert!(text.contains("import Ljos.Controls.Material"), "{text}");
+    assert!(!text.contains("import QtQuick.Controls"), "{text}");
+    assert_ne!(
+        styled_page(&files, Compat::Keep, Some("Material")),
+        styled_page(&files, Compat::Lower, Some("Material")),
+        "compiled from the lowered text"
+    );
+}
+
+/// A style Ljós has no look of keeps the file.
 #[test]
 fn a_page_of_qt_controls_in_another_style_runs_as_written() {
     let files = project(&[("Main.qml", CONTROLS_MAIN)]);
-    let done = lowered_styled(&files, "Main.qml", Some("Material"));
+    let done = lowered_styled(&files, "Main.qml", Some("Imagine"));
     assert!(
         done.texts.is_empty(),
         "nothing lowered: {:?}",
@@ -199,10 +231,10 @@ fn a_page_of_qt_controls_in_another_style_runs_as_written() {
         panic!("the page is kept: {:?}", done.kept);
     };
     assert_eq!(path, Path::new("/Main.qml"));
-    assert!(why.contains("Material style"), "{why}");
+    assert!(why.contains("Imagine style"), "{why}");
     assert_eq!(
-        styled_page(&files, Compat::Keep, Some("Material")),
-        styled_page(&files, Compat::Lower, Some("Material")),
+        styled_page(&files, Compat::Keep, Some("Imagine")),
+        styled_page(&files, Compat::Lower, Some("Imagine")),
         "the page is what keep compiles"
     );
 }
@@ -214,11 +246,12 @@ fn qmlc_tells_the_pass_the_style_it_is_given() {
     let keep = qmlc(&dir, &[], "Main.qml");
     let lower = |style: &str| qmlc(&dir, &["--compat", "lower", "--style", style], "Main.qml");
     assert_ne!(keep, lower("Basic"), "Basic's controls are lowered");
-    assert_eq!(
-        keep,
-        lower("Material"),
-        "Material's are compiled as written"
+    assert_ne!(keep, lower("Material"), "Material's are lowered");
+    assert!(
+        lower("Material").contains("ljos-web/Ljos/Controls/Material"),
+        "to Ljós's Material look"
     );
+    assert_eq!(keep, lower("Imagine"), "Imagine's are compiled as written");
     assert_eq!(
         lower("Basic"),
         qmlc(&dir, &["--compat", "lower"], "Main.qml"),
@@ -247,6 +280,38 @@ fn a_group_the_pass_cannot_lower_runs_as_written() {
         page(&files, "Main.qml", Compat::Lower),
         "the page is what keep compiles"
     );
+}
+
+/// A kept page that binds nothing Ljós renames on the module it names under
+/// a name keeps that module's files lowered, as `ljos migrate` writes them.
+#[test]
+fn a_group_a_kept_page_binds_nothing_renamed_on_is_lowered() {
+    let files = project(&[
+        ("Main.qml", NAMED_PLAIN_MAIN),
+        ("Parts/qmldir", PARTS),
+        ("Parts/Card.qml", CARD),
+    ]);
+    let done = lowered(&files, "Main.qml");
+    let kept: Vec<&Path> = done.kept.iter().map(|(path, _)| path.as_path()).collect();
+    assert_eq!(kept, [Path::new("/Main.qml")]);
+    assert!(
+        done.texts.contains_key(Path::new("/Parts/Card.qml")),
+        "{:?}",
+        done.texts.keys()
+    );
+    let compiled = compile(&Request {
+        files,
+        entry: "Main.qml".to_string(),
+        compat: Compat::Lower,
+        ..Request::default()
+    })
+    .expect("the page compiles");
+    let kept: Vec<&str> = compiled
+        .kept
+        .iter()
+        .map(|(file, _)| file.as_str())
+        .collect();
+    assert_eq!(kept, ["Main.qml"]);
 }
 
 /// A page compiled under lower says which of its files the pass kept and
@@ -425,7 +490,7 @@ import Parts as P
 Rectangle {
     width: 120
     height: 40
-    P.Card { label: "kept" }
+    P.Card { label: "kept"; color: "white" }
 }
 "#;
 
