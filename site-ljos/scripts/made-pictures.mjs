@@ -156,8 +156,11 @@ export function gpuElsewhere(drawn, now) {
 }
 
 // Whether a browser's renderers are a GPU's: WebGL 2 not drawn in
-// software, and a WebGPU adapter that is not the fallback one.
-export const onAGpu = ({ renderer, webgpu }) => Boolean(renderer && webgpu && !/swiftshader|llvmpipe|softpipe|lavapipe/i.test(`${renderer} ${webgpu}`));
+// software, and a WebGPU adapter that is not the fallback one. The
+// fallback is known by the word renderersOf puts last, not by its name,
+// which is whatever the browser's software adapter calls itself.
+export const onAGpu = ({ renderer, webgpu }) =>
+  Boolean(renderer && webgpu && !/swiftshader|llvmpipe|softpipe|lavapipe/i.test(`${renderer} ${webgpu}`) && !/\bfallback$/.test(webgpu));
 
 // In the page, given a demo's Run: the demo's frame, which is the box
 // around Run of the demo's own shape over the toolbar Run is in, scrolled

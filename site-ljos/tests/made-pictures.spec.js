@@ -66,6 +66,9 @@ test("the pictures drawn on a GPU are the recipes' that say so, and name the GPU
   }
   expect(onAGpu({ renderer: "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)))", webgpu: "google swiftshader fallback" })).toBe(false);
   expect(onAGpu({ renderer: "ANGLE (AMD, Vulkan 1.4 (AMD Radeon))", webgpu: null })).toBe(false);
+  // A fallback adapter is software whatever it is named.
+  expect(onAGpu({ renderer: "ANGLE (AMD, Vulkan 1.4 (AMD Radeon))", webgpu: "amd rdna-3 fallback" })).toBe(false);
+  expect(onAGpu({ renderer: "ANGLE (AMD, Vulkan 1.4 (AMD Radeon))", webgpu: "amd rdna-3" })).toBe(true);
 });
 
 test("the software check leaves the pictures drawn on a GPU to a check on that GPU", () => {
