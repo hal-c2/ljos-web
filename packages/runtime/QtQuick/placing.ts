@@ -2,7 +2,7 @@
 // anything placed it, and whether it takes part at all.
 import { createSignal, getObserver, runWithOwner } from "solid-js";
 import { version, WASM } from "#kernel";
-import { looped, slot } from "../object.ts";
+import { looped, slot, unmadeReads } from "../object.ts";
 import type { Bound, QObject } from "../object.ts";
 import type { Anchored } from "./compute.ts";
 
@@ -79,9 +79,15 @@ export class Settling<S extends QObject, R, P = R> {
     if (this.early()) return this.last;
     this.memo ??= looped(this.self.$owner, () => {
       this.running = true;
+      const before = unmadeReads();
       try {
         this.last = this.compute(this.self, this.last);
-        this.made = true;
+        // A result worked out from a child whose size is still being made
+        // (a binding that asked for this one while it is first evaluated)
+        // is not the first result: an early reader keeps what the object
+        // was given until one is worked out from what is made, as natively
+        // a Column's first layout comes once its children are.
+        if (unmadeReads() === before) this.made = true;
       } finally {
         this.running = false;
       }
