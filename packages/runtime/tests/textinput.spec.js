@@ -226,6 +226,10 @@ test("a regular expression validator says what Qt says of a partial match", asyn
       [/\p{Lu}+/u, ["A", "AB", "a"]],
       [/^\d+$/, ["", "1", "a"]],
       [/\bfoo\b/, ["f", "foo", "fox"]],
+      // Named groups, once and inside a group that repeats: the
+      // expression made of their starts names no group twice.
+      [/(?<y>\d{4})-(?<m>\d\d)/, ["20", "2026-1", "2026-12", "x"]],
+      [/((?<d>\d)x)+/, ["1", "1x2", "a"]],
       // What a prefix cannot be told of without looking ahead is never
       // refused: not yet right, as before.
       [/(a)\1/, ["a", "aa", "ab"]],
@@ -256,6 +260,8 @@ test("a regular expression validator says what Qt says of a partial match", asyn
     [["A", 2], ["AB", 2], ["a", 0]],
     [["", 1], ["1", 2], ["a", 0]],
     [["f", 1], ["foo", 2], ["fox", 0]],
+    [["20", 1], ["2026-1", 1], ["2026-12", 2], ["x", 0]],
+    [["1", 1], ["1x2", 1], ["a", 0]],
     [["a", 1], ["aa", 2], ["ab", 1]],
     [["1", 1], ["a", 1]],
   ]);
