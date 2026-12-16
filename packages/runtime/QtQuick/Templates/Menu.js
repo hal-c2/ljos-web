@@ -17,7 +17,7 @@ import { AbstractButton } from "./AbstractButton.js";
 import { Action, ICON } from "./Action.js";
 import { house, reparent, repeat, shows, within } from "./Container.js";
 import { keeps } from "./Control.js";
-import { housed, overlayOf, Popup, PopupFocusReason, stacked } from "./Popup.js";
+import { forward, forwarded, housed, overlayOf, Popup, PopupFocusReason, stacked } from "./Popup.js";
 import { signal, untrack } from "#kernel";
 import { speaks } from "../Accessible.ts";
 
@@ -371,7 +371,9 @@ function keyed(self, event) {
 export const Menu = defineType("Menu", Popup, {
   properties: {
     count: derived((self) => self.$menu.model.count),
-    title: "",
+    // Its item's, a page's, as a dialog's is: what names the menu to a
+    // reader, as native Ljós has it.
+    ...forwarded(["title"]),
     icon: group(ICON),
     cascade: undefined,
     overlap: 0,
@@ -654,6 +656,8 @@ Object.defineProperty(Menu.proto, "currentIndex", {
     untrack(() => setCurrent(this, Number(value), OtherFocusReason));
   },
 });
+
+forward(Menu, ["title"]);
 
 speaks(MenuItem, "MenuItem");
 speaks(Menu, "PopupMenu");
