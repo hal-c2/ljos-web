@@ -57,20 +57,195 @@ export const DoubleValidator = defineType("DoubleValidator", QtObject, {
   },
 });
 
-const whole = new WeakMap<RegExp, RegExp>();
+// What an expression is asked, made from it once: whether a text matches
+// it whole, and whether some text that starts with the text could
+// (null where that cannot be told, see `prefixes`).
+const asked = new WeakMap<RegExp, { whole: RegExp; started: RegExp | null }>();
 
 export const RegularExpressionValidator = defineType("RegularExpressionValidator", QtObject, {
   properties: { regularExpression: undefined as unknown },
   methods: {
-    // Qt asks its expressions whether a string could still become a match;
-    // JavaScript's cannot say, so nothing is ever wrong, only not yet right.
+    // Qt asks its expression for a partial match: a text no match starts
+    // with is wrong, and a field refuses the key that made it, so a code
+    // of digits takes no letter. JavaScript cannot ask that of a RegExp,
+    // so it is asked of one made from it that matches exactly the starts
+    // of its matches.
     $validate(text: string): number {
       const expression = this.regularExpression;
       if (!(expression instanceof RegExp)) return ACCEPTABLE;
-      let anchored = whole.get(expression);
-      if (!anchored)
-        whole.set(expression, (anchored = new RegExp(`^(?:${expression.source})$`, expression.flags.replace(/[gy]/g, ""))));
-      return anchored.test(text) ? ACCEPTABLE : INTERMEDIATE;
+      let made = asked.get(expression);
+      if (!made) {
+        const flags = expression.flags.replace(/[gy]/g, "");
+        const started = prefixes(expression.source, flags);
+        made = {
+          whole: new RegExp(`^(?:${expression.source})$`, flags),
+          started: started === null ? null : new RegExp(`^(?:${started})$`, flags),
+        };
+        asked.set(expression, made);
+      }
+      if (made.whole.test(text)) return ACCEPTABLE;
+      return made.started === null || made.started.test(text) ? INTERMEDIATE : INVALID;
     },
   },
 });
+
+// A node of an expression as `prefixes` reads it: its source as written,
+// and how much of it a start of a match can hold.
+type Node =
+  // One character's worth: a character, an escape, a class or the dot.
+  | { kind: "one"; source: string }
+  // Something that takes no characters: ^, $, \b, \B.
+  | { kind: "assert"; source: string }
+  | { kind: "group"; source: string; open: string; body: Node[][] }
+  | { kind: "repeat"; source: string; node: Node; max: number };
+
+// What makes a RegExp that is too long to be worth it, a start of one
+// made from an expression no one writes by hand.
+const LONGEST = 16_384;
+
+// The source of an expression that matches every start of a match of
+// `source`: of `ab`, "", "a" and "ab". Null where the starts cannot be told
+// this way: a backreference or a look around a match depends on what
+// follows the start, and the `v` flag's classes are read otherwise. Then
+// nothing is refused, as before Qt's partial matches were followed here.
+export function prefixes(source: string, flags: string): string | null {
+  if (flags.includes("v")) return null;
+  const unicode = flags.includes("u");
+  let at = 0;
+  const fail = (): never => {
+    throw prefixes;
+  };
+  const quantifier = (): { min: number; max: number } | null => {
+    const c = source[at];
+    if (c === "*") return (at++, { min: 0, max: Infinity });
+    if (c === "+") return (at++, { min: 1, max: Infinity });
+    if (c === "?") return (at++, { min: 0, max: 1 });
+    if (c === "{") {
+      const m = /^\{(\d+)(,(\d*))?\}/.exec(source.slice(at));
+      if (!m) return null;
+      at += m[0].length;
+      const min = Number(m[1]);
+      return { min, max: m[2] === undefined ? min : m[3] === "" ? Infinity : Number(m[3]) };
+    }
+    return null;
+  };
+  const escape = (): Node => {
+    const from = at;
+    at++;
+    const c = source[at++];
+    if (c === undefined) fail();
+    if (c === "b" || c === "B") return { kind: "assert", source: source.slice(from, at) };
+    // A backreference: \1, or \k<name> where there are named groups.
+    // \0 and a digit is an octal escape, not \0 then the digit.
+    if (/[1-9]/.test(c!) || (c === "0" && /^[0-9]/.test(source.slice(at))) || (c === "k" && (unicode || /\(\?<[^=!]/.test(source)))) fail();
+    if ((c === "p" || c === "P") && unicode) {
+      const end = source.indexOf("}", at);
+      if (end < 0) fail();
+      at = end + 1;
+    } else if (c === "u" && unicode && source[at] === "{") {
+      const end = source.indexOf("}", at);
+      if (end < 0) fail();
+      at = end + 1;
+    } else if (c === "u" && /^[0-9a-fA-F]{4}/.test(source.slice(at))) at += 4;
+    else if (c === "x" && /^[0-9a-fA-F]{2}/.test(source.slice(at))) at += 2;
+    else if (c === "c" && /^[A-Za-z]/.test(source.slice(at))) at += 1;
+    return { kind: "one", source: source.slice(from, at) };
+  };
+  const klass = (): Node => {
+    const from = at;
+    at++;
+    if (source[at] === "^") at++;
+    while (at < source.length && source[at] !== "]") at += source[at] === "\\" ? 2 : 1;
+    if (at >= source.length) fail();
+    at++;
+    return { kind: "one", source: source.slice(from, at) };
+  };
+  const atom = (): Node => {
+    const c = source[at]!;
+    const from = at;
+    if (c === "\\") return escape();
+    if (c === "[") return klass();
+    if (c === "^" || c === "$") return (at++, { kind: "assert", source: c });
+    if (c === "(") {
+      let open = "(";
+      if (source.startsWith("(?:", at)) open = "(?:";
+      else if (/^\(\?<?[=!]/.test(source.slice(at))) fail();
+      else if (source.startsWith("(?<", at)) {
+        const end = source.indexOf(">", at);
+        if (end < 0) fail();
+        open = source.slice(at, end + 1);
+      } else if (source[at + 1] === "?") {
+        // A modifier, (?i:…) or (?-i:…), kept as written.
+        const m = /^\(\?[a-z]*(-[a-z]*)?:/.exec(source.slice(at));
+        if (!m) fail();
+        open = m![0];
+      }
+      at += open.length;
+      const body = alternatives();
+      if (source[at] !== ")") fail();
+      at++;
+      return { kind: "group", source: source.slice(from, at), open, body };
+    }
+    at += unicode ? String.fromCodePoint(source.codePointAt(at)!).length : 1;
+    return { kind: "one", source: source.slice(from, at) };
+  };
+  const sequence = (): Node[] => {
+    const nodes: Node[] = [];
+    while (at < source.length && source[at] !== "|" && source[at] !== ")") {
+      const from = at;
+      const node = atom();
+      const q = quantifier();
+      if (q === null) {
+        nodes.push(node);
+        continue;
+      }
+      if (source[at] === "?") at++;
+      nodes.push({ kind: "repeat", source: source.slice(from, at), node, max: q.max });
+    }
+    return nodes;
+  };
+  const alternatives = (): Node[][] => {
+    const all = [sequence()];
+    while (source[at] === "|") {
+      at++;
+      all.push(sequence());
+    }
+    return all;
+  };
+  // A start of a match of `node`: none of it, or some of it.
+  const start = (node: Node): string => {
+    switch (node.kind) {
+      case "one":
+        return `(?:${node.source})?`;
+      case "assert":
+        // What follows decides it, and nothing follows a start.
+        return "";
+      case "group":
+        return `${node.open === "(" || node.open.startsWith("(?<") ? "(?:" : node.open}${node.body.map(started).join("|")})`;
+      case "repeat": {
+        // Whole repeats, fewer than the most, then a start of one more.
+        const whole = node.max === Infinity ? "*" : node.max <= 1 ? "" : `{0,${node.max - 1}}`;
+        if (node.max === 0) return "";
+        return `${whole === "" ? "" : `(?:${node.node.source})${whole}`}(?:${start(node.node)})`;
+      }
+    }
+  };
+  // A start of a sequence: a start of its first node, or its first node
+  // whole and a start of the rest.
+  const started = (nodes: Node[]): string => {
+    let made = "";
+    for (let i = nodes.length - 1; i >= 0; i--) {
+      made = made === "" ? start(nodes[i]!) : `(?:${start(nodes[i]!)}|${nodes[i]!.source}${made})`;
+    }
+    return made;
+  };
+  try {
+    const body = alternatives();
+    if (at !== source.length) return null;
+    const made = body.map(started).join("|");
+    return made.length > LONGEST ? null : made;
+  } catch (thrown) {
+    if (thrown === prefixes) return null;
+    throw thrown;
+  }
+}
