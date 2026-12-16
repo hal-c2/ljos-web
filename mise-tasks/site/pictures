@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Draw the pictures of ljos.dev's own demos (site-ljos/bundle/assets/demo-*.webp) from the site as built, in software on a held clock, and record each in site-ljos/pictures.json; --check draws them again and fails, writing the difference as an image, where a committed one is not what the build draws"
+#MISE description="Draw the pictures of ljos.dev's own demos (site-ljos/bundle/assets/demo-*.webp) from the site as built, on a held clock, in software or, for the recipes that say so (cockpit), on this machine's GPU with WebGPU, and record each in site-ljos/pictures.json; --check draws them again and fails, writing the difference as an image, where a committed one is not what the build draws (a GPU picture only on the GPU and Chromium that drew it, left out with the reason elsewhere)"
 #USAGE arg "[name]..." var=#true help="The demos to draw (recipes in site-ljos/scripts/made-pictures.mjs: cockpit, watch, lottie, orbit, shader, field-guide, motion); default every one"
 #USAGE flag "--check" help="Draw into site-ljos/test-results/pictures and compare with the committed pictures instead of replacing them; non-zero when one differs by more than its tolerance"
 #USAGE flag "--built" help="Draw from the site already in site-ljos/dist (as CI downloads it) instead of building it first"

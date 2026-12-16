@@ -8,7 +8,7 @@
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { fileURLToPath } from "node:url";
-import { digestOf, drawnByAnother, inputsOf, readManifest, recipes, shippedPictures, shots, siteRoot } from "../scripts/made-pictures.mjs";
+import { digestOf, drawnByAnother, gpuElsewhere, inputsOf, onAGpu, readManifest, recipes, shippedPictures, shots, siteRoot } from "../scripts/made-pictures.mjs";
 
 const manifest = readManifest();
 const made = manifest.made ?? {};
@@ -43,7 +43,7 @@ test("the pictures the site ships are every file the build copies, a nested one 
 // one's renderer rounds otherwise, so a new Playwright would fail every
 // picture as drift without saying why. It says why, once, and still fails.
 test("a check in another Chromium than drew the pictures fails once, naming both and the redraw", () => {
-  const { chromium, renderer } = Object.values(made)[0].drawn;
+  const { chromium, renderer } = Object.values(made).find(({ drawn }) => !drawn.gpu).drawn;
   expect(drawnByAnother(made, { chromium, renderer }), "the pictures were all drawn by one Chromium").toBeNull();
   const newer = drawnByAnother(made, { chromium: "999.0.1.2", renderer });
   expect(newer).toContain(`Chromium ${chromium}`);
@@ -52,6 +52,32 @@ test("a check in another Chromium than drew the pictures fails once, naming both
   const other = drawnByAnother(made, { chromium, renderer: "a renderer of another machine" });
   expect(other).toContain(renderer);
   expect(other).toContain("a renderer of another machine");
+});
+
+// A demo a reader's GPU draws (made-pictures.mjs `ON_A_GPU`) is pictured
+// on a GPU, so the software check, which runs where there is none, leaves
+// those pictures out; they are compared only on the GPU that drew them.
+test("the pictures drawn on a GPU are the recipes' that say so, and name the GPU and its WebGPU adapter", () => {
+  expect(recipes.some(({ gpu }) => gpu), "a recipe drawn on a GPU").toBe(true);
+  for (const [file, entry] of Object.entries(made)) {
+    const recipe = recipes.find(({ name }) => name === entry.recipe);
+    expect(Boolean(entry.drawn?.gpu), `${file} is drawn on a GPU exactly where its recipe says`).toBe(Boolean(recipe?.gpu));
+    if (entry.drawn?.gpu) expect(onAGpu(entry.drawn), `${file} names a GPU's renderer and WebGPU adapter, not software's: ${entry.drawn.renderer}; ${entry.drawn.webgpu}`).toBe(true);
+  }
+  expect(onAGpu({ renderer: "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)))", webgpu: "google swiftshader fallback" })).toBe(false);
+  expect(onAGpu({ renderer: "ANGLE (AMD, Vulkan 1.4 (AMD Radeon))", webgpu: null })).toBe(false);
+});
+
+test("the software check leaves the pictures drawn on a GPU to a check on that GPU", () => {
+  const software = Object.values(made).find(({ drawn }) => !drawn.gpu).drawn;
+  const onGpu = { gpu: true, chromium: software.chromium, renderer: "ANGLE (AMD, Vulkan 1.4 (AMD Radeon))", webgpu: "amd rdna-3" };
+  const both = { a: { drawn: software }, b: { drawn: onGpu } };
+  expect(drawnByAnother(both, software), "a picture drawn on a GPU is not another browser's drawing").toBeNull();
+  expect(gpuElsewhere(onGpu, onGpu), "compared on the GPU that drew it").toBeNull();
+  expect(gpuElsewhere(onGpu, null)).toContain("software only");
+  const other = gpuElsewhere(onGpu, { ...onGpu, renderer: "ANGLE (NVIDIA, Vulkan 1.4 (GeForce))" });
+  expect(other).toContain("AMD Radeon");
+  expect(other).toContain("GeForce");
 });
 
 test("every picture of the site's own demos is made by the task", () => {
