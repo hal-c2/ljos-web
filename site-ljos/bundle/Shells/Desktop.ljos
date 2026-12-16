@@ -50,7 +50,7 @@ Rectangle {
     function closeMenu(label: string) {
         for (const one of [fileTitle, viewTitle, goTitle, helpTitle]) {
             if (one.label === label)
-                one.menu.close();
+                one.menu?.close();
         }
     }
     // The arrows go along the menu bar as along a desktop's, round from
@@ -65,10 +65,10 @@ Rectangle {
             return;
         const wasOpen = here.open;
         if (wasOpen)
-            here.menu.close();
+            here.menu?.close();
         to.forceActiveFocus();
         if (wasOpen)
-            to.menu.open();
+            to.menu?.open();
     }
 
     function go(to: string) {
@@ -126,9 +126,9 @@ Rectangle {
 
         function toggle() {
             if (title.open)
-                title.menu.close();
+                title.menu?.close();
             else
-                title.menu.open();
+                title.menu?.open();
         }
 
         width: words.implicitWidth + 20
@@ -181,7 +181,7 @@ Rectangle {
             onEntered: {
                 if (title.host.openTitle !== "" && title.host.openTitle !== title.label) {
                     title.host.closeMenu(title.host.openTitle);
-                    title.menu.open();
+                    title.menu?.open();
                 }
             }
         }

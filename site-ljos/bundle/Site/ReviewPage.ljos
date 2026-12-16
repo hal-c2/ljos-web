@@ -126,7 +126,7 @@ Column {
     }
     function landWanted(): void {
         const scroller = page.scroller;
-        if (scroller === null || page.wanted === "")
+        if (scroller === null || scroller === undefined || page.wanted === "")
             return;
         let at = -1;
         if (page.wanted === "the-numbers")

@@ -53,7 +53,7 @@ Item {
         onClosed: choices.keyed = -1
         onOpened: {
             if (!choices.byKeys) return;
-            const languages: readonly Languages.Language[] = choices.preferences !== null ? Languages.languagesIn(choices.preferences.languages) : [];
+            const languages: readonly Languages.Language[] = choices.preferences !== null && choices.preferences !== undefined ? Languages.languagesIn(choices.preferences.languages) : [];
             let at = 0;
             for (let i = 0; i < languages.length; i++)
                 if (languages[i]?.tag === choices.preferences?.language)
@@ -78,7 +78,7 @@ Item {
             }
             Repeater {
                 id: rows
-                model: choices.preferences !== null ? Languages.languagesIn(choices.preferences.languages) : []
+                model: choices.preferences !== null && choices.preferences !== undefined ? Languages.languagesIn(choices.preferences.languages) : []
 
                 Rectangle {
                     id: row

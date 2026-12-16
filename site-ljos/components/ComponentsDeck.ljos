@@ -250,7 +250,7 @@ C.Control {
         }
 
         // How far down the reader is: two screens past what the view shows.
-        readonly property real reach: deck.scroller !== null ? deck.scroller.contentY + 2 * deck.scroller.height : 0
+        readonly property real reach: deck.scroller !== null && deck.scroller !== undefined ? deck.scroller.contentY + 2 * deck.scroller.height : 0
         // The cards made, by component id, and those near enough to be made.
         property list<string> made: []
         property list<string> asked: []
@@ -258,7 +258,7 @@ C.Control {
         // Where an item is in the view's content.
         function offset(item: Item): real {
             let y = 0;
-            const root = deck.scroller !== null ? deck.scroller.contentItem : undefined;
+            const root = deck.scroller !== null && deck.scroller !== undefined ? deck.scroller.contentItem : undefined;
             for (let at = item; at !== null && at !== root; at = at.parent)
                 y += at.y;
             return y;
@@ -299,7 +299,7 @@ C.Control {
             interval: 16
             repeat: true
             onTriggered: {
-                const moved = deck.landed >= 0 && deck.scroller !== null && Math.abs(deck.scroller.contentY - deck.landed) > 1;
+                const moved = deck.landed >= 0 && deck.scroller !== null && deck.scroller !== undefined && Math.abs(deck.scroller.contentY - deck.landed) > 1;
                 if (!moved) {
                     for (let i = 0; i < cards.count; i++) {
                         if (deck.all[i]?.id === deck.going)

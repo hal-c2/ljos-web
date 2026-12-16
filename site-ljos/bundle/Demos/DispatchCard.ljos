@@ -48,7 +48,7 @@ Rectangle {
     readonly property bool narrow: width < 420
     // Too narrow for the filters beside the heading.
     readonly property bool tight: width < 360
-    readonly property list<Dispatch.Ticket> placed: shown.map((ticket: Dispatch.Ticket) => Object.assign({}, ticket, { crew: crewOf(ticket) }))
+    readonly property list<Dispatch.Ticket> placed: shown.map((ticket: Dispatch.Ticket): Dispatch.Ticket => ({ ...ticket, crew: crewOf(ticket) }))
     readonly property list<Dispatch.Lane> lanes: Dispatch.laid(lay, placed)
     readonly property bool boarded: lanes.length > 1
     // The board with no ticket left to assign: its crewed lane has all the
