@@ -97,6 +97,45 @@ const ABSENT = "absent";
 // of its types to be used at once and puts them in the page's first
 // load; behind this, the types the page never names come only with it.
 const WHOLE = "\0ljos-web-whole:";
+// What a page offers a part its ShellLoader fetches and compiles (#452):
+// the page's own modules, as natively the loader resolves a part's
+// imports against the application's import paths. A module of its own per
+// project, which the page fetches only as such a part is compiled: its
+// first load carries only the line that says where it is (`OFFERS`).
+const PAGE = "\0ljos-web-page:";
+// Where that line puts it, which `Ljos/Blocks/part.js` reads.
+const OFFERS = 'Symbol.for("ljos-web/page")';
+// Compiled QML that makes a ShellLoader: its import of the type.
+const LOADS = /^import \{[^}]*\bShellLoader\b[^}]*\} from "ljos-web\/Ljos\/Blocks";$/m;
+// Where a part finds the page's project modules among the files it is
+// compiled with: a directory it is told to import from, as `qmlc -I`.
+const OFFERED = "page";
+// The page's project modules: each directory under `top` whose qmldir says
+// it is the module its path from `top` names (`App/Media` is `App.Media`),
+// as `qmlc` finds one there. Not in what a build or a package manager
+// keeps (a dot directory, `node_modules`), nor in a file selector's.
+function projectModules(top) {
+  const found = [];
+  const walk = (directory, depth) => {
+    let entries;
+    try {
+      entries = readdirSync(directory, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    if (entries.some((entry) => entry.isFile() && entry.name === "qmldir")) {
+      const text = readFileSync(join(directory, "qmldir"), "utf8");
+      const uri = /^\s*module\s+(\S+)/m.exec(text)?.[1];
+      if (uri && join(top, ...uri.split(".")) === directory) found.push([uri, directory]);
+    }
+    if (depth === 0) return;
+    for (const entry of entries) {
+      if (entry.isDirectory() && !/^[.+]/.test(entry.name) && entry.name !== "node_modules") walk(join(directory, entry.name), depth - 1);
+    }
+  };
+  walk(top, 6);
+  return found;
+}
 const path = (uri) => uri.replaceAll(".", "/");
 
 // A style of the program's own is a directory of QML files: the types its
@@ -772,6 +811,16 @@ export async function compilerRun(qmlc, args, options = {}) {
 //   says. A block of such a page is one instance whichever shell shows it,
 //   and an entry carries what it is compiled against. Off, a page has none
 //   of it.
+// - `offerModules`: true, the default, for a page whose ShellLoader
+//   compiles a part it fetches against the page's own modules, as the same
+//   instances (#452): Ljós's QML modules in the page's style, and the
+//   project's modules (each directory under the project or an import path
+//   whose qmldir names it). What the page fetches for it comes only as such
+//   a part is compiled; the QML that makes a ShellLoader carries the one
+//   line that says where it is. Still, in a build the page's chunks are
+//   split to share those modules with it, which costs the first load a
+//   little (ljos.dev's / ~5 kB gzip). False for none: a part gets the
+//   runtime's.
 // - `lacking`: a function told `{ source, importer, why }` for each import
 //   the runtime does not have, which is then left out of the bundle
 //   (external) instead of stopping it. For a build of many programs at once
@@ -815,6 +864,7 @@ export default function qml({
   inspect = false,
   types,
   liveShell = false,
+  offerModules = true,
   lacking,
   answers,
   compileCache = process.env.LJOS_WEB_COMPILE_CACHE || null,
@@ -934,6 +984,9 @@ export default function qml({
   // The QML files something other than QML imports, and what each theme
   // module looks at.
   const entries = new Set();
+  // Of each project whose QML makes a ShellLoader, the first such file:
+  // what the page offers is put together in its style (`PAGE`).
+  const offering = new Map();
   const themes = new Map();
   const numbered = new Map();
   let server = null;
@@ -1131,6 +1184,21 @@ export default function qml({
     if (seen.length === 0) sways.set(module, sway);
     return sway;
   };
+  // The module `ljos-web/<module>` is to `importer`: one of Qt's or Ljós's
+  // QML, put together in the style the importer's program has.
+  const virtualOf = (module, importer) => {
+    const carry = styled(importer) ?? carried(importer);
+    const chosen = composed(module)?.style;
+    const query = new URLSearchParams();
+    if (chosen) query.set("style", carry ?? chosen.split(".").at(-1));
+    // The settings go with the controls, and with a style imported by
+    // its own name: whichever a program has first tells the runtime.
+    const settings = chosen || /^QtQuick\/Controls\/[A-Z]\w*$/.test(module) ? set(importer) : null;
+    // In letters an address keeps as they are, whoever passes it on.
+    if (settings) query.set("controls", Buffer.from(JSON.stringify(settings)).toString("base64url"));
+    if (carry && swayed(module)) query.set(FOR, carry);
+    return `${VIRTUAL}${module}${query.size > 0 ? `?${query}` : ""}`;
+  };
   // What a module is made of, in the order that decides whose a name is:
   // what the runtime has of it and its QML files, then what it brings, each
   // name from the first module to have it, and last what Qt has in C++ and
@@ -1203,7 +1271,7 @@ export default function qml({
       return { optimizeDeps, build, server: { fs: { allow: [...allowed, ...searched] } } };
     },
     async resolveId(source, importer, options) {
-      if (source.startsWith(VIRTUAL) || source.startsWith(THEME) || source.startsWith(WHOLE)) return source;
+      if (source.startsWith(VIRTUAL) || source.startsWith(THEME) || source.startsWith(WHOLE) || source.startsWith(PAGE)) return source;
       const dumped = standIn(source, importer, base);
       if (dumped) {
         const face = facesAt && faceOf(facesAt, dumped);
@@ -1217,18 +1285,8 @@ export default function qml({
         return resolved;
       }
       const module = source.match(MODULE)?.[1];
-      const carry = styled(importer) ?? carried(importer);
       if (module && has(module)) {
-        const chosen = composed(module)?.style;
-        const query = new URLSearchParams();
-        if (chosen) query.set("style", carry ?? chosen.split(".").at(-1));
-        // The settings go with the controls, and with a style imported by
-        // its own name: whichever a program has first tells the runtime.
-        const settings = chosen || /^QtQuick\/Controls\/[A-Z]\w*$/.test(module) ? set(importer) : null;
-        // In letters an address keeps as they are, whoever passes it on.
-        if (settings) query.set("controls", Buffer.from(JSON.stringify(settings)).toString("base64url"));
-        if (carry && swayed(module)) query.set(FOR, carry);
-        const id = `${VIRTUAL}${module}${query.size > 0 ? `?${query}` : ""}`;
+        const id = virtualOf(module, importer);
         // A server sends each module as it is asked for: there is no first
         // load to keep it out of.
         return options?.kind === "dynamic-import" && !serving ? `${WHOLE}${id}` : id;
@@ -1306,6 +1364,61 @@ export default function qml({
         };
       }
       if (id.startsWith(WHOLE)) return { code: `export * from ${JSON.stringify(id.slice(WHOLE.length))};\n`, map: null };
+      if (id.startsWith(PAGE)) {
+        const project = id.slice(PAGE.length);
+        const importer = offering.get(project) ?? join(project, "Main.qml");
+        // Ljós's modules that are QML, as the page's QML imports them: in its
+        // style, and each a module of its own in a build, so the page fetches
+        // only the one a part imports.
+        const ljos = [...new Set(OURS.flatMap((root) => (existsSync(join(root, "Ljos")) ? readdirSync(join(root, "Ljos")) : []).map((name) => `Ljos/${name}`)))]
+          .filter((module) => ofLjos(module) && has(module))
+          .sort();
+        const modules = ljos.map((module) => {
+          const virtual = virtualOf(module, importer);
+          return `${JSON.stringify(`ljos-web/${module}`)}: () => import(${JSON.stringify(serving ? virtual : `${WHOLE}${virtual}`)})`;
+        });
+        // The project's modules: their texts, which the part is compiled
+        // with, and the types their qmldir names, as the page runs them.
+        // DECISION: a module is its own directory's files, as its qmldir
+        // sees them; a type dump of the project's is not offered.
+        // DECISION: the types come in at once with this module, imported as
+        // the page imports them, not each by an import() of its own: a file
+        // the page's first load has and something imports dynamically is
+        // split out into a chunk of its own, which made ljos.dev's / ~20 kB
+        // bigger, not ~5.
+        const files = {};
+        const built = [];
+        const lines = [];
+        const seen = new Set();
+        for (const top of [...looked(importer).map((directory) => resolvePath(directory)), project]) {
+          for (const [uri, directory] of projectModules(top)) {
+            if (seen.has(uri)) continue;
+            seen.add(uri);
+            const at = `${OFFERED}/${uri.replaceAll(".", "/")}`;
+            const types = new Set(described(directory)?.types.values() ?? []);
+            for (const name of readdirSync(directory).sort()) {
+              const file = join(directory, name);
+              if (name !== "qmldir" && !isComponentFile(name) && !/\.(?:m?js|ts|lts)$/.test(name)) continue;
+              if (!statSync(file).isFile()) continue;
+              this.addWatchFile(file);
+              files[`${at}/${name}`] = readFileSync(file, "utf8");
+              if (!types.has(name)) continue;
+              lines.push(`import * as $built${built.length} from ${JSON.stringify(file)};`);
+              built.push(`${JSON.stringify(`${at}/${name}`)}: () => $built${built.length}`);
+            }
+          }
+        }
+        return {
+          code: [
+            ...lines,
+            `export const modules = { ${modules.join(", ")} };`,
+            `export const files = ${JSON.stringify(files)};`,
+            `export const built = { ${built.join(", ")} };`,
+            `export const imports = [${JSON.stringify(OFFERED)}];`,
+          ].join("\n") + "\n",
+          map: null,
+        };
+      }
       if (id.startsWith(VIRTUAL)) {
         const [module, query] = id.slice(VIRTUAL.length).split("?");
         const asked = new URLSearchParams(query);
@@ -1465,6 +1578,13 @@ export default function qml({
       const live = typeof liveShell === "function" ? liveShell(file) : liveShell;
       const block = live && blockOf(file);
       if (block) code = held(code, component, block);
+      // A page whose QML makes a ShellLoader says where what it offers a
+      // part is, and no more until a part is compiled (`PAGE`).
+      if (offerModules && LOADS.test(code)) {
+        const project = projectOf(file);
+        if (!offering.has(project)) offering.set(project, file);
+        code += `\n(globalThis[${OFFERS}] ??= new Set()).add(() => import(${JSON.stringify(`${PAGE}${project}`)}));\n`;
+      }
       // What a dropped shell is compiled against: the blocks the entry
       // uses, as their qmldir says, and their components.
       if (live && entries.has(file)) {

@@ -22,7 +22,7 @@ const compiler = () => (loading ??= import("./link.js"));
 // only where it has none.
 export function createCompiler({ modules = runtime, base, faces } = {}) {
   return {
-    // `{ files, entry, aliases, types, faces, compat, style }` to
+    // `{ files, entry, aliases, imports, types, faces, built, compat, style }` to
     // `{ component, module, warnings, kept }`,
     // or `{ diagnostics: [{ message, file, line, column, endLine, endColumn,
     // severity, code? }] }`, 1-based and spanning what `ljos check` spans
@@ -30,6 +30,10 @@ export function createCompiler({ modules = runtime, base, faces } = {}) {
     // the project's type dumps among `files`, whose types stand in as
     // `ljos run --types` makes them; otherwise every `ljostypes.json` there.
     // `faces`, as the compiler's, for this compile in place of them.
+    // `imports`: directories among `files` a module is looked for in first,
+    // as `qmlc -I`. `built`: files of `files` the page already runs, by
+    // path, each a function giving its module: compiled for their types,
+    // and linked to as the page has them, not made again.
     // `compat: "lower"` lowers the project's Qt QML to Ljós's API first
     // (`style`: what `import QtQuick.Controls` is to it), and `kept` is
     // each file it kept as written, `[{ file, cause }]`, as `qmlc

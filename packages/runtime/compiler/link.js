@@ -67,10 +67,13 @@ const installed = (modules) =>
 // QtQuick.Controls` is to that pass (docs/LJOS_WEB.md A35).
 // A file given as bytes (a picture, a sound) is the project's at run time
 // only: the compiler reads texts.
-const asked = ({ files, entry, aliases = [], types, inspect = false, compat, style }, modules) => ({
+// `imports`: directories among `files` a module is looked for in before
+// the project's own, as `qmlc -I` looks.
+const asked = ({ files, entry, aliases = [], imports = [], types, inspect = false, compat, style }, modules) => ({
   files: Object.fromEntries([...(files instanceof Map ? files : Object.entries(files ?? {}))].filter(([, text]) => typeof text === "string")),
   entry,
   aliases,
+  imports,
   ...(types ? { types } : {}),
   ...(compat ? { compat } : {}),
   ...(style ? { style } : {}),
@@ -185,12 +188,14 @@ export async function compile(request, { modules, base, faces: theirs }) {
     return { diagnostics: [whole(`a module of the page's did not load: ${error.message}`)] };
   }
   // A face is the page's own module, as the runtime's are: what imports the
-  // stand-in imports a bridge to it, and the stand-in is not made.
+  // stand-in imports a bridge to it, and the stand-in is not made. So is a
+  // file the page was built with (`built`, by its path among `files`): it
+  // is compiled for what it is, and the page's instance of it is the one.
   const faced = new Map();
   try {
     await Promise.all(
       answer.modules.map(async ({ file }) => {
-        const face = faceOf(faces, file);
+        const face = faceOf(faces, file) ?? (file !== answer.modules[0].file && Object.hasOwn(request.built ?? {}, file) ? request.built[file] : undefined);
         if (face) faced.set(file, await face());
       }),
     );

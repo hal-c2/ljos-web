@@ -231,7 +231,7 @@ async function serve(page, files) {
   Object.assign(served, files);
   if (page.$routed) return;
   page.$routed = true;
-  await page.route("**/user/*.qml", (route) => {
+  await page.route("**/user/*.{qml,ljos}", (route) => {
     const name = new URL(route.request().url()).pathname.replace(/^.*\/user\//, "");
     const text = served[name];
     return text === undefined ? route.fulfill({ status: 404, body: "" }) : route.fulfill({ body: text, contentType: "text/plain" });
@@ -262,6 +262,24 @@ test.describe("A ShellLoader shows a user's shell, or the application's own when
       expect(await read(page, "loader", "error")).toBe("");
       expect(await read(page, "loader", "status")).toBe(1);
       expect(await read(page, "loader", "width")).toBe(50);
+    });
+
+    // Natively the loader resolves a part's imports against the
+    // application's import paths: on the web, the page offers what it was
+    // built with, and the part gets the very modules the page runs (#452).
+    test("A part the page fetches imports the page's own modules, as the page has them", async ({ page }) => {
+      await serve(page, {
+        "Part.ljos": 'import Ljos.Ui\nimport Ljos.Controls\nimport App\n\nPlugin {\n    objectName: "part"\n    color: Theme.accent\n}\n',
+      });
+      await opened(page, "pagemodules");
+      await settled(page);
+      expect(await read(page, "loader", "error")).toBe("");
+      expect(await read(page, "loader", "status")).toBe(1);
+      expect(await named(page, "loader/part")).toBe(true);
+      // The page's Registry, which the page wrote to, and not one of the part's.
+      expect(await read(page, "loader/part", "said")).toBe("the page's");
+      // The page's Theme, whose accent the page set.
+      expect(await page.evaluate(() => [String(window.named("loader/part").color), String(window.scene.accent)])).toEqual(["#123456", "#123456"]);
     });
 
     // The stage is never empty while the user's shell is fetched and

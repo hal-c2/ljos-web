@@ -311,6 +311,9 @@ export function replaceSite(from, out, rename = renameSync) {
 // (or `{ site }`, the name a visitor's shell is kept under) for a site whose
 // visitors may drop a shell of their own over its blocks (docs/LJOS_WEB.md
 // A9); its compiler is written beside the page and fetched only on a drop.
+// `offerModules` (default true): a part a ShellLoader fetches is compiled
+// against the site's own modules (the plugin's option of the name, #452);
+// false for a site whose parts need only the runtime's.
 // `compat`: "keep" (the default) compiles the bundle's QML as written;
 // "lower" lowers its Qt QML to Ljós's API first, each file with the files
 // it names or none of them (docs/LJOS_WEB.md A35). Each file the pass kept
@@ -879,7 +882,7 @@ export function mendOf(made, { again = false } = {}) {
   throw new Error(`the site's files import \`site-*\` back through ${back.map(told).join("; ")}`);
 }
 
-export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", qt, styles = "ljos", with: standins = [], liveShell = false, compat = "keep", prerender = false, css = [], head = "", metadata: given = undefined, logLevel = "warn", jobs, inspect, timings = {}, languages = {}, defaultFamily, compileCache } = {}) {
+export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", qt, styles = "ljos", with: standins = [], liveShell = false, offerModules = true, compat = "keep", prerender = false, css = [], head = "", metadata: given = undefined, logLevel = "warn", jobs, inspect, timings = {}, languages = {}, defaultFamily, compileCache } = {}) {
   if (!dir) throw new SiteError("which bundle? buildSite({ dir })");
   if (defaultFamily !== undefined && (typeof defaultFamily !== "string" || !defaultFamily.trim() || /[,"'\\]/u.test(defaultFamily))) {
     throw new SiteError(`defaultFamily is the name of one family the site ships (Inter), not ${JSON.stringify(defaultFamily)}`);
@@ -1099,7 +1102,7 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
         for (const id of entry) if (!later.has(id)) firstOnly.add(id);
       },
     };
-    const plugin = () => qml({ qmlc, args: ["--root", dir], qt, styles, compat, standins, theme: theme ? join(dir, theme) : false, liveShell, answers, compileCache, inspect: placed, kept });
+    const plugin = () => qml({ qmlc, args: ["--root", dir], qt, styles, compat, standins, theme: theme ? join(dir, theme) : false, liveShell, offerModules, answers, compileCache, inspect: placed, kept });
     // The page's build and, for a prerender, the server bundle of the same
     // entry, at once: neither reads what the other writes, and each has a
     // plugin of its own. A file's compile runs beside the others
