@@ -1,0 +1,6 @@
+pragma Singleton
+import Ljos.Ui
+
+Item {
+    property string word: "two"
+}

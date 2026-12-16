@@ -100,8 +100,10 @@ const WHOLE = "\0ljos-web-whole:";
 // What a page offers a part its ShellLoader fetches and compiles (#452):
 // the page's own modules, as natively the loader resolves a part's
 // imports against the application's import paths. A module of its own per
-// project, which the page fetches only as such a part is compiled: its
-// first load carries only the line that says where it is (`OFFERS`).
+// project and the roots and style its file is compiled with (#454), which
+// the page fetches only as such a part is compiled: its first load carries
+// only the line that says where it is (`OFFERS`), and what each of its
+// ShellLoaders is given (`$offer`).
 const PAGE = "\0ljos-web-page:";
 // The one function a project's files register, which imports its `PAGE`.
 const OFFER = "\0ljos-web-offer:";
@@ -116,6 +118,26 @@ function makesShellLoader(code) {
   if (LOADS.test(code)) return true;
   for (const [, name] of code.matchAll(BLOCKS_AS)) if (new RegExp(`(?<![\\w$.])${name.replaceAll("$", "\\$")}\\.ShellLoader\\b`).test(code)) return true;
   return false;
+}
+// `code` with each ShellLoader it makes given `offer`, the name of its
+// file's offer, as `$offer`: each `createComponent` of the type, by the
+// names its import gives it, whose props are written out. One made
+// otherwise (props merged from a spread) is given none, and its part is
+// compiled against every offer the page made, the first of each module
+// taken (`Ljos/Blocks/part.js`).
+function givesOffer(code, offer) {
+  const names = [];
+  for (const [, list] of code.matchAll(/^import \{([^}]*)\} from "ljos-web\/Ljos\/Blocks";$/gm)) {
+    for (const part of list.split(",")) {
+      const [name, as] = part.trim().split(/\s+as\s+/);
+      if (name === "ShellLoader") names.push(as ?? name);
+    }
+  }
+  for (const [, name] of code.matchAll(BLOCKS_AS)) names.push(`${name}.ShellLoader`);
+  if (names.length === 0) return code;
+  const escaped = names.map((name) => name.replaceAll("$", "\\$").replaceAll(".", "\\."));
+  const made = new RegExp(`(\\b_\\$createComponent\\w*\\(\\s*(?:${escaped.join("|")})\\s*,\\s*\\{)`, "g");
+  return code.replace(made, `$1 $offer: ${offer},`);
 }
 // Where a part finds the page's project modules among the files it is
 // compiled with: a directory it is told to import from, as `qmlc -I`.
@@ -994,8 +1016,9 @@ export default function qml({
   // The QML files something other than QML imports, and what each theme
   // module looks at.
   const entries = new Set();
-  // Of each project whose QML makes a ShellLoader, the first such file:
-  // what the page offers is put together in its style (`PAGE`).
+  // Of each offer (`offerOf`), the first file that makes a ShellLoader
+  // with it: what the page offers is put together as that file sees it
+  // (`PAGE`).
   const offering = new Map();
   const themes = new Map();
   const numbered = new Map();
@@ -1020,6 +1043,31 @@ export default function qml({
   const projectOf = (file) => {
     const project = named(file);
     return project ? resolvePath(project) : dirname(file);
+  };
+  // Ljós's modules that are QML, as a page's QML may import them.
+  const ljosModules = () =>
+    [...new Set(OURS.flatMap((root) => (existsSync(join(root, "Ljos")) ? readdirSync(join(root, "Ljos")) : []).map((name) => `Ljos/${name}`)))]
+      .filter((module) => ofLjos(module) && has(module))
+      .sort();
+  // Where `file`'s QML looks for a module of its project, in the order its
+  // compile is told: the caller's own import paths, then the ones found for
+  // the file, then the project's root.
+  const rootsOf = (file, project) => {
+    const said = given(file);
+    const told = said.flatMap((arg, at) => (arg === "-I" || arg === "--import-path") && at + 1 < said.length ? [said[at + 1]] : []);
+    return [...new Set([...told, ...looked(file)].map((directory) => resolvePath(directory))), project];
+  };
+  // Which offer `file`'s ShellLoaders give their parts (`PAGE`): its
+  // project, and a digest of what of the page the offer is made of as the
+  // file sees it, its roots and the style of Ljós's modules. The project
+  // is the part before the last NUL. The roots are digested as the project
+  // sees them: the same project built elsewhere has the same offers, and
+  // the same chunks.
+  const offerOf = (file) => {
+    const project = projectOf(file);
+    const roots = rootsOf(file, project).map((root) => relative(project, root).split(sep).join("/"));
+    const seen = [roots, ljosModules().map((module) => virtualOf(module, file))];
+    return `${project}\0${createHash("sha256").update(JSON.stringify(seen)).digest("hex").slice(0, 16)}`;
   };
   // The dumps `file` is compiled with. A stand-in's file is in its
   // project's `.ljostypes`, which `qmlc` puts beside the first dump when no
@@ -1376,15 +1424,13 @@ export default function qml({
       if (id.startsWith(WHOLE)) return { code: `export * from ${JSON.stringify(id.slice(WHOLE.length))};\n`, map: null };
       if (id.startsWith(OFFER)) return { code: `export const offer = () => import(${JSON.stringify(`${PAGE}${id.slice(OFFER.length)}`)});\n`, map: null };
       if (id.startsWith(PAGE)) {
-        const project = id.slice(PAGE.length);
-        const importer = offering.get(project) ?? join(project, "Main.qml");
+        const key = id.slice(PAGE.length);
+        const project = key.slice(0, key.lastIndexOf("\0"));
+        const importer = offering.get(key) ?? join(project, "Main.qml");
         // Ljós's modules that are QML, as the page's QML imports them: in its
         // style, and each a module of its own in a build, so the page fetches
         // only the one a part imports.
-        const ljos = [...new Set(OURS.flatMap((root) => (existsSync(join(root, "Ljos")) ? readdirSync(join(root, "Ljos")) : []).map((name) => `Ljos/${name}`)))]
-          .filter((module) => ofLjos(module) && has(module))
-          .sort();
-        const modules = ljos.map((module) => {
+        const modules = ljosModules().map((module) => {
           const virtual = virtualOf(module, importer);
           return `${JSON.stringify(`ljos-web/${module}`)}: () => import(${JSON.stringify(serving ? virtual : `${WHOLE}${virtual}`)})`;
         });
@@ -1407,10 +1453,8 @@ export default function qml({
         // Where the page's QML looks, in the order its compile is told:
         // the caller's own import paths, then the ones found for the file,
         // then the project's root. Of a module two roots have, the first's.
-        const said = typeof args === "function" ? args(importer) : args;
-        const told = said.flatMap((arg, at) => (arg === "-I" || arg === "--import-path") && at + 1 < said.length ? [said[at + 1]] : []);
         const found = new Map();
-        for (const top of [...new Set([...told, ...looked(importer)].map((directory) => resolvePath(directory))), project]) {
+        for (const top of rootsOf(importer, project)) {
           for (const [uri, directory] of projectModules(top)) if (!found.has(uri)) found.set(uri, directory);
         }
         const owned = new Set([...found.keys()].map((uri) => uri.replaceAll(".", "/")));
@@ -1629,14 +1673,17 @@ export default function qml({
       if (block) code = held(code, component, block);
       // A page whose QML makes a ShellLoader says where what it offers a
       // part is, and no more until a part is compiled (`PAGE`).
-      // One offer a project: each file of it that makes one registers the
-      // one function the project's `OFFER` module has, which a Set keeps
-      // once. Not a key of the project's path: a build's output does not
-      // say where it was built.
+      // One offer to each set of files alike in what they look in and the
+      // style they have (`offerOf`): each registers the one function its
+      // `OFFER` module has, which a Set keeps once, and gives it to each
+      // ShellLoader it makes (`$offer`), as two files of a project may look
+      // for one module in roots of their own (#454). Not a key of the
+      // project's path: a build's output does not say where it was built.
       if (offerModules && makesShellLoader(code)) {
-        const project = projectOf(file);
-        if (!offering.has(project)) offering.set(project, file);
-        code += `\nimport { offer as $ljosOffer } from ${JSON.stringify(`${OFFER}${project}`)};\n(globalThis[${OFFERS}] ??= new Set()).add($ljosOffer);\n`;
+        const key = offerOf(file);
+        if (!offering.has(key)) offering.set(key, file);
+        code = givesOffer(code, "$ljosOffer");
+        code += `\nimport { offer as $ljosOffer } from ${JSON.stringify(`${OFFER}${key}`)};\n(globalThis[${OFFERS}] ??= new Set()).add($ljosOffer);\n`;
       }
       // What a dropped shell is compiled against: the blocks the entry
       // uses, as their qmldir says, and their components.
