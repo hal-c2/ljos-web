@@ -1,0 +1,61 @@
+import Ljos.Ui
+import Ljos.Core
+import "shaders/split.wgsl" as Split
+import "shaders/tint.frag" as Tint
+import "shaders/wrong.wgsl" as Wrong
+import "shaders/pinch.wgsl" as Pinch
+import "shaders/sample.wgsl" as Sample
+import "shaders/measure.wgsl" as Measure
+
+// Items Ljós's shader files draw (shaderitem.spec.js). flag.png is red on
+// its left half and blue on its right; so is `card`, drawn by the page.
+Rectangle {
+    id: root
+    width: 400; height: 300
+    fill: "white"
+
+    readonly property var statuses: [split.state.status, tint.state.status, wrong.state.status, plain.state.status, pinched.state.status]
+    readonly property string wrongLog: wrong.state.log ?? ""
+    readonly property string splitLog: split.state.log ?? ""
+    // Inside a Capture `size` is its own: what it is set to is made here.
+    readonly property size small: size(2, 1)
+
+    function recolor(): void { swatch.fill = "#00ff00" }
+    function retake(): void { still.capture() }
+    function hideNot(): void { hidden.hideItem = false }
+
+    // A WGSL file and a Qt GLSL file, each with its uniforms as properties.
+    Split { id: split; width: 100; height: 40; tint: "red"; level: 0.5 }
+    Tint { id: tint; x: 120; width: 100; height: 40; tint: "#00ff00"; level: 0.5 }
+    // One that does not compile, and what the page shows instead.
+    Wrong { id: wrong; x: 240; width: 40; height: 40 }
+    Rectangle { x: 240; width: 40; height: 40; fill: "gray"; visible: wrong.state.status === "failed" }
+
+    // The item's rectangle as one cell and as eight rows of them.
+    Pinch { id: plain; y: 60; width: 100; height: 40; squeeze: 0.5 }
+    Pinch { id: pinched; x: 120; y: 60; width: 100; height: 40; squeeze: 0.5; grid: size(1, 8) }
+
+    Image { id: flag; x: 360; y: 280; source: "/assets/flag.png"; visible: false }
+    // A picture as it is, the part of it an area is of, and its smallest
+    // mipmap level where it has none and where it has them.
+    Sample { y: 120; width: 100; height: 40; tiles: 1; level: 0; source: flag }
+    Sample { x: 120; y: 120; width: 100; height: 40; tiles: 1; level: 0; source: Capture { item: flag; area: rect(20, 0, 20, 20) } }
+    Sample { x: 240; y: 120; width: 100; height: 40; tiles: 1; level: 12; source: Capture { item: flag } }
+    Sample { x: 240; y: 180; width: 100; height: 40; tiles: 1; level: 12; source: Capture { item: flag; mipmap: true } }
+    // Twice over, repeated and clamped at its edge.
+    Sample { y: 180; width: 100; height: 40; tiles: 2; level: 0; source: Capture { item: flag; wrap: "repeat" } }
+    Sample { x: 120; y: 180; width: 100; height: 40; tiles: 2; level: 0; source: Capture { item: flag; wrap: "clamp" } }
+
+    // Items the page draws, taken as pictures.
+    Rectangle {
+        id: card
+        y: 240; width: 40; height: 40
+        fill: "red"
+        Rectangle { x: 20; width: 20; height: 40; fill: "blue" }
+    }
+    Sample { x: 60; y: 240; width: 100; height: 40; tiles: 1; level: 0; source: Capture { id: hidden; item: card; hideItem: true } }
+    Rectangle { id: swatch; x: 180; y: 240; width: 20; height: 20; fill: "red" }
+    Sample { x: 220; y: 240; width: 40; height: 40; tiles: 1; level: 0; source: Capture { id: still; item: swatch; live: false } }
+    Measure { x: 280; y: 240; width: 40; height: 40; source: Capture { item: card; size: root.small } }
+    Measure { x: 330; y: 240; width: 40; height: 40; source: Capture { item: flag } }
+}

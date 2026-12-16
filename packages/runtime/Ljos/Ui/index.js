@@ -107,6 +107,10 @@ export const PointerArea = /* @__PURE__ */ face("PointerArea", MouseArea);
 // a component. A file named by a string, `source`, stays.
 export const Loader = /* @__PURE__ */ face("Loader", LoaderBase, { component: "sourceComponent" });
 
+// The items a shader of Ljós's draws, and the pictures it samples. A page
+// that uses neither leaves the module out of what it loads.
+export { Capture, ShaderItem } from "./shader-item.js";
+
 // `Font.of({ family, size })` is Qt's `Qt.font`, and `Font.families()` its
 // `Qt.fontFamilies()`, beside the enums of the font value (`Font.Bold`).
 // A page is told only of the families it has loaded itself: the browser

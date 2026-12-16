@@ -11,17 +11,17 @@ import { busy, flush, mount } from "ljos-web/object";
 import { reload } from "ljos-web/reload";
 import { clock } from "ljos-web/QtQuick";
 
-const scenes = import.meta.glob("./scenes/*.{js,qml}");
+const scenes = import.meta.glob("./scenes/*.{js,qml,ljos}");
 const asked = new URLSearchParams(location.search);
 const name = asked.get("scene");
 if (asked.has("still")) clock.stop();
-const module = await (scenes[`./scenes/${name}.js`] ?? scenes[`./scenes/${name}.qml`])();
+const module = await (scenes[`./scenes/${name}.js`] ?? scenes[`./scenes/${name}.qml`] ?? scenes[`./scenes/${name}.ljos`])();
 const handle = mount(module.default, document.getElementById("scene"), {}, asked.has("fill") ? { fill: true } : {});
 // A reload puts a new root in the handle: these read the one there now.
 Object.defineProperty(window, "scene", { get: () => handle.object });
 Object.defineProperty(window, "objects", { get: () => module.objects ?? handle.object });
 window.reload = async (other) => {
-  const next = await (scenes[`./scenes/${other}.js`] ?? scenes[`./scenes/${other}.qml`])();
+  const next = await (scenes[`./scenes/${other}.js`] ?? scenes[`./scenes/${other}.qml`] ?? scenes[`./scenes/${other}.ljos`])();
   try {
     reload(handle, next.default);
     return null;

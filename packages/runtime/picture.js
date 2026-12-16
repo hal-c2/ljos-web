@@ -103,7 +103,7 @@ async function drawing(root, options, kept) {
   let scale = options.scale ?? globalThis.devicePixelRatio ?? 1;
   if (options.max_size) scale = Math.min(scale, options.max_size / Math.max(aw, ah));
   const pixels = [Math.max(1, Math.round(aw * scale)), Math.max(1, Math.round(ah * scale))];
-  const copied = copy(node, { width, height, area: [ax, ay, aw, ah], name: options.name ?? describe, ...kept });
+  const copied = copy(node, { width, height, area: [ax, ay, aw, ah], name: options.name ?? describe, unhidden: options.unhidden, ...kept });
   const [faces] = await Promise.all([facesOf(copied.families, kept), ...copied.resources.map((resource) => resource())]);
   const markup = new XMLSerializer().serializeToString(copied.element);
   const svg =
@@ -133,8 +133,9 @@ function facesOf(families, kept) {
 // change while the last drawing was read. `read()` gives the canvas, or
 // null before the first drawing and where the browser will not let the page
 // read one back; it is a signal's read, so what reads it is worked out again
-// when there is a new drawing. Options are `picture`'s `scale` and
-// `max_size`.
+// when there is a new drawing. Options are `picture`'s `scale`, `area` and
+// `max_size`, and `unhidden`: the root is pictured at its own opacity
+// while a style sheet hides it on the page.
 //
 // Nothing runs while nothing changes. A change of what is not read is told
 // once, as a new drawing would be, and drawn only when it is read again: a
@@ -293,7 +294,7 @@ const describe = (element) => {
 // The root's elements, copied with their styles, read all at once: the
 // page may change once anything waits. What the copy still needs, as data,
 // is in `resources`, filled in before it is drawn.
-function copy(node, { width, height, area, blank, name, defaults = new Map(), cache = new Map() }) {
+function copy(node, { width, height, area, blank, name, unhidden = false, defaults = new Map(), cache = new Map() }) {
   const families = new Set();
   const resources = [];
   const box = node.getBoundingClientRect();
@@ -394,6 +395,9 @@ function copy(node, { width, height, area, blank, name, defaults = new Map(), ca
       extra.push(["position", "absolute"], ["left", "0px"], ["top", "0px"], ["right", "auto"], ["bottom", "auto"], ["margin", "0px"]);
       for (const key of ["transform", "translate", "rotate", "scale"]) extra.push([key, "none"]);
       extra.push(["width", `${width}px`], ["height", `${height}px`]);
+      // A root the page hides while a picture of it is drawn elsewhere
+      // (a Capture's `hideItem`) is pictured at its own opacity.
+      if (unhidden) extra.push(["opacity", node.style.opacity || "1"]);
     } else if (shift[0] || shift[1]) {
       const [x = "0px", y = "0px"] = values.translate === "none" ? [] : values.translate.split(" ");
       extra.push(["translate", `calc(${x} - ${shift[0]}px) calc(${y} - ${shift[1]}px)`]);
