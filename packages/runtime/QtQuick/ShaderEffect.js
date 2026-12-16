@@ -20,7 +20,7 @@ import { defineType, effect, flush, located, QtObject, slot } from "../object.ts
 import { Size } from "../QtQml/values.ts";
 import { Color, color } from "./color.ts";
 import { heldShader } from "./baked.ts";
-import { drawn as shown } from "./drawn.ts";
+import { drawnAsNamed as shown } from "./drawn.ts";
 import { Item } from "./Item.js";
 import { paper as paperOf } from "../paper.js";
 import { signal } from "#kernel";

@@ -33,6 +33,16 @@ export function drawn(self: Drawable, key: string): unknown {
   return value === undefined ? native(self as unknown as QObject, key) : value;
 }
 
+// What is drawn for the property a file reads by `key`: its own where it
+// declares one over its type's, what an animator shows of it, or what it
+// says. A shader reads its uniforms so: a `scale` uniform is the shader's
+// `scale`, as in Ljós, where the file's declaration shadows the item's,
+// while the item itself is still drawn by its own (`drawn`).
+export function drawnAsNamed(self: Drawable, key: string): unknown {
+  const value = drawing(self)?.[key];
+  return value === undefined ? (self as unknown as Record<string, unknown>)[key] : value;
+}
+
 // Draws `value` for a property, or with none what the property says again.
 export function draw(self: Drawable, key: string, value: unknown): void {
   let drawn = self.$drawn;

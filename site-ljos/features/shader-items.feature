@@ -28,7 +28,7 @@ Feature: Ljós's shader items draw on the web
   site-ljos/tests/payload.spec.js.
 
   Background:
-    Given the scene imports split.wgsl, tint.frag, wrong.wgsl, pinch.wgsl, sample.wgsl and measure.wgsl as types
+    Given the scene imports split.wgsl, tint.frag, wrong.wgsl, pinch.wgsl, sample.wgsl, measure.wgsl and scaled.wgsl as types
 
   Scenario: A WGSL file and a Qt GLSL file draw on WebGPU
     Given a browser with a WebGPU adapter
@@ -54,6 +54,15 @@ Feature: Ljós's shader items draw on the web
     When the scene is open
     Then the state of every shader item is "failed"
     And its log says the browser has neither WebGPU nor WebGL 2
+
+  Scenario: A uniform named as one of the item's own properties is the shader's
+    # As in ljos-ui: the shader's type declares `scale` over the item's,
+    # so the file sets the shader's, and the item is drawn by its own.
+    # So is a Qt ShaderEffect's property (scenes/shadereffect.qml).
+    Given scaled.wgsl, whose uniform `scale` says where its tint ends
+    When the scene sets `scale: 0.5` on an item of it 100 wide
+    Then the tint ends halfway across the item
+    And the item is drawn at its own size, not half of it
 
   Scenario: A grid lets a vertex shader bend the item
     Given two items of pinch.wgsl, pinched in at the middle row
