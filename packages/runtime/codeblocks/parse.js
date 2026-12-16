@@ -14,7 +14,7 @@
 //   ```qml before               the old half of a before/after
 //   ```qml file=<F> group=<id>  one file of a multi-file example;
 //   ```ts  file=<F> group=<id>  scripts join the same way, and so do
-//   ```json file=<F> group=<id> javascript, json, xml and text: a file
+//   ```json file=<F> group=<id> javascript, json, xml, text and wgsl: a file
 //                               the example reads, shown with the rest
 //   ```qml files=<a>,<b>        a root that is given files the site
 //                               holds (pictures, sounds), shown nowhere
@@ -57,7 +57,9 @@ const SCRIPTS = new Set(["ts", "typescript", "js", "mjs"]);
 
 // Languages of the files an example reads rather than runs: they are
 // part of it only as a named file of a group, and plain anywhere else.
-const DATA = new Set(["javascript", "json", "xml", "text"]);
+// A `wgsl` block is the shader file an example imports
+// (`import "ripple.wgsl" as Ripple`), as ljos-ui's docs write it.
+const DATA = new Set(["javascript", "json", "xml", "text", "wgsl"]);
 
 const KEYS = new Set(["harness", "file", "group", "files"]);
 
