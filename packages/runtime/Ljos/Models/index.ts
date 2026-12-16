@@ -16,6 +16,8 @@ import { untrack } from "#kernel";
 // The list models Qt Quick has, which Ljós keeps as they are.
 export { Instantiator } from "../../QtQuick/Instantiator.js";
 export { ListElement, ListModel } from "../../QtQuick/model.js";
+// Qt's XML model under Qt's names, as ljos-ui's `ljos_xml` registers it here.
+export { XmlListModel, XmlListModelRole } from "../../QtQml/XmlListModel/index.ts";
 
 const NULL = 0;
 const READY = 1;

@@ -181,7 +181,7 @@ test("what Ljos.Ui, Ljos.Core and Ljos.Models keep of Qt Quick runs in a file of
   await open(page, "ljosmodules");
   const read = () =>
     page.evaluate(() => {
-      const { theGrid: grid, thePath: path, theTurned: turned, made, keys, settings, painted } = window.scene;
+      const { theGrid: grid, thePath: path, theTurned: turned, theFeed: feed, made, keys, settings, painted } = window.scene;
       const { width, height } = turned.$node.getBoundingClientRect();
       return {
         cells: grid.count,
@@ -193,9 +193,11 @@ test("what Ljos.Ui, Ljos.Core and Ljos.Models keep of Qt Quick runs in a file of
         parts: path.count,
         turned: [Math.round(width), Math.round(height)],
         painted: painted > 0,
+        feed: [feed.count, feed.status],
       };
     });
   await expect.poll(async () => (await read()).painted).toBe(true);
+  await expect.poll(async () => (await read()).feed).toEqual([4, 1]);
   expect(await read()).toEqual({
     cells: 3,
     current: "rgb(255, 99, 71)",
@@ -208,6 +210,8 @@ test("what Ljos.Ui, Ljos.Core and Ljos.Models keep of Qt Quick runs in a file of
     // Turned a quarter, then twice as wide: 40 by 40 where it was 40 by 20.
     turned: [40, 40],
     painted: true,
+    // Ljos.Models has Qt's XmlListModel under its name, as ljos-ui's ljos_xml.
+    feed: [4, 1],
   });
   await page.keyboard.press("Tab");
   expect(await page.evaluate(() => window.scene.theSecond.activeFocus)).toBe(true);

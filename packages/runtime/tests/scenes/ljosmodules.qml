@@ -1,7 +1,8 @@
 // What ljos-ui's Ljos.Ui, Ljos.Core and Ljos.Models have that Qt Quick has
 // too, in a file of Ljós's API: a GridView over a ListModel of
 // ListElements, an Instantiator, a PathView, a Canvas, an item's
-// transforms, KeyNavigation, an ObjectModel and an Object (ljosui.spec.js).
+// transforms, KeyNavigation, an ObjectModel, an Object and an
+// XmlListModel under Qt's name (ljosui.spec.js).
 import Ljos.Ui
 import Ljos.Core
 import Ljos.Models
@@ -14,6 +15,7 @@ Item {
     property alias theGrid: grid
     property alias theTurned: turned
     property alias thePath: path
+    property alias theFeed: feed
     property alias theFirst: first
     property alias theSecond: second
     property int made: 0
@@ -41,6 +43,13 @@ Item {
             height: 40
             fill: GridView.isCurrentItem ? "tomato" : "seagreen"
         }
+    }
+
+    XmlListModel {
+        id: feed
+        source: "../fixtures/feed.xml"
+        query: "/rss/channel/item"
+        XmlListModelRole { name: "title"; elementName: "title" }
     }
 
     Instantiator {
