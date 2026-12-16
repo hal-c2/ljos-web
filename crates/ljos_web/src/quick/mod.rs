@@ -323,7 +323,7 @@ fn lower_from<'a>(
             .extend(project.mentions(&options.name).cloned());
     }
     lower.assigned = options.urls_on_assignment;
-    lower.draws = crate::shader::type_of(&options.name).is_some();
+    lower.draws = options.shader_type;
     // A text's places would be in the text, not in the file.
     if let Some(file) = options.inspect.as_deref().filter(|_| !text) {
         lower.uses.places = Some(places::Places::new(file, source));

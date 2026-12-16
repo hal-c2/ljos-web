@@ -266,6 +266,7 @@ impl<'f> Load<'f> {
         let is_module = crate::is_module(file_name);
         let is_script = is_module || path.extension().is_some_and(|extension| extension == "js");
         options.name = stem.to_string();
+        options.shader_type = path.to_str().and_then(crate::shader::type_of).is_some();
         options.dialect = Dialect::of(file_name).unwrap_or_default();
         options.project =
             (!alone && !is_script).then(|| self.project(path, &options.qt_imports, &mut warnings));

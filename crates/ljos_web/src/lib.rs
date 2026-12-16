@@ -97,6 +97,10 @@ pub struct Options {
     /// this there. None for a page that is not inspected, which pays
     /// nothing for it.
     pub inspect: Option<String>,
+    /// The file is a shader's type (`ripple.wgsl/Shader.ljos`): the shader
+    /// it names is the `.ljsh` the build makes of it. A shader any other
+    /// file names (an Effect's `.frag`) is the file, read as it is written.
+    pub shader_type: bool,
     pub solid: SolidOptions,
 }
 
@@ -130,6 +134,7 @@ impl Default for Options {
             qt_imports: Vec::new(),
             installed: Vec::new(),
             inspect: None,
+            shader_type: false,
             solid: SolidOptions::default(),
         }
     }
