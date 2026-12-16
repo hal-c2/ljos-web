@@ -817,6 +817,62 @@ test("a docs page made in its kept shell is made in its place there, at one widt
   }
 });
 
+// Where a page made afresh in a kept shell opens is kept while the page
+// waits for its place there (PageView `inPlace`): the head's script
+// shows the route at its fragment, or a page loaded again at the offset
+// the reader left it at, before the page is made, and the page, once
+// made, opens there. The shell's module is held back, as above.
+const heldShell = async (page) => {
+  await page.addInitScript(watchdog);
+  await page.route(/\/Workbench-[^/]*\.js$/, async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.continue();
+  });
+};
+const shownIn = async (page, shell) => {
+  await page.waitForSelector(HYDRATED, { timeout: 40_000 });
+  await page.waitForFunction(() => "ljosShellShown" in document.documentElement.dataset, null, { timeout: 30_000 });
+  expect(await showing(page)).toBe(shell);
+};
+const downTo = async (locator) => (await locator.boundingBox())?.y ?? Infinity;
+
+test("a docs page opened at a fragment in its kept shell is at that heading once made", async ({ browser }) => {
+  const context = await reader(browser, { kept: "workbench" });
+  try {
+    const page = await context.newPage();
+    await heldShell(page);
+    const said = listen(page);
+    await page.goto(at("/start/first-app/#render-a-picture-without-a-window"));
+    await shownIn(page, "workbench");
+    const heading = page.getByText("Render a picture without a window", { exact: true }).filter({ visible: true }).first();
+    await expect.poll(() => downTo(heading)).toBeLessThan(page.viewportSize().height / 3);
+    expect(said).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
+test("a docs page loaded again in its kept shell is where the reader left it once made", async ({ browser }) => {
+  const context = await reader(browser, { kept: "workbench" });
+  try {
+    const page = await context.newPage();
+    await heldShell(page);
+    const said = listen(page);
+    await page.goto(at("/start/first-app/"));
+    await shownIn(page, "workbench");
+    const heading = page.getByRole("heading", { level: 1 }).filter({ visible: true }).first();
+    const top = await downTo(heading);
+    // Left 600 down the page, as nav.js keeps it in the entry's state.
+    await page.evaluate(() => history.replaceState({ ...history.state, offset: 600 }, ""));
+    await page.reload();
+    await shownIn(page, "workbench");
+    await expect.poll(() => downTo(heading)).toBeLessThan(top - 500);
+    expect(said).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
 // A page made afresh in a kept shell is shown with its page in it, not
 // with an empty page the front page's module fills a task later; and its
 // first paint waits on the first screen alone: the footer and the

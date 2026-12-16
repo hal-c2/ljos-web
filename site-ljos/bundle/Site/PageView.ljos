@@ -50,6 +50,12 @@ Flickable {
 
     function land(anchor) {
         view.waiting = -1;
+        // Held back for its place in a kept shell (`inPlace`), the page
+        // is not made yet: the anchor waits for it.
+        if (!view.inPlace) {
+            view.anchoring = anchor;
+            return;
+        }
         docItem.scrollToAnchor(anchor);
         // A page that loads by route lands on its own headings, once it
         // has come: one still being fetched is given the anchor then.
@@ -72,7 +78,7 @@ Flickable {
     readonly property bool fetching: pageLoader.visible && pageLoader.status === Loader.Loading
     function restore(offset) {
         later(() => {
-            if (pageLoader.visible && pageLoader.status === Loader.Loading) {
+            if (!view.inPlace || (pageLoader.visible && pageLoader.status === Loader.Loading)) {
                 view.waiting = offset;
                 return;
             }
@@ -82,7 +88,23 @@ Flickable {
     }
     function top() {
         view.waiting = -1;
+        view.anchoring = "";
         view.contentY = 0;
+    }
+    // The page is made once it is in its place: where the reader was
+    // sent while it was held back, an anchor or an offset kept from
+    // before, is where it opens. A page that loads by route takes them
+    // once it has come (its Loader's `onLoaded`).
+    onInPlaceChanged: {
+        if (!view.inPlace || !docItem.visible)
+            return;
+        if (view.anchoring !== "") {
+            const anchor = view.anchoring;
+            view.anchoring = "";
+            later(() => view.land(anchor));
+        } else if (view.waiting >= 0) {
+            view.restore(view.waiting);
+        }
     }
 
     // Where the reader is on the page, as a browser's scroll anchoring
