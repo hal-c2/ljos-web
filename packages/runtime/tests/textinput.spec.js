@@ -230,10 +230,16 @@ test("a regular expression validator says what Qt says of a partial match", asyn
       // expression made of their starts names no group twice.
       [/(?<y>\d{4})-(?<m>\d\d)/, ["20", "2026-1", "2026-12", "x"]],
       [/((?<d>\d)x)+/, ["1", "1x2", "a"]],
+      // A code point written as its two surrogates' escapes is one atom.
+      [/\uD83D\uDE00x/u, ["\u{1F600}", "\u{1F600}x", "y"]],
       // What a prefix cannot be told of without looking ahead is never
       // refused: not yet right, as before.
       [/(a)\1/, ["a", "aa", "ab"]],
       [/(?=\d{3})\d+/, ["1", "a"]],
+      // Nor is a \c with no letter, which without `u` is a backslash and
+      // then "c", nor groups nested deeper than anyone writes them.
+      [/\c0x/, ["\\", "\\c0x", "c"]],
+      [new RegExp(`${"(".repeat(100)}a${")".repeat(100)}`), ["a", "b"]],
     ];
     return cases.map(([expression, texts]) => {
       validator.regularExpression = expression;
@@ -262,8 +268,11 @@ test("a regular expression validator says what Qt says of a partial match", asyn
     [["f", 1], ["foo", 2], ["fox", 0]],
     [["20", 1], ["2026-1", 1], ["2026-12", 2], ["x", 0]],
     [["1", 1], ["1x2", 1], ["a", 0]],
+    [["\u{1F600}", 1], ["\u{1F600}x", 2], ["y", 0]],
     [["a", 1], ["aa", 2], ["ab", 1]],
     [["1", 1], ["a", 1]],
+    [["\\", 1], ["\\c0x", 2], ["c", 1]],
+    [["a", 2], ["b", 1]],
   ]);
 });
 
