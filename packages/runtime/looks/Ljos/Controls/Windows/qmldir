@@ -33,6 +33,7 @@ RangeSlider 1.0 RangeSlider.ljos
 RoundButton 1.0 RoundButton.ljos
 ScrollBar 1.0 ScrollBar.ljos
 ScrollView 1.0 ScrollView.ljos
+SearchField 1.0 SearchField.ljos
 Slider 1.0 Slider.ljos
 SpinBox 1.0 SpinBox.ljos
 SplitButton 1.0 SplitButton.ljos
@@ -48,5 +49,6 @@ ToolBar 1.0 ToolBar.ljos
 ToolButton 1.0 ToolButton.ljos
 ToolTip 1.0 ToolTip.ljos
 WeekNumberColumn 1.0 WeekNumberColumn.ljos
+WindowsScheme 1.0 WindowsScheme.ljos
 singleton WindowsTheme 1.0 WindowsTheme.ljos
 import Ljos.Controls auto

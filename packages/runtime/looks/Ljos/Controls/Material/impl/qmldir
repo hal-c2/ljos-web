@@ -1,5 +1,10 @@
 # Written by ljos-web (packages/runtime/controls.js) for Ljós's own QML: not Qt's.
 module Ljos.Controls.Material.impl
+ElevationShadow 1.0 ElevationShadow.qml
+FloatingPlaceholder 1.0 FloatingPlaceholder.qml
 FocusRing 1.0 FocusRing.ljos
+singleton M3 1.0 M3.qml
 PopupEnter 1.0 PopupEnter.ljos
 PopupSurface 1.0 PopupSurface.ljos
+StateLayer 1.0 StateLayer.qml
+TextContainer 1.0 TextContainer.qml
