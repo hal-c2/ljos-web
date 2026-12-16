@@ -2,6 +2,7 @@
 //! `qmlc [--types FILE.json]... FILE.qml...`
 //! `qmlc --migrate [--write] [--root DIR] [-I DIR]... [--with DIR]... [--qt DIR]... [--style NAME] PATH...`
 //! `qmlc --types|--qml-types URI...`
+//! `qmlc --shader FILE.wgsl|FILE.frag|FILE.ljsh`
 //!
 //! Compiles each QML file to a JavaScript module, each `.js` file as the
 //! script a QML file imports, and each `.ts` or `.lts` file as the module it
@@ -38,6 +39,13 @@
 //! does: the lowered text with the rows modules it imports, the file then
 //! renamed `.ljos` and what names it fixed. Without `--write` it only says
 //! what it would do (docs/LJOS_WEB.md A38).
+//!
+//! `--shader` prints the `.ljsh` a `ShaderItem` draws the shader with, as
+//! ljos-ui's `ljos shaders` writes it: both stages, the vertex one Qt's
+//! default where the file has none (a `.frag`'s is the `.vert` beside it),
+//! each block where the program's one buffer has it. A `.ljsh` given is
+//! made whole the same way. A shader that does not compile prints one of
+//! no stages, whose `error` says why, said on stderr too, and fails.
 //!
 //! `--types FILE.json` names a type dump (`ljostypes.json`, as `ljos types`
 //! writes it) of the types the program registers from Rust: each type it
@@ -241,6 +249,7 @@ fn main() -> ExitCode {
     let mut lowered = false;
     let mut alone = false;
     let mut shell = false;
+    let mut shader = false;
     let mut types = None;
     let mut listing = false;
     let mut out_dir = None;
@@ -288,6 +297,7 @@ fn main() -> ExitCode {
             "--host" => options.host_module = value("--host"),
             "--runtime" => options.runtime_module = value("--runtime"),
             "--alone" => alone = true,
+            "--shader" => shader = true,
             "--shell" => shell = true,
             "--urls-on-assignment" => options.urls_on_assignment = true,
             // What the file is called where an inspector says where things
@@ -316,6 +326,10 @@ fn main() -> ExitCode {
 
     if listing {
         return listed_imports(&files);
+    }
+
+    if shader {
+        return compiled_shaders(&files);
     }
 
     if let Some(types) = types {
@@ -510,5 +524,38 @@ fn main() -> ExitCode {
         ExitCode::SUCCESS
     } else {
         ExitCode::FAILURE
+    }
+}
+
+/// `--shader`: the `.ljsh` of each file given, one after another, as
+/// `ljos shaders` writes it.
+fn compiled_shaders(files: &[String]) -> ExitCode {
+    let mut failed = false;
+    for file in files {
+        let made = std::fs::read_to_string(file)
+            .map_err(|error| format!("{file}: {error}"))
+            .and_then(|source| {
+                let vertex = file
+                    .strip_suffix(".frag")
+                    .and_then(|stem| std::fs::read_to_string(format!("{stem}.vert")).ok());
+                let name = Path::new(file)
+                    .file_name()
+                    .and_then(|name| name.to_str())
+                    .unwrap_or(file);
+                ljos_web::shader::artifact(name, &source, vertex.as_deref())
+            });
+        match made {
+            Ok(text) => print!("{text}"),
+            Err(log) => {
+                eprintln!("{file}: {log}");
+                print!("{}", ljos_web::shader::failed(&log));
+                failed = true;
+            }
+        }
+    }
+    if failed {
+        ExitCode::FAILURE
+    } else {
+        ExitCode::SUCCESS
     }
 }

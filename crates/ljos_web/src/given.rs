@@ -238,6 +238,12 @@ pub fn compile(request: &Request) -> Result<Compiled, Vec<Diagnostic>> {
     while index < pending.len() {
         let file = pending[index].clone();
         index += 1;
+        // A shader a `ShaderItem` draws is no module of the project's: the
+        // page is given what it draws, as the build gives it (vite.js).
+        if crate::shader::is_shader(&file) {
+            modules.push(shader_module(&file, &files));
+            continue;
+        }
         let mut options = Options {
             installed: request.installed.clone(),
             inspect: request.inspect.then(|| file.clone()),
@@ -267,7 +273,13 @@ pub fn compile(request: &Request) -> Result<Compiled, Vec<Diagnostic>> {
         for link in &module.links {
             match &link.target {
                 Target::File(target) => {
-                    if !files.contains_key(target) {
+                    // The type a shader is (`ripple.wgsl/Shader.ljos`) is
+                    // made of the shader, and a shader may be given only
+                    // as the `.ljsh` made of it.
+                    let made = load.has(&Path::new(ROOT).join(target))
+                        || (crate::shader::is_shader(target)
+                            && files.contains_key(&crate::shader::prebuilt(target)));
+                    if !files.contains_key(target) && !made {
                         diagnostics.push(Diagnostic::whole(
                             Some(named(&file)),
                             format!("`{target}` is not among the files given"),
@@ -516,6 +528,53 @@ fn linked(file: &str, code: String) -> Module {
         metas,
         exports,
     }
+}
+
+/// The module a shader is to the page: the address of the `.ljsh` it is
+/// drawn with, which holds it. A build that compiles no shaders (this one
+/// as wasm) draws the `.ljsh` given beside it (`ripple.wgsl.ljsh`); one
+/// that does not compile is a `.ljsh` of no stages, whose error the item's
+/// `state` says.
+fn shader_module(file: &str, files: &BTreeMap<String, String>) -> Module {
+    use crate::shader;
+    let name = file.rsplit('/').next().unwrap_or(file);
+    let prebuilt = files.get(&shader::prebuilt(file));
+    let source = files.get(file);
+    let vertex = file
+        .strip_suffix(".frag")
+        .and_then(|stem| files.get(&format!("{stem}.vert")));
+    let made = match (prebuilt, source) {
+        (Some(artifact), source) if source.is_none() || !cfg!(feature = "shaders") => {
+            shader::artifact(&format!("{name}.ljsh"), artifact, None)
+        }
+        (_, Some(source)) => shader::artifact(name, source, vertex.map(String::as_str)),
+        _ => Err(format!("`{file}` is not among the files given")),
+    };
+    let text = made.unwrap_or_else(|log| shader::failed(&log));
+    let address = format!("data:application/json,{}", escaped(&text));
+    Module {
+        file: file.to_string(),
+        code: format!(
+            "export default {};\n",
+            serde_json::to_string(&address).unwrap_or_default()
+        ),
+        links: Vec::new(),
+        metas: Vec::new(),
+        exports: BTreeSet::from(["default".to_string()]),
+    }
+}
+
+/// `text` as a part of an address, as `encodeURIComponent` writes it.
+fn escaped(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for byte in text.bytes() {
+        if byte.is_ascii_alphanumeric() || b"-_.!~*'()".contains(&byte) {
+            out.push(byte as char);
+        } else {
+            out.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    out
 }
 
 /// Puts in place of each `*file` of a module's exports what that file

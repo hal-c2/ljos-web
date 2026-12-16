@@ -1391,6 +1391,19 @@ impl<'a, 's> Lower<'a, 's> {
     /// component in another directory uses is relative to that (`home`).
     fn url(&mut self, expression: Expression<'a>) -> Expression<'a> {
         let b = self.b;
+        // `url("../ripple.wgsl")`, Ljós's URL of a path from the file it is
+        // written in, is that path as a literal is: what a shader's type
+        // says its shader is, which the build has to see to compile it.
+        let expression = match expression {
+            Expression::CallExpression(call) if is_written_url(&call) => {
+                let mut call = call.unbox();
+                match call.arguments.pop() {
+                    Some(Argument::StringLiteral(literal)) => Expression::StringLiteral(literal),
+                    _ => unreachable!("is_written_url says its one argument is a literal"),
+                }
+            }
+            expression => expression,
+        };
         let Expression::StringLiteral(literal) = &expression else {
             if is_resolved(&expression) {
                 return expression;
@@ -1434,7 +1447,10 @@ impl<'a, 's> Lower<'a, 's> {
         let name = format!("$url{}", self.urls.len());
         // A shader is baked from its source when the program is built, as
         // Qt's build does: the build has it, and no file need be there.
-        if value.ends_with(".qsb") {
+        // So is a shader a `ShaderItem` draws (`ripple.wgsl`, a `.frag`, or
+        // the `.ljsh` made of one), which the build compiles to the `.ljsh`
+        // the page draws, beside the module (vite.js).
+        if value.ends_with(".qsb") || crate::shader::is_shader(value) {
             let relative = value.starts_with("./") || value.starts_with("../");
             let source = if relative {
                 value.to_string()
@@ -1458,6 +1474,13 @@ impl<'a, 's> Lower<'a, 's> {
         self.module.push(b.const_(&name, url));
         b.id(&name)
     }
+}
+
+/// `url("…")`, called with one literal: the `url` of Ljós's globals, as
+/// a file writes it.
+fn is_written_url(call: &CallExpression<'_>) -> bool {
+    matches!(&call.callee, Expression::Identifier(callee) if callee.name == "url" && !callee.span.is_empty())
+        && matches!(call.arguments.as_slice(), [Argument::StringLiteral(_)])
 }
 
 fn qt_property(ty: &'static qt_types::Type, path: &[&str]) -> Option<Property> {

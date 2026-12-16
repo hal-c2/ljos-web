@@ -26,6 +26,7 @@ mod quick;
 mod registry;
 mod resolve;
 mod scope;
+pub mod shader;
 pub mod shell;
 pub mod theme;
 
