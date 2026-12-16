@@ -261,6 +261,10 @@ msgstr ""
 msgid "Benchmarks"
 msgstr ""
 
+#: ../Site/LightPage.ljos:359
+msgid "Beside them"
+msgstr ""
+
 #: ../Site/HeroStage.ljos:34
 msgid "Beta week"
 msgstr ""
@@ -663,6 +667,10 @@ msgstr ""
 msgid "Each app below is one program for 64-bit Arm, its source compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest to see where they ran."
 msgstr ""
 
+#: ../Site/Landing.ljos:228
+msgid "Each app ships as one program with only the parts it reaches. <a href=\"/light/\">See how light a Ljós app is</a>, on disk and in memory."
+msgstr ""
+
 #: ../Site/ReviewPage.ljos:210
 msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
 msgstr ""
@@ -776,6 +784,10 @@ msgstr ""
 msgid "Entry"
 msgstr ""
 
+#: ../Site/LightPage.ljos:411
+msgid "Every app, shaken by type"
+msgstr ""
+
 #: ../Site/ChartsCopy.ljos:9
 msgid "Every chart in Ljos.Charts, running right on this page. Adjust a control to rewrite and run its code, or open the code, edit it, and run your changes."
 msgstr ""
@@ -830,10 +842,6 @@ msgstr ""
 
 #: ../Demos/Cockpit/ClimatePanel.ljos:139
 msgid "Fan {0}"
-msgstr ""
-
-#: ../Site/Landing.ljos:198
-msgid "Fast, and quiet when idle"
 msgstr ""
 
 #: ../Site/ReviewCode.ljos:40
@@ -1189,6 +1197,10 @@ msgstr ""
 
 #: ../Shells/Desktop.ljos:517
 msgid "Light colour scheme"
+msgstr ""
+
+#: ../Site/Landing.ljos:225
+msgid "Light, fast, and quiet when idle"
 msgstr ""
 
 #: ../Demos/Cockpit/ClimatePanel.ljos:244
@@ -2786,6 +2798,10 @@ msgstr ""
 msgid "What is Ljós?"
 msgstr ""
 
+#: ../Site/LightPage.ljos:411
+msgid "What is left"
+msgstr ""
+
 #: ../Site/ComponentTable.ljos:41
 msgid "What it changes"
 msgstr ""
@@ -3046,6 +3062,10 @@ msgstr ""
 msgid "{0} kW"
 msgstr ""
 
+#: ../Site/LightPage.ljos:306
+msgid "{0} less than the step before"
+msgstr ""
+
 #: ../Demos/Cockpit/AssistView.ljos:113
 msgid "{0} m"
 msgstr ""
@@ -3062,6 +3082,10 @@ msgstr ""
 msgid "{0} minutes {1} seconds left, paused"
 msgstr ""
 
+#: ../Site/LightPage.ljos:306
+msgid "{0} more than the step before"
+msgstr ""
+
 #: ../Demos/Watch/MusicPage.ljos:70
 msgid "{0} of 10"
 msgstr ""
@@ -3076,6 +3100,10 @@ msgstr ""
 
 #: ../Demos/Watch/FacePulse.ljos:147
 msgid "{0} steps"
+msgstr ""
+
+#: ../Site/LightPage.ljos:438
+msgid "{0} with nothing shaken out, {1} % less"
 msgstr ""
 
 #: ../Demos/Cockpit/AssistView.ljos:166 ../Demos/Cockpit/Cluster.ljos:177 ../Demos/Cockpit/NavPanel.ljos:221 ../Demos/Cockpit/StatusBar.ljos:81

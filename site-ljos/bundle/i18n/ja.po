@@ -262,6 +262,10 @@ msgstr "変更前"
 msgid "Benchmarks"
 msgstr "ベンチマーク"
 
+#: ../Site/LightPage.ljos:359
+msgid "Beside them"
+msgstr "比較用"
+
 #: ../Site/HeroStage.ljos:34
 msgid "Beta week"
 msgstr "ベータ週間"
@@ -664,6 +668,10 @@ msgstr "以下の各アプリは 64 ビット Arm 向けのひとつのプログ
 msgid "Each app below is one program for 64-bit Arm, its source compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest to see where they ran."
 msgstr "以下の各アプリは 64 ビット Arm 向けのひとつのプログラムで、ソースはコンパイルして組み込まれ、パーサーはなく、Ljós のうち必要な部分だけを含みます。それぞれのディスク上とメモリ上の重さを、このブラウザータブで動く Debian ゲストで計測しました。同じゲストを起動すると、どこで動いたかがわかります。"
 
+#: ../Site/Landing.ljos:228
+msgid "Each app ships as one program with only the parts it reaches. <a href=\"/light/\">See how light a Ljós app is</a>, on disk and in memory."
+msgstr "各アプリは、届く部分だけを持つ 1 つのプログラムとして出荷されます。<a href=\"/light/\">Ljós アプリがどれだけ軽いかを見る</a>（ディスク上とメモリ上）。"
+
 #: ../Site/ReviewPage.ljos:210
 msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
 msgstr "各アプリのコード全体、そのデータ、それを計測したスクリプトは、このページのビルド元のコミットで、ひとつのリポジトリにあります。"
@@ -777,6 +785,10 @@ msgstr "最終状態（未実行）"
 msgid "Entry"
 msgstr "エントリ"
 
+#: ../Site/LightPage.ljos:411
+msgid "Every app, shaken by type"
+msgstr "各アプリ、型ごとに削ったもの"
+
 #: ../Site/ChartsCopy.ljos:9
 msgid "Every chart in Ljos.Charts, running right on this page. Adjust a control to rewrite and run its code, or open the code, edit it, and run your changes."
 msgstr "Ljos.Charts のすべてのチャートが、このページ上でそのまま動いています。コントロールを調整するとコードが書き換わって実行されます。コードを開いて編集し、変更を実行することもできます。"
@@ -832,10 +844,6 @@ msgstr "風量 {0} / {1}"
 #: ../Demos/Cockpit/ClimatePanel.ljos:139
 msgid "Fan {0}"
 msgstr "風量 {0}"
-
-#: ../Site/Landing.ljos:198
-msgid "Fast, and quiet when idle"
-msgstr "高速、待機時は静か"
 
 #: ../Site/ReviewCode.ljos:40
 msgid "Feature"
@@ -1191,6 +1199,10 @@ msgstr "ライト"
 #: ../Shells/Desktop.ljos:517
 msgid "Light colour scheme"
 msgstr "ライト配色"
+
+#: ../Site/Landing.ljos:225
+msgid "Light, fast, and quiet when idle"
+msgstr "軽量、高速、待機時は静か"
 
 #: ../Demos/Cockpit/ClimatePanel.ljos:244
 msgid "Linked"
@@ -2787,6 +2799,10 @@ msgstr "各アプリの重さ"
 msgid "What is Ljós?"
 msgstr "Ljós とは？"
 
+#: ../Site/LightPage.ljos:411
+msgid "What is left"
+msgstr "残っているもの"
+
 #: ../Site/ComponentTable.ljos:41
 msgid "What it changes"
 msgstr "変わるもの"
@@ -3047,6 +3063,10 @@ msgstr "バスケットに {0}"
 msgid "{0} kW"
 msgstr "{0} kW"
 
+#: ../Site/LightPage.ljos:306
+msgid "{0} less than the step before"
+msgstr "前のステップより {0} 少ない"
+
 #: ../Demos/Cockpit/AssistView.ljos:113
 msgid "{0} m"
 msgstr "{0} m"
@@ -3063,6 +3083,10 @@ msgstr "残り {0} 分 {1} 秒"
 msgid "{0} minutes {1} seconds left, paused"
 msgstr "残り {0} 分 {1} 秒（一時停止）"
 
+#: ../Site/LightPage.ljos:306
+msgid "{0} more than the step before"
+msgstr "前のステップより {0} 多い"
+
 #: ../Demos/Watch/MusicPage.ljos:70
 msgid "{0} of 10"
 msgstr "{0} / 10"
@@ -3078,6 +3102,10 @@ msgstr "{1} 件中 {0} 件完了"
 #: ../Demos/Watch/FacePulse.ljos:147
 msgid "{0} steps"
 msgstr "{0} 歩"
+
+#: ../Site/LightPage.ljos:438
+msgid "{0} with nothing shaken out, {1} % less"
+msgstr "何も削らないと {0}、{1} % 減"
 
 #: ../Demos/Cockpit/AssistView.ljos:166 ../Demos/Cockpit/Cluster.ljos:177 ../Demos/Cockpit/NavPanel.ljos:221 ../Demos/Cockpit/StatusBar.ljos:81
 msgid "{0} {1}"
@@ -3180,6 +3208,9 @@ msgstr "✓ {name}"
 
 #~ msgid "Entries shown"
 #~ msgstr "表示するエントリ"
+
+#~ msgid "Fast, and quiet when idle"
+#~ msgstr "高速、待機時は静か"
 
 #~ msgid "How an entry's code is compiled moves its numbers, so each says how. Qt Quick is measured both ways: ahead of time, its QML compiled into the program by qmlcachegen, and compiled at run time, built with INBOX_NO_CACHEGEN=ON and run with QML_DISABLE_DISK_CACHE=1 so nothing is kept between runs. Both stand in the same charts. CXX-Qt's QML is compiled ahead of time, Qt Bridge's at run time, and Ljós compiles at load: ljos run compiles the QML and TypeScript to its own IR in memory as the window opens. The table quotes each entry."
 #~ msgstr "エントリのコードのコンパイル方法は数値を左右するため、各エントリはその方法を述べます。Qt Quick は両方の方法で計測しています。事前コンパイル（QML を qmlcachegen でプログラムに組み込む）と、実行時コンパイル（INBOX_NO_CACHEGEN=ON でビルドし、実行間で何も残らないよう QML_DISABLE_DISK_CACHE=1 で実行）です。どちらも同じグラフに並びます。CXX-Qt の QML は事前に、Qt Bridge のものは実行時にコンパイルされ、Ljós は読み込み時にコンパイルします。ljos run はウィンドウが開くときに QML と TypeScript をメモリ上で独自の IR にコンパイルします。表は各エントリの言葉を引用しています。"

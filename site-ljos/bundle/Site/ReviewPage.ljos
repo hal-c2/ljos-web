@@ -437,6 +437,14 @@ Column {
             lineHeight: Theme.bodyLine
             wrap: Text.Wrap
         }
+        // Beside the numbers, what a Ljós app weighs on disk and in memory.
+        LinkButton {
+            x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
+            objectName: "reviewLight"
+            quiet: true
+            label: t`How light a Ljós app is`
+            href: "/light/"
+        }
         // This round's numbers, or each chart's over the review's commits.
         ReviewTabs {
             objectName: "reviewView"

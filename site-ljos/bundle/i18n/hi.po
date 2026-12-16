@@ -262,6 +262,10 @@ msgstr "पहले"
 msgid "Benchmarks"
 msgstr "बेंचमार्क"
 
+#: ../Site/LightPage.ljos:359
+msgid "Beside them"
+msgstr "इनके साथ"
+
 #: ../Site/HeroStage.ljos:34
 msgid "Beta week"
 msgstr "बीटा सप्ताह"
@@ -664,6 +668,10 @@ msgstr "नीचे का हर ऐप 64-बिट Arm के लिए ए�
 msgid "Each app below is one program for 64-bit Arm, its source compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest to see where they ran."
 msgstr "नीचे का हर ऐप 64-बिट Arm के लिए एक ही प्रोग्राम है, जिसमें उसका सोर्स कंपाइल होकर शामिल है, कोई पार्सर नहीं, और Ljós के सिर्फ़ वही हिस्से जो उसे चाहिए। यहाँ देखें कि हर एक डिस्क पर और मेमोरी में कितना भारी है, जिसे इसी ब्राउज़र टैब में चल रहे Debian गेस्ट में मापा गया। वही गेस्ट बूट करें और देखें कि ये कहाँ चले।"
 
+#: ../Site/Landing.ljos:228
+msgid "Each app ships as one program with only the parts it reaches. <a href=\"/light/\">See how light a Ljós app is</a>, on disk and in memory."
+msgstr "हर ऐप एक ही प्रोग्राम के रूप में आता है, जिसमें केवल वे हिस्से होते हैं जिन तक वह पहुँचता है। <a href=\"/light/\">देखें कि एक Ljós ऐप कितना हल्का है</a>, डिस्क पर और मेमोरी में।"
+
 #: ../Site/ReviewPage.ljos:210
 msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
 msgstr "हर ऐप का पूरा कोड, उसका डेटा और उसे मापने वाली स्क्रिप्ट एक ही रिपॉज़िटरी में हैं, उसी कमिट पर जिससे यह पेज बना है।"
@@ -777,6 +785,10 @@ msgstr "अंतिम परिणाम, चलाया नहीं गय�
 msgid "Entry"
 msgstr "प्रविष्टि"
 
+#: ../Site/LightPage.ljos:411
+msgid "Every app, shaken by type"
+msgstr "हर ऐप, प्रकार के अनुसार छँटा हुआ"
+
 #: ../Site/ChartsCopy.ljos:9
 msgid "Every chart in Ljos.Charts, running right on this page. Adjust a control to rewrite and run its code, or open the code, edit it, and run your changes."
 msgstr "Ljos.Charts का हर चार्ट, सीधे इसी पेज पर चलता हुआ। कोई कंट्रोल बदलें तो उसका कोड दोबारा लिखा और चलाया जाता है, या कोड खोलें, उसे संपादित करें और अपने बदलाव चलाएँ।"
@@ -832,10 +844,6 @@ msgstr "पंखे की गति {1} में से {0}"
 #: ../Demos/Cockpit/ClimatePanel.ljos:139
 msgid "Fan {0}"
 msgstr "पंखा {0}"
-
-#: ../Site/Landing.ljos:198
-msgid "Fast, and quiet when idle"
-msgstr "तेज़, और निष्क्रिय होने पर शांत"
 
 #: ../Site/ReviewCode.ljos:40
 msgid "Feature"
@@ -1191,6 +1199,10 @@ msgstr "लाइट"
 #: ../Shells/Desktop.ljos:517
 msgid "Light colour scheme"
 msgstr "लाइट रंग योजना"
+
+#: ../Site/Landing.ljos:225
+msgid "Light, fast, and quiet when idle"
+msgstr "हल्का, तेज़, और निष्क्रिय होने पर शांत"
 
 #: ../Demos/Cockpit/ClimatePanel.ljos:244
 msgid "Linked"
@@ -2787,6 +2799,10 @@ msgstr "हर ऐप का वज़न"
 msgid "What is Ljós?"
 msgstr "Ljós क्या है?"
 
+#: ../Site/LightPage.ljos:411
+msgid "What is left"
+msgstr "क्या बचा है"
+
 #: ../Site/ComponentTable.ljos:41
 msgid "What it changes"
 msgstr "क्या बदलता है"
@@ -3047,6 +3063,10 @@ msgstr "बास्केट में {0}"
 msgid "{0} kW"
 msgstr "{0} kW"
 
+#: ../Site/LightPage.ljos:306
+msgid "{0} less than the step before"
+msgstr "पिछले चरण से {0} कम"
+
 #: ../Demos/Cockpit/AssistView.ljos:113
 msgid "{0} m"
 msgstr "{0} m"
@@ -3063,6 +3083,10 @@ msgstr "{0} मिनट {1} सेकंड शेष"
 msgid "{0} minutes {1} seconds left, paused"
 msgstr "{0} मिनट {1} सेकंड शेष, रुका हुआ"
 
+#: ../Site/LightPage.ljos:306
+msgid "{0} more than the step before"
+msgstr "पिछले चरण से {0} अधिक"
+
 #: ../Demos/Watch/MusicPage.ljos:70
 msgid "{0} of 10"
 msgstr "10 में से {0}"
@@ -3078,6 +3102,10 @@ msgstr "{1} में से {0} पूर्ण"
 #: ../Demos/Watch/FacePulse.ljos:147
 msgid "{0} steps"
 msgstr "{0} कदम"
+
+#: ../Site/LightPage.ljos:438
+msgid "{0} with nothing shaken out, {1} % less"
+msgstr "कुछ भी छाँटे बिना {0}, {1} % कम"
 
 #: ../Demos/Cockpit/AssistView.ljos:166 ../Demos/Cockpit/Cluster.ljos:177 ../Demos/Cockpit/NavPanel.ljos:221 ../Demos/Cockpit/StatusBar.ljos:81
 msgid "{0} {1}"
@@ -3180,6 +3208,9 @@ msgstr "✓ {name}"
 
 #~ msgid "Entries shown"
 #~ msgstr "दिखाई गई प्रविष्टियाँ"
+
+#~ msgid "Fast, and quiet when idle"
+#~ msgstr "तेज़, और निष्क्रिय होने पर शांत"
 
 #~ msgid "How an entry's code is compiled moves its numbers, so each says how. Qt Quick is measured both ways: ahead of time, its QML compiled into the program by qmlcachegen, and compiled at run time, built with INBOX_NO_CACHEGEN=ON and run with QML_DISABLE_DISK_CACHE=1 so nothing is kept between runs. Both stand in the same charts. CXX-Qt's QML is compiled ahead of time, Qt Bridge's at run time, and Ljós compiles at load: ljos run compiles the QML and TypeScript to its own IR in memory as the window opens. The table quotes each entry."
 #~ msgstr "किसी प्रविष्टि का कोड कैसे कंपाइल होता है, इससे उसकी संख्याएँ बदलती हैं, इसलिए हर एक बताती है कैसे। Qt Quick को दोनों तरह मापा गया है: पहले से, उसका QML qmlcachegen द्वारा प्रोग्राम में कंपाइल करके, और रन टाइम पर कंपाइल करके, INBOX_NO_CACHEGEN=ON के साथ बनाकर और QML_DISABLE_DISK_CACHE=1 के साथ चलाकर ताकि रनों के बीच कुछ न बचे। दोनों एक ही चार्ट में हैं। CXX-Qt का QML पहले से कंपाइल होता है, Qt Bridge का रन टाइम पर, और Ljós लोड पर कंपाइल करता है: ljos run विंडो खुलते समय QML और TypeScript को मेमोरी में अपने IR में कंपाइल करता है। तालिका हर प्रविष्टि को उद्धृत करती है।"

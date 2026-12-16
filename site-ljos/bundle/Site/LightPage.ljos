@@ -299,21 +299,42 @@ Column {
             Item {
                 id: step
                 required property Data.Step modelData
+                required property int index
+                // What this step left out of the one before it: none for
+                // the first, the release build it starts from.
+                readonly property real saved: Data.savedAt(light.data.steps, step.index)
+                readonly property string savedWords: step.saved > 0 ? t`${Data.megabytes(step.saved)} less than the step before` : step.saved < 0 ? t`${Data.megabytes(-step.saved)} more than the step before` : ""
                 width: light.width
                 height: Math.max(stepWords.implicitHeight, stepSize.implicitHeight)
                 Accessible.role: Accessible.StaticText
-                Accessible.name: step.modelData.what + ": " + Data.megabytes(step.modelData.bytes)
+                Accessible.name: step.modelData.what + ": " + Data.megabytes(step.modelData.bytes) + (step.savedWords !== "" ? ", " + step.savedWords : "")
 
-                Text {
+                Column {
                     id: stepWords
                     width: parent.width - stepSize.width - Theme.l
-                    text: step.modelData.what
-                    color: Theme.text
-                    font.family: Theme.sans
-                    font.size: Theme.bodySize
-                    lineHeightMode: Text.FixedHeight
-                    lineHeight: Theme.bodyLine
-                    wrap: Text.Wrap
+                    spacing: Theme.xxs
+
+                    Text {
+                        width: parent.width
+                        text: step.modelData.what
+                        color: Theme.text
+                        font.family: Theme.sans
+                        font.size: Theme.bodySize
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Theme.bodyLine
+                        wrap: Text.Wrap
+                    }
+                    Text {
+                        width: parent.width
+                        visible: step.savedWords !== ""
+                        text: step.savedWords
+                        color: Theme.textMuted
+                        font.family: Theme.sans
+                        font.size: Theme.captionSize + 1
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Theme.captionLine + 4
+                        wrap: Text.Wrap
+                    }
                 }
                 Text {
                     id: stepSize
@@ -328,6 +349,167 @@ Column {
                     lineHeight: Theme.bodyLine
                     align: Text.AlignRight
                 }
+            }
+        }
+
+        // Builds beside the steps, to compare with them.
+        Text {
+            width: parent.width
+            visible: light.data.beside.length > 0
+            text: t`Beside them`
+            color: Theme.text
+            font.family: Theme.sans
+            font.size: Theme.titleSize
+            font.weight: Font.Bold
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Theme.titleLine
+            wrap: Text.Wrap
+            readonly property int headingLevel: 3
+            Accessible.role: Accessible.Heading
+        }
+        Repeater {
+            model: light.data.beside
+            Item {
+                id: aside
+                required property Data.Step modelData
+                width: light.width
+                height: Math.max(asideWords.implicitHeight, asideSize.implicitHeight)
+                Accessible.role: Accessible.StaticText
+                Accessible.name: aside.modelData.what + ": " + Data.megabytes(aside.modelData.bytes)
+
+                Text {
+                    id: asideWords
+                    width: parent.width - asideSize.width - Theme.l
+                    text: aside.modelData.what
+                    color: Theme.text
+                    font.family: Theme.sans
+                    font.size: Theme.bodySize
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Theme.bodyLine
+                    wrap: Text.Wrap
+                }
+                Text {
+                    id: asideSize
+                    x: parent.width - width
+                    width: 96
+                    text: Data.megabytes(aside.modelData.bytes)
+                    elide: Text.ElideRight
+                    color: Theme.text
+                    font.family: Theme.mono
+                    font.size: Theme.bodySize
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Theme.bodyLine
+                    align: Text.AlignRight
+                }
+            }
+        }
+
+        // Every app shaken by type beside the same app with nothing shaken.
+        Text {
+            width: parent.width
+            visible: light.data.shaken.length > 0
+            text: t`Every app, shaken by type`
+            color: Theme.text
+            font.family: Theme.sans
+            font.size: Theme.titleSize
+            font.weight: Font.Bold
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Theme.titleLine
+            wrap: Text.Wrap
+            readonly property int headingLevel: 3
+            Accessible.role: Accessible.Heading
+        }
+        Text {
+            width: Math.min(light.width, Theme.measure)
+            visible: light.data.shaken.length > 0
+            text: light.data.shakenIntro
+            color: Theme.textMuted
+            font.family: Theme.sans
+            font.size: Theme.bodySize
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Theme.bodyLine
+            wrap: Text.Wrap
+        }
+        Repeater {
+            model: light.data.shaken
+            Item {
+                id: shake
+                required property Data.Shaken modelData
+                readonly property string fromWords: t`${Data.megabytes(shake.modelData.none)} with nothing shaken out, ${Data.shakenPercent(shake.modelData)} % less`
+                width: light.width
+                height: Math.max(shakeWords.implicitHeight, shakeSize.implicitHeight)
+                Accessible.role: Accessible.StaticText
+                Accessible.name: shake.modelData.name + ": " + Data.megabytes(shake.modelData.types) + ", " + shake.fromWords
+
+                Column {
+                    id: shakeWords
+                    width: parent.width - shakeSize.width - Theme.l
+                    spacing: Theme.xxs
+
+                    Text {
+                        width: parent.width
+                        text: shake.modelData.name
+                        color: Theme.text
+                        font.family: Theme.sans
+                        font.size: Theme.bodySize
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Theme.bodyLine
+                        wrap: Text.Wrap
+                    }
+                    Text {
+                        width: parent.width
+                        text: shake.fromWords
+                        color: Theme.textMuted
+                        font.family: Theme.sans
+                        font.size: Theme.captionSize + 1
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Theme.captionLine + 4
+                        wrap: Text.Wrap
+                    }
+                }
+                Text {
+                    id: shakeSize
+                    x: parent.width - width
+                    width: 96
+                    text: Data.megabytes(shake.modelData.types)
+                    elide: Text.ElideRight
+                    color: Theme.text
+                    font.family: Theme.mono
+                    font.size: Theme.bodySize
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Theme.bodyLine
+                    align: Text.AlignRight
+                }
+            }
+        }
+
+        // What the program shipped still carries, and why.
+        Text {
+            width: parent.width
+            visible: light.data.left.length > 0
+            text: t`What is left`
+            color: Theme.text
+            font.family: Theme.sans
+            font.size: Theme.titleSize
+            font.weight: Font.Bold
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Theme.titleLine
+            wrap: Text.Wrap
+            readonly property int headingLevel: 3
+            Accessible.role: Accessible.Heading
+        }
+        Repeater {
+            model: light.data.left
+            Text {
+                required property string modelData
+                width: Math.min(light.width, Theme.measure)
+                text: modelData
+                color: Theme.text
+                font.family: Theme.sans
+                font.size: Theme.bodySize
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Theme.bodyLine
+                wrap: Text.Wrap
             }
         }
     }

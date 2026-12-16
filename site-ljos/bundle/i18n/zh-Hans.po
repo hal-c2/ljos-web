@@ -262,6 +262,10 @@ msgstr "改前"
 msgid "Benchmarks"
 msgstr "基准测试"
 
+#: ../Site/LightPage.ljos:359
+msgid "Beside them"
+msgstr "对照"
+
 #: ../Site/HeroStage.ljos:34
 msgid "Beta week"
 msgstr "公测周"
@@ -664,6 +668,10 @@ msgstr "下面每个应用都是一个面向 64 位 Arm 的程序，源码已编
 msgid "Each app below is one program for 64-bit Arm, its source compiled in, with no parser and only the parts of Ljós it asks for. Here is what each weighs, on disk and in memory, measured in a Debian guest that runs in this browser tab. Boot the same guest to see where they ran."
 msgstr "下面每个应用都是一个面向 64 位 Arm 的程序，源码已编译在内，不带解析器，只含它所需要的 Ljós 部分。以下是每个应用在磁盘和内存中的占用，测量自运行在此浏览器标签页中的 Debian 客户机。启动同一台客户机，看看它们是在哪里运行的。"
 
+#: ../Site/Landing.ljos:228
+msgid "Each app ships as one program with only the parts it reaches. <a href=\"/light/\">See how light a Ljós app is</a>, on disk and in memory."
+msgstr "每个应用都作为单个程序发布，只带上它用得到的部分。<a href=\"/light/\">看看 Ljós 应用有多轻</a>，包括磁盘占用和内存占用。"
+
 #: ../Site/ReviewPage.ljos:210
 msgid "Each app's whole code, its data and the scripts that measured them are in one repository, at the commit this page is built from."
 msgstr "每个应用的完整代码、数据和测量它们的脚本都在同一个仓库里，位于构建本页的那次提交。"
@@ -777,6 +785,10 @@ msgstr "最终效果，未运行"
 msgid "Entry"
 msgstr "参评项"
 
+#: ../Site/LightPage.ljos:411
+msgid "Every app, shaken by type"
+msgstr "每个应用，按类型裁剪后"
+
 #: ../Site/ChartsCopy.ljos:9
 msgid "Every chart in Ljos.Charts, running right on this page. Adjust a control to rewrite and run its code, or open the code, edit it, and run your changes."
 msgstr "Ljos.Charts 中的每个图表都直接在本页运行。调整控件即可改写并运行它的代码，也可以打开代码、编辑后运行你的修改。"
@@ -832,10 +844,6 @@ msgstr "风速 {0} / {1}"
 #: ../Demos/Cockpit/ClimatePanel.ljos:139
 msgid "Fan {0}"
 msgstr "风速 {0}"
-
-#: ../Site/Landing.ljos:198
-msgid "Fast, and quiet when idle"
-msgstr "响应迅捷，空闲时零打扰"
 
 #: ../Site/ReviewCode.ljos:40
 msgid "Feature"
@@ -1191,6 +1199,10 @@ msgstr "浅色"
 #: ../Shells/Desktop.ljos:517
 msgid "Light colour scheme"
 msgstr "浅色配色方案"
+
+#: ../Site/Landing.ljos:225
+msgid "Light, fast, and quiet when idle"
+msgstr "轻巧、迅捷，空闲时零打扰"
 
 #: ../Demos/Cockpit/ClimatePanel.ljos:244
 msgid "Linked"
@@ -2787,6 +2799,10 @@ msgstr "每个应用的分量"
 msgid "What is Ljós?"
 msgstr "什么是 Ljós？"
 
+#: ../Site/LightPage.ljos:411
+msgid "What is left"
+msgstr "还剩什么"
+
 #: ../Site/ComponentTable.ljos:41
 msgid "What it changes"
 msgstr "作用"
@@ -3047,6 +3063,10 @@ msgstr "购物篮中 {0}"
 msgid "{0} kW"
 msgstr "{0} kW"
 
+#: ../Site/LightPage.ljos:306
+msgid "{0} less than the step before"
+msgstr "比上一步少 {0}"
+
 #: ../Demos/Cockpit/AssistView.ljos:113
 msgid "{0} m"
 msgstr "{0} m"
@@ -3063,6 +3083,10 @@ msgstr "剩余 {0} 分 {1} 秒"
 msgid "{0} minutes {1} seconds left, paused"
 msgstr "剩余 {0} 分 {1} 秒，已暂停"
 
+#: ../Site/LightPage.ljos:306
+msgid "{0} more than the step before"
+msgstr "比上一步多 {0}"
+
 #: ../Demos/Watch/MusicPage.ljos:70
 msgid "{0} of 10"
 msgstr "{0} / 10"
@@ -3078,6 +3102,10 @@ msgstr "已完成 {0} / {1}"
 #: ../Demos/Watch/FacePulse.ljos:147
 msgid "{0} steps"
 msgstr "{0} 步"
+
+#: ../Site/LightPage.ljos:438
+msgid "{0} with nothing shaken out, {1} % less"
+msgstr "不裁剪时 {0}，减少 {1} %"
 
 #: ../Demos/Cockpit/AssistView.ljos:166 ../Demos/Cockpit/Cluster.ljos:177 ../Demos/Cockpit/NavPanel.ljos:221 ../Demos/Cockpit/StatusBar.ljos:81
 msgid "{0} {1}"
@@ -3180,6 +3208,9 @@ msgstr "✓ {name}"
 
 #~ msgid "Entries shown"
 #~ msgstr "显示的参评项"
+
+#~ msgid "Fast, and quiet when idle"
+#~ msgstr "响应迅捷，空闲时零打扰"
 
 #~ msgid "How an entry's code is compiled moves its numbers, so each says how. Qt Quick is measured both ways: ahead of time, its QML compiled into the program by qmlcachegen, and compiled at run time, built with INBOX_NO_CACHEGEN=ON and run with QML_DISABLE_DISK_CACHE=1 so nothing is kept between runs. Both stand in the same charts. CXX-Qt's QML is compiled ahead of time, Qt Bridge's at run time, and Ljós compiles at load: ljos run compiles the QML and TypeScript to its own IR in memory as the window opens. The table quotes each entry."
 #~ msgstr "参评项代码的编译方式会影响其数字，所以每项都说明了方式。Qt Quick 两种方式都测量了：预先编译，由 qmlcachegen 把它的 QML 编译进程序；以及运行时编译，用 INBOX_NO_CACHEGEN=ON 构建，并用 QML_DISABLE_DISK_CACHE=1 运行，使两次运行之间不保留任何东西。两者出现在同样的图表中。CXX-Qt 的 QML 预先编译，Qt Bridge 的在运行时编译，而 Ljós 在加载时编译：ljos run 在窗口打开时把 QML 和 TypeScript 在内存中编译为自己的 IR。表格引用了每个参评项的原话。"

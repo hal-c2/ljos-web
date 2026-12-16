@@ -282,14 +282,14 @@ index 0000000..bd8bf7f
 +// SPDX-License-Identifier: MIT
 +// Copyright (C) 2026 Ljós contributors
 +// The files the Ljós apps fetch (common.ts), pinned: written by a script
-+// from the builds of ljos-ui 6e5005912 on 2026-12-01.
++// from the builds of ljos-ui b61a09b0a on 2026-12-16.
 +export interface Pin { sha256: string; size: number; ext: ".gz" | ".tgz" }
 +export const PINS = {
-+	"ljos-car-cockpit": { sha256: "9d9c540f71cd057625db13f9f51fb2d362c89eb35a428d68366d6eee280af315", size: 16598225, ext: ".gz" },
-+	"ljos-inbox": { sha256: "5f8e8ef2eb2d99beaebb1f1b28a2a8fafd3af8bd11285ef5ff016594ca873608", size: 14918794, ext: ".gz" },
-+	"ljos": { sha256: "d88ff69e1f29a55db2fc95461acfbe05aad8a97a4a2014b8ff7b8c46facf9037", size: 49524725, ext: ".gz" },
-+	"ljos-smartwatch-inspector": { sha256: "6c2828fec1f9a2a14fdf1a1fe2d8b4589bbd8383ec9cdafc296d391c666ee2ea", size: 19731821, ext: ".gz" },
-+	"ljos-smartwatch": { sha256: "c62f9db93884922d57bd675c9f1c85cdc55ccafa8ffd929f4ff672fbcdb0d9cb", size: 16015841, ext: ".gz" },
++	"ljos-car-cockpit": { sha256: "f91626aa62087e5d10202d23d374b34fb4927cfbdb04bb222024c99d27de3038", size: 14524967, ext: ".gz" },
++	"ljos-inbox": { sha256: "1bdaf982eeb654538f5e906da4226033953ad58e8bd3b610470e607a95e3e406", size: 14212989, ext: ".gz" },
++	"ljos": { sha256: "560f30d39eb53639e380903b9e598e81dbc121aec00ffb50af2a52ac8e2572aa", size: 55411524, ext: ".gz" },
++	"ljos-smartwatch-inspector": { sha256: "4ce2d915f6c17175010d83558bb3d8a8bc6ece2eb8c750b9878b66b911f92861", size: 21605140, ext: ".gz" },
++	"ljos-smartwatch": { sha256: "10abef43d212f6c809a5772bb77456e32ccbadd41c01fc5dd5e30f6f7e37df65", size: 12670553, ext: ".gz" },
 +	"mail": { sha256: "b3b2a3b688567314287d78254e2ceac51bebdfdd35dfafe2dfce51be88437b45", size: 3678960, ext: ".tgz" },
 +	"runtime": { sha256: "f395a2dd0f99a80b1078fcafbd5da66d909e491a149d79db36c7b512babd0431", size: 1295690, ext: ".tgz" },
 +} satisfies Record<string, Pin>;
