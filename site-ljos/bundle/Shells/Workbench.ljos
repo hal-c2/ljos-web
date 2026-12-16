@@ -175,6 +175,9 @@ Rectangle {
                     property bool made: false
                     Component.onCompleted: made = true
                     visible: made && over.hovered
+                    // The wait the header's tips have: a pointer passing
+                    // over the activity bar raises none.
+                    delay: 600
                     text: tool.tip
                     // Where it starts, read from the left; a right-to-left page
                     // sets it as far from the right (LayoutMirroring).
