@@ -42,11 +42,19 @@ const onDemosPage = [
   { name: "motion", what: "the motion demo", picture: "demo-motion", inputs: ["bundle/Demos/Motion.ljos", "bundle/Demos/logic/motion.ts", "bundle/motion.js"] },
 ].map((demo) => ({ ...demo, route: PAGE.route, sizes: [["page", PAGE.shape]], inputs: [...demo.inputs, ...PAGE.inputs, ...SHARED] }));
 
+// The demos drawn on a GPU rather than in software: what a reader sees
+// of them is drawn by their own GPU, and software lights and shades it
+// otherwise (the cockpit's car, which wgpu draws on WebGPU where the
+// browser has it). They are drawn on the machine's GPU, WebGPU on, and
+// compared only on the GPU that drew them (capture-fallbacks.mjs).
+const ON_A_GPU = new Set(["cockpit"]);
+
 // The pro demos (Demos/pro.json): their apps come from ljos-ui at the
 // commit site-ljos/ljos-ui.sha pins, so the pin is what they are drawn
 // from, with the file that runs each in its frame.
 const pro = demos.map((demo) => ({
   name: demo.name,
+  gpu: ON_A_GPU.has(demo.name),
   what: demo.what,
   picture: demo.picture,
   route: route(demo),
@@ -114,16 +122,19 @@ export function shippedPictures(root = siteRoot) {
   return [...assets, ...media].sort();
 }
 
-// Whether the made pictures were drawn by another browser than `now`
-// ({ chromium, renderer }, the one a check runs in), and if so, what to
-// say. Pixels are compared only between drawings of one Chromium on one
-// renderer: another rounds and encodes otherwise, and a check that went
-// on would fail every picture as drift without naming why. Null when
-// every picture was drawn by what runs now.
+const by = ({ chromium, renderer } = {}) => `Chromium ${chromium ?? "(not recorded)"} on ${renderer ?? "(no renderer recorded)"}`;
+
+// Whether the made pictures drawn in software were drawn by another
+// browser than `now` ({ chromium, renderer }, the one a check runs in),
+// and if so, what to say. Pixels are compared only between drawings of
+// one Chromium on one renderer: another rounds and encodes otherwise, and
+// a check that went on would fail every picture as drift without naming
+// why. Null when every one was drawn by what runs now. The pictures drawn
+// on a GPU are another machine's by design, and left to `gpuElsewhere`.
 export function drawnByAnother(made, now) {
-  const by = ({ chromium, renderer } = {}) => `Chromium ${chromium ?? "(not recorded)"} on ${renderer ?? "(no renderer recorded)"}`;
   const others = Object.values(made)
     .map(({ drawn }) => drawn)
+    .filter((drawn) => !drawn?.gpu)
     .filter((drawn) => drawn?.chromium !== now.chromium || drawn?.renderer !== now.renderer);
   if (!others.length) return null;
   return (
@@ -132,6 +143,21 @@ export function drawnByAnother(made, now) {
     "Draw them again with `mise run site:pictures`, look at them, and commit them with pictures.json."
   );
 }
+
+// Why a picture drawn on a GPU (`drawn`, its manifest entry's) cannot be
+// compared on `now` ({ chromium, renderer, webgpu }, the GPU browser a
+// check runs, or null on a machine with none), or null where it can: its
+// pixels are that GPU's, and another rounds, filters and shades them
+// otherwise.
+export function gpuElsewhere(drawn, now) {
+  if (!now) return `it was drawn on ${by(drawn)}, and this machine draws in software only`;
+  if (drawn?.chromium !== now.chromium || drawn?.renderer !== now.renderer) return `it was drawn on ${by(drawn)}, and this check runs ${by(now)}`;
+  return null;
+}
+
+// Whether a browser's renderers are a GPU's: WebGL 2 not drawn in
+// software, and a WebGPU adapter that is not the fallback one.
+export const onAGpu = ({ renderer, webgpu }) => Boolean(renderer && webgpu && !/swiftshader|llvmpipe|softpipe|lavapipe/i.test(`${renderer} ${webgpu}`));
 
 // In the page, given a demo's Run: the demo's frame, which is the box
 // around Run of the demo's own shape over the toolbar Run is in, scrolled

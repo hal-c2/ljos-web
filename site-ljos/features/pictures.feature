@@ -43,7 +43,7 @@ Feature: Every picture the site shows comes from the build it ships with
 
   Scenario: The task draws the same picture twice
     When `mise run site:pictures` draws the pictures on any machine
-    Then it draws in software at a fixed size, scale and clock, with the site's own fonts
+    Then it draws in software at a fixed size, scale and clock, with the site's own fonts, all but the pictures a recipe says are drawn on a GPU
     And `mise run site:pictures --check` finds each committed picture within its tolerance of the new one
     And where one is not, it fails, naming the picture, and writes the difference as an image beside the new one
 
@@ -72,14 +72,24 @@ Feature: Every picture the site shows comes from the build it ships with
     And a text set in the browser's sans-serif is refused for the family it asks for, whatever face that is on this machine
     And text that is hidden, or outside the picture, is not looked at
 
+  Scenario: A demo a reader sees drawn by their GPU is pictured on one
+    Given a recipe that says its demo is drawn on a GPU, as the cockpit's is: its 3D car is lit and shaded by the reader's GPU, which software does not draw alike
+    When `mise run site:pictures` draws it on a machine with a GPU
+    Then it is drawn with that GPU, WebGL 2 on it and WebGPU on, as a reader's browser draws it, at the same fixed size, scale and clock
+    And the manifest records that it was drawn on a GPU, naming the renderer and the WebGPU adapter that drew it
+    And on a machine where WebGL 2 is drawn in software, or WebGPU has only its fallback adapter, it is left as it was and said to be, and asking for it by name fails, naming why
+    And `mise run site:pictures --check` compares it only on the Chromium and GPU that drew it; elsewhere it says it is left out and why, and still checks every picture drawn in software
+    And it is held to its sources as every made picture is, so a change to the demo makes it stale on every machine
+
   Scenario: A check in another Chromium than drew the pictures says so once
     Given the manifest records the Chromium and the renderer that drew each made picture
-    When `mise run site:pictures --check` runs in another Chromium, or on another renderer
+    When `mise run site:pictures --check` runs in another Chromium, or on another renderer than drew the pictures drawn in software
     Then it fails before comparing a picture, with one message naming the Chromium and renderer that drew them and the ones it has
     And it says to draw them again with `mise run site:pictures`, rather than failing each picture as drift
 
   Scenario: The site is never deployed with a picture its build would not draw
     When a change reaches main
-    Then CI draws every made picture again from the site it built and compares each with the committed one
+    Then CI draws every made picture drawn in software again from the site it built and compares each with the committed one
+    And a picture drawn on a GPU, which CI's runners have none of, is still held to its sources
     And the site deploys only once they match
     And a run that finds a difference keeps the new pictures and their differences for download

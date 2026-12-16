@@ -15,10 +15,10 @@
 // which tests/made-pictures.spec.js holds the sources to. Look at them
 // before committing.
 //
-// --check first asks whether the committed pictures were drawn by the
-// Chromium and renderer it runs in, as pictures.json records; where not
-// (a new Playwright, say), it fails at once, naming both, since every
-// picture would differ for that one cause. Then it draws them again into
+// --check first asks whether the committed pictures drawn in software
+// were drawn by the Chromium and renderer it runs in, as pictures.json
+// records; where not (a new Playwright, say), it fails at once, naming
+// both, since every picture would differ for that one cause. Then it draws them again into
 // --out (test-results/pictures by default) and compares each with the
 // committed one; where more of the picture
 // differs than its tolerance, it writes <picture>.diff.png beside the new
@@ -36,13 +36,22 @@
 // glyph and the machine's font it fell back to (picture-fonts.mjs),
 // since each machine falls back to a font of its own.
 //
+// A recipe may say its demo is drawn on a GPU (made-pictures.mjs
+// `ON_A_GPU`): what a reader sees of it, a 3D car say, is lit and shaded
+// by their GPU, and software draws it otherwise. Those are drawn with the
+// machine's GPU (ANGLE on Vulkan for WebGL 2, WebGPU on), the rest as
+// above, and their entries say so (`drawn.gpu`, with the WebGPU adapter).
+// A machine with no GPU leaves them as they were, and fails when asked
+// for one by name; --check compares them only on the Chromium and GPU
+// that drew them, and elsewhere says it left them out, and why.
+//
 // The browser encodes the WebP itself (a canvas), so no image tool is
 // needed beside Playwright.
 import { chromium } from "@playwright/test";
 import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
-import { digestOf, drawnByAnother, frameAround, inputsOf, manifestPath, readManifest, recipes, shots as allShots, siteRoot } from "./made-pictures.mjs";
+import { digestOf, drawnByAnother, frameAround, gpuElsewhere, inputsOf, manifestPath, onAGpu, readManifest, recipes, shots as allShots, siteRoot } from "./made-pictures.mjs";
 import { refusal, textInOtherFonts } from "./picture-fonts.mjs";
 
 const args = process.argv.slice(2);
@@ -52,7 +61,8 @@ const outAt = args.indexOf("--out");
 const outArg = outAt >= 0 ? args.splice(outAt, 2)[1] : null;
 const unknown = args.filter((name) => !recipes.some((recipe) => recipe.name === name));
 if (unknown.length) throw new Error(`no demo picture ${unknown.join(", ")}; there are ${recipes.map((recipe) => recipe.name).join(", ")}`);
-const shots = args.length ? allShots.filter((shot) => args.includes(shot.recipe.name)) : allShots;
+const named = args.length > 0;
+const shots = named ? allShots.filter((shot) => args.includes(shot.recipe.name)) : allShots;
 // Drawn into bundle/assets, unless asked for elsewhere or checking.
 const outDir = outArg ? resolve(outArg) : check ? join(siteRoot, "test-results/pictures") : null;
 if (outDir) mkdirSync(outDir, { recursive: true });
@@ -61,6 +71,10 @@ if (outDir) mkdirSync(outDir, { recursive: true });
 // a runner and a desktop draw the same; without WebGPU the 3D demos draw
 // with wgpu on WebGL 2, as for a reader whose browser has no WebGPU.
 const SOFTWARE = ["--disable-features=WebGPU", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
+// The machine's GPU, as a reader's browser uses theirs: WebGL 2 through
+// ANGLE on Vulkan, and WebGPU, which Chromium on Linux keeps behind these
+// flags, on.
+const GPU = ["--use-angle=vulkan", "--enable-features=Vulkan,WebGPU", "--enable-unsafe-webgpu", "--ignore-gpu-blocklist"];
 // The moment the page believes it is, at load; held from a minute on.
 const HELD_AT = Date.UTC(2026, 0, 1, 9, 41);
 // How long a demo runs on its held clock after it is drawn, before the
@@ -82,6 +96,8 @@ const server = spawn(process.execPath, [join(siteRoot, "scripts/serve.mjs"), joi
 const differing = [];
 const refused = [];
 const drawn = [];
+const leftOut = [];
+const cannot = [];
 let browserVersion = null;
 let drawnElsewhere = null;
 try {
@@ -92,27 +108,54 @@ try {
     if (i > 60) throw new Error("the site's server did not start; is it built (pnpm --filter ljos-site-ljos build)?");
     await new Promise((done) => setTimeout(done, 250));
   }
-  const browser = await chromium.launch({ args: SOFTWARE });
-  browserVersion = browser.version();
+  const software = await chromium.launch({ args: SOFTWARE });
+  browserVersion = software.version();
+  // The GPU's browser, for the recipes drawn on one, where this machine
+  // has a GPU: null where its WebGL 2 or WebGPU is software's.
+  let gpu = null;
+  let onGpu = null;
+  if (shots.some(({ recipe }) => recipe.gpu)) {
+    gpu = await chromium.launch({ args: GPU });
+    onGpu = { chromium: gpu.version(), ...(await inPage(gpu, renderersOf)) };
+    if (!onAGpu(onGpu)) {
+      console.log(`no GPU here: WebGL 2 is drawn by ${onGpu.renderer ?? "nothing"}, and WebGPU's adapter is ${onGpu.webgpu ?? "none"}`);
+      await gpu.close();
+      gpu = null;
+      onGpu = null;
+    }
+  }
+  const made = readManifest().made ?? {};
   if (check) {
-    const made = readManifest().made ?? {};
     const committed = shots.map(({ file }) => made[file]).filter(Boolean);
-    drawnElsewhere = drawnByAnother(committed, { chromium: browserVersion, renderer: await inPage(browser, rendererOf) });
+    drawnElsewhere = drawnByAnother(committed, { chromium: browserVersion, renderer: (await inPage(software, renderersOf)).renderer });
   }
   for (const shot of drawnElsewhere ? [] : shots) {
+    const name = basename(shot.file);
+    if (shot.recipe.gpu && check) {
+      const why = gpuElsewhere(made[shot.file]?.drawn, onGpu);
+      if (why) {
+        leftOut.push(`${name}: ${why}`);
+        console.log(`left   ${leftOut.at(-1)}`);
+        continue;
+      }
+    } else if (shot.recipe.gpu && !gpu) {
+      (named ? cannot : leftOut).push(`${name}: it is drawn on a GPU, and this machine draws in software only`);
+      console.log(`${named ? "CANNOT" : "left  "} ${name}, as it was: it is drawn on a GPU, and this machine has none`);
+      continue;
+    }
+    const browser = shot.recipe.gpu ? gpu : software;
     const started = Date.now();
     const { png, renderer, frames, strays } = await draw(browser, shot);
-    const name = basename(shot.file);
     // Neither written nor compared: it would differ on the next machine.
     if (strays.length) {
       refused.push(`${name}: ${refusal(strays)}`);
       console.log(`REFUSE ${refused.at(-1)}`);
       continue;
     }
-    const webp = await encode(browser, png, shot.at.width);
+    const webp = await encode(software, png, shot.at.width);
     if (check) {
       writeFileSync(join(outDir, name), webp);
-      const found = await compare(browser, readFileSync(join(siteRoot, shot.file)), webp);
+      const found = await compare(software, readFileSync(join(siteRoot, shot.file)), webp);
       const tolerance = readManifest().made?.[shot.file]?.tolerance ?? TOLERANCE;
       const line = `${name}: ${(found.share * 100).toFixed(2)} % of its pixels differ (tolerance ${(tolerance * 100).toFixed(2)} %)`;
       if (found.sized && found.share <= tolerance) console.log(`same   ${line}`);
@@ -124,11 +167,12 @@ try {
       }
     } else {
       writeFileSync(outDir ? join(outDir, name) : join(siteRoot, shot.file), webp);
-      drawn.push({ shot, renderer });
-      console.log(`drew ${name} in ${((Date.now() - started) / 1000).toFixed(1)} s (${frames} frames to draw it)`);
+      drawn.push({ shot, renderer, on: shot.recipe.gpu ? onGpu : null });
+      console.log(`drew ${name}${shot.recipe.gpu ? ` on ${onGpu.renderer}` : ""} in ${((Date.now() - started) / 1000).toFixed(1)} s (${frames} frames to draw it)`);
     }
   }
-  await browser.close();
+  await software.close();
+  await gpu?.close();
 } finally {
   server.kill();
 }
@@ -139,13 +183,15 @@ if (!check && !outDir && drawn.length) {
   const manifest = readManifest();
   const head = git("rev-parse", "HEAD");
   const pin = readFileSync(join(siteRoot, "ljos-ui.sha"), "utf8").trim();
-  for (const { shot, renderer } of drawn) {
+  for (const { shot, renderer, on } of drawn) {
     const changed = git("status", "--porcelain", "--", ...shot.recipe.inputs) !== "";
     manifest.made[shot.file] = {
       recipe: shot.recipe.name,
       size: shot.size,
       scheme: shot.scheme,
-      drawn: { commit: head, uncommitted: changed, ljosUi: pin, renderer, chromium: browserVersion },
+      drawn: on
+        ? { commit: head, uncommitted: changed, ljosUi: pin, gpu: true, renderer, webgpu: on.webgpu, chromium: on.chromium }
+        : { commit: head, uncommitted: changed, ljosUi: pin, renderer, chromium: browserVersion },
       from: inputsOf(shot.recipe),
       digest: digestOf(join(siteRoot, shot.file)),
       tolerance: manifest.made[shot.file]?.tolerance ?? TOLERANCE,
@@ -160,6 +206,12 @@ if (drawnElsewhere) {
   console.error(`site:pictures --check: ${drawnElsewhere}`);
   process.exit(1);
 }
+if (leftOut.length) {
+  console.log(`\nsite:pictures: ${leftOut.length} of ${shots.length} pictures, drawn on a GPU, left as they were${check ? " and not compared" : ""} (their sources are still held by tests/made-pictures.spec.js):\n  ${leftOut.join("\n  ")}`);
+}
+if (cannot.length) {
+  console.error(`\nsite:pictures: ${cannot.length} of ${shots.length} pictures asked for by name cannot be drawn here; draw them on a machine with a GPU:\n  ${cannot.join("\n  ")}`);
+}
 if (refused.length) {
   console.error(`\nsite:pictures: ${refused.length} of ${shots.length} pictures refused, their text drawn in a font the site does not ship:\n  ${refused.join("\n  ")}`);
 }
@@ -167,8 +219,8 @@ if (differing.length) {
   console.error(`\nsite:pictures --check: ${differing.length} of ${shots.length} pictures differ from what the build draws now:\n  ${differing.join("\n  ")}`);
   console.error("Draw them again with `mise run site:pictures`, look at them, and commit them with pictures.json.");
 }
-if (refused.length || differing.length) process.exit(1);
-if (check) console.log(`site:pictures --check: all ${shots.length} pictures are what the build draws`);
+if (refused.length || differing.length || cannot.length) process.exit(1);
+if (check) console.log(`site:pictures --check: all ${shots.length - leftOut.length} pictures compared are what the build draws`);
 
 // One picture: the demo run in its frame on a held clock, the frame's
 // picture area cut from the page, as a PNG at the shot's scale.
@@ -235,6 +287,13 @@ async function draw(browser, { recipe, at, shape, scheme }) {
       await quiet();
     }
     const renderer = await page.evaluate(rendererOf);
+    // A demo drawn on a GPU is drawn as a reader's browser with WebGPU
+    // draws it: a 3D view that fell back to WebGL 2 is not that picture.
+    if (recipe.gpu) {
+      const backends = await page.evaluate(() => [...document.querySelectorAll(".qq-view3d")].map(({ $view3d }) => $view3d?.backend ?? null));
+      const off = backends.filter((backend) => backend !== "webgpu");
+      if (off.length) throw new Error(`its 3D views drew on ${backends.join(", ")}, not all on WebGPU`);
+    }
     const png = await page.screenshot({ clip: frame, animations: "allow" });
     // A glyph that fell back to a font of this machine's is drawn
     // otherwise on the next, so the picture would never match a drawing
@@ -248,17 +307,34 @@ async function draw(browser, { recipe, at, shape, scheme }) {
   }
 }
 
-// What draws WebGL 2 in the page: SwiftShader, through ANGLE.
+// What draws WebGL 2 in the page: SwiftShader, through ANGLE, or the
+// machine's GPU.
 function rendererOf() {
   const gl = document.createElement("canvas").getContext("webgl2");
   const info = gl?.getExtension("WEBGL_debug_renderer_info");
   return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : null;
 }
 
-// A page of its own for the canvas work, so it runs on real time.
+// What draws WebGL 2 and WebGPU in a browser: WebGPU's adapter by its
+// vendor and architecture, "fallback" for its software one.
+async function renderersOf() {
+  const gl = document.createElement("canvas").getContext("webgl2");
+  const info = gl?.getExtension("WEBGL_debug_renderer_info");
+  const adapter = await globalThis.navigator.gpu?.requestAdapter().catch(() => null);
+  const said = adapter?.info;
+  return {
+    renderer: info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : null,
+    webgpu: said ? [said.vendor, said.architecture, said.device, said.isFallbackAdapter ? "fallback" : ""].filter(Boolean).join(" ") : null,
+  };
+}
+
+// A page of its own for the canvas work, so it runs on real time. It is
+// the site's robots.txt, not a blank page: WebGPU is only offered to a
+// page of a secure origin, which a local server's is.
 async function inPage(browser, work, arg) {
   const page = await browser.newPage();
   try {
+    await page.goto(`${origin}/robots.txt`);
     return await page.evaluate(work, arg);
   } finally {
     await page.close();
