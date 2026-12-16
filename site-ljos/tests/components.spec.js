@@ -214,8 +214,9 @@ test("a popup's card opens it, a toaster's shows a toast, and a control that dra
     }
     const toast = byId("toast");
     const card = await reveal(page, toast);
-    // The example's own delegate gives a toast its title alone.
-    const notice = page.getByRole("status", { name: "Saved", exact: true });
+    // The example's own delegate gives a toast its title and the line
+    // under it, and a reader hears both.
+    const notice = page.getByRole("status", { name: "Saved. Your changes are kept.", exact: true });
     await expect(notice).toHaveCount(0);
     const editor = card.getByRole("textbox", { name: "Edit Main.ljos", exact: true });
     await expect(editor).toContainText("text: t`Show a toast`");
@@ -554,7 +555,11 @@ test("a knob of a component an example holds in another is set on the component"
     const written = await code.textContent();
     const at = written.indexOf(`${knob.on[0]} {`);
     expect(at, `the code holds ${knob.on[0]}`).toBeGreaterThan(0);
-    expect(written.slice(0, at), `${knob.name} is not set on ${one.root}`).not.toContain(`${knob.name}:`);
+    // Between the example's root and the component: the window the card
+    // wraps it in has a colour of its own.
+    const root = written.indexOf(`${one.root} {`);
+    expect(root, `the code holds ${one.root}`).toBeGreaterThan(0);
+    expect(written.slice(root, at), `${knob.name} is not set on ${one.root}`).not.toContain(`${knob.name}:`);
     expect(written.slice(at)).toContain(`${knob.name}: ${codeOfWord(value)}`);
   } finally {
     await context.close();
