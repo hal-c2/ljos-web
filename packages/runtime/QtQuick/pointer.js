@@ -267,16 +267,21 @@ const sceneOf = (target) => target?.closest?.(".qq-window,.q-scene") ?? null;
 const NONE = Object.freeze([]);
 
 // The items that take pointer events under a point of the page, topmost
-// first. `native` is what of the page's own they are not looked for under.
+// first. `native` is what of the page's own they are not looked for under,
+// where the page gives it the press: the topmost element is in it. One
+// that items taking no press are drawn over (a code's boxes over the one
+// field that takes it) gets nothing from the page, and in Qt the press
+// goes through them to what is under them, the item it belongs to too.
 function hitsAt(scene, x, y, native) {
   const hits = [];
-  for (const element of document.elementsFromPoint(x, y)) {
+  const all = document.elementsFromPoint(x, y);
+  for (const element of all) {
     if (element === scene) break;
     if (!scene.contains(element)) continue;
     const item = receivers.get(element);
     if (item) {
       if (item.enabled) hits.push(item);
-    } else if (native && element.matches(native)) break;
+    } else if (native && element.matches(native) && element.contains(all[0])) break;
   }
   return hits;
 }
