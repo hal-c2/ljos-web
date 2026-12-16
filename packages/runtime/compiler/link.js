@@ -96,7 +96,7 @@ const bridges = new WeakMap();
 const blob = (code) => URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
 const LINK = "ljos-web link";
 // What a compile reads itself, and nothing reads at run time.
-const CODE = /(?:\.(?:qml|js|mjs|ts|lts)|(?:^|\/)qmldir)$/;
+const CODE = /(?:\.(?:qml|ljos|js|mjs|ts|lts)|(?:^|\/)qmldir)$/;
 
 // What a file of an enclosed project (a live example's) sees of `namespace`:
 // an export that names things by address (`XMLHttpRequest`, with a static

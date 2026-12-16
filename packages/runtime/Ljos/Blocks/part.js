@@ -20,11 +20,26 @@ async function offered() {
   const files = {};
   const built = {};
   const imports = [];
-  for (const offer of globalThis[Symbol.for("ljos-web/page")] ?? []) {
-    const page = await offer();
+  // One offer a project, which each of its files that makes a
+  // ShellLoader registers (`vite.js`, `OFFER`).
+  for (const offer of globalThis[Symbol.for("ljos-web/page")]?.values() ?? []) {
+    // DECISION: an offer that does not load (a chunk gone after a deploy)
+    // is passed over with a warning: a part compiles against the others,
+    // and fails only if it imports what that one had.
+    let page;
+    try {
+      page = await offer();
+    } catch (error) {
+      console.warn("ljos-web: a page's modules could not be loaded for a part it fetches:", error);
+      continue;
+    }
     for (const [specifier, load] of Object.entries(page.modules)) modules[specifier] ??= load;
-    for (const [path, text] of Object.entries(page.files)) files[path] ??= text;
-    for (const [path, load] of Object.entries(page.built)) built[path] ??= load;
+    // A file's text and the module built from it come from the one offer.
+    for (const [path, text] of Object.entries(page.files)) {
+      if (Object.hasOwn(files, path)) continue;
+      files[path] = text;
+      if (Object.hasOwn(page.built, path)) built[path] = page.built[path];
+    }
     for (const at of page.imports) if (!imports.includes(at)) imports.push(at);
   }
   return { modules, files, built, imports };
