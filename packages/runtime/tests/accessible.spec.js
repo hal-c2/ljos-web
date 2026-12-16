@@ -178,3 +178,14 @@ test("an item's objectName is on its element, and only where it has one", async 
   await page.evaluate(() => (window.objects.named.objectName = ""));
   expect(await named()).toEqual([]);
 });
+
+// Native Ljós names a popup's page by its popup's title, a menu's as a
+// dialog's (ljos_controls: the menu's title follows into its item).
+test("a menu and a dialog are named by their titles", async ({ page }) => {
+  await open(page, "accessiblepopups");
+  await page.evaluate(() => window.scene.step());
+  await expect(page.getByRole("menu", { name: "Options", exact: true })).toHaveCount(1);
+  await expect(page.getByRole("dialog", { name: "Settings", exact: true })).toHaveCount(1);
+  await page.evaluate(() => window.scene.retitle());
+  await expect(page.getByRole("menu", { name: "More", exact: true })).toHaveCount(1);
+});
