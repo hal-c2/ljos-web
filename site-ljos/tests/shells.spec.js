@@ -742,6 +742,81 @@ test("a kept shell's page is made once, in that shell, not taken over in Elegant
   }
 });
 
+// A docs page made afresh in a kept shell is made once it stands in the
+// shell's place for it (PageView `inPlace`: a page host, or no longer
+// alone), not first in the window while the shell is still on its way,
+// then laid out again in its place (#264). The shell's module is held
+// back here, as a slow machine's comes, until well after the page could
+// be made: the page is still bound to its live heading (not the page as
+// written's, which the parser put in) only once that module is in, and
+// the heading is laid out at the one width. The watchdog is held, as
+// above.
+test("a docs page made in its kept shell is made in its place there, at one width", async ({ browser }) => {
+  const context = await reader(browser, { kept: "workbench" });
+  try {
+    const page = await context.newPage();
+    await page.addInitScript(watchdog);
+    await page.addInitScript(() => {
+      window.__heading = null;
+      // The widths it is laid out at, once it is.
+      const widths = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          const width = Math.round(entry.contentRect.width);
+          if (width > 0) window.__heading.widths.push(width);
+        }
+      });
+      new MutationObserver((records, watching) => {
+        // The page as written is what the parser puts in; its cover, put
+        // in later, is inert.
+        if (document.readyState === "loading") return;
+        for (const record of records)
+          for (const node of record.addedNodes) {
+            if (node.nodeType !== 1) continue;
+            const h1 = node.matches("#app h1") ? node : node.querySelector?.("h1");
+            if (!h1 || !h1.closest("#app") || h1.closest("[inert]")) continue;
+            watching.disconnect();
+            // The page's skeleton is made at once, its heading empty and
+            // undisplayed; it is the page's once the page is bound to it.
+            window.__heading = { h1, widths: [], boundAt: h1.textContent ? Date.now() : null };
+            new MutationObserver((_, bound) => {
+              if (!h1.textContent) return;
+              bound.disconnect();
+              window.__heading.boundAt ??= Date.now();
+            }).observe(h1, { childList: true, characterData: true, subtree: true });
+            widths.observe(h1);
+            return;
+          }
+      }).observe(document, { childList: true, subtree: true });
+    });
+    let shellLet = Infinity;
+    await page.route(/\/Workbench-[^/]*\.js$/, async (route) => {
+      await new Promise((done) => setTimeout(done, 1500));
+      shellLet = Math.min(shellLet, Date.now());
+      await route.continue();
+    });
+    const said = listen(page);
+    await page.goto(at("/start/first-app/"));
+    await page.waitForSelector(HYDRATED, { timeout: 40_000 });
+    await page.waitForFunction(() => "ljosShellShown" in document.documentElement.dataset, null, { timeout: 30_000 });
+    expect(await showing(page)).toBe("workbench");
+    await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true }).first()).toBeVisible();
+    // A frame for the observer to say what it saw last.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const heading = await page.evaluate(() => {
+      const { h1, boundAt, widths } = window.__heading ?? {};
+      const shown = [...document.querySelectorAll("#app h1")].find((one) => !one.closest("[inert]") && one.checkVisibility());
+      return { made: !!h1, boundAt, same: !!h1 && h1 === shown, widths };
+    });
+    expect(heading.made, "the live page's heading is made").toBe(true);
+    expect(heading.boundAt - shellLet, "ms after the kept shell's module was let through that the page is bound to its heading").toBeGreaterThan(0);
+    expect(heading.same, "the heading shown is the one first made, not one made again").toBe(true);
+    expect(new Set(heading.widths).size, `the widths the heading was laid out at: ${heading.widths.join(", ")}`).toBe(1);
+    expect(said).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
 // A page made afresh in a kept shell is shown with its page in it, not
 // with an empty page the front page's module fills a task later; and its
 // first paint waits on the first screen alone: the footer and the
