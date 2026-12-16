@@ -80,7 +80,7 @@ Rectangle {
 ";
 
 // `OpacityAnimator` is not in Ljos.Ui yet, so this file is kept, and so is
-// the `Button` it names.
+// the `Button` it binds `color` on, which Ljós's `Rectangle` calls `fill`.
 const MAIN: &str = "import QtQuick
 Item {
     Button { color: \"blue\" }
@@ -155,7 +155,7 @@ fn a_kept_file_keeps_the_files_it_names_and_says_where() {
     let lines: Vec<&str> = out.lines().collect();
     assert!(
         lines.contains(
-            &"kept app/Button.qml:1:1: it is used by `Main.qml`, which is kept: `OpacityAnimator` is not in Ljos.Ui yet"
+            &"kept app/Button.qml:1:1: `Main.qml` is left as it is and binds `color` on it, which Ljós's `Rectangle` calls `fill`: rename it there as this file is lowered"
         ),
         "{out}"
     );
