@@ -8,7 +8,7 @@
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { fileURLToPath } from "node:url";
-import { digestOf, drawnByAnother, gpuElsewhere, inputsOf, onAGpu, readManifest, recipes, shippedPictures, shots, siteRoot } from "../scripts/made-pictures.mjs";
+import { checkReport, digestOf, drawnByAnother, gpuElsewhere, inputsOf, onAGpu, readManifest, recipes, shippedPictures, shots, siteRoot } from "../scripts/made-pictures.mjs";
 
 const manifest = readManifest();
 const made = manifest.made ?? {};
@@ -81,6 +81,22 @@ test("the software check leaves the pictures drawn on a GPU to a check on that G
   const other = gpuElsewhere(onGpu, { ...onGpu, renderer: "ANGLE (NVIDIA, Vulkan 1.4 (GeForce))" });
   expect(other).toContain("AMD Radeon");
   expect(other).toContain("GeForce");
+});
+
+test("a check that left pictures drawn on a GPU out says how many, on the run's page and in its summary", () => {
+  const leftOut = ["demo-cockpit.webp: drawn on a GPU", "demo-cockpit-dark.webp: drawn on a GPU"];
+  const reduced = checkReport({ total: 9, leftOut });
+  expect(reduced.pass).toBe("site:pictures --check: all 7 pictures compared are what the build draws; 2 drawn on a GPU were not compared");
+  expect(reduced.notices).toEqual(leftOut.map((why) => `::notice title=Not compared here::${why}`));
+  expect(reduced.summary).toContain("### 2 of 9 pictures not compared");
+  for (const why of leftOut) expect(reduced.summary).toContain(`- ${why}`);
+  // Nothing compared is not "all 0 compared".
+  expect(checkReport({ total: 2, leftOut }).pass).toBe("site:pictures --check: no picture was compared here; 2 drawn on a GPU were not compared");
+  // A full check says nothing was left out, and adds nothing to the run.
+  const full = checkReport({ total: 9, leftOut: [] });
+  expect(full.pass).toBe("site:pictures --check: all 9 pictures compared are what the build draws");
+  expect(full.notices).toEqual([]);
+  expect(full.summary).toBe("");
 });
 
 test("every picture of the site's own demos is made by the task", () => {
