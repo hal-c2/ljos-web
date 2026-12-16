@@ -90,3 +90,35 @@ test("Ljos.Controls.LiquidGlass's Glass frosts the picture beneath it", async ({
   expect(underBlack[0]).toBeGreaterThan(0);
   expect(underWhite[0]).toBeLessThan(255);
 });
+
+// ljos-ui's features/controls/styles/appearance.feature: what an app asks
+// of a subtree (`Appearance.dark`) is the scheme each look draws what is
+// in it with, and what no item sets is the look's theme's. On-surface is
+// MaterialTheme's for the seed #6750a4, #1c1b1f light and #e4e1e7 dark;
+// iOS's label is UIKit's, black and white.
+test("an appearance set on an item is the appearance of what is in it, in Material and iOS", async ({ page }) => {
+  await open(page, "dialectappearance");
+  const colours = () =>
+    page.evaluate(() => {
+      const o = window.objects;
+      return {
+        outside: String(o.outside.color),
+        inside: String(o.inside.color),
+        deeper: String(o.deeper.color),
+        plain: String(o.plain.color),
+        dark: String(o.dark.color),
+        reads: o.reads.dark,
+      };
+    });
+  expect(await colours()).toEqual({
+    outside: "#1c1b1f",
+    inside: "#e4e1e7",
+    deeper: "#1c1b1f",
+    plain: "#000000",
+    dark: "#ffffff",
+    reads: true,
+  });
+  await page.evaluate(() => (window.objects.night = true));
+  await expect.poll(async () => (await colours()).deeper).toBe("#e4e1e7");
+  expect((await colours()).outside).toBe("#1c1b1f");
+});

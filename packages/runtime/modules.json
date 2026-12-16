@@ -28,8 +28,18 @@
       "needs": []
     },
     {
+      "module": "Ljos.Controls.Fluent.impl",
+      "from": "runtime",
+      "needs": []
+    },
+    {
       "module": "Ljos.Controls.LiquidGlass",
       "from": "ljos",
+      "needs": []
+    },
+    {
+      "module": "Ljos.Controls.Material",
+      "from": "runtime",
       "needs": []
     },
     {
@@ -43,8 +53,18 @@
       "needs": []
     },
     {
+      "module": "Ljos.Controls.Windows.impl",
+      "from": "runtime",
+      "needs": []
+    },
+    {
       "module": "Ljos.Controls.iOS",
       "from": "ljos",
+      "needs": []
+    },
+    {
+      "module": "Ljos.Controls.iOS.impl",
+      "from": "runtime",
       "needs": []
     },
     {
@@ -58,7 +78,17 @@
       "needs": []
     },
     {
+      "module": "Ljos.Controls.macOS.impl",
+      "from": "runtime",
+      "needs": []
+    },
+    {
       "module": "Ljos.Core",
+      "from": "runtime",
+      "needs": []
+    },
+    {
+      "module": "Ljos.Design",
       "from": "runtime",
       "needs": []
     },
