@@ -18,6 +18,11 @@ export { Instantiator } from "../../QtQuick/Instantiator.js";
 export { ListElement, ListModel } from "../../QtQuick/model.js";
 // Qt's XML model under Qt's names, as ljos-ui's `ljos_xml` registers it here.
 export { XmlListModel, XmlListModelRole } from "../../QtQml/XmlListModel/index.ts";
+// The rest of Qt's models ljos-ui has here under Qt's names: a delegate
+// chosen by row, a table of JavaScript objects, and a folder's files.
+export { DelegateChoice, DelegateChooser } from "../../QtQuick/DelegateChooser.js";
+export { TableModel, TableModelColumn } from "../../Qt/labs/qmlmodels/index.js";
+export { FolderListModel } from "../../Qt/labs/folderlistmodel/index.js";
 
 const NULL = 0;
 const READY = 1;
