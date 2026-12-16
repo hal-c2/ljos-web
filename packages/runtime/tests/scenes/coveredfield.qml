@@ -1,6 +1,7 @@
 // Fields with an item over them, as a style puts its placeholder: a Text
 // takes no press, so the field under it does; a MouseArea takes it, so the
-// field does not.
+// field does not. Drawn over it from beside it, as a code's boxes are
+// over the one field that takes the code, the same.
 import QtQuick
 import QtQuick.Templates as T
 
@@ -14,6 +15,7 @@ Item {
     property alias taken: taken
     property alias ringed: ringed
     property alias linked: linked
+    property alias boxed: boxed
     property int presses: 0
 
     T.TextField {
@@ -92,6 +94,27 @@ Item {
             height: 20
             Accessible.role: Accessible.Link
             property string href: "/help"
+        }
+    }
+
+    // A field under items that are not its own: boxes drawn over it, a
+    // dash in one. They take no press, so the field does.
+    T.TextField {
+        id: boxed
+        x: 220
+        y: 10
+        width: 160
+        height: 40
+    }
+    Rectangle {
+        x: 220
+        y: 10
+        width: 160
+        height: 40
+        border.width: 1
+        Text {
+            anchors.centerIn: parent
+            text: "–"
         }
     }
 }

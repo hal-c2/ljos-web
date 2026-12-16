@@ -210,6 +210,25 @@ test("a press on a Text over a field is the field's, and one a MouseArea over it
   expect(await page.evaluate(() => window.scene.taken.text)).toBe("");
 });
 
+// Items drawn over a field from beside it, as OtpInput's boxes are over
+// the field that takes the code: in Qt a Rectangle and a Text take no
+// press, so a press on them is the field's (ljos-web#270). The page's own
+// field is under them, so the page gives it nothing: the field is asked.
+test("a press on what is drawn over a field from beside it is the field's", async ({ page }) => {
+  await open(page, "coveredfield");
+  // On the page's own field, where the dash is drawn over it.
+  const point = await page.evaluate(() => {
+    const box = window.scene.boxed.$input.getBoundingClientRect();
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  });
+  const under = await page.evaluate(({ x, y }) => document.elementsFromPoint(x, y).map((el) => el.localName), point);
+  expect(under.indexOf("input"), `the page's field is under the press, below what is drawn over it: ${under.join(", ")}`).toBeGreaterThan(0);
+  await page.mouse.click(point.x, point.y);
+  expect(await page.evaluate(() => window.scene.boxed.activeFocus)).toBe(true);
+  await page.keyboard.type("123");
+  expect(await page.evaluate(() => window.scene.boxed.text)).toBe("123");
+});
+
 // A focus ring drawn as a Rectangle over a read-only field (ljos-web#410):
 // in Qt the Rectangle takes no press, so the field under it places the
 // cursor, and a double-click selects the word.
