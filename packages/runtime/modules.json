@@ -103,7 +103,17 @@
       "needs": []
     },
     {
+      "module": "Ljos.Lottie",
+      "from": "runtime",
+      "needs": []
+    },
+    {
       "module": "Ljos.Mcp",
+      "from": "runtime",
+      "needs": []
+    },
+    {
+      "module": "Ljos.Media",
       "from": "runtime",
       "needs": []
     },
@@ -119,6 +129,26 @@
     },
     {
       "module": "Ljos.Observer",
+      "from": "runtime",
+      "needs": []
+    },
+    {
+      "module": "Ljos.Scene3D",
+      "from": "runtime",
+      "needs": []
+    },
+    {
+      "module": "Ljos.Scene3D.Helpers",
+      "from": "runtime",
+      "needs": []
+    },
+    {
+      "module": "Ljos.Scene3D.Particles",
+      "from": "runtime",
+      "needs": []
+    },
+    {
+      "module": "Ljos.Scene3D.Physics",
       "from": "runtime",
       "needs": []
     },

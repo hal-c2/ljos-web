@@ -557,8 +557,8 @@ const DATA = /\.(?:json|txt|csv|xml|obj|gltf|glb|bin)$/i;
 // its module's (`import QtQuick3D as Q3D`, then `Q3D.View3D`). A module's
 // name alone says nothing: QtGraphs has graphs in the plane too.
 const SPACE_TYPES = "View3D|Bars3D|Scatter3D|Surface3D";
-const SPACE_NAMED = new RegExp(`^import \\{[^}]*\\b(?:${SPACE_TYPES})\\b[^}]*\\} from "ljos-web/Qt(?:Quick3D|Graphs)";$`, "m");
-const SPACE_MODULE = /^import \* as ([A-Za-z_$][\w$]*) from "ljos-web\/Qt(?:Quick3D|Graphs)";$/gm;
+const SPACE_NAMED = new RegExp(`^import \\{[^}]*\\b(?:${SPACE_TYPES})\\b[^}]*\\} from "ljos-web/(?:Qt(?:Quick3D|Graphs)|Ljos/Scene3D)";$`, "m");
+const SPACE_MODULE = /^import \* as ([A-Za-z_$][\w$]*) from "ljos-web\/(?:Qt(?:Quick3D|Graphs)|Ljos\/Scene3D)";$/gm;
 const drawsInSpace = (code) =>
   SPACE_NAMED.test(code) ||
   [...code.matchAll(SPACE_MODULE)].some(([, name]) => new RegExp(`(?<![\\w$.])${name.replaceAll("$", "\\$")}\\.(?:${SPACE_TYPES})\\b`).test(code));

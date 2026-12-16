@@ -1,7 +1,7 @@
 import Ljos.Ui
 import Ljos.Core
-import QtQuick3D
-import QtQuick3D.Helpers
+import Ljos.Scene3D
+import Ljos.Scene3D.Helpers
 
 // A lighthouse at night, in Quick3D: drag to orbit it, scroll or pinch
 // to zoom. The lamp sweeps a spotlight across the water while three
