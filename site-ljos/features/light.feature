@@ -15,14 +15,23 @@ Feature: How light a Ljós app is, measured in a Linux guest in the page
   measuring run: each app's numbers, the ljos-ui commit its programs were
   built from, the unkernel commit and release the guest ran, the date,
   and each setting the run gave a program that a reader's machine would
-  not need. The page writes no number of its own, and compares Ljós with
+  not need. It also says where the size goes: the smartwatch built at each
+  step from an ordinary release build to the program shipped, each step's
+  saving over the one before, the builds beside them to compare (the
+  inspector's, the floor's), every app with nothing shaken out beside the
+  same app shaken to the types it reaches, and what the program shipped
+  still carries and why. The page writes no number of its own, and compares Ljós with
   no other toolkit: none was measured in the same guest.
+
+  The page is linked from where the site makes its size and speed claims:
+  the front page's card on them, and the review beside its numbers. The
+  docs that talk about size link to it from ljos-ui's docs/site.
 
   The guest is not in the page's first load. It is fetched only once the
   reader asks to boot it, so the page keeps to every page's budget, and
   the picture of the guest as it was measured stands in its place.
 
-  Covered by site-ljos/tests/light.spec.js, with the route in
+  Covered by site-ljos/tests/light.spec.js (the links too), with the route in
   parity.spec.js, a11y.spec.js, design.spec.js and payload.spec.js.
 
   Background:
@@ -32,6 +41,24 @@ Feature: How light a Ljós app is, measured in a Linux guest in the page
     When a reader opens "/light/"
     Then each app of light.json is listed with its program's size, its download's size and its memory in the guest
     And the page names the ljos-ui commit and the date the numbers were measured at
+
+  Scenario: Where the size goes, step by step
+    When a reader opens "/light/"
+    Then each step of light.json is listed with its program's size
+    And each step after the first says how much smaller or larger it is than the step before
+    And each build beside the steps is listed with its size and no saving
+    And each app of light.json's shaken list is listed shaken by type, with its size with nothing shaken out and the share shaking took
+    And the page says what the program shipped still carries, and why
+
+  Scenario Outline: The site's size claims lead to the page
+    When a reader opens "<from>"
+    And presses the link "<link>"
+    Then the reader is on "/light/"
+
+    Examples:
+      | from     | link                        |
+      | /        | See how light a Ljós app is |
+      | /review/ | How light a Ljós app is     |
 
   Scenario: The guest is fetched only when the reader asks
     When a reader opens "/light/"

@@ -20,10 +20,19 @@ export interface App {
   readonly peakKb: number;
 }
 
-// One step from a release build to the small program.
+// One build of the smartwatch: a step from a release build to the program
+// shipped, or one built beside them to compare.
 export interface Step {
   readonly what: string;
   readonly bytes: number;
+}
+
+// One app built twice with the small profile: with nothing shaken out, and
+// shaken to the types its QML reaches, as it ships.
+export interface Shaken {
+  readonly name: string;
+  readonly none: number;
+  readonly types: number;
 }
 
 // A setting the measuring run gave, and why.
@@ -63,6 +72,13 @@ export interface Light {
   readonly apps: readonly App[];
   readonly stepsIntro: string;
   readonly steps: readonly Step[];
+  // Builds beside the steps, to compare: not one of them.
+  readonly beside: readonly Step[];
+  // What is left in the program shipped, and why.
+  readonly left: readonly string[];
+  // Every app with nothing shaken and shaken by type, and what was built.
+  readonly shakenIntro: string;
+  readonly shaken: readonly Shaken[];
   readonly settings: readonly Setting[];
   readonly how: readonly string[];
   readonly pictures: readonly Picture[];
@@ -72,7 +88,7 @@ export interface Light {
 }
 
 function isLight(value: unknown): value is Light {
-  return typeof value === "object" && value !== null && "measured" in value && "apps" in value && "steps" in value && "settings" in value && "how" in value && "pictures" in value && "poster" in value && "guest" in value && "licence" in value;
+  return typeof value === "object" && value !== null && "measured" in value && "apps" in value && "steps" in value && "beside" in value && "left" in value && "shaken" in value && "shakenIntro" in value && "settings" in value && "how" in value && "pictures" in value && "poster" in value && "guest" in value && "licence" in value;
 }
 
 // The data the build carries, as the page reads it.
@@ -89,6 +105,23 @@ export function megabytes(bytes: number): string {
 // A process's memory, counted by the kernel in kB of 1,024 bytes, in MB.
 export function memory(kilobytes: number): string {
   return ((kilobytes * 1024) / 1000000).toFixed(1) + " MB";
+}
+
+// What a step left out: the bytes the step before it had and it has not,
+// or 0 for the first step. Fewer bytes than the step before is a positive
+// number, more a negative one.
+export function savedAt(steps: readonly Step[], index: number): number {
+  const before = steps[index - 1];
+  const now = steps[index];
+  if (before === undefined || now === undefined) return 0;
+  return before.bytes - now.bytes;
+}
+
+// How much smaller shaking by type left an app, in per cent to one
+// decimal: "28.2".
+export function shakenPercent(row: Shaken): string {
+  if (row.none <= 0) return "0.0";
+  return ((100 * (row.none - row.types)) / row.none).toFixed(1);
 }
 
 // One cell of an app's row: the app itself (strong) or one of its numbers.

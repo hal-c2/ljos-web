@@ -15,9 +15,9 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const TAG = "unkernel-apps-2026-12-01";
+const TAG = "unkernel-apps-2026-12-16";
 const RELEASE = `https://github.com/hal-c2/ljos-ui/releases/download/${TAG}/`;
-const SUMS = "872b9e744d16d3e74b5d6de89af9161c274674c7c0cf7eb74e93f24dc8ff3d73";
+const SUMS = "97e1fb2c87d8d7a78d6187824e854c7b32b213fab8fc4e28b2ddc9e724747152";
 
 const work = join(here, ".unkernel", TAG);
 const site = resolve(process.argv[2] ?? join(here, "dist"));

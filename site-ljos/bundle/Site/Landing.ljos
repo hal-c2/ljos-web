@@ -223,8 +223,10 @@ Column {
                     width: points.cardWidth
                     height: landing.wide ? points.tallest : contentHeight
                     mark: "03"
-                    title: t`Fast, and quiet when idle`
-                    body: t`Our benchmark mail app shows its first frame in under 90 ms, uses under 24 MiB of private memory, and takes 0 % CPU when idle.<br><br>These are <a href="https://github.com/hal-c2/ljos-ui/blob/main/docs/BENCHMARKS.md">native numbers</a> from Linux on 10\u00a0Nov\u00a02026. They don’t measure this web page.`
+                    title: t`Light, fast, and quiet when idle`
+                    // The size and speed claims lead to the page that weighs
+                    // the apps (/light/), its link first so it is seen.
+                    body: t`Each app ships as one program with only the parts it reaches. <a href="/light/">See how light a Ljós app is</a>, on disk and in memory.` + "<br><br>" + t`Our benchmark mail app shows its first frame in under 90 ms, uses under 24 MiB of private memory, and takes 0 % CPU when idle.<br><br>These are <a href="https://github.com/hal-c2/ljos-ui/blob/main/docs/BENCHMARKS.md">native numbers</a> from Linux on 10\u00a0Nov\u00a02026. They don’t measure this web page.`
                     onFollowed: (link) => landing.follow(link)
                 }
             }

@@ -1,65 +1,61 @@
 {
   "measured": {
-    "line": "Measured on 2026-12-01: Ljós at commit 6e5005912, in unkernel v0.3.0-261130-3ef745b's Debian 13 guest (64-bit Arm, 2 GB), each app started from the desktop's launcher in a guest of its own.",
-    "commit": "6e5005912",
-    "date": "2026-12-01",
-    "source": "https://github.com/hal-c2/ljos-ui/tree/6e5005912"
+    "line": "Measured on 2026-12-16: Ljós at commit b61a09b0a, in unkernel v0.3.0-261130-3ef745b's Debian 13 guest (64-bit Arm, 2 GB), each app started from the desktop's launcher in a guest of its own.",
+    "commit": "b61a09b0a",
+    "date": "2026-12-16",
+    "source": "https://github.com/hal-c2/ljos-ui/tree/b61a09b0a"
   },
   "apps": [
     {
       "name": "Smartwatch",
       "what": "A smartwatch on its resting clock face, drawn on the processor",
-      "bytes": 36835576,
-      "download": 16015841,
-      "pssKb": 62911,
-      "peakKb": 75072
+      "bytes": 28401736,
+      "download": 12670553,
+      "pssKb": 57300,
+      "peakKb": 68756
     },
     {
       "name": "Car cockpit",
       "what": "Gauges, a 3D road and a city map, drawn with wgpu on the guest's Vulkan",
-      "bytes": 37744888,
-      "download": 16598225,
-      "pssKb": 204908,
-      "peakKb": 211508
+      "bytes": 32613688,
+      "download": 14524967,
+      "pssKb": 201336,
+      "peakKb": 207840
     },
     {
       "name": "Inbox",
       "what": "A mail client with 152 conversations, drawn on the processor (its mail is a 3.7 MB download of its own)",
-      "bytes": 34237512,
-      "download": 14918794,
-      "pssKb": 55968,
-      "peakKb": 62688
+      "bytes": 31890528,
+      "download": 14212989,
+      "pssKb": 55697,
+      "peakKb": 61640
     },
     {
       "name": "Observer",
       "what": "ljos observe, attached live to a smartwatch built with the inspector",
-      "bytes": 129498808,
-      "download": 49524725,
-      "pssKb": 117850,
-      "peakKb": 120508
+      "bytes": 148594544,
+      "download": 55411524,
+      "pssKb": 168478,
+      "peakKb": 170820
     }
   ],
-  "stepsIntro": "The smartwatch's program at each step from an ordinary release build, each a build of the same commit for 64-bit Arm. Nothing was left out but what a feature Ljós already has turns off.",
+  "stepsIntro": "The smartwatch's program at each step from an ordinary release build to the program shipped, each a build of the same commit for 64-bit Arm. Nothing was left out but what the build itself can tell the smartwatch never reaches: `mise run bundle --shake` reads what its QML imports and which types it names, and builds only those.",
   "steps": [
     {
-      "what": "Release profile, Ljós's default features",
-      "bytes": 59137304
+      "what": "Release profile, nothing shaken out",
+      "bytes": 62318328
     },
     {
-      "what": "The small profile: optimised for size, symbols stripped",
-      "bytes": 38504184
+      "what": "The small profile: optimised for size, symbols stripped, nothing shaken out",
+      "bytes": 40269312
     },
     {
-      "what": "Only the features the smartwatch uses",
-      "bytes": 36835576
+      "what": "Only the modules its QML imports (--shake modules)",
+      "bytes": 31543072
     },
     {
-      "what": "With the inspector the Observer attaches to",
-      "bytes": 44950024
-    },
-    {
-      "what": "An empty window, the small profile: the floor",
-      "bytes": 33357160
+      "what": "Only the types its QML reaches (--shake types): the program shipped",
+      "bytes": 28401736
     }
   ],
   "settings": [
@@ -81,12 +77,13 @@
     },
     {
       "name": "LJOS_MCP=inspect,mutate for the observed smartwatch",
-      "why": "the Observer attaches through it; that smartwatch is the build with the inspector, 45.0 MB, and read 68.9 MiB resident in the Observer"
+      "why": "the Observer attaches through it; that smartwatch is the build with the inspector, 49.6 MB, and read 72.4 MiB resident in the Observer"
     }
   ],
   "how": [
-    "Each program is one file built with `mise run bundle` in ljos-ui: its source compiled in, no parser, cross-built for aarch64 against glibc 2.34 with the small profile, and stripped. Download is that file gzipped, as the guest fetches it.",
-    "The Observer is the `ljos` command-line program, a release build made before the commit measured, with every tool Ljós has in it; it is not built with the small profile.",
+    "Each program is one file built with `mise run bundle --shake types` in ljos-ui: its source compiled in, no parser, only the modules and types its QML reaches, cross-built for aarch64 against glibc 2.34 with the small profile, and stripped. Download is that file gzipped, as the guest fetches it.",
+    "The Observer is the `ljos` command-line program at the same commit, a release build with every tool Ljós has in it; it is not built with the small profile, and it is built against the guest's glibc 2.41, since its sound links Debian's ALSA.",
+    "The inbox is ui-framework-review's Ljós entry with one line changed: its source page imports Ljos.Models, since a .ljos file at this commit may no longer import Qt.labs.folderlistmodel.",
     "Each app was started from the launcher of the desktop, in a guest booted for it alone, then left for a minute before its memory was read from the guest's /proc: PSS from smaps_rollup, the peak from VmHWM in status.",
     "The guest's libraries (Wayland, xkbcommon, the Vulkan loader and keymaps) are a 1.3 MB download of their own and are counted in each app's memory as they are mapped.",
     "The guest is the unkernel page served from ljos.dev, with the Ljós apps added to its desktop; its kernel and Debian image are unkernel's release, checked by their SHA-256."
@@ -136,5 +133,53 @@
     "download": "About 90 MB: the kernel and the Debian image, fetched once the guest boots.",
     "kernelSource": "https://github.com/pithings/unkernel/tree/3ef745b6d1bbe3c0af1f96cb0ed5591bf7ea2d56"
   },
-  "licence": "The guest is unkernel (MIT) running Linux, whose kernel is licensed under GPL-2.0; Debian's packages carry their own licences. The Ljós programs are under Ljós's own licence."
+  "licence": "The guest is unkernel (MIT) running Linux, whose kernel is licensed under GPL-2.0; Debian's packages carry their own licences. The Ljós programs are under Ljós's own licence.",
+  "beside": [
+    {
+      "what": "With the inspector the Observer attaches to",
+      "bytes": 49620488
+    },
+    {
+      "what": "Without the JavaScript engine (optional since ljos-ui #1319): it does not start yet, since its logic/dial.ts still runs as script",
+      "bytes": 23510680
+    },
+    {
+      "what": "An empty window with one line of text, shaken by type: written in Ljós's own dialect or as Qt Quick QML, it is the same size. It is heavier than the smartwatch, whose root is a Rectangle: the Window brings 0.7 MB of the controls library with it",
+      "bytes": 29285992
+    },
+    {
+      "what": "The same empty window without the JavaScript engine",
+      "bytes": 24658744
+    }
+  ],
+  "left": [
+    "The JavaScript engine and what serves it, 4.9 MB: the difference to the build without it. The smartwatch ships with QuickJS because its logic/dial.ts still runs as script; built without the engine, it stops at that file.",
+    "wgpu and its shader compiler naga, 1.9 MB, though the smartwatch is drawn on the processor: the painter is chosen as the program starts (LJOS_PAINTER), so both stay linked.",
+    "The tables that let a panic unwind, 3.4 MB: the supervisor catches a panic in one part and keeps the app running.",
+    "The platform layer, 2.3 MB: Wayland and winit for the window, egui under the painter, and the accessibility tree over D-Bus (AccessKit, zbus), which every window on Linux needs.",
+    "Every picture reader (JPEG, WebP, PNG), 0.4 MB, whether or not the app shows a picture of that kind; leaving out the ones an app never reaches is ljos-ui #1448, after the commit measured."
+  ],
+  "shakenIntro": "Each app built for x86_64 at b61a09b0a with the small profile, stripped: once with nothing shaken out, and once shaken to the types its QML reaches, as it ships. Measured by ljos-ui's tree-shaking run. The 64-bit Arm builds of the same apps are still being made.",
+  "shaken": [
+    {
+      "name": "Hello (an empty window with a button, bench/hello)",
+      "none": 40272888,
+      "types": 33182312
+    },
+    {
+      "name": "Smartwatch",
+      "none": 44747272,
+      "types": 32130728
+    },
+    {
+      "name": "Issue inbox (bench/inbox, not the mail inbox above)",
+      "none": 40622104,
+      "types": 35104184
+    },
+    {
+      "name": "Car cockpit",
+      "none": 45660680,
+      "types": 36672296
+    }
+  ]
 }
