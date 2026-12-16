@@ -133,12 +133,19 @@ const differenceOf = (page, before, after) =>
 // popover, a dialog, a toast: each draws over the page once opened, and
 // a popup's sample at rest is the button that opens it). The window is
 // seen from one place each time, with the card's controls, its code and
-// its Back to the example covered, so only the component differs.
+// its Back to the example covered, so only the component differs. What
+// draws over the page once pressed is told by what a screen reader
+// names it too: an alert dialog and a dialog, or a menu by its title,
+// can be drawn alike. A knob that shows only while the sample is used
+// another way (SEE) gives that use as `how`, done as a press is, and
+// what it answers (a file dialog's wishes) is part of what is seen.
 const pictureOf = async (page, one, how = "rest") => {
   const sample = sampleOf(page, one);
   if (how === "rest") return (await sample.screenshot({ animations: "disabled" })).toString("base64");
+  const own = typeof how === "function";
+  const pressed = how !== "pointed";
   const button = sample.getByRole("button").first();
-  if ((await button.count()) === 0 || !(await button.isVisible())) return "";
+  if (!own && ((await button.count()) === 0 || !(await button.isVisible()))) return "";
   await sample.evaluate((el) => el.scrollIntoView({ block: "center" }));
   await settled(page);
   // Seen before the press as after it: the pointer at the card's corner,
@@ -159,25 +166,29 @@ const pictureOf = async (page, one, how = "rest") => {
     return top <= 0 ? "" : (await page.screenshot({ animations: "disabled", clip: { x: 0, y: 0, width: page.viewportSize().width, height: top } })).toString("base64");
   };
   // Pictured as the page draws it, not as an earlier paint left it.
-  if (how === "pressed") await repainted(page);
-  const beforeAbove = how === "pressed" ? await above() : "";
-  const box = await button.boundingBox();
-  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-  if (how === "pressed") await page.mouse.click(x, y);
-  else await page.mouse.move(x, y);
+  if (pressed) await repainted(page);
+  const beforeAbove = pressed ? await above() : "";
+  let answered = "";
+  if (own) answered = (await how(page, sample)) ?? "";
+  else {
+    const box = await button.boundingBox();
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    if (pressed) await page.mouse.click(x, y);
+    else await page.mouse.move(x, y);
+  }
   // A tooltip waits for the pointer to rest (its delay) before it shows.
   await page.waitForTimeout(800);
   await settled(page);
   const card = cardOf(page, one);
   const mask = [controlsOf(card, one), codeOf(card), card.getByRole("button", { name: "Back to the example", exact: true })];
-  const seen = (await page.screenshot({ animations: "disabled", mask })).toString("base64");
+  const seen = [(await page.screenshot({ animations: "disabled", mask })).toString("base64"), answered, ...(pressed ? await namedOver(page) : [])].join("\n");
   await page.keyboard.press("Escape");
   // A toast stays its time whatever Escape does, and a knob can make
   // that time longer than any wait here, or for good: a reader closes
   // one with its own button.
   // Each once: a closed one stays to fade out before it goes, and the
   // last first, so the ones before it keep their places.
-  if (how === "pressed") {
+  if (pressed) {
     const closers = await page.getByRole("status").getByRole("button", { name: "Close", exact: true }).filter({ visible: true }).all();
     // A short toast can go by itself between the look and the press:
     // gone is what the press asks for, so only one still there fails.
@@ -195,8 +206,8 @@ const pictureOf = async (page, one, how = "rest") => {
   // What a press opened is gone before the next look, and the window
   // above the card is drawn as it was before the press: one left over
   // would be in the next picture as a change of the knob's.
-  if (how === "pressed") {
-    const gone = async () => (await page.locator("[data-ljos-overlay]").filter({ visible: true }).count()) === 0 && (await above()) === beforeAbove;
+  if (pressed) {
+    const gone = async () => (await drawnOver(page)) === 0 && (await above()) === beforeAbove;
     const back = await expect
       .poll(gone, { timeout: 10_000, intervals: [250] })
       .toBe(true)
@@ -230,14 +241,22 @@ const pictureOf = async (page, one, how = "rest") => {
   return seen;
 };
 
+// How many things the overlay draws. Not whether the overlay itself is
+// shown: an overlay holding only hidden items is visible, as Qt 6.12
+// answers, and a Toaster keeps its stack of notices there, hidden while
+// it has none.
+const drawnOver = (page) => page.locator("[data-ljos-overlay] > *").filter({ visible: true }).count();
+
 // What draws over the page, as a screen reader names it: what a press
 // may have left open.
-const overPage = async (page) => {
-  const over = await page
+const namedOver = (page) =>
+  page
     .locator('[role="status"], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"]')
     .filter({ visible: true })
     .evaluateAll((all) => all.map((el) => `${el.getAttribute("role")} ${JSON.stringify(el.getAttribute("aria-label") ?? el.textContent.trim().slice(0, 60))}`));
-  const shown = (await page.locator("[data-ljos-overlay]").filter({ visible: true }).count()) > 0 ? "the overlay is shown" : "the overlay is empty";
+const overPage = async (page) => {
+  const over = await namedOver(page);
+  const shown = (await drawnOver(page)) > 0 ? "the overlay draws something" : "the overlay draws nothing";
   const focused = await page.evaluate(() => {
     const el = document.activeElement;
     return el === null || el === document.body ? "nothing" : `${el.getAttribute("role") ?? el.tagName.toLowerCase()} ${JSON.stringify(el.getAttribute("aria-label") ?? el.textContent.trim().slice(0, 40))}`;
@@ -303,9 +322,12 @@ async function pressOn(page, control) {
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 }
 
-// One knob changed by hand, as its control takes it. Returns what the
-// code then holds for it, or null where the knob has no single word.
-async function change(page, card, knob) {
+// One knob changed by hand, as its control takes it: to `value` where
+// one is given (a choice's value, a switch's state, how far along its
+// track a number is dragged, a colour's or a text's words), else as
+// below. Returns what the code then holds for it, or null where the knob
+// has no single word.
+async function change(page, card, knob, value) {
   // A part's knob (`Radio.mark`) is written in each of the part's
   // blocks, by its name there.
   const name = knob.name.replace(/^[A-Z]\w*\./, "");
@@ -316,7 +338,7 @@ async function change(page, card, knob) {
       const values = knob.values ?? [];
       // The last other choice: the first after `base` is `neutral`, which
       // a light look draws as it draws `base`.
-      const at = values.findLastIndex((v) => v !== "" && v !== now);
+      const at = value === undefined ? values.findLastIndex((v) => v !== "" && v !== now) : values.indexOf(value);
       if (at < 0) return null;
       await control.click();
       await page.keyboard.press("Home");
@@ -327,6 +349,7 @@ async function change(page, card, knob) {
     case "bool": {
       const control = controlOf(card, knob);
       const was = (await control.getAttribute("aria-checked")) === "true";
+      if (value === was) return `${name}: ${was}`;
       await control.click();
       return `${name}: ${!was}`;
     }
@@ -338,17 +361,19 @@ async function change(page, card, knob) {
       const was = Number(await control.getAttribute("aria-valuenow"));
       const min = Number(await control.getAttribute("aria-valuemin"));
       const max = Number(await control.getAttribute("aria-valuemax"));
-      const [from, to] = was - min > (max - min) / 2 ? [0.7, 0.3] : [0.3, 0.7];
+      const [from, to] = value !== undefined ? [value > 0.5 ? 0.3 : 0.7, value] : was - min > (max - min) / 2 ? [0.7, 0.3] : [0.3, 0.7];
       const y = box.y + box.height / 2;
-      await page.mouse.move(box.x + box.width * from, y);
+      // A pixel in from either end, where the track still takes the pointer.
+      const along = (part) => box.x + Math.min(Math.max(box.width * part, 1), box.width - 1);
+      await page.mouse.move(along(from), y);
       await page.mouse.down();
-      await page.mouse.move(box.x + box.width * to, y, { steps: 6 });
+      await page.mouse.move(along(to), y, { steps: 6 });
       await page.mouse.up();
       return `${name}: `;
     }
     case "color": {
       const control = controlOf(card, knob);
-      const next = (await control.inputValue()).toLowerCase() === "#d1307a" ? "#2a7fd4" : "#d1307a";
+      const next = value ?? ((await control.inputValue()).toLowerCase() === "#d1307a" ? "#2a7fd4" : "#d1307a");
       await pressOn(page, control);
       await control.fill(next);
       return `${name}: "${next}"`;
@@ -356,145 +381,284 @@ async function change(page, card, knob) {
     case "text": {
       const control = controlOf(card, knob);
       await pressOn(page, control);
-      await control.fill("Changed by hand");
-      return "Changed by hand";
+      await control.fill(value ?? "Changed by hand");
+      return value ?? "Changed by hand";
     }
   }
   return null;
 }
 
-// The knobs whose change the sample does not show (hal-c2/ljos-web#270),
-// each for the reason above it. One that starts to show is struck from
-// here; one that stops showing fails the test.
+// The knobs whose change a reader cannot see in the sample, even by
+// using it as SEE does (hal-c2/ljos-web#270), each for the reason above
+// it. One that starts to show is struck from here; one that stops
+// showing fails the test. A knob is never both here and in SEE.
 const STILL = new Set([
-  // What an empty field, an unticked box or a resting control draws: the
-  // example is filled, ticked or at rest, and a picture does not focus it.
-  "checkbox ground",
-  "checkbox hint",
-  "combobox empty",
-  "combobox value",
-  "command-palette empty",
-  "input echoMode",
-  "input readOnly",
-  "input-group color",
-  "otp-input color",
-  "otp-input ink",
-  "otp-input letters",
-  "otp-input secret",
-  "select placeholder",
-  "switch ground",
-  "switch hint",
-  // The thumb is drawn while the switch is off; the example is on, for
-  // its mark.
-  "switch thumb",
-  "textarea color",
-  "textarea ink",
-  "textarea readOnly",
-  // What only a press or a key does: a rating cleared by a second press,
-  // a slider's step, a file dialog's mode, what a click on a table's row
-  // selects (the example's selected row is drawn so in every mode).
-  "file-input multiple",
-  "rating clearable",
-  "slider stepSize",
-  "table selection",
-  // What is inside a popup the example leaves closed: a combo box's list
-  // (its corners), a dialog (`alert` changes what closes it), a menu, a
-  // menu bar's or a navigation menu's panel, a sheet (its description,
-  // which the example has none of), a select's list.
-  "combobox boxRadius",
-  "dialog alert",
-  "dropdown-menu DropdownItem.litGround",
-  "dropdown-menu DropdownItem.radius",
-  "dropdown-menu title",
-  "menubar MenubarMenu.radius",
-  "navigation-menu NavigationLink.radius",
-  "sheet faint",
-  "theme-controller systemText",
-  // A ghost Select, as the example is, draws neither border nor ground
-  // at rest, and its colour only on the ring it has focused or open.
-  "theme-controller color",
-  // Motion that reduced motion stops, and times a still picture cannot
-  // catch.
-  "carousel interval",
-  "chat-bubble entering",
+  // Roll moves only while its text changes, and nothing on the card
+  // changes the example's text: duration is how long a change takes.
   "roll duration",
-  "skeleton circle",
-  "skeleton radius",
-  "skeleton running",
-  "status pulse",
-  "toast duration",
-  "toast hotkey",
-  // Its words turn on a timer whatever is set: a picture after either
-  // shows another word or the same one by when it is taken, which a
-  // page that keeps up decides one way and a busy one the other.
-  "text-rotate interval",
-  "text-rotate running",
-  // The example picks no date: pattern writes the picked one, and the
-  // chosen colours paint the picked day. Some runs saw them change from
-  // something other than the knob (#293).
-  "date-picker chosenGround",
-  "date-picker chosenInk",
-  "date-picker pattern",
-  // The example's notices take only their title (its Toast has no
-  // noticeText, so the line under the title is not there), and faint
-  // is that line's ink. It was seen to change only while a toast left
-  // the page drawn a shade off where it had been (#293).
-  "toast Toast.faint",
-  // The example shows fewer toasts than any limit.
-  "toast limit",
-  // What the example has none of, or too little of to show: a badge's
-  // line is drawn only outlined or dashed; a wide button fills only in a
-  // layout; a carousel's slides cover its ground and its corners; the
-  // message is narrower than a bubble's least width; the combo box's text
-  // is too short to reach its padding; Kbd shows its keys, which the
-  // example sets, over its text; a hero has no figure, no backdrop and a
-  // width under its breakpoint; a footer is as narrow; a sidebar is open
-  // (its rail is the closed one's) with one menu (spacing is between
-  // menus); a slider's track is rounded whole at a radius of 3; a stack of
-  // three cards fronts the same one at 0, 3, 6 and 9; a table's rows all
-  // fit, so its header is not pinned over any; a box tab has no line; the
-  // quote names no source, whose colour muted is (a source is a caption,
-  // which a tile drawing the example at 0.8 puts under 11 px).
-  "badge line",
-  "button wide",
-  "carousel ground",
-  "carousel radius",
-  "chat-bubble maximumBubbleWidth",
-  "combobox rightPadding",
-  "footer breakpoint",
-  "hero breakpoint",
-  "hero figureAlt",
-  "hero figureRadius",
-  "hero figureSide",
-  "hero padding",
-  "hero shade",
-  "hero spacing",
-  "kbd text",
-  "sidebar rail",
-  "sidebar spacing",
-  "slider radius",
-  "stack front",
-  "table pinned",
-  "tabs line",
+  // Muted is a quote's source's colour, and a source is a caption, which
+  // a tile drawing the example at 0.8 puts under 11 px, so the example
+  // names none.
   "typography muted",
-  // The example draws its radios with a delegate of its own, and whether
-  // a part's knob reaches the radios a delegate makes is not looked at
-  // yet.
-  "radio-group Radio.mark",
-  // Scroll bars show while pointed at, after the picture is taken.
-  "scroll-area ink",
-  "scroll-area thickness",
-  // A test is offline, so the picture never loads and the initials stay:
-  // what setting a source changes is a few pixels of the avatar's
-  // anti-aliased corners, which a reader does not see.
-  "avatar source",
-  // A row tells only "sm" apart (its padding and its type), and the size
-  // a change takes is the last other choice, "xl", which it draws as the
-  // example's "md". Its press seemed to differ only by the edge a paint
-  // before it left behind, which a picture of the window drawn afresh
-  // does not keep.
-  "item size",
 ]);
+
+// A picture the page has without the network: a test is offline, and a
+// knob that takes a picture's address shows what it does once one loads.
+const PICTURE = `data:image/svg+xml;base64,${Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="#2a7fd4"/><circle cx="160" cy="100" r="60" fill="#d1307a"/></svg>').toString("base64")}`;
+
+// Uses of a sample, as a reader goes about it, for SEE.
+// Words typed into its first field, over what it held.
+const typed = (words) => async (page, sample) => {
+  await sample.locator('input, textarea, [contenteditable="true"]').first().click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.type(words);
+};
+// Words typed into its first field where it is drawn over: a press on
+// where the field is, as a reader's lands on the boxes drawn on it.
+const typedOver = (words) => async (page, sample) => {
+  const box = await sample.locator("input").first().boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await page.keyboard.type(words);
+};
+// Keys pressed with its first field focused.
+const keyed = (...keys) => async (page, sample) => {
+  await sample.locator('input, textarea, [contenteditable="true"]').first().click();
+  for (const key of keys) await page.keyboard.press(key);
+};
+// Its first button pressed, and then what is opened used: keys pressed,
+// words typed, or the pointer on what `point` finds.
+const opened =
+  ({ keys = [], words = "", point } = {}) =>
+  async (page, sample) => {
+    await sample.getByRole("button").first().click();
+    await page.waitForTimeout(400);
+    for (const key of keys) await page.keyboard.press(key);
+    if (words !== "") await page.keyboard.type(words);
+    if (point !== undefined) await point(page, sample).hover();
+  };
+// The pointer on what `on` finds in it, or on its middle.
+const pointed = (on) => async (page, sample) => {
+  if (on !== undefined) return void (await on(sample).hover());
+  const box = await sample.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+};
+// A press on what `on` finds in it, at `along` of its width.
+const pressedOn =
+  (on, along = 0.5) =>
+  async (page, sample) => {
+    const box = await on(sample).boundingBox();
+    await page.mouse.click(box.x + box.width * along, box.y + box.height / 2);
+  };
+
+// How many times the word a sample shows turns within `time`, by the
+// page's clock: the word drawn most opaque, looked at every 40 ms (a
+// word fading out under reduced motion is still in the page).
+const turnsOf = (sample, time) =>
+  sample.evaluate(
+    (el, time) =>
+      new Promise((done) => {
+        const shown = () => {
+          let best = null;
+          let most = 0;
+          for (const leaf of el.querySelectorAll("*")) {
+            if (leaf.children.length > 0 || leaf.textContent.trim() === "" || leaf.getClientRects().length === 0) continue;
+            let opacity = 1;
+            for (let at = leaf; at !== null && at !== el.parentElement; at = at.parentElement) opacity *= Number(getComputedStyle(at).opacity);
+            if (opacity > most) [best, most] = [leaf.textContent.trim(), opacity];
+          }
+          return best;
+        };
+        let last = shown();
+        let turns = 0;
+        const timer = setInterval(() => {
+          const now = shown();
+          if (now !== null && now !== last) [last, turns] = [now, turns + 1];
+        }, 40);
+        setTimeout(() => {
+          clearInterval(timer);
+          done(turns);
+        }, time);
+      }),
+    time,
+  );
+
+// Knobs whose change shows only with the sample set up or used as a
+// reader would to see it (hal-c2/ljos-web#270). Each may say
+// - `with`: other knobs set first, as [name, value] (see change), the
+//   way the sample shows this one: a picture to show a figure's corners;
+// - `to`: the value this knob is changed to, where the usual one does
+//   not differ as a reader sees it: a number's place along its track
+//   (0 its least), a choice, an address;
+// - `how`: what is done to the sample before it is pictured (a field
+//   typed into, a list opened, a row pressed), done before the change and
+//   after it;
+// - `motion`: whether it moves is what is looked at, with motion as a
+//   reader who did not ask for less of it has it.
+// The sample before the change is the one set up so, not the example.
+const SEE = {
+  "avatar source": { to: PICTURE },
+  "carousel interval": { to: 0.1, motion: true },
+  "chat-bubble maximumBubbleWidth": { to: 0 },
+  "combobox boxRadius": { how: keyed("ArrowDown") },
+  "combobox empty": { how: typed("zz") },
+  // Long words reach the padding, where the field stops drawing them.
+  "combobox rightPadding": { how: typed("Svelte, SolidJS and every framework after them") },
+  // An option's value: words that are none pick nothing, as the example.
+  "combobox value": { to: "svelte" },
+  "command-palette empty": { how: opened({ words: "zz" }) },
+  "date-picker hoverGround": { how: opened({ point: (page) => page.locator("[data-ljos-overlay]").getByRole("button", { name: "Next month", exact: true }).first() }) },
+  // Pressed outside, an alert stays open and a dialog closes.
+  "dialog alert": {
+    how: async (page, sample) => {
+      await sample.getByRole("button").first().click();
+      await page.waitForTimeout(400);
+      await page.mouse.click(4, page.viewportSize().height - 4);
+    },
+  },
+  "dropdown-menu DropdownItem.litGround": { how: opened({ keys: ["ArrowDown"] }) },
+  "dropdown-menu DropdownItem.radius": { how: opened({ keys: ["ArrowDown"] }) },
+  // A file dialog is the system's: what it is asked for is what is seen.
+  "file-input multiple": {
+    how: async (page, sample) => {
+      await page.evaluate(() => {
+        window.asked = "";
+        window.showOpenFilePicker = async (options) => {
+          window.asked = `one file or more: ${options?.multiple === true}`;
+          throw new DOMException("The reader closed it", "AbortError");
+        };
+      });
+      await sample.getByRole("button").first().click();
+      await page.waitForTimeout(200);
+      return page.evaluate(() => window.asked);
+    },
+  },
+  // Under its breakpoint the window's 360 is wide.
+  "footer breakpoint": { to: 0 },
+  // With a figure, which stands beside the words where the window is
+  // wide and under them where it is not.
+  "hero breakpoint": { to: 0, with: [["figure", PICTURE]] },
+  "hero figureAlt": { with: [["figure", PICTURE]] },
+  "hero figureRadius": { with: [["figure", PICTURE]] },
+  "hero figureSide": { with: [["figure", PICTURE], ["breakpoint", 0]] },
+  "hero shade": { with: [["backdrop", PICTURE]] },
+  "hero spacing": { with: [["figure", PICTURE]] },
+  "input echoMode": { how: typed("hunter2") },
+  "input readOnly": { how: typed("hunter2") },
+  "input-group color": { how: typed("42") },
+  // A choice other than the example's that draws otherwise: "xl" is drawn
+  // as "md".
+  "item size": { to: "sm" },
+  "menubar MenubarMenu.radius": { how: pointed((sample) => sample.getByRole("menuitem").first()) },
+  "navigation-menu NavigationLink.radius": { how: opened({ point: (page, sample) => sample.or(page.locator("[data-ljos-overlay]")).getByRole("link", { name: "Introduction", exact: true }).first() }) },
+  "otp-input color": { how: typedOver("123456") },
+  "otp-input ink": { how: typedOver("123456") },
+  "otp-input letters": { how: typedOver("ab12cd") },
+  "otp-input secret": { how: typedOver("123456") },
+  // The picked star pressed again, and the pointer taken off the stars,
+  // which while it is on them show the rating it would give.
+  "rating clearable": {
+    how: async (page, sample) => {
+      await pressedOn((sample) => sample.getByRole("slider").first(), 0.5)(page, sample);
+      const box = await sample.boundingBox();
+      await page.mouse.move(box.x + 2, box.y + 2);
+    },
+  },
+  "scroll-area ink": { how: pointed() },
+  "scroll-area thickness": { how: pointed() },
+  "sidebar rail": { with: [["expanded", false]] },
+  "skeleton running": { motion: true },
+  // A track is rounded whole at any radius over half its thickness.
+  "slider radius": { to: 0 },
+  // Pressed, as a reader gives it the keys (the page's focus alone does
+  // not), and stepped twice.
+  "slider stepSize": {
+    how: async (page, sample) => {
+      await pressedOn((sample) => sample.getByRole("slider").first(), 0.4)(page, sample);
+      for (const key of ["ArrowRight", "ArrowRight"]) await page.keyboard.press(key);
+    },
+  },
+  // Three cards front the same one at 0, 3, 6 and 9.
+  "stack front": { to: 0.15 },
+  // The list scrolled to its last row, under the header. Not the wheel:
+  // the table's edge is drawn over the list, and on the web a wheel over
+  // an item that takes none goes to the page rather than to the list
+  // under it. Not End either: a press on a row takes no focus, as in Qt,
+  // so End scrolls whatever kept it, the knob that was just turned.
+  "table pinned": {
+    how: async (page, sample) => {
+      await sample.getByRole("row", { name: "photo.jpg", exact: true }).evaluate((row) => {
+        const list = row.closest("qq-flick");
+        list.scrollTop = list.scrollHeight;
+      });
+      await page.waitForTimeout(300);
+    },
+  },
+  "table selection": { how: pressedOn((sample) => sample.getByRole("row", { name: "photo.jpg", exact: true })) },
+  "tabs line": { with: [["variant", "border"]] },
+  "text-rotate running": { motion: true },
+  // How many times the word turns in three seconds, by the page's clock:
+  // a picture at one moment shows one word or another by when it is
+  // taken, which a busy page decides.
+  "text-rotate interval": { to: 0, how: async (page, sample) => `the word turned ${(await turnsOf(sample, 3_000)) >= 4 ? "four times or more" : "fewer than four times"} in 3 s` },
+  // A toast shown, and looked at a while after: the example's stays 4 s,
+  // and one of under a second (0.07 of the track, 0 being one that
+  // stays until closed) is gone by then.
+  "toast duration": {
+    to: 0.07,
+    how: async (page, sample) => {
+      await sample.getByRole("button").first().click();
+      await page.waitForTimeout(1_000);
+    },
+  },
+  // The hot key the reader set, pressed with a toast shown: the keyboard
+  // goes to the notice, which is what a screen reader then reads.
+  "toast hotkey": {
+    to: "F8",
+    how: async (page, sample) => {
+      await sample.getByRole("button").first().click();
+      await page.waitForTimeout(400);
+      await page.keyboard.press("F8");
+      await page.waitForTimeout(200);
+      return page.evaluate(() => `focus on ${document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.localName}`);
+    },
+  },
+  // Three toasts raised: the example shows three at once, one at most
+  // shows the newest.
+  "toast limit": {
+    to: 0,
+    how: async (page, sample) => {
+      for (let i = 0; i < 3; i++) {
+        await sample.getByRole("button").first().click();
+        await page.waitForTimeout(150);
+      }
+    },
+  },
+  "textarea color": { how: typed("Bring the slides") },
+  "textarea ink": { how: typed("Bring the slides") },
+  // One word: a space typed where nothing is taken scrolls the page.
+  "textarea readOnly": { how: typed("Slides") },
+  "theme-controller color": { how: pressedOn((sample) => sample.getByRole("combobox").first()) },
+  "theme-controller systemText": { how: pressedOn((sample) => sample.getByRole("combobox").first()) },
+};
+
+// The knob of a card by its name, as `change` takes it.
+const knobOf = (one, name) => ({ ...one.knobs.find((knob) => knob.name === name), one });
+
+// What a reader sees of a sample as SEE says to look at it: what a
+// screen reader says of it and its picture, or whether it moves.
+async function seenAs(page, one, see) {
+  await sampleOf(page, one).scrollIntoViewIfNeeded();
+  await settled(page);
+  if (see.motion) {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    try {
+      return (await moves(page, one)) ? "moves" : "still";
+    } finally {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+    }
+  }
+  return `${await sampleOf(page, one).ariaSnapshot()}\n${await pictureOf(page, one, see.how ?? "rest")}`;
+}
 
 // Knobs that start or stop a sample's motion, told by whether it moves
 // rather than by one picture of it (see moves). Under reduced motion,
@@ -558,13 +722,26 @@ for (const [colorScheme, shown] of runs) {
             // A step each, so a run cut off names the card and the control it was on.
             await test.step(`${one.id}: ${knob.name}`, async () => {
               const control = controlOf(card, knob);
+              const see = SEE[`${one.id} ${knob.name}`];
               let at;
               let written;
+              let before;
               try {
+                // Set up as SEE says, and seen so before the change.
+                if (see !== undefined) {
+                  for (const [name, value] of see.with ?? []) {
+                    const first = await change(page, card, knobOf(one, name), value);
+                    await expect.poll(() => code.textContent(), { message: `${one.id} ${name} written first`, timeout: 10_000 }).toContain(first);
+                    await page.keyboard.press("Escape");
+                  }
+                  // A picture set first is loaded before it is looked at.
+                  if ((see.with ?? []).length > 0) await page.waitForTimeout(500);
+                  before = await seenAs(page, one, see);
+                }
                 await control.scrollIntoViewIfNeeded();
                 await settled(page);
                 at = await topOf(control);
-                written = await change(page, card, knob);
+                written = await change(page, card, knob, see?.to);
               } catch (error) {
                 unusable.push(`${one.id} ${knob.name}: ${error.message.split("\n")[0]}`);
                 return;
@@ -581,7 +758,17 @@ for (const [colorScheme, shown] of runs) {
               // a seventh of this file's time (#294), the most of it waiting
               // out the whole moment and both presses of a knob that shows
               // nothing.
-              if (MOTION.has(`${one.id} ${knob.name}`)) {
+              if (see !== undefined) {
+                // A redraw can follow the code by a frame or a loaded
+                // picture: a picture at rest is given a moment to differ.
+                await page.waitForTimeout(300);
+                let after = await seenAs(page, one, see);
+                for (const until = Date.now() + 2_000; after === before && see.how === undefined && !see.motion && Date.now() < until; ) {
+                  await page.waitForTimeout(250);
+                  after = await seenAs(page, one, see);
+                }
+                if (after === before) unchanged.push(`${one.id} ${knob.name}, seen as SEE says`);
+              } else if (MOTION.has(`${one.id} ${knob.name}`)) {
                 await sampleOf(page, one).scrollIntoViewIfNeeded();
                 await settled(page);
                 if ((await moves(page, one)) === example.moves) unchanged.push(`${one.id} ${knob.name}: ${example.moves ? "moves" : "still"} as the example is`);
