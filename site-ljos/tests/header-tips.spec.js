@@ -128,6 +128,33 @@ for (const shell of ["elegant", "cyberpunk", "workbench", "desktop"]) {
   }
 }
 
+// Workbench makes an activity bar button's tip the first time the
+// pointer comes (#264): made under the pointer, it still waits as a tip
+// does, rather than showing the moment it is made. Every activity bar and
+// pane header button is the shell's one Tool component; Explorer's word
+// is not on the page otherwise, so its tip alone is what the count sees.
+test("in workbench, an activity bar tip made on first hover still waits before it shows", async ({ browser }) => {
+  const { context, page } = await open(browser, { shell: "workbench" });
+  try {
+    const tip = page.getByText("Explorer", { exact: true }).filter({ visible: true });
+    await expect(tip, "no Explorer tip before the pointer comes").toHaveCount(0);
+    await page.getByRole("button", { name: "Explorer", exact: true }).filter({ visible: true }).first().hover();
+    // As for the header's tips: only a look well inside the wait, in
+    // the page's own time, is held to it.
+    await page.waitForTimeout(150);
+    const shown = await tip.count();
+    const rested = await page.evaluate(() => window.ljosTestRested && performance.now() - window.ljosTestRested);
+    expect(rested, "the page saw the pointer move onto the button").toEqual(expect.any(Number));
+    const after = Math.round(rested);
+    if (after < 500) expect(shown, `no Explorer tip ${after} ms after the pointer came to rest`).toBe(0);
+    await tipSays(page, "Explorer");
+    await page.mouse.move(700, 450);
+    await expect(tip).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
 // Tab, as a reader goes, until the tip with `words` is shown: the
 // keyboard reaching a control shows its tip at once.
 async function tabTo(page, words, key = "Tab") {
