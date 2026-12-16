@@ -291,35 +291,63 @@ test("what the reader does in the app the Observer shows, and what the Observer 
   await expect(count).toHaveAccessibleDescription("7");
 });
 
+// The Frames page's rows, each as a reader of it hears it: its number,
+// what woke the frame, then what it ran. The list makes only the rows near
+// what it shows, so a frame is known by its number, not its place.
+const frameRows = (page) => page.getByRole("listitem", { name: /^frame \d+ of / });
+const listedFrames = (page) =>
+  frameRows(page).evaluateAll((items) =>
+    items.map((item) => ({ frame: Number(/^frame (\d+)/.exec(item.getAttribute("aria-label"))[1]), row: `${item.getAttribute("aria-label")} ${item.textContent}` })),
+  );
+const lastFrame = async (page) => Math.max(0, ...(await listedFrames(page)).map(({ frame }) => frame));
+
+// Until the Frames page lists no new frame through 30 of the page's
+// animation frames, counted in frames, not time, which a loaded runner
+// draws fewer of: the app has stopped moving.
+async function framesStop(page, message) {
+  await expect
+    .poll(async () => {
+      const now = await lastFrame(page);
+      await animationFrames(page, 30);
+      return (await lastFrame(page)) - now;
+    }, { message })
+    .toBe(0);
+}
+
 test("frames are counted while the app moves, and at rest the count holds", async ({ page }) => {
   const block = await observed(page);
   await pageTab(page, "Frames").click();
-  const rows = page.getByRole("listitem", { name: /^frame \d+ of / });
-  const listed = () => rows.evaluateAll((items) => items.map((item) => `${item.getAttribute("aria-label")} ${item.textContent}`));
-  await frames(page);
-  const before = (await listed()).length;
+  // The app holds still before the press (whatever it drew as the dock
+  // opened is listed by then), so the frames after it are the press's and
+  // what it set moving.
+  await framesStop(page, "the app's opening frames end");
+  const before = await lastFrame(page);
   await press(block.stage.getByRole("button", { name: "Increment" }));
-  await expect(block.stage.getByText("Count: 1")).toBeVisible();
   // The press is a frame woken by input that ran the count's bindings and
   // laid out its new words. The button eases back after it, in frames woken
-  // by animation, so it need not be the last frame listed.
+  // by animation, so it need not be the last frame listed (#457). A miss
+  // says what the app shows, so whether the press reached it, and every
+  // frame listed since.
+  const count = block.stage.getByText(/^Count: \d+$/);
   await expect
-    .poll(async () => (await listed()).slice(before).some((row) => /woke by input/.test(row) && /bindings .*\([1-9]\d*\) · text .*\([1-9]\d*\)/.test(row)), {
-      message: "a frame woken by the press, with the bindings it ran and the words it laid out",
-    })
-    .toBe(true);
+    .poll(
+      async () => {
+        const since = (await listedFrames(page)).filter(({ frame }) => frame > before).map(({ row }) => row);
+        const pressed = since.find((row) => /woke by input/.test(row) && /bindings .*\([1-9]\d*\) · text .*\([1-9]\d*\)/.test(row));
+        return {
+          shows: (await count.count()) ? await count.first().textContent() : "no count shown",
+          pressed: pressed ?? `no such frame among the ${since.length} listed since the press: ${since.join(" | ") || "none"}`,
+        };
+      },
+      { message: "the press counted (Count: 1) and listed as a frame woken by input, with the bindings it ran and the words it laid out" },
+    )
+    .toEqual({ shows: "Count: 1", pressed: expect.stringMatching(/^frame \d+ .*woke by input/) });
   // Once the button has eased back the app holds still.
-  await expect
-    .poll(async () => {
-      const now = await rows.count();
-      await animationFrames(page, 30);
-      return (await rows.count()) - now;
-    }, { message: "frames drawn while the button eases back end" })
-    .toBe(0);
-  const counted = await rows.count();
+  await framesStop(page, "frames drawn while the button eases back end");
+  const counted = await lastFrame(page);
   // Two seconds of nobody touching the page: nothing is drawn, so nothing is counted.
   await page.waitForTimeout(2_000);
-  expect(await rows.count()).toBe(counted);
+  expect(await lastFrame(page), "no frame is drawn at rest").toBe(counted);
 });
 
 test("what the web cannot fill, the Observer says why", async ({ page }) => {
