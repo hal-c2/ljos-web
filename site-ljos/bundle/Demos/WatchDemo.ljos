@@ -1,7 +1,7 @@
 import Ljos.Ui
 import Ljos.Core
 // Qualified: only the drifting light is its.
-import QtQuick3D as Q3
+import Ljos.Scene3D as Q3
 
 // The watch's files, by their own names: its Theme is its own, so the
 // site's is reached by the module's name.

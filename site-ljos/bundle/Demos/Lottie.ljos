@@ -1,7 +1,7 @@
 import Ljos.Ui
 import Ljos.Core
 import Ljos.Layout
-import Qt.labs.lottieqt as L
+import Ljos.Lottie as L
 
 // Plays two MIT-licensed HAL-C2 avatar Lottie files (under lottie/) using
 // Ljós's built-in LottieAnimation type, with no JavaScript Lottie library.

@@ -1,6 +1,6 @@
 import Ljos.Ui
 import Ljos.Core
-import QtMultimedia
+import Ljos.Media
 
 // A recording of an app built with Ljós, played over its poster
 // (Site/ShowcaseApp.ljos) in the reader's browser. Muted and looping,

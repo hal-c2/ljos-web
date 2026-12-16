@@ -488,3 +488,22 @@ test("Ljos.Ui has FocusScope and StandardKey", async ({ page }) => {
   await page.evaluate(() => window.scene.scope.forceActiveFocus());
   expect(await page.evaluate(() => [window.scene.scope.activeFocus, window.scene.inner.activeFocus])).toEqual([true, true]);
 });
+
+// ljos-ui's type table has Qt's 3D, Lottie and media types under modules
+// of Ljós's names, as they are, and the compat pass lowers a Qt file's
+// imports to them, so the runtime has each under that name too.
+test("Ljos.Scene3D, its Helpers, Ljos.Lottie and Ljos.Media have Qt's types as they are", async ({ page }) => {
+  await open(page, "ljosnamed");
+  expect(
+    await page.evaluate(() => {
+      const { node, cube, lottie, player, stopped, ready } = window.scene;
+      return {
+        node: node.x,
+        cube: cube.xExtent,
+        lottie: [lottie.width, typeof lottie.status],
+        player: player.playbackState === stopped,
+        ready: typeof ready,
+      };
+    }),
+  ).toEqual({ node: 3, cube: 2, lottie: [10, "number"], player: true, ready: "number" });
+});
