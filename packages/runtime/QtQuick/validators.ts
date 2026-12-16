@@ -96,6 +96,7 @@ type Node =
   | { kind: "one"; source: string }
   // Something that takes no characters: ^, $, \b, \B.
   | { kind: "assert"; source: string }
+  // A group, its source and opening made non-capturing.
   | { kind: "group"; source: string; open: string; body: Node[][] }
   | { kind: "repeat"; source: string; node: Node; max: number };
 
@@ -184,7 +185,10 @@ export function prefixes(source: string, flags: string): string | null {
       const body = alternatives();
       if (source[at] !== ")") fail();
       at++;
-      return { kind: "group", source: source.slice(from, at), open, body };
+      // Its source again with no group that captures: what is made from
+      // it can hold it more than once, and a name only once.
+      const plain = open === "(" || open.startsWith("(?<") ? "(?:" : open;
+      return { kind: "group", source: `${plain}${body.map((nodes) => nodes.map((node) => node.source).join("")).join("|")})`, open: plain, body };
     }
     at += unicode ? String.fromCodePoint(source.codePointAt(at)!).length : 1;
     return { kind: "one", source: source.slice(from, at) };
@@ -192,15 +196,15 @@ export function prefixes(source: string, flags: string): string | null {
   const sequence = (): Node[] => {
     const nodes: Node[] = [];
     while (at < source.length && source[at] !== "|" && source[at] !== ")") {
-      const from = at;
       const node = atom();
+      const from = at;
       const q = quantifier();
       if (q === null) {
         nodes.push(node);
         continue;
       }
       if (source[at] === "?") at++;
-      nodes.push({ kind: "repeat", source: source.slice(from, at), node, max: q.max });
+      nodes.push({ kind: "repeat", source: node.source + source.slice(from, at), node, max: q.max });
     }
     return nodes;
   };
@@ -221,7 +225,7 @@ export function prefixes(source: string, flags: string): string | null {
         // What follows decides it, and nothing follows a start.
         return "";
       case "group":
-        return `${node.open === "(" || node.open.startsWith("(?<") ? "(?:" : node.open}${node.body.map(started).join("|")})`;
+        return `${node.open}${node.body.map(started).join("|")})`;
       case "repeat": {
         // Whole repeats, fewer than the most, then a start of one more.
         const whole = node.max === Infinity ? "*" : node.max <= 1 ? "" : `{0,${node.max - 1}}`;
