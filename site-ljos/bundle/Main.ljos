@@ -514,6 +514,9 @@ Rectangle {
     PageView {
         id: pageView
         parent: main.pageHost ?? main
+        // Alone, the kept shell is still on its way: the page waits for
+        // its place in it, so it is laid out once (#264).
+        inPlace: main.pageHost !== null || !main.alone
         covered: Math.max(0, main.pageLeft + main.pageWidth - (main.width - main.docked))
         router: siteRouter
         wide: sitePreferences.wide && pageView.width >= 720

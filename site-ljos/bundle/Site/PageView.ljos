@@ -25,6 +25,13 @@ Flickable {
     // The docs page: its headings are landed on by name.
     readonly property alias doc: docItem
 
+    // Whether the page stands where it is shown. A page made afresh in a
+    // kept shell is made before the shell, standing in the window until
+    // the shell's place for it is made: what is on it is made and laid
+    // out once it stands there, not first at the window's width and
+    // again at its place's (#264).
+    property bool inPlace: true
+
     // How much of the right of the place it stands in something over
     // the page covers (the Observer docked there): the page gives it
     // that room, so what the reader clicks in stays beside it.
@@ -221,7 +228,7 @@ Flickable {
                 readonly property string route: view.router ? view.router.route : "/"
                 onRouteChanged: view.placeBlock = null
                 visible: !docItem.visible
-                active: visible
+                active: visible && view.inPlace
                 width: Math.min(view.measure, view.width - 2 * view.gutter)
                 Layout.alignment: Align.HCenter
                 readonly property var demo: view.router ? view.router.pro : null
@@ -348,8 +355,8 @@ Flickable {
                 visible: view.router !== null && view.router.docsRoute
                 width: Math.min(view.measure, view.width - 2 * view.gutter)
                 Layout.alignment: Align.HCenter
-                route: visible ? view.router.route : ""
-                page: view.router ? view.router.page : null
+                route: visible && view.inPlace ? view.router.route : ""
+                page: view.router && view.inPlace ? view.router.page : null
                 scroller: view
                 onFollowed: (href) => view.router.follow(href)
             }
