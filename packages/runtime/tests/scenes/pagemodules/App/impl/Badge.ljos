@@ -1,0 +1,6 @@
+import Ljos.Ui
+import "../js/words.js" as Words
+
+Item {
+    property string word: Words.word()
+}

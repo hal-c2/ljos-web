@@ -282,6 +282,22 @@ test.describe("A ShellLoader shows a user's shell, or the application's own when
       expect(await page.evaluate(() => [String(window.named("loader/part").color), String(window.scene.accent)])).toEqual(["#123456", "#123456"]);
     });
 
+    // Named through a namespace (`import Ljos.Blocks as Blocks`), the
+    // ShellLoader offers the page's modules all the same; and of a module,
+    // what is under its directory too: a type its qmldir names in `impl/`,
+    // and the script that type imports from `js/`.
+    test("A page that names its ShellLoader through a namespace offers its modules, with what is under them", async ({ page }) => {
+      await serve(page, {
+        "Nested.ljos": 'import Ljos.Ui\nimport App\n\nItem {\n    objectName: "part"\n    property string said: Registry.said\n    Badge { objectName: "badge" }\n}\n',
+      });
+      await opened(page, "pagemodulesas");
+      await settled(page);
+      expect(await read(page, "loader", "error")).toBe("");
+      expect(await read(page, "loader", "status")).toBe(1);
+      expect(await read(page, "loader/part", "said")).toBe("the page's, named");
+      expect(await read(page, "loader/part/badge", "word")).toBe("from the page's script");
+    });
+
     // The stage is never empty while the user's shell is fetched and
     // compiled, nor a page prerendered meanwhile: the application's own
     // stands in, and the loader is not done (status Null) until the

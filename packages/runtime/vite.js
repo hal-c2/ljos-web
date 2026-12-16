@@ -103,10 +103,20 @@ const WHOLE = "\0ljos-web-whole:";
 // project, which the page fetches only as such a part is compiled: its
 // first load carries only the line that says where it is (`OFFERS`).
 const PAGE = "\0ljos-web-page:";
+// The one function a project's files register, which imports its `PAGE`.
+const OFFER = "\0ljos-web-offer:";
 // Where that line puts it, which `Ljos/Blocks/part.js` reads.
 const OFFERS = 'Symbol.for("ljos-web/page")';
-// Compiled QML that makes a ShellLoader: its import of the type.
+// Compiled QML that makes a ShellLoader: its import of the type, by name
+// (`import Ljos.Blocks`) or through a namespace it then names the type
+// in (`import Ljos.Blocks as Blocks`, `Blocks.ShellLoader`).
 const LOADS = /^import \{[^}]*\bShellLoader\b[^}]*\} from "ljos-web\/Ljos\/Blocks";$/m;
+const BLOCKS_AS = /^import \* as ([A-Za-z_$][\w$]*) from "ljos-web\/Ljos\/Blocks";$/gm;
+function makesShellLoader(code) {
+  if (LOADS.test(code)) return true;
+  for (const [, name] of code.matchAll(BLOCKS_AS)) if (new RegExp(`(?<![\\w$.])${name.replaceAll("$", "\\$")}\\.ShellLoader\\b`).test(code)) return true;
+  return false;
+}
 // Where a part finds the page's project modules among the files it is
 // compiled with: a directory it is told to import from, as `qmlc -I`.
 const OFFERED = "page";
@@ -1271,7 +1281,7 @@ export default function qml({
       return { optimizeDeps, build, server: { fs: { allow: [...allowed, ...searched] } } };
     },
     async resolveId(source, importer, options) {
-      if (source.startsWith(VIRTUAL) || source.startsWith(THEME) || source.startsWith(WHOLE) || source.startsWith(PAGE)) return source;
+      if (source.startsWith(VIRTUAL) || source.startsWith(THEME) || source.startsWith(WHOLE) || source.startsWith(PAGE) || source.startsWith(OFFER)) return source;
       const dumped = standIn(source, importer, base);
       if (dumped) {
         const face = facesAt && faceOf(facesAt, dumped);
@@ -1364,6 +1374,7 @@ export default function qml({
         };
       }
       if (id.startsWith(WHOLE)) return { code: `export * from ${JSON.stringify(id.slice(WHOLE.length))};\n`, map: null };
+      if (id.startsWith(OFFER)) return { code: `export const offer = () => import(${JSON.stringify(`${PAGE}${id.slice(OFFER.length)}`)});\n`, map: null };
       if (id.startsWith(PAGE)) {
         const project = id.slice(PAGE.length);
         const importer = offering.get(project) ?? join(project, "Main.qml");
@@ -1386,26 +1397,51 @@ export default function qml({
         // the page's first load has and something imports dynamically is
         // split out into a chunk of its own, which made ljos.dev's / ~20 kB
         // bigger, not ~5.
+        // DECISION: a module is its directory's code files and those under
+        // it, at the paths they have there (a script a type imports from
+        // `js/`, a type its qmldir names in `impl/`); a file a module
+        // imports from outside its own directory is not offered.
         const files = {};
         const built = [];
         const lines = [];
+        const builtAt = new Set();
         const seen = new Set();
-        for (const top of [...looked(importer).map((directory) => resolvePath(directory)), project]) {
+        // Where the page's QML looks, in the order its compile is told:
+        // the caller's own import paths, then the ones found for the file,
+        // then the project's root.
+        const said = typeof args === "function" ? args(importer) : args;
+        const told = said.flatMap((arg, at) => (arg === "-I" || arg === "--import-path") && at + 1 < said.length ? [said[at + 1]] : []);
+        for (const top of [...new Set([...told, ...looked(importer)].map((directory) => resolvePath(directory))), project]) {
           for (const [uri, directory] of projectModules(top)) {
             if (seen.has(uri)) continue;
             seen.add(uri);
             const at = `${OFFERED}/${uri.replaceAll(".", "/")}`;
             const types = new Set(described(directory)?.types.values() ?? []);
-            for (const name of readdirSync(directory).sort()) {
-              const file = join(directory, name);
-              if (name !== "qmldir" && !isComponentFile(name) && !/\.(?:m?js|ts|lts)$/.test(name)) continue;
-              if (!statSync(file).isFile()) continue;
-              this.addWatchFile(file);
-              files[`${at}/${name}`] = readFileSync(file, "utf8");
-              if (!types.has(name)) continue;
-              lines.push(`import * as $built${built.length} from ${JSON.stringify(file)};`);
-              built.push(`${JSON.stringify(`${at}/${name}`)}: () => $built${built.length}`);
-            }
+            const offer = (folder, under) => {
+              for (const entry of readdirSync(folder, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
+                const file = join(folder, entry.name);
+                const name = under ? `${under}/${entry.name}` : entry.name;
+                if (entry.isDirectory()) {
+                  if (!/^[.+]/.test(entry.name) && entry.name !== "node_modules") offer(file, name);
+                  continue;
+                }
+                if (entry.name !== "qmldir" && !isComponentFile(entry.name) && !/\.(?:m?js|ts|lts)$/.test(entry.name)) continue;
+                if (!statSync(file).isFile()) continue;
+                const key = `${at}/${name}`;
+                // A module under another is walked with it first, and its
+                // types are its own qmldir's: a file is offered once, built
+                // as whichever module names it.
+                if (!Object.hasOwn(files, key)) {
+                  this.addWatchFile(file);
+                  files[key] = readFileSync(file, "utf8");
+                }
+                if (!types.has(name) || builtAt.has(key)) continue;
+                builtAt.add(key);
+                lines.push(`import * as $built${built.length} from ${JSON.stringify(file)};`);
+                built.push(`${JSON.stringify(key)}: () => $built${built.length}`);
+              }
+            };
+            offer(directory, "");
           }
         }
         return {
@@ -1580,10 +1616,14 @@ export default function qml({
       if (block) code = held(code, component, block);
       // A page whose QML makes a ShellLoader says where what it offers a
       // part is, and no more until a part is compiled (`PAGE`).
-      if (offerModules && LOADS.test(code)) {
+      // One offer a project: each file of it that makes one registers the
+      // one function the project's `OFFER` module has, which a Set keeps
+      // once. Not a key of the project's path: a build's output does not
+      // say where it was built.
+      if (offerModules && makesShellLoader(code)) {
         const project = projectOf(file);
         if (!offering.has(project)) offering.set(project, file);
-        code += `\n(globalThis[${OFFERS}] ??= new Set()).add(() => import(${JSON.stringify(`${PAGE}${project}`)}));\n`;
+        code += `\nimport { offer as $ljosOffer } from ${JSON.stringify(`${OFFER}${project}`)};\n(globalThis[${OFFERS}] ??= new Set()).add($ljosOffer);\n`;
       }
       // What a dropped shell is compiled against: the blocks the entry
       // uses, as their qmldir says, and their components.
