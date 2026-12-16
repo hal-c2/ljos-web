@@ -95,6 +95,19 @@ fn a_shader_given_as_its_source_is_a_type_and_the_ljsh_it_is_drawn_with() {
     assert!(shader_type.contains("tintColor"), "{shader_type}");
 }
 
+// What an Effect or a CustomMaterial names is the shader as Qt wrote it,
+// which the page reads and puts into a shader of its own: no type draws
+// it, so it is the file, not the `.ljsh` the build would make of it.
+#[test]
+fn a_shader_a_file_names_without_importing_it_is_the_file_as_written() {
+    let main = "import Ljos.Ui\nItem { property url by: \"effects/half.frag\" }\n";
+    let half = "void MAIN() { FRAGCOLOR = texture(INPUT, INPUT_UV) * 0.5; }\n";
+    let modules = modules(given(&[("Main.ljos", main), ("effects/half.frag", half)]));
+    let code = &modules["Main.ljos"];
+    assert!(!code.contains("import $url"), "{code}");
+    assert!(code.contains("new URL(\"effects/half.frag\""), "{code}");
+}
+
 #[test]
 fn a_shader_given_only_as_its_ljsh_is_drawn_from_it() {
     let made = ljos_web::shader::artifact("ripple.wgsl", RIPPLE, None).expect("compiles");
