@@ -103,6 +103,8 @@ type Node =
 // What makes a RegExp that is too long to be worth it, a start of one
 // made from an expression no one writes by hand.
 const LONGEST = 16_384;
+// How deep groups nest before the starts are not worked out.
+const DEEPEST = 64;
 
 // The source of an expression that matches every start of a match of
 // `source`: of `ab`, "", "a" and "ab". Null where the starts cannot be told
@@ -113,6 +115,7 @@ export function prefixes(source: string, flags: string): string | null {
   if (flags.includes("v")) return null;
   const unicode = flags.includes("u");
   let at = 0;
+  let depth = 0;
   const fail = (): never => {
     throw prefixes;
   };
@@ -147,9 +150,18 @@ export function prefixes(source: string, flags: string): string | null {
       const end = source.indexOf("}", at);
       if (end < 0) fail();
       at = end + 1;
-    } else if (c === "u" && /^[0-9a-fA-F]{4}/.test(source.slice(at))) at += 4;
-    else if (c === "x" && /^[0-9a-fA-F]{2}/.test(source.slice(at))) at += 2;
-    else if (c === "c" && /^[A-Za-z]/.test(source.slice(at))) at += 1;
+    } else if (c === "u" && /^[0-9a-fA-F]{4}/.test(source.slice(at))) {
+      at += 4;
+      // Under `u` a lead surrogate's escape and the trail's after it are
+      // one code point, which a group between them would split.
+      if (unicode && /^[dD][89abAB]/.test(source.slice(at - 4)) && /^\\u[dD][c-fC-F][0-9a-fA-F]{2}/.test(source.slice(at))) at += 6;
+    } else if (c === "x" && /^[0-9a-fA-F]{2}/.test(source.slice(at))) at += 2;
+    else if (c === "c") {
+      // \c and a letter is a control character. Any other \c is, without
+      // `u`, a backslash on its own and then the rest, read otherwise.
+      if (!/^[A-Za-z]/.test(source.slice(at))) fail();
+      at += 1;
+    }
     return { kind: "one", source: source.slice(from, at) };
   };
   const klass = (): Node => {
@@ -182,7 +194,11 @@ export function prefixes(source: string, flags: string): string | null {
         open = m![0];
       }
       at += open.length;
+      // Groups nested deeper than anyone writes would take the stack this
+      // is read with; such an expression is matched whole, as before.
+      if (++depth > DEEPEST) fail();
       const body = alternatives();
+      depth--;
       if (source[at] !== ")") fail();
       at++;
       // Its source again with no group that captures: what is made from
