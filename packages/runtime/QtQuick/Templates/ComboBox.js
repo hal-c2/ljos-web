@@ -645,6 +645,10 @@ export const ComboBox = defineType("ComboBox", Control, {
           last = seen;
           if (!mine.complete) {
             mine.complete = true;
+            // What holds the box binds its index through an alias only once
+            // all is made (`property alias currentIndex: box.currentIndex`):
+            // given so, it is as stated as one the box was given itself.
+            if (mine.criteria === NONE && stated(index)) mine.criteria = INDEX;
             mine.model = Array.isArray(model) ? model.slice() : model;
             mine.count = count;
             if (count === 0) return;
