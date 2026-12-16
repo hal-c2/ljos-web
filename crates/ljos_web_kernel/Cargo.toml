@@ -11,4 +11,4 @@ crate-type = ["cdylib", "rlib"]
 
 # The same graph the desktop runs, from the same source: not a port.
 [dependencies]
-ljos_reactive = { git = "ssh://git@github.com/hal-c2/ljos-ui.git", rev = "2dafe70a4dee7e6361ae98d4a20ee75a0a64c7c7" }
+ljos_reactive = { git = "ssh://git@github.com/hal-c2/ljos-ui.git", rev = "b61a09b0a5e03fae3a50ceb2bbb7d20fe84240a6" }

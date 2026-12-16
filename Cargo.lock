@@ -39,15 +39,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "atomic-polyfill"
-version = "1.0.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8cf2bce30dfe09ef0bfaef228b9d414faaf7e563035494d7fe092dba54b300f4"
-dependencies = [
- "critical-section",
-]
-
-[[package]]
 name = "autocfg"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -237,12 +228,6 @@ checksum = "0ba106e844045ddc02c20768ac4b0b7cb45f2cc2ecbd833ac9f5dacb183c2055"
 dependencies = [
  "cfg-if",
 ]
-
-[[package]]
-name = "critical-section"
-version = "1.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "790eea4361631c5e7d22598ecd5723ff611904e3344ce8720784c93e3d83d40b"
 
 [[package]]
 name = "crunchy"
@@ -482,15 +467,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "hash32"
-version = "0.2.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b0c35f58762feb77d74ebe43bdbc3210f09be9fe6742234d573bacc26ed92b67"
-dependencies = [
- "byteorder",
-]
-
-[[package]]
 name = "hashbrown"
 version = "0.16.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -509,20 +485,6 @@ checksum = "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a"
 dependencies = [
  "allocator-api2",
  "foldhash",
-]
-
-[[package]]
-name = "heapless"
-version = "0.7.17"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cdc6457c0eb62c71aac4bc17216026d8410337c4126773b9c5daba343f17964f"
-dependencies = [
- "atomic-polyfill",
- "hash32",
- "rustc_version",
- "serde",
- "spin",
- "stable_deref_trait",
 ]
 
 [[package]]
@@ -774,7 +736,7 @@ checksum = "4744e383959f0db86ede514b809b1c53251889093803c05267acc7d4e7030d70"
 [[package]]
 name = "ljos_3d"
 version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=2dafe70a4dee7e6361ae98d4a20ee75a0a64c7c7#2dafe70a4dee7e6361ae98d4a20ee75a0a64c7c7"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=b61a09b0a5e03fae3a50ceb2bbb7d20fe84240a6#b61a09b0a5e03fae3a50ceb2bbb7d20fe84240a6"
 dependencies = [
  "bytemuck",
  "gltf",
@@ -794,7 +756,7 @@ dependencies = [
 [[package]]
 name = "ljos_design"
 version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=2dafe70a4dee7e6361ae98d4a20ee75a0a64c7c7#2dafe70a4dee7e6361ae98d4a20ee75a0a64c7c7"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=b61a09b0a5e03fae3a50ceb2bbb7d20fe84240a6#b61a09b0a5e03fae3a50ceb2bbb7d20fe84240a6"
 dependencies = [
  "serde",
  "thiserror",
@@ -803,7 +765,7 @@ dependencies = [
 [[package]]
 name = "ljos_edit"
 version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=2dafe70a4dee7e6361ae98d4a20ee75a0a64c7c7#2dafe70a4dee7e6361ae98d4a20ee75a0a64c7c7"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=b61a09b0a5e03fae3a50ceb2bbb7d20fe84240a6#b61a09b0a5e03fae3a50ceb2bbb7d20fe84240a6"
 dependencies = [
  "ljos_ir",
  "ljos_syntax",
@@ -813,7 +775,7 @@ dependencies = [
 [[package]]
 name = "ljos_front"
 version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=2dafe70a4dee7e6361ae98d4a20ee75a0a64c7c7#2dafe70a4dee7e6361ae98d4a20ee75a0a64c7c7"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=b61a09b0a5e03fae3a50ceb2bbb7d20fe84240a6#b61a09b0a5e03fae3a50ceb2bbb7d20fe84240a6"
 dependencies = [
  "ljos_syntax",
  "oxc_ast_visit",
@@ -825,7 +787,7 @@ dependencies = [
 [[package]]
 name = "ljos_ir"
 version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=2dafe70a4dee7e6361ae98d4a20ee75a0a64c7c7#2dafe70a4dee7e6361ae98d4a20ee75a0a64c7c7"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=b61a09b0a5e03fae3a50ceb2bbb7d20fe84240a6#b61a09b0a5e03fae3a50ceb2bbb7d20fe84240a6"
 dependencies = [
  "blake3",
  "postcard",
@@ -836,7 +798,7 @@ dependencies = [
 [[package]]
 name = "ljos_oxc_parser"
 version = "0.144.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=2dafe70a4dee7e6361ae98d4a20ee75a0a64c7c7#2dafe70a4dee7e6361ae98d4a20ee75a0a64c7c7"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=b61a09b0a5e03fae3a50ceb2bbb7d20fe84240a6#b61a09b0a5e03fae3a50ceb2bbb7d20fe84240a6"
 dependencies = [
  "bitflags",
  "cow-utils",
@@ -859,7 +821,7 @@ dependencies = [
 [[package]]
 name = "ljos_reactive"
 version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=2dafe70a4dee7e6361ae98d4a20ee75a0a64c7c7#2dafe70a4dee7e6361ae98d4a20ee75a0a64c7c7"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=b61a09b0a5e03fae3a50ceb2bbb7d20fe84240a6#b61a09b0a5e03fae3a50ceb2bbb7d20fe84240a6"
 dependencies = [
  "slotmap",
  "smallvec",
@@ -869,7 +831,7 @@ dependencies = [
 [[package]]
 name = "ljos_syntax"
 version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=2dafe70a4dee7e6361ae98d4a20ee75a0a64c7c7#2dafe70a4dee7e6361ae98d4a20ee75a0a64c7c7"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=b61a09b0a5e03fae3a50ceb2bbb7d20fe84240a6#b61a09b0a5e03fae3a50ceb2bbb7d20fe84240a6"
 dependencies = [
  "ljos_oxc_parser",
  "oxc_allocator",
@@ -1618,7 +1580,6 @@ dependencies = [
  "cobs",
  "embedded-io 0.4.0",
  "embedded-io 0.6.1",
- "heapless",
  "serde",
 ]
 
@@ -1672,7 +1633,7 @@ checksum = "3d595e54a326bc53c1c197b32d295e14b169e3cfeaa8dc82b529f947fba6bcf5"
 [[package]]
 name = "qml_compat"
 version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=2dafe70a4dee7e6361ae98d4a20ee75a0a64c7c7#2dafe70a4dee7e6361ae98d4a20ee75a0a64c7c7"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=b61a09b0a5e03fae3a50ceb2bbb7d20fe84240a6#b61a09b0a5e03fae3a50ceb2bbb7d20fe84240a6"
 dependencies = [
  "ljos_edit",
  "ljos_oxc_parser",
@@ -1688,7 +1649,7 @@ dependencies = [
 [[package]]
 name = "qt_types"
 version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=2dafe70a4dee7e6361ae98d4a20ee75a0a64c7c7#2dafe70a4dee7e6361ae98d4a20ee75a0a64c7c7"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=b61a09b0a5e03fae3a50ceb2bbb7d20fe84240a6#b61a09b0a5e03fae3a50ceb2bbb7d20fe84240a6"
 
 [[package]]
 name = "quote"
@@ -1751,15 +1712,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6b1e7f9a428571be2dc5bc0505c13fb6bf936822b894ec87abf8a08a4e51742d"
 
 [[package]]
-name = "rustc_version"
-version = "0.4.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cfcb3a22ef46e85b45de6ee7e79d063319ebb6594faafcf1c225ea92ab6e9b92"
-dependencies = [
- "semver",
-]
-
-[[package]]
 name = "rustversion"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1776,12 +1728,6 @@ name = "self_cell"
 version = "1.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2ab42ca02749e120097e328d91d415325bdf43b1c72c4c8badf37375fe40a813"
-
-[[package]]
-name = "semver"
-version = "1.0.28"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8a7852d02fc848982e0c167ef163aaff9cd91dc640ba85e263cb1ce46fae51cd"
 
 [[package]]
 name = "seq-macro"
@@ -1897,15 +1843,6 @@ dependencies = [
  "oxc_span",
  "oxc_str",
  "oxc_syntax",
-]
-
-[[package]]
-name = "spin"
-version = "0.9.9"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3763264f6b73151db08c50ff20d7d8a0b8796e021cdea7ceedad07b80155fa0e"
-dependencies = [
- "lock_api",
 ]
 
 [[package]]

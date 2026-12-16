@@ -337,9 +337,11 @@ mod tests {
         let request = |compat: &str| {
             serde_json::json!({
                 "files": {
-                    "Main.qml": "import QtQuick\nimport Parts as P\nItem { P.Card { } }\n",
+                    // `color` is `fill` in Ljós: the kept page keeps the
+                    // card it binds it on.
+                    "Main.qml": "import QtQuick\nimport Parts as P\nItem { P.Card { color: \"red\" } }\n",
                     "Parts/qmldir": "module Parts\nCard 1.0 Card.qml\n",
-                    "Parts/Card.qml": "import QtQuick\nItem { }\n",
+                    "Parts/Card.qml": "import QtQuick\nRectangle { }\n",
                 },
                 "entry": "Main.qml",
                 "compat": compat,
