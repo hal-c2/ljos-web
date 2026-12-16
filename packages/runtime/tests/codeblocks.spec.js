@@ -423,6 +423,36 @@ plain.describe("the fence contract", () => {
     );
   });
 
+  // ljos-ui's docs show the shader an example imports as a `wgsl` block
+  // of its group (docs/site/README.md, ljos_cli's docs_site DATA).
+  plain("a wgsl block of a group is the shader file its example imports, and runs nowhere alone", () => {
+    const doc = [
+      "```wgsl file=ripple.wgsl group=ripple",
+      "@fragment fn fragment() -> @location(0) vec4f { return vec4f(1.0); }",
+      "```",
+      "",
+      "```ljos group=ripple",
+      "import Ljos.Ui",
+      'import "ripple.wgsl" as Ripple',
+      "Ripple { }",
+      "```",
+      "",
+      "```wgsl",
+      "@fragment fn fragment() -> @location(0) vec4f { return vec4f(0.0); }",
+      "```",
+      "",
+    ].join("\n");
+    const { examples } = assemble(extractBlocks(doc), {});
+    expect(examples).toHaveLength(1);
+    const [ripple] = examples;
+    expect(ripple.entry).toBe("Main.ljos");
+    expect(ripple.display.map((f) => [f.name, f.lang])).toEqual([
+      ["ripple.wgsl", "wgsl"],
+      ["Main.ljos", "ljos"],
+    ]);
+    expect(exampleFiles(ripple).files["ripple.wgsl"]).toContain("vec4f(1.0)");
+  });
+
   plain("files= on a root gives the example the files the site holds, by name, as bytes", () => {
     const held = { "photo.jpg": new Uint8Array([0xff, 0xd8, 0xff]), "icons/ok.svg": new TextEncoder().encode("<svg/>") };
     const files = (name) => held[name];
