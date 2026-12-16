@@ -241,7 +241,19 @@ export async function compile(request, { modules, base, faces: theirs }) {
     order.push(file);
   };
   visit(answer.modules[0].file);
-  for (const module of answer.modules) visit(module.file);
+  // What only a face imports is the page's, run already as the page runs
+  // the face: not run a second time. The rest of the compile's files run
+  // as they did.
+  const behind = new Set();
+  const mark = (file) => {
+    for (const link of files.get(file)?.links ?? []) {
+      if (link.file === undefined || behind.has(link.file)) continue;
+      behind.add(link.file);
+      mark(link.file);
+    }
+  };
+  for (const file of faced.keys()) mark(file);
+  for (const module of answer.modules) if (!behind.has(module.file)) visit(module.file);
 
   // A revoked blob a later file imports is in the module map by then.
   const namespacesOf = new Map();

@@ -1,4 +1,5 @@
 module App
-singleton Registry 1.0 Registry.ljos
+singleton Registry 1.0 ./Registry.ljos
+singleton Tally 1.0 Tally.qml
 Plugin 1.0 Plugin.ljos
 Badge 1.0 impl/Badge.ljos
