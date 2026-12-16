@@ -363,6 +363,19 @@ test("no page's head carries the comments of the file it is written from", () =>
   expect(comments.filter((comment) => head.includes(comment))).toEqual([]);
 });
 
+// No page draws a shader of Ljós's (`import "ripple.wgsl" as Ripple`):
+// ShaderItem and Capture, re-exported by Ljos.Ui, come only with a page
+// that uses one (packages/runtime/Ljos/Ui/shader-item.js,
+// features/shader-items.feature).
+test("no page's first load holds ShaderItem or Capture", () => {
+  const found = {};
+  for (const { route, first } of report) {
+    const held = defined(first.files).filter((name) => name === "ShaderItem" || name === "Capture");
+    if (held.length) found[route] = [...new Set(held)];
+  }
+  expect(found).toEqual({});
+});
+
 // The page's one property that follows the window's width is set by
 // its change: no page needs the Binding type for it (bundle/Main.ljos).
 test("no page's first load holds the Binding type", () => {
