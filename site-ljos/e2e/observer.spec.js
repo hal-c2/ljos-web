@@ -3,7 +3,7 @@
 // on a wide window and a sheet on a phone, and gone again once closed.
 // The example is the first app of the docs' Start, whose ids (root, label,
 // bumpButton) and `count` the reader meets on that page.
-import { centre, expect, frames, open, press, run, test, unexpected } from "./fixtures.js";
+import { animationFrames, centre, expect, frames, open, press, run, test, unexpected } from "./fixtures.js";
 
 const ROUTE = "/start/first-app/";
 
@@ -295,10 +295,27 @@ test("frames are counted while the app moves, and at rest the count holds", asyn
   const block = await observed(page);
   await pageTab(page, "Frames").click();
   const rows = page.getByRole("listitem", { name: /^frame \d+ of / });
+  const listed = () => rows.evaluateAll((items) => items.map((item) => `${item.getAttribute("aria-label")} ${item.textContent}`));
+  await frames(page);
+  const before = (await listed()).length;
   await press(block.stage.getByRole("button", { name: "Increment" }));
-  await expect(rows.filter({ hasText: "" }).last()).toHaveAccessibleName(/woke by input/);
-  // The press ran the count's bindings and laid out its new words.
-  await expect(rows.last()).toContainText(/bindings .*\([1-9]\d*\) · text .*\([1-9]\d*\)/);
+  await expect(block.stage.getByText("Count: 1")).toBeVisible();
+  // The press is a frame woken by input that ran the count's bindings and
+  // laid out its new words. The button eases back after it, in frames woken
+  // by animation, so it need not be the last frame listed.
+  await expect
+    .poll(async () => (await listed()).slice(before).some((row) => /woke by input/.test(row) && /bindings .*\([1-9]\d*\) · text .*\([1-9]\d*\)/.test(row)), {
+      message: "a frame woken by the press, with the bindings it ran and the words it laid out",
+    })
+    .toBe(true);
+  // Once the button has eased back the app holds still.
+  await expect
+    .poll(async () => {
+      const now = await rows.count();
+      await animationFrames(page, 30);
+      return (await rows.count()) - now;
+    }, { message: "frames drawn while the button eases back end" })
+    .toBe(0);
   const counted = await rows.count();
   // Two seconds of nobody touching the page: nothing is drawn, so nothing is counted.
   await page.waitForTimeout(2_000);
