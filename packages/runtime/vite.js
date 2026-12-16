@@ -352,6 +352,23 @@ const READ_OUT = "read-out";
 // builds for the web need not have.
 const BAKED = ".qsb";
 
+// `ripple.wgsl`: a shader a `ShaderItem` draws (`import "ripple.wgsl" as
+// Ripple`), in WGSL, or a `.frag` with the `.vert` beside it, or the
+// `.ljsh` made of either. What a page is given of it is the `.ljsh`,
+// which `qmlc --shader` makes: both stages in WGSL and in GLSL ES 3.00,
+// and where each uniform is, so a browser compiles nothing but the
+// stages. The type the import names is `ripple.wgsl/Shader.ljos`, a file
+// on no disk: `qmlc` makes it of the shader, a property each uniform.
+const SHADER = /\.(?:wgsl|frag|ljsh)$/;
+const SHADER_TYPE = /\.(?:wgsl|frag|ljsh)\/Shader\.ljos$/;
+const isDirectory = (path) => {
+  try {
+    return statSync(path).isDirectory();
+  } catch {
+    return false;
+  }
+};
+
 // A project's type dumps (`ljostypes.json`, as `ljos types` writes them),
 // and where `qmlc --types` shows the stand-ins it makes of them: files that
 // are on no disk, which `qmlc` compiles from the dumps.
@@ -958,6 +975,19 @@ export default function qml({
     if (!answers.has(key)) answers.set(key, runCompiler(qmlc, argv, options));
     return answers.get(key);
   };
+  // A shader's `.ljsh` (`qmlc --shader`). One that does not compile is
+  // built all the same, as a `.ljsh` saying why: its item's `state` is
+  // `failed` with that log when the page runs, and the rest of the
+  // program is not stopped from being built.
+  const shaded = async (context, file) => {
+    context.addWatchFile(file);
+    const vertex = file.endsWith(".frag") ? `${file.slice(0, -".frag".length)}.vert` : null;
+    if (vertex && existsSync(vertex)) context.addWatchFile(vertex);
+    const ran = await compilerRun(qmlc, ["--shader", file], { encoding: "utf8", maxBuffer: 1 << 26 });
+    if (ran.error) context.error(`could not run ${qmlc}: ${ran.error.message}`);
+    if (ran.status !== 0) context.warn(ran.stderr.trim());
+    return ran.stdout;
+  };
   // A file's compile, as many at once as `compilerRun` runs: a page that
   // imports Ljos.Blocks has the page's compiler, which may import every
   // module, so a build with a Qt installed compiles a hundred files of Qt's
@@ -1358,6 +1388,12 @@ export default function qml({
       if (!importer || (!isComponentFile(importer.split("?")[0]) && !isScript(importer))) return null;
       // A baked shader is made here, whether or not the file is there.
       if (source.endsWith(BAKED) && /^\.\.?\//.test(source)) return join(dirname(importer.split("?")[0]), source);
+      // So is a shader's `.ljsh`, and the type its import names, which is
+      // on no disk. A shader given only as its `.ljsh` is that file.
+      if ((SHADER.test(source) || SHADER_TYPE.test(source)) && /^\.\.?\//.test(source)) {
+        const at = join(dirname(importer.split("?")[0]), source);
+        return SHADER.test(at) && !existsSync(at) && existsSync(`${at}.ljsh`) ? `${at}.ljsh` : at;
+      }
       // What compiled QML imports is the runtime's to find, wherever the QML
       // is: Qt's own is in no project.
       if (/^[\w@]/.test(source)) {
@@ -1580,13 +1616,27 @@ export default function qml({
         const text = baked(this, file);
         return { code: `export default ${JSON.stringify(text)};\n`, map: null };
       }
+      if (SHADER.test(file)) {
+        const text = await shaded(this, file);
+        // A file of the site beside the module that draws it, which only a
+        // page that draws it fetches; a dev server has no files to emit.
+        if (serving) return { code: `export default ${JSON.stringify(`data:application/json,${encodeURIComponent(text)}`)};\n`, map: null };
+        const name = basename(file.endsWith(".ljsh") ? file : `${file}.ljsh`);
+        const ref = this.emitFile({ type: "asset", name, source: text });
+        return { code: `export default import.meta.ROLLUP_FILE_URL_${ref};\n`, map: null };
+      }
+      // The type a shader is depends on its uniforms.
+      if (SHADER_TYPE.test(file)) {
+        const shader = dirname(file);
+        for (const made of [shader, `${shader}.ljsh`]) if (existsSync(made)) this.addWatchFile(made);
+      }
       if (!isComponentFile(file) && !isScript(id)) return null;
       // A component is compiled with the files next to it: what they set on
       // its instances decides what it takes. A build that watches rebuilds
       // it when any of them changes.
       const directory = dirname(file);
       // A stand-in a dump makes has no directory on the disk.
-      for (const sibling of existsSync(directory) ? readdirSync(directory) : []) {
+      for (const sibling of isDirectory(directory) ? readdirSync(directory) : []) {
         if (isComponentFile(sibling)) this.addWatchFile(join(directory, sibling));
       }
       // The style of the controls is a file selector, as it is in Qt: a
