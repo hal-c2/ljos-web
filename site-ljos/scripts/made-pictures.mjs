@@ -155,6 +155,22 @@ export function gpuElsewhere(drawn, now) {
   return null;
 }
 
+// What a check says of the pictures it compared, given the reasons each
+// one drawn on a GPU was left out: its pass line, and on an Actions run a
+// notice for each left out and a step summary listing them. A pass that
+// compared fewer pictures must not read as one that compared them all.
+export function checkReport({ total, leftOut }) {
+  const compared = total - leftOut.length;
+  const said = compared ? `all ${compared} pictures compared are what the build draws` : "no picture was compared here";
+  return {
+    pass: `site:pictures --check: ${said}${leftOut.length ? `; ${leftOut.length} drawn on a GPU were not compared` : ""}`,
+    notices: leftOut.map((why) => `::notice title=Not compared here::${why}`),
+    summary: leftOut.length
+      ? `### ${leftOut.length} of ${total} pictures not compared\n\nDrawn on a GPU, so only \`mise run site:pictures --check\` on that GPU compares them:\n\n${leftOut.map((why) => `- ${why}`).join("\n")}\n`
+      : "",
+  };
+}
+
 // Whether a browser's renderers are a GPU's: WebGL 2 not drawn in
 // software, and a WebGPU adapter that is not the fallback one. The
 // fallback is known by the word renderersOf puts last, not by its name,
