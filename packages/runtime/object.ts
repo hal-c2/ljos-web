@@ -274,6 +274,9 @@ const pending: object = new Proxy(Object.create(null), {
 
 // How many times one was read.
 let early = 0;
+// The same count, for what works a value out and wants to know whether it
+// met something not made yet: what it worked out is then not yet the one.
+export const unmadeReads = (): number => early;
 
 // What an object's `$track` is: its change counter, read, and counted as
 // a property read by `readsAny` (`children` reads only this).

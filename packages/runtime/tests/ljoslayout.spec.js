@@ -330,6 +330,17 @@ test("a file's own padding on a Column is not the Column's", async ({ page }) =>
   expect(await page.evaluate(() => window.scene.read())).toEqual([10, 0, 280, 280, 0]);
 });
 
+// A Column given an implicit width, holding a ComboBox as wide as the
+// Column whose indicator is placed from that width: the indicator asks for
+// the ComboBox's width while it is first made, which asks the Column for
+// its size, whose measure meets that same width not made yet. ljos-ui
+// (`ljos run --headless`, 2026-12-16) gives [280, 280, 280, 280]: the Column
+// starts at the width it was given and keeps it.
+test("a Column given an implicit width starts at it, for a child as wide as the Column", async ({ page }) => {
+  await open(page, "ljoslayoutimplicit");
+  expect(await page.evaluate(() => window.scene.read())).toEqual([280, 280, 280, 280]);
+});
+
 // Laid out once for each of its children as they say their sizes, a long
 // Column puts each where it had it: no loop, so nothing is said (`open`
 // fails on a warning it was not told of).
