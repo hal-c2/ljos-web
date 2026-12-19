@@ -1446,8 +1446,12 @@ test("a view on the JavaScript renderer whose context is lost keeps its last pic
   });
   await page.goto("/?scene=shaded3d&view3d=js");
   await page.waitForFunction(() => window.ready && document.querySelector(".qq-view3d")?.$view3d?.frames > 0);
-  const frames = await page.evaluate(() => document.querySelector(".qq-view3d").$view3d.frames);
-  await page.evaluate(() => window.drawing.getExtension("WEBGL_lose_context").loseContext());
+  // Counted and lost in one go: a picture still due from the first could
+  // otherwise be drawn between the two, on the context it still had.
+  const frames = await page.evaluate(() => {
+    window.drawing.getExtension("WEBGL_lose_context").loseContext();
+    return document.querySelector(".qq-view3d").$view3d.frames;
+  });
   // A change the view draws again for, and the frames it would be drawn in.
   await page.evaluate(() => (window.objects.height = 290));
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 100)))));
