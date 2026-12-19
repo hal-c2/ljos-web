@@ -453,51 +453,6 @@ for (const backend of ["webgpu", "webgl2"]) {
       expect((await counts(page)).objects).toBe(all);
     });
 
-    // What an animation frame changes is drawn in that frame, as the
-    // animations' clock settles what it moved before the frame ends: not in
-    // the frame after.
-    test("a change made in an animation frame is drawn in it", async ({ page }) => {
-      await show(page, "wgpu_moving");
-      const drawnBy = await page.evaluate(
-        () =>
-          new Promise((done) => {
-            const state = document.querySelector(".qq-view3d").$view3d;
-            requestAnimationFrame(() => {
-              const before = state.frames;
-              // Asked for before the change: the first callback of the next frame.
-              requestAnimationFrame(() => done(state.frames - before));
-              window.objects.square.x = 100;
-              window.flush();
-            });
-          }),
-      );
-      expect(drawnBy, "frames drawn before the next animation frame began").toBe(1);
-      near(await at(page, ...CENTRE), CLEAR);
-      near(await at(page, 300, 150), [255, 0, 0]);
-    });
-
-    test("a moving scene asks for one animation frame for each it draws, and none once it stops", async ({ page }) => {
-      await page.addInitScript(() => {
-        window.frameAsks = 0;
-        const asked = window.requestAnimationFrame;
-        window.ownFrame = asked.bind(window);
-        window.requestAnimationFrame = (callback) => (window.frameAsks++, asked.call(window, callback));
-      });
-      await show(page, "wgpu_moving");
-      await page.evaluate(() => {
-        window.objects.moving = true;
-        window.flush();
-      });
-      const moving = await drawnOver(page, 40);
-      expect(moving.asks / moving.frames, `${moving.asks} animation frames asked for ${moving.frames} drawn`).toBeLessThanOrEqual(1.1);
-      await page.evaluate(() => {
-        window.objects.moving = false;
-        window.flush();
-      });
-      await still(page);
-      expect(await asksOver(page, 20), "20 of the page's frames on").toEqual({ asks: 0, frames: 0 });
-    });
-
     // A picture on WebGL 2 is done when its fence says so (QtQuick3D/wgpu.js).
     // Here fences made while `holding` say they are not done until
     // `release()`, and done from then, whatever the GPU underneath says: the
@@ -546,6 +501,57 @@ for (const backend of ["webgpu", "webgl2"]) {
         for (const fence of held.keys()) held.set(fence, true);
       };
     `;
+    // Every fence done as it is made, from the first picture: a GPU that
+    // keeps up. On WebGL 2 the view paces itself by its GPU, and one seen
+    // done late (SwiftShader on a busy CI runner) rightly watches the page's
+    // frames and rests: what is counted per picture is the view's own work.
+    const KEPT_UP = `
+      window.holding = true;
+      window.onTime = true;
+    `;
+    // What an animation frame changes is drawn in that frame, as the
+    // animations' clock settles what it moved before the frame ends: not in
+    // the frame after.
+    test("a change made in an animation frame is drawn in it", async ({ page }) => {
+      await page.addInitScript(HELD);
+      await page.addInitScript(KEPT_UP);
+      await show(page, "wgpu_moving");
+      const drawnBy = await page.evaluate(
+        () =>
+          new Promise((done) => {
+            const state = document.querySelector(".qq-view3d").$view3d;
+            requestAnimationFrame(() => {
+              const before = state.frames;
+              // Asked for before the change: the first callback of the next frame.
+              requestAnimationFrame(() => done(state.frames - before));
+              window.objects.square.x = 100;
+              window.flush();
+            });
+          }),
+      );
+      expect(drawnBy, "frames drawn before the next animation frame began").toBe(1);
+      near(await at(page, ...CENTRE), CLEAR);
+      near(await at(page, 300, 150), [255, 0, 0]);
+    });
+
+    test("a moving scene asks for one animation frame for each it draws, and none once it stops", async ({ page }) => {
+      await page.addInitScript(HELD);
+      await page.addInitScript(KEPT_UP);
+      await show(page, "wgpu_moving");
+      await page.evaluate(() => {
+        window.objects.moving = true;
+        window.flush();
+      });
+      const moving = await drawnOver(page, 40);
+      expect(moving.asks / moving.frames, `${moving.asks} animation frames asked for ${moving.frames} drawn`).toBeLessThanOrEqual(1.1);
+      await page.evaluate(() => {
+        window.objects.moving = false;
+        window.flush();
+      });
+      await still(page);
+      expect(await asksOver(page, 20), "20 of the page's frames on").toEqual({ asks: 0, frames: 0 });
+    });
+
     // Each frame of the page's, from now: its animation frame callbacks held
     // `window.ownFor` ms (HELD), or, once it was laid out, the frame held
     // `window.makingFor` ms, as a browser that waits there for the GPU; the
