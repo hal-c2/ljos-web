@@ -24,7 +24,7 @@ import { measureIn } from "ljos-web/measure";
 import { checkExamplesAll, hashExample, loadHarnesses, loadPrerenders, pruneCache, renderPrerenders, siteFiles } from "ljos-web/codeblocks";
 import { assemble, packGiven, qtQml, tagged } from "ljos-web/codeblocks/parse";
 import { listedTwice, placeExamples, pointerWords, shownListings } from "ljos-web/codeblocks/place";
-import { kernelNamed } from "ljos-web/vite";
+import { compilerAt, kernelNamed, runCompiler } from "ljos-web/vite";
 import { packRich } from "ljos-web/codeblock/rich";
 import * as Pro from "./pro.mjs";
 import * as Play from "./play.mjs";
@@ -37,7 +37,6 @@ import { componentsDir, pinned } from "./components-dir.mjs";
 import { ljosUiDir, ljosUiRev } from "./ljos-ui-dir.mjs";
 import { exampleLink, ljosPlayDir, ljosPlayRev } from "./ljos-play-dir.mjs";
 import { moduleFiles, readCatalogue, writeComponents } from "./components.mjs";
-import { readFiles } from "./read-files.mjs";
 import { earlyFace, faces } from "./faces.mjs";
 import * as Cards from "../bundle/Site/logic/components.ts";
 
@@ -977,12 +976,18 @@ function files(directory, prefix = "") {
   );
 }
 const paths = files(bundle).filter((path) => path !== "ljos-site.json").sort();
-const imports = new Set();
-for (const path of readFiles(paths.filter((path) => /\.(?:qml|ljos)$/.test(path)))) {
-  for (const [, uri] of readFileSync(join(bundle, path), "utf8").matchAll(/^\s*import\s+([A-Za-z_][\w.]*)/gm)) {
-    if (!["Site", "Shells", "Demos", "Pantry", "LjosPlay", "Ljos.Components"].includes(uri)) imports.add(uri);
-  }
-}
+// What it imports of ljos-web is what the preflight holds it to: every QML
+// module `qmlc --imports` says a file the bundle lists takes, a script's
+// `import("ljos-web/Ljos/Controls/Basic")` too, read from the same files.
+const own = new Set(["Site", "Shells", "Demos", "Pantry", "LjosPlay", "Ljos.Components"]);
+const said = runCompiler(
+  compilerAt(qmlc),
+  ["--imports", ...paths.filter((path) => /\.(?:qml|ljos|js|ts|lts)$/.test(path) && !path.endsWith(".d.ts"))],
+  { cwd: bundle, encoding: "utf8", maxBuffer: 1 << 28 },
+);
+if (said.error) throw said.error;
+if (said.status !== 0) throw new Error(`${qmlc} could not read what the bundle imports:\n${said.stderr.trim()}`);
+const imports = new Set(JSON.parse(said.stdout).flatMap(({ modules = [] }) => modules).filter((module) => !own.has(module)));
 let ljosWeb = "0".repeat(40);
 try {
   ljosWeb = execSync("git rev-parse HEAD", { cwd: repo, encoding: "utf8" }).trim();
