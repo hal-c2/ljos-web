@@ -3,7 +3,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { buildSite, importsOf, readsImports } from "../site.js";
+import { buildSite, importsOf, readsImports, stylesheetTargets } from "../site.js";
 import { bundle, design, qmlc } from "./bundle.js";
 
 const file = (manifest, path) => manifest.files.find((entry) => entry.path === path);
@@ -175,6 +175,23 @@ const REFUSED = [
   ["a stylesheet's @import between strings holding /* and */ is refused", (dir, m) => add(dir, m, "parts/look.css", ".a { content: '/*'; }\n@import '../../secret.css';\n.c { content: '*/'; }\n"), /parts\/look.css imports \.\.\/\.\.\/secret.css, which is outside the bundle/],
   ["a stylesheet's url() in a string out of the bundle is refused", (dir, m) => add(dir, m, "parts/look.css", '.a::before { content: "url(../../secret.png)"; }\n'), /parts\/look.css imports \.\.\/\.\.\/secret.png, which is outside the bundle/],
   ["a stylesheet's unquoted image-set() out of the bundle is refused", (dir, m) => add(dir, m, "parts/look.css", ".mark { background-image: image-set(../../secret.png 1x, mark.svg 2x); }\n"), /parts\/look.css imports \.\.\/\.\.\/secret.png, which is outside the bundle/],
+  // Vite reads an asset's address as a URL, and one that does not decode
+  // as written; an `@import`'s target is the first string or url() of its
+  // prelude, as postcss-import takes it, whatever conditions follow.
+  ["a stylesheet's url() that decodes to out of the bundle is refused", (dir, m) => add(dir, m, "parts/look.css", '.mark { background: url("./%2E%2E/%2E%2E/secret.png"); }\n'), /parts\/look.css imports \.\/\.\.\/\.\.\/secret.png, which is outside the bundle/],
+  ["a stylesheet's url() that does not decode is held as written", (dir, m) => add(dir, m, "parts/look.css", ".mark { background: url(../../secret%zz.png); }\n"), /parts\/look.css imports \.\.\/\.\.\/secret%zz.png, which is outside the bundle/],
+  ["a stylesheet's @import url() with a layer out of the bundle is refused", (dir, m) => add(dir, m, "parts/look.css", "@import url(../../secret.css) layer(x);\n"), /parts\/look.css imports \.\.\/\.\.\/secret.css, which is outside the bundle/],
+  ["a stylesheet's @import with conditions out of the bundle is refused", (dir, m) => add(dir, m, "parts/look.css", '@import "../../secret.css" layer(base) supports(font-family: "Open Sans") screen;\n'), /parts\/look.css imports \.\.\/\.\.\/secret.css, which is outside the bundle/],
+  // A declaration is read wherever it is: in a nested rule, an at-rule's
+  // block, a custom property, beside a comment, and in a string whose
+  // escaped quote does not end it.
+  ["a stylesheet's url() in a nested rule out of the bundle is refused", (dir, m) => add(dir, m, "parts/look.css", ".a { color: red; .b { background: url(../../secret.png); } }\n"), /parts\/look.css imports \.\.\/\.\.\/secret.png, which is outside the bundle/],
+  ["a stylesheet's url() in an at-rule's block out of the bundle is refused", (dir, m) => add(dir, m, "parts/look.css", '@media screen { .b { background: url("../../secret.png") } }\n'), /parts\/look.css imports \.\.\/\.\.\/secret.png, which is outside the bundle/],
+  ["a stylesheet's font out of the bundle is refused", (dir, m) => add(dir, m, "parts/look.css", '@font-face { font-family: Mark; src: url(../../secret.woff2) format("woff2"); }\n'), /parts\/look.css imports \.\.\/\.\.\/secret.woff2, which is outside the bundle/],
+  ["a stylesheet's custom property url() out of the bundle is refused", (dir, m) => add(dir, m, "parts/look.css", ":root { --mark: url(../../secret.png); }\n"), /parts\/look.css imports \.\.\/\.\.\/secret.png, which is outside the bundle/],
+  ["a stylesheet's url() after a comment in a value is refused", (dir, m) => add(dir, m, "parts/look.css", ".a { background: /* url(mark.svg) */ url(../../secret.png); }\n"), /parts\/look.css imports \.\.\/\.\.\/secret.png, which is outside the bundle/],
+  ["a stylesheet's url() in a string past an escaped quote is refused", (dir, m) => add(dir, m, "parts/look.css", '.a::before { content: "\\" url(../../secret.png)"; }\n'), /parts\/look.css imports \.\.\/\.\.\/secret.png, which is outside the bundle/],
+  ["a stylesheet's -webkit-image-set() out of the bundle is refused", (dir, m) => add(dir, m, "parts/look.css", '.mark { background-image: -webkit-image-set(url(../../secret.png) 1x, "mark.svg" type("image/svg+xml") 2x); }\n'), /parts\/look.css imports \.\.\/\.\.\/secret.png, which is outside the bundle/],
   ...["pcss", "postcss"].map((kind) => [`a .${kind} stylesheet's @import out of the bundle is refused`, (dir, m) => add(dir, m, `parts/look.${kind}`, '@import "../../secret.css";\n'), new RegExp(`parts/look\\.${kind} imports \\.\\./\\.\\./secret\\.css, which is outside the bundle`)]),
   ["a block whose file is outside the bundle is refused", (dir, m) => edit(dir, m, "App/Media/qmldir", "# block Secret 1.0 ../../../Secret.qml\n"), /App\/Media\/qmldir names \.\.\/\.\.\/\.\.\/Secret.qml, which is outside the bundle/],
   ["a block whose file is not listed is refused", (dir, m) => edit(dir, m, "App/Media/qmldir", "# block Absent 1.0 Absent.qml\n"), /App\/Media\/qmldir names App\/Media\/Absent.qml, which is not listed/],
@@ -349,13 +366,26 @@ test("what a stylesheet imports from the bundle, and what it only names, is buil
   const made = bundle("project", (dir, m) => {
     add(dir, m, "parts/base.css", ".base { color: black; }\n");
     add(dir, m, "parts/mark.svg", '<svg xmlns="http://www.w3.org/2000/svg"/>\n');
+    add(dir, m, "parts/mark one.svg", '<svg xmlns="http://www.w3.org/2000/svg"/>\n');
+    add(dir, m, "parts/ mark.svg", '<svg xmlns="http://www.w3.org/2000/svg"/>\n');
+    add(dir, m, "parts/it's.svg", '<svg xmlns="http://www.w3.org/2000/svg"/>\n');
     add(dir, m, "parts/look.css", [
-      '@import "./base.css";',
+      '@import "./base.css" layer(base) supports(font-family: "Open Sans") screen;',
+      "@import url(./base.css) layer(x);",
       "@import url(https://fonts.example.com/face.css);",
       "/* @import \"../../old.css\"; url(../../old.png) */",
       '.mark { background: url("mark.svg?url#top") no-repeat, url(data:image/png;base64,AAAA); }',
       ".fill { fill: url(#gradient); mask: url(//cdn.example.com/m.svg); }",
-      '.set { background-image: image-set(url(./mark.svg) 1x, "mark.svg" 2x); }',
+      '.set { background-image: image-set(url(./mark.svg) 1x, "mark.svg" type("image/svg+xml") 2x, linear-gradient(red, blue) 3x); }',
+      // An address is a URL to Vite, `%20` a space; what a quote holds is
+      // the file's name to its last character.
+      '.spaced { background: url("./mark%20one.svg"), url(mark%20one.svg); }',
+      '.wide { background: url(" mark.svg"); }',
+      ".quoted { background: url('it\\'s.svg'); }",
+      // A selector and an at-rule's prelude name nothing Vite reads.
+      '[data-icon="url(missing.svg)"] { color: red; }',
+      "@supports (background: url(missing.svg)) { .s { color: red; } }",
+      ".c { background: /* url(../../old.png) */ red; }",
       "",
     ].join("\n"));
   });
@@ -364,6 +394,19 @@ test("what a stylesheet imports from the bundle, and what it only names, is buil
   } finally {
     made.remove();
   }
+});
+
+// A stylesheet's tokens each end where the next begins, so a stylesheet of
+// any shape is read once: an url( that never closes is not read again from
+// each url( after it.
+test("a stylesheet of any shape is read in one pass", () => {
+  test.setTimeout(10_000);
+  const opened = "url(".repeat(100_000);
+  expect(stylesheetTargets(`.a { b: ${opened}x }`)).toEqual([]);
+  expect(stylesheetTargets(`.a { b: image-set(${opened}x }`)).toEqual([]);
+  expect(stylesheetTargets(`.a { content: "${opened}x" }`)).toEqual([]);
+  expect(stylesheetTargets("{".repeat(100_000))).toEqual([]);
+  expect(stylesheetTargets(`.a { b: ${"'\"".repeat(100_000)} }`)).toEqual([]);
 });
 
 // An app's tsconfig.json extends the one `ljos check` writes into `.ljos/`
