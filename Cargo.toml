@@ -29,7 +29,8 @@ strip = true
 
 # The compiler a page loads the first time it compiles QML: once per page,
 # off any path a frame waits on, so the smallest. "z" is 1,084 kB gzip
-# against 1,251 kB at "s" and 1,366 kB at 2.
+# against 1,251 kB at "s" and 1,366 kB at 2. build:wasm-compiler runs
+# wasm-opt on it after (#480).
 [profile.compiler]
 inherits = "wasm"
 opt-level = "z"
