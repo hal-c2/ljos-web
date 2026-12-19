@@ -29,12 +29,12 @@
 //! exports is what its name reaches, and it has no directives (ljos-ui
 //! #1472, as the desktop does).
 
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use ljos_front::{QtTypeOracle, TypeOracle};
 use oxc_allocator::Allocator;
 use oxc_ast::ast::*;
-use oxc_ast_visit::{VisitMut, walk_mut};
+use oxc_ast_visit::{Visit, VisitMut, walk_mut};
 use oxc_parser::Parser;
 use oxc_semantic::SemanticBuilder;
 use oxc_span::{GetSpan, SourceType, Span};
@@ -402,20 +402,31 @@ fn compile_module(source: &str, options: &Options) -> Result<String, Vec<Error>>
         .chain((0..paths.count()).map(|index| format!("$file{}", paths.first + index + 1)))
         .chain((0..tables.len()).map(|index| format!("$files{}", index + 1)))
         .collect();
-    let mut clashes: Vec<Error> = bound
-        .iter()
+    // Bound at the top it is declared twice; bound in a function, the
+    // name the compiler wrote there (`$url`, `URL` of `new URL`) is that
+    // binding, not the import or JavaScript's.
+    let mut clashing: BTreeMap<u32, (String, Span)> = bound
+        .into_iter()
         .filter(|(name, _)| given.contains(name))
+        .map(|(name, span)| (span.start, (name, span)))
+        .collect();
+    clashing.extend(
+        captured(&program)
+            .into_iter()
+            .map(|(name, span)| (span.start, (name, span))),
+    );
+    let clashes: Vec<Error> = clashing
+        .into_values()
         .map(|(name, span)| {
             Error::new(
                 format!(
                     "`{name}` is the name the module's import of a QML file or helper takes; call it something else"
                 ),
-                *span,
+                span,
             )
         })
         .collect();
     if !clashes.is_empty() {
-        clashes.sort_by_key(|error| error.span.start);
         return Err(clashes);
     }
     if !kernel.is_empty() {
@@ -430,6 +441,38 @@ fn compile_module(source: &str, options: &Options) -> Result<String, Vec<Error>>
     program.body.extend(head);
     program.body.extend(authored);
     Ok(oxc_codegen::Codegen::new().build(&program).code)
+}
+
+/// The bindings a name the compiler wrote resolves to: one it wrote has
+/// no span, and is meant to be the module's import or JavaScript's.
+fn captured(program: &Program<'_>) -> Vec<(String, Span)> {
+    struct Written<'p> {
+        scoping: &'p oxc_semantic::Scoping,
+        found: Vec<(String, Span)>,
+    }
+    impl<'a> Visit<'a> for Written<'_> {
+        fn visit_identifier_reference(&mut self, identifier: &IdentifierReference<'a>) {
+            if identifier.span.is_empty()
+                && let Some(reference) = identifier.reference_id.get()
+                && let Some(symbol) = self.scoping.get_reference(reference).symbol_id()
+            {
+                self.found.push((
+                    self.scoping.symbol_name(symbol).to_owned(),
+                    self.scoping.symbol_span(symbol),
+                ));
+            }
+        }
+    }
+    let scoping = SemanticBuilder::new()
+        .build(program)
+        .semantic
+        .into_scoping();
+    let mut written = Written {
+        scoping: &scoping,
+        found: Vec::new(),
+    };
+    written.visit_program(program);
+    written.found
 }
 
 struct Script<'a, 's> {
@@ -472,9 +515,20 @@ impl<'a> VisitMut<'a> for Script<'a, '_> {
     }
 
     fn visit_expression(&mut self, expression: &mut Expression<'a>) {
-        if !self.calls_own_qt(expression) {
-            self.paths.rewrite(self.b, self.kernel, expression, None);
+        if self.calls_own_qt(expression) {
+            // That method is given the path as written: a literal naming a
+            // QML file stays text, not the component QML's would make.
+            if let Expression::CallExpression(call) = expression {
+                self.visit_expression(&mut call.callee);
+                for argument in &mut call.arguments {
+                    if !matches!(argument, Argument::StringLiteral(_)) {
+                        self.visit_argument(argument);
+                    }
+                }
+            }
+            return;
         }
+        self.paths.rewrite(self.b, self.kernel, expression, None);
         walk_mut::walk_expression(self, expression);
     }
 

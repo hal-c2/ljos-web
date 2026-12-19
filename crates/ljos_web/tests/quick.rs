@@ -2333,6 +2333,44 @@ fn a_js_module_imports_what_it_names_of_qmls_as_a_script_does() {
     .expect("a module that binds no given name compiles")
     .code;
     assert_eq!(code.matches("import $file1 from").count(), 1, "{code}");
+    // A name it binds in a function is the one the compiler's would be
+    // there: the kernel's `$url`, JavaScript's `URL`.
+    let source = "export function f($url) { return Qt.resolvedUrl(\"assets/\"); }\n";
+    let errors = ljos_web::compile_script(source, &options)
+        .expect_err("a parameter named `$url` would take the kernel's place");
+    assert!(errors[0].message.contains("`$url`"), "{:?}", errors[0]);
+    assert_eq!(errors[0].position(source), (1, 19));
+    let source = "const URL = 0;\nexport const href = Qt.resolvedUrl(\"asset.txt\");\n";
+    let errors = ljos_web::compile_script(source, &options)
+        .expect_err("a module's own `URL` would take JavaScript's place");
+    assert!(errors[0].message.contains("`URL`"), "{:?}", errors[0]);
+    assert_eq!(errors[0].position(source), (1, 7));
+    // One it binds where nothing is written for it is its own.
+    let code = ljos_web::compile_script(
+        "export function f($url) { return $url; }\nexport const at = Qt.resolvedUrl(\"assets/\");\n",
+        &options,
+    )
+    .expect("a `$url` where the compiler writes none compiles")
+    .code;
+    assert!(
+        code.contains("$url(\"assets/\", import.meta.url)"),
+        "{code}"
+    );
+    // The path an own `Qt` is given is the text it was written as.
+    let code = ljos_web::compile_script(
+        "import Qt from \"./qt.js\";\nexport const page = Qt.createComponent(\"./Page.qml\");\n",
+        &Options {
+            files: Some(vec!["Page.qml".into()]),
+            ..options.clone()
+        },
+    )
+    .expect("a module with a `Qt` of its own compiles")
+    .code;
+    assert!(
+        code.contains("Qt.createComponent(\"./Page.qml\")"),
+        "{code}"
+    );
+    assert!(!code.contains("$file"), "{code}");
 }
 
 #[test]
