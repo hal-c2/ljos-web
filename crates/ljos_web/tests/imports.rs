@@ -83,7 +83,10 @@ fn a_script_that_is_a_module_lists_what_it_imports() {
     )
     .expect("it reads as a module");
     assert_eq!(found.modules, ["QtQuick.Controls"]);
-    assert_eq!(found.paths, ["../glue.js", "./face.js", "./later.js"]);
+    assert_eq!(
+        found.paths,
+        ["../glue.js", "./face.js", "glue_bg.wasm", "./later.js"]
+    );
     assert!(found.packages.is_empty(), "{:?}", found.packages);
 }
 
@@ -125,4 +128,120 @@ fn ljos_web_s_qml_modules_are_modules_and_other_bare_names_packages() {
         found.packages,
         ["ljos-web", "ljos-webby/QtQuick", "sql.js", "@ljos/core"]
     );
+}
+
+// Vite reads some specifiers that are not written out when it builds, not
+// when the program runs: an `import()` of a template, a sum or a
+// `.concat()` becomes a glob of the files it may name, and so does
+// `import.meta.glob`. A `new URL(…, import.meta.url)` is an asset it copies.
+// Each can reach past the bundle, so each is listed: a glob as the bundler
+// forms it, `*` for what only the running program knows.
+#[test]
+fn what_the_bundler_expands_when_it_builds_is_listed_as_a_glob() {
+    let source = "export async function later(x: string, y: string): Promise<unknown> {\n  await import(`../../secret/${x}.js`);\n  await import(\"../../secret/\" + x + \".js\");\n  await import(\"../../secret/\".concat(x, \".js\"));\n  await import(`./parts/${x}/${y}.js`);\n  await import(`./deep/${x + y}/**.js`);\n  await import(\"./\" + \"whole.js\");\n  await import(x);\n  await import(`${x}/later.js`);\n  await import(`../../secret/${x}.js`);\n  return import.meta.glob(\"../../secret/*.js\");\n}\nexport const many = import.meta.glob([\"./pages/*.ts\", \"!./pages/skip.ts\", \"../../other/**/*.ts\"], { eager: true });\nexport const based = import.meta.glob(\"./*.svg\", { base: \"../../icons\" });\nexport const asset = new URL(\"../../secret/file.txt\", import.meta.url);\nexport const assets = new URL(`../../secret/${kind}.txt`, import.meta.url);\nexport const remote = new URL(\"https://example.com/x.txt\", import.meta.url);\nexport const plain = new URL(\"../../not-an-asset.txt\", \"https://example.com/\");\n";
+    for name in ["later.ts", "later.lts"] {
+        let found = ljos_web::module_imports(source, name).expect("it parses");
+        assert_eq!(
+            found.paths,
+            ["./whole.js", "../../secret/file.txt"],
+            "{name}"
+        );
+        assert_eq!(
+            found.globs,
+            [
+                "../../secret/*.js",
+                "./parts/*/*.js",
+                "./deep/*/*.js",
+                "./pages/*.ts",
+                "../../other/**/*.ts",
+                "../../icons/*.svg",
+                "../../secret/*.txt",
+            ],
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn a_document_and_a_script_list_what_the_bundler_expands() {
+    let found = ljos_web::imports(
+        "import QtQuick\n\nItem {\n    function later(x) { return import(`../../secret/${x}.js`) }\n}\n",
+    )
+    .expect("it parses");
+    assert_eq!(found.globs, ["../../secret/*.js"]);
+    let found = ljos_web::script_imports(
+        ".pragma library\nfunction later(x) { return import(\"../../secret/\" + x + \".js\"); }\n",
+    )
+    .expect("it reads");
+    assert_eq!(found.globs, ["../../secret/*.js"]);
+}
+
+// Vite bundles each kind of module it resolves, not only those the
+// compiler compiles: what each imports is read as the bundler reads it.
+#[test]
+fn every_module_the_bundler_reads_lists_what_it_imports() {
+    let modules = [
+        (
+            "helper.mjs",
+            "import a from \"../../secret/a.js\";\nexport * from \"./b.mjs\";\nexport { c } from \"./c.js\";\nexport const later = (x) => import(`../../secret/${x}.js`);\n",
+        ),
+        (
+            "helper.mts",
+            "import type { T } from \"./types.ts\";\nimport a from \"../../secret/a.js\";\nexport * from \"./b.mjs\";\nexport { c } from \"./c.js\";\nexport type { D } from \"./d.ts\";\nexport const later = (x: string) => import(`../../secret/${x}.js`);\n",
+        ),
+        (
+            "helper.jsx",
+            "import a from \"../../secret/a.js\";\nexport * from \"./b.mjs\";\nexport { c } from \"./c.js\";\nexport const later = (x) => import(`../../secret/${x}.js`);\nexport const view = <div>{a}</div>;\n",
+        ),
+        (
+            "helper.tsx",
+            "import type { T } from \"./types.ts\";\nimport a from \"../../secret/a.js\";\nexport * from \"./b.mjs\";\nexport { c } from \"./c.js\";\nexport const later = (x: string) => import(`../../secret/${x}.js`);\nexport const view = <div>{a as T}</div>;\n",
+        ),
+        (
+            "helper.cjs",
+            "const a = require(\"../../secret/a.js\");\nmodule.exports = { b: require(\"./b.mjs\"), c: require(\"./c.js\"), asked: (x) => require(x) };\nexports.later = (x) => import(`../../secret/${x}.js`);\n",
+        ),
+        (
+            "helper.cts",
+            "import a = require(\"../../secret/a.js\");\nconst b: unknown = require(\"./b.mjs\");\nconst c = require(\"./c.js\") as unknown;\nexport const later = (x: string) => import(`../../secret/${x}.js`);\n",
+        ),
+    ];
+    for (name, source) in modules {
+        assert!(ljos_web::is_plain_module(name), "{name}");
+        let found = ljos_web::plain_module_imports(source, name).expect("it parses");
+        assert_eq!(
+            found.paths,
+            ["../../secret/a.js", "./b.mjs", "./c.js"],
+            "{name}"
+        );
+        assert_eq!(found.globs, ["../../secret/*.js"], "{name}");
+        assert!(found.modules.is_empty(), "{name}");
+    }
+    for name in [
+        "later.js",
+        "later.ts",
+        "later.lts",
+        "Page.qml",
+        "types.d.mts",
+        "types.d.cts",
+        "data.json",
+    ] {
+        assert!(!ljos_web::is_plain_module(name), "{name}");
+    }
+}
+
+#[test]
+fn a_module_the_bundler_reads_that_does_not_parse_says_where() {
+    let errors = ljos_web::plain_module_imports("export const = 1;\n", "broken.mjs")
+        .expect_err("it does not parse");
+    assert!(!errors.is_empty());
+}
+
+// What only names a type is erased before the bundler reads anything, in a
+// TypeScript module as in a plain one, so it is not listed.
+#[test]
+fn a_module_s_type_only_imports_are_not_listed() {
+    let source = "import type { T } from \"../../secret/types.ts\";\nexport type { U } from \"../../secret/u.ts\";\nimport { a } from \"./a.ts\";\nexport const b: T = a;\n";
+    let found = ljos_web::module_imports(source, "later.ts").expect("it parses");
+    assert_eq!(found.paths, ["./a.ts"]);
 }
