@@ -3,7 +3,8 @@
 #MISE depends=["tools"]
 set -euo pipefail
 
-cargo build -p ljos_web_compiler --profile compiler --target wasm32-unknown-unknown
+. mise-tasks/wasm-paths.sh
+cargo build -p ljos_web_compiler --profile compiler --target wasm32-unknown-unknown --config "$remap"
 wasm="${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/compiler/ljos_web_compiler.wasm"
 out=packages/runtime/compiler/ljos_web_compiler.wasm
 # -Oz alone makes the gzip larger (1,439,614 B to 1,452,860 B at ljos-ui
