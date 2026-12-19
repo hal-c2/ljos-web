@@ -1,6 +1,7 @@
 // What the site contract rules out, each refused before anything is
 // compiled or written.
 import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { buildSite, importsOf, readsImports, stylesheetTargets } from "../site.js";
@@ -192,6 +193,17 @@ const REFUSED = [
   ["a stylesheet's url() after a comment in a value is refused", (dir, m) => add(dir, m, "parts/look.css", ".a { background: /* url(mark.svg) */ url(../../secret.png); }\n"), /parts\/look.css imports \.\.\/\.\.\/secret.png, which is outside the bundle/],
   ["a stylesheet's url() in a string past an escaped quote is refused", (dir, m) => add(dir, m, "parts/look.css", '.a::before { content: "\\" url(../../secret.png)"; }\n'), /parts\/look.css imports \.\.\/\.\.\/secret.png, which is outside the bundle/],
   ["a stylesheet's -webkit-image-set() out of the bundle is refused", (dir, m) => add(dir, m, "parts/look.css", '.mark { background-image: -webkit-image-set(linear-gradient(red, blue) 1x, url(../../secret.png) 2x); }\n'), /parts\/look.css imports \.\.\/\.\.\/secret.png, which is outside the bundle/],
+  // A declaration is what PostCSS, which Vite walks declarations with,
+  // takes for one: its name may start with any character (`*background`,
+  // the old hacks), and a stylesheet PostCSS splits where CSS does not (a
+  // string over a line end, `\/*`) is read as PostCSS splits it. A url()
+  // Vite's own pattern matches counts, though CSS calls it a bad url.
+  ["a stylesheet's url() in a *-hacked declaration out of the bundle is refused", (dir, m) => add(dir, m, "parts/look.css", ".x { *background: url(../../secret.png); }\n"), /parts\/look.css imports \.\.\/\.\.\/secret.png, which is outside the bundle/],
+  ["a stylesheet's url() in a #-hacked declaration out of the bundle is refused", (dir, m) => add(dir, m, "parts/look.css", "@media screen { .x { #background: url(../../secret.png) !important } }\n"), /parts\/look.css imports \.\.\/\.\.\/secret.png, which is outside the bundle/],
+  ["a stylesheet's url() in a custom property named -->x out of the bundle is refused", (dir, m) => add(dir, m, "parts/look.css", "-->x: url(../../secret.png) {}\n"), /parts\/look.css imports \.\.\/\.\.\/secret.png, which is outside the bundle/],
+  ["a stylesheet's url() after strings PostCSS runs over a line end is refused", (dir, m) => add(dir, m, "parts/look.css", '.a[title="x\n"] { } .b { background: url(../../secret.png) } .c[title="\n"] { }\n'), /parts\/look.css imports \.\.\/\.\.\/secret.png, which is outside the bundle/],
+  ["a stylesheet's url() after a \\/* PostCSS reads as a comment is refused", (dir, m) => add(dir, m, "parts/look.css", '.a\\/* " */ { } .b { background: url(../../secret.png) } .c[x="\n"] { }\n'), /parts\/look.css imports \.\.\/\.\.\/secret.png, which is outside the bundle/],
+  ["a stylesheet's url() with a space Vite reads out of the bundle is refused", (dir, m) => add(dir, m, "parts/look.css", ".b { background: url(../../my secret.png); }\n"), /parts\/look.css imports \.\.\/\.\.\/my secret.png, which is outside the bundle/],
   ...["pcss", "postcss"].map((kind) => [`a .${kind} stylesheet's @import out of the bundle is refused`, (dir, m) => add(dir, m, `parts/look.${kind}`, '@import "../../secret.css";\n'), new RegExp(`parts/look\\.${kind} imports \\.\\./\\.\\./secret\\.css, which is outside the bundle`)]),
   ["a block whose file is outside the bundle is refused", (dir, m) => edit(dir, m, "App/Media/qmldir", "# block Secret 1.0 ../../../Secret.qml\n"), /App\/Media\/qmldir names \.\.\/\.\.\/\.\.\/Secret.qml, which is outside the bundle/],
   ["a block whose file is not listed is refused", (dir, m) => edit(dir, m, "App/Media/qmldir", "# block Absent 1.0 Absent.qml\n"), /App\/Media\/qmldir names App\/Media\/Absent.qml, which is not listed/],
@@ -386,6 +398,9 @@ test("what a stylesheet imports from the bundle, and what it only names, is buil
       '[data-icon="url(missing.svg)"] { color: red; }',
       "@supports (background: url(missing.svg)) { .s { color: red; } }",
       ".c { background: /* url(../../old.png) */ red; }",
+      // An old hack's declaration is one, and what it names in the bundle
+      // is built.
+      ".ie { *zoom: 1; _height: 1px; *background: url(mark.svg); }",
       "",
     ].join("\n"));
   });
@@ -407,6 +422,61 @@ test("a stylesheet of any shape is read in one pass", () => {
   expect(stylesheetTargets(`.a { content: "${opened}x" }`)).toEqual([]);
   expect(stylesheetTargets("{".repeat(100_000))).toEqual([]);
   expect(stylesheetTargets(`.a { b: ${"'\"".repeat(100_000)} }`)).toEqual([]);
+});
+
+// Vite reads from disk what its url rewrite matches in a declaration's
+// value as its own PostCSS parses the stylesheet, so each of those is a
+// target here, whatever shape of stylesheet hides it from CSS's reading: a
+// declaration named with any leading character (the old hacks), in a rule,
+// an at-rule's block or at the top, a custom property's `{}` block, a
+// string PostCSS runs over a line end, `\/*`, a url() CSS calls bad. Vite's
+// own parser and pattern say which cases it reads, so the table cannot
+// drift from what Vite does.
+test("each declaration Vite's own PostCSS finds a url() in is read", () => {
+  const postcss = createRequire(import.meta.resolve("vite"))("postcss");
+  // Vite 8.3.6's cssUrlRE and cssImageSetRE.
+  const viteUrl = /(?<!@import\s+)(?<=^|[^\w\-\u0080-\uffff])url\((\s*('[^']+'|"[^"]+")\s*|(?:\\.|[^'")\\])+)\)/;
+  const viteImageSet = /(?<=image-set\()((?:[\w-]{1,256}\([^)]*\)|[^)])*)(?=\))/;
+  const viteReads = (css) => {
+    let root;
+    try {
+      root = postcss.parse(css);
+    } catch {
+      return false;
+    }
+    let read = false;
+    root.walkDecls((declaration) => {
+      if ((viteUrl.test(declaration.value) || viteImageSet.test(declaration.value)) && declaration.value.includes("secret")) read = true;
+    });
+    return read;
+  };
+  const leading = [..."*_+#.!$&%/|~`>=?^<,"].concat(["1", "-->", "<!--", '"s"', "'s'", "(a)", "[a]", ":", "\\2a", "-", "--", " *", "*/**/", "**", "a b"]);
+  const shapes = leading.flatMap((first) => [
+    `.x { ${first}background: url(../../secret.png); }`,
+    `.x { ${first}background:url(../../secret.png) }`,
+    `${first}background: url(../../secret.png);`,
+    `@media screen { .x { ${first}background: url(../../secret.png) !important } }`,
+    `.x { ${first}b : image-set("../../secret.png" 1x); }`,
+    `.x { ${first}--b: {} url(../../secret.png); }`,
+    `.x { ${first}--b: url(../../secret.png) {}; }`,
+  ]);
+  const split = [
+    "-->x: url(../../secret.png) {}",
+    ".a { b: c; } d: url(../../secret.png)",
+    ".a { b\\:c: url(../../secret.png) }",
+    '.a[title="x\n"] { } .b { background: url(../../secret.png) } .c[title="\n"] { }',
+    '@media "x\n" { } .b { background: url(../../secret.png) } @media "\n" { }',
+    '.a { content: "x\n"; background: url(../../secret.png); --y: "; }',
+    '.a { "x\n": url(../../secret.png); b: "" }',
+    '.a\\/* " */ { } .b { background: url(../../secret.png) } .c[x="\n"] { }',
+    ".b { background: url(../../my secret.png); }",
+    ".b { background: url( ../../secret.png ); }",
+    '.b { background: url(a"b) url(../../secret.png); }',
+  ];
+  const read = [...shapes, ...split].filter(viteReads);
+  expect(read.length).toBeGreaterThan(150);
+  const missed = read.filter((css) => !stylesheetTargets(css).some((target) => target.includes("secret")));
+  expect(missed).toEqual([]);
 });
 
 // An app's tsconfig.json extends the one `ljos check` writes into `.ljos/`
