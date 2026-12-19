@@ -496,14 +496,15 @@ test("Ljos.Scene3D, its Helpers, Ljos.Lottie and Ljos.Media have Qt's types as t
   await open(page, "ljosnamed");
   expect(
     await page.evaluate(() => {
-      const { node, cube, lottie, player, stopped, ready } = window.scene;
+      const { node, cube, orbit, lottie, player, stopped, ready } = window.scene;
       return {
         node: node.x,
         cube: cube.xExtent,
+        orbit: [orbit.xSpeed, orbit.origin === node],
         lottie: [lottie.width, typeof lottie.status],
         player: player.playbackState === stopped,
         ready: typeof ready,
       };
     }),
-  ).toEqual({ node: 3, cube: 2, lottie: [10, "number"], player: true, ready: "number" });
+  ).toEqual({ node: 3, cube: 2, orbit: [0.3, true], lottie: [10, "number"], player: true, ready: "number" });
 });
