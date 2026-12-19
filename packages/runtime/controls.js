@@ -100,37 +100,73 @@ export const DRAWN = [
   "BusyIndicator",
   "Button",
   "CheckBox",
+  "CheckDelegate",
   "ComboBox",
   "Control",
+  "DayOfWeekRow",
   "DelayButton",
+  "Dial",
   "Dialog",
+  "DialogButtonBox",
+  "DoubleSpinBox",
+  "Drawer",
   "Frame",
   "GroupBox",
+  "HorizontalHeaderView",
+  "HorizontalHeaderViewDelegate",
   "ItemDelegate",
   "Label",
   "Menu",
+  "MenuBar",
+  "MenuBarItem",
   "MenuItem",
   "MenuSeparator",
+  "MonthGrid",
   "Page",
+  "PageIndicator",
   "Pane",
   "Popup",
   "ProgressBar",
   "RadioButton",
+  "RadioDelegate",
+  "RangeSlider",
   "RoundButton",
   "ScrollBar",
+  "ScrollIndicator",
   "ScrollView",
+  "SearchField",
+  "SelectionRectangle",
   "Slider",
   "SpinBox",
+  "SplitView",
+  "StackView",
+  "SwipeDelegate",
   "SwipeView",
   "Switch",
+  "SwitchDelegate",
   "TabBar",
   "TabButton",
+  "TableViewDelegate",
   "TextArea",
   "TextField",
   "ToolBar",
   "ToolButton",
+  "ToolSeparator",
   "ToolTip",
+  "TreeViewDelegate",
+  "Tumbler",
+  "VerticalHeaderView",
+  "VerticalHeaderViewDelegate",
+  "WeekNumberColumn",
 ];
+
+// Qt's styles that are looks of Ljós's API as well (ljos-ui's
+// `ljos_controls::looks`): `Ljos.Controls.Universal` has every name
+// Ljos.Controls has, each the look's own file where Ljós gives it one, else
+// the style's, else Ljós's Basic look's, else Basic's, else Ljos.Controls'
+// own (`Icon`, `Theme`). What draws nothing is the runtime's
+// (`Ljos/Controls/Universal/index.js`), and so is `Universal`.
+const QT_LOOKS = ["Fusion", "Universal"];
 
 const hash = (text) => createHash("sha256").update(text).digest("hex");
 const posix = (path) => path.split(sep).join("/");
@@ -240,8 +276,9 @@ export function qmldirs(files, read = () => "") {
   const basic = byType(modules.get(BASIC) ?? []);
   // Basic's file of a control, named from a module of Ljós's.
   const borrowed = (directory, name) => `${relative(directory, BASIC).split(sep).join("/")}/${name}`;
+  const looks = new Map(QT_LOOKS.filter((style) => modules.has(`${STYLES}/${style}`)).map((style) => [`${OWN}/${style}`, style]));
   for (const [directory, names] of modules) {
-    if (directory === OWN_BASIC) continue;
+    if (directory === OWN_BASIC || looks.has(directory)) continue;
     const lines = [header, `module ${uri(directory)}`];
     for (const name of names.sort()) lines.push(entry(directory, name));
     if (directory === OWN) {
@@ -263,6 +300,23 @@ export function qmldirs(files, read = () => "") {
     // still a name of `QtQuick.Controls`, as Qt documents it.
     if (style === DEFAULT) lines.push("import QtQuick.Templates auto");
     written.set(directory, lines);
+  }
+  // `Ljos.Controls.Universal` and `.Fusion`: each name of Ljos.Controls,
+  // from the first of the directories that has a file of it.
+  if (modules.has(OWN)) {
+    const every = [...new Set([...DRAWN, ...[OWN, OWN_BASIC].flatMap((at) => [...byType(modules.get(at) ?? []).keys()])])].sort();
+    for (const [directory, style] of looks) {
+      const lines = [header, `module ${uri(directory)}`];
+      const from = [directory, `${STYLES}/${style}`, OWN_BASIC, BASIC, OWN].map((at) => [at, byType(modules.get(at) ?? [])]);
+      for (const type of every) {
+        const found = from.find(([, types]) => types.has(type));
+        if (!found) continue;
+        const [at, types] = found;
+        const name = types.get(type);
+        lines.push(entry(directory, name, at === directory ? name : `${posix(relative(directory, at))}/${name}`));
+      }
+      written.set(directory, lines);
+    }
   }
   // `Ljos.Controls.Basic`: Basic's controls of Ljós's API, each that Ljós's
   // own Basic look has none of under that name.
