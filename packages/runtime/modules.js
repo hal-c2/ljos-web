@@ -56,17 +56,6 @@ export function provided(packageJson = join(runtime, "package.json")) {
   return { format: FORMAT, version: VERSION, modules };
 }
 
-// The package's entries that are no QML module (`ljos-web/compiler`), as a
-// file imports them: what a site may import of ljos-web besides its modules,
-// which `qmlc --imports` says as modules (`ljos-web/QtQuick/Controls` is
-// QtQuick.Controls).
-export function entries(packageJson = join(runtime, "package.json")) {
-  const { name, exports } = JSON.parse(readFileSync(packageJson, "utf8"));
-  return Object.keys(exports)
-    .filter((key) => !/^\.\/[A-Z]/.test(key))
-    .map((key) => `${name}${key.slice(1)}`);
-}
-
 // The list as committed, which a program reads without running this one.
 export function listed() {
   return JSON.parse(readFileSync(join(runtime, "modules.json"), "utf8"));
