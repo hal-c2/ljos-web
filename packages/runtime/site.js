@@ -323,16 +323,24 @@ export function check(dir, qmlc = process.env.QMLC ?? "qmlc") {
   // manifest's promise holds only if it never reads past what is listed, and
   // so is what the bundler reads as it is (`readsImports`).
   const read = importsOf(dir, [...listed].filter(readsImports), qmlc);
+  const hold = (path, target) => {
+    // Vite reads a `?` or `#` and what follows (`./types.json?raw`) as how
+    // to load the file before it, as its own `cleanUrl` does.
+    const file = target.replace(/[?#].*$/s, "") || target;
+    const at = within(path, file);
+    if (at === null) throw new SiteError(`${path} imports ${target}, which is outside the bundle`);
+    const directory = at === "." || [...listed].some((file) => file.startsWith(`${at}/`));
+    if (!listed.has(at) && !directory) throw new SiteError(`${path} imports ${target}, which is not listed`);
+  };
   for (const { file: path, paths } of read) {
-    for (const target of paths) {
-      // Vite reads a `?` or `#` and what follows (`./types.json?raw`) as how
-      // to load the file before it, as its own `cleanUrl` does.
-      const file = target.replace(/[?#].*$/s, "") || target;
-      const at = within(path, file);
-      if (at === null) throw new SiteError(`${path} imports ${target}, which is outside the bundle`);
-      const directory = at === "." || [...listed].some((file) => file.startsWith(`${at}/`));
-      if (!listed.has(at) && !directory) throw new SiteError(`${path} imports ${target}, which is not listed`);
-    }
+    for (const target of paths) hold(path, target);
+  }
+  // A stylesheet a module imports is the bundler's to read too: it inlines
+  // what an `@import` names and copies what a `url()` or an `image-set()`
+  // names into the site.
+  for (const path of listed) {
+    if (!path.endsWith(".css")) continue;
+    for (const target of stylesheetTargets(readFileSync(join(dir, path), "utf8"))) hold(path, target);
   }
   // A bare specifier a module names is a package's, which the bundler
   // finds outside the bundle, never a listed file or directory of its name.
@@ -368,6 +376,38 @@ export function check(dir, qmlc = process.env.QMLC ?? "qmlc") {
     }
   }
   return { manifest, needs: imports.map((module) => offered.get(module)).filter((entry) => entry.needs.length > 0) };
+}
+
+// What a stylesheet names that the bundler reads from disk: each `@import`,
+// `url()` and string of an `image-set()`, outside comments. An address
+// (`https:`, `data:`, `//host`) is the browser's to fetch and a fragment
+// (`url(#gradient)`) names something in the page, so neither is a file.
+// A bare `@import "base.css"` is relative, as CSS has it and as Vite tries
+// first.
+export function stylesheetTargets(text) {
+  const css = text.replace(/\/\*[\s\S]*?(?:\*\/|$)/g, " ");
+  const found = [];
+  const string = /"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'/y;
+  const named = (pattern) => {
+    for (const match of css.matchAll(pattern)) found.push(match.slice(1).find((part) => part !== undefined));
+  };
+  named(/@import\s+(?:"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)')/gi);
+  named(/\burl\(\s*(?:"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'|([^"'()\s]*))\s*\)/gi);
+  for (const match of css.matchAll(/\bimage-set\(/gi)) {
+    let depth = 1;
+    for (let at = match.index + match[0].length; at < css.length && depth > 0; at++) {
+      string.lastIndex = at;
+      const quoted = string.exec(css);
+      if (quoted) {
+        if (!/\burl\(\s*$/i.test(css.slice(match.index, at))) found.push(quoted[1] ?? quoted[2]);
+        at = string.lastIndex - 1;
+      } else if (css[at] === "(") depth++;
+      else if (css[at] === ")") depth--;
+    }
+  }
+  return [...new Set(found.map((target) => target.replace(/\\(.)/g, "$1").trim()))].filter(
+    (target) => target !== "" && !target.startsWith("#") && !target.startsWith("//") && !/^[a-z][a-z0-9+.-]*:/i.test(target),
+  );
 }
 
 // Where Qt's QML modules are, as the Vite plugin looks for them.
