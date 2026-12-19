@@ -10,8 +10,17 @@
 //! The boundary is plain wasm imports and exports of `u32`s, no
 //! wasm-bindgen: a read that is tracked is one call in, a binding's
 //! evaluation one call out, and a value never crosses.
+//!
+//! It needs no standard library, and the page's build links none: on a page
+//! a panic can only trap, so std's hook, and the formatting of a panic's
+//! message and location it brings, would be weight that says nothing.
 
-use std::cell::{Cell, RefCell};
+#![no_std]
+
+extern crate alloc;
+
+use alloc::{boxed::Box, vec::Vec};
+use core::cell::{Cell, RefCell};
 
 use ljos_reactive::{Graph, NodeId, NodeState, ScopeId};
 
@@ -23,6 +32,18 @@ unsafe extern "C" {
     fn evaluate(node: u32) -> u32;
     /// Node `node`, which Solid follows, changed.
     fn changed(node: u32);
+}
+
+// What can't happen: the root scope lives as long as the kernel, and a
+// page has fewer than 2^32 nodes. Its error isn't formatted, so its Debug
+// and the formatting under it stay out of the page's wasm; natively a
+// test still sees a panic.
+#[cold]
+fn lost() -> ! {
+    #[cfg(target_arch = "wasm32")]
+    core::arch::wasm32::unreachable();
+    #[cfg(not(target_arch = "wasm32"))]
+    unreachable!("the kernel's root scope or node count");
 }
 
 /// What the page gives the kernel to call; natively, a test's stand-in.
@@ -119,7 +140,7 @@ impl Kernel {
     // binding of it gives is told, so a source is told before what
     // depends on it, and what is as high is told in the order it heard.
     fn deliver(&self) {
-        let early = std::mem::take(&mut *self.early.borrow_mut());
+        let early = core::mem::take(&mut *self.early.borrow_mut());
         for (index, node, read) in early {
             let behind = self.graph.state(node) != Some(NodeState::Clean);
             if behind || self.graph.peek(node) != read {
@@ -127,7 +148,7 @@ impl Kernel {
             }
         }
         loop {
-            let heard = std::mem::take(&mut *self.heard.borrow_mut());
+            let heard = core::mem::take(&mut *self.heard.borrow_mut());
             if heard.is_empty() {
                 return;
             }
@@ -143,7 +164,7 @@ impl Kernel {
         }
         let mut nodes = self.nodes.borrow_mut();
         nodes.push(None);
-        u32::try_from(nodes.len() - 1).expect("fewer than 2^32 nodes")
+        u32::try_from(nodes.len() - 1).unwrap_or_else(|_| lost())
     }
 
     fn node(&self, index: u32) -> Option<NodeId> {
@@ -153,10 +174,7 @@ impl Kernel {
     /// A value the page keeps: what it is changes when the page says so.
     pub fn cell(&self) -> u32 {
         let index = self.number();
-        let node = self
-            .graph
-            .property(self.root, 0)
-            .expect("the root scope lives");
+        let node = self.graph.property(self.root, 0).unwrap_or_else(|_| lost());
         self.nodes.borrow_mut()[index as usize] = Some(node);
         index
     }
@@ -176,7 +194,7 @@ impl Kernel {
                 }
                 version.get()
             })
-            .expect("the root scope lives");
+            .unwrap_or_else(|_| lost());
         self.nodes.borrow_mut()[index as usize] = Some(node);
         index
     }
@@ -250,7 +268,7 @@ impl Kernel {
                 },
                 move || self.hear(index, node),
             )
-            .expect("the root scope lives");
+            .unwrap_or_else(|_| lost());
         self.nodes.borrow_mut()[watcher as usize] = Some(effect);
         watcher
     }
@@ -293,14 +311,37 @@ impl Kernel {
 
 #[cfg(target_arch = "wasm32")]
 mod exports {
+    use alloc::boxed::Box;
+    use core::cell::OnceCell;
+
     use super::{Kernel, Page};
+
+    #[global_allocator]
+    static HEAP: dlmalloc::GlobalDlmalloc = dlmalloc::GlobalDlmalloc;
+
+    // What a panic means on a page: the call traps, and the page's
+    // WebAssembly.RuntimeError says where. Nothing is formatted for it.
+    #[panic_handler]
+    fn panic(_: &core::panic::PanicInfo) -> ! {
+        core::arch::wasm32::unreachable()
+    }
+
+    #[cfg(target_feature = "atomics")]
+    compile_error!("the kernel keeps one graph per instance and is built for one thread");
+
+    struct One(OnceCell<&'static Kernel>);
+
+    // SAFETY: wasm32 without atomics (refused above) has one thread, so
+    // nothing shares the cell across threads.
+    unsafe impl Sync for One {}
+
+    static KERNEL: One = One(OnceCell::new());
 
     // One page, one thread: the kernel lives as long as the instance.
     fn kernel() -> &'static Kernel {
-        thread_local! {
-            static KERNEL: &'static Kernel = Box::leak(Box::new(Kernel::new(Box::new(Page))));
-        }
-        KERNEL.with(|kernel| *kernel)
+        KERNEL
+            .0
+            .get_or_init(|| Box::leak(Box::new(Kernel::new(Box::new(Page)))))
     }
 
     #[unsafe(no_mangle)]
