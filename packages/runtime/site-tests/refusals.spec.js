@@ -159,6 +159,23 @@ const REFUSED = [
     (dir, m) => add(dir, m, `parts/helper.${kind}`, text),
     new RegExp(`parts/helper\\.${kind} imports \\.\\./\\.\\./secret\\.js, which is outside the bundle`),
   ]),
+  // Vite reads a stylesheet a module imports and what it names: an
+  // `@import` it inlines, and a `url()` or an `image-set()` it copies
+  // into the site as an asset.
+  ["a stylesheet's @import out of the bundle is refused", (dir, m) => add(dir, m, "parts/look.css", '@import "../../secret.css";\n'), /parts\/look.css imports \.\.\/\.\.\/secret.css, which is outside the bundle/],
+  ["a stylesheet's @import url() out of the bundle is refused", (dir, m) => add(dir, m, "parts/look.css", "@import url(../../secret.css) screen;\n"), /parts\/look.css imports \.\.\/\.\.\/secret.css, which is outside the bundle/],
+  ["a stylesheet's url() out of the bundle is refused", (dir, m) => add(dir, m, "parts/look.css", ".mark { background: url( '../../secret.png' ) no-repeat; }\n"), /parts\/look.css imports \.\.\/\.\.\/secret.png, which is outside the bundle/],
+  ["a stylesheet's image-set() out of the bundle is refused", (dir, m) => add(dir, m, "parts/look.css", '.mark { background-image: image-set("../../secret.png" 1x, "../../secret@2x.png" 2x); }\n'), /parts\/look.css imports \.\.\/\.\.\/secret.png, which is outside the bundle/],
+  ["a stylesheet's absolute url() is refused", (dir, m) => add(dir, m, "parts/look.css", ".mark { background: url(/etc/secret.png); }\n"), /parts\/look.css imports \/etc\/secret.png, which is outside the bundle/],
+  ["a stylesheet's url() of a file not listed is refused", (dir, m) => add(dir, m, "parts/look.css", ".mark { background: url(./absent.png?inline#top); }\n"), /parts\/look.css imports \.\/absent.png\?inline#top, which is not listed/],
+  ["a stylesheet's bare @import of a file not listed is refused", (dir, m) => add(dir, m, "parts/look.css", "@import 'absent.css' layer(base);\n"), /parts\/look.css imports absent.css, which is not listed/],
+  // A stylesheet is read as PostCSS and Vite read it: `/*` in a string opens
+  // no comment, and Vite finds a `url()` in a declaration's strings too.
+  ["a stylesheet's url() after a string holding /* is refused", (dir, m) => add(dir, m, "parts/look.css", '.a { content: "/* "; } .b { background: url(../../secret.png); }\n'), /parts\/look.css imports \.\.\/\.\.\/secret.png, which is outside the bundle/],
+  ["a stylesheet's @import between strings holding /* and */ is refused", (dir, m) => add(dir, m, "parts/look.css", ".a { content: '/*'; }\n@import '../../secret.css';\n.c { content: '*/'; }\n"), /parts\/look.css imports \.\.\/\.\.\/secret.css, which is outside the bundle/],
+  ["a stylesheet's url() in a string out of the bundle is refused", (dir, m) => add(dir, m, "parts/look.css", '.a::before { content: "url(../../secret.png)"; }\n'), /parts\/look.css imports \.\.\/\.\.\/secret.png, which is outside the bundle/],
+  ["a stylesheet's unquoted image-set() out of the bundle is refused", (dir, m) => add(dir, m, "parts/look.css", ".mark { background-image: image-set(../../secret.png 1x, mark.svg 2x); }\n"), /parts\/look.css imports \.\.\/\.\.\/secret.png, which is outside the bundle/],
+  ...["pcss", "postcss"].map((kind) => [`a .${kind} stylesheet's @import out of the bundle is refused`, (dir, m) => add(dir, m, `parts/look.${kind}`, '@import "../../secret.css";\n'), new RegExp(`parts/look\\.${kind} imports \\.\\./\\.\\./secret\\.css, which is outside the bundle`)]),
   ["a block whose file is outside the bundle is refused", (dir, m) => edit(dir, m, "App/Media/qmldir", "# block Secret 1.0 ../../../Secret.qml\n"), /App\/Media\/qmldir names \.\.\/\.\.\/\.\.\/Secret.qml, which is outside the bundle/],
   ["a block whose file is not listed is refused", (dir, m) => edit(dir, m, "App/Media/qmldir", "# block Absent 1.0 Absent.qml\n"), /App\/Media\/qmldir names App\/Media\/Absent.qml, which is not listed/],
 ];
@@ -318,6 +335,29 @@ test("what a module imports with a query or a hash is the file before it", async
     add(dir, m, "parts/types.json", "{}\n");
     add(dir, m, "parts/mark.svg", "<svg xmlns=\"http://www.w3.org/2000/svg\"/>\n");
     add(dir, m, "parts/later.mjs", 'import types from "./types.json?raw";\nimport mark from "./mark.svg?url#top";\nexport default [types, mark];\n');
+  });
+  try {
+    await expect(buildSite({ dir: made.dir, out: made.out, qmlc, with: [design] })).resolves.toMatchObject({ out: made.out });
+  } finally {
+    made.remove();
+  }
+});
+
+// A stylesheet's addresses, fragments and comments name nothing the
+// bundler reads from disk; what it imports from the bundle is built.
+test("what a stylesheet imports from the bundle, and what it only names, is built", async () => {
+  const made = bundle("project", (dir, m) => {
+    add(dir, m, "parts/base.css", ".base { color: black; }\n");
+    add(dir, m, "parts/mark.svg", '<svg xmlns="http://www.w3.org/2000/svg"/>\n');
+    add(dir, m, "parts/look.css", [
+      '@import "./base.css";',
+      "@import url(https://fonts.example.com/face.css);",
+      "/* @import \"../../old.css\"; url(../../old.png) */",
+      '.mark { background: url("mark.svg?url#top") no-repeat, url(data:image/png;base64,AAAA); }',
+      ".fill { fill: url(#gradient); mask: url(//cdn.example.com/m.svg); }",
+      '.set { background-image: image-set(url(./mark.svg) 1x, "mark.svg" 2x); }',
+      "",
+    ].join("\n"));
   });
   try {
     await expect(buildSite({ dir: made.dir, out: made.out, qmlc, with: [design] })).resolves.toMatchObject({ out: made.out });

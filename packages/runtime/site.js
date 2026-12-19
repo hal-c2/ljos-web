@@ -323,16 +323,24 @@ export function check(dir, qmlc = process.env.QMLC ?? "qmlc") {
   // manifest's promise holds only if it never reads past what is listed, and
   // so is what the bundler reads as it is (`readsImports`).
   const read = importsOf(dir, [...listed].filter(readsImports), qmlc);
+  const hold = (path, target) => {
+    // Vite reads a `?` or `#` and what follows (`./types.json?raw`) as how
+    // to load the file before it, as its own `cleanUrl` does.
+    const file = target.replace(/[?#].*$/s, "") || target;
+    const at = within(path, file);
+    if (at === null) throw new SiteError(`${path} imports ${target}, which is outside the bundle`);
+    const directory = at === "." || [...listed].some((file) => file.startsWith(`${at}/`));
+    if (!listed.has(at) && !directory) throw new SiteError(`${path} imports ${target}, which is not listed`);
+  };
   for (const { file: path, paths } of read) {
-    for (const target of paths) {
-      // Vite reads a `?` or `#` and what follows (`./types.json?raw`) as how
-      // to load the file before it, as its own `cleanUrl` does.
-      const file = target.replace(/[?#].*$/s, "") || target;
-      const at = within(path, file);
-      if (at === null) throw new SiteError(`${path} imports ${target}, which is outside the bundle`);
-      const directory = at === "." || [...listed].some((file) => file.startsWith(`${at}/`));
-      if (!listed.has(at) && !directory) throw new SiteError(`${path} imports ${target}, which is not listed`);
-    }
+    for (const target of paths) hold(path, target);
+  }
+  // A stylesheet a module imports is the bundler's to read too: it inlines
+  // what an `@import` names and copies what a `url()` or an `image-set()`
+  // names into the site.
+  for (const path of listed) {
+    if (!/\.(?:css|pcss|postcss)$/.test(path)) continue;
+    for (const target of stylesheetTargets(readFileSync(join(dir, path), "utf8"))) hold(path, target);
   }
   // A bare specifier a module names is a package's, which the bundler
   // finds outside the bundle, never a listed file or directory of its name.
@@ -368,6 +376,115 @@ export function check(dir, qmlc = process.env.QMLC ?? "qmlc") {
     }
   }
   return { manifest, needs: imports.map((module) => offered.get(module)).filter((entry) => entry.needs.length > 0) };
+}
+
+// What a stylesheet names that the bundler reads from disk: each `@import`,
+// `url()` and candidate of an `image-set()`, outside comments. An address
+// (`https:`, `data:`, `//host`) is the browser's to fetch, a fragment
+// (`url(#gradient)`) names something in the page and a function
+// (`url(var(--mark))`) is left as written, so none is a file. A bare
+// `@import "base.css"` is relative, as CSS has it and as Vite tries first.
+//
+// It is read in one pass, as PostCSS tokenizes it: a comment opens only
+// outside a string, and a string ends only at its own quote. Vite then
+// finds `url()` and `image-set()` anywhere in a declaration's value, its
+// strings too, so what each string holds is read again for them. Where the
+// two readings could differ, this one names more: an escaped name
+// (`\75 rl(`) counts as the one it spells, and a target is held as Vite
+// unescapes it and as CSS does.
+export function stylesheetTargets(text) {
+  const found = new Set();
+  for (const raw of namedIn(text, true)) {
+    for (const target of [raw.replace(/\\(\W)/g, "$1"), cssUnescaped(raw)]) found.add(target.trim());
+  }
+  return [...found].filter(
+    (target) => target !== "" && !target.startsWith("#") && !target.startsWith("//") && !/^[a-z][a-z0-9+.-]*:/i.test(target) && !/^[A-Z_][.\w-]*\(/i.test(target),
+  );
+}
+
+const cssUnescaped = (text) => text.replace(/\\(?:([0-9a-f]{1,6})[ \t\n]?|([\s\S]))/gi, (_, hex, one) => (hex ? String.fromCodePoint(Math.min(Number.parseInt(hex, 16), 0x10ffff) || 0xfffd) : one));
+
+// The targets `css` names, raw; `comments` is false inside a string, where
+// `/*` is text.
+function namedIn(css, comments) {
+  const found = [];
+  // The functions open around the scan, innermost last; "" for a bare `(`.
+  const open = [];
+  const inner = () => open.at(-1) ?? "";
+  let importing = false;
+  // Where an `image-set()` candidate may start.
+  let candidate = false;
+  const name = /(?:[\w-]|[^\x00-\x7f]|\\(?:[0-9a-f]{1,6}[ \t\n]?|[^\n]))+/iy;
+  const unquoted = /(?:\\[\s\S]|[^'")\\])+(?=\))/y;
+  const bare = /(?:\\[\s\S]|[^\s,()'"\\])+/y;
+  for (let at = 0; at < css.length; ) {
+    const c = css[at];
+    if (comments && css.startsWith("/*", at)) {
+      const end = css.indexOf("*/", at + 2);
+      at = end < 0 ? css.length : end + 2;
+      continue;
+    }
+    if (c === '"' || c === "'") {
+      let end = at + 1;
+      while (end < css.length && css[end] !== c) end += css[end] === "\\" ? 2 : 1;
+      const held = css.slice(at + 1, Math.min(end, css.length));
+      if (importing || inner() === "url" || inner().endsWith("image-set")) found.push(held);
+      found.push(...namedIn(held, false));
+      candidate = false;
+      at = end + 1;
+      continue;
+    }
+    if (/\s/.test(c)) {
+      at++;
+      continue;
+    }
+    if (candidate && inner().endsWith("image-set")) {
+      candidate = false;
+      bare.lastIndex = at;
+      const word = bare.exec(css);
+      if (word && css[bare.lastIndex] !== "(") {
+        found.push(word[0]);
+        at = bare.lastIndex;
+        continue;
+      }
+    }
+    if (c === "(") {
+      open.push("");
+      at++;
+    } else if (c === ")") {
+      open.pop();
+      at++;
+    } else if (c === ",") {
+      candidate = inner().endsWith("image-set");
+      at++;
+    } else if (c === ";" || c === "{" || c === "}") {
+      importing = false;
+      at++;
+    } else {
+      name.lastIndex = c === "@" ? at + 1 : at;
+      const word = name.exec(css);
+      if (!word) {
+        at++;
+        continue;
+      }
+      at = name.lastIndex;
+      const spelled = cssUnescaped(word[0]).toLowerCase();
+      if (c === "@") importing = spelled === "import";
+      else if (css[at] === "(") {
+        at++;
+        unquoted.lastIndex = at;
+        const url = spelled === "url" && unquoted.exec(css);
+        if (url) {
+          found.push(url[0]);
+          at = unquoted.lastIndex + 1;
+        } else {
+          open.push(spelled);
+          candidate = spelled.endsWith("image-set");
+        }
+      }
+    }
+  }
+  return found;
 }
 
 // Where Qt's QML modules are, as the Vite plugin looks for them.
