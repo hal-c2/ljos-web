@@ -33,6 +33,11 @@
       "needs": []
     },
     {
+      "module": "Ljos.Controls.Fusion",
+      "from": "runtime",
+      "needs": []
+    },
+    {
       "module": "Ljos.Controls.LiquidGlass",
       "from": "ljos",
       "needs": []
@@ -45,6 +50,11 @@
     {
       "module": "Ljos.Controls.Material",
       "from": "ljos",
+      "needs": []
+    },
+    {
+      "module": "Ljos.Controls.Universal",
+      "from": "runtime",
       "needs": []
     },
     {
@@ -103,6 +113,11 @@
       "needs": []
     },
     {
+      "module": "Ljos.LocalStorage",
+      "from": "runtime",
+      "needs": []
+    },
+    {
       "module": "Ljos.Lottie",
       "from": "runtime",
       "needs": []
@@ -133,6 +148,31 @@
       "needs": []
     },
     {
+      "module": "Ljos.Packages",
+      "from": "runtime",
+      "needs": []
+    },
+    {
+      "module": "Ljos.Particles",
+      "from": "runtime",
+      "needs": []
+    },
+    {
+      "module": "Ljos.Pdf",
+      "from": "runtime",
+      "needs": []
+    },
+    {
+      "module": "Ljos.Platform",
+      "from": "runtime",
+      "needs": []
+    },
+    {
+      "module": "Ljos.Positioning",
+      "from": "runtime",
+      "needs": []
+    },
+    {
       "module": "Ljos.Scene3D",
       "from": "runtime",
       "needs": []
@@ -153,7 +193,22 @@
       "needs": []
     },
     {
+      "module": "Ljos.Sensors",
+      "from": "runtime",
+      "needs": []
+    },
+    {
+      "module": "Ljos.Timeline",
+      "from": "runtime",
+      "needs": []
+    },
+    {
       "module": "Ljos.Ui",
+      "from": "runtime",
+      "needs": []
+    },
+    {
+      "module": "Ljos.WebRtc",
       "from": "runtime",
       "needs": []
     },
