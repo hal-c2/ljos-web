@@ -121,8 +121,11 @@ function qmldir(text) {
 }
 
 // The files of a bundle the preflight reads for what they import: every
-// document and script the compiler compiles, no declaration file.
-export const readsImports = (path) => /\.(?:qml|ljos|js|ts|lts)$/.test(path) && !path.endsWith(".d.ts");
+// document and script the compiler compiles, and every other kind of module
+// the bundler reads as it is (`.mjs`, `.cjs`, `.mts`, `.cts`, `.jsx`,
+// `.tsx`). A declaration file (`.d.ts`, `.d.mts`) is an editor's, which
+// neither ever reads.
+export const readsImports = (path) => /\.(?:qml|ljos|js|ts|lts|mjs|cjs|mts|cts|jsx|tsx)$/.test(path) && !/\.d\.[cm]?ts$/.test(path);
 
 // What `qmlc --imports` says each of `paths` in `dir` imports, as the
 // preflight holds it to the bundle. It is the compiler's reading, not one of
@@ -229,12 +232,15 @@ export function check(dir, qmlc = process.env.QMLC ?? "qmlc") {
     if (!offered.has(module)) throw new SiteError(`it imports ${module}, which ljos-web does not provide (\`ljos-web modules\` lists what it does)`);
   });
   // What the compiler would read for a path import is the bundle's too: the
-  // manifest's promise holds only if it never reads past what is listed. A
-  // `.d.ts` file is an editor's, which the compiler never reads.
+  // manifest's promise holds only if it never reads past what is listed, and
+  // so is what the bundler reads as it is (`readsImports`).
   const read = importsOf(dir, [...listed].filter(readsImports), qmlc);
   for (const { file: path, paths } of read) {
     for (const target of paths) {
-      const at = within(path, target);
+      // Vite reads a `?` or `#` and what follows (`./types.json?raw`) as how
+      // to load the file before it, as its own `cleanUrl` does.
+      const file = target.replace(/[?#].*$/s, "") || target;
+      const at = within(path, file);
       if (at === null) throw new SiteError(`${path} imports ${target}, which is outside the bundle`);
       const directory = at === "." || [...listed].some((file) => file.startsWith(`${at}/`));
       if (!listed.has(at) && !directory) throw new SiteError(`${path} imports ${target}, which is not listed`);
@@ -244,6 +250,22 @@ export function check(dir, qmlc = process.env.QMLC ?? "qmlc") {
   // finds outside the bundle, never a listed file or directory of its name.
   for (const { file: path, packages = [] } of read) {
     if (packages.length) throw new SiteError(`${path} imports the package ${packages[0]}; a site imports only its own files and the modules ljos-web provides`);
+  }
+  // A glob the bundler expands when it builds (`` import(`./pages/${name}.js`) ``,
+  // `import.meta.glob`) reads every file it matches: what it is written out
+  // to before its first wildcard has to stay in the bundle, and what follows
+  // may not climb back out.
+  for (const { file: path, globs } of read) {
+    if (!Array.isArray(globs)) throw new SiteError(`${qmlc} does not list what the bundler expands: it is older than this ljos-web`);
+    for (const glob of globs) {
+      const parts = glob.split("/");
+      const wild = parts.findIndex((part) => /[*?[\]{}()]/.test(part));
+      const head = wild < 0 ? glob : parts.slice(0, wild).join("/") || (glob.startsWith("/") ? "/" : ".");
+      const at = within(path, head);
+      if (at === null || (wild >= 0 && parts.slice(wild).includes(".."))) throw new SiteError(`${path} imports ${glob}, which is outside the bundle`);
+      const directory = at === "." || [...listed].some((file) => file.startsWith(`${at}/`));
+      if (!listed.has(at) && !directory) throw new SiteError(`${path} imports ${glob}, which is not listed`);
+    }
   }
   for (const { file: path, modules: taken } of read) {
     for (const module of taken) {
