@@ -219,6 +219,8 @@ fn listed_imports(files: &[String]) -> ExitCode {
         };
         let read = if ljos_web::is_module(file) {
             ljos_web::module_imports(&text, file)
+        } else if ljos_web::is_plain_module(file) {
+            ljos_web::plain_module_imports(&text, file)
         } else if file.ends_with(".js") {
             ljos_web::script_imports(&text)
         } else {
@@ -226,7 +228,13 @@ fn listed_imports(files: &[String]) -> ExitCode {
         };
         said.push(match read {
             Ok(found) => {
-                serde_json::json!({ "file": file, "modules": found.modules, "paths": found.paths, "packages": found.packages })
+                serde_json::json!({
+                    "file": file,
+                    "modules": found.modules,
+                    "paths": found.paths,
+                    "packages": found.packages,
+                    "globs": found.globs,
+                })
             }
             Err(errors) => {
                 let errors: Vec<String> = errors

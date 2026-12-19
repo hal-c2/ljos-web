@@ -114,6 +114,51 @@ const REFUSED = [
   ["a dynamic import written as a template is seen", (dir, m) => add(dir, m, "parts/later.js", ".pragma library\nfunction later() { return import(`../../secret.js`); }\n"), /parts\/later.js imports \.\.\/\.\.\/secret.js, which is outside the bundle/],
   ["a dynamic import of a module of ljos-web's the manifest does not import is refused", (dir, m) => add(dir, m, "parts/later.js", '.pragma library\nfunction later() { return import("ljos-web/QtQuick/Shapes"); }\n'), /parts\/later.js imports QtQuick.Shapes, which the manifest neither lists as a module nor imports/],
   ["a module's import out of the bundle is refused", (dir, m) => add(dir, m, "parts/glue.js", 'import init from "../../secret.js";\nawait init(new URL("glue_bg.wasm", import.meta.url));\n'), /parts\/glue.js imports \.\.\/\.\.\/secret.js, which is outside the bundle/],
+  ["an import with a query the bundler reads, out of the bundle, is refused", (dir, m) => add(dir, m, "parts/later.mjs", 'import secret from "../../secret.json?raw";\nexport default secret;\n'), /parts\/later.mjs imports \.\.\/\.\.\/secret.json\?raw, which is outside the bundle/],
+  ["an import with a query of a file not listed is refused", (dir, m) => add(dir, m, "parts/later.mjs", 'import absent from "./absent.json?raw";\nexport default absent;\n'), /parts\/later.mjs imports \.\/absent.json\?raw, which is not listed/],
+  // What the bundler expands when it builds (a template, a sum or a
+  // `.concat()` in an `import()`, `import.meta.glob`, an asset's `new URL`)
+  // can reach past the bundle: the glob it forms is held to the bundle.
+  ["a dynamic import of a template that leaves the bundle is refused", (dir, m) => add(dir, m, "parts/later.ts", "export function later(name: string): Promise<unknown> { return import(`../../secret/${name}.js`) }\n"), /parts\/later.ts imports \.\.\/\.\.\/secret\/\*\.js, which is outside the bundle/],
+  ["a dynamic import of a sum that leaves the bundle is refused", (dir, m) => add(dir, m, "parts/later.js", '.pragma library\nfunction later(name) { return import("../../secret/" + name + ".js"); }\n'), /parts\/later.js imports \.\.\/\.\.\/secret\/\*\.js, which is outside the bundle/],
+  ["a document's dynamic import of a concat that leaves the bundle is refused", (dir, m) => use(dir, m, "Shell.qml", "Column {", 'Column {\n    function later(name) { return import("../secret/".concat(name, ".js")) }'), /Shell.qml imports \.\.\/secret\/\*\.js, which is outside the bundle/],
+  ["a glob that climbs out after its wildcard is refused", (dir, m) => add(dir, m, "parts/later.ts", "export function later(name: string): Promise<unknown> { return import(`./${name}/../../../secret.js`) }\n"), /parts\/later.ts imports \.\/\*\/\.\.\/\.\.\/\.\.\/secret\.js, which is outside the bundle/],
+  // A brace, an extglob or an escape is read as the text it stands for, so
+  // a climb it spells out is held to the bundle too.
+  ...[
+    ["braces", "./a/{..,x}/{..,y}/{..,z}/secret.js"],
+    ["braces that join into a climb", "./a/{.,x}{.,y}/{.,x}{.,y}/{.,x}{.,y}/secret.js"],
+    ["extglobs", "./a/@(..|x)/@(..|y)/@(..|z)/secret.js"],
+    ["escapes", String.raw`./a/\.\./\.\./\.\./secret.js`],
+  ].map(([how, glob]) => [`a glob that climbs out through ${how} is refused`, (dir, m) => add(dir, m, "parts/later.ts", `export const secrets = import.meta.glob(${JSON.stringify(glob)})\n`), new RegExp(`parts/later.ts imports ${glob.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}, which is outside the bundle`)]),
+  ["a glob with more alternatives than the preflight reads is refused", (dir, m) => add(dir, m, "parts/later.ts", `export const pages = import.meta.glob("./${"{a,b,c,d}".repeat(6)}.js")\n`), /parts\/later.ts imports \.\/\{a,b,c,d\}.*\.js, which has more alternatives than the preflight reads/],
+  // What the preflight reads is bounded as it reads it, not after: a group
+  // of alternatives it has read before, or nested past any glob's, is
+  // refused as one, never read until it runs out of time or stack.
+  ["a glob whose alternatives repeat past what the preflight reads is refused", (dir, m) => add(dir, m, "parts/later.ts", `export const pages = import.meta.glob("./+(${Array(100).fill("{a,b}".repeat(10)).join("|")})/*.js")\n`), /parts\/later.ts imports \.\/\+\(\{a,b\}.*\.js, which has more alternatives than the preflight reads/],
+  ["a glob nested deeper than the preflight reads is refused", (dir, m) => add(dir, m, "parts/later.ts", `export const pages = import.meta.glob("./${"{".repeat(5000)}a${"}".repeat(5000)}.js")\n`), /parts\/later.ts imports \.\/\{+a\}+\.js, which has more alternatives than the preflight reads, or nests deeper/],
+  ["a glob that names a scheme before its wildcard is refused", (dir, m) => add(dir, m, "parts/later.ts", "export function later(host: string): Promise<unknown> { return import(`https:${host}/later.ts`) }\n"), /parts\/later.ts imports https:\*\/later\.ts, which is outside the bundle/],
+  ["an import.meta.glob from the root is refused whatever its base", (dir, m) => add(dir, m, "parts/later.ts", 'export const pages = import.meta.glob("/*.ts", { base: "./" })\n'), /parts\/later.ts imports \/\*\.ts, which is outside the bundle/],
+  ["an import.meta.glob is held to each base it names", (dir, m) => add(dir, m, "parts/later.mjs", 'export const pages = import.meta.glob("./*.ts", { base: "./", base: "../../secret" });\n'), /parts\/later.mjs imports \.\.\/\.\.\/secret\/\*\.ts, which is outside the bundle/],
+  ["a dynamic import of a template into a directory with nothing listed is refused", (dir, m) => add(dir, m, "parts/later.ts", "export function later(name: string): Promise<unknown> { return import(`./absent/${name}.js`) }\n"), /parts\/later.ts imports \.\/absent\/\*\.js, which is not listed/],
+  ["an import.meta.glob that leaves the bundle is refused", (dir, m) => add(dir, m, "parts/later.ts", 'export const secrets = import.meta.glob("../../secret/*.js")\n'), /parts\/later.ts imports \.\.\/\.\.\/secret\/\*\.js, which is outside the bundle/],
+  ["an import.meta.glob whose base leaves the bundle is refused", (dir, m) => add(dir, m, "parts/later.ts", 'export const secrets = import.meta.glob("./*.js", { base: "../../secret" })\n'), /parts\/later.ts imports \.\.\/\.\.\/secret\/\*\.js, which is outside the bundle/],
+  ["an asset's URL out of the bundle is refused", (dir, m) => add(dir, m, "parts/later.ts", 'export const secret = new URL("../../secret.txt", import.meta.url)\n'), /parts\/later.ts imports \.\.\/\.\.\/secret.txt, which is outside the bundle/],
+  ["an asset's URL of a template that leaves the bundle is refused", (dir, m) => add(dir, m, "parts/later.ts", "export const secret = (name: string) => new URL(`../../secret/${name}.txt`, import.meta.url)\n"), /parts\/later.ts imports \.\.\/\.\.\/secret\/\*\.txt, which is outside the bundle/],
+  // Vite bundles every kind of module it resolves, not only those the
+  // compiler compiles: each is read for what it imports.
+  ...[
+    ["mjs", 'import secret from "../../secret.js";\nexport default secret;\n'],
+    ["mts", 'import secret from "../../secret.js";\nexport default secret as unknown;\n'],
+    ["jsx", 'import secret from "../../secret.js";\nexport const view = <div>{secret}</div>;\n'],
+    ["tsx", 'import secret from "../../secret.js";\nexport const view = <div>{secret as string}</div>;\n'],
+    ["cjs", 'module.exports = require("../../secret.js");\n'],
+    ["cts", 'import secret = require("../../secret.js");\nexport = secret;\n'],
+  ].map(([kind, text]) => [
+    `a .${kind} module's import out of the bundle is refused`,
+    (dir, m) => add(dir, m, `parts/helper.${kind}`, text),
+    new RegExp(`parts/helper\\.${kind} imports \\.\\./\\.\\./secret\\.js, which is outside the bundle`),
+  ]),
   ["a block whose file is outside the bundle is refused", (dir, m) => edit(dir, m, "App/Media/qmldir", "# block Secret 1.0 ../../../Secret.qml\n"), /App\/Media\/qmldir names \.\.\/\.\.\/\.\.\/Secret.qml, which is outside the bundle/],
   ["a block whose file is not listed is refused", (dir, m) => edit(dir, m, "App/Media/qmldir", "# block Absent 1.0 Absent.qml\n"), /App\/Media\/qmldir names App\/Media\/Absent.qml, which is not listed/],
 ];
@@ -242,6 +287,40 @@ test("what a bundle imports is read as the preflight reads it, and a file that d
     expect(importsOf(made.dir, read, qmlc).find(({ file }) => file === "parts/later.js").modules).toEqual(["QtQuick.Shapes"]);
     writeFileSync(join(made.dir, "Shell.qml"), `import\n${readFileSync(join(made.dir, "Shell.qml"), "utf8")}`);
     expect(() => importsOf(made.dir, read, qmlc)).toThrow(/Shell\.qml:\d+:\d+: /);
+  } finally {
+    made.remove();
+  }
+});
+
+// A glob the bundler forms of the bundle's own files, and a module of each
+// kind it reads that imports only those, is built.
+test("what the bundler expands within the bundle, and each module kind it reads, is built", async () => {
+  const made = bundle("project", (dir, m) => {
+    add(dir, m, "parts/pages/one.mjs", "export default 1;\n");
+    add(dir, m, "parts/pages/two.mjs", "export default 2;\n");
+    add(dir, m, "parts/later.ts", "export function page(name: string): Promise<unknown> { return import(`./pages/${name}.mjs`) }\nexport const pages = import.meta.glob(\"./pages/*.mjs\")\nexport const one = new URL(\"./pages/one.mjs\", import.meta.url)\n");
+    add(dir, m, "parts/later.mjs", 'import one from "./pages/one.mjs";\nexport const two = () => import("./pages/" + "two.mjs");\nexport default one;\n');
+    add(dir, m, "parts/later.cjs", 'module.exports = require("./pages/one.mjs");\n');
+    add(dir, m, "parts/types.d.mts", 'import { Rect } from "geometry";\nexport declare const width: number;\n');
+  });
+  try {
+    await expect(buildSite({ dir: made.dir, out: made.out, qmlc, with: [design] })).resolves.toMatchObject({ out: made.out });
+  } finally {
+    made.remove();
+  }
+});
+
+// Vite reads what follows a `?` or `#` in what a module imports as how to
+// load the file (`?raw`, `?url`), not as part of its name, as ljos-charts'
+// `charts.mjs` imports `./charts-types.json?raw`.
+test("what a module imports with a query or a hash is the file before it", async () => {
+  const made = bundle("project", (dir, m) => {
+    add(dir, m, "parts/types.json", "{}\n");
+    add(dir, m, "parts/mark.svg", "<svg xmlns=\"http://www.w3.org/2000/svg\"/>\n");
+    add(dir, m, "parts/later.mjs", 'import types from "./types.json?raw";\nimport mark from "./mark.svg?url#top";\nexport default [types, mark];\n');
+  });
+  try {
+    await expect(buildSite({ dir: made.dir, out: made.out, qmlc, with: [design] })).resolves.toMatchObject({ out: made.out });
   } finally {
     made.remove();
   }

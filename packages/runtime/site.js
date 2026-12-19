@@ -121,8 +121,11 @@ function qmldir(text) {
 }
 
 // The files of a bundle the preflight reads for what they import: every
-// document and script the compiler compiles, no declaration file.
-export const readsImports = (path) => /\.(?:qml|ljos|js|ts|lts)$/.test(path) && !path.endsWith(".d.ts");
+// document and script the compiler compiles, and every other kind of module
+// the bundler reads as it is (`.mjs`, `.cjs`, `.mts`, `.cts`, `.jsx`,
+// `.tsx`). A declaration file (`.d.ts`, `.d.mts`) is an editor's, which
+// neither ever reads.
+export const readsImports = (path) => /\.(?:qml|ljos|js|ts|lts|mjs|cjs|mts|cts|jsx|tsx)$/.test(path) && !/\.d\.[cm]?ts$/.test(path);
 
 // What `qmlc --imports` says each of `paths` in `dir` imports, as the
 // preflight holds it to the bundle. It is the compiler's reading, not one of
@@ -148,6 +151,94 @@ function within(from, to) {
   // `parts/` is the directory `parts`, as the compiler reads it.
   const path = posix.normalize(posix.join(posix.dirname(from), to)).replace(/\/+$/, "") || ".";
   return path === ".." || path.startsWith("../") ? null : path;
+}
+
+// Every pattern `glob` stands for once its braces, extglobs and escapes are
+// read as the text they can spell, or null past `limit` of them. A climb can
+// hide in that text (`{..,x}`, `{.,x}{.,y}`, `@(..|x)`, `\\.\\.`), and what the
+// bundler's matcher makes of it is its own to say, so each pattern is read
+// as though it were written out: more than it can match, never less. What
+// stays a matcher (`*`, `?`, a class) matches only names a directory lists,
+// and none of those is `..`. A bundle is no one's to trust, so the reading
+// stops as soon as it passes `limit` patterns or `depth` groups one inside
+// another: what it has read is never more than that, and never deeper than
+// the stack holds.
+export function expanded(glob, limit = 1024, depth = 64) {
+  let at = 0;
+  let inside = 0;
+  // Where a group is never closed: read once, not again from each group
+  // around it.
+  const open = new Set();
+  const product = (left, right) => {
+    const out = new Set();
+    for (const a of left) {
+      for (const b of right) {
+        out.add(a + b);
+        if (out.size > limit) throw expanded;
+      }
+    }
+    return [...out];
+  };
+  // The patterns from here to one of `stops`, or to the end.
+  const sequence = (stops) => {
+    let out = [""];
+    while (at < glob.length && !stops.includes(glob[at])) out = product(out, piece());
+    return out;
+  };
+  // The alternatives of a group opened by `opener` and closed by `close`, or
+  // null when it is never closed and so is text.
+  const group = (opener, separator, close) => {
+    const start = at;
+    if (open.has(start)) return null;
+    if (++inside > depth) throw expanded;
+    at += opener.length;
+    // Each alternative once: `{a,a}` is one pattern, and a group is held to
+    // `limit` as it grows, not once a product of it has been made.
+    const alternatives = new Set();
+    for (;;) {
+      for (const one of sequence([separator, close])) {
+        alternatives.add(one);
+        if (alternatives.size > limit) throw expanded;
+      }
+      if (at >= glob.length) {
+        open.add(start);
+        at = start;
+        inside -= 1;
+        return null;
+      }
+      if (glob[at++] === close) {
+        inside -= 1;
+        return { alternatives: [...alternatives], many: glob.slice(start, at).includes(separator) };
+      }
+    }
+  };
+  const piece = () => {
+    const c = glob[at];
+    if (c === "\\" && at + 1 < glob.length) {
+      at += 2;
+      return [glob[at - 1]];
+    }
+    if (c === "{") {
+      const brace = group("{", ",", "}");
+      if (brace) return brace.many ? brace.alternatives : [...brace.alternatives, ...brace.alternatives.map((one) => `{${one}}`)];
+    } else if ("?*+@!".includes(c) && glob[at + 1] === "(") {
+      const extglob = group(`${c}(`, "|", ")");
+      if (extglob) {
+        const { alternatives } = extglob;
+        const none = "?*!".includes(c) ? [""] : [];
+        const twice = "*+".includes(c) ? product(alternatives, alternatives) : [];
+        return [...new Set([...none, ...alternatives, ...twice])];
+      }
+    }
+    at += 1;
+    return [c];
+  };
+  try {
+    return sequence([]);
+  } catch (error) {
+    if (error === expanded) return null;
+    throw error;
+  }
 }
 
 const controls = (module) => module === "QtQuick.Controls" || module.startsWith("QtQuick.Controls.");
@@ -229,12 +320,15 @@ export function check(dir, qmlc = process.env.QMLC ?? "qmlc") {
     if (!offered.has(module)) throw new SiteError(`it imports ${module}, which ljos-web does not provide (\`ljos-web modules\` lists what it does)`);
   });
   // What the compiler would read for a path import is the bundle's too: the
-  // manifest's promise holds only if it never reads past what is listed. A
-  // `.d.ts` file is an editor's, which the compiler never reads.
+  // manifest's promise holds only if it never reads past what is listed, and
+  // so is what the bundler reads as it is (`readsImports`).
   const read = importsOf(dir, [...listed].filter(readsImports), qmlc);
   for (const { file: path, paths } of read) {
     for (const target of paths) {
-      const at = within(path, target);
+      // Vite reads a `?` or `#` and what follows (`./types.json?raw`) as how
+      // to load the file before it, as its own `cleanUrl` does.
+      const file = target.replace(/[?#].*$/s, "") || target;
+      const at = within(path, file);
       if (at === null) throw new SiteError(`${path} imports ${target}, which is outside the bundle`);
       const directory = at === "." || [...listed].some((file) => file.startsWith(`${at}/`));
       if (!listed.has(at) && !directory) throw new SiteError(`${path} imports ${target}, which is not listed`);
@@ -244,6 +338,29 @@ export function check(dir, qmlc = process.env.QMLC ?? "qmlc") {
   // finds outside the bundle, never a listed file or directory of its name.
   for (const { file: path, packages = [] } of read) {
     if (packages.length) throw new SiteError(`${path} imports the package ${packages[0]}; a site imports only its own files and the modules ljos-web provides`);
+  }
+  // A glob the bundler expands when it builds (`` import(`./pages/${name}.js`) ``,
+  // `import.meta.glob`) reads every file it matches: what it is written out
+  // to before its first wildcard has to stay in the bundle, and what follows
+  // may not climb back out.
+  for (const { file: path, globs } of read) {
+    if (!Array.isArray(globs)) throw new SiteError(`${qmlc} does not list what the bundler expands: it is older than this ljos-web`);
+    for (const glob of globs) {
+      const patterns = expanded(glob);
+      if (patterns === null) throw new SiteError(`${path} imports ${glob}, which has more alternatives than the preflight reads, or nests deeper`);
+      for (const pattern of patterns) {
+        // A scheme is no path, wherever the wildcard after it starts: in
+        // `https:*` its head would read as the importer's own directory.
+        if (/^[a-z][a-z0-9+.-]*:/i.test(pattern)) throw new SiteError(`${path} imports ${glob}, which is outside the bundle`);
+        const parts = pattern.split("/");
+        const wild = parts.findIndex((part) => /[*?[\]{}()]/.test(part));
+        const head = wild < 0 ? pattern : parts.slice(0, wild).join("/") || (pattern.startsWith("/") ? "/" : ".");
+        const at = within(path, head);
+        if (at === null || (wild >= 0 && parts.slice(wild).includes(".."))) throw new SiteError(`${path} imports ${glob}, which is outside the bundle`);
+        const directory = at === "." || [...listed].some((file) => file.startsWith(`${at}/`));
+        if (!listed.has(at) && !directory) throw new SiteError(`${path} imports ${glob}, which is not listed`);
+      }
+    }
   }
   for (const { file: path, modules: taken } of read) {
     for (const module of taken) {
