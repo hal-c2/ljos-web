@@ -378,113 +378,355 @@ export function check(dir, qmlc = process.env.QMLC ?? "qmlc") {
   return { manifest, needs: imports.map((module) => offered.get(module)).filter((entry) => entry.needs.length > 0) };
 }
 
-// What a stylesheet names that the bundler reads from disk: each `@import`,
-// `url()` and candidate of an `image-set()`, outside comments. An address
-// (`https:`, `data:`, `//host`) is the browser's to fetch, a fragment
-// (`url(#gradient)`) names something in the page and a function
+// What a stylesheet names that the bundler reads from disk. The stylesheet
+// is read as CSS Syntax Level 3 reads it (`cssTokens`), into rules, at-rules
+// and declarations, so that a selector, an at-rule's prelude, a comment and
+// a declaration's value are each told from the others:
+//
+// - an `@import`'s target is the first string or `url()` of its prelude, as
+//   postcss-import, which Vite inlines imports with, takes it; what follows
+//   (`layer()`, `supports()`, a media query) is a condition, not a file;
+// - a `url()` or an `image-set()` candidate counts only in a declaration's
+//   value, the only place Vite's url rewrite looks (PostCSS's `walkDecls`).
+//   Vite matches those in a value's text, its strings too, so what a string
+//   in a value holds is read again as a value.
+//
+// An address (`https:`, `data:`, `//host`) is the browser's to fetch, a
+// fragment (`url(#gradient)`) names something in the page and a function
 // (`url(var(--mark))`) is left as written, so none is a file. A bare
 // `@import "base.css"` is relative, as CSS has it and as Vite tries first.
-//
-// It is read in one pass, as PostCSS tokenizes it: a comment opens only
-// outside a string, and a string ends only at its own quote. Vite then
-// finds `url()` and `image-set()` anywhere in a declaration's value, its
-// strings too, so what each string holds is read again for them. Where the
-// two readings could differ, this one names more: an escaped name
-// (`\75 rl(`) counts as the one it spells, and a target is held as Vite
-// unescapes it and as CSS does.
+// Where Vite's reading and CSS's could differ this one names more: an
+// escaped name (`\75 rl(`) counts as the one it spells, a target is held
+// both as Vite unescapes it and as CSS does, and an `@import` counts
+// wherever it is, though postcss-import inlines only those at the top.
 export function stylesheetTargets(text) {
   const found = new Set();
-  for (const raw of namedIn(text, true)) {
-    for (const target of [raw.replace(/\\(\W)/g, "$1"), cssUnescaped(raw)]) found.add(target.trim());
-  }
-  return [...found].filter(
-    (target) => target !== "" && !target.startsWith("#") && !target.startsWith("//") && !/^[a-z][a-z0-9+.-]*:/i.test(target) && !/^[A-Z_][.\w-]*\(/i.test(target),
-  );
-}
-
-const cssUnescaped = (text) => text.replace(/\\(?:([0-9a-f]{1,6})[ \t\n]?|([\s\S]))/gi, (_, hex, one) => (hex ? String.fromCodePoint(Math.min(Number.parseInt(hex, 16), 0x10ffff) || 0xfffd) : one));
-
-// The targets `css` names, raw; `comments` is false inside a string, where
-// `/*` is text.
-function namedIn(css, comments) {
-  const found = [];
-  // The functions open around the scan, innermost last; "" for a bare `(`.
-  const open = [];
-  const inner = () => open.at(-1) ?? "";
-  let importing = false;
-  // Where an `image-set()` candidate may start.
-  let candidate = false;
-  const name = /(?:[\w-]|[^\x00-\x7f]|\\(?:[0-9a-f]{1,6}[ \t\n]?|[^\n]))+/iy;
-  const unquoted = /(?:\\[\s\S]|[^'")\\])+(?=\))/y;
-  const bare = /(?:\\[\s\S]|[^\s,()'"\\])+/y;
-  for (let at = 0; at < css.length; ) {
-    const c = css[at];
-    if (comments && css.startsWith("/*", at)) {
-      const end = css.indexOf("*/", at + 2);
-      at = end < 0 ? css.length : end + 2;
-      continue;
+  const skipped = (target) => target === "" || target.startsWith("#") || target.startsWith("//") || /^[a-z][a-z0-9+.-]*:/i.test(target) || /^[A-Z_][.\w-]*\(/i.test(target);
+  // Vite reads an asset's address as a URL, `%20` a space, and leaves one
+  // that does not decode as written (its `decodeURIIfPossible`); an
+  // `@import` it hands to its resolver as written.
+  const hold = (forms, decode) => {
+    for (const form of forms) {
+      if (skipped(form)) continue;
+      found.add(decode ? decodedUri(form) : form);
     }
-    if (c === '"' || c === "'") {
-      let end = at + 1;
-      while (end < css.length && css[end] !== c) end += css[end] === "\\" ? 2 : 1;
-      const held = css.slice(at + 1, Math.min(end, css.length));
-      if (importing || inner() === "url" || inner().endsWith("image-set")) found.push(held);
-      found.push(...namedIn(held, false));
-      candidate = false;
-      at = end + 1;
-      continue;
-    }
-    if (/\s/.test(c)) {
-      at++;
-      continue;
-    }
-    if (candidate && inner().endsWith("image-set")) {
-      candidate = false;
-      bare.lastIndex = at;
-      const word = bare.exec(css);
-      if (word && css[bare.lastIndex] !== "(") {
-        found.push(word[0]);
-        at = bare.lastIndex;
-        continue;
-      }
-    }
-    if (c === "(") {
-      open.push("");
-      at++;
-    } else if (c === ")") {
-      open.pop();
-      at++;
-    } else if (c === ",") {
-      candidate = inner().endsWith("image-set");
-      at++;
-    } else if (c === ";" || c === "{" || c === "}") {
-      importing = false;
-      at++;
+  };
+  // Vite trims an unquoted target and unescapes `\` before a non-word
+  // character; CSS takes what is inside the quotes as it is, its escapes
+  // read as CSS reads them.
+  const forms = (raw, value, quoted) => [(quoted ? raw : raw.trim()).replace(/\\(\W)/g, "$1"), value];
+  const tokens = cssTokens(text, true);
+  const close = blocksOf(tokens);
+  for (const [kind, from, to] of statementsOf(tokens, close)) {
+    if (kind === "import") {
+      const first = significant(tokens, from, to);
+      const target = first < to ? resource(tokens, first, close) : null;
+      if (target) hold(forms(target.inner, target.value, target.type === "string"), false);
     } else {
-      name.lastIndex = c === "@" ? at + 1 : at;
-      const word = name.exec(css);
-      if (!word) {
-        at++;
-        continue;
-      }
-      at = name.lastIndex;
-      const spelled = cssUnescaped(word[0]).toLowerCase();
-      if (c === "@") importing = spelled === "import";
-      else if (css[at] === "(") {
-        at++;
-        unquoted.lastIndex = at;
-        const url = spelled === "url" && unquoted.exec(css);
-        if (url) {
-          found.push(url[0]);
-          at = unquoted.lastIndex + 1;
-        } else {
-          open.push(spelled);
-          candidate = spelled.endsWith("image-set");
+      // A value's strings are read again, as text, for what they name; each
+      // pass reads a string strictly inside the one before.
+      const values = [[text, tokens, close, from, to]];
+      while (values.length > 0) {
+        const [css, all, ends, start, end] = values.pop();
+        for (const { inner, value, quoted } of urlsIn(css, all, ends, start, end)) hold(forms(inner, value, quoted), true);
+        for (let at = start; at < end; at++) {
+          if (all[at].type !== "string" && all[at].type !== "bad-string") continue;
+          const held = cssTokens(all[at].inner, false);
+          values.push([all[at].inner, held, blocksOf(held), 0, held.length]);
         }
       }
     }
   }
-  return found;
+  return [...found];
+}
+
+const decodedUri = (text) => {
+  try {
+    return decodeURI(text);
+  } catch {
+    return text;
+  }
+};
+
+// The index of the first token from `from` that is not whitespace.
+function significant(tokens, from, to) {
+  while (from < to && tokens[from].type === "ws") from++;
+  return from;
+}
+
+// The string or `url()` token at `at`, or the string a `url(` function holds
+// first, else null.
+function resource(tokens, at, close) {
+  const token = tokens[at];
+  if (token.type === "string" || token.type === "url") return token;
+  if (token.type === "function" && token.value.toLowerCase() === "url") {
+    const first = significant(tokens, at + 1, close[at]);
+    if (first < close[at] && tokens[first].type === "string") return tokens[first];
+  }
+  return null;
+}
+
+// What a declaration's value from `from` to `to` names as `url()`s and
+// `image-set()` candidates: `{ inner, value, quoted }`, the target's text as
+// written and as CSS reads it.
+function* urlsIn(css, tokens, close, from, to) {
+  for (let at = from; at < to; at++) {
+    const token = tokens[at];
+    const name = token.type === "function" ? token.value.toLowerCase() : "";
+    if (token.type === "url") yield { inner: token.inner, value: token.value, quoted: false };
+    else if (name === "url") {
+      const target = resource(tokens, at, close);
+      if (target) yield { inner: target.inner, value: target.value, quoted: true };
+    } else if (name.endsWith("image-set")) {
+      // Each candidate is its image, then its descriptors (`1x`, `type()`).
+      // A `url()` image is the loop's own; a string or a bare address (Vite
+      // reads `image-set(mark.svg 1x)` as one) is the candidate's.
+      const end = close[at];
+      for (let start = at + 1; start < end; ) {
+        const first = significant(tokens, start, end);
+        let next = first;
+        while (next < end && tokens[next].type !== "," && tokens[next].type !== "ws") next = (close[next] ?? next) + 1;
+        if (first < next) {
+          const image = tokens[first];
+          if (image.type === "string") yield { inner: image.inner, value: image.value, quoted: true };
+          else if (image.type !== "url" && image.type !== "function") {
+            const raw = css.slice(image.from, tokens[next - 1].to);
+            yield { inner: raw, value: cssUnescaped(raw), quoted: false };
+          }
+        }
+        while (next < end && tokens[next].type !== ",") next = (close[next] ?? next) + 1;
+        start = next + 1;
+      }
+    }
+  }
+}
+
+// The statements of a stylesheet, as CSS Syntax Level 3 consumes a block's
+// contents: `["import", from, to]` for an `@import`'s prelude and
+// `["declaration", from, to]` for a declaration's value. A run of tokens up
+// to its `;`, or to a `{}` block, is a rule when it has the block (a
+// selector, nested or not, or an at-rule) and a declaration when it is
+// `name:` and a value. A custom property's value may hold a `{}` block of
+// its own. The blocks are kept on a list, not recursed into, so no nesting
+// is too deep to read.
+function* statementsOf(tokens, close) {
+  const blocks = [[0, tokens.length]];
+  while (blocks.length > 0) {
+    let [at, end] = blocks.pop();
+    while (at < end) {
+      const token = tokens[at];
+      if (token.type === "ws" || token.type === ";" || token.type === "cdo" || token.type === "cdc") {
+        at++;
+        continue;
+      }
+      const colon = significant(tokens, at + 1, end);
+      const named = token.type === "ident" && tokens[colon]?.type === ":";
+      const custom = named && token.value.startsWith("--");
+      let stop = at;
+      while (stop < end && tokens[stop].type !== ";" && !(tokens[stop].type === "{" && !custom)) stop = (close[stop] ?? stop) + 1;
+      const block = stop < end && tokens[stop].type === "{";
+      if (token.type === "at" && token.value.toLowerCase() === "import") yield ["import", at + 1, stop];
+      else if (named && !block) yield ["declaration", colon + 1, Math.min(stop, end)];
+      if (block) {
+        blocks.push([stop + 1, close[stop]]);
+        at = close[stop] + 1;
+      } else at = stop + 1;
+    }
+  }
+}
+
+// For each token that opens a block (`(`, `[`, `{` or a function), the index
+// of the token that closes it, or the end where it is never closed. A closer
+// that does not close the innermost open block is a token like any other,
+// as CSS reads it.
+function blocksOf(tokens) {
+  const close = [];
+  const open = [];
+  const closes = { ")": ["(", "function"], "]": ["["], "}": ["{"] };
+  for (let at = 0; at < tokens.length; at++) {
+    const type = tokens[at].type;
+    if (type === "(" || type === "[" || type === "{" || type === "function") open.push(at);
+    else if (open.length > 0 && closes[type]?.includes(tokens[open.at(-1)].type)) close[open.pop()] = at;
+  }
+  for (const at of open) close[at] = tokens.length;
+  return close;
+}
+
+// A bare `image-set()` candidate as CSS reads its escapes (`escape` below).
+const cssUnescaped = (text) =>
+  text.replace(/\\(?:([0-9a-f]{1,6})(?:\r\n|[ \t\n\r\f])?|([^\n\r\f]))/gi, (_, hex, one) => {
+    if (!hex) return one;
+    const code = Number.parseInt(hex, 16);
+    return String.fromCodePoint(code === 0 || (code >= 0xd800 && code <= 0xdfff) || code > 0x10ffff ? 0xfffd : code);
+  });
+
+const isNewline = (c) => c === "\n" || c === "\r" || c === "\f";
+const isSpace = (c) => c === " " || c === "\t" || isNewline(c);
+const isDigit = (c) => c >= "0" && c <= "9";
+const isHex = (c) => isDigit(c) || (c >= "a" && c <= "f") || (c >= "A" && c <= "F");
+const isNameStart = (c) => c !== undefined && ((c >= "a" && c <= "z") || (c >= "A" && c <= "Z") || c === "_" || c.charCodeAt(0) >= 0x80);
+const isName = (c) => isNameStart(c) || isDigit(c) || c === "-";
+const isNonPrintable = (c) => {
+  const code = c.charCodeAt(0);
+  return code <= 0x08 || code === 0x0b || (code >= 0x0e && code <= 0x1f) || code === 0x7f;
+};
+
+// A stylesheet's tokens, as CSS Syntax Level 3 §4 consumes them, in one
+// pass: no token reads past where it ends, so a text of any shape is read
+// in time linear in its length. Each token keeps where it is (`from`,
+// `to`); a string's and a `url()`'s also keep what is inside as written
+// (`inner`) beside its `value` as CSS reads it. `comments` false reads `/*`
+// as text, as what a string holds is. A comment is dropped, and so are
+// numbers' parts this has no use for.
+export function cssTokens(css, comments = true) {
+  const tokens = [];
+  const n = css.length;
+  const validEscape = (at) => css[at] === "\\" && !isNewline(css[at + 1]);
+  const startsIdent = (at) => {
+    if (css[at] === "-") return isNameStart(css[at + 1]) || css[at + 1] === "-" || validEscape(at + 1);
+    return isNameStart(css[at]) || validEscape(at);
+  };
+  const startsNumber = (at) => {
+    let c = css[at];
+    if (c === "+" || c === "-") c = css[++at];
+    return isDigit(c) || (c === "." && isDigit(css[at + 1]));
+  };
+  // The escape at `at` (its `\`): what it reads as, and where it ends.
+  const escape = (at) => {
+    at++;
+    if (at >= n) return ["�", at];
+    if (isHex(css[at])) {
+      let end = at;
+      while (end < n && end - at < 6 && isHex(css[end])) end++;
+      let code = Number.parseInt(css.slice(at, end), 16);
+      if (code === 0 || (code >= 0xd800 && code <= 0xdfff) || code > 0x10ffff) code = 0xfffd;
+      if (css[end] === "\r" && css[end + 1] === "\n") end += 2;
+      else if (isSpace(css[end])) end++;
+      return [String.fromCodePoint(code), end];
+    }
+    const code = css.codePointAt(at);
+    return [String.fromCodePoint(code), at + (code > 0xffff ? 2 : 1)];
+  };
+  const name = (at) => {
+    let out = "";
+    for (;;) {
+      if (isName(css[at])) out += css[at++];
+      else if (validEscape(at)) {
+        const [char, end] = escape(at);
+        out += char;
+        at = end;
+      } else return [out, at];
+    }
+  };
+  const string = (at) => {
+    const quote = css[at];
+    let value = "";
+    let end = at + 1;
+    for (;;) {
+      if (end >= n) return { type: "string", value, inner: css.slice(at + 1, end), to: end };
+      const c = css[end];
+      if (c === quote) return { type: "string", value, inner: css.slice(at + 1, end), to: end + 1 };
+      if (isNewline(c)) return { type: "bad-string", value, inner: css.slice(at + 1, end), to: end };
+      if (c === "\\") {
+        if (end + 1 >= n) end++;
+        else if (isNewline(css[end + 1])) end += css[end + 1] === "\r" && css[end + 2] === "\n" ? 3 : 2;
+        else {
+          const [char, next] = escape(end);
+          value += char;
+          end = next;
+        }
+        continue;
+      }
+      value += c;
+      end++;
+    }
+  };
+  // An unquoted `url(`, from after its `(`.
+  const url = (open) => {
+    let end = open;
+    let value = "";
+    while (isSpace(css[end])) end++;
+    for (;;) {
+      if (end >= n) return { type: "url", value, inner: css.slice(open, end), to: end };
+      const c = css[end];
+      if (c === ")") return { type: "url", value, inner: css.slice(open, end), to: end + 1 };
+      if (isSpace(c)) {
+        const spaces = end;
+        while (isSpace(css[end])) end++;
+        if (end >= n) return { type: "url", value, inner: css.slice(open, spaces), to: end };
+        if (css[end] === ")") return { type: "url", value, inner: css.slice(open, spaces), to: end + 1 };
+        break;
+      }
+      if (c === '"' || c === "'" || c === "(" || isNonPrintable(c)) break;
+      if (c === "\\") {
+        if (!validEscape(end)) break;
+        const [char, next] = escape(end);
+        value += char;
+        end = next;
+        continue;
+      }
+      value += c;
+      end++;
+    }
+    // A bad url: what is left of it, to its `)`, names nothing.
+    while (end < n && css[end] !== ")") end = validEscape(end) ? escape(end)[1] : end + 1;
+    return { type: "bad-url", value: "", inner: "", to: Math.min(end + 1, n) };
+  };
+  const identLike = (at) => {
+    const [value, end] = name(at);
+    if (css[end] !== "(") return { type: "ident", value, to: end };
+    if (value.toLowerCase() === "url") {
+      let quote = end + 1;
+      while (isSpace(css[quote])) quote++;
+      if (css[quote] !== '"' && css[quote] !== "'") return url(end + 1);
+    }
+    return { type: "function", value, to: end + 1 };
+  };
+  const numeric = (at) => {
+    let end = at;
+    if (css[end] === "+" || css[end] === "-") end++;
+    while (isDigit(css[end])) end++;
+    if (css[end] === "." && isDigit(css[end + 1])) {
+      end++;
+      while (isDigit(css[end])) end++;
+    }
+    if ((css[end] === "e" || css[end] === "E") && (isDigit(css[end + 1]) || ((css[end + 1] === "+" || css[end + 1] === "-") && isDigit(css[end + 2])))) {
+      end += 2;
+      while (isDigit(css[end])) end++;
+    }
+    if (startsIdent(end)) end = name(end)[1];
+    else if (css[end] === "%") end++;
+    return { type: "number", to: end };
+  };
+  for (let at = 0; at < n; ) {
+    const c = css[at];
+    let token;
+    if (comments && c === "/" && css[at + 1] === "*") {
+      const end = css.indexOf("*/", at + 2);
+      at = end < 0 ? n : end + 2;
+      continue;
+    }
+    if (isSpace(c)) {
+      let end = at + 1;
+      while (isSpace(css[end])) end++;
+      token = { type: "ws", to: end };
+    } else if (c === '"' || c === "'") token = string(at);
+    else if (c === "#" && (isName(css[at + 1]) || validEscape(at + 1))) token = { type: "hash", to: name(at + 1)[1] };
+    else if ("()[]{},:;".includes(c)) token = { type: c, to: at + 1 };
+    else if ((c === "+" || c === "." || c === "-") && startsNumber(at)) token = numeric(at);
+    else if (c === "-" && css.startsWith("-->", at)) token = { type: "cdc", to: at + 3 };
+    else if (c === "<" && css.startsWith("<!--", at)) token = { type: "cdo", to: at + 4 };
+    else if (c === "@" && startsIdent(at + 1)) {
+      const [value, end] = name(at + 1);
+      token = { type: "at", value, to: end };
+    } else if (isDigit(c)) token = numeric(at);
+    else if (startsIdent(at)) token = identLike(at);
+    else token = { type: "delim", to: at + 1 };
+    token.from = at;
+    tokens.push(token);
+    at = token.to;
+  }
+  return tokens;
 }
 
 // Where Qt's QML modules are, as the Vite plugin looks for them.
