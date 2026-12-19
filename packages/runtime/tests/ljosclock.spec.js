@@ -133,3 +133,29 @@ test.describe("on the local clock", () => {
     expect(await read(page, "number", "dated", "json")).toEqual({ number: 5, dated: 7, json: '{"at":"1970-01-01T00:00:00.000Z"}' });
   });
 });
+
+// Lord Howe Island moves its clocks by half an hour: on 2026-10-04 02:00
+// LHST (+10:30) is followed by 02:30 LHDT (+11:00). Its hour that starts
+// at 02:30 is half an hour long, so only stepping by the local clock ends
+// it at 03:00; a fixed hour would end it at 03:30.
+test.describe("on a clock that moves half an hour", () => {
+  test.use({ timezoneId: "Australia/Lord_Howe" });
+
+  test("an hour steps where the local clock turns, and the hour after the change is half an hour", async ({ page }) => {
+    // 01:10 LHST.
+    await page.clock.install({ time: new Date("2026-10-03T14:39:00Z") });
+    await page.clock.pauseAt(new Date("2026-10-03T14:40:00Z"));
+    await open(page, "ljosclocklocal");
+    const { hour, localHour, hours: had } = await read(page, "hour", "localHour", "hours");
+    expect({ hour, localHour }).toEqual({ hour: "2026-10-03T14:30:00.000Z", localHour: 1 });
+    // 02:00 LHST does not happen: the next hour starts at 02:30 LHDT.
+    await page.clock.runFor(50 * 60_000 - 1);
+    expect((await read(page, "hours")).hours - had).toBe(0);
+    await page.clock.runFor(1);
+    const after = await read(page, "hour", "localHour", "hours");
+    expect({ ...after, hours: after.hours - had }).toEqual({ hour: "2026-10-03T15:30:00.000Z", localHour: 2, hours: 1 });
+    await page.clock.runFor(30 * 60_000);
+    const later = await read(page, "hour", "localHour", "hours");
+    expect({ ...later, hours: later.hours - had }).toEqual({ hour: "2026-10-03T16:00:00.000Z", localHour: 3, hours: 2 });
+  });
+});
