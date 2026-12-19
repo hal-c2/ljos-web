@@ -218,7 +218,7 @@ fn listed_imports(files: &[String]) -> ExitCode {
         };
         said.push(match read {
             Ok(found) => {
-                serde_json::json!({ "file": file, "modules": found.modules, "paths": found.paths })
+                serde_json::json!({ "file": file, "modules": found.modules, "paths": found.paths, "packages": found.packages })
             }
             Err(errors) => {
                 let errors: Vec<String> = errors

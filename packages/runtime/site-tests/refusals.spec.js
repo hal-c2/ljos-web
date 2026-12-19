@@ -65,7 +65,15 @@ const REFUSED = [
   ["a path import that climbs out from below is refused", (dir, m) => edit(dir, m, "App/Media/Player.qml", 'import "../../../outside"\n'), /App\/Media\/Player.qml imports \.\.\/\.\.\/\.\.\/outside, which is outside the bundle/],
   ["an absolute path import is refused", (dir, m) => edit(dir, m, "Shell.qml", 'import "/etc/qml"\n'), /Shell.qml imports \/etc\/qml, which is outside the bundle/],
   ["a URL import is refused", (dir, m) => edit(dir, m, "Shell.qml", 'import "https://example.com/Module"\n'), /Shell.qml imports https:\/\/example.com\/Module, which is outside the bundle/],
-  ["a .js module's import of a package is refused", (dir, m) => add(dir, m, "parts/own.js", 'import pad from "some-package";\nexport function one() { return pad(1) }\n'), /parts\/own.js imports some-package, which is not listed/],
+  ["a .js module's import of a package is refused", (dir, m) => add(dir, m, "parts/own.js", 'import pad from "some-package";\nexport function one() { return pad(1) }\n'), /parts\/own.js imports the package some-package; a site imports only its own files and the modules ljos-web provides/],
+  ["a .js module's bare import is a package's though a listed directory has its name", (dir, m) => {
+    add(dir, m, "parts/solid-js/marker.txt", "x\n");
+    add(dir, m, "parts/own.js", 'import "solid-js";\nexport const one = 1;\n');
+  }, /parts\/own.js imports the package solid-js/],
+  ["a TypeScript module's bare import is a package's though a listed file has its name", (dir, m) => {
+    add(dir, m, "parts/solid-js", "x\n");
+    add(dir, m, "parts/own.ts", 'import "solid-js";\nexport const one = 1;\n');
+  }, /parts\/own.ts imports the package solid-js/],
   ["a .js module's export from a URL is refused", (dir, m) => add(dir, m, "parts/own.js", 'export * from "https://example.com/more.js";\n'), /parts\/own.js imports https:\/\/example.com\/more.js, which is outside the bundle/],
   ["a .js module's import of a QML module the manifest does not say is refused", (dir, m) => add(dir, m, "parts/own.js", 'import * as Media from "ljos-web/QtMultimedia";\nexport const player = Media.MediaPlayer;\n'), /parts\/own.js imports QtMultimedia, which the manifest neither lists as a module nor imports/],
   ["a .js module's import out of the bundle is refused", (dir, m) => add(dir, m, "parts/own.js", 'export { secret } from "../../secret.js";\n'), /parts\/own.js imports \.\.\/\.\.\/secret.js, which is outside the bundle/],

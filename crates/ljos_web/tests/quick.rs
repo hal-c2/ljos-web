@@ -2278,20 +2278,18 @@ fn a_js_file_that_imports_or_exports_is_compiled_as_the_module_it_is() {
     assert!(code.contains("export function f"), "{code}");
     // What it imports is every specifier the bundler is handed, as
     // written: a package's name and a URL too, which whoever holds a
-    // project to a list then refuses as it does a TypeScript module's.
+    // project to a list then refuses as it does a TypeScript module's. A
+    // bare name is a package's, whatever file or directory beside it has
+    // the name: the bundler looks for it among packages.
     let found = ljos_web::script_imports(
         "import { pad } from \"some-package\";\nexport { metres } from \"./units.js\";\nexport * from \"../more.js\";\nimport \"https://example.com/x.js\";\nimport { metres as m } from \"./units.js\";\nimport { defineFace } from \"ljos-web/web/face\";\nimport * as C from \"ljos-web/QtQuick/Controls\";\nexport * from \"ljos-web/Ljos/Core\";\n",
     )
     .expect("a module's imports are read");
     assert_eq!(
         found.paths,
-        [
-            "some-package",
-            "./units.js",
-            "../more.js",
-            "https://example.com/x.js"
-        ]
+        ["./units.js", "../more.js", "https://example.com/x.js"]
     );
+    assert_eq!(found.packages, ["some-package"]);
     // Of ljos-web, a QML module is the module it is, for the manifest to
     // say, and the runtime's own API (a face's `ljos-web/web/face`) is no
     // file of the project's, as a package's exports tell them apart.
@@ -2303,6 +2301,19 @@ fn a_js_file_that_imports_or_exports_is_compiled_as_the_module_it_is() {
     )
     .expect("a TypeScript module's imports are read");
     assert_eq!(ts, found);
+    // A top-level `await` before the `export` is no script's: the module
+    // it is compiles, and is read, as one.
+    let code = ljos_web::compile_script(
+        "await Promise.resolve();\nexport const value = 1;\n",
+        &options,
+    )
+    .expect("a module that awaits at its top compiles")
+    .code;
+    assert!(code.contains("export const value"), "{code}");
+    let found =
+        ljos_web::script_imports("await Promise.resolve();\nexport * from \"./more.js\";\n")
+            .expect("its imports are read");
+    assert_eq!(found.paths, ["./more.js"]);
 }
 
 #[test]

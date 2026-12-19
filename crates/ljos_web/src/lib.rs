@@ -257,6 +257,9 @@ pub fn compile_module(
 pub struct Imports {
     pub modules: Vec<String>,
     pub paths: Vec<String>,
+    /// What a module names by a bare specifier (`solid-js`), which the
+    /// bundler looks for among packages, never beside the file.
+    pub packages: Vec<String>,
 }
 
 /// What a QML document imports, from the parser, so that whoever holds a
