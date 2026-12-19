@@ -1,7 +1,8 @@
 [workspace]
 resolver = "3"
-members = ["crates/ljos_web", "crates/ljos_web_3d", "crates/ljos_web_compiler", "crates/ljos_web_kernel"]
-exclude = ["vendor"]
+# The vendored Solid compiler is a member so its own tests run with the
+# workspace's (`cargo test --workspace`), from this lockfile.
+members = ["crates/ljos_web", "crates/ljos_web_3d", "crates/ljos_web_compiler", "crates/ljos_web_kernel", "vendor/solidjs-compiler"]
 
 [workspace.package]
 edition = "2024"

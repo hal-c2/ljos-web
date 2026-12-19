@@ -52,16 +52,12 @@ jobs:
           SHARP_IGNORE_GLOBAL_LIBVIPS: "1"
       - if: ${{ !cancelled() }}
         run: cargo test --workspace --no-fail-fast --locked
-      # vendor/ is outside the workspace, so the run above never reaches
-      # solidjs-compiler's own tests (test:compiler runs the same two):
-      # as ljos_web builds it, DOM only, and with every back end.
-      - name: the vendored Solid compiler, DOM only and with every back end
+      # The run above has the vendored Solid compiler as ljos_web builds it,
+      # DOM only; this one its SSR, universal and Node back ends, which no
+      # member asks for (test:compiler runs both).
+      - name: the vendored Solid compiler with every back end
         if: ${{ !cancelled() }}
-        run: |
-          status=0
-          cargo test -p solidjs-compiler --no-fail-fast --locked || status=1
-          cargo test -p solidjs-compiler --all-features --no-fail-fast --locked || status=1
-          exit "$status"
+        run: cargo test -p solidjs-compiler --all-features --no-fail-fast --locked
 
   browser:
     runs-on: ubuntu-24.04
