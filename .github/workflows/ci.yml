@@ -54,10 +54,12 @@ jobs:
         run: cargo test --workspace --no-fail-fast --locked
       # The run above has the vendored Solid compiler as ljos_web builds it,
       # DOM only; this one its SSR, universal and Node back ends, which no
-      # member asks for (test:compiler runs both).
+      # member asks for (test:compiler runs both). Not --all-features: the
+      # vendored `tsrx` feature is kept without the crates its frontend
+      # needs (README, Vendored crates), so it cannot build here.
       - name: the vendored Solid compiler with every back end
         if: ${{ !cancelled() }}
-        run: cargo test -p solidjs-compiler --all-features --no-fail-fast --locked
+        run: cargo test -p solidjs-compiler --features node --no-fail-fast --locked
 
   browser:
     runs-on: ubuntu-24.04

@@ -8,6 +8,8 @@ set -euo pipefail
 failed=0
 # Every member, solidjs-compiler among them as ljos_web builds it: DOM only.
 cargo test "$@" || failed=1
-# Its SSR, universal and Node back ends, which no member asks for.
-cargo test -p solidjs-compiler --all-features "$@" || failed=1
+# Its SSR, universal and Node back ends, which no member asks for. `node`
+# brings in the other two; `tsrx` stays off, as its frontend's crates are not
+# vendored (README, Vendored crates).
+cargo test -p solidjs-compiler --features node "$@" || failed=1
 exit "$failed"
