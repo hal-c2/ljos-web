@@ -155,6 +155,31 @@ test("in workbench, an activity bar tip made on first hover still waits before i
   }
 });
 
+// The Appearance button's tip stands beside it, where its popover opens,
+// and a tip takes presses as Qt's does: shown while the pointer stays on
+// the button, it would cover the popover's choices (the nightly's i18n
+// run timed out on the language, 2026-12-19). It holds back while the
+// popover is open. Each choice's trial click is short, so a choice
+// covered again fails here naming what covers it, not at the test's end.
+test("in workbench, the Appearance tip holds back while its popover is open, and each choice there takes a click", async ({ browser }) => {
+  const { context, page } = await open(browser, { shell: "workbench" });
+  try {
+    await page.getByRole("button", { name: "Appearance settings" }).click();
+    await expect(theme(page)).toBeVisible();
+    // Past the tip's 600 ms wait, with the pointer still on the button.
+    await page.waitForTimeout(1_200);
+    await expect(page.getByRole("tooltip").filter({ hasText: "Appearance settings" }).filter({ visible: true })).toHaveCount(0);
+    for (const choice of [language(page), motion(page), theme(page)]) await choice.click({ trial: true, timeout: 5_000 });
+    // Closed again, the tip comes back as any tip does.
+    await page.keyboard.press("Escape");
+    await expect(theme(page)).toBeHidden();
+    await page.getByRole("button", { name: "Appearance settings" }).hover();
+    await tipSays(page, "Appearance settings");
+  } finally {
+    await context.close();
+  }
+});
+
 // Tab, as a reader goes, until the tip with `words` is shown: the
 // keyboard reaching a control shows its tip at once.
 async function tabTo(page, words, key = "Tab") {

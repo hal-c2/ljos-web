@@ -132,9 +132,14 @@ async function press(page, key, item) {
   expect(await ringed(item), `${key} comes to it`).toBe(true);
 }
 
+// A click that waits out the test retries a choice something covers until
+// the test's own timeout, which names nothing: a shorter one fails naming
+// what covers it (a Workbench tip over the Appearance popover, 2026-12-19).
+const CHOOSE = { timeout: 15_000 };
+
 async function pick(page, name) {
-  await visible(page.getByRole("button", { name: /^[A-Z]+ · [^:]+: (English|Español|简体中文|हिन्दी|العربية|Português \(Brasil\)|Français|Deutsch|日本語|Русский|Íslenska)$/u })).click();
-  await page.getByRole("radio", { name, exact: true }).click();
+  await visible(page.getByRole("button", { name: /^[A-Z]+ · [^:]+: (English|Español|简体中文|हिन्दी|العربية|Português \(Brasil\)|Français|Deutsch|日本語|Русский|Íslenska)$/u })).click(CHOOSE);
+  await page.getByRole("radio", { name, exact: true }).click(CHOOSE);
 }
 
 test.describe("a page in the reader's language", () => {
