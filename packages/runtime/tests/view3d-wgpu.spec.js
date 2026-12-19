@@ -2702,6 +2702,54 @@ View3d.prototype.${call} = function (...args) {
         expect([scripted.everLost, scripted.lost], "the JavaScript renderer's contexts: ever lost, lost now").toEqual([0, 0]);
       });
     }
+
+    // A view with no room left draws on the JavaScript renderer and waits:
+    // the views made ahead of it hold every room. Once those go, it turns.
+    // Were it not woken as a room is given back, it would stay on the
+    // JavaScript renderer, its picture right but without the file's model
+    // as wgpu draws it, and say nothing.
+    test("a view that found no room turns once the turned views ahead of it go", async ({ page }) => {
+      test.setTimeout(120_000);
+      await page.addInitScript(HIDDEN);
+      await page.goto("/?scene=wgpu_many_moving");
+      await page.waitForFunction(() => window.ready);
+      // Each view's renderer and whether it drew: one of wgpu that drew is
+      // its, the canvas it left still held or not.
+      const views = () =>
+        page.evaluate(() => {
+          const of = new Map();
+          for (const { $view3d: state } of document.querySelectorAll(".qq-view3d")) {
+            if (!state?.view) continue;
+            const was = of.get(state.view);
+            if (!was || (state.renderer === "wgpu" && state.frames > 0)) of.set(state.view, { name: state.view.objectName, renderer: state.renderer, drew: state.frames > 0 });
+          }
+          return [...of.values()];
+        });
+      const turned = async (name) => (await views()).filter((view) => view.name === name && view.renderer === "wgpu" && view.drew).length;
+      const waiting = async (name) => (await views()).filter((view) => view.name === name && view.renderer === "js" && view.drew).length;
+      // More than any browser keeps contexts for: as many turn as there are
+      // rooms, and the rest wait.
+      await page.evaluate(() => {
+        window.objects.earlier = 20;
+        window.objects.file = "wgpu_models/square.gltf";
+        window.flush();
+      });
+      await expect.poll(() => waiting("earlier"), { message: "earlier views that wait", timeout: 60_000 }).toBeGreaterThan(0);
+      await expect.poll(() => turned("earlier"), { message: "earlier views that turned", timeout: 60_000 }).toBeGreaterThan(0);
+      await page.evaluate(() => {
+        window.objects.count = 2;
+        window.flush();
+      });
+      await expect.poll(() => waiting("later"), { message: "later views drawn while they wait", timeout: 60_000 }).toBe(2);
+      // Long enough for a room, had there been one, to have been taken.
+      await page.waitForTimeout(2000);
+      expect(await turned("later"), "later views that turned with every room held").toBe(0);
+      await page.evaluate(() => {
+        window.objects.earlier = 0;
+        window.flush();
+      });
+      await expect.poll(() => turned("later"), { message: "later views that turned once the earlier went", timeout: 60_000 }).toBe(2);
+    });
   });
 
   // A first view whose loss is told before it is kept never was: where
