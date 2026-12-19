@@ -344,7 +344,7 @@ C.Control {
                 required property Cards.Card modelData
                 required property int index
                 readonly property bool seen: deck.made.includes(slot.modelData.id)
-                readonly property bool near: deck.scroller !== null && deck.scroller.height > 0 && deck.offset(slot) < deck.reach
+                readonly property bool near: deck.scroller !== null && deck.scroller !== undefined && deck.scroller.height > 0 && deck.offset(slot) < deck.reach
 
                 width: deck.width
                 height: built.item !== null ? built.height : waiting.height
@@ -360,7 +360,7 @@ C.Control {
                 Connections {
                     target: deck
                     function onGoTo(index: int): void {
-                        if (index === slot.index && deck.scroller !== null) {
+                        if (index === slot.index && deck.scroller !== null && deck.scroller !== undefined) {
                             deck.scroller.contentY = Math.max(0, Math.min(deck.offset(slot), deck.scroller.contentHeight - deck.scroller.height));
                             deck.landed = deck.scroller.contentY;
                         }
