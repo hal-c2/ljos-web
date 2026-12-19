@@ -154,6 +154,10 @@ Rectangle {
         id: tool
         property string tip: text
         property bool beside: false
+        // Holds the tip back while the button's own popover is open, as
+        // HeaderTip's `quiet` does: a tip takes presses as Qt's does, and
+        // one beside its button stands over a popover opened the same way.
+        property bool quiet: false
         subtle: true
         display: C.Button.IconOnly
         width: 40
@@ -174,7 +178,7 @@ Rectangle {
                     // under the pointer, it still waits as a tip does.
                     property bool made: false
                     Component.onCompleted: made = true
-                    visible: made && over.hovered
+                    visible: made && over.hovered && !tool.quiet
                     // The wait the header's tips have: a pointer passing
                     // over the activity bar raises none.
                     delay: 600
@@ -522,6 +526,7 @@ Rectangle {
                 Tool {
                     id: appearance
                     beside: true
+                    quiet: looks.opened
                     iconName: "settings"
                     text: t`Appearance settings`
                     onClicked: looks.opened ? looks.close() : looks.open()
