@@ -587,6 +587,8 @@ const SEE = {
   "otp-input ink": { how: typedOver("123456") },
   "otp-input letters": { how: typedOver("ab12cd") },
   "otp-input secret": { how: typedOver("123456") },
+  // A bar or track is rounded whole at any radius over half its thickness.
+  "progress radius": { to: 0 },
   // The picked star pressed again, and the pointer taken off the stars,
   // which while it is on them show the rating it would give.
   "rating clearable": {
@@ -600,7 +602,7 @@ const SEE = {
   "scroll-area thickness": { how: pointed() },
   "sidebar rail": { with: [["expanded", false]] },
   "skeleton running": { motion: true },
-  // A track is rounded whole at any radius over half its thickness.
+  // As a progress bar's radius.
   "slider radius": { to: 0 },
   // Pressed, as a reader gives it the keys (the page's focus alone does
   // not), and stepped twice.
