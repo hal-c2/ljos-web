@@ -128,7 +128,8 @@ cp mise.toml .gitmodules "$layout/"
 printf '#!/bin/sh\necho /stand-in/wasm-bindgen\n' >"$layout/mise-tasks/tool/wasm-bindgen"
 printf '#!/bin/sh\necho /stand-in/docs\n' >"$layout/mise-tasks/site/docs"
 chmod +x "$layout/mise-tasks/tool/wasm-bindgen" "$layout/mise-tasks/site/docs"
-for tool in mise cargo pnpm node; do stub newer "$tool" "stand-in $tool"; done
+# What mise installs, setup names: wasm-opt is Binaryen's (mise.toml).
+for tool in mise cargo pnpm node wasm-opt; do stub newer "$tool" "stand-in $tool"; done
 expect newer 0 "setup: done" usage_check=false usage_no_corpus=true usage_no_browser=true
 expect newer 0 "reference's qml: Qt $newer.1 found ($scratch/newer/qml6)" usage_check=false usage_no_corpus=true usage_no_browser=true
 expect newer 0 "pinned: Qt $qt_pinned (.gitmodules' corpus/qtdoc branch)" usage_check=false usage_no_corpus=true usage_no_browser=true
