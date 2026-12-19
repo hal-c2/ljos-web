@@ -153,6 +153,76 @@ function within(from, to) {
   return path === ".." || path.startsWith("../") ? null : path;
 }
 
+// Every pattern `glob` stands for once its braces, extglobs and escapes are
+// read as the text they can spell, or null past `limit` of them. A climb can
+// hide in that text (`{..,x}`, `{.,x}{.,y}`, `@(..|x)`, `\\.\\.`), and what the
+// bundler's matcher makes of it is its own to say, so each pattern is read
+// as though it were written out: more than it can match, never less. What
+// stays a matcher (`*`, `?`, a class) matches only names a directory lists,
+// and none of those is `..`.
+export function expanded(glob, limit = 1024) {
+  let at = 0;
+  // Where a group is never closed: read once, not again from each group
+  // around it.
+  const open = new Set();
+  const product = (left, right) => {
+    const out = new Set();
+    for (const a of left) for (const b of right) out.add(a + b);
+    if (out.size > limit) throw expanded;
+    return [...out];
+  };
+  // The patterns from here to one of `stops`, or to the end.
+  const sequence = (stops) => {
+    let out = [""];
+    while (at < glob.length && !stops.includes(glob[at])) out = product(out, piece());
+    return out;
+  };
+  // The alternatives of a group opened by `opener` and closed by `close`, or
+  // null when it is never closed and so is text.
+  const group = (opener, separator, close) => {
+    const start = at;
+    if (open.has(start)) return null;
+    at += opener.length;
+    const alternatives = [];
+    for (;;) {
+      alternatives.push(...sequence([separator, close]));
+      if (at >= glob.length) {
+        open.add(start);
+        at = start;
+        return null;
+      }
+      if (glob[at++] === close) return { alternatives, many: glob.slice(start, at).includes(separator) };
+    }
+  };
+  const piece = () => {
+    const c = glob[at];
+    if (c === "\\" && at + 1 < glob.length) {
+      at += 2;
+      return [glob[at - 1]];
+    }
+    if (c === "{") {
+      const brace = group("{", ",", "}");
+      if (brace) return brace.many ? brace.alternatives : [...brace.alternatives, ...brace.alternatives.map((one) => `{${one}}`)];
+    } else if ("?*+@!".includes(c) && glob[at + 1] === "(") {
+      const extglob = group(`${c}(`, "|", ")");
+      if (extglob) {
+        const { alternatives } = extglob;
+        const none = "?*!".includes(c) ? [""] : [];
+        const twice = "*+".includes(c) ? product(alternatives, alternatives) : [];
+        return [...new Set([...none, ...alternatives, ...twice])];
+      }
+    }
+    at += 1;
+    return [c];
+  };
+  try {
+    return sequence([]);
+  } catch (error) {
+    if (error === expanded) return null;
+    throw error;
+  }
+}
+
 const controls = (module) => module === "QtQuick.Controls" || module.startsWith("QtQuick.Controls.");
 
 // Holds the bundle at `dir` to its manifest; what it says, when it does.
@@ -258,13 +328,17 @@ export function check(dir, qmlc = process.env.QMLC ?? "qmlc") {
   for (const { file: path, globs } of read) {
     if (!Array.isArray(globs)) throw new SiteError(`${qmlc} does not list what the bundler expands: it is older than this ljos-web`);
     for (const glob of globs) {
-      const parts = glob.split("/");
-      const wild = parts.findIndex((part) => /[*?[\]{}()]/.test(part));
-      const head = wild < 0 ? glob : parts.slice(0, wild).join("/") || (glob.startsWith("/") ? "/" : ".");
-      const at = within(path, head);
-      if (at === null || (wild >= 0 && parts.slice(wild).includes(".."))) throw new SiteError(`${path} imports ${glob}, which is outside the bundle`);
-      const directory = at === "." || [...listed].some((file) => file.startsWith(`${at}/`));
-      if (!listed.has(at) && !directory) throw new SiteError(`${path} imports ${glob}, which is not listed`);
+      const patterns = expanded(glob);
+      if (patterns === null) throw new SiteError(`${path} imports ${glob}, which has more alternatives than the preflight reads`);
+      for (const pattern of patterns) {
+        const parts = pattern.split("/");
+        const wild = parts.findIndex((part) => /[*?[\]{}()]/.test(part));
+        const head = wild < 0 ? pattern : parts.slice(0, wild).join("/") || (pattern.startsWith("/") ? "/" : ".");
+        const at = within(path, head);
+        if (at === null || (wild >= 0 && parts.slice(wild).includes(".."))) throw new SiteError(`${path} imports ${glob}, which is outside the bundle`);
+        const directory = at === "." || [...listed].some((file) => file.startsWith(`${at}/`));
+        if (!listed.has(at) && !directory) throw new SiteError(`${path} imports ${glob}, which is not listed`);
+      }
     }
   }
   for (const { file: path, modules: taken } of read) {
