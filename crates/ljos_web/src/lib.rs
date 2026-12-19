@@ -271,6 +271,11 @@ pub struct Imports {
     /// What a module names by a bare specifier (`solid-js`), which the
     /// bundler looks for among packages, never beside the file.
     pub packages: Vec<String>,
+    /// The globs the bundler expands when it builds, relative to the file
+    /// as a path is: `` import(`./pages/${name}.js`) `` is `./pages/*.js`,
+    /// and so is `import.meta.glob("./pages/*.js")`. Each reads every file
+    /// it matches, so a glob reaches as far as its static part does.
+    pub globs: Vec<String>,
 }
 
 /// What a QML document imports, from the parser, so that whoever holds a
@@ -309,6 +314,20 @@ pub fn script_imports(source: &str) -> Result<Imports, Vec<Error>> {
 /// module of ljos-web's (`ljos-web/QtQuick`) as the module.
 pub fn module_imports(source: &str, name: &str) -> Result<Imports, Vec<Error>> {
     quick::module::imports(source, name)
+}
+
+/// Whether `path` names a module the bundler reads as it is, one the
+/// compiler never compiles: `.mjs`, `.cjs`, `.mts`, `.cts`, `.jsx` or
+/// `.tsx` (a declaration file, `.d.mts`, runs nothing).
+pub fn is_plain_module(path: &str) -> bool {
+    listing::is_plain_module(path)
+}
+
+/// What the module `name`, one [`is_plain_module`] says the bundler reads
+/// as it is, imports: statically, with an `import("…")`, or with a
+/// `require("…")` in a CommonJS one (`.cjs`, `.cts`), as written.
+pub fn plain_module_imports(source: &str, name: &str) -> Result<Imports, Vec<Error>> {
+    listing::plain_module(source, name)
 }
 
 /// The tree handed to Solid's compiler, printed. Solid never sees this text;
