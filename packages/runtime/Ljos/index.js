@@ -25,3 +25,6 @@ export const SelectionScope = /* @__PURE__ */ absent("Ljos", "SelectionScope");
 // A tree of routes, the page each shows, and links between them
 // (router.js).
 export { Link, Outlet, Route, Router } from "./router.js";
+// The system's back control and its toolbar, which a page has neither of.
+export const Back = /* @__PURE__ */ absent("Ljos", "Back");
+export const SystemToolBar = /* @__PURE__ */ absent("Ljos", "SystemToolBar");

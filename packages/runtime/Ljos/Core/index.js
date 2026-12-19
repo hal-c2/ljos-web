@@ -52,3 +52,8 @@ export {
   vector3d,
   vector4d,
 } from "./globals.js";
+// Two properties kept at one value, whichever of them changes.
+export { Synchronizer } from "../../Qt/labs/synchronizer/index.js";
+// Work on a thread of its own, which the web has none of yet.
+import { absent } from "../../object.ts";
+export const Worker = /* @__PURE__ */ absent("Ljos.Core", "Worker");
