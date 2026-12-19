@@ -4,3 +4,7 @@
 // its QML too; `?present` leaves out the stand-ins of Qt's types the runtime
 // has not, which no Ljós name has.
 export * from "ljos-web/QtQuick3D/Particles3D?present";
+// What ljos-ui's table names that the web's Particles3D has none of yet.
+import { absent } from "../../../object.ts";
+export const ParticleSystem3DLogging = /* @__PURE__ */ absent("Ljos.Scene3D.Particles", "ParticleSystem3DLogging");
+export const ParticleTable = /* @__PURE__ */ absent("Ljos.Scene3D.Particles", "ParticleTable");

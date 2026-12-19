@@ -7,7 +7,7 @@
 // change says only what differs, so the delegates of the rows that stayed
 // are kept; JSON it cannot use leaves the rows as they were and says why.
 import { getOwner, onCleanup, runWithOwner } from "solid-js";
-import { defineType, onChange, settle, slot, whenCompleted } from "../../object.ts";
+import { absent, defineType, onChange, settle, slot, whenCompleted } from "../../object.ts";
 import type { QObject, Signal } from "../../object.ts";
 import { AbstractListModel, modelIndex, track, touch } from "../../QtQuick/model.js";
 import { read as readFile, watch } from "../../files.js";
@@ -450,3 +450,6 @@ export const JsonListModel = defineType("JsonListModel", AbstractListModel, {
     );
   },
 });
+
+// A model of a tree, which the web has none of yet.
+export const TreeModel = /* @__PURE__ */ absent("Ljos.Models", "TreeModel");

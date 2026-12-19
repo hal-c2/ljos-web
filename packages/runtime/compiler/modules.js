@@ -78,4 +78,13 @@ export const modules = {
   "ljos-web/Ljos/Ui": () => import("./whole/Ljos/Ui.js"),
   "ljos-web/Ljos/Layout": () => import("./whole/Ljos/Layout.js"),
   "ljos-web/Ljos/Core": () => import("./whole/Ljos/Core.js"),
+  "ljos-web/Ljos/Sensors": () => import("./whole/Ljos/Sensors.js"),
+  "ljos-web/Ljos/Timeline": () => import("./whole/Ljos/Timeline.js"),
+  "ljos-web/Ljos/Particles": () => import("./whole/Ljos/Particles.js"),
+  "ljos-web/Ljos/Positioning": () => import("./whole/Ljos/Positioning.js"),
+  "ljos-web/Ljos/LocalStorage": () => import("./whole/Ljos/LocalStorage.js"),
+  "ljos-web/Ljos/Pdf": () => import("./whole/Ljos/Pdf.js"),
+  "ljos-web/Ljos/Platform": () => import("./whole/Ljos/Platform.js"),
+  "ljos-web/Ljos/Packages": () => import("./whole/Ljos/Packages.js"),
+  "ljos-web/Ljos/WebRtc": () => import("./whole/Ljos/WebRtc.js"),
 };

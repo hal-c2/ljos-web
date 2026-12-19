@@ -16,6 +16,7 @@
 // a Behavior, a state or an animation that names `fill` moves what
 // `color` reads. The dialect's font size, `font.size`, is a second name
 // for `pixelSize` on every font (`QtQuick/font.ts`), as natively.
+import { absent } from "../../object.ts";
 import { face } from "./face.js";
 import { Accessible } from "../../QtQuick/Accessible.ts";
 import { Animation, ParallelAnimation, PauseAnimation, ScriptAction, SequentialAnimation } from "../../QtQuick/animation/Animation.js";
@@ -202,3 +203,39 @@ export {
   Translate,
   Window,
 };
+
+// The types Ljós keeps as Qt has them that a face above does not stand
+// for: the same types, exported from this module too (ljos-ui's `Ljos.Ui`
+// module of its type table names them).
+export { Application } from "../../QtQml/application.ts";
+export { AnimatedImage } from "../../QtQuick/AnimatedImage.js";
+export { AnchorAnimation } from "../../QtQuick/animation/PropertyAnimation.js";
+export { FontLoader } from "../../QtQuick/FontLoader.js";
+export { BorderImage } from "../../QtQuick/Image.js";
+export { SystemPalette } from "../../QtQuick/Palette.ts";
+export { Pinch, PinchArea } from "../../QtQuick/PinchArea.js";
+export { SafeArea } from "../../QtQuick/SafeArea.ts";
+export { Sprite } from "../../QtQuick/Sprite.js";
+export { SpriteSequence } from "../../QtQuick/SpriteSequence.js";
+export { AnchorChanges, ParentChange, StateChangeScript, StateGroup } from "../../QtQuick/states.js";
+export { TableView } from "../../QtQuick/TableView.js";
+export { TreeView } from "../../QtQuick/TreeView.js";
+export { VectorImage } from "../../QtQuick/VectorImage/index.js";
+export { WindowContainer } from "../../QtQuick/WindowContainer.js";
+// What the table names that the web has none of yet, which says so where
+// one is used.
+export const Flipable = /* @__PURE__ */ absent("Ljos.Ui", "Flipable");
+export const FontInfo = /* @__PURE__ */ absent("Ljos.Ui", "FontInfo");
+export const GestureEvent = /* @__PURE__ */ absent("Ljos.Ui", "GestureEvent");
+export const ItemGrabResult = /* @__PURE__ */ absent("Ljos.Ui", "ItemGrabResult");
+export const KeyEvent = /* @__PURE__ */ absent("Ljos.Ui", "KeyEvent");
+export const MultiPointTouchArea = /* @__PURE__ */ absent("Ljos.Ui", "MultiPointTouchArea");
+export const ParentAnimation = /* @__PURE__ */ absent("Ljos.Ui", "ParentAnimation");
+export const PlanarTransform = /* @__PURE__ */ absent("Ljos.Ui", "PlanarTransform");
+export const Shear = /* @__PURE__ */ absent("Ljos.Ui", "Shear");
+export const TextDocument = /* @__PURE__ */ absent("Ljos.Ui", "TextDocument");
+export const TextSelection = /* @__PURE__ */ absent("Ljos.Ui", "TextSelection");
+export const TouchPoint = /* @__PURE__ */ absent("Ljos.Ui", "TouchPoint");
+export const Vector3dAnimation = /* @__PURE__ */ absent("Ljos.Ui", "Vector3dAnimation");
+export const ViewSection = /* @__PURE__ */ absent("Ljos.Ui", "ViewSection");
+export const ViewTransition = /* @__PURE__ */ absent("Ljos.Ui", "ViewTransition");
