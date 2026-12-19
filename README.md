@@ -113,7 +113,7 @@ mise run check          # rustfmt and clippy, the TypeScript types, the code gra
 mise run fmt            # format every crate in place
 mise run docs           # cargo doc of every crate, and where it is (--open); ljos.dev is the docs people read
 mise run test           # every test task below, site:astro:test then site:test, then a table (--only a,b)
-mise run test:compiler  # parser, compiler and snapshot tests (cargo test)
+mise run test:compiler  # parser, compiler and snapshot tests (cargo test), and the vendored Solid compiler's both ways
 mise run test:runtime   # the runtime's QtQuick types in a browser
 mise run test:kernel    # the runtime's specs on the wasm kernel
 mise run test:site      # the site builder: bundles built into sites, and every bundle it refuses
@@ -138,7 +138,7 @@ mise run controls [REV] # Ljós's style of the controls again, from ljos-ui at R
 ```
 
 The test tasks pass what follows them on to Playwright (`mise run test:web
---grep TEXT`), and `test:compiler` to `cargo test`. `install` publishes
+--grep TEXT`), and `test:compiler` to each `cargo test`. `install` publishes
 nothing; publishing the packages is a maintainer's step by hand. `deploy`
 needs `gh`, logged in.
 
