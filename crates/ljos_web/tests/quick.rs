@@ -2238,37 +2238,52 @@ fn a_script_is_told_it_cannot_import_a_module_of_its_project() {
 }
 
 #[test]
-fn a_js_file_written_as_a_module_is_refused_as_the_desktop_refuses_it() {
-    // A `.js` file is a classic script, as it is on the desktop: an
-    // `import` or `export` in one is told where it is, with the names to
-    // write it as instead.
+fn a_js_file_that_imports_or_exports_is_compiled_as_the_module_it_is() {
+    // As Node tells them apart, and as the desktop does (ljos-ui #1472): a
+    // `.js` file whose top level imports or exports is an ECMAScript
+    // module, so what it exports is what it gives, and what it imports is
+    // left for the bundler, a package's name too.
     let options = Options {
         name: "logic".into(),
         ..Options::default()
     };
-    let refused = |source: &str| {
-        let errors = ljos_web::compile_script(source, &options)
-            .expect_err("a `.js` file written as a module is refused");
-        let (line, column) = errors[0].position(source);
-        assert_eq!(errors[0].code, Some("script-syntax"));
-        (errors[0].message.clone(), line, column)
-    };
-    let (message, line, column) = refused("var n = 1;\nexport function f() { return n; }\n");
-    assert_eq!(
-        message,
-        "`logic.js` runs as a classic script, as every `.js` file does, where `export` is an \
-         ECMAScript module's: write it as `logic.ts`, or as a script without `export`"
-    );
-    assert_eq!((line, column), (2, 1));
-    let (message, line, _) = refused(".pragma library\nimport { g } from \"./other.js\";\n");
-    assert!(message.contains("where `import` is"), "{message}");
-    assert_eq!(line, 2);
-    // What a classic script may say still compiles, `.import` included.
-    ljos_web::compile_script(
-        ".pragma library\n.import \"other.js\" as Other\nfunction f() { return 1; }\n",
+    let code = ljos_web::compile_script(
+        "import { pad } from \"some-package\";\nimport { metres } from \"./units.js\";\nconst hidden = 1;\nexport function word() { return pad(\"w\") + metres(hidden); }\n",
         &options,
     )
-    .expect("a classic script compiles");
+    .expect("a `.js` module compiles")
+    .code;
+    assert!(code.contains("from \"some-package\""), "{code}");
+    assert!(code.contains("from \"./units.js\""), "{code}");
+    assert!(code.contains("export function word"), "{code}");
+    assert!(!code.contains("export const hidden"), "{code}");
+    // A module has no directives.
+    let errors = ljos_web::compile_script(
+        ".pragma library\nexport function f() { return 1; }\n",
+        &options,
+    )
+    .expect_err("a directive in a module is refused");
+    assert_eq!(errors[0].position(".pragma library\n").0, 1);
+    // A name a module neither declares nor imports is nothing it can find.
+    let errors = ljos_web::compile_script("export function f() { return label.text; }\n", &options)
+        .expect_err("a module takes no name from its importer");
+    assert_eq!(errors[0].message, "`label` is not defined");
+    // What only names the words is still a script, its top level exported.
+    let code = ljos_web::compile_script(
+        ".pragma library\n// export nothing\nfunction f() { return \"import\"; }\n",
+        &options,
+    )
+    .expect("a classic script compiles")
+    .code;
+    assert!(code.contains("export function f"), "{code}");
+    // What it imports is what is read beside it: its relative paths, not
+    // a package's name.
+    let found = ljos_web::script_imports(
+        "import { pad } from \"some-package\";\nexport { metres } from \"./units.js\";\nexport * from \"../more.js\";\n",
+    )
+    .expect("a module's imports are read");
+    assert_eq!(found.paths, ["./units.js", "../more.js"]);
+    assert!(found.modules.is_empty());
 }
 
 #[test]

@@ -23,6 +23,11 @@
 //! Without it Qt gives every object that imports the script a copy of its
 //! own, with the object's properties in scope: that is not done, and a name
 //! such a script takes from whoever imports it is an error here.
+//!
+//! A `.js` file whose top level imports or exports is an ECMAScript module
+//! already, as Node tells them apart, and is compiled as one: what it
+//! exports is what its name reaches, and it has no directives (ljos-ui
+//! #1472, as the desktop does).
 
 use std::collections::{BTreeSet, HashSet};
 
@@ -92,25 +97,31 @@ fn directives(source: &str) -> Directives {
     found
 }
 
-/// What is said of a script, `name.js`, whose statement at `span` is an
-/// ECMAScript module's `import` or `export`.
-fn written_as_module(text: &str, span: Span, name: &str) -> Error {
-    let keyword = if text[span.start as usize..].starts_with("import") {
-        "import"
-    } else {
-        "export"
-    };
-    Error::coded(
-        format!(
-            "`{name}.js` runs as a classic script, as every `.js` file does, where `{keyword}` is \
-             an ECMAScript module's: write it as `{name}.ts`, or as a script without `{keyword}`"
-        ),
-        Span::new(span.start, span.start + keyword.len() as u32),
-        "script-syntax",
-    )
+/// Whether the `.js` file `source` is an ECMAScript module: one whose top
+/// level has an `import` or an `export`. A classic script can have
+/// neither, so none changes what it is. A text that names neither word is
+/// not parsed at all.
+fn is_module(source: &str) -> bool {
+    if !source.contains("import") && !source.contains("export") {
+        return false;
+    }
+    let text = directives(source).text;
+    let allocator = Allocator::default();
+    // Read as a script, the parser still takes `import` and `export` as a
+    // module's declarations, and leaves saying they do not belong to what
+    // reads it after.
+    Parser::new(&allocator, &text, SourceType::script())
+        .parse()
+        .program
+        .body
+        .iter()
+        .any(Statement::is_module_declaration)
 }
 
 pub(crate) fn imports(source: &str) -> Result<crate::Imports, Vec<Error>> {
+    if is_module(source) {
+        return module_imports(source);
+    }
     let Directives {
         imports, errors, ..
     } = directives(source);
@@ -127,7 +138,36 @@ pub(crate) fn imports(source: &str) -> Result<crate::Imports, Vec<Error>> {
     Ok(found)
 }
 
+/// What a `.js` module imports: the files beside it its `import`s and
+/// `export … from`s name, as written. A bare name is a package's, which
+/// the bundler finds or says is not in ljos-web, and a URL is fetched; so
+/// neither is a file of the project's.
+fn module_imports(source: &str) -> Result<crate::Imports, Vec<Error>> {
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, source, SourceType::mjs()).parse();
+    if !parsed.diagnostics.is_empty() {
+        return Err(parse_errors(parsed.diagnostics));
+    }
+    let mut found = crate::Imports::default();
+    for statement in &parsed.program.body {
+        let path = match statement {
+            Statement::ImportDeclaration(import) => import.source.value.as_str(),
+            Statement::ExportFromDeclaration(export) => export.source.value.as_str(),
+            Statement::ExportAllDeclaration(export) => export.source.value.as_str(),
+            _ => continue,
+        };
+        let relative = path.starts_with("./") || path.starts_with("../");
+        if relative && !found.paths.iter().any(|seen| seen == path) {
+            found.paths.push(path.to_string());
+        }
+    }
+    Ok(found)
+}
+
 pub(crate) fn compile(source: &str, options: &Options) -> Result<String, Vec<Error>> {
+    if is_module(source) {
+        return compile_module(source, options);
+    }
     let allocator = Allocator::default();
     let Directives {
         text,
@@ -143,74 +183,11 @@ pub(crate) fn compile(source: &str, options: &Options) -> Result<String, Vec<Err
     if !parsed.diagnostics.is_empty() {
         return Err(parse_errors(parsed.diagnostics));
     }
-    // The parser reads a script's `import` and `export` as a module's and
-    // says nothing. The desktop runs a `.js` file as a classic script, so
-    // one written as a module would be refused there as it loads: which a
-    // file is follows from its name, not from what it holds, and an app
-    // runs one way on every target (ljos-ui's `script-syntax`).
-    if let Some(statement) = parsed
-        .program
-        .body
-        .iter()
-        .find(|statement| statement.is_module_declaration())
-    {
-        return Err(vec![written_as_module(
-            text,
-            statement.span(),
-            &options.name,
-        )]);
-    }
     let mut program = parsed.program;
     let b = B::new(&allocator);
 
-    // What the script does not declare: an import of its own, something of
-    // QML's or JavaScript's, or nothing a module could find.
-    let mut errors = Vec::new();
-    let mut free = HashSet::new();
-    {
-        let semantic = SemanticBuilder::new()
-            .with_build_nodes(true)
-            .build(&program)
-            .semantic;
-        let scoping = semantic.scoping();
-        let mut unresolved: Vec<_> = scoping.root_unresolved_references().iter().collect();
-        unresolved.sort_by_key(|(name, _)| name.as_str());
-        for (name, references) in unresolved {
-            let name = name.as_str();
-            let spans = references.iter().map(|reference| {
-                semantic
-                    .nodes()
-                    .get_node(scoping.get_reference(*reference).node_id())
-                    .kind()
-                    .span()
-            });
-            // A script imported under a name is what the name means, even
-            // one a global has.
-            if imports.iter().any(|(_, alias)| alias == name) {
-                continue;
-            }
-            if QML_GLOBALS.contains(&name) || PLACED_GLOBALS.contains(&name) {
-                free.extend(spans.map(|span| span.start));
-            } else if !JS_GLOBALS.contains(&name) {
-                let message = if library {
-                    format!("`{name}` is not defined")
-                } else {
-                    format!(
-                        "`{name}` is not defined: a script that is not a library takes it from the object that imports it, which is not done yet"
-                    )
-                };
-                errors.extend(
-                    spans
-                        .min_by_key(|span| span.start)
-                        .map(|span| Error::new(message, span)),
-                );
-            }
-        }
-    }
-    if !errors.is_empty() {
-        errors.sort_by_key(|error| error.span.start);
-        return Err(errors);
-    }
+    let aliases: Vec<&str> = imports.iter().map(|(_, alias)| alias.as_str()).collect();
+    let free = free(&program, &aliases, library)?;
 
     let mut paths = Paths::default();
     paths.known.clone_from(&options.files);
@@ -310,6 +287,108 @@ pub(crate) fn compile(source: &str, options: &Options) -> Result<String, Vec<Err
     program.body.extend(head);
     program.body.extend(body);
     program.source_type = SourceType::mjs();
+    Ok(oxc_codegen::Codegen::new().build(&program).code)
+}
+
+/// Where the script names something of QML's, by span start: what it does
+/// not declare, and neither imports under `aliases` nor is JavaScript's.
+/// Anything else it does not declare is nothing a module could find, and
+/// is an error.
+fn free(
+    program: &Program<'_>,
+    aliases: &[&str],
+    library: bool,
+) -> Result<HashSet<u32>, Vec<Error>> {
+    let mut errors = Vec::new();
+    let mut free = HashSet::new();
+    let semantic = SemanticBuilder::new()
+        .with_build_nodes(true)
+        .build(program)
+        .semantic;
+    let scoping = semantic.scoping();
+    let mut unresolved: Vec<_> = scoping.root_unresolved_references().iter().collect();
+    unresolved.sort_by_key(|(name, _)| name.as_str());
+    for (name, references) in unresolved {
+        let name = name.as_str();
+        let spans = references.iter().map(|reference| {
+            semantic
+                .nodes()
+                .get_node(scoping.get_reference(*reference).node_id())
+                .kind()
+                .span()
+        });
+        // A script imported under a name is what the name means, even
+        // one a global has.
+        if aliases.contains(&name) {
+            continue;
+        }
+        if QML_GLOBALS.contains(&name) || PLACED_GLOBALS.contains(&name) {
+            free.extend(spans.map(|span| span.start));
+        } else if !JS_GLOBALS.contains(&name) {
+            let message = if library {
+                format!("`{name}` is not defined")
+            } else {
+                format!(
+                    "`{name}` is not defined: a script that is not a library takes it from the object that imports it, which is not done yet"
+                )
+            };
+            errors.extend(
+                spans
+                    .min_by_key(|span| span.start)
+                    .map(|span| Error::new(message, span)),
+            );
+        }
+    }
+    if errors.is_empty() {
+        Ok(free)
+    } else {
+        errors.sort_by_key(|error| error.span.start);
+        Err(errors)
+    }
+}
+
+/// A `.js` file that is an ECMAScript module, as it is: what it exports
+/// is what it gives, and it is made once, as a library is. Its paths and
+/// what it names of QML's are what they are in a script.
+fn compile_module(source: &str, options: &Options) -> Result<String, Vec<Error>> {
+    let allocator = Allocator::default();
+    // A module has no directives: one is the error it is.
+    let text = allocator.alloc_str(source);
+    let parsed = Parser::new(&allocator, text, SourceType::mjs()).parse();
+    if !parsed.diagnostics.is_empty() {
+        return Err(parse_errors(parsed.diagnostics));
+    }
+    let mut program = parsed.program;
+    let b = B::new(&allocator);
+    let free = free(&program, &[], true)?;
+
+    let mut paths = Paths::default();
+    paths.known.clone_from(&options.files);
+    let mut kernel = BTreeSet::new();
+    let mut globals = BTreeSet::new();
+    Script {
+        b,
+        paths: &mut paths,
+        kernel: &mut kernel,
+        free: &free,
+        globals: &mut globals,
+    }
+    .visit_program(&mut program);
+
+    let prefix = &options.qt_module;
+    let mut head = Vec::new();
+    let (files, tables) = paths.statements(b, options);
+    if !kernel.is_empty() {
+        head.push(b.import_named(kernel.iter().copied(), &format!("{prefix}/object")));
+    }
+    if !globals.is_empty() {
+        head.push(b.import_named(globals.iter().copied(), &format!("{prefix}/QtQml")));
+    }
+    head.extend(files);
+    head.extend(tables);
+    let authored = std::mem::replace(&mut program.body, b.vec());
+    program.body.extend(head);
+    program.body.extend(authored);
     Ok(oxc_codegen::Codegen::new().build(&program).code)
 }
 
