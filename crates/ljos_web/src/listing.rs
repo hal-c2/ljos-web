@@ -255,40 +255,46 @@ impl Later<'_> {
         else {
             return;
         };
-        let base = call
+        // Every `base` the options name: of two, which one the bundler
+        // takes is its own to say, so each is held to the bundle.
+        let bases: Vec<&str> = call
             .arguments
             .get(1)
             .and_then(|options| options.as_expression())
-            .and_then(|options| match options.get_inner_expression() {
-                Expression::ObjectExpression(object) => {
-                    object
-                        .properties
-                        .iter()
-                        .find_map(|property| match property {
-                            ObjectPropertyKind::ObjectProperty(property)
-                                if !property.computed
-                                    && property.key.static_name().as_deref() == Some("base") =>
-                            {
-                                literal(&property.value)
-                            }
-                            _ => None,
-                        })
-                }
-                _ => None,
-            });
+            .map(|options| match options.get_inner_expression() {
+                Expression::ObjectExpression(object) => object
+                    .properties
+                    .iter()
+                    .filter_map(|property| match property {
+                        ObjectPropertyKind::ObjectProperty(property)
+                            if !property.computed
+                                && property.key.static_name().as_deref() == Some("base") =>
+                        {
+                            literal(&property.value)
+                        }
+                        _ => None,
+                    })
+                    .collect(),
+                _ => Vec::new(),
+            })
+            .unwrap_or_default();
         let mut each = |pattern: &str| {
             if pattern.starts_with('!') {
                 return;
             }
-            let glob = match base {
-                Some(base) => format!(
+            // A pattern from the root is not below any base: it is listed
+            // as written, for the preflight to refuse.
+            if bases.is_empty() || pattern.starts_with('/') {
+                self.found.add_glob(pattern.to_string());
+                return;
+            }
+            for base in &bases {
+                self.found.add_glob(format!(
                     "{}/{}",
                     base.trim_end_matches('/'),
                     pattern.strip_prefix("./").unwrap_or(pattern)
-                ),
-                None => pattern.to_string(),
-            };
-            self.found.add_glob(glob);
+                ));
+            }
         };
         match patterns.get_inner_expression() {
             Expression::ArrayExpression(array) => {
