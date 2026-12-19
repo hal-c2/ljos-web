@@ -2234,7 +2234,8 @@ test.describe("a View3D no one asked a renderer of", () => {
       for (const x of [50, 250]) await moves(page, Array.from({ length: 27 }, (_, i) => [x, 20 + i * 10]), `the view at ${x}`);
       expect(await refused(page), "the policy was in force").toBe(true);
     };
-    // After a count of none: what would have been counted is.
+    // After a count of nothing but the wasm kernel's own refusal (none on
+    // the Solid kernel): what would have been counted is.
     const wouldBeCounted = async (page) => {
       expect(await refused(page), "the policy was in force").toBe(true);
       await expect.poll(() => page.evaluate(() => window.refusals), "a refusal is counted").toBeGreaterThan(0);
