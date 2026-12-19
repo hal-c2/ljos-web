@@ -123,6 +123,15 @@ const REFUSED = [
   ["a dynamic import of a sum that leaves the bundle is refused", (dir, m) => add(dir, m, "parts/later.js", '.pragma library\nfunction later(name) { return import("../../secret/" + name + ".js"); }\n'), /parts\/later.js imports \.\.\/\.\.\/secret\/\*\.js, which is outside the bundle/],
   ["a document's dynamic import of a concat that leaves the bundle is refused", (dir, m) => use(dir, m, "Shell.qml", "Column {", 'Column {\n    function later(name) { return import("../secret/".concat(name, ".js")) }'), /Shell.qml imports \.\.\/secret\/\*\.js, which is outside the bundle/],
   ["a glob that climbs out after its wildcard is refused", (dir, m) => add(dir, m, "parts/later.ts", "export function later(name: string): Promise<unknown> { return import(`./${name}/../../../secret.js`) }\n"), /parts\/later.ts imports \.\/\*\/\.\.\/\.\.\/\.\.\/secret\.js, which is outside the bundle/],
+  // A brace, an extglob or an escape is read as the text it stands for, so
+  // a climb it spells out is held to the bundle too.
+  ...[
+    ["braces", "./a/{..,x}/{..,y}/{..,z}/secret.js"],
+    ["braces that join into a climb", "./a/{.,x}{.,y}/{.,x}{.,y}/{.,x}{.,y}/secret.js"],
+    ["extglobs", "./a/@(..|x)/@(..|y)/@(..|z)/secret.js"],
+    ["escapes", String.raw`./a/\.\./\.\./\.\./secret.js`],
+  ].map(([how, glob]) => [`a glob that climbs out through ${how} is refused`, (dir, m) => add(dir, m, "parts/later.ts", `export const secrets = import.meta.glob(${JSON.stringify(glob)})\n`), new RegExp(`parts/later.ts imports ${glob.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}, which is outside the bundle`)]),
+  ["a glob with more alternatives than the preflight reads is refused", (dir, m) => add(dir, m, "parts/later.ts", `export const pages = import.meta.glob("./${"{a,b,c,d}".repeat(6)}.js")\n`), /parts\/later.ts imports \.\/\{a,b,c,d\}.*\.js, which has more alternatives than the preflight reads/],
   ["a dynamic import of a template into a directory with nothing listed is refused", (dir, m) => add(dir, m, "parts/later.ts", "export function later(name: string): Promise<unknown> { return import(`./absent/${name}.js`) }\n"), /parts\/later.ts imports \.\/absent\/\*\.js, which is not listed/],
   ["an import.meta.glob that leaves the bundle is refused", (dir, m) => add(dir, m, "parts/later.ts", 'export const secrets = import.meta.glob("../../secret/*.js")\n'), /parts\/later.ts imports \.\.\/\.\.\/secret\/\*\.js, which is outside the bundle/],
   ["an import.meta.glob whose base leaves the bundle is refused", (dir, m) => add(dir, m, "parts/later.ts", 'export const secrets = import.meta.glob("./*.js", { base: "../../secret" })\n'), /parts\/later.ts imports \.\.\/\.\.\/secret\/\*\.js, which is outside the bundle/],
