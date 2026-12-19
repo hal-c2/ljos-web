@@ -52,6 +52,14 @@ const REFUSED = [
   ["a module whose qmldir is not listed is refused", (_, m) => (m.modules[0].qmldir = "App/Player/qmldir"), /App.Media's qmldir App\/Player\/qmldir is not a listed qmldir/],
   ["a module its qmldir does not declare is refused", (_, m) => (m.modules[0].module = "App.Music"), /App\/Media\/qmldir declares App.Media; the manifest says App.Music/],
   ["a module named twice is refused", (_, m) => m.modules.push({ ...m.modules[0] }), /App.Media is in modules twice/],
+  // `ljos-web/QtQuick/Shapes` is the runtime's module whatever the bundle
+  // holds: a project module of a name ljos-web provides would be two
+  // modules behind one name, and the manifest could leave the runtime's out.
+  ["a project module of a name ljos-web provides is refused", (dir, m) => {
+    add(dir, m, "QtQuick/Shapes/qmldir", "module QtQuick.Shapes\n");
+    m.modules.push({ module: "QtQuick.Shapes", qmldir: "QtQuick/Shapes/qmldir" });
+    add(dir, m, "parts/shape.ts", 'import * as Shapes from "ljos-web/QtQuick/Shapes";\nexport const path = Shapes.ShapePath;\n');
+  }, /QtQuick.Shapes is the project's own and a module ljos-web provides: one name would be two modules/],
   ["a qmldir that declares a module the manifest does not name is refused", (_, m) => (m.modules = []) && (m.imports = [...m.imports, "App.Media"].sort()), /App\/Media\/qmldir declares module App.Media, which modules does not name/],
   ["a type a qmldir names that is not listed is refused", (dir, m) => {
     rmSync(join(dir, "App/Media/Player.qml"));
