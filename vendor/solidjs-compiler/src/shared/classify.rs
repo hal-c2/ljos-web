@@ -288,6 +288,8 @@ pub(crate) mod trace {
         });
     }
 
+    // Only the cross-mode test reads the trace, and it needs every mode.
+    #[cfg_attr(not(all(feature = "ssr", feature = "universal")), allow(dead_code))]
     pub(crate) fn capture<T>(run: impl FnOnce() -> T) -> (T, Vec<(Question, bool)>) {
         TRACE.with(|trace| *trace.borrow_mut() = Some(Vec::new()));
         let result = run();
@@ -301,7 +303,7 @@ pub(crate) mod trace {
 /// per mode; `Classify` decisions may not. A failure here means a call site
 /// drifted (wrong `leading_from`/`check_tags`, or a mode re-deriving
 /// classification on a rewritten expression).
-#[cfg(test)]
+#[cfg(all(test, feature = "ssr", feature = "universal"))]
 mod tests {
     use std::collections::BTreeMap;
 

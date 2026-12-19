@@ -11,7 +11,11 @@ crate-type = ["cdylib", "rlib"]
 [features]
 default = []
 tsrx = []
-node = ["dep:napi", "dep:napi-derive"]
+# The back ends besides DOM, which an embedder that only generates DOM (the
+# compiler ljos-web ships to the browser) leaves out of its build.
+ssr = []
+universal = []
+node = ["dep:napi", "dep:napi-derive", "ssr", "universal"]
 
 [dependencies]
 html5ever = "0.39.0"

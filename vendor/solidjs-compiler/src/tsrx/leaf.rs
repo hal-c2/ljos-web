@@ -455,6 +455,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(all(feature = "ssr", feature = "universal"))]
     fn codegen_comments_use_authored_utf8_offsets() {
         for generate in [
             crate::Generate::Dom,

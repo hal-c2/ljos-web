@@ -7,7 +7,9 @@ use oxc_span::SourceType;
 
 use crate::dom::element::{AstDomTransform, DomTransformConfig};
 use crate::error::CompileError;
+#[cfg(feature = "ssr")]
 use crate::ssr::transform::AstSsrTransform;
+#[cfg(feature = "universal")]
 use crate::universal::transform::{
     AstUniversalTransform, DynamicDomConfig, UniversalWrapperConfig,
 };
@@ -392,6 +394,7 @@ fn compile_lowered<'a>(
                 .prepend_helpers(&mut program)
                 .map_err(|error| CompileError::transform(error.to_string()))?;
         }
+        #[cfg(feature = "universal")]
         Generate::Dynamic => {
             if let Some(renderer) = dom_renderer(&options.renderers) {
                 let mut transform = AstUniversalTransform::new_dynamic(
@@ -425,6 +428,7 @@ fn compile_lowered<'a>(
                 transform.prepend_helpers(&mut program);
             }
         }
+        #[cfg(feature = "ssr")]
         Generate::Ssr => {
             let mut transform = AstSsrTransform::new(
                 allocator,
@@ -449,6 +453,7 @@ fn compile_lowered<'a>(
             transform.hoist_props(&mut program, options.dev);
             transform.prepend_helpers(&mut program);
         }
+        #[cfg(feature = "universal")]
         Generate::Universal => {
             let mut transform = AstUniversalTransform::new(
                 allocator,
@@ -463,6 +468,18 @@ fn compile_lowered<'a>(
                 return Err(CompileError::transform(error));
             }
             transform.prepend_helpers(&mut program);
+        }
+        #[cfg(not(feature = "ssr"))]
+        Generate::Ssr => {
+            return Err(CompileError::configuration(
+                "this build of the compiler leaves out the `ssr` back end",
+            ));
+        }
+        #[cfg(not(feature = "universal"))]
+        Generate::Dynamic | Generate::Universal => {
+            return Err(CompileError::configuration(
+                "this build of the compiler leaves out the `universal` back end",
+            ));
         }
     }
 
@@ -563,6 +580,7 @@ fn dom_transform_config(options: &CompileOptions, built_ins: Vec<String>) -> Dom
     }
 }
 
+#[cfg(feature = "universal")]
 fn dynamic_dom_config<'source>(
     options: &CompileOptions,
     renderer: &'source Renderer,
@@ -593,6 +611,7 @@ fn dynamic_dom_config<'source>(
     }
 }
 
+#[cfg(feature = "universal")]
 fn universal_wrapper_config(options: &CompileOptions) -> UniversalWrapperConfig {
     UniversalWrapperConfig {
         effect_wrapper: wrapper_name(&options.effect_wrapper, "effect"),
@@ -610,6 +629,7 @@ fn wrapper_name(option: &Wrapper, default: &str) -> Option<String> {
     }
 }
 
+#[cfg(feature = "universal")]
 fn dom_renderer(renderers: &[Renderer]) -> Option<&Renderer> {
     renderers.iter().find(|renderer| renderer.name == "dom")
 }
@@ -650,6 +670,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(all(feature = "ssr", feature = "universal"))]
     fn compile_program_matches_compile_for_every_back_end() {
         let source = r#"import { For } from "@solidjs/web";
 export const View = props => <div class={props.kind} onClick={props.onClick}>

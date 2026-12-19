@@ -578,4 +578,9 @@ and `1lh` tall). The fixtures in `crates/ljos_web/tests/fixtures/tui` use it.
   (the solid-js 2.0.0 release, MIT). `compile_program`, which takes an Oxc
   `Program` instead of source text, is upstream's own. Changed here: default
   features are empty and `tsrx` has no dependencies, so nothing needs Node,
-  and `oxc_parser` is Ljós's fork, so a build has one JS parser.
+  and `oxc_parser` is Ljós's fork, so a build has one JS parser. The SSR and
+  universal back ends sit behind the `ssr` and `universal` features: Ljós
+  generates DOM only, and leaving them out took the browser's compiler from
+  1,442,329 B to 1,377,059 B gzip (#488; under 2 kB of that is the build's
+  path remapping). Asking a build without them for those back ends is a
+  configuration error.
