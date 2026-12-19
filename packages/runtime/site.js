@@ -326,10 +326,12 @@ export function check(dir, qmlc = process.env.QMLC ?? "qmlc") {
   const read = importsOf(dir, [...listed].filter(readsImports), qmlc);
   const hold = (path, target) => {
     // Vite reads a `?` or `#` and what follows (`./types.json?raw`) as how
-    // to load the file before it, as its own `cleanUrl` does.
+    // to load the file before it, as its own `cleanUrl` does. Its CSS
+    // resolvers can still read the whole target as a path, so what climbs
+    // past one (`mark.svg?/../../secret.png`) is outside the bundle too.
     const file = target.replace(/[?#].*$/s, "") || target;
     const at = within(path, file);
-    if (at === null) throw new SiteError(`${path} imports ${target}, which is outside the bundle`);
+    if (at === null || within(path, target) === null) throw new SiteError(`${path} imports ${target}, which is outside the bundle`);
     const directory = at === "." || [...listed].some((file) => file.startsWith(`${at}/`));
     if (!listed.has(at) && !directory) throw new SiteError(`${path} imports ${target}, which is not listed`);
   };
@@ -379,95 +381,124 @@ export function check(dir, qmlc = process.env.QMLC ?? "qmlc") {
   return { manifest, needs: imports.map((module) => offered.get(module)).filter((entry) => entry.needs.length > 0) };
 }
 
-// What a stylesheet names that the bundler reads from disk. The stylesheet
-// is read as CSS Syntax Level 3 reads it (`cssTokens`), into rules, at-rules
-// and declarations, so that a selector, an at-rule's prelude, a comment and
-// a declaration's value are each told from the others:
+// What a stylesheet names that the bundler reads from disk, as Vite 8.3.6
+// reads it and again as CSS does.
 //
-// - an `@import`'s target is the first string or `url()` of its prelude, as
-//   postcss-import, which Vite inlines imports with, takes it; what follows
-//   (`layer()`, `supports()`, a media query) is a condition, not a file;
-// - a `url()` or an `image-set()` candidate counts only in a declaration's
-//   value, the only place Vite's url rewrite looks (PostCSS's `walkDecls`).
-//   Vite matches those in a value's text, its strings too, so what a string
-//   in a value holds is read again as a value.
+// Vite's own PostCSS parses the stylesheet (one it cannot parse fails the
+// build, so it names nothing), and in what it finds:
 //
-// A declaration is what PostCSS takes for one, a name starting with any
-// character (`*background:`, the old hacks) too. The stylesheet is also
-// read as Vite's own PostCSS parses it, which splits some differently from
-// CSS (a string over a line end, `\/*`), with Vite's url pattern matched in
-// each value, and what either reading names is held.
+// - an `@import`'s target is the first string or `url()` of its prelude as
+//   postcss-import, which Vite inlines imports with, reads it through
+//   postcss-value-parser (`postcssImportUri`); what follows (`layer()`,
+//   `supports()`, a media query) is a condition, not a file;
+// - in a declaration's value, the only place Vite's url rewrite looks
+//   (PostCSS's `walkDecls`), a target is what its `cssUrlRE` matches
+//   (`viteUrls`) and each candidate its `cssImageSetRE` and `parseSrcset`
+//   find (`viteImageSets`), in the value's text, its strings too, held as
+//   its `doUrlReplace` hands it on: trimmed of every space JavaScript trims,
+//   unquoted, `\` before a non-word character unescaped, then decoded as a
+//   URL, `%20` a space, as its `decodeURIIfPossible` does.
 //
-// An address (`https:`, `data:`, `//host`) is the browser's to fetch, a
-// fragment (`url(#gradient)`) names something in the page and a function
-// (`url(var(--mark))`) is left as written, so none is a file. A bare
-// `@import "base.css"` is relative, as CSS has it and as Vite tries first.
-// Where Vite's reading and CSS's could differ this one names more: an
-// escaped name (`\75 rl(`) counts as the one it spells, a target is held
-// both as Vite unescapes it and as CSS does, and an `@import` counts
-// wherever it is, though postcss-import inlines only those at the top.
+// Each reader leaves what it leaves, as it tests it: the url rewrite an
+// address (`https://`, in lower case, `//host`, `data:`), a fragment
+// (`#gradient`) and what starts like a function call (`var(--mark)`,
+// `logo(1).png`), before it unescapes (`urlLeft`); postcss-import an address
+// in any case, a target with a query and a stylesheet in a `data:` URL
+// (`importLeft`). A bare `@import "base.css"` is relative, as CSS has it and
+// as Vite tries first.
+//
+// The stylesheet is also read as CSS Syntax Level 3 reads it (`cssTokens`),
+// into rules, at-rules and declarations, and what its `url()`s and
+// `@import`s name as CSS reads their escapes is held too, as a path only:
+// where the two readings could differ this one names more. An escaped name
+// (`\75 rl(`) counts as the one it spells, and an `@import` counts wherever
+// it is, though postcss-import inlines only those at the top.
 export function stylesheetTargets(text) {
   const found = new Set();
-  const skipped = (target) => target === "" || target.startsWith("#") || target.startsWith("//") || /^[a-z][a-z0-9+.-]*:/i.test(target) || /^[A-Z_][.\w-]*\(/i.test(target);
-  // Vite reads an asset's address as a URL, `%20` a space, and leaves one
-  // that does not decode as written (its `decodeURIIfPossible`); an
-  // `@import` it hands to its resolver as written.
-  const hold = (forms, decode) => {
-    for (const form of forms) {
-      if (skipped(form)) continue;
-      found.add(decode ? decodedUri(form) : form);
-    }
+  const asset = (written) => {
+    if (!urlLeft(written)) found.add(decodedUri(written.replace(/\\(\W)/g, "$1")));
   };
-  // Vite trims an unquoted target and unescapes `\` before a non-word
-  // character; CSS takes what is inside the quotes as it is, its escapes
-  // read as CSS reads them.
-  const forms = (raw, value, quoted) => [(quoted ? raw : raw.trim()).replace(/\\(\W)/g, "$1"), value];
-  const imported = (tokens, from, to, close) => {
-    const first = significant(tokens, from, to);
-    const target = first < to ? resource(tokens, first, close) : null;
-    if (target) hold(forms(target.inner, target.value, target.type === "string"), false);
+  const imported = (uri) => {
+    if (!importLeft(uri)) found.add(uri);
   };
+  // What CSS reads where Vite may read something else is held only as a
+  // path: never an address, a fragment or a function, in any case.
+  const path = (target) => !(target === "" || target.startsWith("#") || target.startsWith("//") || /^[a-z][a-z0-9+.-]*:/i.test(target) || /^[A-Z_][.\w-]*\(/i.test(target));
   // A value's strings are read again, as text, for what they name; each
   // pass reads a string strictly inside the one before.
-  const valued = (text, tokens, close, from, to) => {
-    const values = [[text, tokens, close, from, to]];
+  const valued = (tokens, close, from, to) => {
+    const values = [[tokens, close, from, to]];
     while (values.length > 0) {
-      const [css, all, ends, start, end] = values.pop();
-      for (const { inner, value, quoted } of urlsIn(css, all, ends, start, end)) hold(forms(inner, value, quoted), true);
+      const [all, ends, start, end] = values.pop();
+      for (const target of urlsIn(all, ends, start, end)) if (path(target) && !urlLeft(target)) found.add(decodedUri(target));
       for (let at = start; at < end; at++) {
         if (all[at].type !== "string" && all[at].type !== "bad-string") continue;
         const held = cssTokens(all[at].inner, false);
-        values.push([all[at].inner, held, blocksOf(held), 0, held.length]);
+        values.push([held, blocksOf(held), 0, held.length]);
       }
     }
   };
   const tokens = cssTokens(text, true);
   const close = blocksOf(tokens);
   for (const [kind, from, to] of statementsOf(tokens, close)) {
-    if (kind === "import") imported(tokens, from, to, close);
-    else valued(text, tokens, close, from, to);
-  }
-  // PostCSS splits a stylesheet where CSS may not (its strings run over a
-  // line end, `\/*` opens a comment), so the declarations and `@import`s it
-  // finds are read too, and in each value the `url()`s Vite's own pattern
-  // matches (`url(my dir/mark.svg)`, which CSS calls a bad url) are held as
-  // Vite rewrites them: trimmed, unquoted, `\` unescaped.
-  for (const [kind, written] of postcssStatements(text)) {
-    const own = cssTokens(written, false);
-    const ends = blocksOf(own);
-    if (kind === "import") {
-      imported(own, 0, own.length, ends);
+    if (kind === "declaration") {
+      valued(tokens, close, from, to);
       continue;
     }
-    valued(written, own, ends, 0, own.length);
-    for (const raw of viteUrls(written)) {
-      const target = raw.trim();
-      const unquoted = target[0] === "'" || target[0] === '"' ? target.slice(1, -1) : target;
-      hold([unquoted.replace(/\\(\W)/g, "$1")], true);
+    const first = significant(tokens, from, to);
+    const target = first < to ? resource(tokens, first, close) : null;
+    if (target && path(target.value)) imported(target.value);
+  }
+  for (const [kind, written] of postcssStatements(text)) {
+    if (kind === "import") {
+      const uri = postcssImportUri(written);
+      if (uri !== null) imported(uri);
+      continue;
+    }
+    const own = cssTokens(written, false);
+    valued(own, blocksOf(own), 0, own.length);
+    for (const [from, to] of viteUrls(written)) asset(unquoted(written.slice(from, to).trim()));
+    for (const [image, rewritten] of viteImageSets(written)) {
+      const urls = [...viteUrls(image)];
+      if (urls.length === 0) {
+        if (!/(?:gradient|element|cross-fade|image)\(/.test(image)) asset(unquoted(image));
+        continue;
+      }
+      // Vite matches a candidate's `url()` again, its spaces folded, once
+      // the value's own `url()`s are rewritten: what it reads then is what
+      // the value's match left or passed by (a `\` and a line end, which
+      // folding makes an escaped space). One it took and could not resolve
+      // it reads again folded, but that one is held as written, and a
+      // target the bundle does not list is refused.
+      if (rewritten) for (const [from, to] of urls) asset(unquoted(image.slice(from, to).trim()));
     }
   }
   return [...found];
 }
+
+// A target without the quotes Vite takes off: the first and last character,
+// when the first is a quote, as its `doUrlReplace` takes them.
+const unquoted = (target) => (target[0] === '"' || target[0] === "'" ? target.slice(1, -1) : target);
+
+// What Vite's url rewrite leaves as written, as its `skipUrlReplacer` tests
+// the target unquoted, before it unescapes. Its address is a scheme of lower
+// case letters or none and `//` (`HTTPS://h` and `x:/h` it resolves as
+// paths), and its function call any name and `(` (`logo(1).png`, but not
+// `logo\(1\).png`). An empty target names no file.
+const urlLeft = (target) => target === "" || /^([a-z]+:)?\/\//.test(target) || /^\s*data:/i.test(target) || target[0] === "#" || /^[A-Z_][.\w-]*\(/i.test(target);
+
+// What postcss-import leaves to the browser, as its `isProcessableURL`
+// tests it: an address of a scheme of letters or none and `//`, in any case,
+// and a target with a query, as a URL reads one; and what it inlines without
+// reading a file, a stylesheet in a `data:` URL (its `isValidDataURL`).
+const importLeft = (uri) => {
+  if (uri === "" || /^(?:[a-z]+:)?\/\//i.test(uri) || /^data:text\/css(?:;(?:base64|plain))?,/i.test(uri)) return true;
+  try {
+    return new URL(uri, "https://example.com").search !== "";
+  } catch {
+    return false;
+  }
+};
 
 // Vite's PostCSS, the one its CSS plugin parses stylesheets with.
 let postcss;
@@ -494,8 +525,8 @@ function* postcssStatements(text) {
   }
 }
 
-// What Vite 8.3.6's `cssUrlRE` matches in `text`, each match's group as
-// written (quotes and spaces kept):
+// Where what Vite 8.3.6's `cssUrlRE` matches in `text` has its group, as
+// `[from, to]` (its quotes and spaces kept):
 //
 //   /(?<!@import\s+)(?<=^|[^\w\-\u0080-\uffff])url\((\s*('[^']+'|"[^"]+")\s*|(?:\\.|[^'")\\])+)\)/
 //
@@ -536,9 +567,147 @@ function* viteUrls(text) {
       if (closing > quote + 1 && after < n && text[after] === ")") end = after;
     } else if (stop[from] > from && stop[from] < n && text[stop[from]] === ")") end = stop[from];
     if (end < 0) continue;
-    yield text.slice(from, end);
+    yield [from, end];
     at = end;
   }
+}
+
+// What Vite 8.3.6's `cssImageSetRE` matches in `text`,
+//
+//   /(?<=image-set\()((?:[\w-]{1,256}\([^)]*\)|[^)])*)(?=\))/
+//
+// matched again after each match, as its `asyncReplace` does, each match's
+// candidates' images as its `parseSrcset` reads them (`srcsetImages`), as
+// `[image, rewritten]`. The
+// pattern can backtrack; here each match is walked once. At each character
+// it takes a name of at most 256 word characters, its `(` and all to the
+// next `)` where it can, and otherwise the one character, and it ends at a
+// `)` it did not take; with none left, the pattern backs off to the last
+// `)` it took. With no `)` after an `image-set(` no match is left at all.
+//
+// The value is read as written and again with each `url()` Vite rewrites
+// put as the name it rewrites it to: a `url()` with a `)` in its quotes ends
+// a match there as written, and past that once rewritten.
+function* viteImageSets(text) {
+  for (const [value, rewritten] of [[text, false], [viteRewritten(text), true]]) {
+    const n = value.length;
+    const nameEnd = new Int32Array(n + 1).fill(n);
+    const nextClose = new Int32Array(n + 1).fill(n);
+    for (let i = n - 1; i >= 0; i--) {
+      nameEnd[i] = /[\w-]/.test(value[i]) ? nameEnd[i + 1] : i;
+      nextClose[i] = value[i] === ")" ? i : nextClose[i + 1];
+    }
+    for (let at = value.indexOf("image-set("); at >= 0; ) {
+      const from = at + "image-set(".length;
+      let end = -1;
+      let taken = -1;
+      for (let p = from; p < n; ) {
+        if (value[p] === ")") {
+          end = p;
+          break;
+        }
+        const name = nameEnd[p];
+        if (name > p && name - p <= 256 && value[name] === "(" && nextClose[name] < n) {
+          taken = nextClose[name];
+          p = taken + 1;
+        } else p++;
+      }
+      if (end < 0) end = taken;
+      if (end < 0) break;
+      for (const image of srcsetImages(value.slice(from, end))) yield [image, rewritten];
+      at = value.indexOf("image-set(", end);
+    }
+  }
+}
+
+// `text` with each `url()` Vite's url rewrite takes put as `url(#)`, which
+// stands for the name it rewrites it to (`__VITE_ASSET__…__`, without a
+// quote, `)` or space) and which it leaves.
+function viteRewritten(text) {
+  let out = "";
+  let last = 0;
+  for (const [from, to] of viteUrls(text)) {
+    if (urlLeft(unquoted(text.slice(from, to).trim()))) continue;
+    out += `${text.slice(last, from)}#`;
+    last = to;
+  }
+  return out + text.slice(last);
+}
+
+// The images of an `image-set()`'s candidates in `text` as Vite 8.3.6's
+// `parseSrcset` reads them, each trimmed: what its spaces (and a `\t`, `\n`,
+// `\f` or `\r` written out) fold to one, then its `imageCandidateRegex`.
+const imageCandidates = /(?:^|\s|(?<=,))(?<url>[\w-]+\([^)]*\)|"[^"]*"|'[^']*'|[^,]\S*[^,])\s*(?:\s(?<descriptor>[\w.][^,]+))?(?:,|$)/g;
+function srcsetImages(text) {
+  const folded = text
+    .trim()
+    .replace(/(?: |\\t|\\n|\\f|\\r)+/g, " ")
+    .replace(/,\s+/, ", ")
+    .replaceAll(/\s+/g, " ");
+  return Array.from(folded.matchAll(imageCandidates), ({ groups }) => groups.url.trim()).filter((url) => url !== "");
+}
+
+// The target postcss-import 16 takes from an `@import`'s prelude, or null
+// where it takes none: the prelude's first node as postcss-value-parser 4
+// reads it, a string's text as written (no escape read, over a line end
+// too), or a `url()`'s first node. Value-parser calls each character up to
+// U+0020 a space, U+000B too, and reads a lower case `url(` not followed by
+// a quote to its first `)` no odd run of `\` escapes, trimmed of those
+// spaces; any other `url(` holds nodes, the first of them its target.
+function postcssImportUri(params) {
+  const n = params.length;
+  const space = (at) => params.charCodeAt(at) <= 32;
+  // Where the string or `url(` opened before `from` closes with `close`:
+  // its first `close` not escaped, else the end.
+  const closing = (from, close) => {
+    for (let end = params.indexOf(close, from); end >= 0; end = params.indexOf(close, end + 1)) {
+      let escapes = 0;
+      while (params[end - 1 - escapes] === "\\") escapes++;
+      if (escapes % 2 === 0) return end;
+    }
+    return n;
+  };
+  // Where a word from `from` ends: at a space, a quote, `,`, `:`, `/`, `(`
+  // and, in a function, `)`; a `\` takes the character after it.
+  const word = (from, inside) => {
+    let end = from;
+    do {
+      if (params[end] === "\\") end++;
+      end++;
+    } while (end < n && !(space(end) || "'\",:/(".includes(params[end]) || (inside && params[end] === ")")));
+    return end;
+  };
+  let at = 0;
+  for (;;) {
+    while (at < n && space(at)) at++;
+    if (!params.startsWith("/*", at)) break;
+    const end = params.indexOf("*/", at + 2);
+    if (end < 0) return null;
+    at = end + 2;
+  }
+  if (at >= n) return null;
+  if (params[at] === '"' || params[at] === "'") return params.slice(at + 1, closing(at + 1, params[at])) || null;
+  if ("/,:(".includes(params[at])) return null;
+  const name = params.slice(at, word(at, false));
+  const open = at + name.length;
+  if (params[open] !== "(" || !/^url$/i.test(name)) return null;
+  let first = open + 1;
+  while (first < n && space(first)) first++;
+  if (first >= n) return null;
+  const c = params[first];
+  if (name === "url" && c !== '"' && c !== "'") {
+    let last = closing(first, ")") - 1;
+    while (last > open && space(last)) last--;
+    return last > open ? params.slice(first, last + 1) : null;
+  }
+  if (c === '"' || c === "'") return params.slice(first + 1, closing(first + 1, c)) || null;
+  if (params.startsWith("/*", first)) {
+    const end = params.indexOf("*/", first + 2);
+    return params.slice(first + 2, end < 0 ? n : end) || null;
+  }
+  if ("/,:".includes(c)) return c;
+  if (c === "(" || c === ")") return null;
+  return params.slice(first, word(first, true));
 }
 
 const decodedUri = (text) => {
@@ -567,37 +736,17 @@ function resource(tokens, at, close) {
   return null;
 }
 
-// What a declaration's value from `from` to `to` names as `url()`s and
-// `image-set()` candidates: `{ inner, value, quoted }`, the target's text as
-// written and as CSS reads it.
-function* urlsIn(css, tokens, close, from, to) {
+// What the `url()`s of a declaration's value from `from` to `to` name as
+// CSS reads them: an unquoted one trimmed as Vite trims it, a quoted one as
+// it is. An `image-set()`'s candidates are read only as Vite reads them
+// (`viteImageSets`): the text it matches them in is not CSS's.
+function* urlsIn(tokens, close, from, to) {
   for (let at = from; at < to; at++) {
     const token = tokens[at];
-    const name = token.type === "function" ? token.value.toLowerCase() : "";
-    if (token.type === "url") yield { inner: token.inner, value: token.value, quoted: false };
-    else if (name === "url") {
+    if (token.type === "url") yield token.value.trim();
+    else if (token.type === "function" && token.value.toLowerCase() === "url") {
       const target = resource(tokens, at, close);
-      if (target) yield { inner: target.inner, value: target.value, quoted: true };
-    } else if (name.endsWith("image-set")) {
-      // Each candidate is its image, then its descriptors (`1x`, `type()`).
-      // A `url()` image is the loop's own; a string or a bare address (Vite
-      // reads `image-set(mark.svg 1x)` as one) is the candidate's.
-      const end = close[at];
-      for (let start = at + 1; start < end; ) {
-        const first = significant(tokens, start, end);
-        let next = first;
-        while (next < end && tokens[next].type !== "," && tokens[next].type !== "ws") next = (close[next] ?? next) + 1;
-        if (first < next) {
-          const image = tokens[first];
-          if (image.type === "string") yield { inner: image.inner, value: image.value, quoted: true };
-          else if (image.type !== "url" && image.type !== "function") {
-            const raw = css.slice(image.from, tokens[next - 1].to);
-            yield { inner: raw, value: cssUnescaped(raw), quoted: false };
-          }
-        }
-        while (next < end && tokens[next].type !== ",") next = (close[next] ?? next) + 1;
-        start = next + 1;
-      }
+      if (target) yield target.value;
     }
   }
 }
@@ -659,14 +808,6 @@ function blocksOf(tokens) {
   for (const at of open) close[at] = tokens.length;
   return close;
 }
-
-// A bare `image-set()` candidate as CSS reads its escapes (`escape` below).
-const cssUnescaped = (text) =>
-  text.replace(/\\(?:([0-9a-f]{1,6})(?:\r\n|[ \t\n\r\f])?|([^\n\r\f]))/gi, (_, hex, one) => {
-    if (!hex) return one;
-    const code = Number.parseInt(hex, 16);
-    return String.fromCodePoint(code === 0 || (code >= 0xd800 && code <= 0xdfff) || code > 0x10ffff ? 0xfffd : code);
-  });
 
 const isNewline = (c) => c === "\n" || c === "\r" || c === "\f";
 const isSpace = (c) => c === " " || c === "\t" || isNewline(c);

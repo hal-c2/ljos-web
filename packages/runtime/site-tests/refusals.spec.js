@@ -1,9 +1,11 @@
 // What the site contract rules out, each refused before anything is
 // compiled or written.
-import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { join, posix } from "node:path";
 import { expect, test } from "@playwright/test";
+import { build as viteBuild } from "vite";
 import { buildSite, importsOf, readsImports, stylesheetTargets } from "../site.js";
 import { bundle, design, qmlc } from "./bundle.js";
 
@@ -28,6 +30,30 @@ const use = (dir, manifest, path, what, to) => {
   writeFileSync(join(dir, path), text);
   file(manifest, path).bytes = Buffer.byteLength(text);
 };
+
+// Stylesheets, at `parts/look.css`, that Vite reads `../../secret.css` or
+// `../../secret.png` for, out of the bundle, where CSS's reading and Vite's
+// differ, each with the target the refusal names: a skip Vite makes only
+// for `url()` (a function call) or only in lower case (`https://`) or tests
+// before it unescapes, and a `?` or `#` Vite reads after the path has
+// climbed out. "each stylesheet that reads out of the bundle is one Vite
+// reads" builds each with Vite itself.
+const ESCAPES = [
+  ['@import "x(/../../../secret.css";\n', "x(/../../../secret.css"],
+  ['@import "x:/../../../secret.css";\n', "x:/../../../secret.css"],
+  ['@import "HTTPS:/../../../secret.css";\n', "HTTPS:/../../../secret.css"],
+  ["@import url(x:/../../../secret.css);\n", "x:/../../../secret.css"],
+  ['@import "base.css#/../../../secret.css";\n', "base.css#/../../../secret.css"],
+  ['@import "absent.css#/../../../secret.css";\n', "absent.css#/../../../secret.css"],
+  [".a { background: url(HTTPS://../../../secret.png); }\n", "HTTPS://../../../secret.png"],
+  [".a { background: url(HTTPS:/../../../secret.png); }\n", "HTTPS:/../../../secret.png"],
+  [".a { background: url(x:/../../../secret.png); }\n", "x:/../../../secret.png"],
+  [".a { background: url(x\\(/../../../secret.png); }\n", "x(/../../../secret.png"],
+  [".a { background: url(mark.svg?/../../../secret.png); }\n", "mark.svg?/../../../secret.png"],
+  ['.a { background: image-set("x:/../../../secret.png" 1x); }\n', "x:/../../../secret.png"],
+  ['.a { background: image-set(url("x:/../../../secret.png") 1x); }\n', "x:/../../../secret.png"],
+];
+const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 
 const REFUSED = [
   ["a bundle of another format is refused", (_, m) => (m.format = "ljos-bundle"), /a ljos-bundle 1 for web is not a site bundle this builds/],
@@ -204,6 +230,11 @@ const REFUSED = [
   ["a stylesheet's url() after strings PostCSS runs over a line end is refused", (dir, m) => add(dir, m, "parts/look.css", '.a[title="x\n"] { } .b { background: url(../../secret.png) } .c[title="\n"] { }\n'), /parts\/look.css imports \.\.\/\.\.\/secret.png, which is outside the bundle/],
   ["a stylesheet's url() after a \\/* PostCSS reads as a comment is refused", (dir, m) => add(dir, m, "parts/look.css", '.a\\/* " */ { } .b { background: url(../../secret.png) } .c[x="\n"] { }\n'), /parts\/look.css imports \.\.\/\.\.\/secret.png, which is outside the bundle/],
   ["a stylesheet's url() with a space Vite reads out of the bundle is refused", (dir, m) => add(dir, m, "parts/look.css", ".b { background: url(../../my secret.png); }\n"), /parts\/look.css imports \.\.\/\.\.\/my secret.png, which is outside the bundle/],
+  ...ESCAPES.map(([css, target]) => [`a stylesheet Vite reads out of the bundle for, ${css.trim()}, is refused`, (dir, m) => add(dir, m, "parts/look.css", css), new RegExp(`parts/look\\.css imports ${escaped(target)}, which is outside the bundle`)]),
+  // `\/\/h/../..` unescapes to `//h/../..`, which Vite reads from the root
+  // of the file system.
+  ["a stylesheet's url() Vite unescapes to // is refused", (dir, m) => add(dir, m, "parts/look.css", ".a { background: url(\\/\\/h/../../etc/secret.png); }\n"), /parts\/look.css imports \/\/h\/\.\.\/\.\.\/etc\/secret.png, which is outside the bundle/],
+  ["a stylesheet's url() trimmed of a no-break space out of the bundle is refused", (dir, m) => add(dir, m, "parts/look.css", ".a { background: url(\u00a0../../secret.png　); }\n"), /parts\/look.css imports \.\.\/\.\.\/secret.png, which is outside the bundle/],
   ...["pcss", "postcss"].map((kind) => [`a .${kind} stylesheet's @import out of the bundle is refused`, (dir, m) => add(dir, m, `parts/look.${kind}`, '@import "../../secret.css";\n'), new RegExp(`parts/look\\.${kind} imports \\.\\./\\.\\./secret\\.css, which is outside the bundle`)]),
   ["a block whose file is outside the bundle is refused", (dir, m) => edit(dir, m, "App/Media/qmldir", "# block Secret 1.0 ../../../Secret.qml\n"), /App\/Media\/qmldir names \.\.\/\.\.\/\.\.\/Secret.qml, which is outside the bundle/],
   ["a block whose file is not listed is refused", (dir, m) => edit(dir, m, "App/Media/qmldir", "# block Absent 1.0 Absent.qml\n"), /App\/Media\/qmldir names App\/Media\/Absent.qml, which is not listed/],
@@ -379,7 +410,8 @@ test("what a stylesheet imports from the bundle, and what it only names, is buil
     add(dir, m, "parts/base.css", ".base { color: black; }\n");
     add(dir, m, "parts/mark.svg", '<svg xmlns="http://www.w3.org/2000/svg"/>\n');
     add(dir, m, "parts/mark one.svg", '<svg xmlns="http://www.w3.org/2000/svg"/>\n');
-    add(dir, m, "parts/ mark.svg", '<svg xmlns="http://www.w3.org/2000/svg"/>\n');
+    add(dir, m, "parts/\u00a0mark.svg", '<svg xmlns="http://www.w3.org/2000/svg"/>\n');
+    add(dir, m, "parts/ mark.svg", '<svg xmlns="http://www.w3.org/2000/svg"/>\n');
     add(dir, m, "parts/it's.svg", '<svg xmlns="http://www.w3.org/2000/svg"/>\n');
     add(dir, m, "parts/look.css", [
       '@import "./base.css" layer(base) supports(font-family: "Open Sans") screen;',
@@ -392,8 +424,14 @@ test("what a stylesheet imports from the bundle, and what it only names, is buil
       // An address is a URL to Vite, `%20` a space; what a quote holds is
       // the file's name to its last character.
       '.spaced { background: url("./mark%20one.svg"), url(mark%20one.svg); }',
-      '.wide { background: url(" mark.svg"); }',
+      '.wide { background: url("\u00a0mark.svg"); }',
       ".quoted { background: url('it\\'s.svg'); }",
+      // Vite trims an unquoted target of any space JavaScript trims, and
+      // reads an image-set()'s spaces as one.
+      ".trimmed { background: url(\u00a0mark.svg\u3000); }",
+      '.folded { background-image: image-set("\u00a0mark.svg" 1x); }',
+      // Vite leaves a target that starts like a function call as written.
+      '.called { background: url("mark(1).svg"); }',
       // A selector and an at-rule's prelude name nothing Vite reads.
       '[data-icon="url(missing.svg)"] { color: red; }',
       "@supports (background: url(missing.svg)) { .s { color: red; } }",
@@ -477,6 +515,176 @@ test("each declaration Vite's own PostCSS finds a url() in is read", () => {
   expect(read.length).toBeGreaterThan(150);
   const missed = read.filter((css) => !stylesheetTargets(css).some((target) => target.includes("secret")));
   expect(missed).toEqual([]);
+});
+
+// What Vite itself reads from disk for a stylesheet at `parts/look.css`
+// that a module imports: each of `files` (paths from `parts/`, `../../x` out
+// of Vite's root) is made with a mark of its own, and what Vite copies as an
+// asset or inlines into the stylesheet is found again by its mark. Null when
+// Vite's build fails, which reads nothing into a site.
+const viteReads = async (css, files) => {
+  const top = mkdtempSync(join(tmpdir(), "vite-reads-"));
+  const root = join(top, "root");
+  try {
+    mkdirSync(join(root, "parts"), { recursive: true });
+    const marks = files.map((path, index) => {
+      const mark = `m${index}m`;
+      mkdirSync(join(root, "parts", path, ".."), { recursive: true });
+      writeFileSync(join(root, "parts", path), path.includes(".css") ? `.${mark} { color: red; }\n` : `<svg xmlns="http://www.w3.org/2000/svg"><!--${mark}--></svg>\n`);
+      return [path, mark];
+    });
+    writeFileSync(join(root, "parts/look.css"), css);
+    writeFileSync(join(root, "index.js"), 'import "./parts/look.css";\n');
+    let built;
+    try {
+      built = await viteBuild({ root, configFile: false, logLevel: "silent", base: "./", build: { write: false, assetsInlineLimit: 0, cssMinify: false, rollupOptions: { input: join(root, "index.js") } } });
+    } catch {
+      return null;
+    }
+    const written = [built]
+      .flat()
+      .flatMap(({ output }) => output)
+      .map((item) => (item.type === "asset" ? Buffer.from(item.source).toString() : item.code))
+      .join("\n");
+    return marks.filter(([, mark]) => written.includes(mark)).map(([path]) => path);
+  } finally {
+    rmSync(top, { recursive: true, force: true });
+  }
+};
+
+// Every space JavaScript's `trim` takes off, which Vite trims an unquoted
+// `url()` of, the ones CSS does not call a space too.
+const SPACES = [...Array(0x10000).keys()].map((code) => String.fromCharCode(code)).filter((c) => c.trim() === "");
+const code = (c) => `U+${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")}`;
+
+// For each space, a stylesheet that puts it before and after a target of
+// each shape Vite reads (`url()` and an `@import` bare and quoted, an
+// `image-set()` candidate bare, quoted and in a `url()`), inside a quote and
+// outside it; and the files of each target's name with the space, without
+// it, and with a plain space for it, at either end.
+const spaced = (space) => {
+  const files = [];
+  let count = 0;
+  const named = (kind) => {
+    const name = `n${count++}.${kind}`;
+    files.push(...new Set([name, `${space}${name}`, `${name}${space}`, `${space}${name}${space}`, ` ${name}`, `${name} `, ` ${name} `]));
+    return name;
+  };
+  const statements = [];
+  for (const at of [(name) => `${space}${name}`, (name) => `${name}${space}`]) {
+    for (const shape of ["url(_)", 'url("_")', "url('_')", "image-set(_ 1x)", 'image-set("_" 1x)', "image-set('_' 1x)", "image-set(url(_) 1x)", 'image-set(url("_") 1x)']) {
+      statements.push(`.r${count} { background: ${shape.replace("_", at(named("svg")))}; }`);
+    }
+    for (const shape of ['"_"', "'_'", "url(_)", 'url("_")']) statements.unshift(`@import ${shape.replace("_", at(named("css")))};`);
+  }
+  for (const shape of [`url(${space}"_")`, `url("_"${space})`, `image-set(${space}"_" 1x)`, `image-set("_"${space} 1x)`, `image-set(url(${space}"_") 1x)`]) {
+    statements.push(`.r${count} { background: ${shape.replace("_", named("svg"))}; }`);
+  }
+  for (const shape of [`url(${space}"_")`, `url("_"${space})`, `"_"${space}`]) statements.unshift(`@import ${shape.replace("_", named("css"))};`);
+  return { statements, files };
+};
+
+// What the preflight holds of `css`, as `check` reads each: the file before
+// a `?` or `#`, its path as the file system reads it.
+const held = (css) => [...new Set(stylesheetTargets(css).map((target) => posix.normalize(target.replace(/[?#].*$/s, "") || target)))].sort();
+
+// The preflight holds what Vite reads of a stylesheet, as Vite reads it,
+// for every space JavaScript trims, at either end of a target of each
+// shape, inside a quote and out: so a file the bundle lists builds, and one
+// it does not is refused. Vite builds each stylesheet itself; one whose
+// build fails is built a statement at a time, and a statement that fails
+// Vite's build reads nothing.
+test("the preflight holds what Vite reads of a target with spaces around it", async () => {
+  test.setTimeout(300_000);
+  expect(SPACES.map(code)).toEqual(["U+0009", "U+000A", "U+000B", "U+000C", "U+000D", "U+0020", "U+00A0", "U+1680", ...[...Array(11).keys()].map((n) => code(String.fromCharCode(0x2000 + n))), "U+2028", "U+2029", "U+202F", "U+205F", "U+3000", "U+FEFF"]);
+  const wrong = [];
+  for (const space of SPACES) {
+    const { statements, files } = spaced(space);
+    const whole = await viteReads(statements.join("\n"), files);
+    const parts = whole === null ? statements : [statements.join("\n")];
+    for (const css of parts) {
+      const read = whole === null ? await viteReads(css, files) : whole;
+      if (read === null) continue;
+      const holds = held(css);
+      const vite = [...new Set(read)].sort();
+      if (JSON.stringify(holds) !== JSON.stringify(vite)) {
+        wrong.push({ space: code(space), css, onlyVite: vite.filter((path) => !holds.includes(path)), onlyHeld: holds.filter((path) => !vite.includes(path)) });
+      }
+    }
+  }
+  expect(wrong).toEqual([]);
+});
+
+// Each of ESCAPES is a stylesheet Vite reads a file out of its root for,
+// and the preflight holds the target the refusal names.
+test("each stylesheet that reads out of the bundle is one Vite reads", async () => {
+  test.setTimeout(120_000);
+  const secret = mkdtempSync(join(tmpdir(), "vite-secret-"));
+  try {
+    for (const [css, target] of ESCAPES) {
+      const read = await viteReads(css, ["../../secret.css", "../../secret.png", "base.css", "mark.svg"]);
+      expect({ css, read }).toEqual({ css, read: expect.arrayContaining([expect.stringMatching(/^\.\.\/\.\.\/secret/)]) });
+      expect(stylesheetTargets(css)).toContain(target);
+    }
+    // `\/\/run/../..` is `//run/../..` to Vite, which hands it to the file
+    // system as it is, so its first name has to be a directory there.
+    writeFileSync(join(secret, "secret.png"), '<svg xmlns="http://www.w3.org/2000/svg"><!--rooted--></svg>\n');
+    const first = secret.split("/")[1];
+    const rooted = `.a { background: url(\\/\\/${first}/../..${secret}/secret.png); }\n`;
+    expect(stylesheetTargets(rooted)).toContain(`//${first}/../..${secret}/secret.png`);
+    // Vite's own read of the root one, the mark only that file holds.
+    const top = mkdtempSync(join(tmpdir(), "vite-reads-"));
+    try {
+      mkdirSync(join(top, "parts"), { recursive: true });
+      writeFileSync(join(top, "parts/look.css"), rooted);
+      writeFileSync(join(top, "index.js"), 'import "./parts/look.css";\n');
+      const built = await viteBuild({ root: top, configFile: false, logLevel: "silent", base: "./", build: { write: false, assetsInlineLimit: 0, cssMinify: false, rollupOptions: { input: join(top, "index.js") } } });
+      const written = [built].flat().flatMap(({ output }) => output).filter((item) => item.type === "asset").map((item) => Buffer.from(item.source).toString());
+      expect(written.some((text) => text.includes("rooted"))).toBe(true);
+    } finally {
+      rmSync(top, { recursive: true, force: true });
+    }
+  } finally {
+    rmSync(secret, { recursive: true, force: true });
+  }
+});
+
+// Vite leaves some targets as written, for the browser to fetch, and reads
+// the rest: an address (`https://`, but `HTTPS://` only in an `@import`),
+// `data:`, a fragment, a `url()` that starts like a function call as it is
+// written (`logo(1).png`, though not `foo\(bar.png`), an `@import` with a
+// query. The preflight holds just what Vite reads, and each case builds.
+test("what Vite leaves as written the preflight leaves, and what it reads is held", async () => {
+  test.setTimeout(120_000);
+  const cases = [
+    ['.a { background: url("logo(1).png"); }', ["logo(1).png"]],
+    [".a { background: url(foo\\(bar.png); }", ["foo(bar.png"]],
+    [".a { background: url(var(--x)); }", ["var(--x)"]],
+    ['@import "a(b).css";', ["a(b).css"]],
+    [".a { background: url(https://h/x.png); }", []],
+    [".a { background: url(HTTPS://h/x.png); }", ["HTTPS:/h/x.png"]],
+    ['@import "HTTPS://h/x.css";', []],
+    ['@import "//h/x.css";', []],
+    ['.a { background: url(" data:image/png,x"); }', []],
+    [".a { background: url(#x); }", []],
+    ['@import "q.css?x";', ["q.css"]],
+    ['.a { background: url("q.svg?x"); }', ["q.svg"]],
+    // An image-set()'s match ends at the `)` an url() escapes until that
+    // url() is rewritten, and its url()s are matched again folded, where a
+    // `\` and a line end is an escaped space.
+    [".a { background: image-set(url(a\\).svg) 1x, x.svg 2x); }", ["a).svg", "x.svg"]],
+    [".a { background: image-set(url(a\\\nb.svg) 1x); }", ["a b.svg"]],
+    // postcss-import reads an @import's url() as postcss-value-parser does,
+    // trimmed of U+000B, which CSS calls a bad url.
+    ["@import url(\vq.css);", ["q.css"]],
+  ];
+  const wrong = [];
+  for (const [css, files] of cases) {
+    const read = await viteReads(`${css}\n`, files);
+    const holds = held(css);
+    if (read === null || JSON.stringify(holds) !== JSON.stringify([...read].sort())) wrong.push({ css, read, holds });
+  }
+  expect(wrong).toEqual([]);
 });
 
 // An app's tsconfig.json extends the one `ljos check` writes into `.ljos/`
