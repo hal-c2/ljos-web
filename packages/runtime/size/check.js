@@ -11,7 +11,7 @@ const PAGE = 250_000;
 // 30 kB until ljos_reactive's run semantics (ljos-ui 18f6d6ec, 3bdb194e) took
 // it to 33,681 B gzip on main's CI (33,771 B here): correctness, not weight.
 const KERNEL = 34_000;
-// DECISION: the compiler's wasm within 1,410 kB gzip and its JS within 7 kB.
+// DECISION: the compiler's wasm within 1,410 kB gzip and its JS within 7.5 kB.
 // It is fetched once, on a page's first compile, and no frame waits on it;
 // the budget is what it is (1,246 kB with the Ljós dialect: ljos-ui's
 // desugar at its pin, the TypeScript erasure, and the table of where Qt's
@@ -20,6 +20,9 @@ const KERNEL = 34_000;
 // seen when it comes.
 // 1,300 kB until 58958194 lowered Qt QML with qml_compat (1,224 kB to
 // 1,380 kB) and ljos-ui 477d68b4's front end (to 1,403,012 B on main's CI).
+// ljos-ui 2dafe70a's native-look styles grew qt_types' own table by 22.7 kB
+// gzip (1,440,050 B here, #480); wasm-opt without the passes that compress
+// worse (mise-tasks/build/wasm-compiler) took it back to 1,366,194 B.
 const COMPILER_WASM = 1_410_000;
 // The JS was 5 kB, against 4,061 B. It went over at ad12356 (4,963 B to
 // 5,301 B: a live example's files are its own, and what it names and has
@@ -31,7 +34,10 @@ const COMPILER_WASM = 1_410_000;
 // page's build drops: 3.5 kB without them.
 // 6.5 kB until faces (5cc28dba) and compat's `compat`, `style` and `kept`
 // (ed9fbc39) took it to 6,844 B, half of that comments.
-const COMPILER_JS = 7_000;
+// 7 kB until a ShellLoader's part importing the page's own modules (72718e5f)
+// and its `imports`, `built` and `behind` (#452: 2f800096, 2d7939d0) took it
+// to 7,287 B (#480): what a shell needs of the linker, not weight to shed.
+const COMPILER_JS = 7_500;
 const COMPILER = /ljos_web_compiler/;
 // DECISION: View3D's renderer within 1,500 kB gzip of wasm and 30 kB of its
 // glue. Only a page that makes a View3D on it fetches them, once, and that is
