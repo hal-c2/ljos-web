@@ -120,17 +120,16 @@ function qmldir(text) {
   return { module, files };
 }
 
-// What each of `paths` imports, as the compiler reads it: a reading of ours
-// would differ from its parser somewhere, and what it lets past is then what
-// the compiler reads from outside the bundle.
 // The files of a bundle the preflight reads for what they import: every
 // document and script the compiler compiles, no declaration file.
 export const readsImports = (path) => /\.(?:qml|ljos|js|ts|lts)$/.test(path) && !path.endsWith(".d.ts");
 
 // What `qmlc --imports` says each of `paths` in `dir` imports, as the
-// preflight holds it to the bundle. A site's builder writes its manifest's
-// imports from the same reading, so a file that does not parse stops it
-// too, rather than reading as one that imports nothing.
+// preflight holds it to the bundle. It is the compiler's reading, not one of
+// ours: ours would differ from its parser somewhere, and what it let past
+// would be what the compiler reads from outside the bundle. A site's builder
+// writes its manifest's imports from the same reading, so a file that does
+// not parse stops it too, rather than reading as one that imports nothing.
 export function importsOf(dir, paths, qmlc = process.env.QMLC ?? "qmlc") {
   qmlc = compilerAt(qmlc);
   const ran = runCompiler(qmlc, ["--imports", ...paths], { cwd: dir, encoding: "utf8", maxBuffer: 1 << 28 });
