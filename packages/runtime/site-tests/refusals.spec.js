@@ -3,7 +3,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { buildSite } from "../site.js";
+import { buildSite, importsOf, readsImports } from "../site.js";
 import { bundle, design, qmlc } from "./bundle.js";
 
 const file = (manifest, path) => manifest.files.find((entry) => entry.path === path);
@@ -224,6 +224,24 @@ test("a script that is an ES module is read as one and built", async () => {
   });
   try {
     await expect(buildSite({ dir: made.dir, out: made.out, qmlc, with: [design] })).resolves.toMatchObject({ out: made.out });
+  } finally {
+    made.remove();
+  }
+});
+
+// A site's builder (site-ljos's build.mjs) writes the manifest's imports
+// from the reader the preflight holds them to: the same files, and a file
+// that does not parse stops it rather than reading as one that imports
+// nothing.
+test("what a bundle imports is read as the preflight reads it, and a file that does not parse stops it", () => {
+  const made = bundle("project", (dir, m) => add(dir, m, "parts/later.js", '.pragma library\nfunction later() { return import("ljos-web/QtQuick/Shapes"); }\n'));
+  try {
+    const { files } = JSON.parse(readFileSync(join(made.dir, "ljos-site.json"), "utf8"));
+    const read = files.map(({ path }) => path).filter(readsImports);
+    expect(read).toEqual(expect.arrayContaining(["Shell.qml", "parts/later.js"]));
+    expect(importsOf(made.dir, read, qmlc).find(({ file }) => file === "parts/later.js").modules).toEqual(["QtQuick.Shapes"]);
+    writeFileSync(join(made.dir, "Shell.qml"), `import\n${readFileSync(join(made.dir, "Shell.qml"), "utf8")}`);
+    expect(() => importsOf(made.dir, read, qmlc)).toThrow(/Shell\.qml:\d+:\d+: /);
   } finally {
     made.remove();
   }
