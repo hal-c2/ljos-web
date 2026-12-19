@@ -267,7 +267,7 @@ test("Ljós's own modules name Basic's file of each control they have no file of
     "QtQuick/Controls/Basic/Button.qml": "",
     "QtQuick/Controls/Basic/CheckBox.qml": "",
     "QtQuick/Controls/Basic/TabButton.qml": "",
-    "QtQuick/Controls/Basic/RangeSlider.qml": "",
+    "QtQuick/Controls/Basic/Gauge.qml": "",
     "Ljos/Controls/Button.qml": "",
     "Ljos/Controls/Card.qml": "",
     "Ljos/Controls/Theme.qml": singleton,
@@ -301,8 +301,10 @@ test("Ljós's own modules name Basic's file of each control they have no file of
   );
   expect(made.get("Ljos/Controls/impl/qmldir")).toBe(qmldir("module Ljos.Controls.impl", "PopupShade 1.0 PopupShade.qml"));
   expect(made.get("Ljos/Design/qmldir")).toBe(qmldir("module Ljos.Design", "singleton Colors 1.0 Colors.qml", "PressBehavior 1.0 PressBehavior.qml"));
-  // RangeSlider is not a control of Ljós's API, so neither of its modules has it.
-  expect(DRAWN).not.toContain("RangeSlider");
+  // A Basic file of no control Ljós draws is in neither of its modules.
+  // Every control Basic has is drawn since ljos-ui 6967d3d1 (RangeSlider was
+  // the last), so a made-up one stands in.
+  expect(DRAWN).not.toContain("Gauge");
 });
 
 test("Ljós's own modules, Ljos.Design and the Observer are copied with its controls, and their qmldirs are as the engine makes them", () => {
