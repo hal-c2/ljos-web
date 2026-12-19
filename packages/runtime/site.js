@@ -159,16 +159,24 @@ function within(from, to) {
 // bundler's matcher makes of it is its own to say, so each pattern is read
 // as though it were written out: more than it can match, never less. What
 // stays a matcher (`*`, `?`, a class) matches only names a directory lists,
-// and none of those is `..`.
-export function expanded(glob, limit = 1024) {
+// and none of those is `..`. A bundle is no one's to trust, so the reading
+// stops as soon as it passes `limit` patterns or `depth` groups one inside
+// another: what it has read is never more than that, and never deeper than
+// the stack holds.
+export function expanded(glob, limit = 1024, depth = 64) {
   let at = 0;
+  let inside = 0;
   // Where a group is never closed: read once, not again from each group
   // around it.
   const open = new Set();
   const product = (left, right) => {
     const out = new Set();
-    for (const a of left) for (const b of right) out.add(a + b);
-    if (out.size > limit) throw expanded;
+    for (const a of left) {
+      for (const b of right) {
+        out.add(a + b);
+        if (out.size > limit) throw expanded;
+      }
+    }
     return [...out];
   };
   // The patterns from here to one of `stops`, or to the end.
@@ -182,16 +190,26 @@ export function expanded(glob, limit = 1024) {
   const group = (opener, separator, close) => {
     const start = at;
     if (open.has(start)) return null;
+    if (++inside > depth) throw expanded;
     at += opener.length;
-    const alternatives = [];
+    // Each alternative once: `{a,a}` is one pattern, and a group is held to
+    // `limit` as it grows, not once a product of it has been made.
+    const alternatives = new Set();
     for (;;) {
-      alternatives.push(...sequence([separator, close]));
+      for (const one of sequence([separator, close])) {
+        alternatives.add(one);
+        if (alternatives.size > limit) throw expanded;
+      }
       if (at >= glob.length) {
         open.add(start);
         at = start;
+        inside -= 1;
         return null;
       }
-      if (glob[at++] === close) return { alternatives, many: glob.slice(start, at).includes(separator) };
+      if (glob[at++] === close) {
+        inside -= 1;
+        return { alternatives: [...alternatives], many: glob.slice(start, at).includes(separator) };
+      }
     }
   };
   const piece = () => {
@@ -329,8 +347,11 @@ export function check(dir, qmlc = process.env.QMLC ?? "qmlc") {
     if (!Array.isArray(globs)) throw new SiteError(`${qmlc} does not list what the bundler expands: it is older than this ljos-web`);
     for (const glob of globs) {
       const patterns = expanded(glob);
-      if (patterns === null) throw new SiteError(`${path} imports ${glob}, which has more alternatives than the preflight reads`);
+      if (patterns === null) throw new SiteError(`${path} imports ${glob}, which has more alternatives than the preflight reads, or nests deeper`);
       for (const pattern of patterns) {
+        // A scheme is no path, wherever the wildcard after it starts: in
+        // `https:*` its head would read as the importer's own directory.
+        if (/^[a-z][a-z0-9+.-]*:/i.test(pattern)) throw new SiteError(`${path} imports ${glob}, which is outside the bundle`);
         const parts = pattern.split("/");
         const wild = parts.findIndex((part) => /[*?[\]{}()]/.test(part));
         const head = wild < 0 ? pattern : parts.slice(0, wild).join("/") || (pattern.startsWith("/") ? "/" : ".");
