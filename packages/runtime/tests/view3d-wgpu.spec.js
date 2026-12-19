@@ -501,8 +501,10 @@ for (const backend of ["webgpu", "webgl2"]) {
     // A picture on WebGL 2 is done when its fence says so (QtQuick3D/wgpu.js).
     // Here fences made while `holding` say they are not done until
     // `release()`, and done from then, whatever the GPU underneath says: the
-    // GPU's work, finished where a test says. Every animation frame the page
-    // asks for is counted, but for the test's own.
+    // GPU's work, finished where a test says. Those made while `onTime` is
+    // set too are done as they are made: a GPU that keeps up, which the
+    // machine's own may not (SwiftShader on a busy CI runner). Every
+    // animation frame the page asks for is counted, but for the test's own.
     const HELD = `
       window.frameAsks = 0;
       const asked = window.requestAnimationFrame;
@@ -528,10 +530,11 @@ for (const backend of ["webgpu", "webgl2"]) {
       // Each fence made while holding, and whether it is done.
       const held = new Map();
       window.holding = false;
+      window.onTime = false;
       window.fenceChecks = 0;
       proto.fenceSync = function (...args) {
         const fence = fenceSync.apply(this, args);
-        if (window.holding) held.set(fence, false);
+        if (window.holding) held.set(fence, window.onTime);
         return fence;
       };
       proto.getSyncParameter = function (fence, name) {
@@ -602,8 +605,11 @@ for (const backend of ["webgpu", "webgl2"]) {
       // view rests after each, as long as it took.
       const took = (await gpuTimes(page, 6)).slice(2);
       expect(Math.min(...took), `the GPU took ${took.join(", ")} ms, each frame held 80 ms once laid out`).toBeGreaterThanOrEqual(80);
+      // Let go to a GPU the test says keeps up, not to the machine's: where
+      // the machine's draws in software on a busy CPU, a check of its fence
+      // is late too, and the view rightly goes on watching its frames.
       await page.evaluate(() => {
-        window.holding = false;
+        window.onTime = true;
         window.makingFor = 0;
         window.release();
       });
