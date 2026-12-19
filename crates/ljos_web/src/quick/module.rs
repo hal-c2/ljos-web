@@ -229,9 +229,9 @@ pub(crate) fn imports(source: &str, name: &str) -> Result<crate::Imports, Vec<Er
 
 /// Every specifier `program`'s `import`s and `export … from`s name, once
 /// each and as written, that `kept` keeps. The compiled module hands each
-/// to the bundler as it is, so a package's name and a URL are listed too:
-/// whoever holds a project to a list sees all it would read, and refuses
-/// what is not the project's.
+/// to the bundler as it is, so a URL is listed too, and a package's bare
+/// name among `packages`: whoever holds a project to a list sees all it
+/// would read, and refuses what is not the project's.
 ///
 /// Of ljos-web's own, what its package exports tells apart: a QML module
 /// (`ljos-web/QtQuick/Controls`, an export with a capital) is listed as the
@@ -259,13 +259,35 @@ pub(crate) fn specifiers(program: &Program<'_>, kept: impl Fn(&str) -> bool) -> 
                 }
             }
             Some(_) => {}
-            None if !found.paths.iter().any(|seen| seen == path) => {
-                found.paths.push(path.to_string());
+            None if is_bare(path) => {
+                if !found.packages.iter().any(|seen| seen == path) {
+                    found.packages.push(path.to_string());
+                }
             }
-            None => {}
+            None => {
+                if !found.paths.iter().any(|seen| seen == path) {
+                    found.paths.push(path.to_string());
+                }
+            }
         }
     }
     found
+}
+
+/// A specifier that is neither a path (`./`, `../`, `/`) nor a URL: a
+/// package's, which the bundler never looks for beside the file, though
+/// one there has its name.
+fn is_bare(specifier: &str) -> bool {
+    let scheme = specifier.split_once(':').is_some_and(|(scheme, _)| {
+        scheme.starts_with(|first: char| first.is_ascii_alphabetic())
+            && scheme
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || "+.-".contains(c))
+    });
+    !(specifier.starts_with("./")
+        || specifier.starts_with("../")
+        || specifier.starts_with('/')
+        || scheme)
 }
 
 /// The package a site's modules come from, `Options::qt_module`'s default,

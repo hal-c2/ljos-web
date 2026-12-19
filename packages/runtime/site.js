@@ -228,6 +228,11 @@ export function check(dir, qmlc = process.env.QMLC ?? "qmlc") {
       if (!listed.has(at) && !directory) throw new SiteError(`${path} imports ${target}, which is not listed`);
     }
   }
+  // A bare specifier a module names is a package's, which the bundler
+  // finds outside the bundle, never a listed file or directory of its name.
+  for (const { file: path, packages = [] } of read) {
+    if (packages.length) throw new SiteError(`${path} imports the package ${packages[0]}; a site imports only its own files and the modules ljos-web provides`);
+  }
   for (const { file: path, modules: taken } of read) {
     for (const module of taken) {
       if (!own.has(module) && !imports.includes(module)) throw new SiteError(`${path} imports ${module}, which the manifest neither lists as a module nor imports`);
