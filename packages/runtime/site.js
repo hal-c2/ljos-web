@@ -123,7 +123,16 @@ function qmldir(text) {
 // What each of `paths` imports, as the compiler reads it: a reading of ours
 // would differ from its parser somewhere, and what it lets past is then what
 // the compiler reads from outside the bundle.
-function importsOf(dir, paths, qmlc) {
+// The files of a bundle the preflight reads for what they import: every
+// document and script the compiler compiles, no declaration file.
+export const readsImports = (path) => /\.(?:qml|ljos|js|ts|lts)$/.test(path) && !path.endsWith(".d.ts");
+
+// What `qmlc --imports` says each of `paths` in `dir` imports, as the
+// preflight holds it to the bundle. A site's builder writes its manifest's
+// imports from the same reading, so a file that does not parse stops it
+// too, rather than reading as one that imports nothing.
+export function importsOf(dir, paths, qmlc = process.env.QMLC ?? "qmlc") {
+  qmlc = compilerAt(qmlc);
   const ran = runCompiler(qmlc, ["--imports", ...paths], { cwd: dir, encoding: "utf8", maxBuffer: 1 << 28 });
   if (ran.error) throw new SiteError(`could not run ${qmlc}: ${ran.error.message}`);
   if (ran.status !== 0) throw new SiteError(`${qmlc} could not read what the bundle imports:\n${ran.stderr.trim()}`);
@@ -223,7 +232,7 @@ export function check(dir, qmlc = process.env.QMLC ?? "qmlc") {
   // What the compiler would read for a path import is the bundle's too: the
   // manifest's promise holds only if it never reads past what is listed. A
   // `.d.ts` file is an editor's, which the compiler never reads.
-  const read = importsOf(dir, [...listed].filter((path) => /\.(?:qml|ljos|js|ts|lts)$/.test(path) && !path.endsWith(".d.ts")), qmlc);
+  const read = importsOf(dir, [...listed].filter(readsImports), qmlc);
   for (const { file: path, paths } of read) {
     for (const target of paths) {
       const at = within(path, target);
