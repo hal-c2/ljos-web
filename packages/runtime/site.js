@@ -178,7 +178,11 @@ export function check(dir, qmlc = process.env.QMLC ?? "qmlc") {
   if (!/\.(?:qml|ljos)$/.test(entry) || !listed.has(entry)) throw new SiteError(`the entry ${entry} is not a listed document`);
   if (theme !== undefined && !listed.has(theme)) throw new SiteError(`the theme ${theme} is not a listed file`);
 
-  // The project's own modules, each once and each where its qmldir says.
+  // The project's own modules, each once and each where its qmldir says,
+  // and none of a name ljos-web provides: `ljos-web/QtQuick/Shapes` is the
+  // runtime's module whatever the bundle holds, so one name would be two
+  // modules and the manifest could leave the runtime's out.
+  const offered = new Map(provided().modules.map((entry) => [entry.module, entry]));
   const own = new Set();
   const named = new Set();
   for (const { module, qmldir: file } of modules) {
@@ -191,6 +195,7 @@ export function check(dir, qmlc = process.env.QMLC ?? "qmlc") {
       if (!listed.has(path)) throw new SiteError(`${file} names ${path}, which is not listed`);
     }
     if (own.has(module)) throw new SiteError(`${module} is in modules twice: two directories would claim it`);
+    if (offered.has(module)) throw new SiteError(`${module} is the project's own and a module ljos-web provides: one name would be two modules`);
     own.add(module);
     named.add(file);
   }
@@ -210,7 +215,6 @@ export function check(dir, qmlc = process.env.QMLC ?? "qmlc") {
   }
 
   // What it takes from ljos-web, sorted and once, each provided by it.
-  const offered = new Map(provided().modules.map((entry) => [entry.module, entry]));
   imports.forEach((module, index) => {
     if (index > 0 && imports[index - 1] >= module) throw new SiteError(`imports is not sorted, each once: ${imports[index - 1]} before ${module}`);
     if (own.has(module)) throw new SiteError(`${module} is in imports and is the project's own`);
