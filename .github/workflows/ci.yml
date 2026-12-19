@@ -105,6 +105,12 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: ${{ steps.browsers.outputs.cache-primary-key }}
+      # The kernel's and the compiler's wasm against their budgets, as setup
+      # built them (size/check.js --built); test:size, which builds pages and
+      # View3D too, is local. Main went over both unseen (#488).
+      - name: the kernel's and the compiler's wasm within their budgets
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: node packages/runtime/size/check.js --built
       # The types and the code grammar are checked in the check job
       # (mise run check).
       # Each whatever came before it, so one run shows which kernel a failure is on.

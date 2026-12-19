@@ -3,6 +3,11 @@
 // compiler (`ljos-web/compiler`) is no part of such a page: it is a line of
 // its own, what a page that compiles fetches the first time it does.
 // usage: node size/check.js <solid dist> <wasm dist>
+//        node size/check.js --built
+// --built measures only the kernel's and the compiler's wasm and the
+// compiler's JS, as `build:kernel` and `build:wasm-compiler` leave them in
+// the package: no page build and no View3D, so CI's browser job, which
+// builds both anyway, holds them to their budgets in under a second.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -64,6 +69,12 @@ function sizes(dist) {
     });
 }
 
+const compiler = join(import.meta.dirname, "../compiler");
+const measured = (name, dir = compiler) => {
+  const bytes = readFileSync(join(dir, name));
+  return { name, raw: bytes.length, gzip: gzipSync(bytes, { level: 9 }).length };
+};
+const built = process.argv[2] === "--built";
 let failed = false;
 const over = (what, size, budget) => {
   const line = `${what}: ${size} B gzip (budget ${budget} B)`;
@@ -72,7 +83,13 @@ const over = (what, size, budget) => {
     console.error(`over budget: ${line}`);
   } else console.log(line);
 };
-for (const [kernel, dist] of [["solid", process.argv[2]], ["wasm", process.argv[3]]]) {
+if (built) {
+  // The bytes a page's build copies into its assets (test:size measures that copy).
+  const kernel = measured("ljos_web_kernel.wasm", join(import.meta.dirname, "../kernel"));
+  console.log(`kernel ${kernel.name}: ${kernel.raw} B, ${kernel.gzip} B gzip`);
+  over("kernel wasm", kernel.gzip, KERNEL);
+}
+for (const [kernel, dist] of built ? [] : [["solid", process.argv[2]], ["wasm", process.argv[3]]]) {
   const files = sizes(dist);
   for (const file of files) console.log(`${kernel} ${file.name}: ${file.raw} B, ${file.gzip} B gzip`);
   over(`${kernel} page`, files.reduce((sum, file) => sum + file.gzip, 0), PAGE);
@@ -97,11 +114,6 @@ for (const [kernel, dist] of [["solid", process.argv[2]], ["wasm", process.argv[
     } else over("kernel wasm", wasm[0].gzip, KERNEL);
   }
 }
-const compiler = join(import.meta.dirname, "../compiler");
-const measured = (name, dir = compiler) => {
-  const bytes = readFileSync(join(dir, name));
-  return { name, raw: bytes.length, gzip: gzipSync(bytes, { level: 9 }).length };
-};
 const wasm = measured("ljos_web_compiler.wasm");
 console.log(`compiler ${wasm.name}: ${wasm.raw} B, ${wasm.gzip} B gzip`);
 over("compiler wasm", wasm.gzip, COMPILER_WASM);
@@ -110,7 +122,7 @@ const scripts = ["index.js", "modules.js", "link.js"].map((name) => measured(nam
 for (const script of scripts) console.log(`compiler ${script.name}: ${script.raw} B, ${script.gzip} B gzip`);
 over("compiler js", scripts.reduce((sum, script) => sum + script.gzip, 0), COMPILER_JS);
 const view3d = join(import.meta.dirname, "../QtQuick3D/wgpu");
-for (const [what, name, budget] of [
+for (const [what, name, budget] of built ? [] : [
   ["3D wasm", "ljos_web_3d_bg.wasm", VIEW3D_WASM],
   ["3D js", "ljos_web_3d.js", VIEW3D_JS],
 ]) {
