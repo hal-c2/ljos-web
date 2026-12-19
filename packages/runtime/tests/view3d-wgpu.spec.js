@@ -17,6 +17,60 @@ test.use({
   deviceScaleFactor: 1,
 });
 
+// Whether WebGPU draws in this browser, asked of WebGPU alone and none of
+// the renderer, once a worker: a canvas cleared red, read back from the page
+// as the tests read their pictures. An adapter is not enough: a runner's
+// Chromium, with no GPU, offered one (SwiftShader) whose canvases stayed
+// black and whose instance went ("A valid external Instance reference no
+// longer exists"). A test that needs WebGPU to draw skips where it does not,
+// saying what it asked and what it got; where it does, the test runs, so a
+// renderer that stops drawing on a GPU that draws fails.
+let webgpu = null;
+test.beforeAll(async ({ browser }, testInfo) => {
+  webgpu ??= await webgpuDraws(browser, testInfo.project.use.baseURL);
+});
+const drawsOnWebGPU = () => test.skip(!webgpu.draws, `WebGPU does not draw here: ${webgpu.why}`);
+async function webgpuDraws(browser, baseURL) {
+  const page = await browser.newPage({ viewport: { width: 64, height: 64 }, deviceScaleFactor: 1 });
+  const said = [];
+  try {
+    // On the tests' own origin: WebGPU is only a secure context's, and
+    // about:blank's document, as setContent writes it, has no navigator.gpu.
+    // What the browser says is heard from then on: the address is any.
+    await page.goto(new URL("/favicon.ico", baseURL).href);
+    page.on("console", (message) => message.type() === "error" && said.push(message.text()));
+    page.on("pageerror", (error) => said.push(error.message));
+    await page.setContent('<body style="margin:0;background:#000"><canvas width="64" height="64"></canvas></body>');
+    const asked = await page.evaluate(async () => {
+      if (!navigator.gpu) return { why: "the page has no navigator.gpu" };
+      const adapter = await navigator.gpu.requestAdapter();
+      if (!adapter) return { why: "WebGPU has no adapter" };
+      const { vendor, architecture, description } = adapter.info ?? {};
+      const name = [vendor, architecture, description].filter(Boolean).join(", ") || "an adapter that gives no name";
+      const device = await adapter.requestDevice();
+      const context = document.querySelector("canvas").getContext("webgpu");
+      context.configure({ device, format: navigator.gpu.getPreferredCanvasFormat(), alphaMode: "opaque" });
+      const encoder = device.createCommandEncoder();
+      const view = context.getCurrentTexture().createView();
+      encoder.beginRenderPass({ colorAttachments: [{ view, clearValue: { r: 1, g: 0, b: 0, a: 1 }, loadOp: "clear", storeOp: "store" }] }).end();
+      device.queue.submit([encoder.finish()]);
+      await device.queue.onSubmittedWorkDone();
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      return { name };
+    });
+    if (asked.why) return { draws: false, why: asked.why };
+    const [got] = await pixels(page, [[32, 32]]);
+    const [red, green, blue] = got.split(" ").map(Number);
+    if (red >= 252 && green <= 3 && blue <= 3 && !said.length) return { draws: true };
+    const told = said.length ? `, and the browser said: ${said.join(" | ")}` : "";
+    return { draws: false, why: `a canvas ${asked.name} cleared red shows ${got}${told}` };
+  } catch (error) {
+    return { draws: false, why: `clearing a canvas threw: ${error.message}${said.length ? `, and the browser said: ${said.join(" | ")}` : ""}` };
+  } finally {
+    await page.close();
+  }
+}
+
 const HIDDEN = `
   delete Navigator.prototype.gpu;
   if (self.WorkerNavigator) delete WorkerNavigator.prototype.gpu;
@@ -149,6 +203,7 @@ async function madeAndAsked(page, asked) {
 
 for (const backend of ["webgpu", "webgl2"]) {
   test.describe(backend, () => {
+    if (backend === "webgpu") test.beforeEach(drawsOnWebGPU);
     // A scene that never rests (`endless`: each picture asks for the next)
     // always has one due, so it is shown once it drew, not once it rests.
     async function show(page, scene, { endless = false } = {}) {
@@ -1679,6 +1734,8 @@ test.describe("a View3D no one asked a renderer of", () => {
   // A file the page has made something of, read again ahead of wgpu by a
   // view that goes before its fetch is back: the bytes go with the view.
   test("bytes fetched again for a reader that goes before they are here are not held", async ({ page }) => {
+    // Its views draw on WebGPU where there is an adapter.
+    drawsOnWebGPU();
     await page.goto("/?scene=wgpu_beside");
     await page.waitForFunction(() => window.ready);
     const scene = await sceneOf(page);
@@ -2730,7 +2787,7 @@ View3d.prototype.${call} = function (...args) {
   test("draws on wgpu where WebGPU has an adapter", async ({ page }) => {
     await page.goto("/?scene=shaded3d");
     await page.waitForFunction(() => window.ready);
-    test.skip(!(await page.evaluate(async () => !!(await navigator.gpu?.requestAdapter()))), "WebGPU has no adapter here");
+    drawsOnWebGPU();
     expect(await (await drawn(page)).jsonValue()).toBe("wgpu");
   });
 
@@ -2749,7 +2806,7 @@ View3d.prototype.${call} = function (...args) {
     });
     await page.goto("/?scene=shaded3d");
     await page.waitForFunction(() => window.ready);
-    test.skip(!(await page.evaluate(async () => !!(await navigator.gpu?.requestAdapter()))), "WebGPU has no adapter here");
+    drawsOnWebGPU();
     expect(await (await drawn(page)).jsonValue()).toBe("wgpu");
     await page.evaluate(async () => {
       window.canvas = document.querySelector(".qq-view3d");
@@ -2785,7 +2842,7 @@ View3d.prototype.${call} = function (...args) {
     });
     await page.goto("/?scene=shaded3d");
     await page.waitForFunction(() => window.ready);
-    test.skip(!(await page.evaluate(async () => !!(await navigator.gpu?.requestAdapter()))), "WebGPU has no adapter here");
+    drawsOnWebGPU();
     expect(await (await drawn(page)).jsonValue()).toBe("wgpu");
     await page.evaluate(async () => {
       window.frames = document.querySelector(".qq-view3d").$view3d.frames;
@@ -2830,7 +2887,7 @@ View3d.prototype.${call} = function (...args) {
     });
     await page.goto("/?scene=shaded3d");
     await page.waitForFunction(() => window.ready);
-    test.skip(!(await page.evaluate(async () => !!(await navigator.gpu?.requestAdapter()))), "WebGPU has no adapter here");
+    drawsOnWebGPU();
     expect(await (await drawn(page)).jsonValue()).toBe("wgpu");
     await page.evaluate(async () => {
       window.frames = document.querySelector(".qq-view3d").$view3d.frames;
@@ -2856,7 +2913,7 @@ View3d.prototype.${call} = function (...args) {
     await page.addInitScript(LOSABLE);
     await page.goto("/?scene=shaded3d");
     await page.waitForFunction(() => window.ready);
-    test.skip(!(await page.evaluate(async () => !!(await navigator.gpu?.requestAdapter()))), "WebGPU has no adapter here");
+    drawsOnWebGPU();
     expect(await (await drawn(page)).jsonValue()).toBe("wgpu");
     await page.evaluate(async () => {
       const address = performance.getEntriesByType("resource").find(({ name }) => /\/wgpu\/ljos_web_3d\.js/.test(name)).name;
@@ -2901,7 +2958,7 @@ View3d.prototype.${call} = function (...args) {
     await page.addInitScript(LOSABLE);
     await page.goto("/?scene=shaded3d");
     await page.waitForFunction(() => window.ready);
-    test.skip(!(await page.evaluate(async () => !!(await navigator.gpu?.requestAdapter()))), "WebGPU has no adapter here");
+    drawsOnWebGPU();
     expect(await (await drawn(page)).jsonValue()).toBe("wgpu");
     await page.evaluate(async () => {
       const address = performance.getEntriesByType("resource").find(({ name }) => /\/wgpu\/ljos_web_3d\.js/.test(name)).name;
@@ -2934,7 +2991,7 @@ View3d.prototype.${call} = function (...args) {
     await page.addInitScript(LOSABLE);
     await page.goto("/?scene=wgpu_two");
     await page.waitForFunction(() => window.ready);
-    test.skip(!(await page.evaluate(async () => !!(await navigator.gpu?.requestAdapter()))), "WebGPU has no adapter here");
+    drawsOnWebGPU();
     await page.waitForFunction(() => {
       const views = [...document.querySelectorAll(".qq-view3d")];
       return views.length === 2 && views.every(({ $view3d: state }) => state.renderer === "wgpu" && state.frames > 0);
@@ -3126,6 +3183,8 @@ test("a singleton that draws in space asks for the renderer first thing as it is
 });
 
 test("a page whose View3D is in a document inside its own, on wgpu, asks for the renderer before its first view is made", async ({ page }) => {
+  // Its views draw on WebGPU where there is an adapter.
+  drawsOnWebGPU();
   await page.addInitScript(MARK_FIRST_VIEW);
   await page.goto("/?scene=wgpu_nested&view3d=wgpu");
   await page.waitForFunction(() => window.ready);

@@ -387,10 +387,11 @@ jobs:
           retention-days: 1
       # View3D drawn by wgpu (view3d-wgpu.spec), here as this job already
       # has the rust-3d job's renderer and Chromium: ci.yml's browser job
-      # would build the renderer again, cold. Chromium has no WebGPU
-      # adapter on a runner and draws WebGL 2 in software (SwiftShader),
-      # as it does on a desktop's headless Chromium, so the spec runs
-      # here as it runs there; its WebGPU-only tests say they skip.
+      # would build the renderer again, cold. Chromium draws WebGL 2 in
+      # software here (SwiftShader). It offers WebGPU an adapter too, which
+      # drew nothing on a runner (black canvases, its instance gone), so
+      # the spec first asks WebGPU itself to clear a canvas, and its
+      # WebGPU tests skip, saying what the canvas showed, where it did not.
       - name: View3D drawn by wgpu, on the Solid kernel
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm --filter ljos-web exec playwright test -c tests view3d-wgpu.spec
