@@ -199,8 +199,10 @@ pub(crate) fn compile(
 }
 
 /// The paths `source`, the module `name`, imports from and exports from,
-/// read from the TypeScript it is once its Ljós syntax is written away:
-/// every [`specifiers`] but `@ljos/core`.
+/// and those its `import("…")`s name, read from the TypeScript it is once
+/// its Ljós syntax is written away: every [`specifiers`] but `@ljos/core`,
+/// which the compiler writes to the runtime only where an `import`
+/// statement names it, so an `import("@ljos/core")` is a package's.
 pub(crate) fn imports(source: &str, name: &str) -> Result<crate::Imports, Vec<Error>> {
     let desugared = ljos_syntax::desugar(source);
     if is_lts(name) && !desugared.diagnostics.is_empty() {
@@ -224,7 +226,9 @@ pub(crate) fn imports(source: &str, name: &str) -> Result<crate::Imports, Vec<Er
             .collect());
     }
     // `@ljos/core` is the runtime's, no file of the project's.
-    Ok(specifiers(&parsed.program, |path| path != CORE_MODULE))
+    let mut found = specifiers(&parsed.program, |path| path != CORE_MODULE);
+    crate::listing::later_in_program(&parsed.program, &mut found);
+    Ok(found)
 }
 
 /// Every specifier `program`'s `import`s and `export … from`s name, once
@@ -248,51 +252,12 @@ pub(crate) fn specifiers(program: &Program<'_>, kept: impl Fn(&str) -> bool) -> 
             Statement::ExportAllDeclaration(export) => export.source.value.as_str(),
             _ => continue,
         };
-        if !kept(path) {
-            continue;
-        }
-        match path.strip_prefix(RUNTIME_PACKAGE) {
-            Some(module) if module.starts_with(|first: char| first.is_ascii_uppercase()) => {
-                let module = module.replace('/', ".");
-                if !found.modules.contains(&module) {
-                    found.modules.push(module);
-                }
-            }
-            Some(_) => {}
-            None if is_bare(path) => {
-                if !found.packages.iter().any(|seen| seen == path) {
-                    found.packages.push(path.to_string());
-                }
-            }
-            None => {
-                if !found.paths.iter().any(|seen| seen == path) {
-                    found.paths.push(path.to_string());
-                }
-            }
+        if kept(path) {
+            found.add(path);
         }
     }
     found
 }
-
-/// A specifier that is neither a path (`./`, `../`, `/`) nor a URL: a
-/// package's, which the bundler never looks for beside the file, though
-/// one there has its name.
-fn is_bare(specifier: &str) -> bool {
-    let scheme = specifier.split_once(':').is_some_and(|(scheme, _)| {
-        scheme.starts_with(|first: char| first.is_ascii_alphabetic())
-            && scheme
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || "+.-".contains(c))
-    });
-    !(specifier.starts_with("./")
-        || specifier.starts_with("../")
-        || specifier.starts_with('/')
-        || scheme)
-}
-
-/// The package a site's modules come from, `Options::qt_module`'s default,
-/// which `qmlc --imports` reads for.
-const RUNTIME_PACKAGE: &str = "ljos-web/";
 
 /// The erased module as the page imports it: the helpers it was lowered
 /// to imported, and what it imports only to name a type left out.

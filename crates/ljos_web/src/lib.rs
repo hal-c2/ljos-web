@@ -17,6 +17,7 @@ mod dialects;
 pub mod dump;
 pub mod files;
 pub mod given;
+mod listing;
 pub use ljos_front::discover;
 mod lower;
 pub mod message;
@@ -42,6 +43,10 @@ pub use qt_types::{native_types, written_types};
 pub use solidjs_compiler::CompileOptions as SolidOptions;
 
 use crate::{build::B, lower::Lower, registry::Types, scope::Scopes};
+
+/// What Qt's modules are imported under unless [`Options::qt_module`] says
+/// otherwise, which is what `qmlc --imports` reads a specifier by.
+pub(crate) const QT_MODULE: &str = "ljos-web";
 
 #[derive(Debug, Clone)]
 pub struct Options {
@@ -124,7 +129,7 @@ impl Default for Options {
             name: "Component".to_string(),
             host_module: "ljos-web/host".to_string(),
             runtime_module: "ljos-web/runtime".to_string(),
-            qt_module: "ljos-web".to_string(),
+            qt_module: QT_MODULE.to_string(),
             component_extension: ".qml".to_string(),
             dialect: Dialect::Qml,
             project: None,
@@ -269,7 +274,8 @@ pub struct Imports {
 }
 
 /// What a QML document imports, from the parser, so that whoever holds a
-/// project to a list sees what the compiler will read and nothing else.
+/// project to a list sees what the compiler will read and nothing else: its
+/// `import`s, and what an `import("…")` in any of its scripts names.
 pub fn imports(source: &str) -> Result<Imports, Vec<Error>> {
     let allocator = Allocator::default();
     let parsed = ljos_syntax::parse(&allocator, source);
@@ -285,19 +291,22 @@ pub fn imports(source: &str) -> Result<Imports, Vec<Error>> {
             ljos_syntax::ast::LjosImportSource::Path(path) => found.paths.push(path.to_string()),
         }
     }
+    listing::later_in_document(&parsed.document, &mut found);
     Ok(found)
 }
 
 /// What a script imports (`.import "more.js" as More`), or, for a `.js`
 /// module, every specifier its `import`s and `export … from`s name, as
-/// [`module_imports`] reads a TypeScript module's.
+/// [`module_imports`] reads a TypeScript module's; and in either, what an
+/// `import("…")` anywhere in it names.
 pub fn script_imports(source: &str) -> Result<Imports, Vec<Error>> {
     quick::script::imports(source)
 }
 
-/// What the TypeScript module `name` imports: every specifier it names but
-/// `@ljos/core` and the runtime's API, as written, a package's name and a
-/// URL too; a QML module of ljos-web's (`ljos-web/QtQuick`) as the module.
+/// What the TypeScript module `name` imports, statically or with an
+/// `import("…")`: every specifier it names but `@ljos/core`'s `import`s and
+/// the runtime's API, as written, a package's name and a URL too; a QML
+/// module of ljos-web's (`ljos-web/QtQuick`) as the module.
 pub fn module_imports(source: &str, name: &str) -> Result<Imports, Vec<Error>> {
     quick::module::imports(source, name)
 }

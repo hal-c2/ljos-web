@@ -118,12 +118,17 @@ fn is_module(source: &str) -> bool {
         .any(Statement::is_module_declaration)
 }
 
+/// What the script imports: its `.import`s, and what an `import("…")`
+/// anywhere in it names.
 pub(crate) fn imports(source: &str) -> Result<crate::Imports, Vec<Error>> {
     if is_module(source) {
         return module_imports(source);
     }
     let Directives {
-        imports, errors, ..
+        text,
+        imports,
+        errors,
+        ..
     } = directives(source);
     if !errors.is_empty() {
         return Err(errors);
@@ -135,6 +140,14 @@ pub(crate) fn imports(source: &str) -> Result<crate::Imports, Vec<Error>> {
             Source::Path(path) => found.paths.push(path),
         }
     }
+    // Read as the compiler reads it, so that a script whose `import()`s
+    // cannot be said is refused rather than said to import nothing.
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, &text, SourceType::script()).parse();
+    if !parsed.diagnostics.is_empty() {
+        return Err(parse_errors(parsed.diagnostics));
+    }
+    crate::listing::later_in_program(&parsed.program, &mut found);
     Ok(found)
 }
 
@@ -143,14 +156,17 @@ pub(crate) fn imports(source: &str) -> Result<crate::Imports, Vec<Error>> {
 /// name and a URL are among them: the compiled module hands those to the
 /// bundler as written, and the bundler does not hold a site to its
 /// manifest, so they are listed for whoever does to refuse. It has no
-/// `@ljos/core` of a TypeScript module's.
+/// `@ljos/core` of a TypeScript module's. What an `import("…")` in it
+/// names is listed too.
 fn module_imports(source: &str) -> Result<crate::Imports, Vec<Error>> {
     let allocator = Allocator::default();
     let parsed = Parser::new(&allocator, source, SourceType::mjs()).parse();
     if !parsed.diagnostics.is_empty() {
         return Err(parse_errors(parsed.diagnostics));
     }
-    Ok(super::module::specifiers(&parsed.program, |_| true))
+    let mut found = super::module::specifiers(&parsed.program, |_| true);
+    crate::listing::later_in_program(&parsed.program, &mut found);
+    Ok(found)
 }
 
 pub(crate) fn compile(source: &str, options: &Options) -> Result<String, Vec<Error>> {
