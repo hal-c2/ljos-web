@@ -144,7 +144,14 @@ for f in $(find mise-tasks scripts -type f | sort); do
   problems=""
   bash -n "$f" 2>/dev/null || problems="$problems bash -n fails;"
   case "$f" in
-    mise-tasks/qmlc-env.sh | mise-tasks/cache-publish.sh | scripts/*) ;;
+    scripts/*) ;;
+    # A helper the tasks source, by its name rather than a list, so a new one
+    # needs no change here. mise lists every executable file as a task, so a
+    # helper stays non-executable, and says its shell for shellcheck.
+    mise-tasks/*.sh)
+      [ ! -x "$f" ] || problems="$problems a sourced helper (.sh) that is executable, so mise lists it as a task;"
+      grep -q '^# shellcheck shell=bash' "$f" || problems="$problems a sourced helper with no '# shellcheck shell=bash';"
+      ;;
     *)
       grep -q '^#MISE description=' "$f" || problems="$problems no #MISE description;"
       grep -q '^set -euo pipefail' "$f" || problems="$problems no 'set -euo pipefail';"
