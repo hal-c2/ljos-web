@@ -19,7 +19,9 @@ if [ "${usage_fix:-false}" = true ]; then
 else
   step "rustfmt" cargo fmt --all --check
 fi
-step "clippy" cargo clippy --workspace --all-targets --locked -- -D warnings
+# The vendored Solid compiler is a member for its tests, but kept as upstream
+# wrote it (its rustfmt.toml formats nothing), so it is not linted here.
+step "clippy" cargo clippy --workspace --exclude solidjs-compiler --all-targets --locked -- -D warnings
 step "TypeScript types" pnpm -r --if-present run typecheck
 step "code grammar (lezer-ljos)" pnpm --filter lezer-ljos test
 

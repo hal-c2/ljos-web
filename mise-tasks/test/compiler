@@ -4,13 +4,10 @@
 #USAGE arg "[args]..." var=#true help="Passed on to each cargo test (e.g. a test name filter)"
 set -euo pipefail
 
-# Every run goes, whatever came before it, so one run shows every failure.
+# Both run, whatever the first did, so one run shows every failure.
 failed=0
+# Every member, solidjs-compiler among them as ljos_web builds it: DOM only.
 cargo test "$@" || failed=1
-# vendor/ is outside the workspace (`exclude`), so the run above never
-# reaches solidjs-compiler's tests; `-p` does, from ljos_web's lockfile.
-# Its build without features is the one the browser's compiler ships (DOM
-# only); --all-features adds the SSR, universal and Node back ends.
-cargo test -p solidjs-compiler "$@" || failed=1
+# Its SSR, universal and Node back ends, which no member asks for.
 cargo test -p solidjs-compiler --all-features "$@" || failed=1
 exit "$failed"

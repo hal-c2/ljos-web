@@ -113,7 +113,7 @@ mise run check          # rustfmt and clippy, the TypeScript types, the code gra
 mise run fmt            # format every crate in place
 mise run docs           # cargo doc of every crate, and where it is (--open); ljos.dev is the docs people read
 mise run test           # every test task below, site:astro:test then site:test, then a table (--only a,b)
-mise run test:compiler  # parser, compiler and snapshot tests (cargo test), and the vendored Solid compiler's both ways
+mise run test:compiler  # parser, compiler and snapshot tests (cargo test), the vendored Solid compiler's with every back end too
 mise run test:runtime   # the runtime's QtQuick types in a browser
 mise run test:kernel    # the runtime's specs on the wasm kernel
 mise run test:site      # the site builder: bundles built into sites, and every bundle it refuses
