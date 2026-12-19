@@ -19,6 +19,7 @@ wasm_paths_remap() {
   for prefix in "${prefixes[@]}"; do
     flags+="${flags:+, }\"--remap-path-prefix=$prefix=\""
   done
+  # shellcheck disable=SC2034 # the task that sources this passes it to cargo
   remap="target.wasm32-unknown-unknown.rustflags=[$flags]"
 }
 wasm_paths_remap
