@@ -15,8 +15,12 @@ wasm_paths_remap() {
   for dir in "$cargo_home"/registry/src/*/; do
     [ -d "$dir" ] && prefixes+=("$dir")
   done
+  # Each is a TOML basic string, so a `\` or `"` in a path (a CARGO_HOME
+  # anywhere) is escaped, or the --config would not parse or name another path.
   local flags="" prefix
   for prefix in "${prefixes[@]}"; do
+    prefix=${prefix//\\/\\\\}
+    prefix=${prefix//\"/\\\"}
     flags+="${flags:+, }\"--remap-path-prefix=$prefix=\""
   done
   # shellcheck disable=SC2034 # the task that sources this passes it to cargo
