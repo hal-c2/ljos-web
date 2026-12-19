@@ -12,6 +12,8 @@ export { Component } from "../../QtQml/Component.ts";
 export { Locale } from "./globals.js";
 export { Controller, controller } from "./controller.js";
 export { Task } from "./task.js";
+// The time as a value a binding reads, and a point in time (§4.15).
+export { Clock, Instant } from "./clock.ts";
 // Translated messages (`` t`Hello ${name}` ``) and their catalogues;
 // `__ljos_message` and `__ljos_msg` are what the compiler writes a
 // message it read as.
