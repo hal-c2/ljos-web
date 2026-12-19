@@ -2358,7 +2358,10 @@ fn a_js_module_imports_what_it_names_of_qmls_as_a_script_does() {
     );
     // The path an own `Qt` is given is the text it was written as.
     let code = ljos_web::compile_script(
-        "import Qt from \"./qt.js\";\nexport const page = Qt.createComponent(\"./Page.qml\");\n",
+        "import Qt from \"./qt.js\";\nconst wide = true;\n\
+         export const page = Qt.createComponent(\"./Page.qml\");\n\
+         export const sum = Qt.createComponent(\"Pa\" + \"ge.qml\");\n\
+         export const chosen = Qt.createComponent(wide ? \"Page.qml\" : `${\"Pa\"}ge.qml`);\n",
         &Options {
             files: Some(vec!["Page.qml".into()]),
             ..options.clone()
@@ -2368,6 +2371,14 @@ fn a_js_module_imports_what_it_names_of_qmls_as_a_script_does() {
     .code;
     assert!(
         code.contains("Qt.createComponent(\"./Page.qml\")"),
+        "{code}"
+    );
+    assert!(
+        code.contains("Qt.createComponent(\"Pa\" + \"ge.qml\")"),
+        "{code}"
+    );
+    assert!(
+        code.contains("wide ? \"Page.qml\" : `${\"Pa\"}ge.qml`"),
         "{code}"
     );
     assert!(!code.contains("$file"), "{code}");
