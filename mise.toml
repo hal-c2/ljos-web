@@ -11,7 +11,7 @@ node = "24.21.0"
 pnpm = "12.8.1"
 # What the main check's script filters gh's answers with, and its tests (.github/scripts/main-check.test.py).
 jq = "1.8.1"
-# wasm-opt, which shrinks the in-page compiler (mise-tasks/build/wasm-compiler).
+# wasm-opt, which shrinks the in-page compiler and the kernel (mise-tasks/build/wasm-compiler, build/kernel).
 "aqua:WebAssembly/binaryen" = "133"
 
 [env]
