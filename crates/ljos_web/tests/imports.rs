@@ -39,10 +39,9 @@ Item {
             "../inline.lts",
             "../nested.js",
             "../listed.js",
-            "lodash",
-            "ljos-web/compiler",
         ]
     );
+    assert_eq!(found.packages, ["lodash"]);
 }
 
 #[test]
@@ -61,6 +60,9 @@ fn a_script_lists_what_its_functions_import_later() {
     .expect("it reads");
     assert_eq!(found.modules, ["QtQuick.Controls"]);
     assert_eq!(found.paths, ["more.js", "../../secret.js", "./Page.qml"]);
+    // `.import` reads a path beside the script; `import()` hands the
+    // bundler a bare name, which it looks for among packages.
+    assert_eq!(found.packages, ["more.js"]);
 }
 
 #[test]
@@ -68,6 +70,27 @@ fn a_script_that_does_not_parse_says_where() {
     let errors =
         ljos_web::script_imports(".pragma library\nfunction later( { return import(\"x.js\"); }\n")
             .expect_err("it does not parse");
+    assert!(!errors.is_empty());
+}
+
+// A `.js` file that is an ES module (a wasm-bindgen glue file, say) is what
+// the bundler bundles as one: its static imports and its `import()`s are
+// listed, and its `import.meta` and top-level `await` are no parse error.
+#[test]
+fn a_script_that_is_a_module_lists_what_it_imports() {
+    let found = ljos_web::script_imports(
+        "import init from \"../glue.js\";\nimport { visual } from \"ljos-web/web/visual\";\nexport { face } from \"./face.js\";\nexport * from \"ljos-web/QtQuick/Controls\";\nawait init(new URL(\"glue_bg.wasm\", import.meta.url));\nexport function later() { return import(\"./later.js\"); }\n",
+    )
+    .expect("it reads as a module");
+    assert_eq!(found.modules, ["QtQuick.Controls"]);
+    assert_eq!(found.paths, ["../glue.js", "./face.js", "./later.js"]);
+    assert!(found.packages.is_empty(), "{:?}", found.packages);
+}
+
+#[test]
+fn a_module_that_does_not_parse_says_where() {
+    let errors = ljos_web::script_imports("import init from \"../glue.js\";\nawait init(;\n")
+        .expect_err("it does not parse");
     assert!(!errors.is_empty());
 }
 
@@ -87,21 +110,19 @@ fn a_module_lists_what_it_imports_later() {
 
 // `ljos-web/QtQuick/Controls` is what the compiler writes for
 // `import QtQuick.Controls`: the QML module, which a project's list says it
-// imports. What else of ljos-web a file names is a file of its package,
-// said as written; so is a path that only starts the same way.
+// imports. The runtime's API (`ljos-web/compiler`) is ljos-web's, and the
+// bundler reaches no more of the package than it exports. Any other bare
+// name is a package's, whichever import names it: one with a file's name
+// (`sql.js`), one that only starts the same way, and `@ljos/core`, which the
+// compiler writes to the runtime only where an `import` statement names it.
 #[test]
-fn ljos_web_s_qml_modules_are_modules_and_the_rest_of_it_paths() {
-    let source = "import * as Controls from \"ljos-web/QtQuick/Controls\";\nexport * from \"ljos-web/Ljos/Design\";\nexport function later() {\n  return [import(\"ljos-web/compiler\"), import(\"ljos-web/QtQuick/../../secret\"), import(\"ljos-web/\"), import(\"ljos-web\"), import(\"ljos-webby/QtQuick\")];\n}\n";
+fn ljos_web_s_qml_modules_are_modules_and_other_bare_names_packages() {
+    let source = "import * as Controls from \"ljos-web/QtQuick/Controls\";\nimport { signal } from \"@ljos/core\";\nexport * from \"ljos-web/Ljos/Design\";\nexport function later() {\n  return [import(\"ljos-web/compiler\"), import(\"ljos-web/\"), import(\"ljos-web\"), import(\"ljos-webby/QtQuick\"), import(\"sql.js\"), import(\"@ljos/core\")];\n}\n";
     let found = ljos_web::module_imports(source, "later.ts").expect("it parses");
     assert_eq!(found.modules, ["QtQuick.Controls", "Ljos.Design"]);
+    assert!(found.paths.is_empty(), "{:?}", found.paths);
     assert_eq!(
-        found.paths,
-        [
-            "ljos-web/compiler",
-            "ljos-web/QtQuick/../../secret",
-            "ljos-web/",
-            "ljos-web",
-            "ljos-webby/QtQuick",
-        ]
+        found.packages,
+        ["ljos-web", "ljos-webby/QtQuick", "sql.js", "@ljos/core"]
     );
 }

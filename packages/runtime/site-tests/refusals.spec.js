@@ -94,10 +94,18 @@ const REFUSED = [
   ["a .lts module's dynamic import out of the bundle is refused", (dir, m) => add(dir, m, "parts/later.lts", 'export function later(): Promise<unknown> { return import("../../secret.lts") }\n'), /parts\/later.lts imports \.\.\/\.\.\/secret.lts, which is outside the bundle/],
   ["a dynamic import of a URL is refused", (dir, m) => add(dir, m, "parts/later.js", '.pragma library\nfunction later() { return import("https://example.com/m.js"); }\n'), /parts\/later.js imports https:\/\/example.com\/m.js, which is outside the bundle/],
   ["a dynamic import of a file not listed is refused", (dir, m) => add(dir, m, "parts/later.js", '.pragma library\nfunction later() { return import("./absent.js"); }\n'), /parts\/later.js imports \.\/absent.js, which is not listed/],
-  ["a dynamic import of a package is refused", (dir, m) => add(dir, m, "parts/later.js", '.pragma library\nfunction later() { return import("left-pad"); }\n'), /parts\/later.js imports left-pad, which is not listed/],
+  ["a dynamic import of a package is refused", (dir, m) => add(dir, m, "parts/later.js", '.pragma library\nfunction later() { return import("left-pad"); }\n'), /parts\/later.js imports the package left-pad; a site imports only its own files/],
+  // A bare name is a package's to the bundler, though a listed file has it.
+  ["a dynamic import of a package named as a listed file is refused", (dir, m) => {
+    add(dir, m, "parts/sql.js", ".pragma library\nfunction one() { return 1 }\n");
+    add(dir, m, "parts/later.js", '.pragma library\nfunction later() { return import("sql.js"); }\n');
+  }, /parts\/later.js imports the package sql.js/],
+  // The compiler writes `@ljos/core` to the runtime only in an `import`
+  // statement; an `import()` of it is left as written, a package's.
+  ["a dynamic import of @ljos/core is refused", (dir, m) => add(dir, m, "parts/later.ts", 'export function later(): Promise<unknown> { return import("@ljos/core") }\n'), /parts\/later.ts imports the package @ljos\/core/],
   ["a dynamic import written as a template is seen", (dir, m) => add(dir, m, "parts/later.js", ".pragma library\nfunction later() { return import(`../../secret.js`); }\n"), /parts\/later.js imports \.\.\/\.\.\/secret.js, which is outside the bundle/],
   ["a dynamic import of a module of ljos-web's the manifest does not import is refused", (dir, m) => add(dir, m, "parts/later.js", '.pragma library\nfunction later() { return import("ljos-web/QtQuick/Shapes"); }\n'), /parts\/later.js imports QtQuick.Shapes, which the manifest neither lists as a module nor imports/],
-  ["a dynamic import of what ljos-web does not export is refused", (dir, m) => add(dir, m, "parts/later.js", '.pragma library\nfunction later() { return import("ljos-web/secret"); }\n'), /parts\/later.js imports ljos-web\/secret, which ljos-web does not export/],
+  ["a module's import out of the bundle is refused", (dir, m) => add(dir, m, "parts/glue.js", 'import init from "../../secret.js";\nawait init(new URL("glue_bg.wasm", import.meta.url));\n'), /parts\/glue.js imports \.\.\/\.\.\/secret.js, which is outside the bundle/],
   ["a block whose file is outside the bundle is refused", (dir, m) => edit(dir, m, "App/Media/qmldir", "# block Secret 1.0 ../../../Secret.qml\n"), /App\/Media\/qmldir names \.\.\/\.\.\/\.\.\/Secret.qml, which is outside the bundle/],
   ["a block whose file is not listed is refused", (dir, m) => edit(dir, m, "App/Media/qmldir", "# block Absent 1.0 Absent.qml\n"), /App\/Media\/qmldir names App\/Media\/Absent.qml, which is not listed/],
 ];
@@ -185,6 +193,26 @@ test("what a script imports later from the bundle and ljos-web is built", async 
       '.pragma library\nfunction own() { return import("./own.js"); }\nfunction player() { return import("../App/Media/Player.qml"); }\nfunction compiler() { return import("ljos-web/compiler"); }\nfunction asked(name) { return import(name); }\n',
     );
     add(dir, m, "parts/later.ts", 'export function design(): Promise<unknown> { return import("ljos-web/Ljos/Design") }\n');
+  });
+  try {
+    await expect(buildSite({ dir: made.dir, out: made.out, qmlc, with: [design] })).resolves.toMatchObject({ out: made.out });
+  } finally {
+    made.remove();
+  }
+});
+
+// A `.js` file that is an ES module, as a wasm-bindgen glue file is, with
+// `import.meta` and a top-level `await`: the bundler bundles it as it is.
+test("a script that is an ES module is read as one and built", async () => {
+  const made = bundle("project", (dir, m) => {
+    add(dir, m, "parts/own.js", "export function one() { return 1 }\n");
+    add(dir, m, "parts/glue_bg.wasm", "\0asm\u0001\0\0\0");
+    add(
+      dir,
+      m,
+      "parts/glue.js",
+      'import { one } from "./own.js";\nexport * from "./own.js";\nconst bytes = await fetch(new URL("glue_bg.wasm", import.meta.url));\nexport function later() { return [one(), bytes, import("ljos-web/compiler")]; }\n',
+    );
   });
   try {
     await expect(buildSite({ dir: made.dir, out: made.out, qmlc, with: [design] })).resolves.toMatchObject({ out: made.out });
