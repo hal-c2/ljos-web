@@ -199,7 +199,8 @@ pub(crate) fn compile(
 }
 
 /// The paths `source`, the module `name`, imports from and exports from,
-/// read from the TypeScript it is once its Ljós syntax is written away.
+/// read from the TypeScript it is once its Ljós syntax is written away:
+/// every [`specifiers`] but `@ljos/core`.
 pub(crate) fn imports(source: &str, name: &str) -> Result<crate::Imports, Vec<Error>> {
     let desugared = ljos_syntax::desugar(source);
     if is_lts(name) && !desugared.diagnostics.is_empty() {
@@ -222,20 +223,29 @@ pub(crate) fn imports(source: &str, name: &str) -> Result<crate::Imports, Vec<Er
             })
             .collect());
     }
+    // `@ljos/core` is the runtime's, no file of the project's.
+    Ok(specifiers(&parsed.program, |path| path != CORE_MODULE))
+}
+
+/// Every specifier `program`'s `import`s and `export … from`s name, once
+/// each and as written, that `kept` keeps. The compiled module hands each
+/// to the bundler as it is, so a package's name and a URL are listed too:
+/// whoever holds a project to a list sees all it would read, and refuses
+/// what is not the project's.
+pub(crate) fn specifiers(program: &Program<'_>, kept: impl Fn(&str) -> bool) -> crate::Imports {
     let mut found = crate::Imports::default();
-    for statement in &parsed.program.body {
+    for statement in &program.body {
         let path = match statement {
             Statement::ImportDeclaration(import) => import.source.value.as_str(),
             Statement::ExportFromDeclaration(export) => export.source.value.as_str(),
             Statement::ExportAllDeclaration(export) => export.source.value.as_str(),
             _ => continue,
         };
-        // `@ljos/core` is the runtime's, no file of the project's.
-        if path != CORE_MODULE && !found.paths.iter().any(|seen| seen == path) {
+        if kept(path) && !found.paths.iter().any(|seen| seen == path) {
             found.paths.push(path.to_string());
         }
     }
-    Ok(found)
+    found
 }
 
 /// The erased module as the page imports it: the helpers it was lowered
