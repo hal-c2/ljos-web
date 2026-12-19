@@ -169,6 +169,13 @@ const REFUSED = [
   ["a stylesheet's absolute url() is refused", (dir, m) => add(dir, m, "parts/look.css", ".mark { background: url(/etc/secret.png); }\n"), /parts\/look.css imports \/etc\/secret.png, which is outside the bundle/],
   ["a stylesheet's url() of a file not listed is refused", (dir, m) => add(dir, m, "parts/look.css", ".mark { background: url(./absent.png?inline#top); }\n"), /parts\/look.css imports \.\/absent.png\?inline#top, which is not listed/],
   ["a stylesheet's bare @import of a file not listed is refused", (dir, m) => add(dir, m, "parts/look.css", "@import 'absent.css' layer(base);\n"), /parts\/look.css imports absent.css, which is not listed/],
+  // A stylesheet is read as PostCSS and Vite read it: `/*` in a string opens
+  // no comment, and Vite finds a `url()` in a declaration's strings too.
+  ["a stylesheet's url() after a string holding /* is refused", (dir, m) => add(dir, m, "parts/look.css", '.a { content: "/* "; } .b { background: url(../../secret.png); }\n'), /parts\/look.css imports \.\.\/\.\.\/secret.png, which is outside the bundle/],
+  ["a stylesheet's @import between strings holding /* and */ is refused", (dir, m) => add(dir, m, "parts/look.css", ".a { content: '/*'; }\n@import '../../secret.css';\n.c { content: '*/'; }\n"), /parts\/look.css imports \.\.\/\.\.\/secret.css, which is outside the bundle/],
+  ["a stylesheet's url() in a string out of the bundle is refused", (dir, m) => add(dir, m, "parts/look.css", '.a::before { content: "url(../../secret.png)"; }\n'), /parts\/look.css imports \.\.\/\.\.\/secret.png, which is outside the bundle/],
+  ["a stylesheet's unquoted image-set() out of the bundle is refused", (dir, m) => add(dir, m, "parts/look.css", ".mark { background-image: image-set(../../secret.png 1x, mark.svg 2x); }\n"), /parts\/look.css imports \.\.\/\.\.\/secret.png, which is outside the bundle/],
+  ...["pcss", "postcss"].map((kind) => [`a .${kind} stylesheet's @import out of the bundle is refused`, (dir, m) => add(dir, m, `parts/look.${kind}`, '@import "../../secret.css";\n'), new RegExp(`parts/look\\.${kind} imports \\.\\./\\.\\./secret\\.css, which is outside the bundle`)]),
   ["a block whose file is outside the bundle is refused", (dir, m) => edit(dir, m, "App/Media/qmldir", "# block Secret 1.0 ../../../Secret.qml\n"), /App\/Media\/qmldir names \.\.\/\.\.\/\.\.\/Secret.qml, which is outside the bundle/],
   ["a block whose file is not listed is refused", (dir, m) => edit(dir, m, "App/Media/qmldir", "# block Absent 1.0 Absent.qml\n"), /App\/Media\/qmldir names App\/Media\/Absent.qml, which is not listed/],
 ];
