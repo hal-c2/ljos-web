@@ -31,10 +31,14 @@ mod refresh;
 mod shared;
 #[cfg(feature = "node")]
 mod source_names;
+// The transforms stay compiled for the code they share with DOM; only the
+// generators the features leave out go unused.
+#[cfg_attr(not(feature = "ssr"), allow(dead_code))]
 mod ssr;
 pub mod style;
 #[cfg(feature = "tsrx")]
 mod tsrx;
+#[cfg_attr(not(feature = "universal"), allow(dead_code))]
 mod universal;
 
 pub use compiler::{
