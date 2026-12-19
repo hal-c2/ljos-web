@@ -63,7 +63,7 @@ Item {
                 Rectangle {
                     id: row
                     required property Sources.Choice modelData
-                    readonly property bool picked: choices.preferences !== null && choices.preferences.shell === modelData.name
+                    readonly property bool picked: choices.preferences !== null && choices.preferences !== undefined && choices.preferences.shell === modelData.name
 
                     width: 304
                     height: words.implicitHeight + 2 * Theme.xs
@@ -84,7 +84,7 @@ Item {
                     }
 
                     function pick(): void {
-                        if (choices.preferences !== null)
+                        if (choices.preferences !== null && choices.preferences !== undefined)
                             choices.preferences.setShell(modelData.name);
                         popover.close();
                     }

@@ -174,12 +174,9 @@ test("a Qt site whose lowering names Ljós's own faces runs the same as built as
   expect(lowered.after.equals(kept.after), "and while pressed").toBe(true);
 });
 
-// The Vite plugin tells the pass the style (`--style`): Basic's controls
-// are Ljos.Controls.Basic's, another style's are its own, and a file that
-// imports them is built as written.
-// Qt's controls are lowered to Ljós's look of the style they run in:
-// Basic's to Ljos.Controls.Basic, Material's to Ljos.Controls.Material.
-// Where Ljós's controls lowered to have no look of that style, as for
+// The Vite plugin tells the pass the style (`--style`). Qt's controls
+// are lowered to Ljós's look of the style they run in: Basic's to
+// Ljos.Controls.Basic, Material's to Ljos.Controls.Material. Where Ljós's controls lowered to have no look of that style, as for
 // Imagine's here, the file is built as written.
 test("the Vite plugin lowers Qt's controls where Ljós has their style, and builds them as written in another", async () => {
   const stage = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "ljos-compat-style-"));

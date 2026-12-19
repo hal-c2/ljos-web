@@ -84,7 +84,7 @@ Item {
                     id: row
                     required property Languages.Language modelData
                     required property int index
-                    readonly property bool picked: choices.preferences !== null && choices.preferences.language === modelData.tag
+                    readonly property bool picked: choices.preferences !== null && choices.preferences !== undefined && choices.preferences.language === modelData.tag
                     readonly property bool keyed: choices.keyed === index
                     onKeyedChanged: if (keyed) forceActiveFocus()
 
