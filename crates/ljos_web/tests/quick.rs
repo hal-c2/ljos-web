@@ -2287,6 +2287,55 @@ fn a_js_file_that_imports_or_exports_is_compiled_as_the_module_it_is() {
 }
 
 #[test]
+fn a_js_module_imports_what_it_names_of_qmls_as_a_script_does() {
+    let options = Options {
+        name: "logic".into(),
+        ..Options::default()
+    };
+    // `Qt` and `fetch` are QML's, imported from where a script's are; a
+    // URL Qt is asked for is the kernel's.
+    let code = ljos_web::compile_script(
+        "export function load(at) { return fetch(Qt.resolvedUrl(at)).then(r => Qt.md5(r)); }\n",
+        &options,
+    )
+    .expect("a module that names QML's globals compiles")
+    .code;
+    assert!(
+        code.contains("import { Qt, fetch } from \"ljos-web/QtQml\""),
+        "{code}"
+    );
+    assert!(
+        code.contains("import { $url } from \"ljos-web/object\""),
+        "{code}"
+    );
+    assert!(code.contains("$url(at, import.meta.url)"), "{code}");
+    // A `Qt` the module imports itself is that one, its methods its own.
+    let code = ljos_web::compile_script(
+        "import Qt from \"./qt.js\";\nexport const value = Qt.resolvedUrl(\"assets/\");\n",
+        &options,
+    )
+    .expect("a module with a `Qt` of its own compiles")
+    .code;
+    assert!(code.contains("Qt.resolvedUrl(\"assets/\")"), "{code}");
+    assert!(!code.contains("$url"), "{code}");
+    assert!(!code.contains("/QtQml"), "{code}");
+    // A name the compiler gives an import is not one the module may bind.
+    let source = "import $file1 from \"./helper.js\";\nexport const page = Qt.createComponent(\"Page.qml\");\n";
+    let errors = ljos_web::compile_script(source, &options)
+        .expect_err("a module that binds `$file1` is refused when one is made");
+    assert!(errors[0].message.contains("`$file1`"), "{:?}", errors[0]);
+    assert_eq!(errors[0].position(source), (1, 8));
+    // A module that binds none of them keeps one `$file1`.
+    let code = ljos_web::compile_script(
+        "import helper from \"./helper.js\";\nexport const page = Qt.createComponent(\"Page.qml\");\n",
+        &options,
+    )
+    .expect("a module that binds no given name compiles")
+    .code;
+    assert_eq!(code.matches("import $file1 from").count(), 1, "{code}");
+}
+
+#[test]
 fn a_namespace_named_as_a_global_of_javascript_is_bound_under_a_name_of_its_own() {
     // `Math` the file imports a module as is that module only where a type
     // goes: in a script `Math` is still JavaScript's.
