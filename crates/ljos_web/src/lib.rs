@@ -279,13 +279,16 @@ pub fn imports(source: &str) -> Result<Imports, Vec<Error>> {
     Ok(found)
 }
 
-/// What a script imports (`.import "more.js" as More`).
+/// What a script imports (`.import "more.js" as More`), or, for a `.js`
+/// module, every specifier its `import`s and `export … from`s name, as
+/// [`module_imports`] reads a TypeScript module's.
 pub fn script_imports(source: &str) -> Result<Imports, Vec<Error>> {
     quick::script::imports(source)
 }
 
-/// What the TypeScript module `name` imports: the files beside it it names,
-/// as written. A module imports no QML module.
+/// What the TypeScript module `name` imports: every specifier it names but
+/// `@ljos/core`, as written, a package's name and a URL too. A module
+/// imports no QML module.
 pub fn module_imports(source: &str, name: &str) -> Result<Imports, Vec<Error>> {
     quick::module::imports(source, name)
 }

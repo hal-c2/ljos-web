@@ -138,30 +138,19 @@ pub(crate) fn imports(source: &str) -> Result<crate::Imports, Vec<Error>> {
     Ok(found)
 }
 
-/// What a `.js` module imports: the files beside it its `import`s and
-/// `export … from`s name, as written. A bare name is a package's, which
-/// the bundler finds or says is not in ljos-web, and a URL is fetched; so
-/// neither is a file of the project's.
+/// What a `.js` module imports: every specifier its `import`s and
+/// `export … from`s name, as a TypeScript module's are read. A package's
+/// name and a URL are among them: the compiled module hands those to the
+/// bundler as written, and the bundler does not hold a site to its
+/// manifest, so they are listed for whoever does to refuse. It has no
+/// `@ljos/core` of a TypeScript module's.
 fn module_imports(source: &str) -> Result<crate::Imports, Vec<Error>> {
     let allocator = Allocator::default();
     let parsed = Parser::new(&allocator, source, SourceType::mjs()).parse();
     if !parsed.diagnostics.is_empty() {
         return Err(parse_errors(parsed.diagnostics));
     }
-    let mut found = crate::Imports::default();
-    for statement in &parsed.program.body {
-        let path = match statement {
-            Statement::ImportDeclaration(import) => import.source.value.as_str(),
-            Statement::ExportFromDeclaration(export) => export.source.value.as_str(),
-            Statement::ExportAllDeclaration(export) => export.source.value.as_str(),
-            _ => continue,
-        };
-        let relative = path.starts_with("./") || path.starts_with("../");
-        if relative && !found.paths.iter().any(|seen| seen == path) {
-            found.paths.push(path.to_string());
-        }
-    }
-    Ok(found)
+    Ok(super::module::specifiers(&parsed.program, |_| true))
 }
 
 pub(crate) fn compile(source: &str, options: &Options) -> Result<String, Vec<Error>> {

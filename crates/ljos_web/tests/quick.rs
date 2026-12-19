@@ -2276,14 +2276,30 @@ fn a_js_file_that_imports_or_exports_is_compiled_as_the_module_it_is() {
     .expect("a classic script compiles")
     .code;
     assert!(code.contains("export function f"), "{code}");
-    // What it imports is what is read beside it: its relative paths, not
-    // a package's name.
+    // What it imports is every specifier the bundler is handed, as
+    // written: a package's name and a URL too, which whoever holds a
+    // project to a list then refuses as it does a TypeScript module's.
     let found = ljos_web::script_imports(
-        "import { pad } from \"some-package\";\nexport { metres } from \"./units.js\";\nexport * from \"../more.js\";\n",
+        "import { pad } from \"some-package\";\nexport { metres } from \"./units.js\";\nexport * from \"../more.js\";\nimport \"https://example.com/x.js\";\nimport { metres as m } from \"./units.js\";\n",
     )
     .expect("a module's imports are read");
-    assert_eq!(found.paths, ["./units.js", "../more.js"]);
+    assert_eq!(
+        found.paths,
+        [
+            "some-package",
+            "./units.js",
+            "../more.js",
+            "https://example.com/x.js"
+        ]
+    );
     assert!(found.modules.is_empty());
+    // The same reading as a TypeScript module's.
+    let ts = ljos_web::module_imports(
+        "import { pad } from \"some-package\";\nexport { metres } from \"./units.js\";\nexport * from \"../more.js\";\nimport \"https://example.com/x.js\";\nimport { metres as m } from \"./units.js\";\n",
+        "logic.ts",
+    )
+    .expect("a TypeScript module's imports are read");
+    assert_eq!(ts, found);
 }
 
 #[test]
