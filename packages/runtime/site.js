@@ -12,6 +12,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
 import { build } from "vite";
@@ -391,6 +392,12 @@ export function check(dir, qmlc = process.env.QMLC ?? "qmlc") {
 //   Vite matches those in a value's text, its strings too, so what a string
 //   in a value holds is read again as a value.
 //
+// A declaration is what PostCSS takes for one, a name starting with any
+// character (`*background:`, the old hacks) too. The stylesheet is also
+// read as Vite's own PostCSS parses it, which splits some differently from
+// CSS (a string over a line end, `\/*`), with Vite's url pattern matched in
+// each value, and what either reading names is held.
+//
 // An address (`https:`, `data:`, `//host`) is the browser's to fetch, a
 // fragment (`url(#gradient)`) names something in the page and a function
 // (`url(var(--mark))`) is left as written, so none is a file. A bare
@@ -415,29 +422,123 @@ export function stylesheetTargets(text) {
   // character; CSS takes what is inside the quotes as it is, its escapes
   // read as CSS reads them.
   const forms = (raw, value, quoted) => [(quoted ? raw : raw.trim()).replace(/\\(\W)/g, "$1"), value];
+  const imported = (tokens, from, to, close) => {
+    const first = significant(tokens, from, to);
+    const target = first < to ? resource(tokens, first, close) : null;
+    if (target) hold(forms(target.inner, target.value, target.type === "string"), false);
+  };
+  // A value's strings are read again, as text, for what they name; each
+  // pass reads a string strictly inside the one before.
+  const valued = (text, tokens, close, from, to) => {
+    const values = [[text, tokens, close, from, to]];
+    while (values.length > 0) {
+      const [css, all, ends, start, end] = values.pop();
+      for (const { inner, value, quoted } of urlsIn(css, all, ends, start, end)) hold(forms(inner, value, quoted), true);
+      for (let at = start; at < end; at++) {
+        if (all[at].type !== "string" && all[at].type !== "bad-string") continue;
+        const held = cssTokens(all[at].inner, false);
+        values.push([all[at].inner, held, blocksOf(held), 0, held.length]);
+      }
+    }
+  };
   const tokens = cssTokens(text, true);
   const close = blocksOf(tokens);
   for (const [kind, from, to] of statementsOf(tokens, close)) {
+    if (kind === "import") imported(tokens, from, to, close);
+    else valued(text, tokens, close, from, to);
+  }
+  // PostCSS splits a stylesheet where CSS may not (its strings run over a
+  // line end, `\/*` opens a comment), so the declarations and `@import`s it
+  // finds are read too, and in each value the `url()`s Vite's own pattern
+  // matches (`url(my dir/mark.svg)`, which CSS calls a bad url) are held as
+  // Vite rewrites them: trimmed, unquoted, `\` unescaped.
+  for (const [kind, written] of postcssStatements(text)) {
+    const own = cssTokens(written, false);
+    const ends = blocksOf(own);
     if (kind === "import") {
-      const first = significant(tokens, from, to);
-      const target = first < to ? resource(tokens, first, close) : null;
-      if (target) hold(forms(target.inner, target.value, target.type === "string"), false);
-    } else {
-      // A value's strings are read again, as text, for what they name; each
-      // pass reads a string strictly inside the one before.
-      const values = [[text, tokens, close, from, to]];
-      while (values.length > 0) {
-        const [css, all, ends, start, end] = values.pop();
-        for (const { inner, value, quoted } of urlsIn(css, all, ends, start, end)) hold(forms(inner, value, quoted), true);
-        for (let at = start; at < end; at++) {
-          if (all[at].type !== "string" && all[at].type !== "bad-string") continue;
-          const held = cssTokens(all[at].inner, false);
-          values.push([all[at].inner, held, blocksOf(held), 0, held.length]);
-        }
-      }
+      imported(own, 0, own.length, ends);
+      continue;
+    }
+    valued(written, own, ends, 0, own.length);
+    for (const raw of viteUrls(written)) {
+      const target = raw.trim();
+      const unquoted = target[0] === "'" || target[0] === '"' ? target.slice(1, -1) : target;
+      hold([unquoted.replace(/\\(\W)/g, "$1")], true);
     }
   }
   return [...found];
+}
+
+// Vite's PostCSS, the one its CSS plugin parses stylesheets with.
+let postcss;
+const vitePostcss = () => (postcss ??= createRequire(import.meta.resolve("vite"))("postcss"));
+
+// The declarations' values (`["declaration", value]`, its comments taken
+// out, as Vite's url rewrite reads `declaration.value`) and the `@import`s'
+// preludes (`["import", params]`) of a stylesheet as PostCSS parses it. One
+// PostCSS cannot parse fails Vite's build, so it names nothing. The nodes
+// are kept on a list, not recursed into, so no nesting is too deep to walk.
+function* postcssStatements(text) {
+  let root;
+  try {
+    root = vitePostcss().parse(text);
+  } catch {
+    return;
+  }
+  const nodes = [root];
+  while (nodes.length > 0) {
+    const node = nodes.pop();
+    if (node.type === "decl") yield ["declaration", node.value];
+    else if (node.type === "atrule" && node.name.toLowerCase() === "import") yield ["import", node.params];
+    for (const child of node.nodes ?? []) nodes.push(child);
+  }
+}
+
+// What Vite 8.3.6's `cssUrlRE` matches in `text`, each match's group as
+// written (quotes and spaces kept):
+//
+//   /(?<!@import\s+)(?<=^|[^\w\-\u0080-\uffff])url\((\s*('[^']+'|"[^"]+")\s*|(?:\\.|[^'")\\])+)\)/
+//
+// matched again after each match, as its `asyncReplace` does. The pattern
+// takes time to the square of a run of unclosed `url(`s; here where each
+// kind of run ends is found once, from the right, so it is one pass.
+// Neither alternative can backtrack to another end: a quoted one ends at
+// its first closing quote, an unquoted one at the first quote, `)`, or `\`
+// before a line end or the end, that no escape takes.
+function* viteUrls(text) {
+  const n = text.length;
+  const space = (c) => /\s/.test(c);
+  const stop = new Int32Array(n + 2).fill(n);
+  const nextSingle = new Int32Array(n + 2).fill(n);
+  const nextDouble = new Int32Array(n + 2).fill(n);
+  const nextSolid = new Int32Array(n + 2).fill(n);
+  for (let i = n - 1; i >= 0; i--) {
+    const c = text[i];
+    if (c === "'" || c === '"' || c === ")") stop[i] = i;
+    else if (c === "\\") stop[i] = i + 1 < n && !/[\n\r\u2028\u2029]/.test(text[i + 1]) ? stop[i + 2] : i;
+    else stop[i] = stop[i + 1];
+    nextSingle[i] = c === "'" ? i : nextSingle[i + 1];
+    nextDouble[i] = c === '"' ? i : nextDouble[i + 1];
+    nextSolid[i] = space(c) ? nextSolid[i + 1] : i;
+  }
+  const word = (c) => /[\w-]/.test(c) || c.charCodeAt(0) >= 0x80;
+  for (let at = text.indexOf("url("); at >= 0; at = text.indexOf("url(", at + 1)) {
+    if (at > 0 && word(text[at - 1])) continue;
+    let before = at;
+    while (before > 0 && space(text[before - 1])) before--;
+    if (before < at && before >= 7 && text.slice(before - 7, before) === "@import") continue;
+    const from = at + 4;
+    let end = -1;
+    const quote = nextSolid[from];
+    if (text[quote] === "'" || text[quote] === '"') {
+      const closing = (text[quote] === "'" ? nextSingle : nextDouble)[quote + 1];
+      const after = closing < n ? nextSolid[closing + 1] : n;
+      if (closing > quote + 1 && after < n && text[after] === ")") end = after;
+    } else if (stop[from] > from && stop[from] < n && text[stop[from]] === ")") end = stop[from];
+    if (end < 0) continue;
+    yield text.slice(from, end);
+    at = end;
+  }
 }
 
 const decodedUri = (text) => {
@@ -501,32 +602,39 @@ function* urlsIn(css, tokens, close, from, to) {
   }
 }
 
-// The statements of a stylesheet, as CSS Syntax Level 3 consumes a block's
-// contents: `["import", from, to]` for an `@import`'s prelude and
-// `["declaration", from, to]` for a declaration's value. A run of tokens up
-// to its `;`, or to a `{}` block, is a rule when it has the block (a
-// selector, nested or not, or an at-rule) and a declaration when it is
-// `name:` and a value. A custom property's value may hold a `{}` block of
-// its own. The blocks are kept on a list, not recursed into, so no nesting
-// is too deep to read.
+// The statements of a stylesheet, its blocks found as CSS Syntax Level 3
+// consumes a block's contents: `["import", from, to]` for an `@import`'s
+// prelude and `["declaration", from, to]` for a declaration. A run of tokens
+// up to its `;`, or to a `{}` block, is a rule when it has the block (a
+// selector, nested or not, or an at-rule) and otherwise, when it is no
+// at-rule, a declaration, as PostCSS, which Vite walks declarations with,
+// takes it: whatever its name starts with (`*background:`, `#color:`, the
+// old hacks) and wherever its colon is. One PostCSS would refuse for having
+// no colon fails Vite's build, so it is read too, whole. A custom
+// property's value may hold a `{}` block once its colon is passed; PostCSS
+// knows one by its first word starting `--`, `-->x` too. The blocks are
+// kept on a list, not recursed into, so no nesting is too deep to read.
 function* statementsOf(tokens, close) {
   const blocks = [[0, tokens.length]];
   while (blocks.length > 0) {
     let [at, end] = blocks.pop();
     while (at < end) {
       const token = tokens[at];
-      if (token.type === "ws" || token.type === ";" || token.type === "cdo" || token.type === "cdc") {
+      if (token.type === "ws" || token.type === ";") {
         at++;
         continue;
       }
-      const colon = significant(tokens, at + 1, end);
-      const named = token.type === "ident" && tokens[colon]?.type === ":";
-      const custom = named && token.value.startsWith("--");
+      const custom = token.type === "cdc" || (token.type === "ident" && token.value.startsWith("--"));
       let stop = at;
-      while (stop < end && tokens[stop].type !== ";" && !(tokens[stop].type === "{" && !custom)) stop = (close[stop] ?? stop) + 1;
+      let colon = false;
+      while (stop < end && tokens[stop].type !== ";" && !(tokens[stop].type === "{" && !(custom && colon))) {
+        colon ||= tokens[stop].type === ":";
+        stop = (close[stop] ?? stop) + 1;
+      }
       const block = stop < end && tokens[stop].type === "{";
-      if (token.type === "at" && token.value.toLowerCase() === "import") yield ["import", at + 1, stop];
-      else if (named && !block) yield ["declaration", colon + 1, Math.min(stop, end)];
+      if (token.type === "at") {
+        if (token.value.toLowerCase() === "import") yield ["import", at + 1, stop];
+      } else if (!block) yield ["declaration", at, Math.min(stop, end)];
       if (block) {
         blocks.push([stop + 1, close[stop]]);
         at = close[stop] + 1;
