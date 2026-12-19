@@ -41,7 +41,7 @@ use oxc_span::{GetSpan, SourceType, Span};
 
 use super::{
     names::{JS_GLOBALS, PLACED_GLOBALS, QML_GLOBALS, namespace_source},
-    paths::Paths,
+    paths::{Paths, qt_method},
 };
 use crate::{Error, Options, build::B, parse_errors, project::Source};
 
@@ -361,6 +361,21 @@ fn compile_module(source: &str, options: &Options) -> Result<String, Vec<Error>>
     let mut program = parsed.program;
     let b = B::new(&allocator);
     let free = free(&program, &[], true)?;
+    // What the module binds at its top level, which the names given to
+    // what it asks of QML's must not be.
+    let bound: Vec<(String, Span)> = {
+        let semantic = SemanticBuilder::new().build(&program).semantic;
+        let scoping = semantic.scoping();
+        scoping
+            .iter_bindings_in(scoping.root_scope_id())
+            .map(|symbol| {
+                (
+                    scoping.symbol_name(symbol).to_owned(),
+                    scoping.symbol_span(symbol),
+                )
+            })
+            .collect()
+    };
 
     let mut paths = Paths::default();
     paths.known.clone_from(&options.files);
@@ -378,6 +393,31 @@ fn compile_module(source: &str, options: &Options) -> Result<String, Vec<Error>>
     let prefix = &options.qt_module;
     let mut head = Vec::new();
     let (files, tables) = paths.statements(b, options);
+    // `$file1`, `$files1`, `$url`: a module that binds one of them itself
+    // would declare it twice. Renaming either is not done, so it is said.
+    let given: HashSet<String> = kernel
+        .iter()
+        .chain(&globals)
+        .map(|name| (*name).to_owned())
+        .chain((0..paths.count()).map(|index| format!("$file{}", paths.first + index + 1)))
+        .chain((0..tables.len()).map(|index| format!("$files{}", index + 1)))
+        .collect();
+    let mut clashes: Vec<Error> = bound
+        .iter()
+        .filter(|(name, _)| given.contains(name))
+        .map(|(name, span)| {
+            Error::new(
+                format!(
+                    "`{name}` is the name the module's import of a QML file or helper takes; call it something else"
+                ),
+                *span,
+            )
+        })
+        .collect();
+    if !clashes.is_empty() {
+        clashes.sort_by_key(|error| error.span.start);
+        return Err(clashes);
+    }
     if !kernel.is_empty() {
         head.push(b.import_named(kernel.iter().copied(), &format!("{prefix}/object")));
     }
@@ -402,6 +442,21 @@ struct Script<'a, 's> {
     globals: &'s mut BTreeSet<&'static str>,
 }
 
+impl Script<'_, '_> {
+    /// `Qt.resolvedUrl(…)` on a `Qt` the script binds itself, an import or
+    /// a parameter: that one's method, which is not QML's to rewrite.
+    fn calls_own_qt(&self, expression: &Expression<'_>) -> bool {
+        let Expression::CallExpression(call) = expression else {
+            return false;
+        };
+        let Expression::StaticMemberExpression(member) = &call.callee else {
+            return false;
+        };
+        qt_method(call).is_some()
+            && matches!(&member.object, Expression::Identifier(qt) if !self.free.contains(&qt.span.start))
+    }
+}
+
 impl<'a> VisitMut<'a> for Script<'a, '_> {
     // `import("./Page.qml")` asks for the file's module once the program
     // gets there. Put a component in the path's place and the file would
@@ -417,7 +472,9 @@ impl<'a> VisitMut<'a> for Script<'a, '_> {
     }
 
     fn visit_expression(&mut self, expression: &mut Expression<'a>) {
-        self.paths.rewrite(self.b, self.kernel, expression, None);
+        if !self.calls_own_qt(expression) {
+            self.paths.rewrite(self.b, self.kernel, expression, None);
+        }
         walk_mut::walk_expression(self, expression);
     }
 
