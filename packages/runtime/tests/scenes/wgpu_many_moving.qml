@@ -1,17 +1,22 @@
 // A view of declared nodes alone, and beside it as many as `count` views that
 // also have a loader of `file`: each with a blue square that moves up and
 // down once `moving` is set. What the page's limit on WebGL contexts meets.
+// Five to a row, so that 22 views fill the harness's 400 x 300 element,
+// which clips what is outside it. As many as `earlier` are made ahead of
+// those, on the same places, so that they take the rooms the browser has
+// for contexts first and the others wait for them to go.
 import QtQuick
 import QtQuick3D
 import QtQuick3D.AssetUtils
 
 Rectangle {
     id: root
-    width: 640
-    height: 180
+    width: 400
+    height: 300
     color: "#000000"
     property bool moving: false
     property int count: 0
+    property int earlier: 0
     property string file: ""
 
     component Moving: View3D {
@@ -41,17 +46,27 @@ Rectangle {
         }
     }
 
+    component Filed: Moving {
+        id: cell
+        required property int index
+        x: (cell.index + 1) % 5 * 80
+        y: Math.floor((cell.index + 1) / 5) * 60
+        RuntimeLoader {
+            source: root.file
+        }
+    }
+
     Moving {}
     Repeater {
+        model: root.earlier
+        Filed {
+            objectName: "earlier"
+        }
+    }
+    Repeater {
         model: root.count
-        Moving {
-            id: cell
-            required property int index
-            x: (cell.index + 1) % 8 * 80
-            y: Math.floor((cell.index + 1) / 8) * 60
-            RuntimeLoader {
-                source: root.file
-            }
+        Filed {
+            objectName: "later"
         }
     }
 }

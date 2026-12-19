@@ -17,6 +17,60 @@ test.use({
   deviceScaleFactor: 1,
 });
 
+// Whether WebGPU draws in this browser, asked of WebGPU alone and none of
+// the renderer, once a worker: a canvas cleared red, read back from the page
+// as the tests read their pictures. An adapter is not enough: a runner's
+// Chromium, with no GPU, offered one (SwiftShader) whose canvases stayed
+// black and whose instance went ("A valid external Instance reference no
+// longer exists"). A test that needs WebGPU to draw skips where it does not,
+// saying what it asked and what it got; where it does, the test runs, so a
+// renderer that stops drawing on a GPU that draws fails.
+let webgpu = null;
+test.beforeAll(async ({ browser }, testInfo) => {
+  webgpu ??= await webgpuDraws(browser, testInfo.project.use.baseURL);
+});
+const drawsOnWebGPU = () => test.skip(!webgpu.draws, `WebGPU does not draw here: ${webgpu.why}`);
+async function webgpuDraws(browser, baseURL) {
+  const page = await browser.newPage({ viewport: { width: 64, height: 64 }, deviceScaleFactor: 1 });
+  const said = [];
+  try {
+    // On the tests' own origin: WebGPU is only a secure context's, and
+    // about:blank's document, as setContent writes it, has no navigator.gpu.
+    // What the browser says is heard from then on: the address is any.
+    await page.goto(new URL("/favicon.ico", baseURL).href);
+    page.on("console", (message) => message.type() === "error" && said.push(message.text()));
+    page.on("pageerror", (error) => said.push(error.message));
+    await page.setContent('<body style="margin:0;background:#000"><canvas width="64" height="64"></canvas></body>');
+    const asked = await page.evaluate(async () => {
+      if (!navigator.gpu) return { why: "the page has no navigator.gpu" };
+      const adapter = await navigator.gpu.requestAdapter();
+      if (!adapter) return { why: "WebGPU has no adapter" };
+      const { vendor, architecture, description } = adapter.info ?? {};
+      const name = [vendor, architecture, description].filter(Boolean).join(", ") || "an adapter that gives no name";
+      const device = await adapter.requestDevice();
+      const context = document.querySelector("canvas").getContext("webgpu");
+      context.configure({ device, format: navigator.gpu.getPreferredCanvasFormat(), alphaMode: "opaque" });
+      const encoder = device.createCommandEncoder();
+      const view = context.getCurrentTexture().createView();
+      encoder.beginRenderPass({ colorAttachments: [{ view, clearValue: { r: 1, g: 0, b: 0, a: 1 }, loadOp: "clear", storeOp: "store" }] }).end();
+      device.queue.submit([encoder.finish()]);
+      await device.queue.onSubmittedWorkDone();
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      return { name };
+    });
+    if (asked.why) return { draws: false, why: asked.why };
+    const [got] = await pixels(page, [[32, 32]]);
+    const [red, green, blue] = got.split(" ").map(Number);
+    if (red >= 252 && green <= 3 && blue <= 3 && !said.length) return { draws: true };
+    const told = said.length ? `, and the browser said: ${said.join(" | ")}` : "";
+    return { draws: false, why: `a canvas ${asked.name} cleared red shows ${got}${told}` };
+  } catch (error) {
+    return { draws: false, why: `clearing a canvas threw: ${error.message}${said.length ? `, and the browser said: ${said.join(" | ")}` : ""}` };
+  } finally {
+    await page.close();
+  }
+}
+
 const HIDDEN = `
   delete Navigator.prototype.gpu;
   if (self.WorkerNavigator) delete WorkerNavigator.prototype.gpu;
@@ -149,6 +203,7 @@ async function madeAndAsked(page, asked) {
 
 for (const backend of ["webgpu", "webgl2"]) {
   test.describe(backend, () => {
+    if (backend === "webgpu") test.beforeEach(drawsOnWebGPU);
     // A scene that never rests (`endless`: each picture asks for the next)
     // always has one due, so it is shown once it drew, not once it rests.
     async function show(page, scene, { endless = false } = {}) {
@@ -398,56 +453,13 @@ for (const backend of ["webgpu", "webgl2"]) {
       expect((await counts(page)).objects).toBe(all);
     });
 
-    // What an animation frame changes is drawn in that frame, as the
-    // animations' clock settles what it moved before the frame ends: not in
-    // the frame after.
-    test("a change made in an animation frame is drawn in it", async ({ page }) => {
-      await show(page, "wgpu_moving");
-      const drawnBy = await page.evaluate(
-        () =>
-          new Promise((done) => {
-            const state = document.querySelector(".qq-view3d").$view3d;
-            requestAnimationFrame(() => {
-              const before = state.frames;
-              // Asked for before the change: the first callback of the next frame.
-              requestAnimationFrame(() => done(state.frames - before));
-              window.objects.square.x = 100;
-              window.flush();
-            });
-          }),
-      );
-      expect(drawnBy, "frames drawn before the next animation frame began").toBe(1);
-      near(await at(page, ...CENTRE), CLEAR);
-      near(await at(page, 300, 150), [255, 0, 0]);
-    });
-
-    test("a moving scene asks for one animation frame for each it draws, and none once it stops", async ({ page }) => {
-      await page.addInitScript(() => {
-        window.frameAsks = 0;
-        const asked = window.requestAnimationFrame;
-        window.ownFrame = asked.bind(window);
-        window.requestAnimationFrame = (callback) => (window.frameAsks++, asked.call(window, callback));
-      });
-      await show(page, "wgpu_moving");
-      await page.evaluate(() => {
-        window.objects.moving = true;
-        window.flush();
-      });
-      const moving = await drawnOver(page, 40);
-      expect(moving.asks / moving.frames, `${moving.asks} animation frames asked for ${moving.frames} drawn`).toBeLessThanOrEqual(1.1);
-      await page.evaluate(() => {
-        window.objects.moving = false;
-        window.flush();
-      });
-      await still(page);
-      expect(await asksOver(page, 20), "20 of the page's frames on").toEqual({ asks: 0, frames: 0 });
-    });
-
     // A picture on WebGL 2 is done when its fence says so (QtQuick3D/wgpu.js).
     // Here fences made while `holding` say they are not done until
     // `release()`, and done from then, whatever the GPU underneath says: the
-    // GPU's work, finished where a test says. Every animation frame the page
-    // asks for is counted, but for the test's own.
+    // GPU's work, finished where a test says. Those made while `onTime` is
+    // set too are done as they are made: a GPU that keeps up, which the
+    // machine's own may not (SwiftShader on a busy CI runner). Every
+    // animation frame the page asks for is counted, but for the test's own.
     const HELD = `
       window.frameAsks = 0;
       const asked = window.requestAnimationFrame;
@@ -473,10 +485,11 @@ for (const backend of ["webgpu", "webgl2"]) {
       // Each fence made while holding, and whether it is done.
       const held = new Map();
       window.holding = false;
+      window.onTime = false;
       window.fenceChecks = 0;
       proto.fenceSync = function (...args) {
         const fence = fenceSync.apply(this, args);
-        if (window.holding) held.set(fence, false);
+        if (window.holding) held.set(fence, window.onTime);
         return fence;
       };
       proto.getSyncParameter = function (fence, name) {
@@ -488,6 +501,57 @@ for (const backend of ["webgpu", "webgl2"]) {
         for (const fence of held.keys()) held.set(fence, true);
       };
     `;
+    // Every fence done as it is made, from the first picture: a GPU that
+    // keeps up. On WebGL 2 the view paces itself by its GPU, and one seen
+    // done late (SwiftShader on a busy CI runner) rightly watches the page's
+    // frames and rests: what is counted per picture is the view's own work.
+    const KEPT_UP = `
+      window.holding = true;
+      window.onTime = true;
+    `;
+    // What an animation frame changes is drawn in that frame, as the
+    // animations' clock settles what it moved before the frame ends: not in
+    // the frame after.
+    test("a change made in an animation frame is drawn in it", async ({ page }) => {
+      await page.addInitScript(HELD);
+      await page.addInitScript(KEPT_UP);
+      await show(page, "wgpu_moving");
+      const drawnBy = await page.evaluate(
+        () =>
+          new Promise((done) => {
+            const state = document.querySelector(".qq-view3d").$view3d;
+            requestAnimationFrame(() => {
+              const before = state.frames;
+              // Asked for before the change: the first callback of the next frame.
+              requestAnimationFrame(() => done(state.frames - before));
+              window.objects.square.x = 100;
+              window.flush();
+            });
+          }),
+      );
+      expect(drawnBy, "frames drawn before the next animation frame began").toBe(1);
+      near(await at(page, ...CENTRE), CLEAR);
+      near(await at(page, 300, 150), [255, 0, 0]);
+    });
+
+    test("a moving scene asks for one animation frame for each it draws, and none once it stops", async ({ page }) => {
+      await page.addInitScript(HELD);
+      await page.addInitScript(KEPT_UP);
+      await show(page, "wgpu_moving");
+      await page.evaluate(() => {
+        window.objects.moving = true;
+        window.flush();
+      });
+      const moving = await drawnOver(page, 40);
+      expect(moving.asks / moving.frames, `${moving.asks} animation frames asked for ${moving.frames} drawn`).toBeLessThanOrEqual(1.1);
+      await page.evaluate(() => {
+        window.objects.moving = false;
+        window.flush();
+      });
+      await still(page);
+      expect(await asksOver(page, 20), "20 of the page's frames on").toEqual({ asks: 0, frames: 0 });
+    });
+
     // Each frame of the page's, from now: its animation frame callbacks held
     // `window.ownFor` ms (HELD), or, once it was laid out, the frame held
     // `window.makingFor` ms, as a browser that waits there for the GPU; the
@@ -547,8 +611,11 @@ for (const backend of ["webgpu", "webgl2"]) {
       // view rests after each, as long as it took.
       const took = (await gpuTimes(page, 6)).slice(2);
       expect(Math.min(...took), `the GPU took ${took.join(", ")} ms, each frame held 80 ms once laid out`).toBeGreaterThanOrEqual(80);
+      // Let go to a GPU the test says keeps up, not to the machine's: where
+      // the machine's draws in software on a busy CPU, a check of its fence
+      // is late too, and the view rightly goes on watching its frames.
       await page.evaluate(() => {
-        window.holding = false;
+        window.onTime = true;
         window.makingFor = 0;
         window.release();
       });
@@ -1385,8 +1452,12 @@ test("a view on the JavaScript renderer whose context is lost keeps its last pic
   });
   await page.goto("/?scene=shaded3d&view3d=js");
   await page.waitForFunction(() => window.ready && document.querySelector(".qq-view3d")?.$view3d?.frames > 0);
-  const frames = await page.evaluate(() => document.querySelector(".qq-view3d").$view3d.frames);
-  await page.evaluate(() => window.drawing.getExtension("WEBGL_lose_context").loseContext());
+  // Counted and lost in one go: a picture still due from the first could
+  // otherwise be drawn between the two, on the context it still had.
+  const frames = await page.evaluate(() => {
+    window.drawing.getExtension("WEBGL_lose_context").loseContext();
+    return document.querySelector(".qq-view3d").$view3d.frames;
+  });
   // A change the view draws again for, and the frames it would be drawn in.
   await page.evaluate(() => (window.objects.height = 290));
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 100)))));
@@ -1679,6 +1750,8 @@ test.describe("a View3D no one asked a renderer of", () => {
   // A file the page has made something of, read again ahead of wgpu by a
   // view that goes before its fetch is back: the bytes go with the view.
   test("bytes fetched again for a reader that goes before they are here are not held", async ({ page }) => {
+    // Its views draw on WebGPU where there is an adapter.
+    drawsOnWebGPU();
     await page.goto("/?scene=wgpu_beside");
     await page.waitForFunction(() => window.ready);
     const scene = await sceneOf(page);
@@ -2123,20 +2196,21 @@ test.describe("a View3D no one asked a renderer of", () => {
       fellBack = [];
       page.on("request", (request) => WASM.test(request.url()) && fetched.push(request.url()));
       page.on("console", (message) => /^View3D: drawn by the JavaScript renderer/.test(message.text()) && fellBack.push(message.text()));
-      await page.route(
-        (url) => url.pathname === "/",
-        async (route) => {
-          const response = await route.fetch();
-          await route.fulfill({ response, headers: { ...response.headers(), "content-security-policy": "script-src 'self'" } });
-        },
-      );
       await page.addInitScript(() => {
         window.refusals = 0;
         document.addEventListener("securitypolicyviolation", () => window.refusals++);
       });
     });
+    // The server sends the policy (tests/vite.config.js): a page this test
+    // fulfilled with it would be one Chromium keeps from Vite's websocket.
+    const policed = (address) => `${address}&policy=${encodeURIComponent("script-src 'self'")}`;
+    // A page on the wasm kernel asks whether it can run WebAssembly before
+    // anything else (`kernel/checked.js`), and the page keeps that one
+    // answer (`wasm-check.js`): its one refusal is the kernel's, and what
+    // is counted past it is anything else's.
+    const KERNELS = process.env.LJOS_KERNEL === "wasm" ? 1 : 0;
     const begun = async (page, address, file = "") => {
-      await page.goto(address);
+      await page.goto(policed(address));
       await expect.poll(() => page.evaluate(() => !!window.ready)).toBe(true);
       await page.evaluate(
         (file) =>
@@ -2176,7 +2250,8 @@ test.describe("a View3D no one asked a renderer of", () => {
       for (const x of [50, 250]) await moves(page, Array.from({ length: 27 }, (_, i) => [x, 20 + i * 10]), `the view at ${x}`);
       expect(await refused(page), "the policy was in force").toBe(true);
     };
-    // After a count of none: what would have been counted is.
+    // After a count of nothing but the wasm kernel's own refusal (none on
+    // the Solid kernel): what would have been counted is.
     const wouldBeCounted = async (page) => {
       expect(await refused(page), "the policy was in force").toBe(true);
       await expect.poll(() => page.evaluate(() => window.refusals), "a refusal is counted").toBeGreaterThan(0);
@@ -2216,9 +2291,9 @@ test.describe("a View3D no one asked a renderer of", () => {
 
     test("is not asked whether it can by a page that has nothing for wgpu", async ({ page }) => {
       await page.addInitScript(HIDDEN);
-      await page.goto("/?scene=wgpu_two");
+      await page.goto(policed("/?scene=wgpu_two"));
       await expect.poll(() => page.evaluate(() => [...document.querySelectorAll(".qq-view3d")].some(({ $view3d }) => $view3d?.frames > 0))).toBe(true);
-      expect(await page.evaluate(() => window.refusals), "what the policy refused").toBe(0);
+      expect(await page.evaluate(() => window.refusals), "what the policy refused").toBe(KERNELS);
       await wouldBeCounted(page);
     });
 
@@ -2226,19 +2301,19 @@ test.describe("a View3D no one asked a renderer of", () => {
     // so a view with fog has no question to ask.
     test("is not asked whether it can by a scene with fog, though it shows a glTF", async ({ page }) => {
       await page.addInitScript(HIDDEN);
-      await page.goto("/?scene=fog3dbeside");
+      await page.goto(policed("/?scene=fog3dbeside"));
       await expect.poll(() => page.evaluate(() => document.querySelector(".qq-view3d")?.$view3d?.frames > 0)).toBe(true);
       // A refusal is reported in a task after the one it was made in.
       await page.waitForTimeout(500);
-      expect(await page.evaluate(() => window.refusals), "what the policy refused").toBe(0);
+      expect(await page.evaluate(() => window.refusals), "what the policy refused").toBe(KERNELS);
       await wouldBeCounted(page);
     });
 
     test("is not asked by a page with no 3D, which has WebGPU", async ({ page }) => {
       await adapter(page);
-      await page.goto("/?scene=rectangle");
+      await page.goto(policed("/?scene=rectangle"));
       await expect.poll(() => page.evaluate(() => !!window.ready)).toBe(true);
-      expect(await page.evaluate(() => window.refusals), "what the policy refused").toBe(0);
+      expect(await page.evaluate(() => window.refusals), "what the policy refused").toBe(KERNELS);
       await wouldBeCounted(page);
     });
 
@@ -2247,18 +2322,18 @@ test.describe("a View3D no one asked a renderer of", () => {
     // is not asking whether the page can run WebAssembly.
     test("is not asked as the held early ask loads, which has WebGPU", async ({ page }) => {
       await adapter(page);
-      await page.goto("/?scene=rectangle");
+      await page.goto(policed("/?scene=rectangle"));
       await expect.poll(() => page.evaluate(() => !!window.ready)).toBe(true);
       const held = `/@fs${fileURLToPath(new URL("../QtQuick3D/early-held.js", import.meta.url))}`;
       await page.addScriptTag({ url: held, type: "module" });
       // A refusal is reported in a task after the one it was made in.
       await page.waitForTimeout(500);
-      expect(await page.evaluate(() => window.refusals), "what the policy refused").toBe(0);
+      expect(await page.evaluate(() => window.refusals), "what the policy refused").toBe(KERNELS);
       await wouldBeCounted(page);
     });
 
     test.describe("asked for wgpu by its address", () => {
-      test.use({ told: [/Content Security Policy/i, /^View3D: /] });
+      test.use({ told: [[/Content Security Policy/i, /^View3D: /], { option: true }] });
       test("says why it cannot", async ({ page }) => {
         await page.addInitScript(HIDDEN);
         await begun(page, "/?scene=wgpu_turned_moving&view3d=wgpu");
@@ -2438,9 +2513,12 @@ test.describe("a View3D no one asked a renderer of", () => {
       test.describe(`a trap inside wgpu's own create${served}`, () => {
         test.use({
           told: [
-            /^View3D: (drawn by the JavaScript renderer, as wgpu could not draw it: |panicked at [^]*canvas context is not a WebGl2RenderingContext)/,
-            // The glue's own word as it compiles from the bytes.
-            ...(type ? [/^`WebAssembly\.instantiateStreaming` failed because your server does not serve Wasm/] : []),
+            [
+              /^View3D: (drawn by the JavaScript renderer, as wgpu could not draw it: |panicked at [^]*canvas context is not a WebGl2RenderingContext)/,
+              // The glue's own word as it compiles from the bytes.
+              ...(type ? [/^`WebAssembly\.instantiateStreaming` failed because your server does not serve Wasm/] : []),
+            ],
+            { option: true },
           ],
         });
         let typed = 0;
@@ -2574,7 +2652,7 @@ View3d.prototype.${call} = function (...args) {
   // that its passing is not of a page where none did.
   test.describe("several views of files on one page", () => {
     test.use({
-      viewport: { width: 640, height: 180 },
+      viewport: { width: 400, height: 300 },
       told: [/^(View3D: drawn by the JavaScript renderer, as wgpu could not draw it: |WebGL: CONTEXT_LOST_WEBGL|WARNING: Too many active WebGL contexts)/],
     });
 
@@ -2608,7 +2686,8 @@ View3d.prototype.${call} = function (...args) {
         await page.evaluate((count) => {
           window.objects.count = count;
           window.objects.moving = true;
-          window.objects.file = "scenes/wgpu_models/square.gltf";
+          // A binding of a url reads it from the scene's file, which is in scenes/.
+          window.objects.file = "wgpu_models/square.gltf";
           window.flush();
         }, count);
         await page.waitForLoadState("networkidle");
@@ -2629,7 +2708,7 @@ View3d.prototype.${call} = function (...args) {
           )
           .toBeGreaterThanOrEqual(2);
         for (let view = 0; view <= count; view++) {
-          const column = Array.from({ length: 13 }, (_, i) => [(view % 8) * 80 + 40, Math.floor(view / 8) * 60 + i * 4 + 6]);
+          const column = Array.from({ length: 13 }, (_, i) => [(view % 5) * 80 + 40, Math.floor(view / 5) * 60 + i * 4 + 6]);
           await moves(page, column, `view ${view}`);
         }
         info.annotations.push({ type: "views that turned", description: `${await turned()} of ${count}` });
@@ -2639,6 +2718,54 @@ View3d.prototype.${call} = function (...args) {
         expect([scripted.everLost, scripted.lost], "the JavaScript renderer's contexts: ever lost, lost now").toEqual([0, 0]);
       });
     }
+
+    // A view with no room left draws on the JavaScript renderer and waits:
+    // the views made ahead of it hold every room. Once those go, it turns.
+    // Were it not woken as a room is given back, it would stay on the
+    // JavaScript renderer, its picture right but without the file's model
+    // as wgpu draws it, and say nothing.
+    test("a view that found no room turns once the turned views ahead of it go", async ({ page }) => {
+      test.setTimeout(120_000);
+      await page.addInitScript(HIDDEN);
+      await page.goto("/?scene=wgpu_many_moving");
+      await page.waitForFunction(() => window.ready);
+      // Each view's renderer and whether it drew: one of wgpu that drew is
+      // its, the canvas it left still held or not.
+      const views = () =>
+        page.evaluate(() => {
+          const of = new Map();
+          for (const { $view3d: state } of document.querySelectorAll(".qq-view3d")) {
+            if (!state?.view) continue;
+            const was = of.get(state.view);
+            if (!was || (state.renderer === "wgpu" && state.frames > 0)) of.set(state.view, { name: state.view.objectName, renderer: state.renderer, drew: state.frames > 0 });
+          }
+          return [...of.values()];
+        });
+      const turned = async (name) => (await views()).filter((view) => view.name === name && view.renderer === "wgpu" && view.drew).length;
+      const waiting = async (name) => (await views()).filter((view) => view.name === name && view.renderer === "js" && view.drew).length;
+      // More than any browser keeps contexts for: as many turn as there are
+      // rooms, and the rest wait.
+      await page.evaluate(() => {
+        window.objects.earlier = 20;
+        window.objects.file = "wgpu_models/square.gltf";
+        window.flush();
+      });
+      await expect.poll(() => waiting("earlier"), { message: "earlier views that wait", timeout: 60_000 }).toBeGreaterThan(0);
+      await expect.poll(() => turned("earlier"), { message: "earlier views that turned", timeout: 60_000 }).toBeGreaterThan(0);
+      await page.evaluate(() => {
+        window.objects.count = 2;
+        window.flush();
+      });
+      await expect.poll(() => waiting("later"), { message: "later views drawn while they wait", timeout: 60_000 }).toBe(2);
+      // Long enough for a room, had there been one, to have been taken.
+      await page.waitForTimeout(2000);
+      expect(await turned("later"), "later views that turned with every room held").toBe(0);
+      await page.evaluate(() => {
+        window.objects.earlier = 0;
+        window.flush();
+      });
+      await expect.poll(() => turned("later"), { message: "later views that turned once the earlier went", timeout: 60_000 }).toBe(2);
+    });
   });
 
   // A first view whose loss is told before it is kept never was: where
@@ -2725,7 +2852,7 @@ View3d.prototype.${call} = function (...args) {
   test("draws on wgpu where WebGPU has an adapter", async ({ page }) => {
     await page.goto("/?scene=shaded3d");
     await page.waitForFunction(() => window.ready);
-    test.skip(!(await page.evaluate(async () => !!(await navigator.gpu?.requestAdapter()))), "WebGPU has no adapter here");
+    drawsOnWebGPU();
     expect(await (await drawn(page)).jsonValue()).toBe("wgpu");
   });
 
@@ -2744,7 +2871,7 @@ View3d.prototype.${call} = function (...args) {
     });
     await page.goto("/?scene=shaded3d");
     await page.waitForFunction(() => window.ready);
-    test.skip(!(await page.evaluate(async () => !!(await navigator.gpu?.requestAdapter()))), "WebGPU has no adapter here");
+    drawsOnWebGPU();
     expect(await (await drawn(page)).jsonValue()).toBe("wgpu");
     await page.evaluate(async () => {
       window.canvas = document.querySelector(".qq-view3d");
@@ -2780,7 +2907,7 @@ View3d.prototype.${call} = function (...args) {
     });
     await page.goto("/?scene=shaded3d");
     await page.waitForFunction(() => window.ready);
-    test.skip(!(await page.evaluate(async () => !!(await navigator.gpu?.requestAdapter()))), "WebGPU has no adapter here");
+    drawsOnWebGPU();
     expect(await (await drawn(page)).jsonValue()).toBe("wgpu");
     await page.evaluate(async () => {
       window.frames = document.querySelector(".qq-view3d").$view3d.frames;
@@ -2825,7 +2952,7 @@ View3d.prototype.${call} = function (...args) {
     });
     await page.goto("/?scene=shaded3d");
     await page.waitForFunction(() => window.ready);
-    test.skip(!(await page.evaluate(async () => !!(await navigator.gpu?.requestAdapter()))), "WebGPU has no adapter here");
+    drawsOnWebGPU();
     expect(await (await drawn(page)).jsonValue()).toBe("wgpu");
     await page.evaluate(async () => {
       window.frames = document.querySelector(".qq-view3d").$view3d.frames;
@@ -2851,7 +2978,7 @@ View3d.prototype.${call} = function (...args) {
     await page.addInitScript(LOSABLE);
     await page.goto("/?scene=shaded3d");
     await page.waitForFunction(() => window.ready);
-    test.skip(!(await page.evaluate(async () => !!(await navigator.gpu?.requestAdapter()))), "WebGPU has no adapter here");
+    drawsOnWebGPU();
     expect(await (await drawn(page)).jsonValue()).toBe("wgpu");
     await page.evaluate(async () => {
       const address = performance.getEntriesByType("resource").find(({ name }) => /\/wgpu\/ljos_web_3d\.js/.test(name)).name;
@@ -2896,7 +3023,7 @@ View3d.prototype.${call} = function (...args) {
     await page.addInitScript(LOSABLE);
     await page.goto("/?scene=shaded3d");
     await page.waitForFunction(() => window.ready);
-    test.skip(!(await page.evaluate(async () => !!(await navigator.gpu?.requestAdapter()))), "WebGPU has no adapter here");
+    drawsOnWebGPU();
     expect(await (await drawn(page)).jsonValue()).toBe("wgpu");
     await page.evaluate(async () => {
       const address = performance.getEntriesByType("resource").find(({ name }) => /\/wgpu\/ljos_web_3d\.js/.test(name)).name;
@@ -2929,7 +3056,7 @@ View3d.prototype.${call} = function (...args) {
     await page.addInitScript(LOSABLE);
     await page.goto("/?scene=wgpu_two");
     await page.waitForFunction(() => window.ready);
-    test.skip(!(await page.evaluate(async () => !!(await navigator.gpu?.requestAdapter()))), "WebGPU has no adapter here");
+    drawsOnWebGPU();
     await page.waitForFunction(() => {
       const views = [...document.querySelectorAll(".qq-view3d")];
       return views.length === 2 && views.every(({ $view3d: state }) => state.renderer === "wgpu" && state.frames > 0);
@@ -3121,6 +3248,8 @@ test("a singleton that draws in space asks for the renderer first thing as it is
 });
 
 test("a page whose View3D is in a document inside its own, on wgpu, asks for the renderer before its first view is made", async ({ page }) => {
+  // Its views draw on WebGPU where there is an adapter.
+  drawsOnWebGPU();
   await page.addInitScript(MARK_FIRST_VIEW);
   await page.goto("/?scene=wgpu_nested&view3d=wgpu");
   await page.waitForFunction(() => window.ready);

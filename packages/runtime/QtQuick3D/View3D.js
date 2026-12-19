@@ -33,6 +33,44 @@ const sheet = new CSSStyleSheet();
 sheet.replaceSync(`.qq-view3d { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }`);
 document.adoptedStyleSheets.push(sheet);
 
+// How many WebGL contexts a page keeps at once: past that the browser lets
+// its oldest go, and the oldest may be the one the JavaScript renderer draws
+// every view with. Chromium and WebKit keep 16, Chromium on Android 8, which
+// is taken for any phone. A view turned to wgpu has a context of its own
+// (`drawOn`), so only as many turn as leave room for the contexts the
+// runtime shares: the JavaScript renderer's, ShaderEffect's and the
+// particles' glow. One with no room is drawn by the JavaScript renderer, and
+// turns once a turned view goes. Read when first asked: a prerender has no
+// browser to ask.
+const SHARED = 3;
+let rooms = null;
+const roomsOf = () => {
+  if (rooms) return rooms;
+  const { userAgentData, userAgent = "" } = globalThis.navigator ?? {};
+  const [freed, setFreed] = signal(0);
+  // A plain count, so that of views that saw one room in the same flush the
+  // first to take it has it, and the others find it taken at once; `freed`
+  // only wakes the views that wait.
+  let held = 0;
+  rooms = {
+    // Whether one is free now; read in a sight, which is taken again as one frees.
+    free: () => (freed(), held < (userAgentData?.mobile ?? /Android|iPhone|iPad/.test(userAgent) ? 8 : 16) - SHARED),
+    // A room, or null; given back once, by the function it returns.
+    take() {
+      if (!rooms.free()) return null;
+      held++;
+      let given = false;
+      return () => {
+        if (given) return;
+        given = true;
+        held--;
+        queueMicrotask(() => setFreed((times) => times + 1));
+      };
+    },
+  };
+  return rooms;
+};
+
 // What a node gives the view that draws it, and what each node inside it
 // gives: nothing where it is not shown. The node keeps it, and it is worked
 // out again only when something of the node changed or of one inside it, so
@@ -384,7 +422,10 @@ export const View3D = defineType("View3D", Item, {
     // its own: on a canvas beneath that renderer's last picture, which stays
     // until wgpu has one. It is handed back, for good, when the scene comes
     // to show what is left to that renderer (`scriptAlone`).
-    function overtaken(end, ahead) {
+    function overtaken(end, ahead, room) {
+      // Given back as the view's context is let go (`drawOn`'s end), for
+      // good: a view handed back does not turn again.
+      onCleanup(room);
       const before = canvas;
       canvas = canvasFor();
       before.before(canvas);
@@ -561,18 +602,19 @@ export const View3D = defineType("View3D", Item, {
           // Known once the scene is made or changed, or a file it waits for
           // is here: turned to after this effect has ended, which is of the
           // root that ends.
-          if (seen.turn && mayTurn) {
+          const room = seen.turn && mayTurn ? untrack(() => roomsOf().take()) : null;
+          if (room) {
             mayTurn = false;
             over = true;
-            return void queueMicrotask(turned);
+            return void queueMicrotask(() => turned(room));
           }
           if (!due) soon();
           due = { ...seen, camera: seen.eye };
         },
       );
 
-      function turned() {
-        if (released) return;
+      function turned(room) {
+        if (released) return void room();
         handed = true;
         end();
         ahead.hand();
@@ -580,7 +622,7 @@ export const View3D = defineType("View3D", Item, {
         // not drawn here, and would keep a script that draws after a failure
         // from asking for its own.
         due = null;
-        runWithOwner(owner, () => createRoot((done) => overtaken(done, ahead)));
+        runWithOwner(owner, () => createRoot((done) => overtaken(done, ahead, room)));
         // What took the view's picture asks it again, of what draws now.
         setTimes((times) => times + 1);
       }
@@ -607,6 +649,8 @@ export const View3D = defineType("View3D", Item, {
           if (!shown.includes(null)) {
             turn = shown.includes(true);
             if (!turn) ahead.spend();
+            // What it read is kept while it waits for a room.
+            else turn = roomsOf().free();
           }
         }
         return {
