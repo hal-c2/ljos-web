@@ -199,6 +199,7 @@ pub(crate) fn compile(source: &str, options: &Options) -> Result<String, Vec<Err
         kernel: &mut kernel,
         free: &free,
         globals: &mut globals,
+        as_written: false,
     }
     .visit_program(&mut program);
 
@@ -387,6 +388,7 @@ fn compile_module(source: &str, options: &Options) -> Result<String, Vec<Error>>
         kernel: &mut kernel,
         free: &free,
         globals: &mut globals,
+        as_written: false,
     }
     .visit_program(&mut program);
 
@@ -483,6 +485,9 @@ struct Script<'a, 's> {
     free: &'s HashSet<u32>,
     /// The ones it still names when the paths are what they are.
     globals: &'s mut BTreeSet<&'static str>,
+    /// Inside what an own `Qt` is called with: a path there is that
+    /// method's, however it is put together.
+    as_written: bool,
 }
 
 impl Script<'_, '_> {
@@ -516,16 +521,17 @@ impl<'a> VisitMut<'a> for Script<'a, '_> {
 
     fn visit_expression(&mut self, expression: &mut Expression<'a>) {
         if self.calls_own_qt(expression) {
-            // That method is given the path as written: a literal naming a
-            // QML file stays text, not the component QML's would make.
-            if let Expression::CallExpression(call) = expression {
-                self.visit_expression(&mut call.callee);
-                for argument in &mut call.arguments {
-                    if !matches!(argument, Argument::StringLiteral(_)) {
-                        self.visit_argument(argument);
-                    }
-                }
-            }
+            // That method is given its arguments as written: a literal, a
+            // sum or a choice naming a QML file stays text, not the
+            // component QML's would make. No call of QML's `Qt` can be in
+            // them, as `Qt` there is still the module's own.
+            let as_written = std::mem::replace(&mut self.as_written, true);
+            walk_mut::walk_expression(self, expression);
+            self.as_written = as_written;
+            return;
+        }
+        if self.as_written {
+            walk_mut::walk_expression(self, expression);
             return;
         }
         self.paths.rewrite(self.b, self.kernel, expression, None);
