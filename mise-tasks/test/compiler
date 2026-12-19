@@ -1,6 +1,16 @@
 #!/usr/bin/env bash
-#MISE description="Parser, compiler and snapshot tests"
+#MISE description="Parser, compiler and snapshot tests, and the vendored Solid compiler's own (as ljos_web builds it, and with every back end)"
 #MISE depends=["tools"]
-#USAGE arg "[args]..." var=#true help="Passed on to cargo test (e.g. a test name filter)"
+#USAGE arg "[args]..." var=#true help="Passed on to each cargo test (e.g. a test name filter)"
 set -euo pipefail
-cargo test "$@"
+
+# Every run goes, whatever came before it, so one run shows every failure.
+failed=0
+cargo test "$@" || failed=1
+# vendor/ is outside the workspace (`exclude`), so the run above never
+# reaches solidjs-compiler's tests; `-p` does, from ljos_web's lockfile.
+# Its build without features is the one the browser's compiler ships (DOM
+# only); --all-features adds the SSR, universal and Node back ends.
+cargo test -p solidjs-compiler "$@" || failed=1
+cargo test -p solidjs-compiler --all-features "$@" || failed=1
+exit "$failed"

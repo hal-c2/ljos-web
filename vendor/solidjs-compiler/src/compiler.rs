@@ -765,6 +765,44 @@ export const View = props => <div class={props.kind} onClick={props.onClick}>
         );
     }
 
+    // A build that leaves a back end out says so rather than generating DOM
+    // or nothing (README: "a configuration error"); ljos_web's build is one.
+    #[cfg(any(not(feature = "ssr"), not(feature = "universal")))]
+    fn left_out(generate: Generate) -> CompileError {
+        let options = CompileOptions {
+            generate,
+            renderers: vec![Renderer {
+                name: "dom".into(),
+                module_name: None,
+                elements: vec!["div".into()],
+            }],
+            ..CompileOptions::default()
+        };
+        compile("const view = <div>{a()}</div>;", &options).unwrap_err()
+    }
+
+    #[cfg(not(feature = "ssr"))]
+    #[test]
+    fn a_build_without_ssr_refuses_the_ssr_back_end() {
+        let error = left_out(Generate::Ssr);
+        assert_eq!(error.kind(), crate::CompileErrorKind::Configuration);
+        assert!(error.message().contains("`ssr`"), "{error}");
+    }
+
+    #[cfg(not(feature = "universal"))]
+    #[test]
+    fn a_build_without_universal_refuses_the_universal_and_dynamic_back_ends() {
+        for generate in [Generate::Universal, Generate::Dynamic] {
+            let error = left_out(generate);
+            assert_eq!(
+                error.kind(),
+                crate::CompileErrorKind::Configuration,
+                "{generate:?}"
+            );
+            assert!(error.message().contains("`universal`"), "{generate:?}: {error}");
+        }
+    }
+
     #[cfg(feature = "tsrx")]
     #[test]
     fn compile_program_ignores_syntax_routing_and_reports_no_styles() {
