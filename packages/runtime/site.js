@@ -17,7 +17,7 @@ import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:p
 import { build } from "vite";
 import { findTheme } from "./find-theme.ts";
 import { rightToLeft } from "./QtQml/direction.ts";
-import { provided } from "./modules.js";
+import { entries, provided } from "./modules.js";
 import qml, { compilerAt, hasControls, installed, kernelNamed, runCompiler } from "./vite.js";
 import { CLIENT_CONDITIONS } from "./server/conditions.js";
 import { askedJobs, fittingJobs, pooled } from "./pool.js";
@@ -219,9 +219,16 @@ export function check(dir, qmlc = process.env.QMLC ?? "qmlc") {
   // What the compiler would read for a path import is the bundle's too: the
   // manifest's promise holds only if it never reads past what is listed. A
   // `.d.ts` file is an editor's, which the compiler never reads.
-  const read = importsOf(dir, [...listed].filter((path) => /\.(?:qml|js|ts|lts)$/.test(path) && !path.endsWith(".d.ts")), qmlc);
+  const read = importsOf(dir, [...listed].filter((path) => /\.(?:qml|ljos|js|ts|lts)$/.test(path) && !path.endsWith(".d.ts")), qmlc);
+  // Of ljos-web, a file may name what its package exports (a script that
+  // loads the compiler later, `ljos-web/compiler`) and nothing else of it.
+  const ljosWeb = new Set(entries());
   for (const { file: path, paths } of read) {
     for (const target of paths) {
+      if (target === "ljos-web" || target.startsWith("ljos-web/")) {
+        if (!ljosWeb.has(target)) throw new SiteError(`${path} imports ${target}, which ljos-web does not export`);
+        continue;
+      }
       const at = within(path, target);
       if (at === null) throw new SiteError(`${path} imports ${target}, which is outside the bundle`);
       const directory = at === "." || [...listed].some((file) => file.startsWith(`${at}/`));
