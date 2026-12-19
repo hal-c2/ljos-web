@@ -1,5 +1,6 @@
 .pragma library
 .import "host.js" as Host
+.import "live.js" as Live
 // The source the site shows of itself, as data the build wrote beside the
 // pages (scripts/build.mjs): each shell's source, and the files each page is
 // made of; and a shell the reader wrote from one, compiled. Only the
@@ -69,22 +70,11 @@ function pageSources(base, route) {
 // throws with what broke and where.
 var compiler = null;
 function made(file, text) {
-    var compile = compiler ? Promise.resolve(compiler) : Promise.all([import("ljos-web/compiler"), import("ljos-web/compiler/modules")]).then(function (made) {
-        // As bundle/live.js gives an example's: Ljós's own controls
-        // are QML that comes with the runtime, so the compiler is
-        // told where they are; the rest is the page's module map.
-        var modules = Object.assign({}, made[1].modules, {
-            "ljos-web/Ljos/Controls": function () {
-                return import("ljos-web/Ljos/Controls");
-            },
-            "ljos-web/Ljos/Controls/Basic": function () {
-                return import("ljos-web/Ljos/Controls/Basic");
-            },
-            "ljos-web/Ljos/Design": function () {
-                return import("ljos-web/Ljos/Design");
-            }
-        });
-        compiler = made[0].createCompiler({ modules: modules });
+    // The modules an example compiles against (bundle/live.js): the
+    // page's, Qt Quick Controls, and each of Ljós's that is QML, from one
+    // list, so a shell may import whatever an example may.
+    var compile = compiler ? Promise.resolve(compiler) : Live.loadCompiler().then(function (loaded) {
+        compiler = loaded.made.createCompiler({ modules: loaded.modules });
         return compiler;
     });
     // The scripts a shell imports (Shells/logic) come with the shells'

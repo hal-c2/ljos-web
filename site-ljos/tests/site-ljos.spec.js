@@ -3,11 +3,13 @@
 // its text, its navigation and its place in the sidebar — and with
 // script the shell navigates, its contents list lands on a heading,
 // and light and dark are the reader's to choose.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative, sep } from "node:path";
 import { expect, test } from "@playwright/test";
 import { demos as proDemos } from "../scripts/pro.mjs";
 import { packRich, unpackRich } from "ljos-web/codeblock/rich";
 import { highlight } from "ljos-web/markdown";
+import { CONTROLS, LOOKS } from "../../packages/runtime/controls.js";
 import { replaceEditor } from "./code-editor.js";
 
 // The Pantry's own shell, as the build ships it and the editor starts
@@ -402,6 +404,40 @@ test("blocks that compile while the compiler loads get all its modules, and a lo
   expect(Object.keys(a)).not.toContain("ljos-web/inspect");
   expect(asked.filter((name) => name === "ljos-web/compiler"), "loaded again after it failed, then once for both").toHaveLength(2);
   expect(await live.compileWith(live.examples.a), "an example keeps its compiler").toBe(a);
+});
+
+// Ljós's modules that are QML (its controls, Ljos.Design, Ljos.Mcp, the
+// Observer, and its looks of its API, `controls/` and `looks/` of the
+// runtime) come only with a page built with them, which gives them to
+// its compiler (`createCompiler({ modules })`): a live block that
+// imports one compiles here as natively. A look's `impl` is the look's
+// own, which its QML imports, not a module a reader's example names.
+function ljosQmlModules() {
+  const found = new Set();
+  const walk = (root, folder) => {
+    for (const entry of readdirSync(folder, { withFileTypes: true })) {
+      if (entry.isDirectory()) walk(root, join(folder, entry.name));
+      else if (entry.name === "qmldir") found.add(relative(root, folder).split(sep).join("/"));
+    }
+  };
+  for (const root of [CONTROLS, LOOKS]) walk(root, join(root, "Ljos"));
+  return [...found].filter((module) => !module.endsWith("/impl")).sort();
+}
+
+test("a live block compiles against every module of Ljós's that is QML, each loaded only when one asks", async () => {
+  const asked = [];
+  const live = liveWith((name) => {
+    asked.push(name);
+    if (name === "ljos-web/compiler") return Promise.resolve({ createCompiler: ({ modules }) => ({ compile: modules }) });
+    if (name === "ljos-web/compiler/modules") return Promise.resolve({ modules: {} });
+    return Promise.resolve({});
+  });
+  live.setExample("a", []);
+  const modules = await live.compileWith(live.examples.a);
+  const wanted = ljosQmlModules();
+  expect(wanted, "the runtime holds Ljós's QML and its looks").toEqual(expect.arrayContaining(["Ljos/Controls", "Ljos/Controls/Material", "Ljos/Mcp"]));
+  expect(Object.keys(modules).filter((name) => name.startsWith("ljos-web/Ljos/")).sort()).toEqual(wanted.map((module) => `ljos-web/${module}`));
+  expect(asked.filter((name) => name.startsWith("ljos-web/Ljos/")), "none is loaded before a block imports it").toEqual([]);
 });
 
 // Two blocks of the same code have the same hash: each is kept by a key

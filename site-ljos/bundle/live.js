@@ -99,17 +99,51 @@ function loadCompiler() {
                     "ljos-web/QtQuick/Controls": function () {
                         return import("ljos-web/QtQuick/Controls");
                     },
-                    // Ljós's own controls and their design are QML that
-                    // comes with the runtime (docs/LJOS_WEB.md A34): the
-                    // page has them when a reader's example first asks.
+                    // Ljós's modules that are QML come with the runtime
+                    // (docs/LJOS_WEB.md A34): its controls and their
+                    // design, its looks of them (Ljos.Controls.Material),
+                    // Ljos.Mcp and the Observer. The page has each when a
+                    // reader's example first imports it, and each is its
+                    // own chunk, so the page's first load holds none.
+                    // A look's `impl` is its own QML's, not an example's.
                     "ljos-web/Ljos/Controls": function () {
                         return import("ljos-web/Ljos/Controls");
                     },
                     "ljos-web/Ljos/Controls/Basic": function () {
                         return import("ljos-web/Ljos/Controls/Basic");
                     },
+                    "ljos-web/Ljos/Controls/Fluent": function () {
+                        return import("ljos-web/Ljos/Controls/Fluent");
+                    },
+                    "ljos-web/Ljos/Controls/Fusion": function () {
+                        return import("ljos-web/Ljos/Controls/Fusion");
+                    },
+                    "ljos-web/Ljos/Controls/LiquidGlass": function () {
+                        return import("ljos-web/Ljos/Controls/LiquidGlass");
+                    },
+                    "ljos-web/Ljos/Controls/Material": function () {
+                        return import("ljos-web/Ljos/Controls/Material");
+                    },
+                    "ljos-web/Ljos/Controls/Universal": function () {
+                        return import("ljos-web/Ljos/Controls/Universal");
+                    },
+                    "ljos-web/Ljos/Controls/Windows": function () {
+                        return import("ljos-web/Ljos/Controls/Windows");
+                    },
+                    "ljos-web/Ljos/Controls/iOS": function () {
+                        return import("ljos-web/Ljos/Controls/iOS");
+                    },
+                    "ljos-web/Ljos/Controls/macOS": function () {
+                        return import("ljos-web/Ljos/Controls/macOS");
+                    },
                     "ljos-web/Ljos/Design": function () {
                         return import("ljos-web/Ljos/Design");
+                    },
+                    "ljos-web/Ljos/Mcp": function () {
+                        return import("ljos-web/Ljos/Mcp");
+                    },
+                    "ljos-web/Ljos/Observer": function () {
+                        return import("ljos-web/Ljos/Observer");
                     }
                 })
             };
