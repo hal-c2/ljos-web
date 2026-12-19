@@ -2123,20 +2123,21 @@ test.describe("a View3D no one asked a renderer of", () => {
       fellBack = [];
       page.on("request", (request) => WASM.test(request.url()) && fetched.push(request.url()));
       page.on("console", (message) => /^View3D: drawn by the JavaScript renderer/.test(message.text()) && fellBack.push(message.text()));
-      await page.route(
-        (url) => url.pathname === "/",
-        async (route) => {
-          const response = await route.fetch();
-          await route.fulfill({ response, headers: { ...response.headers(), "content-security-policy": "script-src 'self'" } });
-        },
-      );
       await page.addInitScript(() => {
         window.refusals = 0;
         document.addEventListener("securitypolicyviolation", () => window.refusals++);
       });
     });
+    // The server sends the policy (tests/vite.config.js): a page this test
+    // fulfilled with it would be one Chromium keeps from Vite's websocket.
+    const policed = (address) => `${address}&policy=${encodeURIComponent("script-src 'self'")}`;
+    // A page on the wasm kernel asks whether it can run WebAssembly before
+    // anything else (`kernel/checked.js`), and the page keeps that one
+    // answer (`wasm-check.js`): its one refusal is the kernel's, and what
+    // is counted past it is anything else's.
+    const KERNELS = process.env.LJOS_KERNEL === "wasm" ? 1 : 0;
     const begun = async (page, address, file = "") => {
-      await page.goto(address);
+      await page.goto(policed(address));
       await expect.poll(() => page.evaluate(() => !!window.ready)).toBe(true);
       await page.evaluate(
         (file) =>
@@ -2216,9 +2217,9 @@ test.describe("a View3D no one asked a renderer of", () => {
 
     test("is not asked whether it can by a page that has nothing for wgpu", async ({ page }) => {
       await page.addInitScript(HIDDEN);
-      await page.goto("/?scene=wgpu_two");
+      await page.goto(policed("/?scene=wgpu_two"));
       await expect.poll(() => page.evaluate(() => [...document.querySelectorAll(".qq-view3d")].some(({ $view3d }) => $view3d?.frames > 0))).toBe(true);
-      expect(await page.evaluate(() => window.refusals), "what the policy refused").toBe(0);
+      expect(await page.evaluate(() => window.refusals), "what the policy refused").toBe(KERNELS);
       await wouldBeCounted(page);
     });
 
@@ -2226,19 +2227,19 @@ test.describe("a View3D no one asked a renderer of", () => {
     // so a view with fog has no question to ask.
     test("is not asked whether it can by a scene with fog, though it shows a glTF", async ({ page }) => {
       await page.addInitScript(HIDDEN);
-      await page.goto("/?scene=fog3dbeside");
+      await page.goto(policed("/?scene=fog3dbeside"));
       await expect.poll(() => page.evaluate(() => document.querySelector(".qq-view3d")?.$view3d?.frames > 0)).toBe(true);
       // A refusal is reported in a task after the one it was made in.
       await page.waitForTimeout(500);
-      expect(await page.evaluate(() => window.refusals), "what the policy refused").toBe(0);
+      expect(await page.evaluate(() => window.refusals), "what the policy refused").toBe(KERNELS);
       await wouldBeCounted(page);
     });
 
     test("is not asked by a page with no 3D, which has WebGPU", async ({ page }) => {
       await adapter(page);
-      await page.goto("/?scene=rectangle");
+      await page.goto(policed("/?scene=rectangle"));
       await expect.poll(() => page.evaluate(() => !!window.ready)).toBe(true);
-      expect(await page.evaluate(() => window.refusals), "what the policy refused").toBe(0);
+      expect(await page.evaluate(() => window.refusals), "what the policy refused").toBe(KERNELS);
       await wouldBeCounted(page);
     });
 
@@ -2247,13 +2248,13 @@ test.describe("a View3D no one asked a renderer of", () => {
     // is not asking whether the page can run WebAssembly.
     test("is not asked as the held early ask loads, which has WebGPU", async ({ page }) => {
       await adapter(page);
-      await page.goto("/?scene=rectangle");
+      await page.goto(policed("/?scene=rectangle"));
       await expect.poll(() => page.evaluate(() => !!window.ready)).toBe(true);
       const held = `/@fs${fileURLToPath(new URL("../QtQuick3D/early-held.js", import.meta.url))}`;
       await page.addScriptTag({ url: held, type: "module" });
       // A refusal is reported in a task after the one it was made in.
       await page.waitForTimeout(500);
-      expect(await page.evaluate(() => window.refusals), "what the policy refused").toBe(0);
+      expect(await page.evaluate(() => window.refusals), "what the policy refused").toBe(KERNELS);
       await wouldBeCounted(page);
     });
 

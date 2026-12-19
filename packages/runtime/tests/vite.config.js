@@ -2,9 +2,27 @@ import { join } from "node:path";
 import { defaultClientConditions, defineConfig } from "vite";
 import qml, { kernelConditions } from "../vite.js";
 
+// The policy a page's address names (`&policy=…`), sent with the page as
+// its server would send it. A test's route that adds the header instead
+// fulfils the page itself, and Chromium counts such a page as public: its
+// websocket to Vite on 127.0.0.1 is then refused by the check of local
+// network access, and the page logs that it has no server.
+const policy = {
+  name: "ljos-test-policy",
+  configureServer(server) {
+    server.middlewares.use((request, response, next) => {
+      const url = new URL(request.url, "http://localhost");
+      const said = url.searchParams.get("policy");
+      if (said && (url.pathname === "/" || url.pathname === "/index.html")) response.setHeader("Content-Security-Policy", said);
+      next();
+    });
+  },
+};
+
 export default defineConfig({
   root: import.meta.dirname,
   plugins: [
+    policy,
     qml({
       qmlc: process.env.QMLC ?? join(import.meta.dirname, "../../../target/debug/qmlc"),
       // A stand-in for the Qt that is installed: the tests are of the
