@@ -19,7 +19,7 @@ import { docsDir } from "../../scripts/docs-dir.mjs";
 import { chromium } from "@playwright/test";
 import { createRequire } from "node:module";
 import { highlight, inline, readMarkdownSite } from "ljos-web/markdown";
-import { askedJobs, buildSite, importsOf, pooled, readsImports } from "ljos-web/site";
+import { askedJobs, buildSite, importsOf as importsOfBundle, pooled, readsImports } from "ljos-web/site";
 import { measureIn } from "ljos-web/measure";
 import { checkExamplesAll, hashExample, loadHarnesses, loadPrerenders, pruneCache, renderPrerenders, siteFiles } from "ljos-web/codeblocks";
 import { assemble, packGiven, qtQml, tagged } from "ljos-web/codeblocks/parse";
@@ -980,11 +980,11 @@ const paths = files(bundle).filter((path) => path !== "ljos-site.json").sort();
 // module `qmlc --imports` says a file the bundle lists takes, a script's
 // `import("ljos-web/Ljos/Controls/Basic")` too, read by the preflight's own
 // reader from the files it reads.
-const own = new Set(["Site", "Shells", "Demos", "Pantry", "LjosPlay", "Ljos.Components"]);
+const siteModules = new Set(["Site", "Shells", "Demos", "Pantry", "LjosPlay", "Ljos.Components"]);
 const imports = new Set(
-  importsOf(bundle, paths.filter(readsImports), qmlc)
+  importsOfBundle(bundle, paths.filter(readsImports), qmlc)
     .flatMap(({ modules }) => modules)
-    .filter((module) => !own.has(module)),
+    .filter((module) => !siteModules.has(module)),
 );
 let ljosWeb = "0".repeat(40);
 try {
