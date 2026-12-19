@@ -1203,6 +1203,10 @@ export function drawOn(self, canvas, told, instead, unadapted) {
       setMade(null);
       into(() => view.free());
     }
+    // A context is the browser's to let go once nothing holds its canvas,
+    // and until then it counts against the page's few: past them the
+    // browser loses its oldest, which may be one still drawn with.
+    if (state.backend === "webgl2" && gl && !gl.isContextLost()) gl.getExtension("WEBGL_lose_context")?.loseContext();
   }
   return end;
 }
