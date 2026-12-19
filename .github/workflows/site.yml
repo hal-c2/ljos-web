@@ -385,6 +385,15 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
+      # View3D drawn by wgpu (view3d-wgpu.spec), here as this job already
+      # has the rust-3d job's renderer and Chromium: ci.yml's browser job
+      # would build the renderer again, cold. Chromium has no WebGPU
+      # adapter on a runner and draws WebGL 2 in software (SwiftShader),
+      # as it does on a desktop's headless Chromium, so the spec runs
+      # here as it runs there; its WebGPU-only tests say they skip.
+      - name: View3D drawn by wgpu, on the Solid kernel
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm --filter ljos-web exec playwright test -c tests view3d-wgpu.spec
   # The same examples over Ljós's reactive graph (A22): built and
   # tested, never deployed. The heavy tier.
   site-ljos-wasm:
@@ -423,6 +432,13 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
+      # view3d-wgpu.spec on the wasm kernel, as site-ljos runs it on the
+      # Solid one.
+      - name: View3D drawn by wgpu, on the wasm kernel
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        env:
+          LJOS_KERNEL: wasm
+        run: pnpm --filter ljos-web exec playwright test -c tests view3d-wgpu.spec
   # Every live example and demo driven as a reader drives it, in a
   # browser with WebAssembly and in one without (e2e/), on the root
   # build. Six parts per kernel, cut by file and title
