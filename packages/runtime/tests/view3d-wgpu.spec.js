@@ -2578,7 +2578,7 @@ View3d.prototype.${call} = function (...args) {
   // that its passing is not of a page where none did.
   test.describe("several views of files on one page", () => {
     test.use({
-      viewport: { width: 640, height: 180 },
+      viewport: { width: 400, height: 300 },
       told: [/^(View3D: drawn by the JavaScript renderer, as wgpu could not draw it: |WebGL: CONTEXT_LOST_WEBGL|WARNING: Too many active WebGL contexts)/],
     });
 
@@ -2612,7 +2612,8 @@ View3d.prototype.${call} = function (...args) {
         await page.evaluate((count) => {
           window.objects.count = count;
           window.objects.moving = true;
-          window.objects.file = "scenes/wgpu_models/square.gltf";
+          // A binding of a url reads it from the scene's file, which is in scenes/.
+          window.objects.file = "wgpu_models/square.gltf";
           window.flush();
         }, count);
         await page.waitForLoadState("networkidle");
@@ -2633,7 +2634,7 @@ View3d.prototype.${call} = function (...args) {
           )
           .toBeGreaterThanOrEqual(2);
         for (let view = 0; view <= count; view++) {
-          const column = Array.from({ length: 13 }, (_, i) => [(view % 8) * 80 + 40, Math.floor(view / 8) * 60 + i * 4 + 6]);
+          const column = Array.from({ length: 13 }, (_, i) => [(view % 5) * 80 + 40, Math.floor(view / 5) * 60 + i * 4 + 6]);
           await moves(page, column, `view ${view}`);
         }
         info.annotations.push({ type: "views that turned", description: `${await turned()} of ${count}` });
