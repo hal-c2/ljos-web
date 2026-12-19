@@ -84,6 +84,20 @@ const REFUSED = [
   ["a path import after another with no semicolon is seen", (dir, m) => edit(dir, m, "Shell.qml", 'import QtQuick import "../outside"\n'), /Shell.qml imports \.\.\/outside, which is outside the bundle/],
   ["a document the parser cannot read is refused where it is wrong", (dir, m) => edit(dir, m, "Shell.qml", "import\n"), /Shell\.qml:\d+:\d+: /],
   ["a path import after another on its line is seen", (dir, m) => edit(dir, m, "Shell.qml", 'import QtQuick; import "../outside"\n'), /Shell.qml imports \.\.\/outside, which is outside the bundle/],
+  // What a script imports once its program gets there is read when the
+  // site is built, as what it imports at once is: each kind of file that
+  // holds a script, and each kind of specifier.
+  ["a document's dynamic import out of the bundle is refused", (dir, m) => use(dir, m, "Shell.qml", "Column {", 'Column {\n    function later() { return import("../secret.js") }'), /Shell.qml imports \.\.\/secret.js, which is outside the bundle/],
+  ["a .ljos document's dynamic import out of the bundle is refused", (dir, m) => add(dir, m, "parts/Later.ljos", 'import QtQuick\n\nItem {\n    function later() { return import("../../secret.js") }\n}\n'), /parts\/Later.ljos imports \.\.\/\.\.\/secret.js, which is outside the bundle/],
+  ["a script's dynamic import out of the bundle is refused", (dir, m) => add(dir, m, "parts/later.js", '.pragma library\nfunction later() { return import("../../secret.js"); }\n'), /parts\/later.js imports \.\.\/\.\.\/secret.js, which is outside the bundle/],
+  ["a TypeScript module's dynamic import out of the bundle is refused", (dir, m) => add(dir, m, "parts/later.ts", 'export function later(): Promise<unknown> { return import("../../secret.ts") }\n'), /parts\/later.ts imports \.\.\/\.\.\/secret.ts, which is outside the bundle/],
+  ["a .lts module's dynamic import out of the bundle is refused", (dir, m) => add(dir, m, "parts/later.lts", 'export function later(): Promise<unknown> { return import("../../secret.lts") }\n'), /parts\/later.lts imports \.\.\/\.\.\/secret.lts, which is outside the bundle/],
+  ["a dynamic import of a URL is refused", (dir, m) => add(dir, m, "parts/later.js", '.pragma library\nfunction later() { return import("https://example.com/m.js"); }\n'), /parts\/later.js imports https:\/\/example.com\/m.js, which is outside the bundle/],
+  ["a dynamic import of a file not listed is refused", (dir, m) => add(dir, m, "parts/later.js", '.pragma library\nfunction later() { return import("./absent.js"); }\n'), /parts\/later.js imports \.\/absent.js, which is not listed/],
+  ["a dynamic import of a package is refused", (dir, m) => add(dir, m, "parts/later.js", '.pragma library\nfunction later() { return import("left-pad"); }\n'), /parts\/later.js imports left-pad, which is not listed/],
+  ["a dynamic import written as a template is seen", (dir, m) => add(dir, m, "parts/later.js", ".pragma library\nfunction later() { return import(`../../secret.js`); }\n"), /parts\/later.js imports \.\.\/\.\.\/secret.js, which is outside the bundle/],
+  ["a dynamic import of a module of ljos-web's the manifest does not import is refused", (dir, m) => add(dir, m, "parts/later.js", '.pragma library\nfunction later() { return import("ljos-web/QtQuick/Shapes"); }\n'), /parts\/later.js imports QtQuick.Shapes, which the manifest neither lists as a module nor imports/],
+  ["a dynamic import of what ljos-web does not export is refused", (dir, m) => add(dir, m, "parts/later.js", '.pragma library\nfunction later() { return import("ljos-web/secret"); }\n'), /parts\/later.js imports ljos-web\/secret, which ljos-web does not export/],
   ["a block whose file is outside the bundle is refused", (dir, m) => edit(dir, m, "App/Media/qmldir", "# block Secret 1.0 ../../../Secret.qml\n"), /App\/Media\/qmldir names \.\.\/\.\.\/\.\.\/Secret.qml, which is outside the bundle/],
   ["a block whose file is not listed is refused", (dir, m) => edit(dir, m, "App/Media/qmldir", "# block Absent 1.0 Absent.qml\n"), /App\/Media\/qmldir names App\/Media\/Absent.qml, which is not listed/],
 ];
@@ -150,6 +164,27 @@ test("what a document imports by path from the bundle's own files is built", asy
     add(dir, m, "parts/Own.qml", "import QtQuick\nItem {}\n");
     add(dir, m, "parts/own.js", "function one() { return 1 }\n");
     edit(dir, m, "Shell.qml", 'import "parts"\nimport "parts/own.js" as Own\n');
+  });
+  try {
+    await expect(buildSite({ dir: made.dir, out: made.out, qmlc, with: [design] })).resolves.toMatchObject({ out: made.out });
+  } finally {
+    made.remove();
+  }
+});
+
+// What a script imports later from the bundle, of ljos-web's, or by a name
+// only the running program knows (a fetch then, which the bundler leaves
+// alone), is built.
+test("what a script imports later from the bundle and ljos-web is built", async () => {
+  const made = bundle("project", (dir, m) => {
+    add(dir, m, "parts/own.js", "function one() { return 1 }\n");
+    add(
+      dir,
+      m,
+      "parts/later.js",
+      '.pragma library\nfunction own() { return import("./own.js"); }\nfunction player() { return import("../App/Media/Player.qml"); }\nfunction compiler() { return import("ljos-web/compiler"); }\nfunction asked(name) { return import(name); }\n',
+    );
+    add(dir, m, "parts/later.ts", 'export function design(): Promise<unknown> { return import("ljos-web/Ljos/Design") }\n');
   });
   try {
     await expect(buildSite({ dir: made.dir, out: made.out, qmlc, with: [design] })).resolves.toMatchObject({ out: made.out });
