@@ -162,6 +162,18 @@ fn what_the_bundler_expands_when_it_builds_is_listed_as_a_glob() {
     }
 }
 
+// Of two `base`s, which the bundler takes is its own to say, so a glob is
+// listed from each; and a pattern from the root is below none of them.
+#[test]
+fn an_import_meta_glob_is_listed_from_each_base_and_from_the_root_as_written() {
+    let source = "export const twice = import.meta.glob(\"./*.js\", { base: \"./\", base: \"../../secret\" });\nexport const rooted = import.meta.glob([\"/*.ts\", \"./*.ts\"], { base: \"./parts\" });\n";
+    let found = ljos_web::plain_module_imports(source, "later.mjs").expect("it parses");
+    assert_eq!(
+        found.globs,
+        ["./*.js", "../../secret/*.js", "/*.ts", "./parts/*.ts"]
+    );
+}
+
 #[test]
 fn a_document_and_a_script_list_what_the_bundler_expands() {
     let found = ljos_web::imports(
