@@ -90,6 +90,12 @@ const carried = (importer) => new URLSearchParams(importer?.split("?")[1]).get(F
 // The part of a module that is the types nothing has yet, which the QML of
 // the module itself may name: it is there before they are.
 const ABSENT = "absent";
+// What the runtime has of a Qt module, without the stand-ins of what it
+// lacks (`ljos-web/QtQuick3D?present`): what a Ljós name of the module
+// (`Ljos.Scene3D`) gives, as ljos-ui's table of that name has no type
+// Ljós does not.
+const PRESENT = "present";
+const PRESENT_OF = /^ljos-web\/(Qt[\w/]*)\?present$/;
 // A module a page imports whole only later (`import("ljos-web/QtQuick/Controls")`
 // for the compiler a reader edits with), when the page names some of its
 // types at once: a module of its own that is the static one again
@@ -1375,6 +1381,11 @@ export default function qml({
         if (resolved && !resolved.external) entries.add(resolved.id.split("?")[0]);
         return resolved;
       }
+      const kept = source.match(PRESENT_OF)?.[1];
+      if (kept && has(kept)) {
+        const id = virtualOf(kept, importer);
+        return `${id}${id.includes("?") ? "&" : "?"}${PRESENT}`;
+      }
       const module = source.match(MODULE)?.[1];
       if (module && has(module)) {
         const id = virtualOf(module, importer);
@@ -1574,7 +1585,7 @@ export default function qml({
         if (native) lines.push(`export * from ${JSON.stringify(join(runtime, native))};`);
         // Those come before the QML, which is in the module it imports.
         const stubbed = [...missing, ...uninstalled];
-        if (stubbed.length > 0) lines.push(`export { ${stubbed.join(", ")} } from ${JSON.stringify(`${id}${query ? "&" : "?"}${ABSENT}`)};`);
+        if (stubbed.length > 0 && !asked.has(PRESENT)) lines.push(`export { ${stubbed.join(", ")} } from ${JSON.stringify(`${id}${query ? "&" : "?"}${ABSENT}`)};`);
         if (about) {
           this.addWatchFile(about.file);
           // Its QML files, which come before a type of the same name the

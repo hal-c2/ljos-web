@@ -239,3 +239,9 @@ test("a modal popup of a style with no shade of its own still shades the window"
   await open(page, "qtlessdim");
   await settled(page, [20, 20], [148, 148, 149], 2, "what is behind it");
 });
+
+// The Orbit demo of ljos.dev, in Ljós's API, made its controller this way.
+test("Ljos.Scene3D.Helpers has the helpers QtQuick3D.Helpers has written in QML", async ({ page }) => {
+  await open(page, "qtlessljos3d");
+  expect(await page.evaluate(() => [window.scene.orbit.xSpeed, window.scene.orbit.origin === window.scene.node])).toEqual([0.3, true]);
+});
