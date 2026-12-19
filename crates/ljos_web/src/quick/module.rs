@@ -37,7 +37,7 @@ use oxc_ast::ast::{
     TSThisParameter, TSTypeAnnotation, TSTypeAssertion, TSTypeParameterDeclaration,
     TSTypeParameterInstantiation,
 };
-use oxc_ast::ast::{Expression, Program};
+use oxc_ast::ast::{Expression, Program, TSModuleReference};
 use oxc_ast_visit::{Visit, VisitMut, walk, walk_mut};
 use oxc_parser::Parser;
 use oxc_semantic::SemanticBuilder;
@@ -246,10 +246,26 @@ pub(crate) fn imports(source: &str, name: &str) -> Result<crate::Imports, Vec<Er
 pub(crate) fn specifiers(program: &Program<'_>, kept: impl Fn(&str) -> bool) -> crate::Imports {
     let mut found = crate::Imports::default();
     for statement in &program.body {
+        // What only names a type is erased before the bundler reads
+        // anything; TypeScript's `import x = require("…")` is read.
         let path = match statement {
-            Statement::ImportDeclaration(import) => import.source.value.as_str(),
-            Statement::ExportFromDeclaration(export) => export.source.value.as_str(),
-            Statement::ExportAllDeclaration(export) => export.source.value.as_str(),
+            Statement::ImportDeclaration(import) if !import.import_kind.is_type() => {
+                import.source.value.as_str()
+            }
+            Statement::ExportFromDeclaration(export) if !export.export_kind.is_type() => {
+                export.source.value.as_str()
+            }
+            Statement::ExportAllDeclaration(export) if !export.export_kind.is_type() => {
+                export.source.value.as_str()
+            }
+            Statement::TSImportEqualsDeclaration(import) if !import.import_kind.is_type() => {
+                match &import.module_reference {
+                    TSModuleReference::ExternalModuleReference(external) => {
+                        external.expression.value.as_str()
+                    }
+                    _ => continue,
+                }
+            }
             _ => continue,
         };
         if kept(path) {
