@@ -6,5 +6,14 @@ set -euo pipefail
 . mise-tasks/wasm-paths.sh
 cargo build -p ljos_web_kernel --profile wasm --target wasm32-unknown-unknown --config "$remap"
 wasm="${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/wasm/ljos_web_kernel.wasm"
-cp "$wasm" packages/runtime/kernel/ljos_web_kernel.wasm
-printf 'kernel wasm: %s B, %s B gzip\n' "$(wc -c <"$wasm")" "$(gzip -9c "$wasm" | wc -c)"
+out=packages/runtime/kernel/ljos_web_kernel.wasm
+# -O3, not -Oz: the read path is what a frame waits on (Cargo.toml's
+# profile.wasm). At ljos-web #488 it took the kernel from 90,887 B and
+# 34,942 B gzip to 80,948 B and 33,391 B with a tracked read and a write as
+# fast as before; -Oz without inlining was 33,162 B and ~15 % slower to
+# read. The features are what rustc's wasm32 target emits.
+wasm-opt -O3 --converge \
+  --enable-bulk-memory --enable-sign-ext --enable-mutable-globals \
+  --enable-nontrapping-float-to-int --enable-multivalue --enable-reference-types \
+  "$wasm" -o "$out"
+printf 'kernel wasm: %s B, %s B gzip (%s B before wasm-opt)\n' "$(wc -c <"$out")" "$(gzip -9c "$out" | wc -c)" "$(wc -c <"$wasm")"
