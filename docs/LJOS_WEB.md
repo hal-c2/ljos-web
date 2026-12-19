@@ -957,9 +957,10 @@ where it gets smaller.
 budget (A8): a page that never compiles never fetches it (`index.js`
 imports `link.js`, which fetches the wasm, only inside `compile`), and
 `test:size` fails a page bundle that has it. It has its own line,
-1,410 kB gzip for the wasm and 7 kB for its JS (1,300 kB and 6.5 kB
-until compat lowering and faces, 5 kB until a live example's files
-became its own, ad12356 on): what it is, with room
+1,410 kB gzip for the wasm and 7.5 kB for its JS (7 kB until a
+ShellLoader's imports and `built`, #452; 1,300 kB and 6.5 kB until
+compat lowering and faces; 5 kB until a live example's files became
+its own, ad12356 on): what it is, with room
 for Qt's table to grow, so that what would add to it (another parser,
 a table twice) is seen when it comes. It was 1,200 kB until the Ljós
 dialect (A31): ljos-ui's front end at its pin is 29 kB more (1,185 kB
@@ -967,6 +968,9 @@ to 1,214 kB), and the dialect 32 kB (the TypeScript erasure and checks,
 and the table of where Qt's members went, which the `Qt` error names). `opt-level = "z"` (its own
 profile, `compiler`): 1,084 kB gzip against 1,251 kB at "s" and
 1,366 kB at 2; a compile runs once per edit, off any frame's path.
+Since #480, `wasm-opt -Oz` (Binaryen, pinned in mise.toml) runs after
+it, without memory-packing and the two inlining passes, which cost
+gzip and brotli here: that keeps the style tables under 1,410 kB.
 
 **DECISION: how compiled modules link.** Each compiled file becomes a
 module at a blob URL with its specifiers rewritten.
