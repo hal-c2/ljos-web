@@ -1828,6 +1828,16 @@ no view turns. It has a context and a device of its own, so its loss takes
 no other view and does not count against the GPU the views on WebGPU
 share. Those views are made again on another device.
 
+DECISION: only as many views turn as leave the page's WebGL contexts room
+for the ones the runtime shares (the JavaScript renderer's, ShaderEffect's,
+the particles' glow): 13 of Chromium's and WebKit's 16, 5 of Chromium's 8 on
+a phone. Past the browser's limit it loses its oldest context, and that may
+be the one every view on the JavaScript renderer draws with: all of them
+would stop. A view with no room is drawn by the JavaScript renderer, without
+the files' models, and turns when a turned view goes; a turned view's
+context is let go as it goes, not when its canvas is collected
+(`tests/view3d-wgpu.spec.js`, "several views of files on one page").
+
 Known gaps: a `sourceItem` that paints no canvas of its own and a
 `TextureData` that is not RGBA8 give no picture; a `.tga` is a picture on both renderers, a `.ktx` only
 on the JavaScript one, since `ljos_3d` has no KTX reader. A `Geometry` with an `I32Type` attribute is not
