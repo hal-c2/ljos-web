@@ -85,3 +85,51 @@ test("an Instant's local calendar is the local clock's", async ({ page }) => {
   });
   expect(day).toBe(local.day);
 });
+
+// Hours and days on the local clock, in a zone that springs forward on
+// 2026-03-29 at 02:00 local (01:00 UTC): that hour is one the local clock
+// skips, and that day is 23 hours long.
+test.describe("on the local clock", () => {
+  test.use({ timezoneId: "Europe/Berlin" });
+
+  async function openLocal(page) {
+    // 01:30 local, CET.
+    await page.clock.install({ time: new Date("2026-03-29T00:29:00Z") });
+    await page.clock.pauseAt(new Date("2026-03-29T00:30:00Z"));
+    await open(page, "ljosclocklocal");
+  }
+
+  test("an hour steps where the local clock turns, across a change of daylight saving time", async ({ page }) => {
+    await openLocal(page);
+    const { hour, localHour, hours: had } = await read(page, "hour", "localHour", "hours");
+    expect({ hour, localHour }).toEqual({ hour: "2026-03-29T00:00:00.000Z", localHour: 1 });
+    // 02:00 local is never shown: 01:59 CET is followed by 03:00 CEST.
+    await page.clock.runFor(30 * 60_000 - 1);
+    expect((await read(page, "hours")).hours - had).toBe(0);
+    await page.clock.runFor(1);
+    const after = await read(page, "hour", "localHour", "hours");
+    expect({ ...after, hours: after.hours - had }).toEqual({ hour: "2026-03-29T01:00:00.000Z", localHour: 3, hours: 1 });
+    await page.clock.runFor(60 * 60_000);
+    const later = await read(page, "hour", "localHour", "hours");
+    expect({ ...later, hours: later.hours - had }).toEqual({ hour: "2026-03-29T02:00:00.000Z", localHour: 4, hours: 2 });
+  });
+
+  test("a day steps at local midnight, and the day the clocks change is 23 hours", async ({ page }) => {
+    await openLocal(page);
+    // Midnight CET is 23:00 UTC the day before.
+    const { day, localDay, days: had } = await read(page, "day", "localDay", "days");
+    expect({ day, localDay }).toEqual({ day: "2026-03-28T23:00:00.000Z", localDay: 29 });
+    // Midnight CEST, 21.5 hours on: 22:00 UTC.
+    await page.clock.runFor(21.5 * 3_600_000 - 1);
+    const before = await read(page, "localDay", "days");
+    expect({ ...before, days: before.days - had }).toEqual({ localDay: 29, days: 0 });
+    await page.clock.runFor(1);
+    const after = await read(page, "day", "localDay", "days");
+    expect({ ...after, days: after.days - had }).toEqual({ day: "2026-03-29T22:00:00.000Z", localDay: 30, days: 1 });
+  });
+
+  test("an instant is its milliseconds where a number is asked for, and ISO 8601 in JSON", async ({ page }) => {
+    await openLocal(page);
+    expect(await read(page, "number", "dated", "json")).toEqual({ number: 5, dated: 7, json: '{"at":"1970-01-01T00:00:00.000Z"}' });
+  });
+});
