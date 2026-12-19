@@ -232,6 +232,13 @@ pub(crate) fn imports(source: &str, name: &str) -> Result<crate::Imports, Vec<Er
 /// to the bundler as it is, so a package's name and a URL are listed too:
 /// whoever holds a project to a list sees all it would read, and refuses
 /// what is not the project's.
+///
+/// Of ljos-web's own, what its package exports tells apart: a QML module
+/// (`ljos-web/QtQuick/Controls`, an export with a capital) is listed as the
+/// module it is, for the manifest to import; the runtime's API
+/// (`ljos-web/web/face`, `ljos-web/object`, which a face `ljos-web faces`
+/// writes imports) is ljos-web's, no file or module of the project's, and
+/// the bundler reaches no more of the package than it exports.
 pub(crate) fn specifiers(program: &Program<'_>, kept: impl Fn(&str) -> bool) -> crate::Imports {
     let mut found = crate::Imports::default();
     for statement in &program.body {
@@ -241,12 +248,29 @@ pub(crate) fn specifiers(program: &Program<'_>, kept: impl Fn(&str) -> bool) -> 
             Statement::ExportAllDeclaration(export) => export.source.value.as_str(),
             _ => continue,
         };
-        if kept(path) && !found.paths.iter().any(|seen| seen == path) {
-            found.paths.push(path.to_string());
+        if !kept(path) {
+            continue;
+        }
+        match path.strip_prefix(RUNTIME_PACKAGE) {
+            Some(module) if module.starts_with(|first: char| first.is_ascii_uppercase()) => {
+                let module = module.replace('/', ".");
+                if !found.modules.contains(&module) {
+                    found.modules.push(module);
+                }
+            }
+            Some(_) => {}
+            None if !found.paths.iter().any(|seen| seen == path) => {
+                found.paths.push(path.to_string());
+            }
+            None => {}
         }
     }
     found
 }
+
+/// The package a site's modules come from, `Options::qt_module`'s default,
+/// which `qmlc --imports` reads for.
+const RUNTIME_PACKAGE: &str = "ljos-web/";
 
 /// The erased module as the page imports it: the helpers it was lowered
 /// to imported, and what it imports only to name a type left out.

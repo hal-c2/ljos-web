@@ -2280,7 +2280,7 @@ fn a_js_file_that_imports_or_exports_is_compiled_as_the_module_it_is() {
     // written: a package's name and a URL too, which whoever holds a
     // project to a list then refuses as it does a TypeScript module's.
     let found = ljos_web::script_imports(
-        "import { pad } from \"some-package\";\nexport { metres } from \"./units.js\";\nexport * from \"../more.js\";\nimport \"https://example.com/x.js\";\nimport { metres as m } from \"./units.js\";\n",
+        "import { pad } from \"some-package\";\nexport { metres } from \"./units.js\";\nexport * from \"../more.js\";\nimport \"https://example.com/x.js\";\nimport { metres as m } from \"./units.js\";\nimport { defineFace } from \"ljos-web/web/face\";\nimport * as C from \"ljos-web/QtQuick/Controls\";\nexport * from \"ljos-web/Ljos/Core\";\n",
     )
     .expect("a module's imports are read");
     assert_eq!(
@@ -2292,10 +2292,13 @@ fn a_js_file_that_imports_or_exports_is_compiled_as_the_module_it_is() {
             "https://example.com/x.js"
         ]
     );
-    assert!(found.modules.is_empty());
+    // Of ljos-web, a QML module is the module it is, for the manifest to
+    // say, and the runtime's own API (a face's `ljos-web/web/face`) is no
+    // file of the project's, as a package's exports tell them apart.
+    assert_eq!(found.modules, ["QtQuick.Controls", "Ljos.Core"]);
     // The same reading as a TypeScript module's.
     let ts = ljos_web::module_imports(
-        "import { pad } from \"some-package\";\nexport { metres } from \"./units.js\";\nexport * from \"../more.js\";\nimport \"https://example.com/x.js\";\nimport { metres as m } from \"./units.js\";\n",
+        "import { pad } from \"some-package\";\nexport { metres } from \"./units.js\";\nexport * from \"../more.js\";\nimport \"https://example.com/x.js\";\nimport { metres as m } from \"./units.js\";\nimport { defineFace } from \"ljos-web/web/face\";\nimport * as C from \"ljos-web/QtQuick/Controls\";\nexport * from \"ljos-web/Ljos/Core\";\n",
         "logic.ts",
     )
     .expect("a TypeScript module's imports are read");
