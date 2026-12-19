@@ -56,6 +56,11 @@ export const test = base.extend({
   // with `test.use({ told: [/…/] })`.
   told: [[], { option: true }],
   page: async ({ page, told }, use) => {
+    // Playwright reads an array whose second item is an object as a value
+    // and its options, and a RegExp is an object: `told: [/a/, /b/]` arrives
+    // as /a/ alone. Said here, it is not "told.some is not a function" once
+    // the test has run.
+    if (!Array.isArray(told)) throw new Error(`told is ${told}, not a list of patterns: two or more are written \`told: [[/a/, /b/], { option: true }]\`, as Playwright reads \`[/a/, /b/]\` as /a/ with /b/ for its options`);
     const problems = [];
     page.on("pageerror", (error) => problems.push(error.message));
     page.on("console", (message) => {

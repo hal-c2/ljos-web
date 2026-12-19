@@ -2259,7 +2259,7 @@ test.describe("a View3D no one asked a renderer of", () => {
     });
 
     test.describe("asked for wgpu by its address", () => {
-      test.use({ told: [/Content Security Policy/i, /^View3D: /] });
+      test.use({ told: [[/Content Security Policy/i, /^View3D: /], { option: true }] });
       test("says why it cannot", async ({ page }) => {
         await page.addInitScript(HIDDEN);
         await begun(page, "/?scene=wgpu_turned_moving&view3d=wgpu");
@@ -2439,9 +2439,12 @@ test.describe("a View3D no one asked a renderer of", () => {
       test.describe(`a trap inside wgpu's own create${served}`, () => {
         test.use({
           told: [
-            /^View3D: (drawn by the JavaScript renderer, as wgpu could not draw it: |panicked at [^]*canvas context is not a WebGl2RenderingContext)/,
-            // The glue's own word as it compiles from the bytes.
-            ...(type ? [/^`WebAssembly\.instantiateStreaming` failed because your server does not serve Wasm/] : []),
+            [
+              /^View3D: (drawn by the JavaScript renderer, as wgpu could not draw it: |panicked at [^]*canvas context is not a WebGl2RenderingContext)/,
+              // The glue's own word as it compiles from the bytes.
+              ...(type ? [/^`WebAssembly\.instantiateStreaming` failed because your server does not serve Wasm/] : []),
+            ],
+            { option: true },
           ],
         });
         let typed = 0;
