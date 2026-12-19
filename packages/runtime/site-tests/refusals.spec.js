@@ -67,6 +67,7 @@ const REFUSED = [
   ["a URL import is refused", (dir, m) => edit(dir, m, "Shell.qml", 'import "https://example.com/Module"\n'), /Shell.qml imports https:\/\/example.com\/Module, which is outside the bundle/],
   ["a .js module's import of a package is refused", (dir, m) => add(dir, m, "parts/own.js", 'import pad from "some-package";\nexport function one() { return pad(1) }\n'), /parts\/own.js imports some-package, which is not listed/],
   ["a .js module's export from a URL is refused", (dir, m) => add(dir, m, "parts/own.js", 'export * from "https://example.com/more.js";\n'), /parts\/own.js imports https:\/\/example.com\/more.js, which is outside the bundle/],
+  ["a .js module's import of a QML module the manifest does not say is refused", (dir, m) => add(dir, m, "parts/own.js", 'import * as Media from "ljos-web/QtMultimedia";\nexport const player = Media.MediaPlayer;\n'), /parts\/own.js imports QtMultimedia, which the manifest neither lists as a module nor imports/],
   ["a .js module's import out of the bundle is refused", (dir, m) => add(dir, m, "parts/own.js", 'export { secret } from "../../secret.js";\n'), /parts\/own.js imports \.\.\/\.\.\/secret.js, which is outside the bundle/],
   ["a path import of a file not listed is refused", (dir, m) => edit(dir, m, "Shell.qml", 'import "absent.js" as A\n'), /Shell.qml imports absent.js, which is not listed/],
   ["a path import of a directory with nothing listed is refused", (dir, m) => edit(dir, m, "Shell.qml", 'import "absent"\n'), /Shell.qml imports absent, which is not listed/],
@@ -114,6 +115,20 @@ test("what only looks like an import is not one, and a directory may end in a sl
   const made = bundle("project", (dir, m) => {
     add(dir, m, "parts/Own.qml", 'import QtQuick\nItem { property string s: "done; import nothing" }\n');
     edit(dir, m, "Shell.qml", '/*\nimport "../old"\nimport Gone\n*/\nimport "parts/"\n');
+  });
+  try {
+    await expect(buildSite({ dir: made.dir, out: made.out, qmlc, with: [design] })).resolves.toMatchObject({ out: made.out });
+  } finally {
+    made.remove();
+  }
+});
+
+// A face `ljos-web faces` writes is a .js module of the runtime's API:
+// `ljos-web/web/face` and `ljos-web/object` are ljos-web's, no file the
+// manifest lists.
+test("a .js module that imports the runtime's own API is built", async () => {
+  const made = bundle("project", (dir, m) => {
+    add(dir, m, "parts/own.js", 'import { defineFace } from "ljos-web/web/face";\nimport { QtObject } from "ljos-web/object";\nexport const face = [defineFace, QtObject];\n');
   });
   try {
     await expect(buildSite({ dir: made.dir, out: made.out, qmlc, with: [design] })).resolves.toMatchObject({ out: made.out });

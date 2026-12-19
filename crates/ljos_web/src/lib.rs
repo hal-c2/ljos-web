@@ -287,8 +287,8 @@ pub fn script_imports(source: &str) -> Result<Imports, Vec<Error>> {
 }
 
 /// What the TypeScript module `name` imports: every specifier it names but
-/// `@ljos/core`, as written, a package's name and a URL too. A module
-/// imports no QML module.
+/// `@ljos/core` and the runtime's API, as written, a package's name and a
+/// URL too; a QML module of ljos-web's (`ljos-web/QtQuick`) as the module.
 pub fn module_imports(source: &str, name: &str) -> Result<Imports, Vec<Error>> {
     quick::module::imports(source, name)
 }
