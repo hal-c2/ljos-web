@@ -51,8 +51,10 @@ const COMPILER = /ljos_web_compiler/;
 // it to 1,419 kB: ljos_3d's SceneSync, which reads again only the pieces of
 // the view that read what changed, where rebuilding the scene was 43 % of
 // the main thread. 33abf5b took it to 1,454 kB: ljos-ui's renderer that
-// draws a DefaultMaterial as Qt does. The room is for the features the
-// mapping has yet to reach, not another backend.
+// draws a DefaultMaterial as Qt does. ljos_3d's glTF work by ljos-ui bdeb922a
+// took it to 1,505 kB; build:wasm-3d's wasm-opt pass, which it had not had,
+// takes it back to 1,479 kB. The room is for the features the mapping has yet
+// to reach, not another backend.
 const VIEW3D_WASM = 1_500_000;
 const VIEW3D_JS = 30_000;
 const VIEW3D = /ljos_web_3d/;
