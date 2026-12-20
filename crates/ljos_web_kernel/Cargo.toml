@@ -15,11 +15,11 @@ crate-type = ["cdylib", "rlib"]
 # That took 344 B off the kernel's gzip (35,755 B to 35,411 B, #488); the
 # rest of core::fmt stays, for the bounds checks' messages.
 [dependencies]
-ljos_reactive = { git = "ssh://git@github.com/hal-c2/ljos-ui.git", rev = "6967d3d1d5177ec0e9af68baa8a5e780b1fba5aa", default-features = false }
+ljos_reactive = { git = "ssh://git@github.com/hal-c2/ljos-ui.git", rev = "bdeb922a10d14fdf9dbba452ba79ee759402b17c", default-features = false }
 
 # Natively a panic can unwind, and the graph's `std` knows when it does.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-ljos_reactive = { git = "ssh://git@github.com/hal-c2/ljos-ui.git", rev = "6967d3d1d5177ec0e9af68baa8a5e780b1fba5aa" }
+ljos_reactive = { git = "ssh://git@github.com/hal-c2/ljos-ui.git", rev = "bdeb922a10d14fdf9dbba452ba79ee759402b17c" }
 
 # The allocator std uses on wasm32, so the heap behaves as it did with std.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
