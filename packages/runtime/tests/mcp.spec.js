@@ -527,6 +527,52 @@ test.describe("mcpconsentmove: a tool or consent moved to another application wh
   });
 });
 
+// Page code can put items in a loop: an item given no parent is in what
+// declared it, and that can be given the item as its parent. What is in the
+// loop is in no application, and finding that out ends: a tool in it is
+// refused without its person being asked, and a consent in it is no
+// application's, so the page's other tools have none to ask. Neither stalls
+// the page.
+test.describe("mcpconsentloop: items page code put in a loop", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(surface);
+    await open(page, "mcpconsentloop");
+  });
+
+  const refusal = (text) => ({ content: [{ type: "text", text }], isError: true });
+  const state = (page) => page.evaluate(() => ({ asked: window.objects.asked, ran: window.scene.ran }));
+  // `item`, given no parent, is in what declared it, which is given `item`
+  // as its parent.
+  const loop = (page, item, declarer) =>
+    page.evaluate(
+      ([item, declarer]) => {
+        const { [item]: inner, [declarer]: outer } = window.objects;
+        inner.parent = null;
+        outer.parent = inner;
+        window.flush();
+      },
+      [item, declarer],
+    );
+
+  test("a tool in the loop is refused, and its person is not asked", async ({ page }) => {
+    await loop(page, "inner", "outer");
+    expect(await call(page, "looped", {})).toEqual(
+      refusal(
+        "the tool `looped` was not called: its item is in an item that is in it, as page code set their parents, so it is in no application whose person could be asked",
+      ),
+    );
+    // The application's other tools still ask, and run.
+    expect((await call(page, "fine", {})).structuredContent).toEqual({ value: true });
+    expect(await state(page)).toEqual({ asked: ["fine"], ran: ["fine"] });
+  });
+
+  test("a consent in the loop is no application's, so a tool outside it has none to ask", async ({ page }) => {
+    await loop(page, "askingInner", "asking");
+    expect(await call(page, "fine", {})).toEqual(refusal("the tool `fine` was not called: the application has no McpConsent to ask its person through"));
+    expect(await state(page)).toEqual({ asked: [], ran: [] });
+  });
+});
+
 // Where a tool is in its application is found through where it is now (its
 // item's `parent`): an application's window, its header, a Flickable's
 // content and an open Popup are each the window's, whose one consent asks.
