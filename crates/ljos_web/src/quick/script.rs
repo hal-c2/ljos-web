@@ -24,14 +24,18 @@
 //! own, with the object's properties in scope: that is not done, and a name
 //! such a script takes from whoever imports it is an error here.
 //!
-//! A `.js` file whose top level imports or exports is an ECMAScript module
-//! already, as Node tells them apart, and is compiled as one: what it
-//! exports is what its name reaches, and it has no directives (ljos-ui
-//! #1472, as the desktop does).
+//! A `.js` file written with what only an ECMAScript module may hold (an
+//! `import` or `export` declaration, `import.meta`, a top-level `await`)
+//! is one already, as Node tells them apart, and is compiled as one: what
+//! it exports is what its name reaches, and it has no directives. Which
+//! file that is, ljos-ui's `ljos_ir::script::has_module_syntax` says, for
+//! the desktop's compiler and this one alike (ljos-ui #1472 and #1497), so
+//! the two never tell the same file apart differently.
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use ljos_front::{QtTypeOracle, TypeOracle};
+use ljos_ir::script::has_module_syntax;
 use oxc_allocator::Allocator;
 use oxc_ast::ast::*;
 use oxc_ast_visit::{Visit, VisitMut, walk_mut};
@@ -97,31 +101,10 @@ fn directives(source: &str) -> Directives {
     found
 }
 
-/// Whether the `.js` file `source` is an ECMAScript module: one whose top
-/// level has an `import` or an `export`. A classic script can have
-/// neither, so none changes what it is. A text that names neither word is
-/// not parsed at all.
-fn is_module(source: &str) -> bool {
-    if !source.contains("import") && !source.contains("export") {
-        return false;
-    }
-    let text = directives(source).text;
-    let allocator = Allocator::default();
-    // Read as a script, the parser still takes `import` and `export` as a
-    // module's declarations, and leaves saying they do not belong to what
-    // reads it after.
-    Parser::new(&allocator, &text, SourceType::script())
-        .parse()
-        .program
-        .body
-        .iter()
-        .any(Statement::is_module_declaration)
-}
-
 /// What the script imports: its `.import`s, and what an `import("…")`
 /// anywhere in it names.
 pub(crate) fn imports(source: &str) -> Result<crate::Imports, Vec<Error>> {
-    if is_module(source) {
+    if has_module_syntax(source) {
         return module_imports(source);
     }
     let Directives {
@@ -170,7 +153,7 @@ fn module_imports(source: &str) -> Result<crate::Imports, Vec<Error>> {
 }
 
 pub(crate) fn compile(source: &str, options: &Options) -> Result<String, Vec<Error>> {
-    if is_module(source) {
+    if has_module_syntax(source) {
         return compile_module(source, options);
     }
     let allocator = Allocator::default();

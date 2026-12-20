@@ -2316,6 +2316,48 @@ fn a_js_file_that_imports_or_exports_is_compiled_as_the_module_it_is() {
     assert_eq!(found.paths, ["./more.js"]);
 }
 
+// ljos-web #487: `import.meta` and a top-level `await` are a module's
+// alone, so a `.js` file whose only module syntax is one of them is the
+// module it is. ljos-ui's rule says so (#1497), and the compiler takes
+// that rule rather than one of its own: such a file compiled as a script
+// was refused ("Unexpected import.meta expression").
+#[test]
+fn a_js_file_with_only_import_meta_or_a_top_level_await_is_a_module() {
+    let options = Options {
+        name: "logic".into(),
+        ..Options::default()
+    };
+    let code = ljos_web::compile_script(
+        "const parts = import.meta.glob(\"./parts/*.js\");\nfunction count() { return Object.keys(parts).length; }\n",
+        &options,
+    )
+    .expect("a `.js` file with `import.meta` compiles")
+    .code;
+    assert!(
+        code.contains("import.meta.glob(\"./parts/*.js\")"),
+        "{code}"
+    );
+    // A module gives only what it exports, where a script gives its top level.
+    assert!(!code.contains("export function count"), "{code}");
+    let code = ljos_web::compile_script(
+        "const data = await fetch(\"./data.json\");\nfunction size() { return data.length; }\n",
+        &options,
+    )
+    .expect("a `.js` file that awaits at its top level compiles")
+    .code;
+    assert!(code.contains("await fetch("), "{code}");
+    assert!(!code.contains("export function size"), "{code}");
+    // An `await` in a function is a script's as much as a module's: the
+    // file stays the script it was, its top level exported.
+    let code = ljos_web::compile_script(
+        "async function load() { return await fetch(\"./data.json\"); }\n",
+        &options,
+    )
+    .expect("a script with an async function compiles")
+    .code;
+    assert!(code.contains("export async function load"), "{code}");
+}
+
 #[test]
 fn a_js_module_imports_what_it_names_of_qmls_as_a_script_does() {
     let options = Options {
