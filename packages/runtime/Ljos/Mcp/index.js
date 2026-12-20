@@ -103,17 +103,29 @@ function above(at) {
   return at.$parent ?? at.$declaredIn;
 }
 
-// The top of the tree `self` is in now: its application.
+// The top of the tree `self` is in now: its application. Null when there is
+// no top: the live `parent` and what an item was declared in are two kinds of
+// link, and page code can make them a loop (an item given no parent is in
+// what declared it, which can be given that item as its parent). Such an
+// object is in no application, and the walk ends rather than stall the page.
 function rootOf(self) {
+  const seen = new Set([self]);
   let at = self;
-  for (let up = above(at); up; up = above(at)) at = up;
+  for (let up = above(at); up; up = above(at)) {
+    if (seen.has(up)) return null;
+    seen.add(up);
+    at = up;
+  }
   return at;
 }
+
+const LOOPED = "its item is in an item that is in it, as page code set their parents, so it is in no application whose person could be asked";
 
 // The one live consent of the application `tool` is in; why there is none
 // to ask when there is not exactly one.
 function consentOf(tool) {
   const root = rootOf(tool);
+  if (!root) return { why: LOOPED };
   const live = [...consents].filter((consent) => !consent.$ended && rootOf(consent) === root);
   if (live.length === 1) return { consent: live[0], root };
   if (live.length === 0) return { why: "the application has no McpConsent to ask its person through" };
@@ -207,7 +219,8 @@ function ask(consent, name, args) {
 // asked, or another took its name.
 function gone(self, name) {
   if (!self.$ended && self.$offered?.name === name) return null;
-  const taken = [...offeredTools].some((tool) => tool !== self && tool.$offered?.name === name && rootOf(tool) === rootOf(self));
+  const root = rootOf(self);
+  const taken = root !== null && [...offeredTools].some((tool) => tool !== self && tool.$offered?.name === name && rootOf(tool) === root);
   return taken
     ? "the one its person allowed went while they were asked, and another took its name. Call it again, so they are asked about that one"
     : "the one its person allowed went while they were asked";
@@ -216,7 +229,9 @@ function gone(self, name) {
 // Why the yes, given through `consent` for the tool `self` in the
 // application `root`, is not that application's now.
 function elsewhere(self, consent, root) {
-  if (rootOf(self) !== root)
+  const now = rootOf(self);
+  if (now === null) return `it was put in a loop while its person was deciding: ${LOOPED}`;
+  if (now !== root)
     return "it moved to another application while its person was deciding. Call it again, so that application's person is asked";
   if (rootOf(consent) !== root)
     return "the McpConsent its person answered through moved to another application while they were deciding. Call it again, so its own application's person is asked";

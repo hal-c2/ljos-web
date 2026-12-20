@@ -4270,8 +4270,8 @@ decided, is refused, to be called again; so is a yes for a tool, or
 through a consent, that page code moved into another application while
 the person decided. The refusals say what ljos-ui's inspector says for
 `consent_denied`. `tests/mcp.spec.js` covers each, on
-`tests/scenes/mcpconsent.qml`, `mcpconsentmove.js` and
-`mcpconsentwindow.qml`.
+`tests/scenes/mcpconsent.qml`, `mcpconsentmove.js`, `mcpconsentloop.js`
+and `mcpconsentwindow.qml`.
 
 - DECISION: the consent is asked where the page's tool is called,
   WebMCP's `execute`, so the browser's agent gets the same answers a
@@ -4285,6 +4285,15 @@ the person decided. The refusals say what ljos-ui's inspector says for
   is now, which page code can change (`parent = other`, a `Container`'s
   `addItem`); anything else, and an item in no parent (a window's
   content item), is in what it was declared in.
+- DECISION: what page code put in a loop is in no application. The two
+  kinds of link can make one: an item given no parent is in what
+  declared it, and that can be given the item as its parent. Finding the
+  top remembers what it passed and stops at the first it passes again, so
+  a call is never a walk that stalls the page: a tool in a loop is refused
+  ("its item is in an item that is in it") without its person being
+  asked, and a consent in one is no application's, so it asks for no
+  tool (`mcpconsentloop.js`). ljos-ui's inspector finds its one consent
+  without walking parents, so nothing there can loop.
 - DECISION: the yes is bound to the application it was asked in: once
   the person has said yes, the tool's and the consent's applications are
   found again, and a tool or consent that moved into another refuses as
