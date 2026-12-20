@@ -4254,7 +4254,8 @@ application's one `McpConsent` is given the request (`id`, `tool`,
 `arguments`) and gives `true` to allow it, at once or as a promise;
 anything else, a throw or a rejection among it, refuses the call and
 nothing runs. A call nobody answers within `timeout` (60000 ms unless
-said, and when it is not a number; at most 600000) is refused, and the
+said, and when what is said is not a number: `null`, `false` and text
+are not taken for one; at most 600000) is refused, and the
 consent hears `withdrawn(id)`, as it does for an answer that comes after,
 a yes heard after the time is up while the page was too busy to run the
 timer among them. A reason the consent fails with that cannot be written

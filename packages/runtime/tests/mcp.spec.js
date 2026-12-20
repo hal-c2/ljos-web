@@ -247,15 +247,59 @@ test.describe("mcpconsent: a tool that asks its person first", () => {
     expect((await call(page, "count", {})).structuredContent).toEqual({ value: 8 });
   });
 
-  test("a consent whose timeout is not a number gives its person the usual time", async ({ page }) => {
-    await set(page, { mode: "later", timeout: Number.NaN });
-    const answered = call(page, "rename", { title: "Report" });
-    await page.waitForFunction(() => typeof window.scene.answer === "function");
-    // Long past the 1 ms a timeout that is not a number once came to.
-    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 50)));
-    await page.evaluate(() => window.scene.answer(true));
-    expect((await answered).structuredContent).toEqual({ title: "Report" });
-    expect(await read(page, "withdrawn", "title")).toEqual({ withdrawn: 0, title: "Report" });
+  // null, false and "" would come to 0 as numbers, and "1" to 1: none is
+  // a number, so each gives the usual time.
+  for (const [what, timeout] of [
+    ["NaN", Number.NaN],
+    ["null", null],
+    ["false", false],
+    ['""', ""],
+    ['"1"', "1"],
+  ])
+    test(`a consent whose timeout is not a number gives its person the usual time (${what})`, async ({ page }) => {
+      await set(page, { mode: "later", timeout });
+      const answered = call(page, "rename", { title: "Report" });
+      await page.waitForFunction(() => typeof window.scene.answer === "function");
+      // Long past the 1 ms a timeout that is not a number once came to.
+      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 50)));
+      await page.evaluate(() => window.scene.answer(true));
+      expect((await answered).structuredContent).toEqual({ title: "Report" });
+      expect(await read(page, "withdrawn", "title")).toEqual({ withdrawn: 0, title: "Report" });
+    });
+
+  // Made a number, these throw: the person is still asked, with the usual
+  // time.
+  for (const what of ["throws", "bare"])
+    test(`a consent whose timeout is an object that cannot be a number gives its person the usual time (${what})`, async ({ page }) => {
+      await set(page, { mode: "later" });
+      await page.evaluate((what) => {
+        window.scene.timeout =
+          what === "throws"
+            ? {
+                valueOf() {
+                  throw new Error("not a number");
+                },
+              }
+            : Object.create(null);
+        window.flush();
+      }, what);
+      const answered = call(page, "rename", { title: "Report" });
+      await page.waitForFunction(() => typeof window.scene.answer === "function");
+      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 50)));
+      await page.evaluate(() => window.scene.answer(true));
+      expect((await answered).structuredContent).toEqual({ title: "Report" });
+      expect(await read(page, "withdrawn", "title")).toEqual({ withdrawn: 0, title: "Report" });
+    });
+
+  // A number is a number: 0 is the least time there is, 1 ms.
+  test("a consent whose timeout is 0 gives its person 1 ms", async ({ page }) => {
+    await set(page, { mode: "later", timeout: 0 });
+    expect(await call(page, "rename", { title: "Report" })).toEqual(
+      refusal(
+        "the tool `rename` was not called: its application's person did not answer whether it may run within 1 ms. Ask them, then call it again",
+      ),
+    );
+    expect(await read(page, "withdrawn", "title")).toEqual({ withdrawn: 1, title: "Untitled" });
   });
 
   // The page was busy past the deadline, so the yes is heard before the
