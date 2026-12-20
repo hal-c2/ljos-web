@@ -55,7 +55,12 @@ export const test = base.extend({
   // What a scene is to say, as Qt says it of the same QML: a spec names it
   // with `test.use({ told: [/…/] })`.
   told: [[], { option: true }],
-  page: async ({ page, told }, use) => {
+  // What the browser says of itself and not of the page, which a spec has
+  // found out before its tests ran: a runner's WebGPU that does not draw
+  // says its instance went, whatever the page did. Apart from `told`, which
+  // a describe sets for its own scenes and would drop this with.
+  itself: [[], { option: true }],
+  page: async ({ page, told, itself }, use) => {
     // Playwright reads an array whose second item is an object as a value
     // and its options, and a RegExp is an object: `told: [/a/, /b/]` arrives
     // as /a/ alone. Said here, it is not "told.some is not a function" once
@@ -67,7 +72,8 @@ export const test = base.extend({
       if ((message.type() === "error" || message.type() === "warning") && !DRIVER.test(message.text()) && !NO_ADAPTER.test(message.text())) problems.push(message.text());
     });
     await use(page);
-    expect(problems.filter((problem) => !told.some((pattern) => pattern.test(problem)))).toEqual([]);
+    const heard = [...told, ...itself];
+    expect(problems.filter((problem) => !heard.some((pattern) => pattern.test(problem)))).toEqual([]);
   },
 });
 
