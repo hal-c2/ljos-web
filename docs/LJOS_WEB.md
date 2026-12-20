@@ -4266,19 +4266,32 @@ the arguments they were shown (copied before they are asked, so a caller
 that changes its own object while they decide changes nothing), if it
 still takes them: one a `Loader` put in its place, the tool withdrawn and
 offered again, a `call` replaced, or a schema that changed while they
-decided, is refused, to be called again. The refusals say what ljos-ui's
-inspector says for `consent_denied`.
-`tests/mcp.spec.js` covers each, on `tests/scenes/mcpconsent.qml`.
+decided, is refused, to be called again; so is a yes for a tool, or
+through a consent, that page code moved into another application while
+the person decided. The refusals say what ljos-ui's inspector says for
+`consent_denied`. `tests/mcp.spec.js` covers each, on
+`tests/scenes/mcpconsent.qml`, `mcpconsentmove.js` and
+`mcpconsentwindow.qml`.
 
 - DECISION: the consent is asked where the page's tool is called,
   WebMCP's `execute`, so the browser's agent gets the same answers a
   native client does. A page has no inspector, so the same type works the
   same way, with no relay and no second dialog of the page's own.
-- DECISION: "the application" is the tree the tool is declared in: its
-  consent is the one live `McpConsent` whose topmost parent is the
-  tool's. A docs page runs each of its examples as an application of its
-  own in one module, and one example's consent must not answer for
-  another's tools (`tests/scenes/mcpconsentapps.js`).
+- DECISION: "the application" is the tree the tool is in: its consent
+  is the one live `McpConsent` whose topmost parent is the tool's. A docs
+  page runs each of its examples as an application of its own in one
+  module, and one example's consent must not answer for another's tools
+  (`tests/scenes/mcpconsentapps.js`). An item is in its `parent` as it
+  is now, which page code can change (`parent = other`, a `Container`'s
+  `addItem`); anything else, and an item in no parent (a window's
+  content item), is in what it was declared in.
+- DECISION: the yes is bound to the application it was asked in: once
+  the person has said yes, the tool's and the consent's applications are
+  found again, and a tool or consent that moved into another refuses as
+  "it moved to another application while its person was deciding", for
+  the agent to call again, so the other application's own person is
+  asked. One moved there and back runs. ljos-ui's inspector has one
+  application per engine, so nothing there can move out of it.
 - DECISION: the yes is bound to the offer and the `call` it was asked
   about: the offer's own record (new each time the tool is offered, so
   one withdrawn and offered again under the same name is another) and

@@ -455,3 +455,86 @@ test("mcpconsentapps: each application on a page asks through its own McpConsent
   expect((await call(page, "erase", {})).structuredContent).toEqual({ value: true });
   expect(await page.evaluate(() => [window.scene.sent, window.objects.other.erased])).toEqual([false, true]);
 });
+
+// The yes is the person's of the application they were asked in. Page code
+// that moves the part of it the tool is in, or its consent, into another
+// application while they decide leaves that yes nothing to run, whether the
+// other application has no consent or one that would allow it: its person
+// was not asked.
+test.describe("mcpconsentmove: a tool or consent moved to another application while its person decides", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(surface);
+    await open(page, "mcpconsentmove");
+  });
+
+  const refusal = (text) => ({ content: [{ type: "text", text }], isError: true });
+  const toolMoved = refusal(
+    "the tool `move` was not called: it moved to another application while its person was deciding. Call it again, so that application's person is asked",
+  );
+  const consentMoved = refusal(
+    "the tool `move` was not called: the McpConsent its person answered through moved to another application while they were deciding. Call it again, so its own application's person is asked",
+  );
+  const state = (page) => page.evaluate(() => ({ ran: window.scene.ran, asked: window.objects.asked, withdrawn: window.scene.withdrawn }));
+
+  // Asks about `move`, does `how` while the person decides, then says yes.
+  const decided = async (page, how) => {
+    const answered = call(page, "move", {});
+    await page.waitForFunction(() => typeof window.objects.answer === "function");
+    await page.evaluate((how) => {
+      const { home, away, held, asking, otherRoot } = window.objects;
+      const take = (item) => home.takeItem(home.contentChildren.indexOf(item));
+      if (how === "container") away.addItem(take(held));
+      if (how === "parent") held.parent = otherRoot;
+      if (how === "there and back") {
+        away.addItem(take(held));
+        home.addItem(away.takeItem(0));
+      }
+      if (how === "consent") asking.parent = otherRoot;
+      window.flush();
+    }, how);
+    // Still offered: what refuses it is where it is, not its going.
+    expect(await names(page)).toEqual(["move"]);
+    await page.evaluate(() => window.objects.answer(true));
+    return answered;
+  };
+
+  for (const how of ["container", "parent"])
+    for (const allows of [false, true])
+      test(`moved by ${how === "container" ? "one container's takeItem and another's addItem" : "a new parent"} into one ${allows ? "whose consent allows it" : "with no consent"}, the yes runs nothing`, async ({ page }) => {
+        await page.evaluate((allows) => window.objects.mountOther(allows), allows);
+        expect(await decided(page, how)).toEqual(toolMoved);
+        expect(await state(page)).toEqual({ ran: 0, asked: ["home move"], withdrawn: 0 });
+        // Called again, it is asked about where it is now.
+        const again = await call(page, "move", {});
+        if (allows) {
+          expect(again.structuredContent).toEqual({ value: true });
+          expect(await state(page)).toEqual({ ran: 1, asked: ["home move", "other move"], withdrawn: 0 });
+        } else {
+          expect(again).toEqual(refusal("the tool `move` was not called: the application has no McpConsent to ask its person through"));
+        }
+      });
+
+  test("moved into another application and back while its person decides, the yes is the application's and runs it", async ({ page }) => {
+    await page.evaluate(() => window.objects.mountOther(true));
+    expect((await decided(page, "there and back")).structuredContent).toEqual({ value: true });
+    expect(await state(page)).toEqual({ ran: 1, asked: ["home move"], withdrawn: 0 });
+  });
+
+  test("a consent moved into another application while its person decides gives a yes that runs nothing", async ({ page }) => {
+    await page.evaluate(() => window.objects.mountOther(false));
+    expect(await decided(page, "consent")).toEqual(consentMoved);
+    expect(await state(page)).toEqual({ ran: 0, asked: ["home move"], withdrawn: 0 });
+  });
+});
+
+// Where a tool is in its application is found through where it is now (its
+// item's `parent`): an application's window, its header, a Flickable's
+// content and an open Popup are each the window's, whose one consent asks.
+test("mcpconsentwindow: a tool anywhere in a window asks through the window's McpConsent", async ({ page }) => {
+  await page.addInitScript(surface);
+  await open(page, "mcpconsentwindow");
+  const tools = ["incontent", "inflickable", "inheader", "inpopup"];
+  expect(await names(page)).toEqual(tools);
+  for (const name of tools) expect((await call(page, name, {})).structuredContent).toEqual({ value: name });
+  expect(await page.evaluate(() => [window.scene.asked, window.scene.ran])).toEqual([tools, tools]);
+});
