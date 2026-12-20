@@ -14,7 +14,7 @@
       "QtQuick/Controls/macOS/impl/"
     ]
   },
-  "rev": "6967d3d1d5177ec0e9af68baa8a5e780b1fba5aa",
+  "rev": "bdeb922a10d14fdf9dbba452ba79ee759402b17c",
   "files": {
     "Ljos/Controls/Fluent/ApplicationWindow.qml": "e140bd5e8740a6e95ff68a7db3f34ca8b198a1ee731aaa4034b104750ff6c6d8",
     "Ljos/Controls/Fluent/BusyIndicator.qml": "877a4dc03a7e85172227cd1ee1cd23b09d15bd58cd739ecae4f55fd3169a1bdc",
