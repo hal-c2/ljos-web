@@ -111,10 +111,13 @@ function consentOf(tool) {
 }
 
 // The consent's `timeout`, a whole number of milliseconds within 1 to
-// MAX_CONSENT_MS; one that is not a number gives the usual time.
+// MAX_CONSENT_MS; one that is not a number gives the usual time. What is
+// not one is not made one: null, false and "" would come to 0, and an
+// object may throw on the way.
 function timeoutOf(consent) {
-  const ms = Math.trunc(Number(untrack(() => consent.timeout)));
-  return Number.isFinite(ms) ? Math.min(Math.max(ms, 1), MAX_CONSENT_MS) : DEFAULT_CONSENT_MS;
+  const given = untrack(() => consent.timeout);
+  if (typeof given !== "number" || !Number.isFinite(given)) return DEFAULT_CONSENT_MS;
+  return Math.min(Math.max(Math.trunc(given), 1), MAX_CONSENT_MS);
 }
 
 // The consent hears that its request `id` is no longer waited for. What its
