@@ -167,3 +167,146 @@ for (const scene of ["mcp", "mcpruntime"])
     await open(page, scene);
     expect(await page.evaluate(() => [navigator.modelContext === undefined, window.scene.title])).toEqual([true, "Untitled"]);
   });
+
+// A tool that asks runs only once its person says yes, through the
+// application's one McpConsent (ljos-ui's
+// features/tooling/mcp/app-consent.feature).
+test.describe("mcpconsent: a tool that asks its person first", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(surface);
+    await open(page, "mcpconsent");
+  });
+
+  const set = (page, values) =>
+    page.evaluate((values) => {
+      Object.assign(window.scene, values);
+      window.flush();
+    }, values);
+  const read = (page, ...keys) => page.evaluate((keys) => Object.fromEntries(keys.map((key) => [key, window.scene[key]])), keys);
+  const refusal = (text) => ({ content: [{ type: "text", text }], isError: true });
+
+  test("the person allows the call, is asked with what it is, and it runs", async ({ page }) => {
+    const answer = await call(page, "rename", { title: "Report" });
+    expect(answer.structuredContent).toEqual({ title: "Report" });
+    // An id, the tool, the arguments, and no client: WebMCP names no agent.
+    expect(await read(page, "asked", "title")).toEqual({ asked: 'true rename {"title":"Report"} false', title: "Report" });
+  });
+
+  test("the person refuses the call and nothing runs", async ({ page }) => {
+    await set(page, { mode: "no" });
+    expect(await call(page, "rename", { title: "Report" })).toEqual(refusal("the tool `rename` was not called: the application's person did not allow it"));
+    expect(await read(page, "asked", "title")).toEqual({ asked: 'true rename {"title":"Report"} false', title: "Untitled" });
+  });
+
+  test("a tool that does not ask runs without asking the person", async ({ page }) => {
+    expect((await call(page, "count", {})).structuredContent).toEqual({ value: 8 });
+    expect(await read(page, "asked")).toEqual({ asked: "" });
+  });
+
+  test("arguments that do not fit are refused before the person is asked", async ({ page }) => {
+    expect((await call(page, "rename", { title: 3 })).isError).toBe(true);
+    expect(await read(page, "asked")).toEqual({ asked: "" });
+  });
+
+  test("a person who answers with a promise is waited for", async ({ page }) => {
+    await set(page, { mode: "later" });
+    const answered = call(page, "rename", { title: "Report" });
+    await page.waitForFunction(() => typeof window.scene.answer === "function");
+    expect(await read(page, "title")).toEqual({ title: "Untitled" });
+    await page.evaluate(() => window.scene.answer(true));
+    expect((await answered).structuredContent).toEqual({ title: "Report" });
+  });
+
+  test("a consent that throws refuses the call with what it threw", async ({ page }) => {
+    await set(page, { mode: "throw" });
+    expect(await call(page, "rename", { title: "Report" })).toEqual(
+      refusal("the tool `rename` was not called: the application's person could not be asked: the dialog is closed"),
+    );
+    expect(await read(page, "title")).toEqual({ title: "Untitled" });
+  });
+
+  test("a consent that gives what only writes itself as true refuses the call", async ({ page }) => {
+    await set(page, { mode: "truthy" });
+    expect((await call(page, "rename", { title: "Report" })).isError).toBe(true);
+    expect(await read(page, "title")).toEqual({ title: "Untitled" });
+  });
+
+  test("nobody answers in time: the call is refused, the consent hears it withdrawn, and a late yes runs nothing", async ({ page }) => {
+    await set(page, { mode: "later", timeout: 100 });
+    expect(await call(page, "rename", { title: "Report" })).toEqual(
+      refusal(
+        "the tool `rename` was not called: its application's person did not answer whether it may run within 100 ms. Ask them, then call it again",
+      ),
+    );
+    expect(await read(page, "withdrawn")).toEqual({ withdrawn: 1 });
+    // The answer after the call was refused does nothing, and the consent
+    // hears that too.
+    await page.evaluate(() => window.scene.answer(true));
+    await page.waitForFunction(() => window.scene.withdrawn === 2);
+    expect(await read(page, "title")).toEqual({ title: "Untitled" });
+    expect((await call(page, "count", {})).structuredContent).toEqual({ value: 8 });
+  });
+
+  test("a yes after the tool came to take other arguments runs nothing", async ({ page }) => {
+    await set(page, { mode: "strict" });
+    expect(await call(page, "rename", { title: "Report" })).toEqual(refusal("invalid arguments at `/`: `reason` is required and missing"));
+    expect(await read(page, "strict", "title")).toEqual({ strict: true, title: "Untitled" });
+  });
+
+  test("a yes for a tool that another took the place of runs neither", async ({ page }) => {
+    await set(page, { mode: "swap" });
+    const answered = call(page, "tidy", {});
+    await page.waitForFunction(() => typeof window.scene.answer === "function");
+    await page.evaluate(() => window.flush());
+    expect(await names(page)).toEqual(["count", "rename", "tidy"]);
+    expect(await page.evaluate(() => window.offered.get("tidy").tool.description)).toBe("Removes every line.");
+    await page.evaluate(() => window.scene.answer(true));
+    const answer = await answered;
+    expect(answer.isError).toBe(true);
+    expect(answer.content[0].text).toContain("another took its name");
+    expect(await read(page, "ran")).toEqual({ ran: "" });
+  });
+
+  test("a consent that goes while its person decides refuses the call", async ({ page }) => {
+    await set(page, { mode: "later" });
+    const answered = call(page, "rename", { title: "Report" });
+    await page.waitForFunction(() => typeof window.scene.answer === "function");
+    await set(page, { consents: 0 });
+    expect(await answered).toEqual(
+      refusal(
+        "the tool `rename` was not called: the application's person could not be asked: the McpConsent went away before the person answered",
+      ),
+    );
+    expect(await read(page, "title")).toEqual({ title: "Untitled" });
+  });
+
+  test("an application with no McpConsent refuses a tool that asks", async ({ page }) => {
+    await set(page, { consents: 0 });
+    expect(await call(page, "rename", { title: "Report" })).toEqual(
+      refusal("the tool `rename` was not called: the application has no McpConsent to ask its person through"),
+    );
+    expect((await call(page, "count", {})).structuredContent).toEqual({ value: 8 });
+  });
+
+  test("an application with two of them refuses rather than choose", async ({ page }) => {
+    await set(page, { consents: 2 });
+    expect(await call(page, "rename", { title: "Report" })).toEqual(
+      refusal("the tool `rename` was not called: the application has more than one McpConsent (2), so it is not known which asks its person"),
+    );
+    expect(await read(page, "asked", "title")).toEqual({ asked: "", title: "Untitled" });
+  });
+});
+
+test("mcpconsentapps: each application on a page asks through its own McpConsent", async ({ page }) => {
+  await page.addInitScript(surface);
+  await open(page, "mcpconsentapps");
+  await page.evaluate(() => window.objects.mountOther());
+  expect(await names(page)).toEqual(["erase", "send"]);
+  // The other application's consent is not this one's.
+  expect(await call(page, "send", {})).toEqual({
+    content: [{ type: "text", text: "the tool `send` was not called: the application has no McpConsent to ask its person through" }],
+    isError: true,
+  });
+  expect((await call(page, "erase", {})).structuredContent).toEqual({ value: true });
+  expect(await page.evaluate(() => [window.scene.sent, window.objects.other.erased])).toEqual([false, true]);
+});

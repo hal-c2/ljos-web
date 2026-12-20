@@ -4243,3 +4243,44 @@ answer that does not fit is the application's fault and says where.
   object ends are covered on the path a page takes once #427 lands.
 - DECISION: a tool's `call` is given the arguments only, as natively;
   WebMCP's client (the agent asking) is not passed on.
+
+#### A tool that asks: `McpConsent`
+
+`McpTool { asks }` and `McpConsent { ask; timeout; signal withdrawn(int
+request) }` are ljos-ui's (`features/tooling/mcp/app-consent.feature`,
+docs/site/start/mcp.md). A tool that `asks` runs only once its person
+says yes: when an agent calls it, after its arguments are checked, the
+application's one `McpConsent` is given the request (`id`, `tool`,
+`arguments`) and gives `true` to allow it, at once or as a promise;
+anything else, a throw or a rejection among it, refuses the call and
+nothing runs. A call nobody answers within `timeout` (60000 ms unless
+said, at most 600000) is refused, and the consent hears `withdrawn(id)`,
+as it does for an answer that comes after. With no `McpConsent`, or more
+than one, a tool that asks is refused. A yes runs only the tool the
+person was asked about, with arguments it still takes: one a `Loader` put
+in its place, or a schema that changed while they decided, is refused.
+The refusals say what ljos-ui's inspector says for `consent_denied`.
+`tests/mcp.spec.js` covers each, on `tests/scenes/mcpconsent.qml`.
+
+- DECISION: the consent is asked where the page's tool is called,
+  WebMCP's `execute`, so the browser's agent gets the same answers a
+  native client does. A page has no inspector, so the same type works the
+  same way, with no relay and no second dialog of the page's own.
+- DECISION: "the application" is the tree the tool is declared in: its
+  consent is the one live `McpConsent` whose topmost parent is the
+  tool's. A docs page runs each of its examples as an application of its
+  own in one module, and one example's consent must not answer for
+  another's tools (`tests/scenes/mcpconsentapps.js`).
+- DECISION: no `client` in the request. WebMCP gives a page no name for
+  the agent that calls it, so it is left out, as natively for an agent
+  that gave itself none.
+- DECISION: no refusal by grant. Natively an agent granted more than
+  `app` and `inspect` is refused before anyone is asked, as it could
+  answer the dialog itself. A page grants nothing: which agent may act on
+  it, and how, is the browser's to say. WebMCP has no field for the
+  consent's time either, so a tool is offered as before, without
+  `_meta["dev.ljos/consent_ms"]`.
+- DECISION: the runtime's `McpConsent` is a `Controller`, as its
+  `McpTool` is. It has no QML of the web's own beside `McpTool.qml`: the
+  table ljos-web is built with has `Ljos.Mcp`, so qmlc gives a page the
+  runtime's types, and a fallback no page gets would be code nobody runs.

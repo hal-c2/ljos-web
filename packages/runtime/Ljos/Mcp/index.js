@@ -16,6 +16,21 @@
 //
 // An `McpResource` is declared as natively, so one `.ljos` file serves
 // both, but WebMCP has no resources yet: a page offers none.
+//
+// A tool that `asks` runs only once its person has said yes, through the
+// application's one `McpConsent` (ljos-ui's
+// `features/tooling/mcp/app-consent.feature`): its `ask` is given the
+// request and gives `true`, at once or as a promise; anything else, a
+// throw among it, refuses the call. A call nobody answers within the
+// consent's `timeout` is refused, and the consent hears `withdrawn(id)`, as
+// it does for an answer that comes after. "The application" is the tree the
+// tool is declared in: a page that runs several (a docs page's examples)
+// asks each one's person through that one's own consent.
+//
+// Natively the inspector also refuses, before anyone is asked, an agent
+// granted more than `app` and `inspect`, since it could answer the dialog
+// itself. A page grants nothing: which agent may call it, and what else
+// that agent may do to the page, is the browser's to say.
 import { defineType, effect } from "../../object.ts";
 import { Controller } from "../Core/controller.js";
 import { untrack } from "#kernel";
@@ -46,9 +61,133 @@ function schemaOf(self, property) {
 const told = (content) => ({ content: [{ type: "text", text: JSON.stringify(content) }], structuredContent: content });
 const refused = (text) => ({ content: [{ type: "text", text }], isError: true });
 
+// How long a person has to answer when the consent does not say, and the
+// longest they may be given, as natively.
+const DEFAULT_CONSENT_MS = 60_000;
+const MAX_CONSENT_MS = 600_000;
+
+// The live consents and the offered tools of every application on the page.
+const consents = new Set();
+const offeredTools = new Set();
+let requests = 0;
+
+// The top of the tree `self` is declared in: its application.
+function rootOf(self) {
+  let at = self;
+  for (let up = at.$parent ?? at.$declaredIn; up; up = at.$parent ?? at.$declaredIn) at = up;
+  return at;
+}
+
+// The one live consent of the application `tool` is in; why there is none
+// to ask when there is not exactly one.
+function consentOf(tool) {
+  const root = rootOf(tool);
+  const live = [...consents].filter((consent) => !consent.$ended && rootOf(consent) === root);
+  if (live.length === 1) return { consent: live[0] };
+  if (live.length === 0) return { why: "the application has no McpConsent to ask its person through" };
+  // Refused rather than one chosen, as natively: which of two dialogs a
+  // person sees is not the page's to guess.
+  return { why: `the application has more than one McpConsent (${live.length}), so it is not known which asks its person` };
+}
+
+// The consent's `timeout`, a whole number of milliseconds within 1 to
+// MAX_CONSENT_MS.
+function timeoutOf(consent) {
+  const ms = Math.trunc(Number(untrack(() => consent.timeout)));
+  return Number.isFinite(ms) ? Math.min(Math.max(ms, 1), MAX_CONSENT_MS) : 1;
+}
+
+// The consent hears that its request `id` is no longer waited for. What its
+// handler throws is the application's, said as a handler's is.
+function tellWithdrawn(consent, id) {
+  if (consent.$ended) return;
+  try {
+    consent.withdrawn(id);
+  } catch (error) {
+    console.warn(`an McpConsent could not be told a request was withdrawn: ${error instanceof Error ? error.message : error}`);
+  }
+}
+
+// Asks the person, through `consent`, whether the call of `name` with
+// `args` may run: null when they allowed it, else why not. The arguments
+// the consent is given are its own copy, so what it does to them is not
+// what runs.
+function ask(consent, name, args) {
+  const id = ++requests;
+  const ms = timeoutOf(consent);
+  const request = { id, tool: name, arguments: JSON.parse(JSON.stringify(args)) };
+  // WebMCP gives a page no name for the agent that calls it, so `client`
+  // is left out, as natively for an agent that gave itself none.
+  return new Promise((settle) => {
+    let open = true;
+    const pending = consent.$pending;
+    const done = (why) => {
+      open = false;
+      clearTimeout(timer);
+      pending.delete(id);
+      settle(why);
+    };
+    const timer = setTimeout(() => {
+      if (!open) return;
+      done(`its application's person did not answer whether it may run within ${ms} ms. Ask them, then call it again`);
+      tellWithdrawn(consent, id);
+    }, ms);
+    pending.set(id, () => done("the application's person could not be asked: the McpConsent went away before the person answered"));
+    const answered = (yes) => {
+      if (!open) {
+        // The call was refused already: the person learns their answer
+        // did nothing.
+        tellWithdrawn(consent, id);
+        return;
+      }
+      done(yes === true ? null : "the application's person did not allow it");
+    };
+    const faulted = (error) => {
+      if (open) done(`the application's person could not be asked: ${error instanceof Error ? error.message : String(error)}`);
+    };
+    let given;
+    try {
+      const function_ = untrack(() => consent.ask);
+      if (typeof function_ !== "function") throw new Error("the McpConsent has no ask");
+      given = untrack(() => function_(request));
+    } catch (error) {
+      faulted(error);
+      return;
+    }
+    // Only `true` allows: a dialog that answers with something else did
+    // not say yes.
+    Promise.resolve(given).then(answered, faulted);
+  });
+}
+
+// Why the tool the person allowed may not run now: it went while they were
+// asked, or another took its name.
+function gone(self, name) {
+  if (!self.$ended && self.$offered?.name === name) return null;
+  const taken = [...offeredTools].some((tool) => tool !== self && tool.$offered?.name === name && rootOf(tool) === rootOf(self));
+  return taken
+    ? "the one its person allowed went while they were asked, and another took its name. Call it again, so they are asked about that one"
+    : "the one its person allowed went while they were asked";
+}
+
 async function run(self, input, output, args) {
   const why = validate(input, args ?? {});
   if (why) return refused(`invalid arguments ${why}`);
+  if (untrack(() => self.asks)) {
+    const name = untrack(() => self.name);
+    const { consent, why: none } = consentOf(self);
+    if (!consent) return refused(`the tool \`${name}\` was not called: ${none}`);
+    const no = await ask(consent, name, args ?? {});
+    if (no) return refused(`the tool \`${name}\` was not called: ${no}`);
+    const left = gone(self, name);
+    if (left) return refused(`the tool \`${name}\` was not called: ${left}`);
+    // The application may have changed what the tool takes while its
+    // person decided: the yes runs it only with arguments it takes now.
+    const now = schemaOf(self, "inputSchema");
+    if (now === undefined) return refused(`the tool \`${name}\` was not called: its inputSchema is not a JSON object now`);
+    const unfit = validate(argumentsOf(now ?? {}), args ?? {});
+    if (unfit) return refused(`invalid arguments ${unfit}`);
+  }
   const call = untrack(() => self.call);
   if (typeof call !== "function") return refused(`the tool "${untrack(() => self.name)}" has no call`);
   let given;
@@ -72,6 +211,7 @@ export function withdraw(self) {
   const offered = self.$offered ?? null;
   if (!offered) return;
   hidden(self, "$offered", null);
+  offeredTools.delete(self);
   offered.abort();
   try {
     if (typeof offered.registration?.unregister === "function") offered.registration.unregister();
@@ -113,6 +253,7 @@ export function offer(self) {
     return;
   }
   hidden(self, "$offered", { name, context, registration, abort: () => control.abort() });
+  offeredTools.add(self);
 }
 
 export const McpTool = defineType("McpTool", Controller, {
@@ -122,6 +263,9 @@ export const McpTool = defineType("McpTool", Controller, {
     inputSchema: "",
     outputSchema: "",
     call: null,
+    // Whether its person is asked before each call, through the
+    // application's McpConsent.
+    asks: false,
   },
   setup(self) {
     effect(
@@ -131,6 +275,37 @@ export const McpTool = defineType("McpTool", Controller, {
   },
   ended(self) {
     withdraw(self);
+  },
+});
+
+// Takes `self` as a consent its application asks its person through.
+function hold(self) {
+  hidden(self, "$pending", new Map());
+  consents.add(self);
+}
+
+// Lets `self` go: what it was being asked is refused, as no one is left to
+// answer.
+function release(self) {
+  consents.delete(self);
+  for (const refuse of [...self.$pending.values()]) refuse();
+  self.$pending.clear();
+}
+
+export const McpConsent = defineType("McpConsent", Controller, {
+  properties: {
+    // Given the request (`id`, `tool`, `arguments`), gives `true` to allow
+    // the call, or a promise of it.
+    ask: null,
+    // How long its person has to answer, in milliseconds.
+    timeout: DEFAULT_CONSENT_MS,
+  },
+  signals: ["withdrawn"],
+  setup(self) {
+    hold(self);
+  },
+  ended(self) {
+    release(self);
   },
 });
 
