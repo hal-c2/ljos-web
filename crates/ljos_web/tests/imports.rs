@@ -90,6 +90,24 @@ fn a_script_that_is_a_module_lists_what_it_imports() {
     assert!(found.packages.is_empty(), "{:?}", found.packages);
 }
 
+// ljos-web #487: a `.js` file whose only module syntax is `import.meta` or
+// a top-level `await` is read as the module it is, as the compiler reads
+// it, so the preflight lists what it imports rather than refusing it.
+#[test]
+fn a_script_with_only_import_meta_or_a_top_level_await_lists_what_it_imports() {
+    let found = ljos_web::script_imports(
+        "const parts = import.meta.glob(\"./parts/*.js\");\nconst later = () => import(\"./later.js\");\n",
+    )
+    .expect("a `.js` file with `import.meta` is read as a module");
+    assert_eq!(found.globs, ["./parts/*.js"]);
+    assert_eq!(found.paths, ["./later.js"]);
+    let found = ljos_web::script_imports(
+        "const glue = await import(\"../glue.js\");\nawait glue.default();\n",
+    )
+    .expect("a `.js` file that awaits at its top level is read as a module");
+    assert_eq!(found.paths, ["../glue.js"]);
+}
+
 #[test]
 fn a_module_that_does_not_parse_says_where() {
     let errors = ljos_web::script_imports("import init from \"../glue.js\";\nawait init(;\n")
