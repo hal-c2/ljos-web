@@ -30,6 +30,11 @@ test.beforeAll(async ({ browser }, testInfo) => {
   webgpu ??= await webgpuDraws(browser, testInfo.project.use.baseURL);
 });
 const drawsOnWebGPU = () => test.skip(!webgpu.draws, `WebGPU does not draw here: ${webgpu.why}`);
+// A test that does not need WebGPU to draw runs where it does not, and its
+// page still asks that WebGPU: that its instance went is the browser's to
+// say, not the page's. Where WebGPU draws, it is the page's, and fails.
+const INSTANCE_GONE = /^A valid external Instance reference no longer exists\.$/;
+test.use({ itself: async ({}, use) => use(webgpu?.draws === false ? [INSTANCE_GONE] : []) });
 async function webgpuDraws(browser, baseURL) {
   const page = await browser.newPage({ viewport: { width: 64, height: 64 }, deviceScaleFactor: 1 });
   const said = [];
