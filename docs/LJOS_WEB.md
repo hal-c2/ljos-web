@@ -4254,12 +4254,19 @@ application's one `McpConsent` is given the request (`id`, `tool`,
 `arguments`) and gives `true` to allow it, at once or as a promise;
 anything else, a throw or a rejection among it, refuses the call and
 nothing runs. A call nobody answers within `timeout` (60000 ms unless
-said, at most 600000) is refused, and the consent hears `withdrawn(id)`,
-as it does for an answer that comes after. With no `McpConsent`, or more
-than one, a tool that asks is refused. A yes runs only the tool the
-person was asked about, with arguments it still takes: one a `Loader` put
-in its place, or a schema that changed while they decided, is refused.
-The refusals say what ljos-ui's inspector says for `consent_denied`.
+said, and when it is not a number; at most 600000) is refused, and the
+consent hears `withdrawn(id)`, as it does for an answer that comes after,
+a yes heard after the time is up while the page was too busy to run the
+timer among them. A reason the consent fails with that cannot be written
+as text still refuses at once. With no `McpConsent`, or more than one, a
+tool that asks is refused. A yes runs only the tool the person was asked
+about, as it was offered then and with the `call` it had then, and only
+the arguments they were shown (copied before they are asked, so a caller
+that changes its own object while they decide changes nothing), if it
+still takes them: one a `Loader` put in its place, the tool withdrawn and
+offered again, a `call` replaced, or a schema that changed while they
+decided, is refused, to be called again. The refusals say what ljos-ui's
+inspector says for `consent_denied`.
 `tests/mcp.spec.js` covers each, on `tests/scenes/mcpconsent.qml`.
 
 - DECISION: the consent is asked where the page's tool is called,
@@ -4271,6 +4278,13 @@ The refusals say what ljos-ui's inspector says for `consent_denied`.
   tool's. A docs page runs each of its examples as an application of its
   own in one module, and one example's consent must not answer for
   another's tools (`tests/scenes/mcpconsentapps.js`).
+- DECISION: the yes is bound to the offer and the `call` it was asked
+  about: the offer's own record (new each time the tool is offered, so
+  one withdrawn and offered again under the same name is another) and
+  the `call` function, both compared once the person has said yes. A
+  change refuses as "it changed while its person was deciding", for the
+  agent to call again. ljos-ui's inspector checks only the object and
+  its name so far (hal-c2/ljos-ui#1511).
 - DECISION: no `client` in the request. WebMCP gives a page no name for
   the agent that calls it, so it is left out, as natively for an agent
   that gave itself none.
