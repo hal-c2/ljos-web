@@ -247,6 +247,107 @@ test.describe("mcpconsent: a tool that asks its person first", () => {
     expect((await call(page, "count", {})).structuredContent).toEqual({ value: 8 });
   });
 
+  test("a consent whose timeout is not a number gives its person the usual time", async ({ page }) => {
+    await set(page, { mode: "later", timeout: Number.NaN });
+    const answered = call(page, "rename", { title: "Report" });
+    await page.waitForFunction(() => typeof window.scene.answer === "function");
+    // Long past the 1 ms a timeout that is not a number once came to.
+    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    await page.evaluate(() => window.scene.answer(true));
+    expect((await answered).structuredContent).toEqual({ title: "Report" });
+    expect(await read(page, "withdrawn", "title")).toEqual({ withdrawn: 0, title: "Report" });
+  });
+
+  // The page was busy past the deadline, so the yes is heard before the
+  // timer that would have refused the call: it is still too late.
+  test("a yes that comes after the time is up runs nothing, even before the timer has run", async ({ page }) => {
+    await set(page, { mode: "later", timeout: 100 });
+    const answer = await page.evaluate(() => {
+      const answered = window.offered.get("rename").tool.execute({ title: "Report" }, {});
+      const start = performance.now();
+      while (performance.now() - start < 150);
+      window.scene.answer(true);
+      return answered;
+    });
+    expect(answer).toEqual(
+      refusal(
+        "the tool `rename` was not called: its application's person did not answer whether it may run within 100 ms. Ask them, then call it again",
+      ),
+    );
+    // Told once: the timer that would have refused it is not left to.
+    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 150)));
+    expect(await read(page, "withdrawn", "title")).toEqual({ withdrawn: 1, title: "Untitled" });
+  });
+
+  // What a consent throws or rejects with may not be writable as text: the
+  // call is still refused, at once.
+  for (const mode of ["bare", "rejectbare", "oddmessage"])
+    test(`a consent that fails with what cannot be written as text refuses the call (${mode})`, async ({ page }) => {
+      await set(page, { mode });
+      expect(await call(page, "rename", { title: "Report" })).toEqual(
+        refusal("the tool `rename` was not called: the application's person could not be asked: it failed, and why cannot be written as text"),
+      );
+      expect(await read(page, "title", "withdrawn")).toEqual({ title: "Untitled", withdrawn: 0 });
+    });
+
+  test("a call that fails with what cannot be written as text is refused", async ({ page }) => {
+    await set(page, { mode: "fault" });
+    expect(await call(page, "count", {})).toEqual(refusal("it failed, and why cannot be written as text"));
+  });
+
+  // The person allowed these arguments: what the caller does to its own
+  // object while they decide is not what runs.
+  test("arguments the caller changes while the person decides are not what runs", async ({ page }) => {
+    await set(page, { mode: "later" });
+    const answered = page.evaluate(() => {
+      window.given = { title: "Report" };
+      return window.offered.get("rename").tool.execute(window.given, {});
+    });
+    await page.waitForFunction(() => typeof window.scene.answer === "function");
+    await page.evaluate(() => {
+      window.given.title = "Changed";
+      window.scene.answer(true);
+    });
+    expect((await answered).structuredContent).toEqual({ title: "Report" });
+    expect(await read(page, "asked", "title")).toEqual({ asked: 'true rename {"title":"Report"} false', title: "Report" });
+  });
+
+  const changed = refusal(
+    "the tool `rename` was not called: it changed while its person was deciding. Call it again, so they are asked about it as it is now",
+  );
+
+  test("a yes for a tool whose call was replaced while its person decided runs neither", async ({ page }) => {
+    await set(page, { mode: "later" });
+    const answered = call(page, "rename", { title: "Report" });
+    await page.waitForFunction(() => typeof window.scene.answer === "function");
+    await page.evaluate(() => {
+      window.scene.tool.call = () => {
+        window.scene.ran = "replaced";
+        return { title: "Replaced" };
+      };
+      window.flush();
+      window.scene.answer(true);
+    });
+    expect(await answered).toEqual(changed);
+    expect(await read(page, "ran", "title")).toEqual({ ran: "", title: "Untitled" });
+  });
+
+  test("a yes for a tool that was withdrawn and offered again while its person decided runs nothing", async ({ page }) => {
+    await set(page, { mode: "later" });
+    const answered = call(page, "rename", { title: "Report" });
+    await page.waitForFunction(() => typeof window.scene.answer === "function");
+    await set(page, { renameName: "retitle" });
+    expect(await names(page)).toEqual(["count", "retitle", "tidy"]);
+    await set(page, { renameName: "rename" });
+    expect(await names(page)).toEqual(["count", "rename", "tidy"]);
+    await page.evaluate(() => window.scene.answer(true));
+    expect(await answered).toEqual(changed);
+    expect(await read(page, "title")).toEqual({ title: "Untitled" });
+    // Asked again, as it is now, it runs.
+    await set(page, { mode: "yes" });
+    expect((await call(page, "rename", { title: "Report" })).structuredContent).toEqual({ title: "Report" });
+  });
+
   test("a yes after the tool came to take other arguments runs nothing", async ({ page }) => {
     await set(page, { mode: "strict" });
     expect(await call(page, "rename", { title: "Report" })).toEqual(refusal("invalid arguments at `/`: `reason` is required and missing"));

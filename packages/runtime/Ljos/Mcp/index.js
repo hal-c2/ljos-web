@@ -23,9 +23,14 @@
 // request and gives `true`, at once or as a promise; anything else, a
 // throw among it, refuses the call. A call nobody answers within the
 // consent's `timeout` is refused, and the consent hears `withdrawn(id)`, as
-// it does for an answer that comes after. "The application" is the tree the
-// tool is declared in: a page that runs several (a docs page's examples)
-// asks each one's person through that one's own consent.
+// it does for an answer that comes after; a yes heard once that time is up,
+// even before the timer has run, is such an answer. The yes is for the
+// arguments the person was shown, which are copied before they are asked,
+// and for the tool as it was offered and the call it had then: one that
+// changed while they decided is refused, to be called again. "The
+// application" is the tree the tool is declared in: a page that runs
+// several (a docs page's examples) asks each one's person through that
+// one's own consent.
 //
 // Natively the inspector also refuses, before anyone is asked, an agent
 // granted more than `app` and `inspect`, since it could answer the dialog
@@ -61,6 +66,21 @@ function schemaOf(self, property) {
 const told = (content) => ({ content: [{ type: "text", text: JSON.stringify(content) }], structuredContent: content });
 const refused = (text) => ({ content: [{ type: "text", text }], isError: true });
 
+// What was thrown or rejected with, as text. Writing it can throw too (an
+// object with no prototype, a message that is one), and a refusal must
+// still be given.
+function reasonOf(error) {
+  try {
+    const reason = error instanceof Error ? error.message : error;
+    return typeof reason === "string" ? reason : String(reason);
+  } catch {
+    return "it failed, and why cannot be written as text";
+  }
+}
+
+// A copy of the arguments, as JSON has them.
+const copyOf = (args) => JSON.parse(JSON.stringify(args));
+
 // How long a person has to answer when the consent does not say, and the
 // longest they may be given, as natively.
 const DEFAULT_CONSENT_MS = 60_000;
@@ -91,10 +111,10 @@ function consentOf(tool) {
 }
 
 // The consent's `timeout`, a whole number of milliseconds within 1 to
-// MAX_CONSENT_MS.
+// MAX_CONSENT_MS; one that is not a number gives the usual time.
 function timeoutOf(consent) {
   const ms = Math.trunc(Number(untrack(() => consent.timeout)));
-  return Number.isFinite(ms) ? Math.min(Math.max(ms, 1), MAX_CONSENT_MS) : 1;
+  return Number.isFinite(ms) ? Math.min(Math.max(ms, 1), MAX_CONSENT_MS) : DEFAULT_CONSENT_MS;
 }
 
 // The consent hears that its request `id` is no longer waited for. What its
@@ -104,7 +124,7 @@ function tellWithdrawn(consent, id) {
   try {
     consent.withdrawn(id);
   } catch (error) {
-    console.warn(`an McpConsent could not be told a request was withdrawn: ${error instanceof Error ? error.message : error}`);
+    console.warn(`an McpConsent could not be told a request was withdrawn: ${reasonOf(error)}`);
   }
 }
 
@@ -115,10 +135,13 @@ function tellWithdrawn(consent, id) {
 function ask(consent, name, args) {
   const id = ++requests;
   const ms = timeoutOf(consent);
-  const request = { id, tool: name, arguments: JSON.parse(JSON.stringify(args)) };
+  const request = { id, tool: name, arguments: copyOf(args) };
   // WebMCP gives a page no name for the agent that calls it, so `client`
   // is left out, as natively for an agent that gave itself none.
   return new Promise((settle) => {
+    // The timer may run late, after an answer the page was too busy to
+    // hear in time: the deadline is what says whether it came in time.
+    const deadline = performance.now() + ms;
     let open = true;
     const pending = consent.$pending;
     const done = (why) => {
@@ -127,10 +150,12 @@ function ask(consent, name, args) {
       pending.delete(id);
       settle(why);
     };
-    const timer = setTimeout(() => {
-      if (!open) return;
+    const late = () => {
       done(`its application's person did not answer whether it may run within ${ms} ms. Ask them, then call it again`);
       tellWithdrawn(consent, id);
+    };
+    const timer = setTimeout(() => {
+      if (open) late();
     }, ms);
     pending.set(id, () => done("the application's person could not be asked: the McpConsent went away before the person answered"));
     const answered = (yes) => {
@@ -140,10 +165,13 @@ function ask(consent, name, args) {
         tellWithdrawn(consent, id);
         return;
       }
+      if (performance.now() >= deadline) return late();
       done(yes === true ? null : "the application's person did not allow it");
     };
     const faulted = (error) => {
-      if (open) done(`the application's person could not be asked: ${error instanceof Error ? error.message : String(error)}`);
+      if (!open) return;
+      if (performance.now() >= deadline) return late();
+      done(`the application's person could not be asked: ${reasonOf(error)}`);
     };
     let given;
     try {
@@ -170,14 +198,30 @@ function gone(self, name) {
     : "the one its person allowed went while they were asked";
 }
 
-async function run(self, input, output, args) {
-  const why = validate(input, args ?? {});
+async function run(self, input, output, given) {
+  let args = given ?? {};
+  const asks = untrack(() => self.asks);
+  const call = untrack(() => self.call);
+  if (asks) {
+    // The person is asked about these, and these run: what the caller
+    // does to its own object while they decide is not what runs.
+    try {
+      args = copyOf(args);
+    } catch (error) {
+      return refused(`invalid arguments: they cannot be written as JSON: ${reasonOf(error)}`);
+    }
+  }
+  const why = validate(input, args);
   if (why) return refused(`invalid arguments ${why}`);
-  if (untrack(() => self.asks)) {
+  if (asks) {
     const name = untrack(() => self.name);
     const { consent, why: none } = consentOf(self);
     if (!consent) return refused(`the tool \`${name}\` was not called: ${none}`);
-    const no = await ask(consent, name, args ?? {});
+    // The yes is for the tool as it is offered now, and the call it has:
+    // a new offer of it (withdrawn and offered again) or a new call is
+    // not what the person allowed.
+    const offered = self.$offered;
+    const no = await ask(consent, name, args);
     if (no) return refused(`the tool \`${name}\` was not called: ${no}`);
     const left = gone(self, name);
     if (left) return refused(`the tool \`${name}\` was not called: ${left}`);
@@ -185,20 +229,23 @@ async function run(self, input, output, args) {
     // person decided: the yes runs it only with arguments it takes now.
     const now = schemaOf(self, "inputSchema");
     if (now === undefined) return refused(`the tool \`${name}\` was not called: its inputSchema is not a JSON object now`);
-    const unfit = validate(argumentsOf(now ?? {}), args ?? {});
+    const unfit = validate(argumentsOf(now ?? {}), args);
     if (unfit) return refused(`invalid arguments ${unfit}`);
+    if (self.$offered !== offered || untrack(() => self.call) !== call)
+      return refused(
+        `the tool \`${name}\` was not called: it changed while its person was deciding. Call it again, so they are asked about it as it is now`,
+      );
   }
-  const call = untrack(() => self.call);
   if (typeof call !== "function") return refused(`the tool "${untrack(() => self.name)}" has no call`);
-  let given;
+  let answer;
   try {
-    given = await untrack(() => call(args ?? {}));
+    answer = await untrack(() => call(args));
   } catch (error) {
-    return refused(error instanceof Error ? error.message : String(error));
+    return refused(reasonOf(error));
   }
   // A call that gives nothing answers with no content.
-  if (given === undefined && !output) return { content: [] };
-  const content = answerOf(given === undefined ? null : given);
+  if (answer === undefined && !output) return { content: [] };
+  const content = answerOf(answer === undefined ? null : answer);
   const wrong = output && validate(output, content);
   // The answer is the application's: one that does not fit what the tool
   // says it gives is its fault, and says where.
@@ -249,7 +296,7 @@ export function offer(self) {
   } catch (error) {
     // Two tools of one name, or a name the browser refuses: the page runs,
     // and says which.
-    console.warn(`McpTool "${name}" is not offered: ${error instanceof Error ? error.message : error}`);
+    console.warn(`McpTool "${name}" is not offered: ${reasonOf(error)}`);
     return;
   }
   hidden(self, "$offered", { name, context, registration, abort: () => control.abort() });
