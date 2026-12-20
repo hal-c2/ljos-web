@@ -28,9 +28,10 @@
 // arguments the person was shown, which are copied before they are asked,
 // and for the tool as it was offered and the call it had then: one that
 // changed while they decided is refused, to be called again. "The
-// application" is the tree the tool is declared in: a page that runs
-// several (a docs page's examples) asks each one's person through that
-// one's own consent.
+// application" is the tree the tool is in: a page that runs several (a
+// docs page's examples) asks each one's person through that one's own
+// consent, and a yes is that application's: a tool, or the consent, that
+// page code moved into another while the person decided is refused too.
 //
 // Natively the inspector also refuses, before anyone is asked, an agent
 // granted more than `app` and `inspect`, since it could answer the dialog
@@ -91,10 +92,21 @@ const consents = new Set();
 const offeredTools = new Set();
 let requests = 0;
 
-// The top of the tree `self` is declared in: its application.
+// What `at` is in now. An item is in its `parent`, which page code can
+// change (`parent = other`, a container's `addItem`); anything else, and an
+// item in no parent (a window's content item), is in what it was declared in.
+function above(at) {
+  if (at.$node) {
+    const parent = untrack(() => at.parent);
+    if (parent) return parent;
+  }
+  return at.$parent ?? at.$declaredIn;
+}
+
+// The top of the tree `self` is in now: its application.
 function rootOf(self) {
   let at = self;
-  for (let up = at.$parent ?? at.$declaredIn; up; up = at.$parent ?? at.$declaredIn) at = up;
+  for (let up = above(at); up; up = above(at)) at = up;
   return at;
 }
 
@@ -103,7 +115,7 @@ function rootOf(self) {
 function consentOf(tool) {
   const root = rootOf(tool);
   const live = [...consents].filter((consent) => !consent.$ended && rootOf(consent) === root);
-  if (live.length === 1) return { consent: live[0] };
+  if (live.length === 1) return { consent: live[0], root };
   if (live.length === 0) return { why: "the application has no McpConsent to ask its person through" };
   // Refused rather than one chosen, as natively: which of two dialogs a
   // person sees is not the page's to guess.
@@ -201,6 +213,16 @@ function gone(self, name) {
     : "the one its person allowed went while they were asked";
 }
 
+// Why the yes, given through `consent` for the tool `self` in the
+// application `root`, is not that application's now.
+function elsewhere(self, consent, root) {
+  if (rootOf(self) !== root)
+    return "it moved to another application while its person was deciding. Call it again, so that application's person is asked";
+  if (rootOf(consent) !== root)
+    return "the McpConsent its person answered through moved to another application while they were deciding. Call it again, so its own application's person is asked";
+  return null;
+}
+
 async function run(self, input, output, given) {
   let args = given ?? {};
   const asks = untrack(() => self.asks);
@@ -218,7 +240,7 @@ async function run(self, input, output, given) {
   if (why) return refused(`invalid arguments ${why}`);
   if (asks) {
     const name = untrack(() => self.name);
-    const { consent, why: none } = consentOf(self);
+    const { consent, root, why: none } = consentOf(self);
     if (!consent) return refused(`the tool \`${name}\` was not called: ${none}`);
     // The yes is for the tool as it is offered now, and the call it has:
     // a new offer of it (withdrawn and offered again) or a new call is
@@ -228,6 +250,11 @@ async function run(self, input, output, given) {
     if (no) return refused(`the tool \`${name}\` was not called: ${no}`);
     const left = gone(self, name);
     if (left) return refused(`the tool \`${name}\` was not called: ${left}`);
+    // The yes is the person's of the application they were asked in: page
+    // code that moved the tool, or the consent, into another while they
+    // decided leaves it to another application's person, who was not asked.
+    const moved = elsewhere(self, consent, root);
+    if (moved) return refused(`the tool \`${name}\` was not called: ${moved}`);
     // The application may have changed what the tool takes while its
     // person decided: the yes runs it only with arguments it takes now.
     const now = schemaOf(self, "inputSchema");
