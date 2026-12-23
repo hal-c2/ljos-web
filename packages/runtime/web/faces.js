@@ -132,6 +132,7 @@ export function dumpOf(types, enums = new Map()) {
       defaultProperty: type.default,
       attached: attached?.name ?? null,
       properties: type.props.map((property) => dumpProperty(property, types)),
+      inherited: type.inherited ?? [],
       signals: type.signals.map(({ name, parameters }) => ({ name, parameters: dumpParameters(parameters) })),
       methods: type.methods.map(({ name, parameters, returns }) => ({ name, parameters: dumpParameters(parameters), returnType: DUMP_TYPE[returns] ?? "void" })),
     };
@@ -195,6 +196,22 @@ export function faceSource(type, types, crate) {
   );
   return `${lines.join("\n")}\n`;
 }
+
+// What wasm-bindgen wrote, with what Rust sets on an object reaching its
+// slot: through the property it is a script's write, which one that is
+// read-only refuses, and a type that keeps a property from QML
+// (`readonly_inherited`) has it to give itself.
+export const gluedFor = (glue) => `const Reflect = Object.create(globalThis.Reflect, {
+  set: {
+    value(on, name, value) {
+      const slot = on?.$type?.readonly[name] && (on.$slots[name] ?? on.$type.slots[name]?.(on));
+      if (!slot) return globalThis.Reflect.set(on, name, value);
+      slot.set(value);
+      return true;
+    },
+  },
+});
+${glue}`;
 
 function run(command, args, options) {
   const ran = spawnSync(command, args, { stdio: "inherit", ...options });
@@ -289,6 +306,8 @@ export async function buildFaces({ crate: dir, out, register = "app::register", 
   const stripped = join(entry, `${crate}.wasm`);
   writeFileSync(stripped, wasm);
   run(bindgen, [stripped, "--out-dir", pkg, "--target", "web"]);
+  const glue = join(pkg, `${crate}.js`);
+  writeFileSync(glue, gluedFor(readFileSync(glue, "utf8")));
 
   const faces = join(pkg, "faces");
   mkdirSync(faces, { recursive: true });

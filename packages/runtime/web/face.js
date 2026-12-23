@@ -51,6 +51,11 @@ function specify(meta, Rust) {
   return properties;
 }
 
+// Its own, and those of its base's that the struct narrows or opens
+// (`readonly_inherited`, `writable_inherited`). A list takes another.
+const readonlyOf = (meta) =>
+  Object.fromEntries([...meta.props.filter((property) => !property.list), ...(meta.inherited ?? [])].map(({ name, readonly }) => [name, readonly]));
+
 function methodsOf(meta) {
   const methods = {};
   for (const { name } of meta.methods ?? []) {
@@ -184,6 +189,7 @@ export function defineFace(meta, Base, Rust, extra) {
         }
       : undefined,
     properties: specify(meta, Rust),
+    readonly: readonlyOf(meta),
     signals: (meta.signals ?? []).map((signal) => signal.name),
     methods: { ...methodsOf(meta), ...extra?.methods },
     enums: meta.enums ? enumsOf(Rust) : undefined,

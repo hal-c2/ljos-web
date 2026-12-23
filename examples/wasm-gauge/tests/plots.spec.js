@@ -89,6 +89,25 @@ test("an item's plain objects are its resources, and its children all it holds",
   expect(chart).toEqual({ series: 2, children: 3, labels: "a,b" });
 });
 
+test("a property the type narrowed is Rust's to give, and a script's write is refused", async ({ page }) => {
+  const chart = await page.evaluate(() => {
+    const chart = window.scene.chart;
+    chart.measure();
+    const before = chart.implicitHeight;
+    const refused = [];
+    for (const name of ["implicitHeight", "seriesCount", "implicitWidth"]) {
+      try {
+        chart[name] = 7;
+      } catch (error) {
+        refused.push(String(error));
+      }
+    }
+    return { before, after: chart.implicitHeight, width: chart.implicitWidth, refused };
+  });
+  const refused = (name) => `TypeError: Cannot assign to read-only property "${name}"`;
+  expect(chart).toEqual({ before: 40, after: 40, width: 7, refused: [refused("implicitHeight"), refused("seriesCount")] });
+});
+
 test("a change hook hears each property's first value, and later ones", async ({ page }) => {
   // label, top, shown, values, names and axis: each given a value that is
   // not its Default.
