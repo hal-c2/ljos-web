@@ -84,10 +84,20 @@ pub struct TypeEntry {
     pub default_property: Option<String>,
     #[serde(default)]
     pub properties: Vec<PropertyEntry>,
+    /// The properties of its base's the type makes read-only, or writable
+    /// again.
+    #[serde(default)]
+    pub inherited: Vec<InheritedEntry>,
     #[serde(default)]
     pub signals: Vec<SignalEntry>,
     #[serde(default)]
     pub methods: Vec<MethodEntry>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct InheritedEntry {
+    pub name: String,
+    pub readonly: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
@@ -413,6 +423,14 @@ fn file_of(planned: &Planned, named: &[Planned], unnamed: &[Planned]) -> String 
             let _ = writeln!(text, "    signal {notify}()");
         }
     }
+    for property in &entry.inherited {
+        if declared.contains(property.name.as_str()) {
+            continue;
+        }
+        let words = if property.readonly { "readonly " } else { "" };
+        let ty = inherited_type(entry, &property.name, named, unnamed);
+        let _ = writeln!(text, "    {words}property {ty} {}", property.name);
+    }
     for signal in &entry.signals {
         // What QML declares with the property already.
         if signal
@@ -463,6 +481,27 @@ fn file_of(planned: &Planned, named: &[Planned], unnamed: &[Planned]) -> String 
         text.insert_str(at, &import);
     }
     text
+}
+
+/// The type, as QML names it, of the property `name` that `entry` has from
+/// its base: one the dump describes, or the toolkit's.
+fn inherited_type(entry: &TypeEntry, name: &str, named: &[Planned], unnamed: &[Planned]) -> String {
+    let mut entry = entry;
+    while let Some(base) = dumped_base(entry, named, unnamed) {
+        entry = base.entry;
+        if let Some(property) = entry.properties.iter().find(|one| one.name == name) {
+            return property_type(property);
+        }
+    }
+    let base = entry.base.as_deref().unwrap_or("QtObject");
+    let property = toolkit_module(base, entry.base_module.as_deref())
+        .and_then(|module| qt_types::module(&module)?.type_named(base)?.property(name));
+    match property {
+        Some(property) if property.is_list => "list<QtObject>".to_string(),
+        Some(property) if property.is_pointer => "QtObject".to_string(),
+        Some(property) => value_type(property.type_name).to_string(),
+        None => "var".to_string(),
+    }
 }
 
 /// The path from the place of one module to that of another.
