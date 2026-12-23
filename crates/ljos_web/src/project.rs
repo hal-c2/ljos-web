@@ -234,6 +234,14 @@ impl Project {
         self.module_types.get(uri)
     }
 
+    /// The types of each module the project has files of, by its URI.
+    #[cfg(feature = "schemas")]
+    pub(crate) fn typed_modules(
+        &self,
+    ) -> impl Iterator<Item = (&String, &BTreeMap<String, String>)> {
+        self.module_types.iter()
+    }
+
     /// The types of the directory `file` imports as `path` under a name
     /// (`import "parts" as Parts`), by name, each the file it is: the QML
     /// files directly in it, `Screen.ui` being `Screen`.

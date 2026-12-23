@@ -19,6 +19,7 @@ use crate::{
     Error, Options, Output, Project,
     compat::{self, Compat, Overlay},
     compile, compile_script, lowered_source,
+    schemas::{self, Schemas},
 };
 
 /// What a compile may read. Paths are absolute; one that is not there reads
@@ -177,6 +178,10 @@ pub struct Compiled {
     /// Under `--compat lower`, each file of the project the pass kept as it
     /// is written, by its canonical path, with why (`compat::Lowered::kept`).
     pub kept: Vec<(PathBuf, String)>,
+    /// The schemas its tools have by their types, with the scripts those
+    /// were read from: the output is another when one of them changes, and
+    /// need not import it.
+    pub schemas: Schemas,
 }
 
 impl<'f> Load<'f> {
@@ -295,6 +300,13 @@ impl<'f> Load<'f> {
             );
             pictures
         });
+        options.schemas = match (&options.project, self.files.canonicalize(directory)) {
+            (Some(project), Some(base)) if schemas::has_call(&source) => {
+                let root = self.root.clone().unwrap_or_else(|| self.project_root(path));
+                schemas::written(self, project, stem, [&base, &root])
+            }
+            _ => Schemas::default(),
+        };
         let result = if is_module {
             let renamed = path.with_file_name(crate::quick::module::lts_name(file_name));
             let taken = !crate::quick::module::is_lts(file_name) && self.files.is_file(&renamed);
@@ -314,6 +326,7 @@ impl<'f> Load<'f> {
             source,
             warnings,
             kept: Vec::new(),
+            schemas: std::mem::take(&mut options.schemas),
         })
     }
 

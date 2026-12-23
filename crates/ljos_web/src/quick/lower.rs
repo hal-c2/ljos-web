@@ -37,7 +37,7 @@ use super::{
     texts::Text,
     types::{self, Member, Origin, Property, Types},
 };
-use crate::{Error, build::B};
+use crate::{Error, build::B, schemas::Schemas};
 
 /// What the module has to import.
 #[derive(Default)]
@@ -188,6 +188,9 @@ pub(crate) struct Lower<'a, 's> {
     /// it names is the `.ljsh` the build makes of it. A shader any other
     /// file names (an Effect's `.frag`) is the file, read as it is written.
     pub(crate) draws: bool,
+    /// The schemas its tools have by their types; none in a text, whose
+    /// places are not the file's.
+    pub(crate) schemas: Option<&'s Schemas>,
     /// The enum keys each open frame has a constant for.
     keys: Vec<HashSet<String>>,
     /// The keys of the enums the component being built declares.
@@ -214,6 +217,7 @@ impl<'a, 's> Lower<'a, 's> {
             home: None,
             assigned: false,
             draws: false,
+            schemas: None,
             keys: Vec::new(),
             enums: Vec::new(),
             dynamic: types.project.dynamic_names(),
@@ -420,6 +424,16 @@ impl<'a, 's> Lower<'a, 's> {
                 _ => None,
             })
             .collect();
+        // What the types of its `call` say an McpTool takes and gives, as if
+        // it were written on it; what is written on it stays.
+        for (name, schema) in self
+            .schemas
+            .map_or(&[][..], |all| all.of(object.span.start))
+        {
+            if !bound.contains(name) {
+                built.attributes.push(b.attr(name, b.string(schema)));
+            }
+        }
         self.members(object.members, index, &[], &mut built);
 
         // A delegate's required properties are what it is given.
