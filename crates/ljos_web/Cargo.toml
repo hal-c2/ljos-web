@@ -6,12 +6,18 @@ license.workspace = true
 publish = false
 
 [features]
-default = ["shaders"]
+default = ["shaders", "validate"]
 # Compiling shader sources (naga), which `qmlc` and the build do. The
 # compiler as wasm leaves it out: naga would take it past its size budget
 # (packages/runtime/size/check.js), and a live example's shader is the
 # `.ljsh` given with it.
 shaders = ["ljos_shader/compile"]
+# Reading each template of the compiled output back with an HTML parser.
+# The compiler as wasm leaves it out for the same budget: the only markup
+# ljos_web writes is the OpenTUI dialect's `div`, `span` and `b`, which nest
+# in any order, so there it could only be a check of this crate, and the
+# tests here run with it.
+validate = ["solidjs-compiler/validate"]
 
 [dependencies]
 ljos_front = { git = "ssh://git@github.com/hal-c2/ljos-ui.git", rev = "b8ebe12a7693ab13335ab65798765f14ce4f583e" }

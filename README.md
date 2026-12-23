@@ -582,5 +582,8 @@ and `1lh` tall). The fixtures in `crates/ljos_web/tests/fixtures/tui` use it.
   universal back ends sit behind the `ssr` and `universal` features: Ljós
   generates DOM only, and leaving them out took the browser's compiler from
   1,442,329 B to 1,377,059 B gzip (#488; under 2 kB of that is the build's
-  path remapping). Asking a build without them for those back ends is a
-  configuration error.
+  path remapping). Reading each template back with an HTML parser
+  (`CompileOptions::validate`) sits behind `validate`, which `ljos_web` asks
+  for by default and the browser's compiler does without: the only markup
+  `ljos_web` writes is `div`, `span` and `b`, which nest in any order.
+  Asking a build for what it leaves out is a configuration error.

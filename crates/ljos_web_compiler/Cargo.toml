@@ -11,7 +11,8 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 # Without `shaders`: naga is past the wasm's size budget, so a shader is
-# read from the `.ljsh` given beside it.
+# read from the `.ljsh` given beside it. Without `validate`: ljos_web's
+# markup nests in any order, so its HTML parser would find nothing.
 ljos_web = { path = "../ljos_web", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
