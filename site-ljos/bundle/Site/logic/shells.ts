@@ -23,10 +23,14 @@ function numberIn(value: unknown): number | undefined {
 // The shells by name, as `sources` answered them.
 export type Shells = { readonly [name: string]: unknown };
 
+function isShells(value: unknown): value is Shells {
+  return typeof value === "object" && value !== null;
+}
+
 function shellsIn(all: unknown): Shells {
   if (typeof all === "object" && all !== null && "shells" in all) {
     const shells = all.shells;
-    if (typeof shells === "object" && shells !== null) return shells;
+    if (isShells(shells)) return shells;
   }
   return {};
 }

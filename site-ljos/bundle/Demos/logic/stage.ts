@@ -74,6 +74,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
+// A number of the inspector's answer, 0 where it has none.
+function numberIn(value: unknown): number {
+    return typeof value === "number" ? value : 0
+}
+
 // The client's answer text, ok or not: `{structuredContent, content}` when
 // the tool answered, `{error: {code, message}}` when it refused.
 export function parsed(ok: boolean, text: string): Answer {
@@ -84,7 +89,7 @@ export function parsed(ok: boolean, text: string): Answer {
         return { structured: {}, text, image: "" }
     }
     if (!ok) {
-        const error = isRecord(data) && isRecord(data.error) ? data.error : {}
+        const error: Record<string, unknown> = isRecord(data) && isRecord(data.error) ? data.error : {}
         const code = typeof error.code === "string" ? error.code : "error"
         const message = typeof error.message === "string" ? error.message : text
         return { structured: { code, message }, text: `${code}: ${message}`, image: "" }
@@ -166,8 +171,8 @@ export function summary(tool: string, ok: boolean, answer: Answer): string {
         case "app_status": {
             const windows: unknown[] = Array.isArray(s.windows) ? s.windows : []
             const front = windows[0]
-            const first = isRecord(front) ? front : {}
-            return `${String(s.objects ?? 0)} objects · ${Math.round(Number(first.width ?? 0))}×${Math.round(Number(first.height ?? 0))} · ${Array.isArray(s.capabilities) ? s.capabilities.length : 0} tools`
+            const first: Record<string, unknown> = isRecord(front) ? front : {}
+            return `${String(s.objects ?? 0)} objects · ${Math.round(numberIn(first.width))}×${Math.round(numberIn(first.height))} · ${Array.isArray(s.capabilities) ? s.capabilities.length : 0} tools`
         }
         case "app_objects":
             return `${Array.isArray(s.objects) ? s.objects.length : 0} objects${s.truncated === true ? ", more to come" : ""}`
@@ -192,8 +197,8 @@ export function summary(tool: string, ok: boolean, answer: Answer): string {
 // The first match's ref: what the next step presses.
 export function refOf(answer: Answer): string {
     const matches = answer.structured.matches
-    if (!Array.isArray(matches) || !isRecord(matches[0])) return ""
-    const ref = matches[0].ref
+    const first: unknown = Array.isArray(matches) ? matches[0] : undefined
+    const ref = isRecord(first) ? first.ref : undefined
     return typeof ref === "string" ? ref : ""
 }
 
@@ -211,7 +216,7 @@ export interface LogEntry {
 export function logEntries(answer: Answer): LogEntry[] {
     const entries = answer.structured.entries
     if (!Array.isArray(entries)) return []
-    return entries.filter(isRecord).map((entry: Record<string, unknown>) => ({ seq: Number(entry.seq), message: String(entry.message ?? "") }))
+    return entries.filter(isRecord).map((entry: Record<string, unknown>): LogEntry => ({ seq: numberIn(entry.seq), message: String(entry.message ?? "") }))
 }
 
 export function nextSince(answer: Answer, fallback: number): number {
@@ -247,9 +252,9 @@ export interface TreeRow {
 export function treeRows(answer: Answer): TreeRow[] {
     const objects = answer.structured.objects
     if (!Array.isArray(objects)) return []
-    return objects.filter(isRecord).map((row: Record<string, unknown>) => {
+    return objects.filter(isRecord).map((row: Record<string, unknown>): TreeRow => {
         const named = typeof row.id === "string" ? `#${row.id}` : typeof row.object_name === "string" ? ` "${row.object_name}"` : ""
-        return { ref: String(row.handle ?? ""), depth: Number(row.depth ?? 0), label: `${String(row.type ?? "Object")}${named}` }
+        return { ref: String(row.handle ?? ""), depth: numberIn(row.depth), label: `${String(row.type ?? "Object")}${named}` }
     })
 }
 
@@ -262,7 +267,7 @@ export interface PropertyRow {
 export function propertyRows(answer: Answer): PropertyRow[] {
     const properties = answer.structured.properties
     if (!Array.isArray(properties)) return []
-    return properties.filter(isRecord).map((row: Record<string, unknown>) => ({
+    return properties.filter(isRecord).map((row: Record<string, unknown>): PropertyRow => ({
         name: String(row.name ?? ""),
         value: clipped(row.value === null || row.value === undefined ? "null" : String(row.value), 48),
         mine: row.assigned_by === "devtools",

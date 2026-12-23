@@ -440,7 +440,8 @@ const indent = (text: string, by: string): string =>
 // that uses one has.
 export function fileOf(card: Card, sets: readonly Setting[], look: readonly Setting[], singleton: string, width: number, height: number, shows: string = ""): string {
   const lines = ["import Ljos.Core", "import Ljos.Ui", "import Ljos.Layout", "import Ljos.Components", "", "Window {", "    width: " + width, "    height: " + height, "    visible: true", "    color: " + singleton + ".base100"];
-  if (look.length === 1) lines.push("    Component.onCompleted: " + singleton + "." + look[0][0] + " = " + look[0][1]);
+  const only = look.length === 1 ? look[0] : undefined;
+  if (only !== undefined) lines.push("    Component.onCompleted: " + singleton + "." + only[0] + " = " + only[1]);
   else if (look.length > 1) lines.push("    Component.onCompleted: {", ...look.map(([name, code]) => "        " + singleton + "." + name + " = " + code), "    }");
   let example = withSets(card.example, sets, card);
   const root = blocksOf(example, "")[0];

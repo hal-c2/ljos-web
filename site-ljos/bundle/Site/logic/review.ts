@@ -210,17 +210,19 @@ export interface Group {
   readonly command: string;
   // Each pass's numbers, by entry.
   readonly values: Readonly<Record<string, Values>>;
+  // What a group has none of is left out, and a pick of its entries
+  // (pickedGroup) says so as undefined.
   // Each pass's entries whose runs failed, with the reasons.
-  readonly failed?: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
+  readonly failed?: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> | undefined;
   // Each pass's entries a step could not be timed for, with the reason.
-  readonly unrecorded?: Readonly<Record<string, Readonly<Record<string, Unrecorded>>>>;
+  readonly unrecorded?: Readonly<Record<string, Readonly<Record<string, Unrecorded>>>> | undefined;
   // Each pass's entries whose number was measured during the store's
   // load, in the results' words.
-  readonly during?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  readonly during?: Readonly<Record<string, Readonly<Record<string, string>>>> | undefined;
   // The causes the review's notes give, by entry.
-  readonly causes?: Readonly<Record<string, Cause>>;
+  readonly causes?: Readonly<Record<string, Cause>> | undefined;
   // Each pass's entries of the kind it did not measure at all.
-  readonly absent?: Readonly<Record<string, readonly string[]>>;
+  readonly absent?: Readonly<Record<string, readonly string[]>> | undefined;
 }
 
 export interface Metric {
@@ -420,7 +422,7 @@ export interface Bar {
 // A group's bars in a pass, the least first: where an entry stands is
 // where its number puts it, Ljós's too.
 export function barsIn(review: Review, group: Group, pass: string): Bar[] {
-  const values = group.values[pass] ?? {};
+  const values: Values = group.values[pass] ?? {};
   const bars: Bar[] = [];
   for (const one of review.frameworks) {
     const value = values[one.id];
@@ -509,7 +511,7 @@ export function duringIn(review: Review, group: Group, pass: string): string[] {
 // The causes the notes give for a group's bars in a pass, quoted with
 // the file they are quoted from.
 export function causesIn(review: Review, group: Group, pass: string): string[] {
-  const causes = group.causes ?? {};
+  const causes: Readonly<Record<string, Cause>> = group.causes ?? {};
   const said: string[] = [];
   for (const one of review.frameworks) {
     const cause = causes[one.id];

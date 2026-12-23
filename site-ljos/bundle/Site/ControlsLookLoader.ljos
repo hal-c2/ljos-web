@@ -1,0 +1,11 @@
+pragma Scripts: JavaScript
+import Ljos.Ui
+import "later.js" as Later
+
+// Ljós's own controls in the shell's look (ControlsLook), fetched with
+// the components page's deck. A file of its own as ReviewRestLoader is:
+// a source from later.js is a function that gives a module, which a
+// Loader takes and a url does not say.
+Loader {
+    source: Later.controlsLook
+}
