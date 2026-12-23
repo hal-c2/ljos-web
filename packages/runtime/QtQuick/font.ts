@@ -535,7 +535,7 @@ export function fitting(spec: FontSpec, text: string, start: number, width: numb
 // strictly narrower than the room the ellipsis leaves, and the middle keeps
 // as many characters from one end as from the other.
 export function elided(spec: FontSpec, text: string, mode: number, width: number): string {
-  if (mode === 3 || measure(spec, text) <= width) return text;
+  if (mode === 3 || advance(spec, text) <= width) return text;
   const room = width - advance(spec, ELLIPSIS);
   if (room < 0) return "";
   const length = text.length;

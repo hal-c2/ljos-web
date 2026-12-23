@@ -29,12 +29,14 @@ function locale(tag) {
  * `zh-Hant`; `pt-PT` reads `pt-BR`).
  */
 export function bestLanguage(wanted, languages) {
-  const offered = languages.map((tag) => ({ tag, at: locale(tag)?.maximize() })).filter(({ at }) => at);
+  // Worked out only for a reader none of whose languages is one by name.
+  let offered;
   for (const one of wanted) {
     const exact = languages.find((tag) => tag.toLowerCase() === String(one).replace(/_/gu, "-").toLowerCase());
     if (exact) return exact;
     const at = locale(one)?.maximize();
     if (!at) continue;
+    offered ??= languages.map((tag) => ({ tag, at: locale(tag)?.maximize() })).filter(({ at }) => at);
     const same = offered.filter((it) => it.at.language === at.language && it.at.script === at.script);
     const found = same.find((it) => it.at.region === at.region) ?? same[0];
     if (found) return found.tag;
