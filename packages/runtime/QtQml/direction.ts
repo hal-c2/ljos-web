@@ -8,9 +8,19 @@ const RIGHT_TO_LEFT = new Set(["ar", "arc", "ckb", "dv", "fa", "he", "iw", "ks",
 /**
  * Whether a language is written from right to left: `ar`, `ar-EG`, `fa_IR`,
  * `he`. Its script decides where it names one (`ku-Arab`, `pa-Arab`), as
- * the most likely script does where it does not.
+ * the most likely script does where it does not. Every text asks it of the
+ * one or two languages a page is in, and `Intl` works it out afresh each
+ * time, so what it said of a language is kept.
  */
 export function rightToLeft(language: string): boolean {
+  let known = directions.get(language);
+  if (known === undefined) directions.set(language, (known = fromRight(language)));
+  return known;
+}
+
+const directions = new Map<string, boolean>();
+
+function fromRight(language: string): boolean {
   if (!language) return false;
   let locale: Intl.Locale;
   try {
