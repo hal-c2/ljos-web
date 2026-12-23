@@ -1,7 +1,8 @@
 // Reduced motion in a file of Ljós's API (ljosui.spec.js): what would
 // slide still slides, on a curve that never overshoots or bounces, a
 // spring never swings past where it goes, and a fade or a change of
-// colour still fades. A loop that never ends keeps its pace.
+// colour still fades. A loop that never ends keeps its pace. An animator,
+// which moves what is drawn, is as calm.
 // `ljosuimotioncompat.qml` is the same file in QML as Qt has it.
 import Ljos.Ui
 
@@ -13,6 +14,7 @@ Item {
     property bool moved: false
     property alias slider: slider
     property alias blink: blink
+    property alias thrown: thrown
     property real open: moved ? 1 : 0
     property real spin: 0
     // A slide whose curve goes past its end and back, and a lively spring.
@@ -70,6 +72,33 @@ Item {
 
         Behavior on opacity {
             NumberAnimation { duration: 0 }
+        }
+    }
+
+    // Slid past its end and back, and faded, where it is drawn.
+    onMovedChanged: {
+        slide.start()
+        fade.start()
+    }
+    Rectangle {
+        id: thrown
+        y: 100
+        width: 20
+        height: 20
+
+        XAnimator {
+            id: slide
+            target: thrown
+            to: 100
+            duration: 400
+            easing.type: Easing.OutBack
+            easing.overshoot: 3
+        }
+        OpacityAnimator {
+            id: fade
+            target: thrown
+            to: 0.2
+            duration: 400
         }
     }
 }
