@@ -1,0 +1,6 @@
+import type { Kind } from "./shapes.ts"
+
+// What `find` of mcptyped.ljos takes and gives: the scene imports the types
+// only, so nothing of this file is in the page.
+export type Filter = { kind: Kind; most?: number }
+export type Found = { count: number }

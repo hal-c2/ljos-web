@@ -406,7 +406,7 @@ test("blocks that compile while the compiler loads get all its modules, and a lo
   expect(await live.compileWith(live.examples.a), "an example keeps its compiler").toBe(a);
 });
 
-// Ljós's modules that are QML (its controls, Ljos.Design, Ljos.Mcp, the
+// Ljós's modules that are QML (its controls, Ljos.Design, the
 // Observer, and its looks of its API, `controls/` and `looks/` of the
 // runtime) come only with a page built with them, which gives them to
 // its compiler (`createCompiler({ modules })`): a live block that
@@ -435,7 +435,7 @@ test("a live block compiles against every module of Ljós's that is QML, each lo
   live.setExample("a", []);
   const modules = await live.compileWith(live.examples.a);
   const wanted = ljosQmlModules();
-  expect(wanted, "the runtime holds Ljós's QML and its looks").toEqual(expect.arrayContaining(["Ljos/Controls", "Ljos/Controls/Material", "Ljos/Mcp"]));
+  expect(wanted, "the runtime holds Ljós's QML and its looks").toEqual(expect.arrayContaining(["Ljos/Controls", "Ljos/Controls/Material", "Ljos/Observer"]));
   expect(Object.keys(modules).filter((name) => name.startsWith("ljos-web/Ljos/")).sort()).toEqual(wanted.map((module) => `ljos-web/${module}`));
   expect(asked.filter((name) => name.startsWith("ljos-web/Ljos/")), "none is loaded before a block imports it").toEqual([]);
 });

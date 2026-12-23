@@ -101,8 +101,8 @@ function loadCompiler() {
                     },
                     // Ljós's modules that are QML come with the runtime
                     // (docs/LJOS_WEB.md A34): its controls and their
-                    // design, its looks of them (Ljos.Controls.Material),
-                    // Ljos.Mcp and the Observer. The page has each when a
+                    // design, its looks of them (Ljos.Controls.Material)
+                    // and the Observer. The page has each when a
                     // reader's example first imports it, and each is its
                     // own chunk, so the page's first load holds none.
                     // A look's `impl` is its own QML's, not an example's.
@@ -138,9 +138,6 @@ function loadCompiler() {
                     },
                     "ljos-web/Ljos/Design": function () {
                         return import("ljos-web/Ljos/Design");
-                    },
-                    "ljos-web/Ljos/Mcp": function () {
-                        return import("ljos-web/Ljos/Mcp");
                     },
                     "ljos-web/Ljos/Observer": function () {
                         return import("ljos-web/Ljos/Observer");

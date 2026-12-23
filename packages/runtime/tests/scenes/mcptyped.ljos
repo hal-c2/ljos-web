@@ -1,0 +1,59 @@
+import Ljos.Mcp
+import Ljos.Ui
+import type * as Types from "./mcptypes/filter.lts"
+import type { Filter } from "./mcptypes/filter.lts"
+
+// Tools whose schemas are the types of their `call`, and nothing else
+// (ljos-ui's features/tooling/mcp/app-tools.feature).
+Item {
+    id: root
+    width: 200
+    height: 100
+    property string title: "Untitled"
+    property bool editing: true
+    property int labelled: 0
+
+    McpTool {
+        name: "rename"
+        description: "Gives the document a new title."
+        call: (args: { title: string; note?: string }): { title: string; length: number } => {
+            root.title = args.title
+            return { title: root.title, length: root.title.length }
+        }
+    }
+    McpTool {
+        name: "close"
+        description: "Says whether the document can close, once it has finished saving."
+        call: async (args: {}): Promise<boolean> => !root.editing
+    }
+    McpTool {
+        name: "label"
+        description: "Labels the selection."
+        call: (args: { size: "s" | "m"; tags: string[]; level: 1; at: string | number }): void => { root.labelled += 1 }
+    }
+    // Typed by a module, which has a type of another's.
+    McpTool {
+        name: "find"
+        description: "Counts the lines of a kind."
+        call: (args: Types.Filter): Types.Found => ({ count: args.most ?? 3 })
+    }
+    McpTool {
+        name: "byname"
+        description: "Counts the lines of a kind, by a type imported by its name."
+        call: (args: Filter): number => args.most ?? 3
+    }
+    // What is written by hand stays, and the types write the other.
+    McpTool {
+        name: "byhand"
+        description: "Takes any object."
+        inputSchema: '{"type": "object"}'
+        call: (args: { title: string }): string => args.title
+    }
+    Loader {
+        component: McpTool {
+            name: "loaded"
+            description: "In a component of its own."
+            call: (args: { row: number }): number => args.row
+        }
+    }
+}
