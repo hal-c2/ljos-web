@@ -154,6 +154,9 @@ pub struct CompileOptions {
     pub memo_wrapper: Wrapper,
     pub static_marker: String,
     pub require_import_source: Option<String>,
+    /// Refuse a template a browser would parse back differently. On by
+    /// default in a build with the `validate` feature; one without it
+    /// refuses the option.
     pub validate: bool,
     pub omit_nested_closing_tags: bool,
     pub omit_last_closing_tag: bool,
@@ -186,7 +189,7 @@ impl Default for CompileOptions {
             memo_wrapper: Wrapper::Default,
             static_marker: "@static".into(),
             require_import_source: None,
-            validate: true,
+            validate: cfg!(feature = "validate"),
             omit_nested_closing_tags: false,
             omit_last_closing_tag: true,
             built_ins: default_built_ins(),
@@ -344,6 +347,13 @@ fn compile_lowered<'a>(
     options: &CompileOptions,
     frontend: Frontend,
 ) -> Result<CompileOutput, CompileError> {
+    #[cfg(not(feature = "validate"))]
+    if options.validate {
+        return Err(CompileError::configuration(
+            "this build of the compiler leaves out `validate`",
+        ));
+    }
+
     let authored_source = source;
     let tsrx_route = frontend.is_tsrx();
 
@@ -800,6 +810,27 @@ export const View = props => <div class={props.kind} onClick={props.onClick}>
                 "{generate:?}"
             );
             assert!(error.message().contains("`universal`"), "{generate:?}: {error}");
+        }
+    }
+
+    #[test]
+    fn validate_is_the_default_where_it_is_built_and_refused_where_it_is_not() {
+        let nested = "const view = <p>a<div>b</div></p>;";
+        assert_eq!(CompileOptions::default().validate, cfg!(feature = "validate"));
+        let error = compile(
+            nested,
+            &CompileOptions {
+                validate: true,
+                ..CompileOptions::default()
+            },
+        )
+        .unwrap_err();
+        if cfg!(feature = "validate") {
+            assert_eq!(error.kind(), crate::CompileErrorKind::Transform);
+            assert!(error.message().contains("malformed"), "{error}");
+        } else {
+            assert_eq!(error.kind(), crate::CompileErrorKind::Configuration);
+            assert!(error.message().contains("`validate`"), "{error}");
         }
     }
 

@@ -21,4 +21,18 @@ pub(crate) mod statements;
 pub(crate) mod this;
 pub(crate) mod transform;
 pub(crate) mod utils;
+#[cfg(feature = "validate")]
 pub(crate) mod validate;
+/// The validator in a build without the `validate` feature. Nothing asks it:
+/// `compile_lowered` refuses `CompileOptions::validate` there.
+#[cfg(not(feature = "validate"))]
+pub(crate) mod validate {
+    pub(crate) struct InvalidMarkup {
+        pub(crate) html: String,
+        pub(crate) browser: String,
+    }
+
+    pub(crate) fn is_invalid_markup(_html: &str) -> Option<InvalidMarkup> {
+        None
+    }
+}
