@@ -1692,6 +1692,13 @@ application changed unless it says so:
   wasm32 too, so that impl does need a `cfg`. The derive's don't.
 - `ljos` on wasm32 without `web` is an empty crate: the error is rustc's on the
   first `use`, which names what is missing.
+- What a type narrows or opens of its base's properties
+  (`readonly_inherited(…)`, `writable_inherited(…)`) is the metadata's
+  `inherited` list, and the face's `readonly`: a file, a script, a state, a
+  `Binding` and an animation are refused such a property in the desktop's
+  words. Rust still gives it a value (`cx.set(Item::IMPLICIT_HEIGHT, …)`),
+  since the build has the wasm glue write the slot itself (`gluedFor` in
+  `web/faces.js`): the property's setter is what refuses a script.
 - Reading an attaching type's property from QML (`Shelf.weight`,
   `other.Shelf.weight`) is not yet recognised by this compiler for a dumped type
   (`crates/ljos_web/src/quick/names.rs` asks Qt's table only); writes and

@@ -290,6 +290,14 @@ impl TypeOracle for WebOracle {
         QtTypeOracle.is_member_name(name)
     }
 
+    fn prototype(&self, ty: Qt) -> Option<Qt> {
+        QtTypeOracle.prototype(qt(ty))
+    }
+
+    fn is_value(&self, ty: Qt) -> bool {
+        QtTypeOracle.is_value(qt(ty))
+    }
+
     fn property_type(&self, ty: Qt, name: &str) -> Option<String> {
         QtTypeOracle.property_type(qt(ty), name)
     }

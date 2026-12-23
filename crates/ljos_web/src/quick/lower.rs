@@ -27,6 +27,8 @@ use oxc_ast::ast::*;
 use oxc_ast_visit::Visit;
 use oxc_span::Span;
 
+mod read_only;
+
 use super::{
     names,
     paths::{Paths, is_absolute, is_resolved},
@@ -114,12 +116,33 @@ enum Role<'r> {
     },
 }
 
+/// The read-only ones of an object's declared `properties` as a number with a
+/// bit for each, the first the lowest, so that a page doesn't carry their
+/// names twice. None where a name has to be written: an alias's, or that of a
+/// property past the bits.
+fn read_only_bits(
+    properties: &[(String, Expression<'_>)],
+    readonly: &[(String, bool)],
+) -> Option<u32> {
+    readonly.iter().try_fold(0, |bits, (name, is)| {
+        let at = properties
+            .iter()
+            .position(|(property, _)| property == name)?;
+        let bit = 1u32.checked_shl(u32::try_from(at).ok()?)?;
+        is.then_some(bits | bit)
+    })
+}
+
 /// What an object's members come to.
 struct Built<'a> {
     attributes: ArenaVec<'a, JSXAttributeItem<'a>>,
     children: ArenaVec<'a, JSXChild<'a>>,
     /// Declared properties and their type's default.
     properties: Vec<(String, Expression<'a>)>,
+    /// Which properties of those it declares, aliases too, are read-only,
+    /// for the runtime to refuse what only it sees given. An alias that
+    /// takes the name of a read-only one of the type's is not.
+    readonly: Vec<(String, bool)>,
     signals: Vec<String>,
     functions: Vec<(String, Expression<'a>)>,
     aliases: Vec<(String, Expression<'a>)>,
@@ -321,6 +344,7 @@ impl<'a, 's> Lower<'a, 's> {
             attributes: b.vec(),
             children: b.vec(),
             properties: Vec::new(),
+            readonly: Vec::new(),
             signals: Vec::new(),
             functions: Vec::new(),
             aliases: Vec::new(),
@@ -417,13 +441,22 @@ impl<'a, 's> Lower<'a, 's> {
             }
         }
 
-        if !built.properties.is_empty() || !built.signals.is_empty() {
+        if !built.properties.is_empty() || !built.signals.is_empty() || !built.readonly.is_empty() {
             let spec = match self.specs {
                 0 => format!("{}$", self.name),
                 count => format!("{}${count}", self.name),
             };
             self.specs += 1;
+            let bits = read_only_bits(&built.properties, &built.readonly);
             let mut entries = vec![("properties".to_string(), b.record(built.properties))];
+            if !built.readonly.is_empty() {
+                let readonly = built.readonly.into_iter();
+                let readonly = match bits {
+                    Some(bits) => b.number(f64::from(bits)),
+                    None => b.record(readonly.map(|(name, is)| (name, b.boolean(is)))),
+                };
+                entries.push(("readonly".to_string(), readonly));
+            }
             if !built.signals.is_empty() {
                 let signals = built.signals.iter().map(|signal| b.string(signal));
                 entries.push(("signals".to_string(), b.array(signals)));
@@ -496,9 +529,18 @@ impl<'a, 's> Lower<'a, 's> {
                     path.extend(child.type_name.parts.iter().copied());
                     self.members(child.members, index, &path, built);
                 }
-                LjosMember::Object(child) => self.child(child, index, built),
+                LjosMember::Object(child) => {
+                    // `Behavior on size { }`, which would write it each frame.
+                    if group.is_empty()
+                        && let Some(on) = &child.on
+                        && let [name] = on.parts.as_slice()
+                    {
+                        self.refuses_read_only(index, name, child.span, true);
+                    }
+                    self.child(child, index, group, built);
+                }
                 LjosMember::Binding(binding) => self.binding(binding, index, group, built),
-                LjosMember::Property(property) => self.property(property, built),
+                LjosMember::Property(property) => self.property(property, index, built),
                 LjosMember::Signal(signal) => built.signals.push(signal.name.name.to_string()),
                 LjosMember::Function(function) => self.function(function, index, built),
                 LjosMember::InlineComponent(inline) => {
@@ -525,12 +567,21 @@ impl<'a, 's> Lower<'a, 's> {
         }
     }
 
-    /// An object written inside another.
-    fn child(&mut self, child: LjosObject<'a>, index: usize, built: &mut Built<'a>) {
+    /// An object written inside another, or in the `group` of it: `font {
+    /// Behavior on pixelSize { } }` is on `font.pixelSize`.
+    fn child(
+        &mut self,
+        child: LjosObject<'a>,
+        index: usize,
+        group: &[&'a str],
+        built: &mut Built<'a>,
+    ) {
         let b = self.b;
         let tree = self.tree;
         if let Some(on) = &child.on {
-            let property = on.parts.join("$");
+            let mut path = group.to_vec();
+            path.extend(on.parts.iter().copied());
+            let property = path.join("$");
             let target = tree.handle(index);
             let element = self.element(child, Role::Source { target, property });
             built.children.push(b.child(element));
@@ -644,6 +695,9 @@ impl<'a, 's> Lower<'a, 's> {
         // only as it is entered: no error for it here.
         if !changes {
             self.check_member(index, &path, span);
+        }
+        if self.assigns_read_only(index, &path, &binding.value, span) {
+            return;
         }
         if path[0].starts_with(|c: char| c.is_ascii_uppercase())
             && !(changes && path[0] != "Component")
@@ -867,7 +921,12 @@ impl<'a, 's> Lower<'a, 's> {
         built.changes.push(b.array(entry));
     }
 
-    fn property(&mut self, property: LjosPropertyDeclaration<'a>, built: &mut Built<'a>) {
+    fn property(
+        &mut self,
+        property: LjosPropertyDeclaration<'a>,
+        index: usize,
+        built: &mut Built<'a>,
+    ) {
         let b = self.b;
         let name = property.name.name.as_str();
         let span = property.span;
@@ -884,7 +943,13 @@ impl<'a, 's> Lower<'a, 's> {
                 _ => None,
             };
             match path {
-                Some(path) => built.aliases.push((name.to_string(), path)),
+                Some(path) => {
+                    if property.is_readonly || self.hides_read_only(index, name) {
+                        let is_readonly = property.is_readonly;
+                        built.readonly.push((name.to_string(), is_readonly));
+                    }
+                    built.aliases.push((name.to_string(), path));
+                }
                 None => self.errors.push(Error::new(
                     format!("`{name}` is an alias of nothing: an alias names an id, or a property of one"),
                     span,
@@ -913,6 +978,10 @@ impl<'a, 's> Lower<'a, 's> {
                 .unwrap_or_else(|| default_of(b, &declared, type_name.is_list)),
         };
         built.properties.push((name.to_string(), initial));
+        // A script may give a read-only list another, as in Qt.
+        if property.is_readonly && !type_name.is_list {
+            built.readonly.push((name.to_string(), true));
+        }
         if property.is_required {
             built.required.push(name.to_string());
         }
