@@ -79,12 +79,12 @@ Rectangle {
 }
 ";
 
-// `OpacityAnimator` is not in Ljos.Ui yet, so this file is kept, and so is
+// `WorkerScript` has no name in Ljós's API, so this file is kept, and so is
 // the `Button` it binds `color` on, which Ljós's `Rectangle` calls `fill`.
 const MAIN: &str = "import QtQuick
 Item {
     Button { color: \"blue\" }
-    OpacityAnimator { }
+    WorkerScript { }
 }
 ";
 
@@ -160,7 +160,9 @@ fn a_kept_file_keeps_the_files_it_names_and_says_where() {
         "{out}"
     );
     assert!(
-        lines.contains(&"kept app/Main.qml:4:5: `OpacityAnimator` is not in Ljos.Ui yet"),
+        lines.iter().any(|line| line.starts_with(
+            "kept app/Main.qml:4:5: `WorkerScript` has no name in Ljós's API: a `Worker` takes its place"
+        )),
         "{out}"
     );
     assert!(lines.contains(&"lowered other/Lone.qml (2 edits)"), "{out}");

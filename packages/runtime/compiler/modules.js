@@ -70,6 +70,7 @@ export const modules = {
   "ljos-web/Ljos/Models": () => import("./whole/Ljos/Models.js"),
   "ljos-web/Ljos/Net": () => import("./whole/Ljos/Net.js"),
   "ljos-web/Ljos/Scene3D": () => import("./whole/Ljos/Scene3D.js"),
+  "ljos-web/Ljos/Scene3D/Effects": () => import("./whole/Ljos/Scene3D/Effects.js"),
   "ljos-web/Ljos/Scene3D/Helpers": () => import("./whole/Ljos/Scene3D/Helpers.js"),
   "ljos-web/Ljos/Scene3D/Particles": () => import("./whole/Ljos/Scene3D/Particles.js"),
   "ljos-web/Ljos/Scene3D/Physics": () => import("./whole/Ljos/Scene3D/Physics.js"),
@@ -85,6 +86,7 @@ export const modules = {
   "ljos-web/Ljos/LocalStorage": () => import("./whole/Ljos/LocalStorage.js"),
   "ljos-web/Ljos/Pdf": () => import("./whole/Ljos/Pdf.js"),
   "ljos-web/Ljos/Platform": () => import("./whole/Ljos/Platform.js"),
+  "ljos-web/Ljos/Platform/Menus": () => import("./whole/Ljos/Platform/Menus.js"),
   "ljos-web/Ljos/Packages": () => import("./whole/Ljos/Packages.js"),
   "ljos-web/Ljos/WebRtc": () => import("./whole/Ljos/WebRtc.js"),
 };

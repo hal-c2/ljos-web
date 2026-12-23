@@ -168,12 +168,22 @@
       "needs": []
     },
     {
+      "module": "Ljos.Platform.Menus",
+      "from": "runtime",
+      "needs": []
+    },
+    {
       "module": "Ljos.Positioning",
       "from": "runtime",
       "needs": []
     },
     {
       "module": "Ljos.Scene3D",
+      "from": "runtime",
+      "needs": []
+    },
+    {
+      "module": "Ljos.Scene3D.Effects",
       "from": "runtime",
       "needs": []
     },

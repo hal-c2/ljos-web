@@ -20,6 +20,15 @@ import { absent } from "../../object.ts";
 import { face } from "./face.js";
 import { Accessible } from "../../QtQuick/Accessible.ts";
 import { Animation, ParallelAnimation, PauseAnimation, ScriptAction, SequentialAnimation } from "../../QtQuick/animation/Animation.js";
+import {
+  Animator as AnimatorBase,
+  OpacityAnimator as OpacityAnimatorBase,
+  RotationAnimator as RotationAnimatorBase,
+  ScaleAnimator as ScaleAnimatorBase,
+  UniformAnimator as UniformAnimatorBase,
+  XAnimator as XAnimatorBase,
+  YAnimator as YAnimatorBase,
+} from "../../QtQuick/animation/Animator.js";
 import { Behavior } from "../../QtQuick/animation/Behavior.js";
 import { Canvas } from "../../QtQuick/Canvas.js";
 import { MultiEffect } from "../../QtQuick/Effects/MultiEffect.js";
@@ -88,6 +97,13 @@ export const ColorAnimation = /* @__PURE__ */ calmed("ColorAnimation", ColorAnim
 export const RotationAnimation = /* @__PURE__ */ calmed("RotationAnimation", RotationAnimationBase);
 export const SpringAnimation = /* @__PURE__ */ calmed("SpringAnimation", SpringAnimationBase);
 export const SmoothedAnimation = /* @__PURE__ */ calmed("SmoothedAnimation", SmoothedAnimationBase);
+export const Animator = /* @__PURE__ */ calmed("Animator", AnimatorBase);
+export const OpacityAnimator = /* @__PURE__ */ calmed("OpacityAnimator", OpacityAnimatorBase);
+export const RotationAnimator = /* @__PURE__ */ calmed("RotationAnimator", RotationAnimatorBase);
+export const ScaleAnimator = /* @__PURE__ */ calmed("ScaleAnimator", ScaleAnimatorBase);
+export const UniformAnimator = /* @__PURE__ */ calmed("UniformAnimator", UniformAnimatorBase);
+export const XAnimator = /* @__PURE__ */ calmed("XAnimator", XAnimatorBase);
+export const YAnimator = /* @__PURE__ */ calmed("YAnimator", YAnimatorBase);
 
 export const Rectangle = /* @__PURE__ */ face("Rectangle", RectangleBase, { fill: "color" });
 
@@ -212,7 +228,7 @@ export { AnimatedImage } from "../../QtQuick/AnimatedImage.js";
 export { AnchorAnimation } from "../../QtQuick/animation/PropertyAnimation.js";
 export { FontLoader } from "../../QtQuick/FontLoader.js";
 export { BorderImage } from "../../QtQuick/Image.js";
-export { SystemPalette } from "../../QtQuick/Palette.ts";
+export { Palette, SystemPalette } from "../../QtQuick/Palette.ts";
 export { Pinch, PinchArea } from "../../QtQuick/PinchArea.js";
 export { SafeArea } from "../../QtQuick/SafeArea.ts";
 export { Sprite } from "../../QtQuick/Sprite.js";
@@ -224,14 +240,21 @@ export { VectorImage } from "../../QtQuick/VectorImage/index.js";
 export { WindowContainer } from "../../QtQuick/WindowContainer.js";
 // What the table names that the web has none of yet, which says so where
 // one is used.
+export const AnimationController = /* @__PURE__ */ absent("Ljos.Ui", "AnimationController");
+export const CloseEvent = /* @__PURE__ */ absent("Ljos.Ui", "CloseEvent");
+export const DragEvent = /* @__PURE__ */ absent("Ljos.Ui", "DragEvent");
 export const Flipable = /* @__PURE__ */ absent("Ljos.Ui", "Flipable");
 export const FontInfo = /* @__PURE__ */ absent("Ljos.Ui", "FontInfo");
 export const GestureEvent = /* @__PURE__ */ absent("Ljos.Ui", "GestureEvent");
 export const ItemGrabResult = /* @__PURE__ */ absent("Ljos.Ui", "ItemGrabResult");
 export const KeyEvent = /* @__PURE__ */ absent("Ljos.Ui", "KeyEvent");
+export const Matrix4x4 = /* @__PURE__ */ absent("Ljos.Ui", "Matrix4x4");
+export const MouseEvent = /* @__PURE__ */ absent("Ljos.Ui", "MouseEvent");
 export const MultiPointTouchArea = /* @__PURE__ */ absent("Ljos.Ui", "MultiPointTouchArea");
+export const PaintedItem = /* @__PURE__ */ absent("Ljos.Ui", "PaintedItem");
 export const ParentAnimation = /* @__PURE__ */ absent("Ljos.Ui", "ParentAnimation");
 export const PlanarTransform = /* @__PURE__ */ absent("Ljos.Ui", "PlanarTransform");
+export const ScreenInfo = /* @__PURE__ */ absent("Ljos.Ui", "ScreenInfo");
 export const Shear = /* @__PURE__ */ absent("Ljos.Ui", "Shear");
 export const TextDocument = /* @__PURE__ */ absent("Ljos.Ui", "TextDocument");
 export const TextSelection = /* @__PURE__ */ absent("Ljos.Ui", "TextSelection");
@@ -239,3 +262,4 @@ export const TouchPoint = /* @__PURE__ */ absent("Ljos.Ui", "TouchPoint");
 export const Vector3dAnimation = /* @__PURE__ */ absent("Ljos.Ui", "Vector3dAnimation");
 export const ViewSection = /* @__PURE__ */ absent("Ljos.Ui", "ViewSection");
 export const ViewTransition = /* @__PURE__ */ absent("Ljos.Ui", "ViewTransition");
+export const WheelEvent = /* @__PURE__ */ absent("Ljos.Ui", "WheelEvent");

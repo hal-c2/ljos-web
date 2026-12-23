@@ -372,20 +372,27 @@ test("asked for less motion, a file of Ljós's API moves without overshoot and s
       const { scene: root, clock, flush } = window;
       const slider = root.slider;
       const at = () => ({ x: slider.x, open: root.open, opacity: slider.opacity, fill: getComputedStyle(slider.$node).backgroundColor, blink: root.blink.opacity });
+      // Where an animator has it drawn: the scene of Qt's form has none.
+      const drawn = () => {
+        const node = root.thrown?.$node;
+        return node ? { x: node.getBoundingClientRect().x, opacity: Number(getComputedStyle(node).opacity) } : { x: 0, opacity: 1 };
+      };
       root.moved = true;
       flush();
       clock.advance(16);
       const started = at();
-      // The overshooting slide and the spring, frame by frame.
+      // The overshooting slide, the spring and the animator, frame by frame.
       const flung = [root.flung];
       const sprung = [root.sprung];
+      const thrown = [drawn().x];
       for (let frame = 0; frame < 8; frame++) {
         clock.advance(16);
         flung.push(root.flung);
         sprung.push(root.sprung);
+        thrown.push(drawn().x);
       }
       clock.advance(6);
-      const soon = at();
+      const soon = { ...at(), drawn: drawn().opacity };
       // The loop, from where it is: it goes on at a turn a second.
       const turned = root.spin;
       clock.advance(250);
@@ -394,8 +401,9 @@ test("asked for less motion, a file of Ljós's API moves without overshoot and s
         clock.advance(16);
         flung.push(root.flung);
         sprung.push(root.sprung);
+        thrown.push(drawn().x);
       }
-      return { started, soon, spun, flung, sprung, ended: at() };
+      return { started, soon, spun, flung, sprung, thrown, ended: at() };
     });
   };
   const calm = await watch("ljosuimotion", "reduce");
@@ -409,7 +417,7 @@ test("asked for less motion, a file of Ljós's API moves without overshoot and s
   expect(calm.ended.x).toBe(200);
   expect(calm.ended.open).toBe(1);
   // Neither goes past where it goes, nor back the way it came.
-  for (const run of [calm.flung, calm.sprung]) {
+  for (const run of [calm.flung, calm.sprung, calm.thrown]) {
     expect(run[1]).toBeLessThan(100);
     expect(Math.max(...run)).toBeLessThanOrEqual(100);
     for (let at = 1; at < run.length; at++) expect(run[at]).toBeGreaterThanOrEqual(run[at - 1]);
@@ -421,6 +429,7 @@ test("asked for less motion, a file of Ljós's API moves without overshoot and s
   // A fade asked to take no time is not lengthened to the calm fade's.
   expect(calm.started.blink).toBeCloseTo(0.5, 5);
   expect(calm.soon.opacity).toBeCloseTo(0.2, 5);
+  expect(calm.soon.drawn).toBeCloseTo(0.2, 5);
   expect(calm.soon.fill).toBe("rgb(70, 130, 180)");
   expect(calm.spun).toBeCloseTo(90, 0);
   // With no preference, the same file moves as it says.
@@ -429,9 +438,11 @@ test("asked for less motion, a file of Ljós's API moves without overshoot and s
   expect(full.soon.x).toBeLessThan(200);
   expect(full.soon.open).toBeLessThan(1);
   expect(full.soon.opacity).toBeGreaterThan(0.2);
-  // The scene's slide and spring do go past their end, then.
+  expect(full.soon.drawn).toBeGreaterThan(0.2);
+  // The scene's slides and spring do go past their end, then.
   expect(Math.max(...full.flung)).toBeGreaterThan(100);
   expect(Math.max(...full.sprung)).toBeGreaterThan(100);
+  expect(Math.max(...full.thrown)).toBeGreaterThan(100);
   // Qt's form leaves it to the program.
   const qt = await watch("ljosuimotioncompat", "reduce");
   expect(qt.soon.x).toBeGreaterThan(0);
@@ -492,18 +503,19 @@ test("Ljos.Ui has FocusScope and StandardKey", async ({ page }) => {
 // ljos-ui's type table has Qt's 3D, Lottie and media types under modules
 // of Ljós's names, as they are, and the compat pass lowers a Qt file's
 // imports to them, so the runtime has each under that name too.
-test("Ljos.Scene3D, its Helpers, Ljos.Lottie and Ljos.Media have Qt's types as they are", async ({ page }) => {
+test("Ljos.Scene3D, its Helpers and Effects, Ljos.Lottie and Ljos.Media have Qt's types as they are", async ({ page }) => {
   await open(page, "ljosnamed");
   expect(
     await page.evaluate(() => {
-      const { node, cube, lottie, player, stopped, ready } = window.scene;
+      const { node, cube, master, lottie, player, stopped, ready } = window.scene;
       return {
         node: node.x,
         cube: cube.xExtent,
+        master: typeof master.saturation,
         lottie: [lottie.width, typeof lottie.status],
         player: player.playbackState === stopped,
         ready: typeof ready,
       };
     }),
-  ).toEqual({ node: 3, cube: 2, lottie: [10, "number"], player: true, ready: "number" });
+  ).toEqual({ node: 3, cube: 2, master: "number", lottie: [10, "number"], player: true, ready: "number" });
 });
