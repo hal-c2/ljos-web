@@ -35,138 +35,238 @@ const offered = (page, name) =>
   }, name);
 const call = (page, name, args) => page.evaluate(([name, args]) => window.offered.get(name).tool.execute(args, {}), [name, args]);
 
-// `mcp` is QML, whose McpTool is the web's own McpTool.qml while the type
-// table has no Ljos.Mcp; `mcpruntime` makes the same tools from the
-// runtime's McpTool, the type that QML gets once it has (#427).
-for (const scene of ["mcp", "mcpruntime"])
-  test.describe(`${scene}: with the browser's agent surface`, () => {
-    test.beforeEach(async ({ page }) => {
-      await page.addInitScript(surface);
-      await open(page, scene);
-    });
+test.describe("mcp: with the browser's agent surface", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(surface);
+    await open(page, "mcp");
+  });
 
-    test("the page's tools are offered, its resources are not", async ({ page }) => {
-      expect(await names(page)).toEqual(["close", "fails", "loaded", "rename", "wrong"]);
-    });
+  test("the page's tools are offered, its resources are not", async ({ page }) => {
+    expect(await names(page)).toEqual(["close", "fails", "loaded", "rename", "wrong"]);
+  });
 
-    test("a tool is offered with its description and its schemas, shaped for MCP", async ({ page }) => {
-      expect(await offered(page, "rename")).toEqual({
-        description: "Gives the document a new title.",
-        inputSchema: {
-          type: "object",
-          properties: { title: { type: "string" }, note: { type: "string" } },
-          required: ["title"],
-          additionalProperties: false,
-        },
-        outputSchema: {
-          type: "object",
-          properties: { title: { type: "string" }, length: { type: "number" } },
-          required: ["title", "length"],
-          additionalProperties: false,
-        },
-      });
-      // What gives something other than an object gives it as `{ value }`,
-      // and one with no inputSchema takes any object.
-      expect(await offered(page, "close")).toEqual({
-        description: "Says whether the document can close, once it has finished saving.",
-        inputSchema: { type: "object" },
-        outputSchema: {
-          type: "object",
-          properties: { value: { type: "boolean" } },
-          required: ["value"],
-        },
-      });
+  test("a tool is offered with its description and its schemas, shaped for MCP", async ({ page }) => {
+    expect(await offered(page, "rename")).toEqual({
+      description: "Gives the document a new title.",
+      inputSchema: {
+        type: "object",
+        properties: { title: { type: "string" }, note: { type: "string" } },
+        required: ["title"],
+        additionalProperties: false,
+      },
+      outputSchema: {
+        type: "object",
+        properties: { title: { type: "string" }, length: { type: "number" } },
+        required: ["title", "length"],
+        additionalProperties: false,
+      },
     });
-
-    test("a call runs the tool's call and answers with what it gave", async ({ page }) => {
-      const answer = await call(page, "rename", { title: "Report" });
-      expect(answer).toEqual({
-        content: [{ type: "text", text: '{"title":"Report","length":6}' }],
-        structuredContent: { title: "Report", length: 6 },
-      });
-      expect(await page.evaluate(() => window.scene.title)).toBe("Report");
-    });
-
-    test("an answer that is not an object is given as its value", async ({ page }) => {
-      expect((await call(page, "close", {})).structuredContent).toEqual({
-        value: false,
-      });
-    });
-
-    test("arguments that do not fit are refused with where and why, and the call is not run", async ({ page }) => {
-      expect(await call(page, "rename", { title: 3 })).toEqual({
-        content: [
-          {
-            type: "text",
-            text: "invalid arguments at `/title`: expected string, got number `3`",
-          },
-        ],
-        isError: true,
-      });
-      expect(await call(page, "rename", {})).toEqual({
-        content: [
-          {
-            type: "text",
-            text: "invalid arguments at `/`: `title` is required and missing",
-          },
-        ],
-        isError: true,
-      });
-      expect(await call(page, "rename", { title: "A", size: 2 })).toEqual({
-        content: [
-          {
-            type: "text",
-            text: "invalid arguments at `/`: `size` is not an argument: it takes note, title",
-          },
-        ],
-        isError: true,
-      });
-      expect(await page.evaluate(() => window.scene.title)).toBe("Untitled");
-    });
-
-    test("an answer that does not fit the tool's outputSchema is the application's fault", async ({ page }) => {
-      expect(await call(page, "wrong", {})).toEqual({
-        content: [
-          {
-            type: "text",
-            text: "the application's answer does not fit the tool's outputSchema at `/value`: expected string, got number `3`",
-          },
-        ],
-        isError: true,
-      });
-    });
-
-    test("a call that throws answers with why", async ({ page }) => {
-      expect(await call(page, "fails", {})).toEqual({
-        content: [{ type: "text", text: "the disk is full" }],
-        isError: true,
-      });
-    });
-
-    test("a tool whose name changes is offered by its new name only", async ({ page }) => {
-      await page.evaluate(() => {
-        window.scene.renamed = "retitle";
-        window.flush();
-      });
-      expect(await names(page)).toEqual(["close", "fails", "loaded", "retitle", "wrong"]);
-    });
-
-    test("a tool goes when what declares it goes", async ({ page }) => {
-      await page.evaluate(() => {
-        window.scene.loader.active = false;
-        window.flush();
-      });
-      expect(await names(page)).toEqual(["close", "fails", "rename", "wrong"]);
-      await page.evaluate(() => window.dispose());
-      expect(await names(page)).toEqual([]);
+    // What gives something other than an object gives it as `{ value }`,
+    // and one with no inputSchema takes any object.
+    expect(await offered(page, "close")).toEqual({
+      description: "Says whether the document can close, once it has finished saving.",
+      inputSchema: { type: "object" },
+      outputSchema: {
+        type: "object",
+        properties: { value: { type: "boolean" } },
+        required: ["value"],
+      },
     });
   });
 
-for (const scene of ["mcp", "mcpruntime"])
-  test(`${scene}: a browser with no agent surface runs the page as it is`, async ({ page }) => {
-    await open(page, scene);
-    expect(await page.evaluate(() => [navigator.modelContext === undefined, window.scene.title])).toEqual([true, "Untitled"]);
+  test("a call runs the tool's call and answers with what it gave", async ({ page }) => {
+    const answer = await call(page, "rename", { title: "Report" });
+    expect(answer).toEqual({
+      content: [{ type: "text", text: '{"title":"Report","length":6}' }],
+      structuredContent: { title: "Report", length: 6 },
+    });
+    expect(await page.evaluate(() => window.scene.title)).toBe("Report");
   });
+
+  test("an answer that is not an object is given as its value", async ({ page }) => {
+    expect((await call(page, "close", {})).structuredContent).toEqual({
+      value: false,
+    });
+  });
+
+  test("arguments that do not fit are refused with where and why, and the call is not run", async ({ page }) => {
+    expect(await call(page, "rename", { title: 3 })).toEqual({
+      content: [
+        {
+          type: "text",
+          text: "invalid arguments at `/title`: expected string, got number `3`",
+        },
+      ],
+      isError: true,
+    });
+    expect(await call(page, "rename", {})).toEqual({
+      content: [
+        {
+          type: "text",
+          text: "invalid arguments at `/`: `title` is required and missing",
+        },
+      ],
+      isError: true,
+    });
+    expect(await call(page, "rename", { title: "A", size: 2 })).toEqual({
+      content: [
+        {
+          type: "text",
+          text: "invalid arguments at `/`: `size` is not an argument: it takes note, title",
+        },
+      ],
+      isError: true,
+    });
+    expect(await page.evaluate(() => window.scene.title)).toBe("Untitled");
+  });
+
+  test("an answer that does not fit the tool's outputSchema is the application's fault", async ({ page }) => {
+    expect(await call(page, "wrong", {})).toEqual({
+      content: [
+        {
+          type: "text",
+          text: "the application's answer does not fit the tool's outputSchema at `/value`: expected string, got number `3`",
+        },
+      ],
+      isError: true,
+    });
+  });
+
+  test("a call that throws answers with why", async ({ page }) => {
+    expect(await call(page, "fails", {})).toEqual({
+      content: [{ type: "text", text: "the disk is full" }],
+      isError: true,
+    });
+  });
+
+  test("a tool whose name changes is offered by its new name only", async ({ page }) => {
+    await page.evaluate(() => {
+      window.scene.renamed = "retitle";
+      window.flush();
+    });
+    expect(await names(page)).toEqual(["close", "fails", "loaded", "retitle", "wrong"]);
+  });
+
+  test("a tool goes when what declares it goes", async ({ page }) => {
+    await page.evaluate(() => {
+      window.scene.loader.active = false;
+      window.flush();
+    });
+    expect(await names(page)).toEqual(["close", "fails", "rename", "wrong"]);
+    await page.evaluate(() => window.dispose());
+    expect(await names(page)).toEqual([]);
+  });
+});
+
+test("mcp: a browser with no agent surface runs the page as it is", async ({ page }) => {
+  await open(page, "mcp");
+  expect(await page.evaluate(() => [navigator.modelContext === undefined, window.scene.title])).toEqual([true, "Untitled"]);
+});
+
+// The schemas come only from the types of each `call`, which the compiler
+// writes on the tool, as natively.
+test.describe("mcptyped: the types of a tool's call are its schemas", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(surface);
+    await open(page, "mcptyped");
+  });
+
+  const schemas = async (page, name) => {
+    const { inputSchema, outputSchema } = await offered(page, name);
+    return { inputSchema, outputSchema };
+  };
+  const refusal = (text) => ({ content: [{ type: "text", text }], isError: true });
+
+  test("what a tool takes is the type of its call's argument, what it gives the type its call returns", async ({ page }) => {
+    expect(await names(page)).toEqual(["byhand", "byname", "close", "find", "label", "loaded", "rename"]);
+    expect(await schemas(page, "rename")).toEqual({
+      inputSchema: {
+        type: "object",
+        properties: { title: { type: "string" }, note: { type: "string" } },
+        required: ["title"],
+        additionalProperties: false,
+      },
+      outputSchema: {
+        type: "object",
+        properties: { title: { type: "string" }, length: { type: "number" } },
+        required: ["title", "length"],
+      },
+    });
+  });
+
+  test("a tool that gives something other than an object gives it as its value", async ({ page }) => {
+    expect((await schemas(page, "close")).outputSchema).toEqual({
+      type: "object",
+      properties: { value: { type: "boolean" } },
+      required: ["value"],
+    });
+    expect((await call(page, "close", {})).structuredContent).toEqual({ value: false });
+  });
+
+  test("each kind of type is the JSON Schema of the values it allows", async ({ page }) => {
+    expect(await schemas(page, "label")).toEqual({
+      inputSchema: {
+        type: "object",
+        properties: {
+          size: { type: "string", enum: ["s", "m"] },
+          tags: { type: "array", items: { type: "string" } },
+          level: { type: "number", const: 1 },
+          at: { anyOf: [{ type: "number" }, { type: "string" }] },
+        },
+        required: ["size", "tags", "level", "at"],
+        additionalProperties: false,
+      },
+      outputSchema: null,
+    });
+  });
+
+  test("a type a module gives is read there, and in the module that one has it from", async ({ page }) => {
+    expect(await schemas(page, "find")).toEqual({
+      inputSchema: {
+        type: "object",
+        properties: { kind: { type: "string", enum: ["dot", "dash"] }, most: { type: "number" } },
+        required: ["kind"],
+        additionalProperties: false,
+      },
+      outputSchema: { type: "object", properties: { count: { type: "number" } }, required: ["count"] },
+    });
+    expect((await call(page, "find", { kind: "dot" })).structuredContent).toEqual({ count: 3 });
+  });
+
+  test("a type imported by its name is read as one of the module's namespace is", async ({ page }) => {
+    test.fail(true, "ljos-ui's checker does not read a type imported by name in a function's annotation (hal-c2/ljos-ui#1887)");
+    expect((await schemas(page, "byname")).inputSchema).toEqual((await schemas(page, "find")).inputSchema);
+  });
+
+  test("a schema written by hand stays", async ({ page }) => {
+    expect(await schemas(page, "byhand")).toEqual({
+      inputSchema: { type: "object" },
+      outputSchema: { type: "object", properties: { value: { type: "string" } }, required: ["value"] },
+    });
+  });
+
+  test("a tool in a component of its own has its types' schemas", async ({ page }) => {
+    expect((await schemas(page, "loaded")).inputSchema).toEqual({
+      type: "object",
+      properties: { row: { type: "number" } },
+      required: ["row"],
+      additionalProperties: false,
+    });
+    expect((await call(page, "loaded", { row: 4 })).structuredContent).toEqual({ value: 4 });
+  });
+
+  test("arguments that are not of the call's types are refused, and the call is not run", async ({ page }) => {
+    expect(await call(page, "rename", { title: 3 })).toEqual(refusal("invalid arguments at `/title`: expected string, got number `3`"));
+    expect(await call(page, "rename", { title: "A", size: 2 })).toEqual(
+      refusal("invalid arguments at `/`: `size` is not an argument: it takes note, title"),
+    );
+    expect((await call(page, "label", { size: "l", tags: [], level: 1, at: 0 })).isError).toBe(true);
+    expect(await page.evaluate(() => [window.scene.title, window.scene.labelled])).toEqual(["Untitled", 0]);
+    expect((await call(page, "label", { size: "m", tags: ["a"], level: 1, at: "x" })).isError).toBeUndefined();
+    expect((await call(page, "rename", { title: "Report" })).structuredContent).toEqual({ title: "Report", length: 6 });
+    expect(await page.evaluate(() => [window.scene.title, window.scene.labelled])).toEqual(["Report", 1]);
+  });
+});
 
 // A tool that asks runs only once its person says yes, through the
 // application's one McpConsent (ljos-ui's

@@ -67,6 +67,7 @@ export const modules = {
   "ljos-web/Qt/labs/synchronizer": () => import("./whole/Qt/labs/synchronizer.js"),
   "ljos-web/Qt/labs/qmlmodels": () => import("./whole/Qt/labs/qmlmodels.js"),
   "ljos-web/Ljos": () => import("./whole/Ljos.js"),
+  "ljos-web/Ljos/Mcp": () => import("./whole/Ljos/Mcp.js"),
   "ljos-web/Ljos/Models": () => import("./whole/Ljos/Models.js"),
   "ljos-web/Ljos/Net": () => import("./whole/Ljos/Net.js"),
   "ljos-web/Ljos/Scene3D": () => import("./whole/Ljos/Scene3D.js"),

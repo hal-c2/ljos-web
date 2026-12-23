@@ -3,7 +3,7 @@ import Ljos.Mcp
 
 // An application's own tools (ljos-ui's features/tooling/mcp/app-tools.feature),
 // offered to the browser's agent surface. The schemas are written by hand:
-// the compiler here does not write them from a call's types yet.
+// a `.qml` file has no types on its functions (mcptyped.ljos has).
 Item {
     id: root
     width: 200

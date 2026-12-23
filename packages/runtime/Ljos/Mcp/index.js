@@ -10,9 +10,10 @@
 //
 // As natively, the arguments are checked against `inputSchema` before
 // `call` is asked, and what `call` gives is structured content: an object
-// as it is, anything else as `{ value }`. The schemas are JSON text, as
-// ljos-ui's compiler writes them on the object; one not given takes any
-// object, and an answer with none is not checked.
+// as it is, anything else as `{ value }`. The schemas are JSON text, which
+// `qmlc` writes on the object from the types of a `.ljos` file's `call`, as
+// ljos-ui's compiler does; one not given takes any object, and an answer
+// with none is not checked.
 //
 // An `McpResource` is declared as natively, so one `.ljos` file serves
 // both, but WebMCP has no resources yet: a page offers none.
@@ -298,8 +299,8 @@ async function run(self, input, output, given) {
   return told(content);
 }
 
-// Takes back what `self` offered. A QML McpTool calls it as it goes.
-export function withdraw(self) {
+// Takes back what `self` offered.
+function withdraw(self) {
   const offered = self.$offered ?? null;
   if (!offered) return;
   hidden(self, "$offered", null);
@@ -314,9 +315,8 @@ export function withdraw(self) {
 }
 
 // Offers `self` by its name, description and schemas, in place of what it
-// offered before. A QML McpTool calls it as it completes and as any of
-// them changes.
-export function offer(self) {
+// offered before.
+function offer(self) {
   withdraw(self);
   const name = untrack(() => self.name);
   const description = untrack(() => self.description);
