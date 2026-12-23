@@ -893,6 +893,7 @@ impl<'s> Shell<'s> {
             js: ir::JsModule::default(),
             invocable: Vec::new(),
             scripts: Vec::new(),
+            stripped: None,
             // The page shows no tool a shell's `///` comments, so it keeps none.
             docs: ir::Docs::default(),
         }

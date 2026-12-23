@@ -1,11 +1,13 @@
 # Written by ljos-web (packages/runtime/controls.js) for Ljós's own QML: not Qt's.
 module QtQuick.Controls.Basic
+AbstractButton 6.0 AbstractButton.qml
 ApplicationWindow 6.0 ApplicationWindow.qml
 BusyIndicator 6.0 BusyIndicator.qml
 Button 6.0 Button.qml
 CheckBox 6.0 CheckBox.qml
 CheckDelegate 6.0 CheckDelegate.qml
 ComboBox 6.0 ComboBox.qml
+Container 6.0 Container.qml
 Control 6.0 Control.qml
 DayOfWeekRow 6.0 DayOfWeekRow.qml
 DelayButton 6.0 DelayButton.qml

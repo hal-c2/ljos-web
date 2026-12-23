@@ -49,7 +49,9 @@ ToolBar 1.0 ToolBar.qml
 ToolButton 1.0 ToolButton.qml
 ToolTip 1.0 ToolTip.qml
 WeekNumberColumn 1.0 WeekNumberColumn.qml
+AbstractButton 1.0 ../../QtQuick/Controls/Basic/AbstractButton.qml
 CheckDelegate 1.0 ../../QtQuick/Controls/Basic/CheckDelegate.qml
+Container 1.0 ../../QtQuick/Controls/Basic/Container.qml
 Dial 1.0 ../../QtQuick/Controls/Basic/Dial.qml
 DoubleSpinBox 1.0 ../../QtQuick/Controls/Basic/DoubleSpinBox.qml
 Drawer 1.0 ../../QtQuick/Controls/Basic/Drawer.qml

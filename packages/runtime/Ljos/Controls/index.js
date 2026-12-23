@@ -4,18 +4,18 @@
 // which the Vite plugin puts together with these. `Overlay` is what a
 // popup attaches to reach its window's overlay (`parent: Overlay.overlay`).
 // `AbstractControl` is Templates' `Control`: `Control` is the drawn one.
+// `AbstractButton` and `Container` are Basic's files, which size them by
+// their parts.
 // `Appearance` is Ljos.Design's: every look's module has it, so a file
 // names it by the look it imports alone.
 import { absent } from "../../object.ts";
 
 export {
-  AbstractButton,
   Action,
   ActionGroup,
   ButtonGroup,
   Calendar,
   CalendarModel,
-  Container,
   ContextMenu,
   Control as AbstractControl,
   Overlay,
