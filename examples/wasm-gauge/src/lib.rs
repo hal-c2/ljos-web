@@ -384,9 +384,15 @@ fn read_plot(engine: &Engine, plot: ObjectId) -> Rc<dyn ItemPaint> {
 }
 
 /// A chart as Ljos.Charts has it: an item that keeps the item's default
-/// property, whose plain objects are in its `resources`.
+/// property, whose plain objects are in its `resources`. How high it would
+/// be is its own to say, so QML may not.
 #[derive(Debug, Default, LjosObject)]
-#[ljos(module = "Example.Plots", name = "Chart", extends = Item)]
+#[ljos(
+    module = "Example.Plots",
+    name = "Chart",
+    extends = Item,
+    readonly_inherited(implicit_height)
+)]
 pub struct Chart {
     #[ljos(base)]
     pub item: Item,
@@ -412,6 +418,7 @@ impl Chart {
             .iter()
             .map(|&one| item::prop(engine, one, Series::LABEL).unwrap_or_default())
             .collect();
+        cx.set(Item::IMPLICIT_HEIGHT, 20.0 * series.len() as f64)?;
         cx.set(Chart::SERIES_COUNT, series.len() as i32)?;
         cx.set(Chart::CHILD_COUNT, engine.children(cx.this).len() as i32)?;
         cx.set(Chart::LABELS, labels.join(","))

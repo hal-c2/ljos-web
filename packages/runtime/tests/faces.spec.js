@@ -2,7 +2,7 @@
 // faces` makes of the lines the macros wrote. A face in a browser is
 // examples/wasm-counter's and examples/wasm-gauge's.
 import { expect, test } from "@playwright/test";
-import { dumpOf, entryManifest, faceSource, FaceError, takeSection, typesOf } from "../web/faces.js";
+import { dumpOf, entryManifest, faceSource, FaceError, gluedFor, takeSection, typesOf } from "../web/faces.js";
 
 const custom = (name, text) => {
   const payload = Buffer.concat([Buffer.from([name.length]), Buffer.from(name), Buffer.from(text)]);
@@ -102,6 +102,28 @@ test("a non-visual face loads no visual runtime and a visual one does", () => {
   const drawn = type("Drawn", { base: "Item", signals: [], methods: [] });
   expect(faceSource(plain, [plain], "app")).not.toContain("ljos-web/web/visual");
   expect(faceSource(drawn, [drawn], "app")).toContain("ljos-web/web/visual");
+});
+
+test("what a type narrows of its base's reaches the compiler and the face", () => {
+  const inherited = [{ name: "implicitWidth", readonly: true }, { name: "z", readonly: false }];
+  const types = typesOf(lines(type("Box", { base: "Item", inherited }), type("Plain", { base: "Item" }), { impl: "Box", signals: [], methods: [], complete: false }));
+  const [box, plain] = dumpOf(types).modules[0].types;
+  expect(box.inherited).toEqual(inherited);
+  expect(plain.inherited).toEqual([]);
+  expect(faceSource(types.find((one) => one.rust === "Box"), types, "app")).toContain(`"inherited":${JSON.stringify(inherited)}`);
+});
+
+test("what Rust sets of a read-only property goes to its slot, and the rest as before", async () => {
+  const glue = "export const set = (on, name, value) => Reflect.set(on, name, value);\nexport const get = (on, name) => Reflect.get(on, name);";
+  const made = await import(`data:text/javascript,${encodeURIComponent(gluedFor(glue))}`);
+  const written = [];
+  const slot = (name) => ({ set: (value) => written.push([name, value]) });
+  const face = { $type: { readonly: { height: true, width: true, z: false }, slots: { height: () => slot("made height") } }, $slots: { width: slot("width"), z: slot("z") } };
+  for (const name of ["height", "width", "z"]) expect(made.set(face, name, 4)).toBe(true);
+  expect(written).toEqual([["made height", 4], ["width", 4]]);
+  expect(made.get(face, "z")).toBe(4);
+  const plain = {};
+  expect([made.set(plain, "width", 5), plain.width]).toEqual([true, 5]);
 });
 
 test("an attached type without a derive says which", () => {
