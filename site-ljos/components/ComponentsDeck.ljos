@@ -6,7 +6,6 @@ import Ljos.Components
 import "logic/components.ts" as Cards
 import Site
 import Ljos.Controls as C
-import "later.js" as Later
 
 // What the components page runs (Site/ComponentsPage.ljos): every
 // component live in a gallery, under the one theme switch for them all;
@@ -69,7 +68,7 @@ C.Control {
         }
         // Fetched with the deck, never with a page's first load (later.js:
         // the deck is drawn from Site, beside it).
-        Loader { source: Later.controlsLook }
+        ControlsLookLoader {}
         function shellCorners(name: string): void {
             switch (name) {
             case "radiusField": Look.radiusField = bind(() => Look.named ? Look.picked.radiusField : Theme.radiusSmall); break

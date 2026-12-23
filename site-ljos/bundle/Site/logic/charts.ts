@@ -82,7 +82,9 @@ export function startOf(id: string): Picked {
 
 // The knobs with one of them set.
 export function withKnob(picked: Picked, knob: string, to: string): Picked {
-  return { ...picked, [knob]: to };
+  const next: Record<string, string> = Object.assign({}, picked);
+  next[knob] = to;
+  return next;
 }
 
 // Whether a knob has a choice: the data knob is not code, it is a

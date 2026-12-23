@@ -51,7 +51,7 @@ AgentView {
         if (card === null || seeded)
             return;
         seeded = true;
-        const crews = {};
+        const crews: Record<string, string> = {};
         crews[AgentReplay.uncrewed] = AgentReplay.crew;
         card.heading = AgentReplay.heading;
         card.tickets = AgentReplay.tickets;

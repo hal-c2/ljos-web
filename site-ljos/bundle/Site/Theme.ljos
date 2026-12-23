@@ -71,7 +71,7 @@ Object {
     // shell's look from the start, so it is not dressed twice: once in
     // Elegant's and again when the shell comes in (#264).
     property string shell: Frames.startsIn()
-    readonly property string lookName: Tokens.looks[shell] ? shell : "elegant"
+    readonly property string lookName: Tokens.looks[shell] !== undefined ? shell : "elegant"
     readonly property Looks.Look look: Tokens.looks[lookName] ?? Tokens.looks.elegant
 
     // Colour roles: the scheme's own in the shell's look, from the one

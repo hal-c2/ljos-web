@@ -2,4 +2,4 @@
 import type { Look } from "./looks.ts";
 
 // By shell: elegant, cyberpunk, workbench, desktop.
-export declare const looks: { readonly [shell: string]: Look | undefined };
+export declare const looks: { readonly elegant: Look; readonly [shell: string]: Look | undefined };
