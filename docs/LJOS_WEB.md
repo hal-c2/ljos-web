@@ -4235,22 +4235,38 @@ answer that does not fit is the application's fault and says where.
   tools. A relay can be added beside it if a consumer needs one.
 - DECISION: `McpResource` is declared as natively, so one `.ljos` file
   serves both, but WebMCP has no resources: a page offers none.
-- DECISION: the schemas are what the object holds, JSON text. Natively
-  the compiler writes them from `call`'s types; the ljos-ui ljos-web is
-  built with has no `Ljos.Mcp` yet, so on the web they are written by
-  hand, and a tool with none takes any object. `controls/Ljos/Mcp/qmldir`
-  names `Ljos/Mcp/McpTool.qml` and `McpResource.qml`, QML of the web's
-  own over the same JavaScript, as `Ljos.Observer`'s `Inspector` is
-  (A19); once the table has `Ljos.Mcp` it is the table's, and the
-  runtime's `McpTool` (`ljos-web/Ljos/Mcp`) is the type a page gets.
-- DECISION: the runtime's `McpTool` and `McpResource` stay while no page
-  gets them, and are tested, not removed until the table has `Ljos.Mcp`
-  (#427). They are the types a page gets then, and they share the
-  offering with McpTool.qml, so removing them would only mean writing them
-  again. `tests/scenes/mcpruntime.js` makes `mcp.qml`'s tools from them, and
-  `mcp.spec.js` runs every test on both scenes, so the offer on completion,
-  the offer again when a name or schema changes, and the withdrawal when the
-  object ends are covered on the path a page takes once #427 lands.
+- DECISION: the schemas are what the object holds, JSON text, and
+  `qmlc` writes them on it from the types of the tool's `call`, as
+  natively: what it is given is `inputSchema`, what it gives is
+  `outputSchema`, and one written by hand stays. The types are read by
+  ljos-ui's own compiler (`ljos_compiler`), which is given the file with
+  its project and the modules its types come from, so the schemas are the
+  ones a native build writes, not a second reading of TypeScript's types
+  (`crates/ljos_web/src/schemas.rs`). It is asked only of a `.ljos` file
+  that gives something a `call`, in a project that imports `Ljos.Mcp`.
+  Where it does not take the file, `qmlc` warns with why and the page's
+  tools take any object. A type may be a module's that the compiled page
+  imports nothing of, so `qmlc --schemas-json` says which files the
+  schemas were read from, a line of JSON a file
+  (`{"schemas":"FILE","read":["SCRIPT",…]}`, with `"failed":"WHY"` where
+  they are not written): the Vite plugin watches them, and a save of one
+  compiles the tool's file again. Every script of the project is read, so
+  the page is told of the file only when it came out another.
+- A type imported by its name (`import type { Filter }`) is not read in a
+  function's annotation, natively neither (hal-c2/ljos-ui#1887): a tool
+  typed by one takes any object. One of a namespace (`import type * as
+  Types`, `Types.Filter`) is read.
+- DECISION: the page's own compiler (A15) writes no schemas. It is built
+  without `ljos_compiler` (`ljos_web`'s Cargo feature `schemas`, on by
+  default), which its visitors would have to fetch, so a tool in a file
+  compiled in the browser takes any object unless its schemas are written
+  by hand. A `.qml` file has no types on its
+  functions, so a tool there is the same, lowered (`--compat lower`) or
+  not.
+- `Ljos.Mcp` is the type table's, and the type a page gets is the
+  runtime's (`ljos-web/Ljos/Mcp`), with no QML of the web's own beside
+  it. `tests/scenes/mcp.qml` has schemas written by hand and
+  `tests/scenes/mcptyped.ljos` has them from its types alone.
 - DECISION: a tool's `call` is given the arguments only, as natively;
   WebMCP's client (the agent asking) is not passed on.
 
@@ -4328,6 +4344,4 @@ and `mcpconsentwindow.qml`.
   consent's time either, so a tool is offered as before, without
   `_meta["dev.ljos/consent_ms"]`.
 - DECISION: the runtime's `McpConsent` is a `Controller`, as its
-  `McpTool` is. It has no QML of the web's own beside `McpTool.qml`: the
-  table ljos-web is built with has `Ljos.Mcp`, so qmlc gives a page the
-  runtime's types, and a fallback no page gets would be code nobody runs.
+  `McpTool` is.

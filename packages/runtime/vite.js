@@ -651,7 +651,7 @@ function tablesOf(qmlc) {
 // read: such a compile is not kept.
 const LOOKS_IN = new Set(["--root", "-I", "--import-path", "--with", "--qt"]);
 const VALUED = new Set(["--emit", "--select", "--compat", "--style", "--host", "--runtime", "--inspect", "--component-extension"]);
-const SWITCHES = new Set(["--compat-report", "--compat-report-json", "--alone", "--shell", "--urls-on-assignment"]);
+const SWITCHES = new Set(["--compat-report", "--compat-report-json", "--schemas-json", "--alone", "--shell", "--urls-on-assignment"]);
 function compileReads(argv) {
   const trees = [];
   const files = [];
@@ -733,10 +733,12 @@ const COMPILING_AT_ONCE = Math.max(1, availableParallelism());
 let compilesRunning = 0;
 const compilesWaiting = [];
 
-// What `qmlc --compat-report-json` said among the rest of its stderr: each
-// line that is a `{ kept, cause }` record, and the other lines as they are.
-function keptRecords(stderr) {
+// What `qmlc --compat-report-json` and `--schemas-json` said among the rest
+// of its stderr: each line that is a `{ kept, cause }` record, each that is
+// a `{ schemas, read, failed }` one, and the other lines as they are.
+function saidRecords(stderr) {
   const records = [];
+  const schemas = [];
   const rest = [];
   for (const line of stderr.split("\n")) {
     if (line.startsWith("{")) {
@@ -746,13 +748,17 @@ function keptRecords(stderr) {
           records.push(record);
           continue;
         }
+        if (typeof record?.schemas === "string" && Array.isArray(record.read)) {
+          schemas.push(record);
+          continue;
+        }
       } catch {
         // Not a record: said as the compiler wrote it.
       }
     }
     rest.push(line);
   }
-  return { records, rest: rest.join("\n") };
+  return { records, schemas, rest: rest.join("\n") };
 }
 
 // The same run for a dev server, which has to keep answering while it
@@ -976,6 +982,9 @@ export default function qml({
   qmlc = compilerAt(qmlc);
   const looked = (file) => (typeof importPaths === "function" ? importPaths(file) : importPaths) ?? [];
   const compiled = new Map();
+  // Of each compiled file, the scripts the schemas of its tools were read
+  // from (`--schemas-json`), as their canonical paths.
+  const typed = new Map();
   // A run of the compiler as a build runs it, to its end (`runCompiler`):
   // once in `answers` for whatever builds share them.
   const ask = (argv, options = {}) => {
@@ -1706,6 +1715,7 @@ export default function qml({
         // style of the program's own (a directory) it takes to be Basic.
         ...(!own && lowering(file) ? ["--compat", "lower", "--compat-report-json", ...(/^\w+$/.test(styled(writer(file)) ?? "") ? ["--style", styled(writer(file))] : [])] : []),
         ...inspected(file),
+        "--schemas-json",
       ];
       // A compiled file can be larger than a pipe's default room (a
       // page that carries its words as data is megabytes of it).
@@ -1720,8 +1730,20 @@ export default function qml({
       // file of the project, whichever of its files was compiled, so once a
       // file. A record, not a line to split: a path may have `: ` in it.
       // Named from the project's root, which `qmlc` was told, else Vite's.
-      const { records, rest } = keptRecords(result.stderr);
+      const { records, schemas, rest } = saidRecords(result.stderr);
       if (result.status !== 0) this.error(rest.trim());
+      // What the schemas of its tools were read from: the compiled module
+      // may import none of it (an `import type` leaves nothing). A dev
+      // server only watches it, as Vite takes a file added to a module for
+      // an import of it, and runs the module again at each save of it.
+      typed.set(file, new Set(schemas.flatMap(({ read }) => read)));
+      for (const script of typed.get(file)) {
+        if (server) server.watcher.add(script);
+        else this.addWatchFile(script);
+      }
+      for (const { failed } of schemas) {
+        if (failed !== undefined) this.warn(`${relative(base, file)}: the schemas of its tools are not written from their types, so they take any object: ${failed}`);
+      }
       const rootAt = given.indexOf("--root");
       const from = [rootAt >= 0 ? given[rootAt + 1] : null, base].filter(Boolean).map((dir) => (existsSync(dir) ? realpathSync(dir) : dir));
       for (const { kept: path, cause } of records) {
@@ -1800,10 +1822,31 @@ export default function qml({
     // Only the files something else than QML imports are reloaded: the new
     // one imports the others anew, so a root mounted from it is made again
     // with all of them, once.
-    hotUpdate({ file, modules, timestamp }) {
+    async hotUpdate({ file, modules, timestamp }) {
       // A theme file: its theme module is taken again, and nothing else.
       const reading = [...themes].filter(([, watched]) => watched.includes(file)).map(([id]) => this.environment.moduleGraph.getModuleById(id));
       if (reading.length > 0) return reading.filter(Boolean);
+      // A script the schemas of a component's tools may be written from: the
+      // component is compiled again, though its module may not import it.
+      // The page is told of one that came out another only: every script of
+      // the project is read for the types, and the tools of an application
+      // are often its root's, whose state a save of any script would take.
+      const telling = [...typed].filter(([, read]) => read.has(file)).map(([component]) => component);
+      if (telling.length > 0) {
+        const graph = this.environment.moduleGraph;
+        const again = telling.flatMap((component) => [...(graph.getModulesByFile(component) ?? [])]);
+        const before = again.map((module) => module.transformResult?.code);
+        const seen = new Set();
+        saves++;
+        for (const component of telling) compiled.delete(component);
+        for (const module of again) graph.invalidateModule(module, seen, timestamp);
+        // One that does not compile now is told of, and Vite says why.
+        const after = await Promise.all(
+          again.map((module, at) => before[at] !== undefined && this.environment.transformRequest(module.url).then((made) => made?.code, () => undefined)),
+        );
+        const changed = again.filter((_, at) => after[at] === undefined || after[at] === false || after[at] !== before[at]);
+        if (modules.length > 0 || changed.length > 0) return [...new Set([...modules, ...changed])];
+      }
       // A file no module imports, saved, made or removed: what the page reads
       // of it at run time (a JsonListModel's `source`) is read again
       // (`ljos-web/files`), where it is served from. Nothing is reloaded.
