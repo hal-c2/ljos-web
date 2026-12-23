@@ -8,7 +8,7 @@ import { signal } from "#kernel";
 import { awaited, defineType, derived, effect, flush, group, located } from "../object.ts";
 import { given, lazy, rules, sized } from "./compute.ts";
 import { Rect } from "../QtQml/values.ts";
-import { Item } from "./Item.js";
+import { Item, SIZED } from "./Item.js";
 import { Accessible, writes } from "./Accessible.ts";
 
 rules(`
@@ -228,6 +228,7 @@ const UNCUT = Object.freeze(new Rect(0, 0, 0, 0));
 
 // What Image, BorderImage and AnimatedImage share: a source and its loading.
 export const ImageBase = defineType("ImageBase", Item, {
+  readonly: SIZED,
   properties: {
     source: "",
     // The browser loads every picture off the main thread: there is nothing
@@ -427,6 +428,7 @@ function named(self) {
 }
 
 export const Image = defineType("Image", ImageBase, {
+  readonly: SIZED,
   properties: {
     fillMode: 0,
     horizontalAlignment: 4,

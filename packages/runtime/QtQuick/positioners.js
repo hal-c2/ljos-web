@@ -6,7 +6,7 @@
 // its result is the positioner's implicit size, and a single effect gives
 // the children their places.
 import { defineType, derived, effect, flush, native, QtObject, slot } from "../object.ts";
-import { Item } from "./Item.js";
+import { Item, SIZED } from "./Item.js";
 import { mirrored } from "./LayoutMirroring.ts";
 import { alike, cull, given, Settling, shown, sized } from "./placing.ts";
 import { untrack } from "#kernel";
@@ -75,6 +75,7 @@ const PositionerAttached = defineType("PositionerAttached", QtObject, {
 const side = derived((self) => native(self, "padding"));
 
 export const Positioner = defineType("Positioner", Item, {
+  readonly: SIZED,
   properties: {
     spacing: 0,
     padding: 0,

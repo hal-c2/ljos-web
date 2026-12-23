@@ -8,7 +8,7 @@ import { lazy, rules } from "./compute.ts";
 import { speaks } from "./Accessible.ts";
 import { forceActiveFocus, MouseFocusReason, setFocus } from "./focus.ts";
 import { advance, capitalized, describe, dress, font, fonts, metrics, overhang } from "./font.ts";
-import { Item } from "./Item.js";
+import { Item, SIZED } from "./Item.js";
 import { alignment } from "./LayoutMirroring.ts";
 import { AltModifier, ControlModifier, Key, MetaModifier, ShiftModifier } from "./keycodes.ts";
 import { pressTaken } from "./pointer.js";
@@ -388,6 +388,7 @@ export function line(self) {
 }
 
 export const TextInput = defineType("TextInput", Item, {
+  readonly: SIZED,
   properties: {
     ...shared,
     echoMode: 0,

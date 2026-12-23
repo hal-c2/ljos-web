@@ -23,7 +23,7 @@ import {
   overhang,
   resized,
 } from "./font.ts";
-import { Item } from "./Item.js";
+import { Item, SIZED } from "./Item.js";
 import { LeftButton } from "./keycodes.ts";
 import { uiRightToLeft } from "../QtQml/uiLanguage.ts";
 import { alignment } from "./LayoutMirroring.ts";
@@ -410,6 +410,7 @@ const padding = derived((self) => self.padding);
 const layout = (self) => self.$text.layout();
 
 export const Text = defineType("Text", Item, {
+  readonly: SIZED,
   properties: {
     text: $string,
     font,

@@ -9,7 +9,7 @@ Item {
     Column {
         id: input
         property real padding: 10
-        implicitWidth: 280
+        width: 280
         Rectangle { id: field; width: input.width; height: 20 }
     }
 

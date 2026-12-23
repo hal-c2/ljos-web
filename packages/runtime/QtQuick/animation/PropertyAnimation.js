@@ -4,7 +4,7 @@ import { defineType, group } from "../../object.ts";
 import { Animation } from "./Animation.js";
 import { curve } from "./easing.js";
 import { ActionJob, AnimatorJob, ContinuingJob, put, SmoothedJob, SpringJob } from "./jobs.js";
-import { keyOf, Property, rgba } from "./property.js";
+import { keyOf, Property, refuse, rgba } from "./property.js";
 
 const NONE = Object.freeze([]);
 
@@ -38,6 +38,10 @@ function select(self, actions, modified, defaultTarget, from, to, typed, default
         if (target == null) continue;
         const property = new Property(target, name);
         if (!property.valid) continue;
+        if (property.readonly) {
+          refuse(self, property);
+          continue;
+        }
         // A change of the same property is this animation's to show.
         const change = actions.find((action) => action.property?.is(target, property.key));
         if (change) modified.push(change);

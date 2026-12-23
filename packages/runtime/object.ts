@@ -114,6 +114,9 @@ const dynamic = (self: QObject): Dynamic => self as Dynamic;
 // What an object declares of its own: `Item { property int hours; signal ticked }`.
 export interface Declared {
   readonly properties?: PropertySpecs;
+  // Which are read-only: a bit for each of `properties`, the first the
+  // lowest, or by name (an alias's, or one of a property past the bits).
+  readonly readonly?: number | Readonly<Record<string, boolean>>;
   readonly signals?: readonly string[];
 }
 
@@ -169,6 +172,7 @@ export type Resolve = (self: Dynamic, own: () => unknown) => unknown;
 // What `defineType` is told: see there.
 export interface TypeSpec<I extends QObject = QObject, P = PropertySpecs, S extends string = string, M = object, E = Enums, C extends string = string> {
   readonly properties?: P | undefined;
+  readonly readonly?: Readonly<Record<string, boolean>> | undefined;
   readonly signals?: readonly S[] | undefined;
   readonly methods?: M & ThisType<I>;
   readonly enums?: E;
@@ -203,6 +207,9 @@ export interface QmlType<I extends QObject = QObject> {
   proto: object;
   slots: Record<string, SlotMaker | undefined>;
   groups: Record<string, readonly string[] | undefined>;
+  // Which properties no script, state, `Binding` or animation may give a
+  // value (`isReadOnly`): its base's, unless it declares them again.
+  readonly: Record<string, boolean | undefined>;
   chain: readonly QmlType[];
   enums: Enums;
   adopt: Method<[self: I, props: Props], void> | undefined;
@@ -1956,6 +1963,32 @@ export function slot(self: QObject, key: string): Slot | undefined {
   return self.$slots[key] ?? self.$type.slots[key]?.(self);
 }
 
+// Whether `key` of an object only its type gives a value: by its type's own
+// word, or as an alias of one that is.
+export function isReadOnly(object: AliasTarget | null | undefined, key: string): boolean {
+  if (!object?.$type) return false;
+  if (object.$type.readonly[key]) return true;
+  const [target, ...path] = (object as unknown as QObject).$props?.$aliases?.[key] ?? [];
+  const last = path.pop();
+  return last !== undefined && isReadOnly(path.reduce<Held>((holder, member) => holder?.[member] as Held, target), last);
+}
+
+// Gives a read-only property its value as its object is made: `createObject`
+// may, as in Qt, where no script may.
+function initialize(object: QObject, key: string, value: unknown): void {
+  const [target, ...path] = object.$props?.$aliases?.[key] ?? [];
+  const last = path.pop();
+  if (last === undefined) return slot(object, key)?.set(value);
+  const holder = path.reduce<Held>((held, member) => held?.[member] as Held, target);
+  if (!holder) return;
+  if (isReadOnly(holder as AliasTarget, last)) initialize(holder as unknown as QObject, last, value);
+  else holder[last] = value;
+}
+
+function writable(self: QObject, name: string): void {
+  if (self.$type.readonly[name]) throw new TypeError(`Cannot assign to read-only property "${name}"`);
+}
+
 function defineProperty(Type: QmlType, proto: object, name: string, initial: unknown): void {
   const resolve = Type.spec.resolve?.[name];
   // A type that says a property of its base's again says what it is until
@@ -1971,6 +2004,7 @@ function defineProperty(Type: QmlType, proto: object, name: string, initial: unk
       return (this.$slots[name] ?? make(this)).get();
     },
     set(this: QObject, value: unknown) {
+      writable(this, name);
       (this.$slots[name] ?? make(this)).set(value);
     },
     enumerable: true,
@@ -2115,6 +2149,7 @@ function defineGroup(Type: QmlType, proto: object, name: string, properties: Pro
       return (this.$groups[name] ??= Object.create(view, { $self: { value: this } }));
     },
     set(this: QObject, value: unknown) {
+      writable(this, name);
       (this.$slots[name] ?? make(this)).set(snapshot(value));
     },
     enumerable: true,
@@ -2200,6 +2235,7 @@ function defineSignal(proto: object, name: string): void {
 //
 // - `properties`: defaults by name; `derived(self => ...)` for one computed
 //   from the object, `group({ ... })` for `anchors`, `font` and the like.
+// - `readonly`: which of them, or of its base's, are read-only.
 // - `signals`: names. `methods`: functions and accessors, `this` the object.
 // - `enums`: `Text.Raised` and friends, set on the type itself.
 // - `resolve`: `{ x: (self, own) => ... }` decides a property's value over
@@ -2238,6 +2274,7 @@ export function defineType<
   Type.proto = proto;
   Type.slots = Object.create(base ? base.slots : null);
   Type.groups = Object.create(base ? base.groups : null);
+  Type.readonly = Object.create(base ? base.readonly : null);
   Type.chain = base ? [...base.chain, Type] : [Type];
   Type.adopt = spec.adopt ?? base?.adopt;
   Type.lists = spec.lists ?? base?.lists ?? [];
@@ -2245,7 +2282,9 @@ export function defineType<
   for (const [property, initial] of Object.entries(spec.properties ?? {})) {
     if (isGroup(initial)) defineGroup(Type, proto, property, initial[GROUP]);
     else defineProperty(Type, proto, property, initial);
+    if (Type.readonly[property]) Type.readonly[property] = false;
   }
+  Object.assign(Type.readonly, spec.readonly);
   for (const signalName of spec.signals ?? []) defineSignal(proto, signalName);
   if (spec.methods) defineMethods(proto, spec.methods);
   for (const changed of spec.changes ?? []) defineChange(proto, changed);
@@ -2632,10 +2671,16 @@ function derive(Type: QmlType, declared: Declared | readonly Declared[]): QmlTyp
   if (!derivedTypes) derivations.set(Type, (derivedTypes = new WeakMap()));
   let Derived: QmlType | undefined = derivedTypes.get(declared);
   if (!Derived) {
-    Derived = defineType(Type.typeName, Type, { properties: declared.properties, signals: declared.signals });
+    const { properties, readonly, signals } = declared;
+    const names = Object.keys(properties ?? {});
+    Derived = defineType(Type.typeName, Type, {
+      properties,
+      readonly: typeof readonly === "number" ? Object.fromEntries(names.map((name, at) => [name, ((readonly >>> at) & 1) === 1])) : readonly,
+      signals,
+    });
     if (Type.attached) Derived.attached = Type.attached;
     let shadowed = Type.shadowed;
-    for (const name of Object.keys(declared.properties ?? {})) {
+    for (const name of names) {
       const own = Type.shadowed?.[name] ?? Type.slots[name];
       if (own) shadowed = { ...shadowed, [name]: own };
     }
@@ -2783,6 +2828,7 @@ function defineAlias(self: QObject, name: string, [target, ...path]: AliasPath):
   let written = false;
   let overridden = false;
   const set = (value: unknown): void => {
+    writable(self, name);
     const add = adding;
     adding = false;
     const object = holder();
@@ -3345,7 +3391,8 @@ export function $component(file: File): Component {
       for (const [name, value] of Object.entries(properties ?? {})) {
         if (!(name in object)) continue;
         try {
-          object[name] = value;
+          if (isReadOnly(object, name)) initialize(object, name, value);
+          else object[name] = value;
         } catch (error) {
           if ((error as { refused?: boolean } | null)?.refused) throw Object.assign(error as object, { initial: name });
           throw error;

@@ -6,7 +6,7 @@ import { defineType, group, slot } from "../../object.ts";
 import { Animation } from "./Animation.js";
 import { curve } from "./easing.js";
 import { ActionJob, DrawnJob } from "./jobs.js";
-import { Property } from "./property.js";
+import { Property, refuse } from "./property.js";
 import { ROTATIONS } from "./PropertyAnimation.js";
 
 const given = (self, key) => (slot(self, key).explicit() ? self[key] : undefined);
@@ -46,6 +46,10 @@ export const Animator = defineType("Animator", Animation, {
       const target = this.target ?? this.$source?.object ?? defaultTarget;
       const property = target == null ? null : new Property(target, name);
       if (!property?.valid) return [];
+      if (property.readonly) {
+        if (to !== undefined) refuse(this, property);
+        return [];
+      }
       return [{ property, from, to: to ?? 0, shown: false, kind: 0, a: null, b: null }];
     },
     $make(actions, modified, reverse, defaultTarget) {

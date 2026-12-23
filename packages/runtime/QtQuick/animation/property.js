@@ -9,7 +9,7 @@
 // A property a component declares (`property real progress`) is an accessor
 // on its object and no more: it can be read and assigned to, which is how it
 // is animated.
-import { slot as slotOf } from "../../object.ts";
+import { isReadOnly, slot as slotOf } from "../../object.ts";
 import { css } from "../color.ts";
 import { untrack } from "#kernel";
 
@@ -67,6 +67,9 @@ export function display(slot) {
 export const keyOf = (name) => (name.includes(".") ? name.replaceAll(".", "$") : name);
 
 
+// An animation leaves a read-only property as it is, and says so.
+export const refuse = (self, property) => console.warn(`${self.$type.typeName}: Cannot animate read-only property "${property.name}"`);
+
 export class Property {
   constructor(object, name) {
     let key = keyOf(name);
@@ -87,6 +90,15 @@ export class Property {
 
   get valid() {
     return this.slot !== null || (this.object != null && this.key in this.object);
+  }
+
+  get readonly() {
+    return isReadOnly(this.object, this.key);
+  }
+
+  // As a file writes it.
+  get name() {
+    return this.key.replaceAll("$", ".");
   }
 
   is(object, key) {

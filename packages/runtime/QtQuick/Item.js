@@ -346,6 +346,10 @@ function viewed(self, host, options, room = { width: host.clientWidth, height: h
   sized(room.width, room.height);
 }
 
+// The implicit size of a type that works it out from what it shows: no
+// file, script or animation gives it another.
+export const SIZED = { implicitWidth: true, implicitHeight: true };
+
 export const Item = defineType("Item", QtObject, {
   properties: {
     x: typed(kinds.place, 0),

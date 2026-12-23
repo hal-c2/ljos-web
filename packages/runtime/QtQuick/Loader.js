@@ -8,7 +8,7 @@
 // nothing to load: QML is not interpreted here.
 import { createEffect, onCleanup, runWithOwner } from "solid-js";
 import { awaitedLoad, defineType, whenAwaited, derived, effect, instantiate, last, native, slot, whenComplete, whenMade } from "../object.ts";
-import { Item } from "./Item.js";
+import { Item, SIZED } from "./Item.js";
 import { settle } from "./settle.ts";
 import { signal, untrack } from "#kernel";
 
@@ -141,6 +141,7 @@ function load(self, state) {
 }
 
 export const Loader = defineType("Loader", Item, {
+  readonly: SIZED,
   properties: {
     active: true,
     asynchronous: false,

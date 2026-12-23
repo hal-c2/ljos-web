@@ -621,6 +621,10 @@ export const PropertyChanges = defineType("PropertyChanges", QtObject, {
           actions.push({ event: "handler", target: object, name, run });
           continue;
         }
+        if (property.readonly) {
+          console.warn(`PropertyChanges: Cannot assign to read-only property "${name}"`);
+          continue;
+        }
         actions.push(binding(states, this, property, given, memos, index, restoring, explicit));
       }
     },
