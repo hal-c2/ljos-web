@@ -103,6 +103,8 @@ export interface Site {
     readonly menuOpen: boolean
     readonly opened: readonly string[]
     readonly hydratedIn: number
+    // The shell the page is made in has still to be drawn (Site/Running.ljos).
+    readonly waiting: boolean
     readonly alive: number
     readonly renderer: string
     readonly observing: boolean
@@ -122,7 +124,21 @@ export interface Site {
     kept(name: string): unknown
 }
 
+function isSite(v: unknown): v is Site {
+    return typeof v === "object" && v !== null
+}
+
+// The site a shell is made in: what holds the shell (Main.ljos's loader)
+// has it as its `site`. None where a shell runs by itself.
+export function siteOf(holder: unknown): Site | undefined {
+    if (typeof holder !== "object" || holder === null || !("site" in holder))
+        return undefined
+    const { site } = holder
+    return isSite(site) ? site : undefined
+}
+
 // Each is missing until the site is had.
+export type MaybeSite = Site | undefined
 export type MaybeRouter = Router | undefined
 export type MaybePreferences = Preferences | undefined
 export type MaybeTheme = Theme | undefined

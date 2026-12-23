@@ -4,6 +4,7 @@
 // far the page has scrolled and how wide the Observer is docked.
 
 import type { Router, Site, Theme } from "./shell-site.ts"
+import { siteOf as holding } from "./shell-site.ts"
 
 export type PunkRouter = Router & {
     readonly demosRoute: boolean
@@ -25,7 +26,18 @@ export type PunkSite = Site & {
     readonly docked: number
 }
 
+function isPunk(site: Site): site is PunkSite {
+    return "docked" in site && "pageOffset" in site
+}
+
+// The site a shell is made in (shell-site.ts), if it is one of these.
+export function siteOf(holder: unknown): PunkSite | undefined {
+    const site = holding(holder)
+    return site !== undefined && isPunk(site) ? site : undefined
+}
+
 // Each is missing until the site is had.
+export type MaybePunkSite = PunkSite | undefined
 export type MaybePunkRouter = PunkRouter | undefined
 export type MaybePunkTheme = PunkTheme | undefined
 

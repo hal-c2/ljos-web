@@ -20,8 +20,8 @@ Rectangle {
     id: shell
     objectName: "cyberpunkShell"
 
-    // Missing until the site puts itself in.
-    property P.PunkSite site
+    // The site this shell is made in, if any.
+    property P.MaybePunkSite site: P.siteOf(parent)
     readonly property P.MaybePunkRouter router: P.given(site) ? site.router : undefined
     readonly property bool wide: P.given(site) ? site.preferences.wide : width >= 1000
     readonly property bool calm: P.given(site) ? site.preferences.calm : false
@@ -30,6 +30,11 @@ Rectangle {
     readonly property bool sidebarShown: wide && docs
     readonly property bool tocShown: sidebarShown && width >= 1520 && (router?.headings.length ?? 0) > 0 && !(P.given(site) && site.docked > 0)
     readonly property bool menuOpen: P.given(site) ? site.menuOpen && !wide : false
+    // Whether to make what this page does not show: the docs' list and a
+    // page's contents. A page made in this shell is held unseen until the
+    // shell is in, so there they are made once it has been drawn, or with
+    // it on a page that shows them (#264).
+    readonly property bool filled: P.given(site) ? !site.waiting : false
     readonly property int pageWidest: 1280
     readonly property int gutter: wide ? 24 : 16
     readonly property int railWidth: 200
@@ -508,7 +513,7 @@ Rectangle {
         y: hud.height
         width: 264
         height: parent.height - y
-        Slot { name: "site.sidebar" }
+        Slot { name: shell.filled || shell.sidebarShown ? "site.sidebar" : "" }
     }
     Rectangle {
         visible: shell.sidebarShown
@@ -552,7 +557,7 @@ Rectangle {
         y: hud.height
         width: 224
         height: parent.height - y
-        Slot { name: "site.toc" }
+        Slot { name: shell.filled || shell.tocShown ? "site.toc" : "" }
     }
 
     // A phone's readings, along the bottom.

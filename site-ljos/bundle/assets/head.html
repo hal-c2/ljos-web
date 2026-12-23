@@ -42,7 +42,9 @@
      watchdog shows it as written (`content-visibility`): on a slow
      phone that is most of a second of the main thread, which the
      list's answer above waits behind before its modules are asked for
-     (#264). -->
+     (#264). Its renders are held each as well as the page: the runtime
+     asks which of them the reader is shown, which styles all of what it
+     asks about, and would else be the whole written page. -->
 <!-- A page held back for a kept shell was never going to be shown as
      written, so it is made afresh in that shell rather than taken over
      in Elegant and laid out again in the next (`data-ljos-fresh`, the
@@ -115,7 +117,7 @@
   #app [data-object-name^="componentCard-"] { content-visibility: auto; }
   /* The kept shell's page, held back until it is in (above). */
   :root[data-ljos-shell]:not([data-ljos-shell-shown]) #app { opacity: 0; animation: ljos-shell-late 160ms ease-out %SHELL_WAIT%ms forwards; }
-  :root[data-ljos-shell]:not([data-ljos-shell-shown]):not([data-ljos-shell-late]) #app { content-visibility: hidden; }
+  :root[data-ljos-shell]:not([data-ljos-shell-shown]):not([data-ljos-shell-late]) :is(#app, #app > *) { content-visibility: hidden; }
   :root[data-ljos-shell][data-ljos-shell-shown] #app { animation: ljos-shell-in 160ms ease-out; }
   @keyframes ljos-shell-late { to { opacity: 1; } }
   @keyframes ljos-shell-in { from { opacity: 0; } }

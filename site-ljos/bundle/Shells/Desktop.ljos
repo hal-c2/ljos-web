@@ -21,8 +21,8 @@ Rectangle {
     id: shell
     objectName: "desktopShell"
 
-    // Missing until the site puts itself in.
-    property L.Site site
+    // The site this shell is made in, if any.
+    property L.MaybeSite site: L.siteOf(parent)
     readonly property L.MaybeRouter router: L.given(site) ? site.router : undefined
     readonly property L.MaybePreferences preferences: L.given(site) ? site.preferences : undefined
     readonly property bool wide: L.given(site) ? site.preferences.wide : width >= 1000
@@ -36,6 +36,11 @@ Rectangle {
     readonly property int hydratedMs: L.given(site) ? site.hydratedIn : -1
     readonly property int alive: L.given(site) ? site.alive : 0
     readonly property string renderer: L.given(site) ? site.renderer : ""
+    // Whether to make what the shell's first frame can do without: the
+    // sidebar's rows. A page made in this shell is held unseen until the
+    // shell is in, so there they are made once it has been drawn (#264);
+    // in a shell swapped to later, with it.
+    readonly property bool filled: L.given(site) ? !site.waiting : false
     readonly property bool dark: L.given(site) ? site.theme.dark : false
     readonly property string metricsRoute: "/benchmarks/"
     readonly property bool hasMetrics: router !== undefined && L.given(router) && router.nameOf(metricsRoute) !== metricsRoute
@@ -68,7 +73,7 @@ Rectangle {
             here.menu?.close();
         to.forceActiveFocus();
         if (wasOpen)
-            to.menu?.open();
+            to.show();
     }
 
     function go(to: string) {
@@ -121,14 +126,32 @@ Rectangle {
         required property L.Desk host
         required property Look colours
         property string label: ""
+        // Its menu, made the first time it opens and kept: made with the
+        // shell, the four are time a slow phone or laptop spends before
+        // the shell is shown (#264). Each says it is this title's `menu`
+        // once it is made.
+        property Component menuKind
         property C.Menu menu
         readonly property bool open: L.given(menu) && menu.opened
 
+        function show() {
+            if (L.given(title.menu))
+                title.menu.open();
+            else
+                menuPlace.active = true;
+        }
         function toggle() {
             if (title.open)
                 title.menu?.close();
             else
-                title.menu?.open();
+                title.show();
+        }
+        onMenuChanged: title.menu?.open()
+
+        Loader {
+            id: menuPlace
+            active: false
+            component: title.menuKind
         }
 
         width: words.implicitWidth + 20
@@ -181,7 +204,7 @@ Rectangle {
             onEntered: {
                 if (title.host.openTitle !== "" && title.host.openTitle !== title.label) {
                     title.host.closeMenu(title.host.openTitle);
-                    title.menu?.open();
+                    title.show();
                 }
             }
         }
@@ -195,15 +218,30 @@ Rectangle {
         display: C.Button.IconOnly
         width: 32
         height: 32
-        Hover { id: over }
-        C.ToolTip {
-            visible: over.hovered
-            text: tool.tip
-            // Where it starts, read from the left; a right-to-left page
-            // sets it as far from the right (LayoutMirroring).
-            readonly property real startX: Math.max(0, (tool.width - implicitWidth) / 2)
-            x: App.layoutDirection === Direction.RightToLeft ? tool.width - width - startX : startX
-            y: tool.height + 6
+        // The tip is made the first time the pointer comes, and kept to
+        // fade out and in again: made with the shell, each is time a
+        // slow phone spends before the shell is shown (#264).
+        property bool tipMade: false
+        Hover {
+            id: over
+            onHoveredChanged: if (hovered) tool.tipMade = true
+        }
+        Loader {
+            active: tool.tipMade
+            component: Component {
+                C.ToolTip {
+                    // Hidden as it is made, and shown once it is.
+                    property bool made: false
+                    Component.onCompleted: made = true
+                    visible: made && over.hovered
+                    text: tool.tip
+                    // Where it starts, read from the left; a right-to-left page
+                    // sets it as far from the right (LayoutMirroring).
+                    readonly property real startX: Math.max(0, (tool.width - implicitWidth) / 2)
+                    x: App.layoutDirection === Direction.RightToLeft ? tool.width - width - startX : startX
+                    y: tool.height + 6
+                }
+            }
         }
     }
 
@@ -444,64 +482,65 @@ Rectangle {
                         host: shell
                         colours: look
                         label: t({ message: "File", context: "menu bar" })
-                        menu: fileMenu
+                        menuKind: Component {
+                            C.Menu {
+                                id: fileMenu
+                                Component.onCompleted: fileTitle.menu = fileMenu
+                                y: fileTitle.height + 2
 
-                        C.Menu {
-                            id: fileMenu
-                            y: fileTitle.height + 2
-
-                            C.MenuItem {
-                                text: t`Open home`
-                                iconName: "house"
-                                onTriggered: shell.go("/")
-                            }
-                            C.MenuItem {
-                                text: t`Open demos`
-                                iconName: "play"
-                                onTriggered: shell.go("/demos/")
-                            }
-                            C.MenuItem {
-                                text: t`Open showcase`
-                                iconName: "image"
-                                onTriggered: shell.go("/showcase/")
-                            }
-                            C.MenuItem {
-                                text: t`Open framework review`
-                                iconName: "star"
-                                onTriggered: shell.go("/review/")
-                            }
-                            C.MenuItem {
-                                text: t`Open components`
-                                iconName: "sparkles"
-                                onTriggered: shell.go("/components/")
-                            }
-                            C.MenuItem {
-                                text: t`Open charts`
-                                iconName: "circle-dashed"
-                                onTriggered: shell.go("/charts/")
-                            }
-                            C.MenuItem {
-                                visible: shell.hasMetrics
-                                height: visible ? implicitHeight : 0
-                                text: t`Open benchmarks`
-                                iconName: "zap"
-                                onTriggered: shell.go(shell.metricsRoute)
-                            }
-                            C.MenuItem {
-                                text: t`Open documentation`
-                                iconName: "file-text"
-                                onTriggered: shell.go("/start/")
-                            }
-                            C.MenuSeparator {}
-                            C.MenuItem {
-                                text: t`View this shell's source`
-                                iconName: "code"
-                                onTriggered: shell.site.showSource("desktop")
-                            }
-                            C.MenuItem {
-                                text: t`Reset demo state`
-                                iconName: "refresh-cw"
-                                onTriggered: shell.site.reload()
+                                C.MenuItem {
+                                    text: t`Open home`
+                                    iconName: "house"
+                                    onTriggered: shell.go("/")
+                                }
+                                C.MenuItem {
+                                    text: t`Open demos`
+                                    iconName: "play"
+                                    onTriggered: shell.go("/demos/")
+                                }
+                                C.MenuItem {
+                                    text: t`Open showcase`
+                                    iconName: "image"
+                                    onTriggered: shell.go("/showcase/")
+                                }
+                                C.MenuItem {
+                                    text: t`Open framework review`
+                                    iconName: "star"
+                                    onTriggered: shell.go("/review/")
+                                }
+                                C.MenuItem {
+                                    text: t`Open components`
+                                    iconName: "sparkles"
+                                    onTriggered: shell.go("/components/")
+                                }
+                                C.MenuItem {
+                                    text: t`Open charts`
+                                    iconName: "circle-dashed"
+                                    onTriggered: shell.go("/charts/")
+                                }
+                                C.MenuItem {
+                                    visible: shell.hasMetrics
+                                    height: visible ? implicitHeight : 0
+                                    text: t`Open benchmarks`
+                                    iconName: "zap"
+                                    onTriggered: shell.go(shell.metricsRoute)
+                                }
+                                C.MenuItem {
+                                    text: t`Open documentation`
+                                    iconName: "file-text"
+                                    onTriggered: shell.go("/start/")
+                                }
+                                C.MenuSeparator {}
+                                C.MenuItem {
+                                    text: t`View this shell's source`
+                                    iconName: "code"
+                                    onTriggered: shell.site?.showSource("desktop")
+                                }
+                                C.MenuItem {
+                                    text: t`Reset demo state`
+                                    iconName: "refresh-cw"
+                                    onTriggered: shell.site?.reload()
+                                }
                             }
                         }
                     }
@@ -510,65 +549,66 @@ Rectangle {
                         host: shell
                         colours: look
                         label: t({ message: "View", context: "menu bar" })
-                        menu: viewMenu
+                        menuKind: Component {
+                            C.Menu {
+                                id: viewMenu
+                                Component.onCompleted: viewTitle.menu = viewMenu
+                                y: viewTitle.height + 2
 
-                        C.Menu {
-                            id: viewMenu
-                            y: viewTitle.height + 2
-
-                            C.MenuItem {
-                                text: t`Light colour scheme`
-                                checkable: true
-                                checked: shell.preferences !== undefined && L.given(shell.preferences) ? shell.preferences.scheme === "light" : false
-                                onTriggered: shell.site.preferences.setScheme("light")
-                            }
-                            C.MenuItem {
-                                text: t`Dark colour scheme`
-                                checkable: true
-                                checked: shell.preferences !== undefined && L.given(shell.preferences) ? shell.preferences.scheme === "dark" : false
-                                onTriggered: shell.site.preferences.setScheme("dark")
-                            }
-                            C.MenuItem {
-                                text: t`Follow system colour scheme`
-                                checkable: true
-                                checked: shell.preferences !== undefined && L.given(shell.preferences) ? shell.preferences.scheme === "system" : false
-                                onTriggered: shell.site.preferences.setScheme("system")
-                            }
-                            C.MenuSeparator {}
-                            C.MenuItem {
-                                text: t`Reduce motion`
-                                checkable: true
-                                checked: shell.calm
-                                onTriggered: shell.site.preferences.setCalm(!shell.calm)
-                            }
-                            C.MenuItem {
-                                text: t`Toggle sidebar`
-                                checkable: true
-                                checked: shell.sidebarOpen
-                                onTriggered: shell.sidebarOpen = !shell.sidebarOpen
-                            }
-                            C.MenuItem {
-                                text: t`Toggle Observer panel`
-                                checkable: true
-                                checked: L.given(shell.site) ? shell.site.observing : false
-                                onTriggered: shell.site.observe()
-                            }
-                            C.MenuSeparator {}
-                            C.MenuItem {
-                                text: t`Switch to Elegant shell`
-                                onTriggered: shell.site.preferences.setShell("elegant")
-                            }
-                            C.MenuItem {
-                                text: t`Switch to Cyberpunk shell`
-                                onTriggered: shell.site.preferences.setShell("cyberpunk")
-                            }
-                            C.MenuItem {
-                                text: t`Switch to Workbench shell`
-                                onTriggered: shell.site.preferences.setShell("workbench")
-                            }
-                            C.MenuItem {
-                                text: t`Switch to Desktop shell`
-                                enabled: false
+                                C.MenuItem {
+                                    text: t`Light colour scheme`
+                                    checkable: true
+                                    checked: shell.preferences !== undefined && L.given(shell.preferences) ? shell.preferences.scheme === "light" : false
+                                    onTriggered: shell.site?.preferences.setScheme("light")
+                                }
+                                C.MenuItem {
+                                    text: t`Dark colour scheme`
+                                    checkable: true
+                                    checked: shell.preferences !== undefined && L.given(shell.preferences) ? shell.preferences.scheme === "dark" : false
+                                    onTriggered: shell.site?.preferences.setScheme("dark")
+                                }
+                                C.MenuItem {
+                                    text: t`Follow system colour scheme`
+                                    checkable: true
+                                    checked: shell.preferences !== undefined && L.given(shell.preferences) ? shell.preferences.scheme === "system" : false
+                                    onTriggered: shell.site?.preferences.setScheme("system")
+                                }
+                                C.MenuSeparator {}
+                                C.MenuItem {
+                                    text: t`Reduce motion`
+                                    checkable: true
+                                    checked: shell.calm
+                                    onTriggered: shell.site?.preferences.setCalm(!shell.calm)
+                                }
+                                C.MenuItem {
+                                    text: t`Toggle sidebar`
+                                    checkable: true
+                                    checked: shell.sidebarOpen
+                                    onTriggered: shell.sidebarOpen = !shell.sidebarOpen
+                                }
+                                C.MenuItem {
+                                    text: t`Toggle Observer panel`
+                                    checkable: true
+                                    checked: L.given(shell.site) ? shell.site.observing : false
+                                    onTriggered: shell.site?.observe()
+                                }
+                                C.MenuSeparator {}
+                                C.MenuItem {
+                                    text: t`Switch to Elegant shell`
+                                    onTriggered: shell.site?.preferences.setShell("elegant")
+                                }
+                                C.MenuItem {
+                                    text: t`Switch to Cyberpunk shell`
+                                    onTriggered: shell.site?.preferences.setShell("cyberpunk")
+                                }
+                                C.MenuItem {
+                                    text: t`Switch to Workbench shell`
+                                    onTriggered: shell.site?.preferences.setShell("workbench")
+                                }
+                                C.MenuItem {
+                                    text: t`Switch to Desktop shell`
+                                    enabled: false
+                                }
                             }
                         }
                     }
@@ -577,42 +617,43 @@ Rectangle {
                         host: shell
                         colours: look
                         label: t({ message: "Go", context: "menu bar" })
-                        menu: goMenu
+                        menuKind: Component {
+                            C.Menu {
+                                id: goMenu
+                                Component.onCompleted: goTitle.menu = goMenu
+                                y: goTitle.height + 2
 
-                        C.Menu {
-                            id: goMenu
-                            y: goTitle.height + 2
-
-                            C.MenuItem {
-                                text: t`Back`
-                                iconName: "arrow-left"
-                                onTriggered: shell.site.back()
-                            }
-                            C.MenuItem {
-                                text: t`Forward`
-                                iconName: "arrow-right"
-                                onTriggered: shell.site.forward()
-                            }
-                            C.MenuSeparator {}
-                            C.MenuItem {
-                                text: t`Start in a minute`
-                                iconName: "zap"
-                                onTriggered: shell.go("/start/")
-                            }
-                            C.MenuSeparator {}
-                            Repeater {
-                                model: [
-                                    { label: t`Capability: descriptive language`, to: "/language/overview/" },
-                                    { label: t`Capability: agentic first`, to: "/start/mcp/" },
-                                    { label: t`Capability: several renderers`, to: "/ui/offscreen-and-cost/" },
-                                    { label: t`Capability: live updates`, to: "/start/hot-reload/" },
-                                    { label: t`Capability: tools`, to: "/start/cli/" },
-                                    { label: t`Capability: malleable`, to: "/start/your-own-shell/" }
-                                ]
                                 C.MenuItem {
-                                    required property L.Shortcut modelData
-                                    text: modelData.label
-                                    onTriggered: shell.go(modelData.to)
+                                    text: t`Back`
+                                    iconName: "arrow-left"
+                                    onTriggered: shell.site?.back()
+                                }
+                                C.MenuItem {
+                                    text: t`Forward`
+                                    iconName: "arrow-right"
+                                    onTriggered: shell.site?.forward()
+                                }
+                                C.MenuSeparator {}
+                                C.MenuItem {
+                                    text: t`Start in a minute`
+                                    iconName: "zap"
+                                    onTriggered: shell.go("/start/")
+                                }
+                                C.MenuSeparator {}
+                                Repeater {
+                                    model: [
+                                        { label: t`Capability: descriptive language`, to: "/language/overview/" },
+                                        { label: t`Capability: agentic first`, to: "/start/mcp/" },
+                                        { label: t`Capability: several renderers`, to: "/ui/offscreen-and-cost/" },
+                                        { label: t`Capability: live updates`, to: "/start/hot-reload/" },
+                                        { label: t`Capability: tools`, to: "/start/cli/" },
+                                        { label: t`Capability: malleable`, to: "/start/your-own-shell/" }
+                                    ]
+                                    C.MenuItem {
+                                        required property L.Shortcut modelData
+                                        text: modelData.label
+                                        onTriggered: shell.go(modelData.to)
+                                    }
                                 }
                             }
                         }
@@ -622,34 +663,35 @@ Rectangle {
                         host: shell
                         colours: look
                         label: t({ message: "Help", context: "menu bar" })
-                        menu: helpMenu
+                        menuKind: Component {
+                            C.Menu {
+                                id: helpMenu
+                                Component.onCompleted: helpTitle.menu = helpMenu
+                                y: helpTitle.height + 2
 
-                        C.Menu {
-                            id: helpMenu
-                            y: helpTitle.height + 2
-
-                            C.MenuItem {
-                                text: t`Getting started guide`
-                                onTriggered: shell.go("/start/first-app/")
-                            }
-                            C.MenuItem {
-                                text: t`MCP servers for agents`
-                                onTriggered: shell.go("/start/mcp/")
-                            }
-                            C.MenuItem {
-                                text: t`Observer guide`
-                                onTriggered: shell.go("/start/observe/")
-                            }
-                            C.MenuItem {
-                                text: t`Source on GitHub`
-                                iconName: "external-link"
-                                onTriggered: shell.go(shell.site.router.github)
-                            }
-                            C.MenuSeparator {}
-                            C.MenuItem {
-                                text: t`About ljos.dev`
-                                iconName: "info"
-                                onTriggered: about.open()
+                                C.MenuItem {
+                                    text: t`Getting started guide`
+                                    onTriggered: shell.go("/start/first-app/")
+                                }
+                                C.MenuItem {
+                                    text: t`MCP servers for agents`
+                                    onTriggered: shell.go("/start/mcp/")
+                                }
+                                C.MenuItem {
+                                    text: t`Observer guide`
+                                    onTriggered: shell.go("/start/observe/")
+                                }
+                                C.MenuItem {
+                                    text: t`Source on GitHub`
+                                    iconName: "external-link"
+                                    onTriggered: shell.go(shell.site?.router.github ?? "")
+                                }
+                                C.MenuSeparator {}
+                                C.MenuItem {
+                                    text: t`About ljos.dev`
+                                    iconName: "info"
+                                    onTriggered: shell.showAbout()
+                                }
                             }
                         }
                     }
@@ -709,13 +751,13 @@ Rectangle {
                     iconName: "arrow-left"
                     text: t`Back`
                     tip: t`Go to previous route`
-                    onClicked: shell.site.back()
+                    onClicked: shell.site?.back()
                 }
                 Tool {
                     iconName: "arrow-right"
                     text: t`Forward`
                     tip: t`Go to next route`
-                    onClicked: shell.site.forward()
+                    onClicked: shell.site?.forward()
                 }
                 Tool {
                     iconName: "house"
@@ -748,7 +790,7 @@ Rectangle {
                     tip: t`Toggle live Observer panel`
                     checkable: true
                     checked: L.given(shell.site) ? shell.site.observing : false
-                    onClicked: shell.site.observe()
+                    onClicked: shell.site?.observe()
                 }
                 Item {
                     width: 10
@@ -772,22 +814,36 @@ Rectangle {
                 // The shell: the site's switcher, as small as the toolbar's
                 // buttons are.
                 Item {
+                    id: switcherSpot
                     width: switcher.width
                     height: 32
-                    Hover { id: overSwitcher }
+                    // Made the first time the pointer comes (Tool).
+                    property bool tipMade: false
+                    Hover {
+                        id: overSwitcher
+                        onHoveredChanged: if (hovered) switcherSpot.tipMade = true
+                    }
                     Row {
                         id: switcher
                         anchors.verticalCenter: parent.verticalCenter
                         Slot { name: "site.switcher.compact" }
                     }
-                    C.ToolTip {
-                        visible: overSwitcher.hovered
-                        text: t`Switch between Elegant, Cyberpunk, Workbench, and Desktop shells`
-                        // Where it starts, read from the left; a right-to-left page
-                        // sets it as far from the right (LayoutMirroring).
-                        readonly property real startX: switcher.width - implicitWidth
-                        x: App.layoutDirection === Direction.RightToLeft ? switcher.width - width - startX : startX
-                        y: 38
+                    Loader {
+                        active: switcherSpot.tipMade
+                        component: Component {
+                            C.ToolTip {
+                                // Shown once made (Tool).
+                                property bool made: false
+                                Component.onCompleted: made = true
+                                visible: made && overSwitcher.hovered
+                                text: t`Switch between Elegant, Cyberpunk, Workbench, and Desktop shells`
+                                // Where it starts, read from the left; a right-to-left page
+                                // sets it as far from the right (LayoutMirroring).
+                                readonly property real startX: switcher.width - implicitWidth
+                                x: App.layoutDirection === Direction.RightToLeft ? switcher.width - width - startX : startX
+                                y: 38
+                            }
+                        }
                     }
                 }
                 // The language: the site's own button, which names the
@@ -807,13 +863,13 @@ Rectangle {
                     iconName: shell.dark ? "sun" : "moon"
                     text: t`Scheme`
                     tip: t`Toggle light and dark colour scheme`
-                    onClicked: shell.site.preferences.setScheme(shell.dark ? "light" : "dark")
+                    onClicked: shell.site?.preferences.setScheme(shell.dark ? "light" : "dark")
                 }
                 Tool {
                     iconName: "code"
                     text: t`View source`
                     tip: t`View this shell's source`
-                    onClicked: shell.site.showSource("desktop")
+                    onClicked: shell.site?.showSource("desktop")
                 }
             }
             Rectangle {
@@ -842,118 +898,124 @@ Rectangle {
         Accessible.role: Accessible.ComplementaryContent
         Accessible.name: t`Pages`
 
-        Flickable {
+        Loader {
             anchors.fill: parent
-            contentWidth: width
-            contentHeight: pages.implicitHeight + 16
-            clip: true
+            active: shell.filled
+            component: Component {
+                Flickable {
+                    anchors.fill: parent
+                    contentWidth: width
+                    contentHeight: pages.implicitHeight + 16
+                    clip: true
 
-            Column {
-                id: pages
-                width: parent.width
-
-                Group { colours: look; text: t`Overview` }
-                Entry {
-                    host: shell
-                    colours: look
-                    icon: "house"
-                    label: t`Home`
-                    to: "/"
-                    current: shell.route === "/"
-                }
-                Entry {
-                    host: shell
-                    colours: look
-                    icon: "zap"
-                    label: t`Start in a minute`
-                    to: "/start/"
-                    current: shell.route === "/start/"
-                }
-                Entry {
-                    host: shell
-                    colours: look
-                    visible: shell.hasMetrics
-                    height: !visible ? 0 : shell.wide ? 26 : 44
-                    icon: "clock"
-                    label: t`Benchmarks`
-                    to: shell.metricsRoute
-                    current: shell.route === shell.metricsRoute
-                }
-                Entry {
-                    host: shell
-                    colours: look
-                    icon: "star"
-                    label: t`Framework review`
-                    to: "/review/"
-                    current: shell.route === "/review/"
-                }
-                Entry {
-                    host: shell
-                    colours: look
-                    icon: "sparkles"
-                    label: t`Components`
-                    to: "/components/"
-                    current: shell.route === "/components/"
-                }
-                Entry {
-                    host: shell
-                    colours: look
-                    icon: "circle-dashed"
-                    label: t`Charts`
-                    to: "/charts/"
-                    current: shell.route === "/charts/"
-                }
-                Group { colours: look; text: t`Demos` }
-                Entry {
-                    host: shell
-                    colours: look
-                    icon: "play"
-                    label: t`All demos`
-                    to: "/demos/"
-                    current: shell.route === "/demos/"
-                }
-                Repeater {
-                    model: shell.router !== undefined && L.given(shell.router) ? shell.router.demos : []
-                    Entry {
-                        required property L.Demo modelData
-                        host: shell
-                        colours: look
-                        icon: "play"
-                        label: modelData.title
-                        to: modelData.route
-                        current: shell.route === modelData.route
-                    }
-                }
-                Group { colours: look; text: t`Shells` }
-                Repeater {
-                    model: shell.preferences !== undefined && L.given(shell.preferences) ? shell.preferences.shells : []
-                    Entry {
-                        required property L.ShellChoice modelData
-                        host: shell
-                        colours: look
-                        icon: "image"
-                        label: modelData.label
-                        current: shell.site.preferences.shown === modelData.name
-                        onPressed: shell.site.preferences.setShell(modelData.name)
-                    }
-                }
-                Repeater {
-                    model: shell.router !== undefined && L.given(shell.router) ? shell.router.docs : []
                     Column {
-                        id: section
-                        required property L.Section modelData
-                        width: pages.width
+                        id: pages
+                        width: parent.width
 
-                        Group { colours: look; text: section.modelData.label }
+                        Group { colours: look; text: t`Overview` }
+                        Entry {
+                            host: shell
+                            colours: look
+                            icon: "house"
+                            label: t`Home`
+                            to: "/"
+                            current: shell.route === "/"
+                        }
+                        Entry {
+                            host: shell
+                            colours: look
+                            icon: "zap"
+                            label: t`Start in a minute`
+                            to: "/start/"
+                            current: shell.route === "/start/"
+                        }
+                        Entry {
+                            host: shell
+                            colours: look
+                            visible: shell.hasMetrics
+                            height: !visible ? 0 : shell.wide ? 26 : 44
+                            icon: "clock"
+                            label: t`Benchmarks`
+                            to: shell.metricsRoute
+                            current: shell.route === shell.metricsRoute
+                        }
+                        Entry {
+                            host: shell
+                            colours: look
+                            icon: "star"
+                            label: t`Framework review`
+                            to: "/review/"
+                            current: shell.route === "/review/"
+                        }
+                        Entry {
+                            host: shell
+                            colours: look
+                            icon: "sparkles"
+                            label: t`Components`
+                            to: "/components/"
+                            current: shell.route === "/components/"
+                        }
+                        Entry {
+                            host: shell
+                            colours: look
+                            icon: "circle-dashed"
+                            label: t`Charts`
+                            to: "/charts/"
+                            current: shell.route === "/charts/"
+                        }
+                        Group { colours: look; text: t`Demos` }
+                        Entry {
+                            host: shell
+                            colours: look
+                            icon: "play"
+                            label: t`All demos`
+                            to: "/demos/"
+                            current: shell.route === "/demos/"
+                        }
                         Repeater {
-                            model: section.modelData.pages
+                            model: shell.router !== undefined && L.given(shell.router) ? shell.router.demos : []
                             Entry {
-                                required property L.Page modelData
+                                required property L.Demo modelData
                                 host: shell
                                 colours: look
+                                icon: "play"
                                 label: modelData.title
                                 to: modelData.route
                                 current: shell.route === modelData.route
+                            }
+                        }
+                        Group { colours: look; text: t`Shells` }
+                        Repeater {
+                            model: shell.preferences !== undefined && L.given(shell.preferences) ? shell.preferences.shells : []
+                            Entry {
+                                required property L.ShellChoice modelData
+                                host: shell
+                                colours: look
+                                icon: "image"
+                                label: modelData.label
+                                current: shell.site?.preferences.shown === modelData.name
+                                onPressed: shell.site?.preferences.setShell(modelData.name)
+                            }
+                        }
+                        Repeater {
+                            model: shell.router !== undefined && L.given(shell.router) ? shell.router.docs : []
+                            Column {
+                                id: section
+                                required property L.Section modelData
+                                width: pages.width
+
+                                Group { colours: look; text: section.modelData.label }
+                                Repeater {
+                                    model: section.modelData.pages
+                                    Entry {
+                                        required property L.Page modelData
+                                        host: shell
+                                        colours: look
+                                        label: modelData.title
+                                        to: modelData.route
+                                        current: shell.route === modelData.route
+                                    }
+                                }
                             }
                         }
                     }
@@ -1049,7 +1111,7 @@ Rectangle {
                             iconName: "x"
                             display: C.Button.IconOnly
                             text: t`Close ${shell.router !== undefined && L.given(shell.router) ? shell.router.nameOf(modelData) : modelData}`
-                            onClicked: shell.site.close(index)
+                            onClicked: shell.site?.close(index)
                         }
                     }
                 }
@@ -1095,7 +1157,7 @@ Rectangle {
             Accessible.name: t`Views`
 
             Repeater {
-                model: [
+                model: shell.wide ? [] : [
                     { label: t`Page`, icon: "file-text" },
                     { label: t`Pages`, icon: "folder" },
                     { label: t`Open pages`, icon: "copy" }
@@ -1188,54 +1250,71 @@ Rectangle {
         }
     }
 
-    // About ljos.dev.
-    C.Popup {
-        id: about
-        modal: true
-        focus: true
-        width: Math.min(shell.width - 32, 440)
-        // Where it starts, read from the left; a right-to-left page
-        // sets it as far from the right (LayoutMirroring).
-        readonly property real startX: Math.round((shell.width - width) / 2)
-        x: App.layoutDirection === Direction.RightToLeft ? shell.width - width - startX : startX
-        y: Math.round(shell.height * 0.22)
-        padding: 20
+    // About ljos.dev, made the first time it is asked for.
+    property C.Popup about
+    function showAbout() {
+        if (L.given(shell.about))
+            shell.about.open();
+        else
+            aboutPlace.active = true;
+    }
+    Loader {
+        id: aboutPlace
+        active: false
+        component: Component {
+            C.Popup {
+                id: about
+                Component.onCompleted: {
+                    shell.about = about;
+                    about.open();
+                }
+                modal: true
+                focus: true
+                width: Math.min(shell.width - 32, 440)
+                // Where it starts, read from the left; a right-to-left page
+                // sets it as far from the right (LayoutMirroring).
+                readonly property real startX: Math.round((shell.width - width) / 2)
+                x: App.layoutDirection === Direction.RightToLeft ? shell.width - width - startX : startX
+                y: Math.round(shell.height * 0.22)
+                padding: 20
 
-        contentItem: Column {
-            spacing: 12
-            Accessible.role: Accessible.Dialog
-            Accessible.name: aboutTitle.text
+                contentItem: Column {
+                    spacing: 12
+                    Accessible.role: Accessible.Dialog
+                    Accessible.name: aboutTitle.text
 
-            Text {
-                id: aboutTitle
-                text: t`About ljos.dev`
-                color: look.text
-                font.family: look.sans
-                font.size: 15
-                font.weight: Font.DemiBold
-                Accessible.role: Accessible.Heading
-            }
-            Text {
-                width: about.availableWidth
-                text: t`This site runs Ljós compiled to Solid DOM with ljos-web, with WebGPU and WebGL2 fallback for 3D scenes. Switch shells from the View menu or toolbar without reloading.`
-                color: look.muted
-                font.family: look.sans
-                font.size: look.ui
-                lineHeight: 1.4
-                wrap: Text.Wrap
-            }
-            Item {
-                width: about.availableWidth
-                height: shut.height
-                C.Button {
-                    id: shut
-                    // Where it starts, read from the left; a right-to-left page
-                    // sets it as far from the right (LayoutMirroring).
-                    readonly property real startX: parent.width - width
-                    x: App.layoutDirection === Direction.RightToLeft ? parent.width - width - startX : startX
-                    primary: true
-                    text: t`Close`
-                    onClicked: about.close()
+                    Text {
+                        id: aboutTitle
+                        text: t`About ljos.dev`
+                        color: look.text
+                        font.family: look.sans
+                        font.size: 15
+                        font.weight: Font.DemiBold
+                        Accessible.role: Accessible.Heading
+                    }
+                    Text {
+                        width: about.availableWidth
+                        text: t`This site runs Ljós compiled to Solid DOM with ljos-web, with WebGPU and WebGL2 fallback for 3D scenes. Switch shells from the View menu or toolbar without reloading.`
+                        color: look.muted
+                        font.family: look.sans
+                        font.size: look.ui
+                        lineHeight: 1.4
+                        wrap: Text.Wrap
+                    }
+                    Item {
+                        width: about.availableWidth
+                        height: shut.height
+                        C.Button {
+                            id: shut
+                            // Where it starts, read from the left; a right-to-left page
+                            // sets it as far from the right (LayoutMirroring).
+                            readonly property real startX: parent.width - width
+                            x: App.layoutDirection === Direction.RightToLeft ? parent.width - width - startX : startX
+                            primary: true
+                            text: t`Close`
+                            onClicked: about.close()
+                        }
+                    }
                 }
             }
         }
