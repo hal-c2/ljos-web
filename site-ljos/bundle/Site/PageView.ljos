@@ -22,8 +22,8 @@ Flickable {
     readonly property int gutter: wide ? Theme.gutterWide : Theme.gutterCompact
     readonly property int measure: router && router.docsRoute ? Theme.measure : widest
     readonly property real offset: contentY
-    // The docs page: its headings are landed on by name.
-    readonly property alias doc: docItem
+    // Whether the page is one of the docs'.
+    readonly property bool docs: router !== null && router.docsRoute
 
     // Whether the page stands where it is shown. A page made afresh in a
     // kept shell is made before the shell, standing in the window until
@@ -56,7 +56,9 @@ Flickable {
             view.anchoring = anchor;
             return;
         }
-        docItem.scrollToAnchor(anchor);
+        const doc = view.docs ? docItems.itemAt(0) : null;
+        if (doc)
+            doc.scrollToAnchor(anchor);
         // A page that loads by route lands on its own headings, once it
         // has come: one still being fetched is given the anchor then.
         if (!pageLoader.visible)
@@ -99,7 +101,7 @@ Flickable {
     // before, is where it opens. A page that loads by route takes them
     // once it has come (its Loader's `onLoaded`).
     onInPlaceChanged: {
-        if (!view.inPlace || !docItem.visible)
+        if (!view.inPlace || !view.docs)
             return;
         if (view.anchoring !== "") {
             const anchor = view.anchoring;
@@ -238,7 +240,7 @@ Flickable {
         Column {
             width: view.width
             Accessible.role: Accessible.Client
-            Accessible.name: docItem.visible ? (docItem.page ? docItem.page.title : "") : pageLoader.route === "/demos/" ? "Live demos" : pageLoader.route === "/showcase/" ? "Built with Ljós" : pageLoader.route === "/review/" ? "Framework review" : pageLoader.route === "/components/" ? "Components" : pageLoader.route === "/charts/" ? "Charts" : pageLoader.route === "/light/" ? "How light" : view.router && view.router.pro ? view.router.pro.title : "Home"
+            Accessible.name: view.docs ? (view.router.page ? view.router.page.title : "") : pageLoader.route === "/demos/" ? "Live demos" : pageLoader.route === "/showcase/" ? "Built with Ljós" : pageLoader.route === "/review/" ? "Framework review" : pageLoader.route === "/components/" ? "Components" : pageLoader.route === "/charts/" ? "Charts" : pageLoader.route === "/light/" ? "How light" : view.router && view.router.pro ? view.router.pro.title : "Home"
 
             // Only this route's page is made, so the HTML the build
             // writes for a route holds that page and no other. The
@@ -252,7 +254,7 @@ Flickable {
                 id: pageLoader
                 readonly property string route: view.router ? view.router.route : "/"
                 onRouteChanged: view.placeBlock = null
-                visible: !docItem.visible
+                visible: !view.docs
                 active: visible && view.inPlace
                 width: Math.min(view.measure, view.width - 2 * view.gutter)
                 Layout.alignment: Align.HCenter
@@ -271,7 +273,7 @@ Flickable {
                 // Asks for the route's page again, then binds it again
                 // to follow the route on.
                 function retry() {
-                    pageLoader.byKey = again.activeFocus;
+                    pageLoader.byKey = unfetched.item !== null && unfetched.item.button.activeFocus;
                     setSource(page);
                     source = bind(() => pageLoader.page);
                 }
@@ -291,7 +293,7 @@ Flickable {
                         return;
                     view.waiting = -1;
                     if (pageLoader.byKey)
-                        later(() => again.forceActiveFocus(FocusReason.Other));
+                        later(() => unfetched.item && unfetched.item.button.forceActiveFocus(FocusReason.Other));
                     pageLoader.byKey = false;
                 }
                 onLoaded: {
@@ -299,7 +301,7 @@ Flickable {
                     if (pageLoader.byKey) {
                         pageLoader.byKey = false;
                         const first = item.nextItemInFocusChain(true);
-                        later(() => (first && first !== again ? first : item).forceActiveFocus(FocusReason.Other));
+                        later(() => (first && first !== (unfetched.item ? unfetched.item.button : null) ? first : item).forceActiveFocus(FocusReason.Other));
                     }
                     if (view.waiting >= 0) {
                         view.restore(view.waiting);
@@ -321,69 +323,81 @@ Flickable {
             // it would stand, and is asked for again on the same route
             // when the reader presses Try again: going elsewhere and back
             // is not the only way to it.
-            Column {
+            Loader {
                 id: unfetched
                 visible: pageLoader.visible && pageLoader.status === Loader.Error
-                width: pageLoader.width
+                active: visible
                 Layout.alignment: Align.HCenter
-                topPadding: Theme.xxl
-                spacing: Theme.m
+                component: Component {
+                    Column {
+                        // The button, for focus to be put on.
+                        readonly property alias button: again
+                        width: pageLoader.width
+                        topPadding: Theme.xxl
+                        spacing: Theme.m
 
-                Text {
-                    width: parent.width
-                    wrap: Text.Wrap
-                    color: Theme.text
-                    font.family: Theme.sans
-                    font.size: Theme.bodySize
-                    text: t`This page could not be loaded.`
-                }
-                Rectangle {
-                    id: again
-                    implicitWidth: againLabel.implicitWidth + 2 * Theme.m
-                    width: implicitWidth
-                    height: Theme.target
-                    radius: Theme.radiusSmall
-                    fill: againHit.pressed ? Theme.surfacePressed : againHit.containsMouse ? Theme.surfaceHover : Theme.surfaceRaised
-                    border.width: activeFocus ? 2 : 1
-                    border.color: activeFocus ? Theme.focusRing : Theme.divider
-                    activeFocusOnTab: true
-                    Accessible.role: Accessible.Button
-                    Accessible.name: againLabel.text
-                    Accessible.onPressAction: () => pageLoader.retry()
-                    Keys.onPressed: (event) => {
-                        if (event.key === Key.Return || event.key === Key.Enter || event.key === Key.Space) {
-                            pageLoader.retry();
-                            event.accepted = true;
+                        Text {
+                            width: parent.width
+                            wrap: Text.Wrap
+                            color: Theme.text
+                            font.family: Theme.sans
+                            font.size: Theme.bodySize
+                            text: t`This page could not be loaded.`
                         }
-                    }
+                        Rectangle {
+                            id: again
+                            implicitWidth: againLabel.implicitWidth + 2 * Theme.m
+                            width: implicitWidth
+                            height: Theme.target
+                            radius: Theme.radiusSmall
+                            fill: againHit.pressed ? Theme.surfacePressed : againHit.containsMouse ? Theme.surfaceHover : Theme.surfaceRaised
+                            border.width: activeFocus ? 2 : 1
+                            border.color: activeFocus ? Theme.focusRing : Theme.divider
+                            activeFocusOnTab: true
+                            Accessible.role: Accessible.Button
+                            Accessible.name: againLabel.text
+                            Accessible.onPressAction: () => pageLoader.retry()
+                            Keys.onPressed: (event) => {
+                                if (event.key === Key.Return || event.key === Key.Enter || event.key === Key.Space) {
+                                    pageLoader.retry();
+                                    event.accepted = true;
+                                }
+                            }
 
-                    Text {
-                        id: againLabel
-                        anchors.centerIn: parent
-                        color: Theme.text
-                        font.family: Theme.sans
-                        font.size: Theme.uiSize
-                        text: t`Try again`
-                        Accessible.ignored: true
-                    }
-                    PointerArea {
-                        id: againHit
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Cursor.PointingHand
-                        onClicked: pageLoader.retry()
+                            Text {
+                                id: againLabel
+                                anchors.centerIn: parent
+                                color: Theme.text
+                                font.family: Theme.sans
+                                font.size: Theme.uiSize
+                                text: t`Try again`
+                                Accessible.ignored: true
+                            }
+                            PointerArea {
+                                id: againHit
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Cursor.PointingHand
+                                onClicked: pageLoader.retry()
+                            }
+                        }
                     }
                 }
             }
-            DocPage {
-                id: docItem
-                visible: view.router !== null && view.router.docsRoute
-                width: Math.min(view.measure, view.width - 2 * view.gutter)
-                Layout.alignment: Align.HCenter
-                route: visible && view.inPlace ? view.router.route : ""
-                page: view.router && view.inPlace ? view.router.page : null
-                scroller: view
-                onFollowed: (href) => view.router.follow(href)
+            // The docs' page, made where the route is one of theirs: a
+            // Repeater of one, which makes it as it is made itself, so a
+            // prerender holds it (DocPage).
+            Repeater {
+                id: docItems
+                model: view.docs ? 1 : 0
+                DocPage {
+                    width: Math.min(view.measure, view.width - 2 * view.gutter)
+                    Layout.alignment: Align.HCenter
+                    route: view.docs && view.inPlace ? view.router.route : ""
+                    page: view.router && view.inPlace ? view.router.page : null
+                    scroller: view
+                    onFollowed: (href) => view.router.follow(href)
+                }
             }
         }
 

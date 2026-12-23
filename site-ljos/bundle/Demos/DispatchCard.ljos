@@ -258,23 +258,29 @@ Rectangle {
                                     card.seen[place] = true;
                                     row.opacity = 0;
                                     lift.y = card.calm ? 0 : 10;
-                                    rise.start();
+                                    rise.createObject(row);
                                 }
-                                ParallelAnimation {
+                                // Made for a row that rises, which it does
+                                // once: one in a still card, or that has
+                                // stood there, has none.
+                                Component {
                                     id: rise
-                                    NumberAnimation {
-                                        target: row
-                                        property: "opacity"
-                                        to: 1
-                                        duration: Theme.enterPanel
-                                        easing.type: Easing.OutCubic
-                                    }
-                                    NumberAnimation {
-                                        target: lift
-                                        property: "y"
-                                        to: 0
-                                        duration: Theme.enterPanel + 100
-                                        easing.type: Easing.OutCubic
+                                    ParallelAnimation {
+                                        running: true
+                                        NumberAnimation {
+                                            target: row
+                                            property: "opacity"
+                                            to: 1
+                                            duration: Theme.enterPanel
+                                            easing.type: Easing.OutCubic
+                                        }
+                                        NumberAnimation {
+                                            target: lift
+                                            property: "y"
+                                            to: 0
+                                            duration: Theme.enterPanel + 100
+                                            easing.type: Easing.OutCubic
+                                        }
                                     }
                                 }
                                 Behavior on fill {
@@ -342,24 +348,29 @@ Rectangle {
                                     readonly property real startX: row.boarded ? lines.startX : row.width - width - Theme.xs
                                     x: App.layoutDirection === Direction.RightToLeft ? parent.width - width - startX : startX
                                     y: row.boarded ? lines.y + lines.height + 2 : Theme.xs
-                                    width: row.open && row.crew === "" ? assignButton.width : crewName.implicitWidth
-                                    height: row.open && row.crew === "" ? assignButton.height : crewName.implicitHeight
+                                    readonly property bool needsCrew: row.open && row.crew === ""
+                                    width: needsCrew ? assignButton.width : crewName.implicitWidth
+                                    height: needsCrew ? assignButton.height : crewName.implicitHeight
 
                                     Text {
                                         id: crewName
-                                        visible: !(row.open && row.crew === "")
+                                        visible: !crewSide.needsCrew
                                         text: row.crew === "" ? t`No crew` : row.crew
                                         color: row.open ? Theme.text : Theme.textMuted
                                         font.family: Theme.sans
                                         font.size: Theme.captionSize
                                     }
-                                    StageButton {
+                                    Loader {
                                         id: assignButton
-                                        visible: row.open && row.crew === ""
-                                        primary: true
-                                        text: t`Assign crew`
-                                        label: t`Assign crew to ${row.modelData.key}`
-                                        onPressed: card.assign(row.modelData.key, t`On-call crew`)
+                                        active: crewSide.needsCrew
+                                        component: Component {
+                                            StageButton {
+                                                primary: true
+                                                text: t`Assign crew`
+                                                label: t`Assign crew to ${row.modelData.key}`
+                                                onPressed: card.assign(row.modelData.key, t`On-call crew`)
+                                            }
+                                        }
                                     }
                                 }
                             }
