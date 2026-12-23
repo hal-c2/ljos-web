@@ -1,5 +1,6 @@
 # Written by ljos-web (packages/runtime/controls.js) for Ljós's own QML: not Qt's.
 module Ljos.Controls.Basic
+AbstractButton 1.0 ../../../QtQuick/Controls/Basic/AbstractButton.qml
 ApplicationWindow 1.0 ../../../QtQuick/Controls/Basic/ApplicationWindow.qml
 BusyIndicator 1.0 ../../../QtQuick/Controls/Basic/BusyIndicator.qml
 Button 1.0 ../../../QtQuick/Controls/Basic/Button.qml
@@ -7,6 +8,7 @@ Card 1.0 Card.qml
 CheckBox 1.0 ../../../QtQuick/Controls/Basic/CheckBox.qml
 CheckDelegate 1.0 ../../../QtQuick/Controls/Basic/CheckDelegate.qml
 ComboBox 1.0 ../../../QtQuick/Controls/Basic/ComboBox.qml
+Container 1.0 ../../../QtQuick/Controls/Basic/Container.qml
 Control 1.0 ../../../QtQuick/Controls/Basic/Control.qml
 DayOfWeekRow 1.0 ../../../QtQuick/Controls/Basic/DayOfWeekRow.qml
 DelayButton 1.0 ../../../QtQuick/Controls/Basic/DelayButton.qml

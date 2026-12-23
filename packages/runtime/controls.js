@@ -93,15 +93,19 @@ const NATIVE = ["QtQuick/Controls/impl", "QtQuick/Controls/Material/impl", "QtQu
 // The controls Ljós's API has that the Basic style draws (ljos-ui's
 // `ljos_controls::ljos::DRAWN`): `Ljos.Controls.Basic` is these of Basic's,
 // and `Ljos.Controls` has each that it has no file of its own for. What
-// they have besides (AbstractButton, ButtonGroup, FileDialog, FolderDialog)
-// draws nothing, and is the runtime's (`Ljos/Controls/index.js`).
+// they have besides (ButtonGroup, FileDialog, FolderDialog) draws nothing,
+// and is the runtime's (`Ljos/Controls/index.js`). An AbstractButton and a
+// Container draw nothing either, but are as large as the parts they are
+// given, which is Basic's file to say.
 export const DRAWN = [
+  "AbstractButton",
   "ApplicationWindow",
   "BusyIndicator",
   "Button",
   "CheckBox",
   "CheckDelegate",
   "ComboBox",
+  "Container",
   "Control",
   "DayOfWeekRow",
   "DelayButton",
@@ -291,12 +295,12 @@ export function qmldirs(files, read = () => "") {
     // From `controls/<directory>` to the runtime's `<directory>`.
     for (const name of WEB_OWN[directory] ?? []) lines.push(`${typeOf(name)} 1.0 ${"../".repeat(directory.split("/").length + 1)}${directory}/${name}`);
     // What the look has no file of: Ljos.Controls' own, Basic's it draws
-    // with, and what draws nothing (`AbstractButton`), whose files and the
+    // with, and what draws nothing (`ButtonGroup`), whose files and the
     // runtime's code its module is put together from.
     if (isLook(directory, names)) lines.push(`import ${uri(OWN)} auto`);
     const style = dirname(directory) === STYLES ? directory.split("/").at(-1) : null;
     if (styles.includes(style) && style !== DEFAULT) lines.push(`import ${uri(STYLES)}.${DEFAULT} auto`);
-    // What no style draws (`Action`, `AbstractButton`) is Templates', and is
+    // What no style draws (`Action`, `ButtonGroup`) is Templates', and is
     // still a name of `QtQuick.Controls`, as Qt documents it.
     if (style === DEFAULT) lines.push("import QtQuick.Templates auto");
     written.set(directory, lines);
