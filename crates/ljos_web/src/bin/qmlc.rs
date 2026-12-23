@@ -1,4 +1,4 @@
-//! `qmlc [--emit js|lowered] [--out-dir DIR] [--root DIR] [-I DIR]... [--with DIR]... [--qt DIR]... [--select NAME]... [--compat keep|lower] [--compat-report] [--compat-report-json] [--style NAME] [--host MODULE] [--runtime MODULE] [--alone] FILE.qml...`
+//! `qmlc [--emit js|lowered] [--out-dir DIR] [--root DIR] [-I DIR]... [--with DIR]... [--qt DIR]... [--select NAME]... [--compat keep|lower] [--compat-report] [--compat-report-json] [--schemas-json] [--style NAME] [--host MODULE] [--runtime MODULE] [--alone] FILE.qml...`
 //! `qmlc [--types FILE.json]... FILE.qml...`
 //! `qmlc --migrate [--write] [--root DIR] [-I DIR]... [--with DIR]... [--qt DIR]... [--style NAME] PATH...`
 //! `qmlc --types|--qml-types URI...`
@@ -29,6 +29,11 @@
 //! the same for a program to read: a line of JSON a file,
 //! `{"kept":"FILE","cause":"CAUSE"}`, which a path with `: ` in it cannot
 //! be mistaken in.
+//! `--schemas-json` says likewise what the schemas of a file's `McpTool`s,
+//! written from the types of each `call`, were read from: a line of JSON for
+//! each file that has any, `{"schemas":"FILE","read":["SCRIPT",…]}`, with
+//! `"failed":"WHY"` where they could not be written, which is a warning
+//! without it (docs/LJOS_WEB.md A39).
 //! `--style` names what `import QtQuick.Controls` is to that pass (Basic
 //! when none). With
 //! `--alone` it is compiled by itself: it takes only what it declares, and a
@@ -270,6 +275,7 @@ fn main() -> ExitCode {
     let mut style = None;
     let mut compat_report = false;
     let mut compat_report_json = false;
+    let mut schemas_json = false;
     let (mut migrate, mut write) = (false, false);
     let mut files = Vec::new();
     let (mut theme, mut theme_for, mut seed_hue) = (None, None, None);
@@ -299,6 +305,7 @@ fn main() -> ExitCode {
             }
             "--compat-report" => compat_report = true,
             "--compat-report-json" => compat_report_json = true,
+            "--schemas-json" => schemas_json = true,
             "--migrate" => migrate = true,
             "--write" => write = true,
             "--style" => style = Some(value("--style")),
@@ -487,6 +494,21 @@ fn main() -> ExitCode {
         }
         for warning in &done.warnings {
             eprintln!("warning: {warning}");
+        }
+        let (read, unwritten) = (&done.schemas.read, &done.schemas.failed);
+        if schemas_json {
+            if !read.is_empty() || unwritten.is_some() {
+                let mut said = serde_json::json!({ "schemas": file, "read": read });
+                if let Some(why) = unwritten {
+                    said["failed"] = why.as_str().into();
+                }
+                eprintln!("{said}");
+            }
+        } else if let Some(why) = unwritten {
+            eprintln!(
+                "warning: the schemas of the tools in {file} are not written from their types, \
+                 so they take any object: {why}"
+            );
         }
         let stem = path
             .file_stem()

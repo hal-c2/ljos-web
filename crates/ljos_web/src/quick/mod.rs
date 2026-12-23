@@ -324,6 +324,9 @@ fn lower_from<'a>(
     }
     lower.assigned = options.urls_on_assignment;
     lower.draws = options.shader_type;
+    if !text {
+        lower.schemas = Some(&options.schemas);
+    }
     // A text's places would be in the text, not in the file.
     if let Some(file) = options.inspect.as_deref().filter(|_| !text) {
         lower.uses.places = Some(places::Places::new(file, source));

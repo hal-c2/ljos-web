@@ -26,6 +26,7 @@ mod project;
 mod quick;
 mod registry;
 mod resolve;
+pub mod schemas;
 mod scope;
 pub mod shader;
 pub mod shell;
@@ -106,6 +107,9 @@ pub struct Options {
     /// it names is the `.ljsh` the build makes of it. A shader any other
     /// file names (an Effect's `.frag`) is the file, read as it is written.
     pub shader_type: bool,
+    /// The schemas its tools have by the types of their `call`
+    /// ([`files::Load`] writes them), given to each as if the file did.
+    pub schemas: schemas::Schemas,
     pub solid: SolidOptions,
 }
 
@@ -140,6 +144,7 @@ impl Default for Options {
             installed: Vec::new(),
             inspect: None,
             shader_type: false,
+            schemas: schemas::Schemas::default(),
             solid: SolidOptions::default(),
         }
     }

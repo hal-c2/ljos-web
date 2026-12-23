@@ -6,12 +6,16 @@ license.workspace = true
 publish = false
 
 [features]
-default = ["shaders", "validate"]
+default = ["shaders", "schemas", "validate"]
 # Compiling shader sources (naga), which `qmlc` and the build do. The
 # compiler as wasm leaves it out: naga would take it past its size budget
 # (packages/runtime/size/check.js), and a live example's shader is the
 # `.ljsh` given with it.
 shaders = ["ljos_shader/compile"]
+# Writing the schemas of a file's `McpTool`s from the types of each `call`,
+# which ljos-ui's compiler does. The compiler as wasm leaves it out as it
+# does naga: it would be a second whole compiler in it.
+schemas = ["dep:ljos_compiler"]
 # Reading each template of the compiled output back with an HTML parser.
 # The compiler as wasm leaves it out for the same budget: the only markup
 # ljos_web writes is the OpenTUI dialect's `div`, `span` and `b`, which nest
@@ -20,6 +24,7 @@ shaders = ["ljos_shader/compile"]
 validate = ["solidjs-compiler/validate"]
 
 [dependencies]
+ljos_compiler = { git = "ssh://git@github.com/hal-c2/ljos-ui.git", rev = "b8ebe12a7693ab13335ab65798765f14ce4f583e", optional = true }
 ljos_front = { git = "ssh://git@github.com/hal-c2/ljos-ui.git", rev = "b8ebe12a7693ab13335ab65798765f14ce4f583e" }
 qt_types = { git = "ssh://git@github.com/hal-c2/ljos-ui.git", rev = "b8ebe12a7693ab13335ab65798765f14ce4f583e" }
 ljos_syntax = { git = "ssh://git@github.com/hal-c2/ljos-ui.git", rev = "b8ebe12a7693ab13335ab65798765f14ce4f583e" }
