@@ -59,14 +59,23 @@ Rectangle {
     // and how many objects it holds: what a status bar says.
     property int hydratedIn: -1
     property int alive: 0
+    // Whether the kept shell this page is made in has still to be drawn
+    // (Site/Running.ljos): a shell makes what its first frame can do
+    // without once it has.
+    readonly property bool waiting: Running.waiting
     // What draws the page's live examples at best here: "WebGPU" where an
     // adapter is given, "WebGL2" where only that runs, else "Solid DOM"
     // (every page is DOM; only 3D wants a canvas). Measured once, and
     // only for a shell that says it (measureRenderer), so a page whose
     // shell does not asks the browser for no adapter.
+    // The measuring makes a context to draw in, so for a shell the page
+    // is made in it waits until that is drawn (#264).
     property string renderer: ""
+    property bool rendererWanted: false
+    onWaitingChanged: if (!main.waiting && main.rendererWanted) main.measureRenderer()
     function measureRenderer() {
-        if (main.renderer !== "")
+        main.rendererWanted = true;
+        if (main.renderer !== "" || main.waiting)
             return;
         main.renderer = Nav.canRun(["webgl2"]) ? "WebGL2" : "Solid DOM";
         Nav.gpuAdapted().then((ok) => {
@@ -404,6 +413,8 @@ Rectangle {
         Running.settled = true;
         Frames.whenDrawn(() => {
             Running.waiting = false;
+            // What waited is made now, and counted with the rest.
+            later(main.count);
         });
     }
 
@@ -920,6 +931,10 @@ Rectangle {
 
     ShellLoader {
         id: loader
+        // What a shell reads as it is made (`siteOf`), so it is made once,
+        // in the site's colours and faces: given it afterwards, all it
+        // draws is made and measured in the controls' own first (#264).
+        property var site: main
         width: main.width
         height: main.height
         source: main.userShell ?? (main.framed === "cyberpunk" ? Later.cyberpunk : main.framed === "workbench" ? Later.workbench : main.framed === "desktop" ? Later.desktop : main.elegant)

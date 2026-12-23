@@ -950,6 +950,46 @@ test("a kept shell is shown with the front page in it, and what is below the fir
   }
 });
 
+// So are the parts of the shell its first frame can do without: the lists
+// beside the page, a row for every page of the site, and what a tab, a
+// menu or a pointer brings. Made with the shell, they took a slow phone
+// or laptop past the head's deadline (#264). The frame and the page are
+// there when it is shown.
+for (const { kept, aside, row } of [
+  { kept: "workbench", aside: "Explorer", row: "Shells/" },
+  { kept: "desktop", aside: "Pages", row: "All demos" },
+]) {
+  test(`the ${kept} shell is shown before its ${aside} side is filled, which is once it is drawn`, async ({ browser }) => {
+    const context = await reader(browser, { kept });
+    try {
+      const page = await context.newPage();
+      await page.addInitScript(watchdog);
+      await page.addInitScript((row) => {
+        new MutationObserver((_, watching) => {
+          if (!("ljosShellShown" in document.documentElement.dataset)) return;
+          watching.disconnect();
+          const live = (selector) => [...document.querySelectorAll(`#app ${selector}`)].filter((node) => !node.closest("[inert]"));
+          window.__atShown = {
+            headline: live("h1").some((node) => node.textContent.includes("Software you can")),
+            beside: live("[role=complementary], aside").length > 0,
+            listed: live("*").some((node) => node.childElementCount === 0 && node.textContent === row),
+          };
+        }).observe(document, { attributes: true, subtree: true, attributeFilter: ["data-ljos-shell-shown"] });
+      }, row);
+      const said = listen(page);
+      await page.goto(at("/"));
+      await page.waitForFunction(() => window.__atShown !== undefined, null, { timeout: 40_000 });
+      expect(await page.evaluate(() => window.__atShown), "the page when the shell is shown").toMatchObject({ headline: true, beside: true, listed: false });
+      expect(await showing(page)).toBe(kept);
+      const list = page.getByRole("complementary", { name: aside, exact: true }).filter({ visible: true });
+      await expect(list.getByText(row, { exact: true }), "the list, once the shell is drawn").toBeVisible();
+      expect(said).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
 // A kept shell's page is held unseen, and is covered only once the
 // head's watchdog shows it still being made: the cover is placed by a
 // ResizeObserver once the page is laid out to be shown. A reader who
@@ -3368,7 +3408,7 @@ test("an answer to text since changed is not shown over it", async ({ browser })
 // stays, with its editor.
 test("an edit without the editor's place leaves the last that ran", async ({ browser }) => {
   const shipped = readFileSync(new URL("../bundle/Shells/Workbench.ljos", import.meta.url), "utf8");
-  const place = 'Slot { name: "site.source.live" }';
+  const place = 'Slot { name: shell.filled ? "site.source.live" : "" }';
   expect(shipped).toContain(place);
   const edited = shipped.replace("t`Shell: Workbench`", "t`Shell: Workbench, edited`");
   const placeless = edited.replace("t`Shell: Workbench, edited`", "t`Shell: Workbench, placeless`").replace(place, "");

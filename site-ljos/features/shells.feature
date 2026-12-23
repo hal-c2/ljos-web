@@ -128,6 +128,18 @@ Feature: The site is shown in a shell the reader picks
     And the footer is not made yet then
     And the footer and the sections below the first screen are there once the shell is drawn
 
+  Scenario Outline: A kept shell is shown before it lists the site beside the page
+    Given a reader who kept the <shell> shell
+    When they open "/"
+    Then the page and the shell's "<list>" side are there when the shell is shown
+    And "<list>" has no rows yet then
+    And its rows are there once the shell is drawn
+
+    Examples:
+      | shell     | list     |
+      | Workbench | Explorer |
+      | Desktop   | Pages    |
+
   Scenario Outline: A kept shell's page asks for its modules as it starts, on a slow phone
     Given a reader who kept the Workbench shell
     And a phone four times slower than a desktop, on a connection with 150 ms round trips and 1.6 MB/s

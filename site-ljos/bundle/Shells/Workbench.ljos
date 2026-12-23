@@ -22,8 +22,8 @@ Rectangle {
     id: shell
     objectName: "workbenchShell"
 
-    // Missing until the site puts itself in.
-    property L.Site site
+    // The site this shell is made in, if any.
+    property L.MaybeSite site: L.siteOf(parent)
     readonly property L.MaybeRouter router: L.given(site) ? site.router : undefined
     readonly property bool wide: L.given(site) ? site.preferences.wide : width >= 1000
     readonly property bool menuOpen: L.given(site) ? site.menuOpen && !wide : false
@@ -38,6 +38,12 @@ Rectangle {
     readonly property int alive: L.given(site) ? site.alive : 0
     readonly property string renderer: L.given(site) ? site.renderer : ""
     readonly property int hydratedMs: L.given(site) ? site.hydratedIn : -1
+    // Whether to make what the shell's first frame can do without: the
+    // explorer's files, the Source, and what a tab or a popover hides. A
+    // page made in this shell is held unseen until the shell is in, so
+    // there they are made once it has been drawn (#264); in a shell
+    // swapped to later, with it.
+    readonly property bool filled: L.given(site) ? !site.waiting : false
 
     // What the reader has shown and hidden.
     property bool explorerOpen: true
@@ -536,7 +542,7 @@ Rectangle {
                         edge: Edge.Right
                         padding: 8
                         contentItem: Row {
-                            Slot { name: "site.preferences" }
+                            Slot { name: shell.filled ? "site.preferences" : "" }
                         }
                     }
                 }
@@ -586,123 +592,129 @@ Rectangle {
             font.weight: Font.DemiBold
             font.letterSpacing: 0.4
         }
-        Flickable {
+        Loader {
             y: 32
             width: parent.width
             height: parent.height - y
-            contentWidth: width
-            contentHeight: tree.implicitHeight + 16
-            clip: true
+            active: shell.filled
+            component: Component {
+                Flickable {
+                    anchors.fill: parent
+                    contentWidth: width
+                    contentHeight: tree.implicitHeight + 16
+                    clip: true
 
-            Column {
-                id: tree
-                width: parent.width
-
-                Entry {
-                    id: shellsFolder
-                    host: shell
-                    colours: look
-                    folder: true
-                    label: t`Shells/`
-                    open: shell.isOpen("Shells/", true)
-                    onPressed: shell.fold("Shells/", !open)
-                }
-                Repeater {
-                    // Without their suffix: written whole, each would be
-                    // that shell itself, fetched with this one (a string or
-                    // a sum that ends in it is an import to the compiler).
-                    model: shellsFolder.open ? [
-                        { file: "Elegant", name: "elegant" },
-                        { file: "Cyberpunk", name: "cyberpunk" },
-                        { file: "Workbench", name: "workbench" },
-                        { file: "Desktop", name: "desktop" }
-                    ] : []
-                    Entry {
-                        required property L.ShellFile modelData
-                        host: shell
-                        colours: look
-                        depth: 1
-                        icon: "code"
-                        label: [modelData.file, "ljos"].join(".")
-                        current: shell.picked === shell.shellFile(modelData.file)
-                        // Shown in the Source: this one's own to edit in
-                        // place, the others' to read.
-                        onPressed: shell.pick(shell.shellFile(modelData.file))
-                    }
-                }
-                Entry {
-                    id: siteFolder
-                    host: shell
-                    colours: look
-                    folder: true
-                    label: t`Site/`
-                    open: shell.isOpen("Site/", true)
-                    onPressed: shell.fold("Site/", !open)
-                }
-                Repeater {
-                    model: siteFolder.open ? ["/", "/demos/", "/showcase/", "/review/", "/components/", "/charts/"] : []
-                    Entry {
-                        required property string modelData
-                        host: shell
-                        colours: look
-                        depth: 1
-                        icon: "code"
-                        label: shell.router !== undefined && L.given(shell.router) ? shell.router.fileOf(modelData) : ""
-                        to: modelData
-                        current: shell.picked === "" && shell.route === modelData
-                    }
-                }
-                Entry {
-                    id: demosFolder
-                    host: shell
-                    colours: look
-                    folder: true
-                    label: t`Demos/`
-                    open: shell.isOpen("Demos/", true)
-                    onPressed: shell.fold("Demos/", !open)
-                }
-                Repeater {
-                    model: demosFolder.open && shell.router !== undefined && L.given(shell.router) ? shell.router.demos : []
-                    Entry {
-                        required property L.Demo modelData
-                        host: shell
-                        colours: look
-                        depth: 1
-                        icon: "code"
-                        label: modelData.app
-                        to: modelData.route
-                        current: shell.picked === "" && shell.route === modelData.route
-                    }
-                }
-                Repeater {
-                    model: shell.router !== undefined && L.given(shell.router) ? shell.router.docs : []
                     Column {
-                        id: section
-                        required property L.Section modelData
-                        readonly property string folderName: modelData.label + "/"
-                        // A section starts shut unless the page shown is in it.
-                        readonly property bool open: shell.isOpen(folderName, modelData.pages.some((one) => one.route === shell.route))
-                        width: tree.width
+                        id: tree
+                        width: parent.width
 
                         Entry {
+                            id: shellsFolder
                             host: shell
                             colours: look
                             folder: true
-                            label: section.folderName
-                            open: section.open
-                            onPressed: shell.fold(section.folderName, !section.open)
+                            label: t`Shells/`
+                            open: shell.isOpen("Shells/", true)
+                            onPressed: shell.fold("Shells/", !open)
                         }
                         Repeater {
-                            model: section.open ? section.modelData.pages : []
+                            // Without their suffix: written whole, each would be
+                            // that shell itself, fetched with this one (a string or
+                            // a sum that ends in it is an import to the compiler).
+                            model: shellsFolder.open ? [
+                                { file: "Elegant", name: "elegant" },
+                                { file: "Cyberpunk", name: "cyberpunk" },
+                                { file: "Workbench", name: "workbench" },
+                                { file: "Desktop", name: "desktop" }
+                            ] : []
                             Entry {
-                                required property L.Page modelData
+                                required property L.ShellFile modelData
                                 host: shell
                                 colours: look
                                 depth: 1
-                                icon: "file-text"
-                                label: shell.router !== undefined && L.given(shell.router) ? shell.router.fileOf(modelData.route) : ""
+                                icon: "code"
+                                label: [modelData.file, "ljos"].join(".")
+                                current: shell.picked === shell.shellFile(modelData.file)
+                                // Shown in the Source: this one's own to edit in
+                                // place, the others' to read.
+                                onPressed: shell.pick(shell.shellFile(modelData.file))
+                            }
+                        }
+                        Entry {
+                            id: siteFolder
+                            host: shell
+                            colours: look
+                            folder: true
+                            label: t`Site/`
+                            open: shell.isOpen("Site/", true)
+                            onPressed: shell.fold("Site/", !open)
+                        }
+                        Repeater {
+                            model: siteFolder.open ? ["/", "/demos/", "/showcase/", "/review/", "/components/", "/charts/"] : []
+                            Entry {
+                                required property string modelData
+                                host: shell
+                                colours: look
+                                depth: 1
+                                icon: "code"
+                                label: shell.router !== undefined && L.given(shell.router) ? shell.router.fileOf(modelData) : ""
+                                to: modelData
+                                current: shell.picked === "" && shell.route === modelData
+                            }
+                        }
+                        Entry {
+                            id: demosFolder
+                            host: shell
+                            colours: look
+                            folder: true
+                            label: t`Demos/`
+                            open: shell.isOpen("Demos/", true)
+                            onPressed: shell.fold("Demos/", !open)
+                        }
+                        Repeater {
+                            model: demosFolder.open && shell.router !== undefined && L.given(shell.router) ? shell.router.demos : []
+                            Entry {
+                                required property L.Demo modelData
+                                host: shell
+                                colours: look
+                                depth: 1
+                                icon: "code"
+                                label: modelData.app
                                 to: modelData.route
                                 current: shell.picked === "" && shell.route === modelData.route
+                            }
+                        }
+                        Repeater {
+                            model: shell.router !== undefined && L.given(shell.router) ? shell.router.docs : []
+                            Column {
+                                id: section
+                                required property L.Section modelData
+                                readonly property string folderName: modelData.label + "/"
+                                // A section starts shut unless the page shown is in it.
+                                readonly property bool open: shell.isOpen(folderName, modelData.pages.some((one) => one.route === shell.route))
+                                width: tree.width
+
+                                Entry {
+                                    host: shell
+                                    colours: look
+                                    folder: true
+                                    label: section.folderName
+                                    open: section.open
+                                    onPressed: shell.fold(section.folderName, !section.open)
+                                }
+                                Repeater {
+                                    model: section.open ? section.modelData.pages : []
+                                    Entry {
+                                        required property L.Page modelData
+                                        host: shell
+                                        colours: look
+                                        depth: 1
+                                        icon: "file-text"
+                                        label: shell.router !== undefined && L.given(shell.router) ? shell.router.fileOf(modelData.route) : ""
+                                        to: modelData.route
+                                        current: shell.picked === "" && shell.route === modelData.route
+                                    }
+                                }
                             }
                         }
                     }
@@ -769,6 +781,9 @@ Rectangle {
                 property real fromEnd: 0
                 property bool keeping: false
                 function keepEnd() {
+                    // At its left end, a strip read from there stays there.
+                    if (!mirrored && contentX === 0)
+                        return;
                     keeping = true;
                     contentX = mirrored ? Math.max(0, contentWidth - width - fromEnd) : Math.min(contentX, Math.max(0, contentWidth - width));
                     keeping = false;
@@ -955,7 +970,7 @@ Rectangle {
             y: inspectorHead.height
             width: parent.width - 1
             height: parent.height - y
-            Slot { name: "site.source" }
+            Slot { name: shell.filled ? "site.source" : "" }
         }
         // This shell's own source, edited in place. Made while another file
         // is shown too: an edit of it is the shell only while it holds the
@@ -969,7 +984,7 @@ Rectangle {
             y: inspectorHead.height
             width: parent.width - 1
             height: parent.height - y
-            Slot { name: "site.source.live" }
+            Slot { name: shell.filled ? "site.source.live" : "" }
         }
     }
 
@@ -1101,91 +1116,102 @@ Rectangle {
                 }
             }
             // The agent's calls: the front page's recorded agent, stepped.
-            Item {
+            Loader {
                 anchors.fill: parent
                 visible: shell.panelShown === 1
-                Text {
-                    visible: shell.calls.length === 0
-                    width: parent.width - clear.width - 12
-                    // Opposite the Clear button, which changes sides on a right-to-left page.
-                    x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
-                    text: t`Recorded MCP calls appear here as you step the agent replay.`
-                    color: look.muted
-                    font.family: look.sans
-                    font.size: look.ui
-                    wrap: Text.Wrap
-                }
-                Flickable {
-                    visible: shell.calls.length > 0
-                    width: parent.width - clear.width - 12
-                    // Opposite the Clear button, which changes sides on a right-to-left page.
-                    x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
-                    height: parent.height
-                    contentWidth: width
-                    contentHeight: callList.implicitHeight
-                    clip: true
+                active: shell.filled
+                component: Component {
+                    Item {
+                        Text {
+                            visible: shell.calls.length === 0
+                            width: parent.width - clear.width - 12
+                            // Opposite the Clear button, which changes sides on a right-to-left page.
+                            x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
+                            text: t`Recorded MCP calls appear here as you step the agent replay.`
+                            color: look.muted
+                            font.family: look.sans
+                            font.size: look.ui
+                            wrap: Text.Wrap
+                        }
+                        Flickable {
+                            visible: shell.calls.length > 0
+                            width: parent.width - clear.width - 12
+                            // Opposite the Clear button, which changes sides on a right-to-left page.
+                            x: App.layoutDirection === Direction.RightToLeft ? parent.width - width : 0
+                            height: parent.height
+                            contentWidth: width
+                            contentHeight: callList.implicitHeight
+                            clip: true
 
-                    Column {
-                        id: callList
-                        width: parent.width
-                        spacing: 2
-                        Accessible.role: Accessible.List
-                        Accessible.name: t`MCP log`
+                            Column {
+                                id: callList
+                                width: parent.width
+                                spacing: 2
+                                Accessible.role: Accessible.List
+                                Accessible.name: t`MCP log`
 
-                        Repeater {
-                            model: shell.calls
-                            Text {
-                                required property L.Call modelData
-                                width: callList.width
-                                text: `${modelData.tool}(${modelData.args}) → ${modelData.said}`
-                                color: look.text
-                                font.family: look.mono
-                                font.size: 12
-                                wrap: Text.Wrap
-                                Accessible.role: Accessible.ListItem
-                                Accessible.name: text
+                                Repeater {
+                                    model: shell.calls
+                                    Text {
+                                        required property L.Call modelData
+                                        width: callList.width
+                                        text: `${modelData.tool}(${modelData.args}) → ${modelData.said}`
+                                        color: look.text
+                                        font.family: look.mono
+                                        font.size: 12
+                                        wrap: Text.Wrap
+                                        Accessible.role: Accessible.ListItem
+                                        Accessible.name: text
+                                    }
+                                }
                             }
+                        }
+                        C.Button {
+                            id: clear
+                            // Where it starts, read from the left; a right-to-left page
+                            // sets it as far from the right (LayoutMirroring).
+                            readonly property real startX: parent.width - width
+                            x: App.layoutDirection === Direction.RightToLeft ? parent.width - width - startX : startX
+                            height: shell.wide ? implicitHeight : 44
+                            subtle: true
+                            iconName: "trash"
+                            text: t`Clear log`
+                            enabled: shell.calls.length > 0
+                            onClicked: if (L.given(shell.site)) shell.site.clearCalls()
                         }
                     }
                 }
-                C.Button {
-                    id: clear
-                    // Where it starts, read from the left; a right-to-left page
-                    // sets it as far from the right (LayoutMirroring).
-                    readonly property real startX: parent.width - width
-                    x: App.layoutDirection === Direction.RightToLeft ? parent.width - width - startX : startX
-                    height: shell.wide ? implicitHeight : 44
-                    subtle: true
-                    iconName: "trash"
-                    text: t`Clear log`
-                    enabled: shell.calls.length > 0
-                    onClicked: if (L.given(shell.site)) shell.site.clearCalls()
-                }
             }
             // What the page said as it came up.
-            Column {
+            Loader {
+                anchors.fill: parent
                 visible: shell.panelShown === 2
-                width: parent.width
-                spacing: 4
-                Text {
-                    visible: shell.hydratedMs >= 0
-                    text: t`Hydrated in ${shell.hydratedMs} ms`
-                    color: look.text
-                    font.family: look.mono
-                    font.size: 12
-                }
-                Text {
-                    visible: shell.renderer !== ""
-                    text: t`Renderer: ${shell.renderer}`
-                    color: look.text
-                    font.family: look.mono
-                    font.size: 12
-                }
-                Text {
-                    text: t`Objects: ${shell.alive}`
-                    color: look.text
-                    font.family: look.mono
-                    font.size: 12
+                active: shell.filled
+                component: Component {
+                    Column {
+                        width: parent.width
+                        spacing: 4
+                        Text {
+                            visible: shell.hydratedMs >= 0
+                            text: t`Hydrated in ${shell.hydratedMs} ms`
+                            color: look.text
+                            font.family: look.mono
+                            font.size: 12
+                        }
+                        Text {
+                            visible: shell.renderer !== ""
+                            text: t`Renderer: ${shell.renderer}`
+                            color: look.text
+                            font.family: look.mono
+                            font.size: 12
+                        }
+                        Text {
+                            text: t`Objects: ${shell.alive}`
+                            color: look.text
+                            font.family: look.mono
+                            font.size: 12
+                        }
+                    }
                 }
             }
         }
