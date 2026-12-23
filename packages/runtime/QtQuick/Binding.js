@@ -98,7 +98,10 @@ export const Binding = defineType("Binding", QtObject, {
           const property = object != null && name ? new Property(object, name) : null;
           const change = () => {
             release(self);
-            if (property?.valid) hold(self, property);
+            if (property?.readonly) {
+              if (!self.$refused) console.warn(`Binding: Property '${property.name}' on ${property.object.$type.typeName} is read-only.`);
+              self.$refused = true;
+            } else if (property?.valid) hold(self, property);
           };
           // A slot is given its binding here and now, so that nothing sees
           // the property between two values. An assignment settles what

@@ -6,10 +6,11 @@
 // item's.
 import { onCleanup } from "solid-js";
 import { defineType, effect, slot } from "../object.ts";
-import { Item } from "./Item.js";
+import { Item, SIZED } from "./Item.js";
 import { untrack } from "#kernel";
 
 export const WindowContainer = defineType("WindowContainer", Item, {
+  readonly: SIZED,
   properties: {
     window: null,
   },

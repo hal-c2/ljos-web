@@ -5,6 +5,7 @@ import { defineType, derived, effect } from "../../../object.ts";
 import { colorValue, equal } from "../../color.ts";
 import { rules } from "../../compute.ts";
 import { drawn, geometry, Image } from "../../Image.js";
+import { SIZED } from "../../Item.js";
 
 // The colour is what is painted, and the picture what lets it through: the
 // picture's own colours are gone, its shape and how opaque it is stay.
@@ -60,6 +61,7 @@ export const ColorImage = defineType("ColorImage", Image, {
 // An icon: by its source, in its colour. One by `name` is of an icon theme,
 // which a browser has none of: it is no picture here.
 export const IconImage = defineType("IconImage", Image, {
+  readonly: SIZED,
   properties: {
     name: "",
     color: "transparent",

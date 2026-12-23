@@ -6,7 +6,7 @@ import { defineType, derived, effect, native } from "../object.ts";
 import { speaks } from "./Accessible.ts";
 import { lazy, sized } from "./compute.ts";
 import { advance, capitalized, fonts, metrics, overhang } from "./font.ts";
-import { Item } from "./Item.js";
+import { Item, SIZED } from "./Item.js";
 import { Key } from "./keycodes.ts";
 import { loaded, mightBeRichText, richHalf } from "./richtext.js";
 import { arrange } from "./Text.js";
@@ -52,6 +52,7 @@ const WRAPS = {
 };
 
 export const TextEdit = defineType("TextEdit", Item, {
+  readonly: SIZED,
   properties: {
     ...shared,
     wrapMode: 0,
