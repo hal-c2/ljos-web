@@ -186,6 +186,10 @@ jobs:
       # The workspace names filmcraft's crates by path, so cargo needs
       # the submodule to read the workspace even where ljos does not use it.
       - run: git -C ljos-ui submodule update --init --depth 1 third_party/filmcraft
+      # The docs' TypeScript is held to a TypeScript compiler, and on CI
+      # those tests fail without one. ljos-ui's own script installs the one
+      # its pin names and sets LJOS_TSC for the steps after it.
+      - run: ljos-ui/scripts/ci-tsc-install.sh
       - uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
         with:
           version: 2026.9.9
