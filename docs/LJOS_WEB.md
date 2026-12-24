@@ -3738,8 +3738,11 @@ by `mise run controls` at the commit the compiler is pinned to
 (`ljos_controls::ljos`): `Ljos.Controls` is its own files and, for each
 control Basic draws that it has no file of, Basic's; `Ljos.Controls.Basic`
 is the controls Basic draws, its own `TabButton` among them. What draws
-nothing — `AbstractButton`, `ButtonGroup`, the file dialogs — is the
-runtime's (`Ljos/Controls/index.js`). `controls/` is searched after the
+nothing — `ButtonGroup`, the file dialogs — is the runtime's
+(`Ljos/Controls/index.js`). `AbstractButton` and `Container` are Basic's
+files too, sized by the parts they are given; a script with no page
+builder, which can import none of the drawn controls, has the two bare from
+`ljos-web/QtQuick/Templates`. `controls/` is searched after the
 installed Qt with `--qt`, so a page built with Qt keeps Qt's QML for
 Qt's modules and still finds Ljós's.
 
