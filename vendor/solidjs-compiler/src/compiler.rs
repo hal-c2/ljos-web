@@ -766,7 +766,8 @@ export const View = props => <div class={props.kind} onClick={props.onClick}>
         let invalid = "const view = <div><td /></div>;";
         let program = parse_program(&allocator, invalid, SourceType::tsx()).unwrap();
         let expected = compile(invalid, &CompileOptions::default()).map(|output| output.code);
-        assert!(expected.is_err(), "{expected:?}");
+        // The check is a feature: without it the markup is taken as it is.
+        assert_eq!(expected.is_err(), cfg!(feature = "validate"), "{expected:?}");
         let actual = compile_program(&allocator, program, invalid, &CompileOptions::default())
             .map(|output| output.code);
         assert_eq!(
