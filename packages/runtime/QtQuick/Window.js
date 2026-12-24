@@ -177,9 +177,9 @@ const WindowAttached = defineType("WindowAttached", QtObject, {
     // the `qml` tool shows it: that view is the window of what is in it.
     width: derived((self) => self.window?.width ?? viewed(self.$item)?.width ?? 0),
     height: derived((self) => self.window?.height ?? viewed(self.$item)?.height ?? 0),
-    active: derived((self) => self.window?.active ?? false),
+    active: derived((self) => self.window?.active ?? (viewed(self.$item) !== null && application().active)),
     contentItem: derived((self) => self.window?.contentItem ?? null),
-    visibility: derived((self) => self.window?.visibility ?? Hidden),
+    visibility: derived((self) => self.window?.visibility ?? (viewed(self.$item) ? Windowed : Hidden)),
     activeFocusItem: derived((self) => self.window?.activeFocusItem ?? null),
   },
   setup(self, props) {

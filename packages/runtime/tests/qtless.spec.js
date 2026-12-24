@@ -189,7 +189,10 @@ test("a DebugView tells how the scene is being drawn", async ({ page }) => {
   // What is seen: a row with nothing to say is hidden.
   const text = () => page.evaluate(() => window.objects.debug.$node.innerText);
   await expect.poll(text).toMatch(/FPS: \d+/);
-  expect(await text()).toMatch(/Frame: [\d.]+ ms/);
+  // Nought until its timer reads the view's numbers, which it does while the
+  // panel's window is shown: the view it is mounted in, where there is no
+  // Window.
+  await expect.poll(text).toMatch(/Frame: (?!0\.00 )[\d.]+ ms/);
   expect(await text()).not.toMatch(/GPU:/);
 });
 
