@@ -16,6 +16,12 @@ Rectangle {
         width: 20; height: 20
     }
 
+    // The view is shown, and is the window of what is in it, though there is
+    // no Window to name.
+    function shown() {
+        return [corner.Window.window, corner.Window.visibility === Window.Windowed, corner.Window.active]
+    }
+
     function answers() {
         const at = corner.mapToItem(null, 0, 0)
         return [width, height, parent !== null, parent.width, parent.height, at.x, at.y]

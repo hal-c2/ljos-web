@@ -347,6 +347,7 @@ test("an item that is mounted is in a view as big as what it is mounted in", asy
   await open(page, "viewed");
   const answers = () => page.evaluate(() => window.scene.answers());
   expect(await answers()).toEqual([400, 300, true, 400, 300, 380, 280]);
+  expect(await page.evaluate(() => window.scene.shown())).toEqual([null, true, true]);
   const box = () =>
     page.evaluate(() => {
       const { width, height } = window.scene.$node.getBoundingClientRect();
