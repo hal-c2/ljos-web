@@ -451,6 +451,23 @@ test("asked for less motion, a file of Ljós's API moves without overshoot and s
   expect(qt.soon.open).toBeLessThan(1);
 });
 
+// Each is made from Qt Quick's own type rather than from Ljós's name for
+// the type it extends, and a typed property takes it all the same.
+test.describe("what an animation of Ljos.Ui is", () => {
+  test.use({ told: [/^wrong: Unable to assign \w+ to Animator$/] });
+
+  test("is one of the types its own type is", async ({ page }) => {
+    await open(page, "ljosuikinds");
+    expect(await page.evaluate(() => window.scene.kinds())).toEqual({
+      PropertyAnimation: [true, true, true, false],
+      NumberAnimation: [true, false, true, false],
+      Animator: [true, true, false],
+      XAnimator: [true, false],
+      wrong: null,
+    });
+  });
+});
+
 // What Ljós's `Ljos.Ui` has of Qt Quick as Qt Quick has it (ljos-ui's
 // type table maps each to its QtQuick type), so a file of Ljós's API
 // mirrors, counts frames and draws effects with no `QtQuick` import; and
