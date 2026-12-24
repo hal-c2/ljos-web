@@ -76,7 +76,9 @@ function calmed(name, Base) {
       if (job.noOvershoot && job.spring > 0) job.damping = Math.max(job.damping, Math.min(1, 1.1 * 2 * Math.sqrt((job.spring * job.mass) / 62.5)));
     };
   }
-  return defineType(name, Base, { methods });
+  // Ljós's NumberAnimation is made from Qt Quick's, not from Ljós's
+  // PropertyAnimation, and is one all the same.
+  return defineType(name, Base, { faces: Base, methods });
 }
 
 export { calmed };

@@ -37,6 +37,7 @@ function renamed(self, props, renames) {
 // type's own slot still, and the file's is the file's (`native`).
 export function face(name, Base, renames = {}) {
   const Type = defineType(name, Base, {
+    faces: Base,
     setup(self, props) {
       renamed(self, props, renames);
     },

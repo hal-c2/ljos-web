@@ -179,6 +179,9 @@ export interface TypeSpec<I extends QObject = QObject, P = PropertySpecs, S exte
   readonly held?: readonly string[];
   readonly attached?: QmlType;
   readonly changes?: readonly C[];
+  // The type this is another name of: what is one of that is one of this
+  // (`isA`), whichever of the names it was made by.
+  readonly faces?: QmlType;
 }
 
 // Makes the slot of a property on an object, the first time it is asked for.
@@ -2292,7 +2295,7 @@ function defineMethods(proto: object, methods: object): void {
 function isA(this: QmlType, object: unknown): boolean {
   const type = (object as Partial<QObject> | null | undefined)?.$type;
   if (!type) return false;
-  if (Object.hasOwn(this, "chain")) return type.chain.includes(this);
+  if (Object.hasOwn(this, "chain")) return type.chain.includes(this.spec.faces ?? this);
   const made = (object as QObject).$props.$is;
   // A block of a page with a live shell is named by what holds it (`$held`
   // in Ljos/Blocks/held.js), and made by the block's own component.
