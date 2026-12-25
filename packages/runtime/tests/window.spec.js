@@ -397,3 +397,50 @@ test("in a scene with no Window, `Window` says what the scene stands in and wher
   await page.mouse.click(150, 90);
   expect(await ask("now")).toBe("content");
 });
+
+// A key goes from the item it is for up to the one the scene is viewed in,
+// and leaves both able to say where the next one goes: asked before the
+// first key and after it.
+test("where the keys go is still told after one was pressed", async ({ page }) => {
+  await open(page, "viewedkeys");
+  const now = () => page.evaluate(() => [window.scene.now(), window.scene.heard.splice(0).join()]);
+  await page.evaluate(() => {
+    window.scene.heard = [];
+    window.scene.plain.forceActiveFocus();
+  });
+  expect(await now()).toEqual(["plain", "plain"]);
+  await page.keyboard.press("a");
+  await page.evaluate(() => window.scene.scope.forceActiveFocus());
+  expect(await now()).toEqual(["inner", "inner"]);
+  await page.keyboard.press("b");
+  expect(await page.evaluate(() => window.scene.typed())).toBe("b");
+  await page.evaluate(() => window.scene.field.forceActiveFocus());
+  expect(await now()).toEqual(["field", "field"]);
+});
+
+test("a Window tells where the keys go after one was pressed, asked before it or not", async ({ page }) => {
+  for (const asked of [true, false]) {
+    await open(page, "window");
+    const got = await page.evaluate((asked) => {
+      const { win, grand } = window.objects;
+      window.heard = [];
+      if (asked) win.activeFocusItemChanged.connect(() => window.heard.push(win.activeFocusItem));
+      grand.forceActiveFocus();
+      return !asked || window.heard.pop() === grand;
+    }, asked);
+    expect(got).toBe(true);
+    await page.keyboard.press("a");
+    expect(
+      await page.evaluate((asked) => {
+        const { win, child, grand } = window.objects;
+        if (!asked) win.activeFocusItemChanged.connect(() => window.heard.push(win.activeFocusItem));
+        const said = [win.activeFocusItem === grand];
+        child.forceActiveFocus();
+        said.push(window.heard.pop() === child);
+        child.focus = false;
+        said.push(window.heard.pop() === win.contentItem);
+        return said;
+      }, asked),
+    ).toEqual([true, true, true]);
+  }
+});
