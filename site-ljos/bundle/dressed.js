@@ -7,10 +7,13 @@
 // live.js, DemoFrame), and a page that shows no control fetches none of it.
 
 // The look's module is a singleton: asking for the one object puts it on.
-// A look that did not come takes nothing from the reader: the part is
-// drawn without it, and the next one asks again.
+// A look that did not come, or that broke as it was put on, takes nothing
+// from the reader: the console says why, the part is drawn without it, and
+// the next one asks again.
 function look() {
-    return import("./Site/ControlsLook.ljos").then(function (module) { module.default(); }, function () {});
+    return import("./Site/ControlsLook.ljos").then(function (module) { module.default(); }).catch(function (error) {
+        console.error("The shell's look for the controls is not on, so they are drawn in their own:", error);
+    });
 }
 
 // A part's module, once the look is on.

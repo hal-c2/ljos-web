@@ -180,6 +180,8 @@ for (const shell of SHELLS)
 
 const LOOK = /\/assets\/ControlsLook-[^/]+\.js$/;
 const LATE = 1500;
+// What the console says of a look that is not on.
+const NOT_ON = "The shell's look for the controls is not on";
 
 // Watches the page after each frame is painted: `painted.ever` holds each
 // colour painted, with what was first painted in it, and `painted.now`
@@ -215,7 +217,7 @@ async function switcher(page, name) {
   await open(page, "/start/", "elegant");
   await page.getByRole("button", { name }).filter({ visible: true }).first().click();
 }
-const components = { show: (page, shell) => open(page, "/components/", shell), shown: (page) => page.getByRole("button", { name: "Book" }).first() };
+const components = { show: (page, shell) => open(page, "/components/", shell), shown: (page) => page.getByRole("button", { name: "Book" }).first(), accented: true };
 const PARTS = [
   { part: "the components page", ...components },
   { part: "the components page in the Workbench shell", shell: "workbench", ...components },
@@ -243,6 +245,8 @@ async function paint(browser, { shell = "elegant", show, shown }, scheme, answer
   const context = await reader(browser, shell, scheme);
   const page = await context.newPage();
   await page.addInitScript(watch);
+  const said = [];
+  page.on("console", (message) => message.type() === "error" && message.text().includes(NOT_ON) && said.push(message.text()));
   let answered = 0;
   await page.route(LOOK, async (route) => {
     await answer(route);
@@ -255,8 +259,9 @@ async function paint(browser, { shell = "elegant", show, shown }, scheme, answer
   const there = Date.now();
   await expect.poll(() => answered > 0 && Date.now() - Math.max(answered, there) > 1000, { message: "the look was asked for", timeout: 20_000 }).toBe(true);
   const painted = await page.evaluate(() => window.painted);
+  const filled = await fills(shown(page));
   await context.close();
-  return painted;
+  return { ...painted, filled, said };
 }
 
 // A part is shown twice: with the look dropped, which says what colours
@@ -277,4 +282,19 @@ for (const part of PARTS)
       expect(own, "without the look, it is drawn in colours of the controls' own").not.toEqual([]);
       const seen = Object.fromEntries(own.filter((colour) => colour in late.ever).map((colour) => [colour, late.ever[colour]]));
       expect(seen, "painted in the controls' own look before the shell's").toEqual({});
+      // Asked for by name too: a button blue to the end would have its blue
+      // among the colours the late look is allowed.
+      if (part.accented) expect(late.filled, "filled with the shell's accent").toContain(rgb(looks[part.shell ?? "elegant"][scheme].accent));
+      expect(late.said, "a look that is on is not complained of").toEqual([]);
+      expect(bare.said, "the console says the look did not come").not.toEqual([]);
     });
+
+// `paint` waits for the part to be seen, so it was drawn without its look.
+test("a look that breaks as it is put on leaves the part drawn, and the console says why", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const broken = await paint(browser, components, "light", (route) =>
+    route.fulfill({ contentType: "text/javascript", body: 'export default () => { throw new Error("no such look"); };' }),
+  );
+  expect(broken.filled, "drawn in the controls' own look").not.toContain(rgb(looks.elegant.light.accent));
+  expect(broken.said.join("\n")).toContain("no such look");
+});
