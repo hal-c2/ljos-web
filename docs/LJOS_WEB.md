@@ -4258,6 +4258,10 @@ answer that does not fit is the application's fault and says where.
   not hear of a file that is made. Outside a dev server's root, of two files
   missing from one directory its watcher hears of the one asked for first:
   the other is read at the next compile of the tool's file.
+- Two tools of one name: the first is offered, the other waits, with a
+  warning, and is offered once the first goes. A reload relies on it: the
+  new tree is made beside the old one, so its tools wait until the old
+  tree's are withdrawn.
 - A type imported by its name (`import type { Filter }`) is not read in a
   function's annotation, natively neither (hal-c2/ljos-ui#1887): a tool
   typed by one takes any object. One of a namespace (`import type * as

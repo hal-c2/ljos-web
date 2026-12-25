@@ -91,6 +91,10 @@ const MAX_CONSENT_MS = 600_000;
 // The live consents and the offered tools of every application on the page.
 const consents = new Set();
 const offeredTools = new Set();
+// The tools that are not offered because another has their name, each with
+// that name. One is offered once that other is withdrawn: a reload makes the
+// new tree, tools and all, before the old one goes.
+const waiting = new Map();
 let requests = 0;
 
 // What `at` is in now. An item is in its `parent`, which page code can
@@ -314,10 +318,35 @@ function withdraw(self) {
   }
 }
 
+// Offers a tool that waits for `name`, if no tool has it now.
+function pass(name) {
+  for (const [tool, wanted] of [...waiting]) {
+    if (holds(name)) return;
+    if (wanted === name) register(tool);
+  }
+}
+
+const holds = (name) => [...offeredTools].some((tool) => tool.$offered.name === name);
+
+// Takes `self` out, and lets another have the name it had.
+function retire(self) {
+  const name = self.$offered?.name;
+  waiting.delete(self);
+  withdraw(self);
+  if (name) pass(name);
+}
+
 // Offers `self` by its name, description and schemas, in place of what it
 // offered before.
 function offer(self) {
+  const before = self.$offered?.name;
   withdraw(self);
+  register(self);
+  if (before) pass(before);
+}
+
+function register(self) {
+  waiting.delete(self);
   const name = untrack(() => self.name);
   const description = untrack(() => self.description);
   const context = surface();
@@ -325,6 +354,15 @@ function offer(self) {
   const input = schemaOf(self, "inputSchema");
   const output = schemaOf(self, "outputSchema");
   if (input === undefined || output === undefined) return;
+  if (holds(name)) {
+    waiting.set(self, name);
+    // Said once what is under way is done, as a reload's old tree is gone
+    // by then.
+    queueMicrotask(() => {
+      if (waiting.get(self) === name) console.warn(`McpTool "${name}" is not offered: another tool of the page has its name`);
+    });
+    return;
+  }
   const inputSchema = argumentsOf(input ?? {});
   const outputSchema = output ? structured(output) : null;
   const control = new AbortController();
@@ -339,8 +377,8 @@ function offer(self) {
   try {
     registration = context.registerTool(tool, { signal: control.signal });
   } catch (error) {
-    // Two tools of one name, or a name the browser refuses: the page runs,
-    // and says which.
+    // A name the browser refuses, or one that is offered by something else
+    // than an McpTool: the page runs, and says which.
     console.warn(`McpTool "${name}" is not offered: ${reasonOf(error)}`);
     return;
   }
@@ -366,7 +404,7 @@ export const McpTool = defineType("McpTool", Controller, {
     );
   },
   ended(self) {
-    withdraw(self);
+    retire(self);
   },
 });
 

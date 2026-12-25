@@ -147,6 +147,20 @@ test.describe("mcp: with the browser's agent surface", () => {
     expect(await names(page)).toEqual(["close", "fails", "loaded", "retitle", "wrong"]);
   });
 
+  // The new tree is made while the old one is still there, tools and all, and
+  // the surface refuses a name it has.
+  test("a reload offers the new tree's tools in the place of the old one's", async ({ page }) => {
+    const before = await names(page);
+    await page.evaluate(() => (window.old = [...window.offered.values()]));
+    for (let time = 0; time < 2; time++) expect(await page.evaluate(() => window.reload("mcp"))).toBe(null);
+    expect(await names(page)).toEqual(before);
+    expect(await page.evaluate(() => [...window.offered.values()].filter((now) => window.old.includes(now)).length)).toBe(0);
+    expect((await call(page, "rename", { title: "Report" })).structuredContent).toEqual({ title: "Report", length: 6 });
+    expect(await page.evaluate(() => window.scene.title)).toBe("Report");
+    await page.evaluate(() => window.dispose());
+    expect(await names(page)).toEqual([]);
+  });
+
   test("a tool goes when what declares it goes", async ({ page }) => {
     await page.evaluate(() => {
       window.scene.loader.active = false;
@@ -155,6 +169,31 @@ test.describe("mcp: with the browser's agent surface", () => {
     expect(await names(page)).toEqual(["close", "fails", "rename", "wrong"]);
     await page.evaluate(() => window.dispose());
     expect(await names(page)).toEqual([]);
+  });
+});
+
+test.describe("mcp: two tools of one name", () => {
+  test.use({ told: [/^McpTool "loaded" is not offered: another tool of the page has its name$/] });
+
+  test("the first is offered, and the other once the first goes", async ({ page }) => {
+    const said = [];
+    page.on("console", (message) => said.push(message.text()));
+    await page.addInitScript(surface);
+    await open(page, "mcp");
+    const loaded = () => offered(page, "loaded").then(({ description }) => description);
+    await page.evaluate(() => {
+      window.scene.renamed = "loaded";
+      window.flush();
+    });
+    expect(await names(page)).toEqual(["close", "fails", "loaded", "wrong"]);
+    expect(await loaded()).toBe("Goes with its Loader.");
+    expect(said.filter((text) => text.startsWith("McpTool"))).toEqual(['McpTool "loaded" is not offered: another tool of the page has its name']);
+    await page.evaluate(() => {
+      window.scene.loader.active = false;
+      window.flush();
+    });
+    expect(await names(page)).toEqual(["close", "fails", "loaded", "wrong"]);
+    expect(await loaded()).toBe("Gives the document a new title.");
   });
 });
 
