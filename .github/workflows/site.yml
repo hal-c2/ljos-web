@@ -114,9 +114,10 @@ jobs:
   # waits on: every page in light and dark loads, runs and says no
   # error, the payload ceiling, the pictures are fresh, and the few
   # interactions the site stands on. The heavy tier, the wasm kernel's
-  # build and e2e parts, the pictures drawn again and the Astro
-  # reference with the root build's whole suite, runs nightly and on a
-  # dispatch, and no deploy waits on it: it held a merge's deploy for
+  # build and e2e parts, the runtime's whole suite on both kernels, the
+  # examples' suites, the pictures drawn again and the Astro reference
+  # with the root build's whole suite, runs nightly and on a dispatch,
+  # and no deploy waits on it: it held a merge's deploy for
   # over an hour, testing every feature several times over, which says
   # little more about whether the site is broken than the gate does.
   # The nightly run is the main check (a push skips the heavy tier, so
@@ -445,13 +446,77 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
-      # view3d-wgpu.spec on the wasm kernel, as site-ljos runs it on the
-      # Solid one.
-      - name: View3D drawn by wgpu, on the wasm kernel
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+  # The runtime's own specs, every file of packages/runtime/tests, on
+  # both kernels. ci.yml and site-ljos run a few of them on every pull
+  # request; no job ran the others, and main was broken with nothing
+  # red (#511). Cut by `--shard`, which counts tests: they are
+  # some 2,400 of about a second each, spread over 197 files. A spec
+  # lit by a picture of its surroundings takes software GL longer than
+  # a test is given beside the others, so those run after a part's own,
+  # one at a time, each given longer, as in ci.yml. Playwright's own two
+  # workers, as in e2e. The heavy tier.
+  runtime:
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    needs: [rust, rust-3d]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        kernel: [solid, wasm]
+        part: [1, 2, 3, 4]
+    env:
+      LJOS_KERNEL: ${{ matrix.kernel }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - id: setup
+        uses: ./.github/actions/site-setup
+        with:
+          artefacts: "true"
+          browser: "true"
+      - run: pnpm --filter ljos-web exec playwright test -c tests --grep-invert @surroundings --shard=${{ matrix.part }}/4
+      - if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm --filter ljos-web exec playwright test -c tests --grep @surroundings --shard=${{ matrix.part }}/4 --workers=1 --timeout=120000 --output=test-results/surroundings
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ failure() }}
+        with:
+          name: runtime-${{ matrix.kernel }}-${{ matrix.part }}-test-results
+          path: packages/runtime/test-results
+          if-no-files-found: ignore
+  # The examples' own suites, which no job ran either: the web example,
+  # the gallery's report on examples whose answers are known, and the
+  # gauges beside the desktop's picture of them, whose Rust is built here
+  # (ci.yml's `examples` runs wasm-counter's). No Rust cache is saved for
+  # it: once a night does not earn a share of the repository's 10 GB. The
+  # heavy tier.
+  examples:
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    needs: [rust, rust-3d]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - id: setup
+        uses: ./.github/actions/site-setup
+        with:
+          rust: "true"
+          artefacts: "true"
+          browser: "true"
+      # The gauges' Rust is also a desktop application, whose text finds
+      # fonts by fontconfig.
+      - run: bash .github/scripts/apt-install.sh libfontconfig1-dev pkg-config
+      # Without the tasks they depend on: qmlc and Chromium are here.
+      - run: mise run --skip-deps test:web
         env:
-          LJOS_KERNEL: wasm
-        run: pnpm --filter ljos-web exec playwright test -c tests view3d-wgpu.spec
+          MISE_GITHUB_TOKEN: ${{ github.token }}
+      - if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: mise run --skip-deps test:gallery
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
+      - if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: mise run --skip-deps test:wasm-gauge
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
   # Every live example and demo driven as a reader drives it, in a
   # browser with WebAssembly and in one without (e2e/), on the root
   # build. Six parts per kernel, cut by file and title
@@ -887,7 +952,7 @@ jobs:
   # a newer failure's report.
   main-check:
     if: ${{ !cancelled() && github.event_name == 'schedule' && github.ref == 'refs/heads/main' && github.repository == 'hal-c2/ljos-web' }}
-    needs: [check, rust, rust-3d, site-native, site-ljos, site-ljos-wasm, e2e, e2e-wasm, pictures, astro, build]
+    needs: [check, rust, rust-3d, site-native, site-ljos, site-ljos-wasm, runtime, examples, e2e, e2e-wasm, pictures, astro, build]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     concurrency:

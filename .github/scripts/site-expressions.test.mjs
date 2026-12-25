@@ -69,7 +69,7 @@ const fresh = job("fresh");
 const deploy = job("deploy");
 // The whole suite: nightly and on a dispatch, each by the same `if:`.
 // No deploy waits on them; the gate in site-ljos is what it waits on.
-const heavyJobs = ["site-ljos-wasm", "e2e-wasm", "pictures", "astro"];
+const heavyJobs = ["site-ljos-wasm", "runtime", "examples", "e2e-wasm", "pictures", "astro"];
 const at = {
   heavy: heavyJobs.map((name) => expr(job(name), "if", 4)),
   mainCheckIf: expr(job("main-check"), "if", 4),
