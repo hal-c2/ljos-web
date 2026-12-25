@@ -158,6 +158,18 @@ jobs:
         env:
           LJOS_KERNEL: wasm
         run: pnpm --filter ljos-web exec playwright test -c tests drop live.spec messages.spec compiler.spec
+      # The transitions of views, of positioners and of arrangements against
+      # what Qt was recorded to do (tests/viewtransitions.qt.txt), and which
+      # documents Vite brings their engine to. What the package tells a
+      # bundler of its files is the same on both kernels: once is enough.
+      - name: view transitions and the package's side effects, on the Solid kernel
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm --filter ljos-web exec playwright test -c tests viewtransitions.spec side-effects.spec
+      - name: view transitions, on the wasm kernel
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        env:
+          LJOS_KERNEL: wasm
+        run: pnpm --filter ljos-web exec playwright test -c tests viewtransitions.spec
       # The 3D scenes on the JavaScript renderer, which asks for no GPU of its
       # own (Chromium draws its WebGL2 in software here). A View3D made late,
       # as a Loader makes one, is among them. Those lit by a picture of their
