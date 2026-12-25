@@ -991,8 +991,11 @@ export default function qml({
   const looked = (file) => (typeof importPaths === "function" ? importPaths(file) : importPaths) ?? [];
   const compiled = new Map();
   // Of each compiled file, the files the schemas of its tools come from
-  // (`--schemas-json`), there or not, as their canonical paths.
+  // (`--schemas-json`), there or not, as their canonical paths in `read`,
+  // and the compile that said so in `turn`: two of one file may overlap, a
+  // save's and the one it came during, and end in either order.
   const typed = new Map();
+  let turns = 0;
   // A run of the compiler as a build runs it, to its end (`runCompiler`):
   // once in `answers` for whatever builds share them.
   const ask = (argv, options = {}) => {
@@ -1732,6 +1735,7 @@ export default function qml({
       // compile beside it.
       const options = { encoding: "utf8", maxBuffer: 1 << 28 };
       const savesBefore = saves;
+      const turn = ++turns;
       const result = own ? await compileOwn([...given, file], options) : await compile([...given, file], options);
       if (result.error) this.error(`could not run ${qmlc}: ${result.error.message}`);
       // What the pass kept, as `qmlc --compat-report-json` says it: each
@@ -1745,7 +1749,7 @@ export default function qml({
       // only watches it, as Vite takes a file added to a module for an
       // import of it, and runs the module again at each save of it.
       const read = new Set(schemas.flatMap(({ read }) => read));
-      typed.set(file, read);
+      if (!(typed.get(file)?.turn > turn)) typed.set(file, { turn, read });
       for (const script of read) {
         if (server) server.watcher.add(firstMissing(script));
         else this.addWatchFile(script);
@@ -1841,7 +1845,7 @@ export default function qml({
       // The page is told of one that came out another only: every script of
       // the project is read for the types, and the tools of an application
       // are often its root's, whose state a save of any script would take.
-      const telling = [...typed].filter(([, read]) => read.has(file)).map(([component]) => component);
+      const telling = [...typed].filter(([, { read }]) => read.has(file)).map(([component]) => component);
       if (telling.length > 0) {
         const graph = this.environment.moduleGraph;
         const again = telling.flatMap((component) => [...(graph.getModulesByFile(component) ?? [])]);

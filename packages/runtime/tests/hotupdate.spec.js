@@ -265,3 +265,46 @@ test("a dev server hears of a module that types a tool's call made outside its r
     await expect.poll(() => (write("shared/types/kind.ts", kind), write("shared/types/filter.lts", filter), code("A.ljos"))).toContain("most");
   });
 });
+
+// Two compiles of one file overlap when a save comes during the first, or
+// another environment asks for the file. Here the first has read the types
+// as they were before the save and ends last: it is what the second read
+// that a save is looked up in.
+test("a compile that ends after a later one of the same file does not put back what it was typed by", async () => {
+  const held = mkdtempSync(join(tmpdir(), "ljos-web-held-"));
+  // The compiler, whose first run of A.ljos has read it all when `read` is
+  // there, and says so only once `go` is.
+  const [holding, first, read, go] = ["qmlc", "first", "read", "go"].map((name) => join(held, name));
+  writeFileSync(
+    holding,
+    `#!/bin/sh
+for last; do :; done
+case "$last" in */A.ljos) mkdir "${first}" 2>/dev/null || exec "${qmlc}" "$@";; *) exec "${qmlc}" "$@";; esac
+"${qmlc}" "$@" > "${first}/out" 2> "${first}/err"
+status=$?
+: > "${read}"
+while [ ! -e "${go}" ]; do sleep 0.02; done
+cat "${first}/out"
+cat "${first}/err" >&2
+exit $status
+`,
+  );
+  chmodSync(holding, 0o755);
+  try {
+    const files = { ...TYPED, "own/sort.ts": 'export type Kind = "up" | "down";\n' };
+    await typedPage(files, { qmlc: holding }, async ({ code, save, write }) => {
+      const older = code("A.ljos");
+      await expect.poll(() => existsSync(read)).toBe(true);
+      write("own/filter.lts", TYPED["own/filter.lts"].replace("kind.ts", "sort.ts"));
+      expect(await code("A.ljos", "ssr")).toContain("down");
+      writeFileSync(go, "");
+      expect(await older).toContain("dash");
+      expect(await save("sort.ts", 'export type Kind = "up" | "level";\n')).toEqual(["own/A.ljos"]);
+      expect(await code("A.ljos")).toContain("level");
+    });
+  } finally {
+    // The run that waits, if a failure left one, ends with it.
+    if (!existsSync(go)) writeFileSync(go, "");
+    rmSync(held, { recursive: true, force: true });
+  }
+});
