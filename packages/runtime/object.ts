@@ -2442,6 +2442,10 @@ export function whenHeld(work: () => unknown): void {
 
 // A render effect that waits likewise: `compute` reads properties, `apply`
 // writes what it returned to the DOM.
+// What calls back into the scene (a handler, a write, a first read) is an
+// effect made here, not Solid's own: `settled` tells `gather` and `flush`
+// that the page settles already, and a `Ljos.Design` singleton that is made
+// by that first read puts the theme on itself with `gather`.
 export function effect<T>(compute: () => T, apply: (value: T, previous?: T) => unknown): void {
   whenComplete(() => createRenderEffect(compute, (...args: [T, T?]) => settled(apply, ...args) as undefined));
 }

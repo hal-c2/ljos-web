@@ -2,8 +2,8 @@
 // value it was given at once; what it reads as moves there, by the
 // animation. So the Behavior owns what the property shows (the slot's
 // `shown`), and follows the value under it.
-import { createRenderEffect, onCleanup } from "solid-js";
-import { contents, defineType, group, memo, QtObject, slot, whenComplete } from "../../object.ts";
+import { onCleanup } from "solid-js";
+import { contents, defineType, effect, group, memo, QtObject, slot, whenComplete } from "../../object.ts";
 import { RUNNING, STOPPED } from "./jobs.js";
 import { display, Property } from "./property.js";
 import { untrack } from "#kernel";
@@ -108,7 +108,7 @@ export const Behavior = defineType("Behavior", QtObject, {
         shown.value = behavior.to;
         property.slot.shown = shown.read;
       }
-      createRenderEffect(target, (value) => untrack(() => write(self, value)));
+      effect(target, (value) => untrack(() => write(self, value)));
       onCleanup(() => {
         stop(behavior);
         if (shown.behavior !== self) return;

@@ -1,7 +1,7 @@
 // Binding: gives a property of another object a value for as long as `when`
 // holds, and gives back what it had after.
-import { createMemo, createRenderEffect, createRoot, runWithOwner } from "solid-js";
-import { defineType, flush, QtObject, slot, whenComplete } from "../object.ts";
+import { createMemo, createRoot, runWithOwner } from "solid-js";
+import { defineType, effect, flush, QtObject, slot } from "../object.ts";
 import { follow } from "./animation/Animation.js";
 import { later } from "./animation/clock.js";
 import { Property } from "./animation/property.js";
@@ -91,28 +91,26 @@ export const Binding = defineType("Binding", QtObject, {
   },
   setup(self) {
     self.$held = null;
-    whenComplete(() =>
-      createRenderEffect(
-        () => [self.when ? self.target : null, self.property],
-        ([object, name]) => {
-          const property = object != null && name ? new Property(object, name) : null;
-          const change = () => {
-            release(self);
-            if (property?.readonly) {
-              if (!self.$refused) console.warn(`Binding: Property '${property.name}' on ${property.object.$type.typeName} is read-only.`);
-              self.$refused = true;
-            } else if (property?.valid) hold(self, property);
-          };
-          // A slot is given its binding here and now, so that nothing sees
-          // the property between two values. An assignment settles what
-          // depends on it, which cannot be done from in here.
-          if (slotted(self.$held?.property) && slotted(property)) return change();
-          later(() => {
-            change();
-            flush();
-          });
-        },
-      ),
+    effect(
+      () => [self.when ? self.target : null, self.property],
+      ([object, name]) => {
+        const property = object != null && name ? new Property(object, name) : null;
+        const change = () => {
+          release(self);
+          if (property?.readonly) {
+            if (!self.$refused) console.warn(`Binding: Property '${property.name}' on ${property.object.$type.typeName} is read-only.`);
+            self.$refused = true;
+          } else if (property?.valid) hold(self, property);
+        };
+        // A slot is given its binding here and now, so that nothing sees
+        // the property between two values. An assignment settles what
+        // depends on it, which cannot be done from in here.
+        if (slotted(self.$held?.property) && slotted(property)) return change();
+        later(() => {
+          change();
+          flush();
+        });
+      },
     );
   },
 });

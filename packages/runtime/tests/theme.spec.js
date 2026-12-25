@@ -160,6 +160,24 @@ test("the theme file nearest a host's entry is found among the names it holds, u
   expect(await find(["app/theme.json"], "app/pages/Main.qml", "app/pages")).toBe(null);
 });
 
+// The module's singletons are made as they are first read, and the theme put
+// on each: here by what runs while the page settles, which no other settling
+// may begin in.
+for (const [what, flag, read, expected] of [
+  ["a Behavior's animation", "moved", "box.width", 100],
+  ["a Binding that begins to hold", "bound", "box.height", 31],
+  ["a state that is entered", "stated", "box.radius", 7],
+  ["a Connections that is given its target", "listened", "heard", 0],
+  ["an item given the keys", "asked", "asker.activeFocus", true],
+]) {
+  test(`a role first read by ${what} is the theme's`, async ({ page }) => {
+    await open(page, "themedlate");
+    await set(page, '{"Motion": {"moveSmall": 0}, "Spacing": {"md": 31}, "Corners": {"medium": 7}}');
+    await page.evaluate((flag) => (void (window.scene[flag] = true), window.flush()), flag);
+    await expect.poll(() => page.evaluate((path) => path.split(".").reduce((object, name) => object[name], window.scene), read)).toBe(expected);
+  });
+}
+
 test("something put over a property is followed, a write goes over it, and taken away the property's binding is back", async ({ page }) => {
   await open(page, "override");
   const width = () => page.evaluate(() => (window.flush(), window.scene.box.width));

@@ -1,8 +1,8 @@
 // Connections: handlers of another object's signals, declared from outside
 // it. `function onFoo(a) {}` arrives as the prop `onFoo`; the object is
 // `target`, the Connections' parent when it names none.
-import { createRenderEffect, createRoot, onCleanup, runWithOwner } from "solid-js";
-import { connect, defineType, onEveryWrite, QtObject, readsAny, signalled, signalOf, slot, whenComplete, whenCompleted } from "../object.ts";
+import { createRoot, onCleanup, runWithOwner } from "solid-js";
+import { connect, defineType, effect, onEveryWrite, QtObject, readsAny, signalled, signalOf, slot, whenComplete, whenCompleted } from "../object.ts";
 import { Component } from "../QtQml/Component.ts";
 import { untrack } from "#kernel";
 import type { Dynamic, Handler, QObject } from "../object.ts";
@@ -186,7 +186,7 @@ export const Connections = defineType("Connections", QtObject, {
         if (written) moveTo(current());
         arm();
       };
-      createRenderEffect(
+      effect(
         () => {
           const target = self.target as Dynamic | null | undefined;
           // An object that is named and not made yet: again once it is.
