@@ -193,7 +193,11 @@ impl Types<'_> {
             };
             let shape = self.project.front().shape(key)?;
             if shape.properties.contains_key(name) {
-                break;
+                let front = self.project.front();
+                return (!front.stands_in(&key.file)).then(|| match &key.inline {
+                    Some(inline) => inline.clone(),
+                    None => component_name(&key.file).to_string(),
+                });
             }
             let of = Types {
                 project: self.project,
@@ -202,12 +206,17 @@ impl Types<'_> {
             let root: Vec<&str> = shape.root.iter().map(String::as_str).collect();
             kind = of.find(&root)?.kind;
         }
-        let Kind::Component(key) = &kind else {
-            return None;
-        };
-        if self.project.front().stands_in(&key.file) {
-            return None;
-        }
-        self.front().declaring_component(&kind, name)
+        None
     }
+}
+
+/// `Badge` of `ui/Badge.qml`, and `Meter` of `Meter.ui.qml`: the name a
+/// file's component is used by.
+fn component_name(file: &str) -> &str {
+    let name = file.rsplit(['/', '\\']).next().unwrap_or(file);
+    let stem = name
+        .strip_suffix(".qml")
+        .or_else(|| name.strip_suffix(".ljos"))
+        .unwrap_or(name);
+    stem.strip_suffix(".ui").unwrap_or(stem)
 }

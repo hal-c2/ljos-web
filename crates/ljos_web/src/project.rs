@@ -192,11 +192,10 @@ impl Project {
         document: &LjosDocument<'_>,
         dialect: Dialect,
     ) {
-        let mut summary = summarize(document);
         // The front end gives a `.ljos` file the prelude (ljos-ui's
         // docs/DIALECT.md §4.24) only when its summary says it is one.
-        summary.ljos = dialect == Dialect::Ljos;
-        self.front.insert(name, summary);
+        self.front
+            .insert(name, summarize(document, dialect == Dialect::Ljos));
         self.extras.insert(name.to_string(), extras(document));
         match dialect {
             Dialect::Ljos => self.ljos.insert(name.to_string()),
@@ -591,7 +590,7 @@ impl<'a> Visit<'a> for Sought {
             let allocator = Allocator::default();
             let parsed = ljos_syntax::parse(&allocator, &text.source);
             if parsed.diagnostics.is_empty() {
-                for shape in summarize(&parsed.document).shapes {
+                for shape in summarize(&parsed.document, false).shapes {
                     self.names.extend(shape.mentions);
                 }
                 self.names.extend(sought(&parsed.document));

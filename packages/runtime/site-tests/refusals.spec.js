@@ -116,7 +116,7 @@ const REFUSED = [
   ["a path import of a directory with nothing listed is refused", (dir, m) => edit(dir, m, "Shell.qml", 'import "absent"\n'), /Shell.qml imports absent, which is not listed/],
   ["a path import in single quotes is seen", (dir, m) => edit(dir, m, "Shell.qml", "import '../outside'\n"), /Shell.qml imports \.\.\/outside, which is outside the bundle/],
   ["a path import after a comment is seen", (dir, m) => edit(dir, m, "Shell.qml", '/* c */ import "../outside"\n'), /Shell.qml imports \.\.\/outside, which is outside the bundle/],
-  ["a path import after another with no semicolon is seen", (dir, m) => edit(dir, m, "Shell.qml", 'import QtQuick import "../outside"\n'), /Shell.qml imports \.\.\/outside, which is outside the bundle/],
+  ["a path import after another with no semicolon is refused as the parser reads it", (dir, m) => edit(dir, m, "Shell.qml", 'import QtQuick import "../outside"\n'), /Shell\.qml:1:16: Expected `;` or a new line after the import/],
   ["a document the parser cannot read is refused where it is wrong", (dir, m) => edit(dir, m, "Shell.qml", "import\n"), /Shell\.qml:\d+:\d+: /],
   ["a path import after another on its line is seen", (dir, m) => edit(dir, m, "Shell.qml", 'import QtQuick; import "../outside"\n'), /Shell.qml imports \.\.\/outside, which is outside the bundle/],
   // What a script imports once its program gets there is read when the

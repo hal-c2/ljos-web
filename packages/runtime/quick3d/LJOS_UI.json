@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/hal-c2/ljos-ui",
   "path": "crates/ljos_quick3d/qml",
-  "rev": "b8ebe12a7693ab13335ab65798765f14ce4f583e",
+  "rev": "5b709a8be6d131a92598f058be2bbeb51fd8a2ae",
   "files": {
     "QtQuick3D/Helpers/AxisHelper.qml": "d5223db9910a36bb5426bdd610c5ef91a80faee30720405eecf5e28e7245716c",
     "QtQuick3D/Helpers/DebugView.qml": "6b64d834be3030d1dbf6dc27ab48c569163fe790100524208c6744dfe71cbc33"

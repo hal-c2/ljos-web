@@ -320,7 +320,7 @@ fn syntax_errors() {
 
 #[test]
 fn imports_are_what_the_parser_reads_and_not_what_looks_like_one() {
-    let source = "import QtQuick import '../single'\n/* import \"../commented\" */\n// import Hidden\nimport \"parts/\" as P; /* c */ import \"../after\"\nItem { property string s: \"done; import nothing\" }\n";
+    let source = "import QtQuick; import '../single'\n/* import \"../commented\" */\n// import Hidden\nimport \"parts/\" as P; /* c */ import \"../after\"\nItem { property string s: \"done; import nothing\" }\n";
     let found = ljos_web::imports(source).expect("it parses");
     assert_eq!(found.modules, ["QtQuick"]);
     assert_eq!(found.paths, ["../single", "parts/", "../after"]);

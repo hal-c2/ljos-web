@@ -12,7 +12,7 @@
       "Ljos/Observer/"
     ]
   },
-  "rev": "b8ebe12a7693ab13335ab65798765f14ce4f583e",
+  "rev": "5b709a8be6d131a92598f058be2bbeb51fd8a2ae",
   "files": {
     "Ljos/Controls/ApplicationWindow.qml": "c029e2f6409fdc15d54a6a78df2358d72e05a4bf47aca3a704f52be33c0b8ed5",
     "Ljos/Controls/Basic/Card.qml": "2ad78097dfcbc78b956e24293afcd48bc0b6488659d0a8916c5c7cbf96534cfc",
@@ -86,7 +86,7 @@
     "Ljos/Design/Typography.qml": "1b9e3fb6817dcdf613ac1916030edfbbb77d4e44365e2aafe51eec9cc2444407",
     "Ljos/Observer/Elided.qml": "bd4535c07c771252722f51addfae53b99a92b24caf231df545317d3e626bff01",
     "Ljos/Observer/Marked.qml": "7d635078fe2e07548495ce5461b5ef6eac102f46d35f761e7d8b79f337b868d7",
-    "Ljos/Observer/Observer.qml": "3be71ced55b68662c9b5fc00a16477d78c1bf345c70264415c276b3a3e232281",
+    "Ljos/Observer/Observer.qml": "d2dac927332b206753e405ce6f12ea42dab29875be8a94f7c25fc1baa29fd65d",
     "QtQuick/Controls/Basic/AbstractButton.qml": "f77d7bc4ecaba6d68889482bf05cdd5a2555383523782e5724697cfdf3c32dbc",
     "QtQuick/Controls/Basic/ApplicationWindow.qml": "01abfabc1541be99c236914853d2b34b1c672fb4df75eda9e559588e0a05468a",
     "QtQuick/Controls/Basic/BusyIndicator.qml": "22523d690df065e2126ea1a0bb773f6b5e71f8b78349f0221397d3ac115f5c62",

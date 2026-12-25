@@ -247,7 +247,7 @@ impl Default for Store {
 pub struct Plot {
     #[ljos(base)]
     pub item: Item,
-    #[ljos(notify, list, append = mark_added)]
+    #[ljos(notify, list, append = mark_added, holds = "Mark")]
     pub marks: LjosList,
     #[ljos(notify, change = Self::model_changed)]
     pub model: Value,

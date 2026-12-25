@@ -108,22 +108,11 @@ pub(crate) fn written(
 mod native {
     use std::{collections::BTreeSet, path::Path};
 
-    use ljos_front::{
-        QtTypeOracle,
-        project::{directory, join},
-    };
+    use ljos_front::QtTypeOracle;
     use ljos_ir::Literal;
-    use oxc_allocator::Allocator;
-    use oxc_ast::ast::Statement;
-    use oxc_parser::Parser;
-    use oxc_span::SourceType;
 
     use super::Schemas;
-    use crate::{
-        Project,
-        files::Load,
-        quick::module::{is_lts, is_module},
-    };
+    use crate::{Project, files::Load};
 
     /// The properties of an `McpTool` the types write.
     const WRITTEN: [&str; 2] = ["inputSchema", "outputSchema"];
@@ -164,30 +153,24 @@ mod native {
         if let Some(context) = read(&root.join(CONTEXT)) {
             native.add_declarations(CONTEXT, context);
         }
-        // A script imports others, whose types it may give on. One that is
-        // not there stays unread, so each is asked for once. What a module
-        // imports only types of runs nothing, so the compiler does not ask
-        // for it: natively it is there, as every file of the project is.
+        // A script names others, for their types alone too, and may have its
+        // declarations beside it. One that is not there stays unread, so
+        // each is asked for once.
         let mut asked = BTreeSet::new();
-        let mut typed = Vec::new();
         loop {
-            let unread: Vec<String> = native
-                .unread_scripts()
-                .into_iter()
-                .chain(typed.drain(..))
-                .filter(|script| asked.insert(script.clone()))
-                .collect();
-            if unread.is_empty() {
+            let (mut scripts, mut declarations) = native.unread_scripts();
+            scripts.retain(|script| asked.insert(script.clone()));
+            declarations.retain(|beside| asked.insert(beside.clone()));
+            if scripts.is_empty() && declarations.is_empty() {
                 break;
             }
-            for script in unread {
+            for script in scripts {
                 if let Some(source) = read(&base.join(&script)) {
-                    typed.extend(module_imports(&script, &source));
                     native.add_script(&script, source);
                 }
-                if let Some(beside) = declarations_of(&script)
-                    && let Some(source) = read(&base.join(&beside))
-                {
+            }
+            for beside in declarations {
+                if let Some(source) = read(&base.join(&beside)) {
                     native.add_declarations(&beside, source);
                 }
             }
@@ -227,43 +210,6 @@ mod native {
             }
         }
         schemas
-    }
-
-    /// The modules beside it that the TypeScript module `script` names, for
-    /// their types too: none for a script of another kind, or one that does
-    /// not parse, which the page's own compile reports.
-    fn module_imports(script: &str, source: &str) -> Vec<String> {
-        if !is_module(script) {
-            return Vec::new();
-        }
-        let desugared = is_lts(script).then(|| ljos_syntax::desugar(source));
-        let text = desugared.as_ref().map_or(source, |it| it.text.as_str());
-        let allocator = Allocator::default();
-        let parsed = Parser::new(&allocator, text, SourceType::ts().with_module(true)).parse();
-        parsed
-            .program
-            .body
-            .iter()
-            .filter_map(|statement| match statement {
-                Statement::ImportDeclaration(import) => Some(&import.source),
-                Statement::ExportFromDeclaration(export) => Some(&export.source),
-                Statement::ExportAllDeclaration(export) => Some(&export.source),
-                _ => None,
-            })
-            .map(|source| source.value.as_str())
-            .filter(|from| from.starts_with("./") || from.starts_with("../"))
-            .map(|from| join(directory(script), from))
-            .collect()
-    }
-
-    /// The declarations beside the script `path`, as TypeScript names them;
-    /// a TypeScript module declares its own.
-    fn declarations_of(path: &str) -> Option<String> {
-        let (stem, end) = path
-            .strip_suffix(".js")
-            .map(|stem| (stem, ".d.ts"))
-            .or_else(|| Some((path.strip_suffix(".mjs")?, ".d.mts")))?;
-        Some(format!("{stem}{end}"))
     }
 
     /// `literal` as JSON text, its fields in the order the type has them;

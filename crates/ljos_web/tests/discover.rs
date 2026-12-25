@@ -15,6 +15,7 @@ fn module(uri: &str, types: &[(&str, &str)]) -> Module {
         resources: Vec::new(),
         prefix: "/qt/qml".to_string(),
         native: Vec::new(),
+        open: false,
     }
 }
 
@@ -32,14 +33,18 @@ fn a_qmldir_names_the_module_and_its_types() {
         Helpers 1.0 helpers.js\n";
     assert_eq!(
         qmldir(text),
-        Some(module(
-            "Thermostat",
-            &[
-                ("Constants", "Constants.qml"),
-                ("Gauge", "Gauge.ui.qml"),
-                ("RoomView", "views/RoomView.qml")
-            ],
-        ))
+        Some(Module {
+            // Its plugin registers types this file does not name.
+            open: true,
+            ..module(
+                "Thermostat",
+                &[
+                    ("Constants", "Constants.qml"),
+                    ("Gauge", "Gauge.ui.qml"),
+                    ("RoomView", "views/RoomView.qml")
+                ],
+            )
+        })
     );
     // A directory that is no module is only ever imported by its path.
     assert_eq!(qmldir("Clock 1.0 Clock.qml\n"), None);

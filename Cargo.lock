@@ -884,7 +884,7 @@ checksum = "4744e383959f0db86ede514b809b1c53251889093803c05267acc7d4e7030d70"
 [[package]]
 name = "ljos_3d"
 version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=b8ebe12a7693ab13335ab65798765f14ce4f583e#b8ebe12a7693ab13335ab65798765f14ce4f583e"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=5b709a8be6d131a92598f058be2bbeb51fd8a2ae#5b709a8be6d131a92598f058be2bbeb51fd8a2ae"
 dependencies = [
  "bytemuck",
  "gltf",
@@ -904,7 +904,7 @@ dependencies = [
 [[package]]
 name = "ljos_aot"
 version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=b8ebe12a7693ab13335ab65798765f14ce4f583e#b8ebe12a7693ab13335ab65798765f14ce4f583e"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=5b709a8be6d131a92598f058be2bbeb51fd8a2ae#5b709a8be6d131a92598f058be2bbeb51fd8a2ae"
 dependencies = [
  "ljos_ir",
  "serde",
@@ -914,7 +914,7 @@ dependencies = [
 [[package]]
 name = "ljos_compiler"
 version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=b8ebe12a7693ab13335ab65798765f14ce4f583e#b8ebe12a7693ab13335ab65798765f14ce4f583e"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=5b709a8be6d131a92598f058be2bbeb51fd8a2ae#5b709a8be6d131a92598f058be2bbeb51fd8a2ae"
 dependencies = [
  "anyhow",
  "blake3",
@@ -947,7 +947,7 @@ dependencies = [
 [[package]]
 name = "ljos_design"
 version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=b8ebe12a7693ab13335ab65798765f14ce4f583e#b8ebe12a7693ab13335ab65798765f14ce4f583e"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=5b709a8be6d131a92598f058be2bbeb51fd8a2ae#5b709a8be6d131a92598f058be2bbeb51fd8a2ae"
 dependencies = [
  "serde",
  "thiserror",
@@ -956,7 +956,7 @@ dependencies = [
 [[package]]
 name = "ljos_edit"
 version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=b8ebe12a7693ab13335ab65798765f14ce4f583e#b8ebe12a7693ab13335ab65798765f14ce4f583e"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=5b709a8be6d131a92598f058be2bbeb51fd8a2ae#5b709a8be6d131a92598f058be2bbeb51fd8a2ae"
 dependencies = [
  "ljos_ir",
  "ljos_syntax",
@@ -966,7 +966,7 @@ dependencies = [
 [[package]]
 name = "ljos_front"
 version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=b8ebe12a7693ab13335ab65798765f14ce4f583e#b8ebe12a7693ab13335ab65798765f14ce4f583e"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=5b709a8be6d131a92598f058be2bbeb51fd8a2ae#5b709a8be6d131a92598f058be2bbeb51fd8a2ae"
 dependencies = [
  "ljos_syntax",
  "oxc_ast_visit",
@@ -978,7 +978,7 @@ dependencies = [
 [[package]]
 name = "ljos_ir"
 version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=b8ebe12a7693ab13335ab65798765f14ce4f583e#b8ebe12a7693ab13335ab65798765f14ce4f583e"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=5b709a8be6d131a92598f058be2bbeb51fd8a2ae#5b709a8be6d131a92598f058be2bbeb51fd8a2ae"
 dependencies = [
  "blake3",
  "postcard",
@@ -989,7 +989,7 @@ dependencies = [
 [[package]]
 name = "ljos_oxc_parser"
 version = "0.144.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=b8ebe12a7693ab13335ab65798765f14ce4f583e#b8ebe12a7693ab13335ab65798765f14ce4f583e"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=5b709a8be6d131a92598f058be2bbeb51fd8a2ae#5b709a8be6d131a92598f058be2bbeb51fd8a2ae"
 dependencies = [
  "bitflags",
  "cow-utils",
@@ -1012,7 +1012,7 @@ dependencies = [
 [[package]]
 name = "ljos_reactive"
 version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=b8ebe12a7693ab13335ab65798765f14ce4f583e#b8ebe12a7693ab13335ab65798765f14ce4f583e"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=5b709a8be6d131a92598f058be2bbeb51fd8a2ae#5b709a8be6d131a92598f058be2bbeb51fd8a2ae"
 dependencies = [
  "ljos_runtime",
  "slotmap",
@@ -1023,7 +1023,7 @@ dependencies = [
 [[package]]
 name = "ljos_route"
 version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=b8ebe12a7693ab13335ab65798765f14ce4f583e#b8ebe12a7693ab13335ab65798765f14ce4f583e"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=5b709a8be6d131a92598f058be2bbeb51fd8a2ae#5b709a8be6d131a92598f058be2bbeb51fd8a2ae"
 dependencies = [
  "thiserror",
 ]
@@ -1031,7 +1031,7 @@ dependencies = [
 [[package]]
 name = "ljos_runtime"
 version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=b8ebe12a7693ab13335ab65798765f14ce4f583e#b8ebe12a7693ab13335ab65798765f14ce4f583e"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=5b709a8be6d131a92598f058be2bbeb51fd8a2ae#5b709a8be6d131a92598f058be2bbeb51fd8a2ae"
 dependencies = [
  "bitflags",
  "critical-section",
@@ -1045,7 +1045,7 @@ dependencies = [
 [[package]]
 name = "ljos_shader"
 version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=b8ebe12a7693ab13335ab65798765f14ce4f583e#b8ebe12a7693ab13335ab65798765f14ce4f583e"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=5b709a8be6d131a92598f058be2bbeb51fd8a2ae#5b709a8be6d131a92598f058be2bbeb51fd8a2ae"
 dependencies = [
  "naga",
  "serde_json",
@@ -1055,7 +1055,7 @@ dependencies = [
 [[package]]
 name = "ljos_syntax"
 version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=b8ebe12a7693ab13335ab65798765f14ce4f583e#b8ebe12a7693ab13335ab65798765f14ce4f583e"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=5b709a8be6d131a92598f058be2bbeb51fd8a2ae#5b709a8be6d131a92598f058be2bbeb51fd8a2ae"
 dependencies = [
  "ljos_oxc_parser",
  "oxc_allocator",
@@ -1940,7 +1940,7 @@ checksum = "3d595e54a326bc53c1c197b32d295e14b169e3cfeaa8dc82b529f947fba6bcf5"
 [[package]]
 name = "qml_compat"
 version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=b8ebe12a7693ab13335ab65798765f14ce4f583e#b8ebe12a7693ab13335ab65798765f14ce4f583e"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=5b709a8be6d131a92598f058be2bbeb51fd8a2ae#5b709a8be6d131a92598f058be2bbeb51fd8a2ae"
 dependencies = [
  "ljos_edit",
  "ljos_oxc_parser",
@@ -1956,7 +1956,7 @@ dependencies = [
 [[package]]
 name = "qt_types"
 version = "0.0.0"
-source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=b8ebe12a7693ab13335ab65798765f14ce4f583e#b8ebe12a7693ab13335ab65798765f14ce4f583e"
+source = "git+ssh://git@github.com/hal-c2/ljos-ui.git?rev=5b709a8be6d131a92598f058be2bbeb51fd8a2ae#5b709a8be6d131a92598f058be2bbeb51fd8a2ae"
 
 [[package]]
 name = "quote"
