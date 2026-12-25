@@ -18,8 +18,6 @@ Rectangle {
     property var preferences: null
     // What the switcher stands on, which it is filled with at rest.
     property color ground: "transparent"
-    // About to show the choices, drawn in Ljós's own controls.
-    signal choosing
 
     readonly property string language: preferences ? preferences.language : "en"
     readonly property bool opened: choices.item ? choices.item.opened : false
@@ -35,7 +33,6 @@ Rectangle {
         } else if (choices.status === Loader.Error) {
             choices.setSource(Later.languageChoices);
         } else {
-            switcher.choosing();
             choices.active = true;
         }
     }

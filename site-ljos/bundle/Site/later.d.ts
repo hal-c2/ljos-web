@@ -7,7 +7,6 @@ export interface Module {
 export declare function shellChoices(): Promise<unknown>;
 export declare function languageChoices(): Promise<unknown>;
 export declare function shellSource(): Promise<unknown>;
-export declare function controlsLook(): Promise<unknown>;
 export declare function landing(): Promise<unknown>;
 export declare function showcase(): Promise<unknown>;
 export declare function review(): Promise<unknown>;

@@ -135,6 +135,14 @@ test("no page's first load holds a shell it is not written in, nor what picks on
   for (const panel of ["ShellChoices-", "ShellSource-", "LiveSource-", "PageSource-"]) expect([...later].some((file) => named(file, panel)), `a ${panel}* chunk opening it fetches`).toBe(true);
 });
 
+// The shell's look for Ljós's own controls comes with the first thing
+// drawn with them (bundle/dressed.js), so a page that shows none of them
+// fetches neither it nor what puts a theme on the page.
+test("no page's first load holds the look for Ljós's controls", () => {
+  expect(reaching(["ControlsLook-"])).toEqual({});
+  expect([...later].some((file) => named(file, "ControlsLook-")), "a ControlsLook-* chunk what shows a control fetches").toBe(true);
+});
+
 // The dock the Observer stands in comes with the first Observer a
 // reader opens, and is fetched with the Observer's own chunk ahead of the
 // press (bundle/observing.js): reading a page does not need it.
@@ -564,6 +572,7 @@ test("/ fetches no compiler and no editor through its whole replay", async ({ pa
   await expect(page.getByText("answered", { exact: true }), "played to its end").toHaveCount(7, { timeout: 60_000 });
   await quiet("the page asks for nothing more once the replay has played");
   expect(forEdit(), "once it has played").toEqual([]);
+  expect(asked.filter((file) => file.startsWith("ControlsLook-")), "the replay shows none of Ljós's own controls").toEqual([]);
 });
 
 // A page whose code blocks run asks for what an edit needs (the

@@ -1,13 +1,14 @@
 .pragma library
+.import "../dressed.js" as Dress
 // What the site shows only once a reader asks for it, each a module of
 // its own: they are drawn with Ljós's own controls, which no page's first
 // load carries (tests/payload.spec.js). Each is one function, the same
 // each time it is asked for, so a loader is not given a new source on
-// every read.
-function shellChoices() { return import("./ShellChoices.ljos"); }
-function languageChoices() { return import("./LanguageChoices.ljos"); }
-function shellSource() { return import("./ShellSource.ljos"); }
-function controlsLook() { return import("./ControlsLook.ljos"); }
+// every read, and what is drawn with those controls comes dressed: with
+// the shell's look for them on (dressed.js).
+function shellChoices() { return Dress.dressed(import("./ShellChoices.ljos")); }
+function languageChoices() { return Dress.dressed(import("./LanguageChoices.ljos")); }
+function shellSource() { return Dress.dressed(import("./ShellSource.ljos")); }
 // The front page, which no other page's first load carries. It is chosen
 // by the address alone, the same in the prerender and the browser, so a
 // page made at `/` waits for it before it is written or taken over (a
@@ -69,7 +70,7 @@ components.awaited = true;
 // with Ljos.Components and its catalogue (ComponentsDeck). Not awaited:
 // the page is written with each card's heading, and the cards come once
 // it runs.
-function componentsDeck() { return import("./ComponentsDeck.ljos"); }
+function componentsDeck() { return Dress.dressed(import("./ComponentsDeck.ljos")); }
 // The package's files, as a card's live block is given them: fetched
 // only once a reader runs or edits one.
 function componentFiles() { return import("./components-files.json"); }
@@ -87,7 +88,7 @@ demosPage.awaited = true;
 // demo, so the page is kept from one to the next.
 function proDemo() { return import("./ProDemoPage.ljos"); }
 proDemo.awaited = true;
-function liveSource() { return import("./LiveSource.ljos"); }
+function liveSource() { return Dress.dressed(import("./LiveSource.ljos")); }
 // The Source of the file picked in a workbench (PageSource.ljos): only a
 // shell with a place for it shows it.
 function pageSource() { return import("./PageSource.ljos"); }

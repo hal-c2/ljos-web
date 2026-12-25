@@ -1,5 +1,6 @@
 .pragma library
 .import "host.js" as Host
+.import "dressed.js" as Dress
 // What a live code block compiles with: the compiler in the page
 // (`ljos-web/compiler`, A15), given the page's own modules, Qt
 // Quick Controls and Ljós's own controls — this page is built with
@@ -213,9 +214,11 @@ async function moduleFor(id) {
     return { "default": made.component };
 }
 
+// The module an example's stage shows, with the shell's look for Ljós's
+// own controls on (dressed.js): any example may draw one.
 function sourceFor(id) {
     return function () {
-        return moduleFor(id);
+        return Dress.dressed(moduleFor(id));
     };
 }
 

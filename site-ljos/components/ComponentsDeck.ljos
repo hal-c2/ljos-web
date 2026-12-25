@@ -66,9 +66,6 @@ C.Control {
             property: "controlsOwnLook"
             value: Look.theme !== ""
         }
-        // Fetched with the deck, never with a page's first load (later.js:
-        // the deck is drawn from Site, beside it).
-        ControlsLookLoader {}
         function shellCorners(name: string): void {
             switch (name) {
             case "radiusField": Look.radiusField = bind(() => Look.named ? Look.picked.radiusField : Theme.radiusSmall); break

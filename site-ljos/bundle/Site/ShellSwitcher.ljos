@@ -20,9 +20,6 @@ Rectangle {
     property bool compact: false
     // Asked to show a shell's own source (Site/ShellSource.ljos).
     signal sourceAsked(string name)
-    // About to show the choices, drawn in Ljós's own controls (Main.ljos
-    // gives those the site's colours).
-    signal choosing
 
     readonly property string shown: preferences ? preferences.shown : "elegant"
     readonly property string label: preferences ? preferences.labelOf(shown) : ""
@@ -36,7 +33,6 @@ Rectangle {
             // asks for it again, as the first did.
             choices.setSource(Later.shellChoices);
         } else {
-            switcher.choosing();
             choices.active = true;
         }
     }

@@ -3,13 +3,15 @@
 // same corner radius, face and ink on a code example's stage, in a demo
 // and on the components page, and the code card's own buttons share
 // the radius and face. The values come from one place, bundle/tokens.js,
-// so this reads what the browser computed, not what the tokens say.
+// so this reads what the browser computed, not what the tokens say. And
+// it is so from the first frame: the look comes late here, and what is
+// drawn meanwhile is watched frame by frame.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 import { liveBlock, run } from "../e2e/fixtures.js";
-import { keptShell } from "./kept.js";
+import { keptShell, SWITCHER } from "./kept.js";
 
 const base = (process.env.LJOS_SITE_BASE ?? "/").replace(/\/?$/, "/");
 const at = (route) => `${base}${route.replace(/^\//, "")}`;
@@ -175,3 +177,104 @@ for (const shell of SHELLS)
       expect(components, "the components page's field matches the stage's").toMatchObject({ radius: staged.radius, ink: staged.ink });
     });
   }
+
+const LOOK = /\/assets\/ControlsLook-[^/]+\.js$/;
+const LATE = 1500;
+
+// Watches the page after each frame is painted: `painted.ever` holds each
+// colour painted, with what was first painted in it, and `painted.now`
+// the colours of the last frame.
+function watch() {
+  const painted = (window.painted = { ever: {}, now: [] });
+  const after = () => {
+    const now = new Set();
+    for (const e of document.querySelectorAll("body *")) {
+      const box = e.getBoundingClientRect();
+      if (!box.width || !box.height) continue;
+      const s = getComputedStyle(e);
+      const colours = { background: s.backgroundColor };
+      if (parseFloat(s.borderTopWidth) > 0) colours.border = s.borderTopColor;
+      if ([...e.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim())) colours.ink = s.color;
+      for (const [what, colour] of Object.entries(colours)) {
+        now.add(colour);
+        painted.ever[colour] ??= `the ${what} of <${e.localName}> by "${(e.textContent || e.parentElement?.textContent || "").trim().slice(0, 30)}"`;
+      }
+    }
+    painted.now = [...now];
+  };
+  const channel = new MessageChannel();
+  channel.port1.onmessage = after;
+  const step = () => {
+    channel.port2.postMessage(0);
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+async function switcher(page, name) {
+  await open(page, "/start/", "elegant");
+  await page.getByRole("button", { name }).filter({ visible: true }).first().click();
+}
+const components = { show: (page, shell) => open(page, "/components/", shell), shown: (page) => page.getByRole("button", { name: "Book" }).first() };
+const PARTS = [
+  { part: "the components page", ...components },
+  { part: "the components page in the Workbench shell", shell: "workbench", ...components },
+  {
+    part: "an example's stage",
+    show: (page) => stageOf(page, "/controls/buttons-and-toggles/", "elegant", 0),
+    shown: (page) => liveBlock(page, 0).stage.getByRole("checkbox", { name: "Notify me" }),
+  },
+  { part: "the field guide demo", show: (page) => fieldGuideField(page, "elegant"), shown: (page) => page.getByRole("textbox", { name: /^Search by name/ }) },
+  { part: "the language choices", show: (page) => switcher(page, /language/i), shown: (page) => page.getByRole("radio").first() },
+  { part: "the shell choices", show: (page) => switcher(page, SWITCHER), shown: (page) => page.getByRole("radio", { name: "Workbench", exact: true }) },
+  {
+    part: "a shell's source",
+    show: async (page) => {
+      await switcher(page, SWITCHER);
+      await page.getByRole("button", { name: "View this shell's source", exact: true }).click();
+    },
+    shown: (page) => page.getByRole("dialog").getByRole("button", { name: /^Apply/ }),
+  },
+];
+
+// What a part is painted in, frame by frame, with the look's module
+// answered as `answer` says.
+async function paint(browser, { shell = "elegant", show, shown }, scheme, answer) {
+  const context = await reader(browser, shell, scheme);
+  const page = await context.newPage();
+  await page.addInitScript(watch);
+  let answered = 0;
+  await page.route(LOOK, async (route) => {
+    await answer(route);
+    answered = Date.now();
+  });
+  await show(page, shell);
+  await expect(shown(page)).toBeVisible({ timeout: 20_000 });
+  // Past the look's coming and the part's, whichever was last, by longer
+  // than a colour takes to turn.
+  const there = Date.now();
+  await expect.poll(() => answered > 0 && Date.now() - Math.max(answered, there) > 1000, { message: "the look was asked for", timeout: 20_000 }).toBe(true);
+  const painted = await page.evaluate(() => window.painted);
+  await context.close();
+  return painted;
+}
+
+// A part is shown twice: with the look dropped, which says what colours
+// only the controls' own look has, and with it late, where no frame may be
+// painted in one of them.
+for (const part of PARTS)
+  for (const scheme of SCHEMES)
+    test(`${part.part}, drawn in the shell's look from its first frame: ${scheme}`, async ({ browser }) => {
+      test.setTimeout(90_000);
+      const [bare, late] = await Promise.all([
+        paint(browser, part, scheme, (route) => route.abort()),
+        paint(browser, part, scheme, async (route) => {
+          await new Promise((resolve) => setTimeout(resolve, LATE));
+          await route.continue();
+        }),
+      ]);
+      const own = bare.now.filter((colour) => !late.now.includes(colour));
+      expect(own, "without the look, it is drawn in colours of the controls' own").not.toEqual([]);
+      const seen = Object.fromEntries(own.filter((colour) => colour in late.ever).map((colour) => [colour, late.ever[colour]]));
+      expect(seen, "painted in the controls' own look before the shell's").toEqual({});
+    });

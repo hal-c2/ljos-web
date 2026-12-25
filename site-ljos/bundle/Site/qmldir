@@ -2,6 +2,7 @@ module Site
 singleton Theme 1.0 Theme.ljos
 singleton Content 1.0 Content.qml
 singleton Running 1.0 Running.ljos
+singleton ControlsLook 1.0 ControlsLook.ljos
 singleton ShowcaseApps 1.0 ShowcaseApps.qml
 singleton ProText 1.0 ProText.qml
 singleton Built 1.0 Built.ljos
@@ -77,7 +78,6 @@ ReviewWords 1.0 ReviewWords.ljos
 ReviewRendering 1.0 ReviewRendering.ljos
 ReviewRest 1.0 ReviewRest.ljos
 ReviewRestLoader 1.0 ReviewRestLoader.ljos
-ControlsLookLoader 1.0 ControlsLookLoader.ljos
 ReviewHistory 1.0 ReviewHistory.ljos
 ReviewHistoryLoader 1.0 ReviewHistoryLoader.ljos
 ChartsPage 1.0 ChartsPage.ljos
