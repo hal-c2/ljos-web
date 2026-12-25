@@ -1,0 +1,28 @@
+pragma Scripts: JavaScript
+import Ljos.Ui
+import Example.Badges
+
+// What a native type does outside its hooks: measure, follow what it read,
+// and say what it is.
+Item {
+    property alias plain: plain
+    property alias worded: worded
+    property alias asked: asked
+    property string askedFor: asked.Accessible.name + "/" + asked.Accessible.description
+    property bool shown: true
+    property alias gone: loader.item
+
+    Badge { id: plain; width: 100; height: 20; text: "Mail"; hint: "a" }
+    Badge {
+        id: worded
+        y: 30; width: 100; height: 20; text: "Mail"
+        Accessible.role: Accessible.Button
+        Accessible.name: "Inbox"
+    }
+    Badge { id: asked; y: 60; width: 100; height: 20; text: "News" }
+    Loader {
+        id: loader
+        active: shown
+        component: Badge { width: 10; height: 10; text: "Bye" }
+    }
+}
