@@ -990,6 +990,21 @@ const folds = (page, scrollTo) =>
               Math.min(bottom, clip.bottom),
             ];
           }
+        // What a wheel over the code can scroll, nearest first: the
+        // fold, where it scrolls, then the page.
+        const scrolls = [];
+        for (let up = code.parentElement; up; up = up.parentElement) {
+          const style = getComputedStyle(up);
+          if (
+            /auto|scroll/.test(style.overflowY) &&
+            up.scrollHeight - up.clientHeight > 1
+          )
+            scrolls.push({
+              at: Math.round(up.scrollTop),
+              end: up.scrollHeight - up.clientHeight,
+              past: style.overscrollBehaviorY,
+            });
+        }
         return {
           index,
           name: card.getAttribute("aria-label") ?? `code block ${index + 1}`,
@@ -1000,6 +1015,7 @@ const folds = (page, scrollTo) =>
           codeBottom: box.bottom,
           shownTop: top,
           shownBottom: bottom,
+          scrolls,
           pictureTop: picture ? picture.getBoundingClientRect().top : null,
           showsAll: [...card.querySelectorAll('[role="button"], button')].some(
             (node) =>
@@ -1214,42 +1230,65 @@ test("a phone's folded code can be read to its end without scripts", async ({
     await page.goto(base + LONG_PAGE.replace(/^\//, ""));
     const long = (await folds(page)).filter((card) => card.lines > FOLDS_PAST);
     expect(long.length, "examples longer than a screenful").toBeGreaterThan(0);
-    for (const { index, name } of long) {
-      const read = async () => (await folds(page))[index];
-      // The card, not its code: scrolling to the code would scroll the
-      // fold that is under test.
-      const { shownTop, shownBottom } = (await folds(page, index))[index];
-      await page.mouse.move(PHONE.width / 2, (shownTop + shownBottom) / 2);
-      await page.mouse.wheel(0, 4000);
+    // Turns the wheel over a card until it is `done`, and says where the
+    // fold and the page stood if that never comes. Under CI's load a
+    // wheel can take longer than a poll to show (2026-12-04, 2026-12-24),
+    // so one that moved nothing yet is turned again, as a reader would,
+    // and may turn out to be the second: `done` must hold after both.
+    const turn = async ({ index, name }, by, done, message) => {
       let was = null;
+      const said = [];
+      await page.mouse.wheel(0, by);
       await expect
         .poll(
           async () => {
-            const now = await read();
-            // A wheel the browser let fall is turned again, as a reader
-            // would: under CI's load (2026-12-04) neither the fold nor
-            // the page moved in the poll's 5 s after the one wheel.
-            const still =
-              was !== null &&
-              now.codeTop === was.codeTop &&
-              now.shownTop === was.shownTop;
+            const card = (await folds(page))[index];
+            if (done(card)) return "done";
+            const { scrolls, shownTop, shownBottom } = card;
+            const [ground, fold] = scrolls
+              .map(({ at, end, past }) => `${at} of ${end} (overscroll ${past})`)
+              .reverse();
+            const now = `fold ${fold ?? "does not scroll"}, page ${ground ?? "does not scroll"}, the code shown at ${Math.round(shownTop)} to ${Math.round(shownBottom)}`;
+            if (now === was) await page.mouse.wheel(0, by);
+            else said.push(now);
             was = now;
-            if (still && now.codeBottom - now.shownBottom > 1)
-              await page.mouse.wheel(0, 4000);
-            return now.codeBottom - now.shownBottom;
+            return said.join("; then ");
           },
-          { message: `${name}: its last line shows` },
+          { message: `${name}: ${message}` },
         )
-        .toBeLessThanOrEqual(1);
+        .toBe("done");
+    };
+    const read = ({ codeBottom, shownBottom }) => codeBottom - shownBottom <= 1;
+    let start;
+    for (const card of long) {
+      // The card, not its code: scrolling to the code would scroll the
+      // fold that is under test.
+      const { shownTop, shownBottom, scrolls } = (
+        await folds(page, card.index)
+      )[card.index];
+      expect(
+        scrolls.length,
+        `${card.name}: its fold and the page scroll`,
+      ).toBe(2);
+      start = scrolls[1];
+      await page.mouse.move(PHONE.width / 2, (shownTop + shownBottom) / 2);
+      await turn(card, 4000, read, "its last line shows");
     }
+    // From where the last card was brought into view, not from where the
+    // page is now: a wheel turned twice above has already gone on past
+    // the fold's end, to the page's own, and left nothing to go on to
+    // (#498).
     const last = long.at(-1);
-    const before = (await folds(page))[last.index].shownTop;
-    await page.mouse.wheel(0, 300);
-    await expect
-      .poll(async () => (await folds(page))[last.index].shownTop, {
-        message: `${last.name}: at its end, the page goes on`,
-      })
-      .toBeLessThan(before - 1);
+    expect(
+      start.end - start.at,
+      `${last.name}: the page has more below it`,
+    ).toBeGreaterThan(1);
+    await turn(
+      last,
+      300,
+      (card) => read(card) && card.scrolls[1].at > start.at + 1,
+      "at its end, the page goes on",
+    );
   } finally {
     await context.close();
   }
