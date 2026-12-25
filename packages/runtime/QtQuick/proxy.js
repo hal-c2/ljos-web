@@ -7,8 +7,8 @@
 // role a filter or a sorter read changes, and when a filter or a sorter is
 // set another way; what views are told is the difference.
 import { onCleanup } from "solid-js";
-import { defineType, effect, QtObject, slot } from "../object.ts";
-import { AbstractListModel, cleared, modelIndex } from "./model.js";
+import { defineType, effect, QtObject, slot, soon } from "../object.ts";
+import { AbstractListModel, cleared, modelIndex, tellGone } from "./model.js";
 import { settle } from "./settle.ts";
 import { signal, untrack } from "#kernel";
 
@@ -222,7 +222,7 @@ function show(self, wanted) {
     let start = end - 1;
     while (start > 0 && !staying.has(held[start - 1])) start--;
     held.splice(start, end - start);
-    tell("removed", start, end - start);
+    tellGone(self.$listeners, start, end - start);
     end = start;
   }
   const here = new Set(held);
@@ -308,8 +308,28 @@ export const SortFilterProxyModel = defineType("SortFilterProxyModel", AbstractL
       },
     };
     let unobserve = null;
-    onCleanup(() => unobserve?.());
+    let over = false;
+    onCleanup(() => {
+      over = true;
+      unobserve?.();
+    });
     let refused;
+    let last;
+    let known;
+    const put = (wanted) => {
+      if (anew) {
+        const { length } = self.$elements;
+        self.$elements = [];
+        cleared(self.$listeners, length);
+      }
+      anew = false;
+      if (known !== self.$source) {
+        known = self.$source;
+        for (const name of self.$roles) observer.role(name);
+      }
+      show(self, wanted);
+      settle();
+    };
     effect(
       () => {
         const model = self.model;
@@ -322,21 +342,22 @@ export const SortFilterProxyModel = defineType("SortFilterProxyModel", AbstractL
           console.warn("SortFilterProxyModel: a model whose rows have roles is the only kind it can be given");
         }
         refused = model;
-        // Whoever follows it makes and moves delegates as it is told.
+        last = wanted;
         untrack(() => {
-          if (anew || (self.$source && source !== self.$source)) {
-            const { length } = self.$elements;
-            self.$elements = [];
-            cleared(self.$listeners, length);
-          }
-          anew = false;
+          // It is followed from here on: it may be a proxy itself, which
+          // shows its rows after this.
           if (source !== self.$source) {
+            anew ||= Boolean(self.$source);
             unobserve?.();
             self.$source = source;
             unobserve = source?.$observe(observer) ?? null;
-            for (const name of self.$roles) observer.role(name);
           }
-          show(self, wanted);
+          // Whoever follows this one makes and moves delegates as it is
+          // told, and a delegate whose row goes hears of it before the row
+          // does: that is once all has settled. What was wanted last is
+          // what is shown.
+          if (self.$elements.length) soon(() => !over && last === wanted && put(wanted));
+          else put(wanted);
         });
       },
     );

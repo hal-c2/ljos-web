@@ -19,6 +19,8 @@ Item {
     property alias objects: objects
     property alias own: own
     property alias letters: letters
+    property alias sifted: sifted
+    property alias sieve: sieve
     property alias cells: cells
     property alias numbers: numbers
     property alias movers: movers
@@ -52,6 +54,9 @@ Item {
     ListModel { id: bounds }
     ListModel { id: parts }
     ListModel { id: loaded }
+    // The letters through a proxy, which says itself which rows go.
+    SortFilterProxyModel { id: sifted; model: letters; filters: ValueFilter { id: sieve; roleName: "part"; enabled: false; value: "1" } }
+
     Component.onCompleted: {
         for (const model of [letters, cells, movers, leavers, folders, bounds, parts, loaded])
             for (const name of "abcdef") model.append({ name, part: name < "d" ? "1" : "2" })

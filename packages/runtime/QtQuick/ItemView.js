@@ -10,7 +10,7 @@ import { onCleanup } from "solid-js";
 import { defineType, derived, effect, instantiate, slot } from "../object.ts";
 import { Flickable } from "./Flickable.js";
 import { Item } from "./Item.js";
-import { delegateOf, modelOf, moved, Rows, size } from "./model.js";
+import { delegateOf, modelOf, moved, Rows, size, touch } from "./model.js";
 import { settle } from "./settle.ts";
 import { assignable, caughtUp, drive, driven } from "./Templates/driven.js";
 import { signal, untrack } from "#kernel";
@@ -195,8 +195,9 @@ function last(self, vertical) {
 function refresh(self, state) {
   // Making a row's item may settle what has changed, which would lay the
   // view out from inside its own layout and make the row once more: that
-  // turn waits for this one.
-  if (state.laying) {
+  // turn waits for this one. Rows that are leaving are laid out no more, and
+  // what their transitions start from is not known until they have left.
+  if (state.laying || state.rows.leaving) {
     state.dirty = true;
     return false;
   }
@@ -272,6 +273,7 @@ function arrange(self, state) {
   }
   settled?.();
   state.fresh = null;
+  state.anew = false;
   if (state.dirty) {
     // The rows are others, or the view moved: lay out again, depending on
     // what there is now.
@@ -482,7 +484,10 @@ export const ItemView = defineType("ItemView", Flickable, {
         else if (!before && state.emptied) setCurrent(self, state, 0);
         state.emptied = false;
         self.$inserted?.(state, index, count);
-        state.fresh = state.laidOut ? [index, count] : null;
+        // The rows of a model that is given, or was reset, are not added to
+        // it; those that come after them are.
+        state.fresh = state.laidOut && !state.anew ? [index, count] : null;
+        state.anew = false;
         changed();
       },
       removed(index, count, gone, reset) {
@@ -494,12 +499,14 @@ export const ItemView = defineType("ItemView", Flickable, {
           const taken = Math.min(index, rows.count - 1);
           state.emptied = taken < 0;
           setCurrent(self, state, taken);
+          state.was = gone.find((row) => row.$at === current);
         }
         self.$removed?.(state, index, count);
         state.fix = true;
         changed();
-        if (!reset) for (const row of gone) notify(self, row.$item, "remove", "onRemove");
       },
+      anew: () => (state.anew = true),
+      gone: (row) => notify(self, row.$item, "remove", "onRemove"),
       moved(from, to, count) {
         const current = currentNow();
         const now = moved(current, from, to, count);
@@ -516,6 +523,12 @@ export const ItemView = defineType("ItemView", Flickable, {
         if (row.$item?.$node) content.$remove(row.$item);
         self.$released?.(state, row);
         state.dirty = true;
+      },
+      left() {
+        const { was } = state;
+        state.was = undefined;
+        if (was) touch(was, "index");
+        bump(next);
       },
       // A DelegateChooser chose again: the new item is laid out where the
       // old one was.
@@ -541,6 +554,8 @@ export const ItemView = defineType("ItemView", Flickable, {
       laying: false,
       fix: false,
       emptied: false,
+      // The current row that was removed: what it says as it goes.
+      was: undefined,
       laidOut: false,
       // The current index the view last showed, and whether it has yet to
       // bring it into view.
@@ -549,6 +564,7 @@ export const ItemView = defineType("ItemView", Flickable, {
       lax: props.$lax ? [] : null,
       loose,
       fresh: null,
+      anew: false,
       added: [],
       // What stands for a row in an item that is not one's.
       aside: { $view: self, $index: -1, index: -1 },
@@ -624,6 +640,6 @@ export const attachedProperties = {
   isCurrentItem: derived((self) => {
     const row = self.$of.$delegate;
     const index = row?.index ?? -1;
-    return index >= 0 && index === row.$view?.currentIndex;
+    return index < 0 ? Boolean(row) && row === row.$view?.$v?.was : index === row.$view?.currentIndex;
   }),
 };

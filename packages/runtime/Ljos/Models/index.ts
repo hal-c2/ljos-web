@@ -9,7 +9,7 @@
 import { getOwner, onCleanup, runWithOwner } from "solid-js";
 import { absent, defineType, onChange, settle, slot, whenCompleted } from "../../object.ts";
 import type { QObject, Signal } from "../../object.ts";
-import { AbstractListModel, cleared, modelIndex, track, touch } from "../../QtQuick/model.js";
+import { AbstractListModel, cleared, modelIndex, tellGone, track, touch } from "../../QtQuick/model.js";
 import { read as readFile, watch } from "../../files.js";
 import { untrack } from "#kernel";
 
@@ -46,6 +46,7 @@ interface Element {
 interface Listener {
   inserted(index: number, count: number): void;
   removed(index: number, count: number): void;
+  left?(): void;
   role(name: string): void;
 }
 
@@ -336,7 +337,7 @@ function change(self: Model, next: Row[]): void {
   if (removed) {
     self.rowsAboutToBeRemoved(nowhere, at, at + removed - 1);
     self.$elements.splice(at, removed);
-    for (const listener of self.$listeners) listener.removed(at, removed);
+    tellGone(self.$listeners, at, removed);
   }
   if (inserted) {
     self.rowsAboutToBeInserted(nowhere, at, at + inserted - 1);

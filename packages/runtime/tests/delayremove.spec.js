@@ -249,6 +249,20 @@ test("a row folds away as Qt's documentation has it", async ({ page }) => {
   expect(await shown(page, "folding")).toEqual(["a 0 0", "c 1 20", "d 2 40", "e 3 60", "f 4 80"]);
 });
 
+// It hears of the change as what changed is settled, and tells its rows after.
+test("a row of a proxy can be held as it is told of", async ({ page }) => {
+  await open(page, "delayremove&still");
+  await run(page, "o.list.model = o.sifted");
+  await log(page);
+  await run(page, "o.letters.remove(1)");
+  expect(await shown(page, "list")).toEqual(["a 0 0", "b -1 22", "c 1 44", "d 2 66", "e 3 88", "f 4 110"]);
+  expect(await log(page)).toEqual(["removed b", "b true"]);
+  await run(page, 'free("list", "b")');
+  await run(page, "o.sieve.enabled = true");
+  expect(await shown(page, "list")).toEqual(["a 0 0", "c 1 22", "d -1 44", "e -1 66", "f -1 88"]);
+  expect(await run(page, "return o.list.count")).toBe(2);
+});
+
 test("a binding says how long it stays", async ({ page }) => {
   await open(page, "delayremove&still");
   await run(page, "o.bounds.remove(0, 3)");

@@ -3066,7 +3066,7 @@ function create(Type: QmlType, props: Props): QObject {
         const tell = () => {
           if (self.$gone) return;
           hidden(self, "$gone", true);
-          destruction();
+          heard(() => untrack(destruction), undefined, self);
         };
         hidden(self, "$destruction", tell);
         onCleanup(tell);
@@ -3754,7 +3754,14 @@ function instantiateUnder(component: (data?: Props) => QObject | null, data: Pro
         }
         // A view's row is what a reload knows its delegate by.
         if (object?.$born && typeof data?.$index === "number") hidden(object, "$row", data.$index);
-        return { object, dispose };
+        // It is told while it still has its properties, as `destroy()` has it:
+        // once they are disposed, one that its handler is the first to read has
+        // no owner, and one that was read before has the value it had then.
+        const end = () => {
+          object?.$destruction?.();
+          dispose();
+        };
+        return { object, dispose: end };
       } catch (error) {
         // What was made before it threw has no one else to end it.
         dispose();

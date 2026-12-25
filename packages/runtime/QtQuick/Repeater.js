@@ -56,17 +56,14 @@ export function repeating(name, base, { at, added, removed, own = false }) {
           if (rows.ready) for (let at = index; at < index + count; at++) rows.row(at);
           changed();
         },
-        // Rows a model removes are all told of, and then destroyed; all of
-        // them at once go the last first, each told of just before it is
-        // destroyed, as in Qt.
-        removed(index, count, gone, reset) {
-          changed();
-          if (!reset) for (const row of gone) told(row, false);
-        },
+        // Each row is told of just before it is destroyed; all of them at
+        // once go the last first, as in Qt.
+        removed: changed,
         moved: changed,
         last: true,
         destroyed(row, reset) {
-          if (reset) told(row, true);
+          if (own) self.$remove(row.$item);
+          (reset ? self[removed].now : self[removed])(row.$at, row.$item);
         },
         // A row no DelegateChoice matches has no object, and is in it as
         // nothing.
@@ -96,11 +93,6 @@ export function repeating(name, base, { at, added, removed, own = false }) {
         ([model, delegate]) =>
           void untrack(() => rows.set(model, delegate)),
       );
-      function told(row, now) {
-        if (own) self.$remove(row.$item);
-        const emit = self[removed];
-        (now ? emit.now : emit)(row.$index, row.$item);
-      }
     },
   });
 }

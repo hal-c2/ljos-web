@@ -433,13 +433,13 @@ class Viewed extends Shift {
     // Another model or delegate: what the last one's rows left behind goes,
     // whether or not there is a row still.
     const { remove } = rows;
-    rows.remove = (index, count, reset) => {
+    rows.remove = (index, count, reset, told) => {
       if (reset) {
         took = null;
         this.end();
         this.forget();
       }
-      remove.call(rows, index, count, reset);
+      remove.call(rows, index, count, reset, told);
     };
     // The model was reset: as another one, where it had no rows too.
     const { cleared } = rows;
@@ -467,19 +467,19 @@ class Viewed extends Shift {
       moved(from, to, count);
     };
     view.removed = (index, count, gone, reset) => {
-      took = null;
       if (reset) {
+        took = null;
         this.populating = true;
       } else if (!this.populating) {
         const all = this.changed(rows.count + count);
         const taken = take(all, index, count);
         this.went.push(...taken.filter((run) => !isNew(run)));
         if (wanted(this.self, "remove")) {
-          took = new Map();
+          took ??= new Map();
           for (const row of gone) {
             const item = row.$item;
             if (!shows(row) || !this.inView(this.from.get(item) ?? shownAt(item), item)) continue;
-            let at = row.$index - index;
+            let at = row.$at - index;
             const run = taken.find((run) => at < run.count || ((at -= run.count), false));
             if (run && !isNew(run)) took.set(row, run.at + at);
           }
