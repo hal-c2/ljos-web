@@ -8,12 +8,12 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "./open.js";
 import { pixels } from "./pixels.js";
-import { needsWebGPU } from "./webgpu.js";
+import { WEBGPU, needsWebGPU } from "./webgpu.js";
 
-// A headless Chromium has a real adapter with these (RADV here); without them
-// `navigator.gpu` has none and the WebGPU half could not be told from WebGL2.
+// Without WEBGPU's arguments `navigator.gpu` has no adapter, and the WebGPU
+// half could not be told from WebGL2.
 test.use({
-  launchOptions: { args: ["--enable-unsafe-webgpu", "--enable-features=Vulkan", "--use-angle=vulkan", "--ignore-gpu-blocklist", "--js-flags=--expose-gc"] },
+  launchOptions: { args: [...WEBGPU, "--js-flags=--expose-gc"] },
   viewport: { width: 400, height: 300 },
   deviceScaleFactor: 1,
 });
@@ -1700,7 +1700,7 @@ test.describe("a View3D no one asked a renderer of", () => {
   // view that goes before its fetch is back: the bytes go with the view.
   test("bytes fetched again for a reader that goes before they are here are not held", async ({ page }) => {
     // Its views draw on WebGPU where there is an adapter.
-    drawsOnWebGPU();
+    await drawsOnWebGPU({ page });
     await page.goto("/?scene=wgpu_beside");
     await page.waitForFunction(() => window.ready);
     const scene = await sceneOf(page);
@@ -2799,9 +2799,9 @@ View3d.prototype.${call} = function (...args) {
   });
 
   test("draws on wgpu where WebGPU has an adapter", async ({ page }) => {
+    await drawsOnWebGPU({ page });
     await page.goto("/?scene=shaded3d");
     await page.waitForFunction(() => window.ready);
-    drawsOnWebGPU();
     expect(await (await drawn(page)).jsonValue()).toBe("wgpu");
   });
 
@@ -2809,6 +2809,7 @@ View3d.prototype.${call} = function (...args) {
   // WebGPU has no adapter after. The canvas keeps WebGPU's context, which
   // the JavaScript renderer cannot draw with.
   test("a view whose GPU is lost and not to be had again draws on the JavaScript renderer instead", async ({ page }) => {
+    await drawsOnWebGPU({ page });
     await page.addInitScript(LOSABLE);
     await page.addInitScript(() => {
       window.adapterGone = false;
@@ -2820,7 +2821,6 @@ View3d.prototype.${call} = function (...args) {
     });
     await page.goto("/?scene=shaded3d");
     await page.waitForFunction(() => window.ready);
-    drawsOnWebGPU();
     expect(await (await drawn(page)).jsonValue()).toBe("wgpu");
     await page.evaluate(async () => {
       window.canvas = document.querySelector(".qq-view3d");
@@ -2843,6 +2843,7 @@ View3d.prototype.${call} = function (...args) {
   // is made again and draws. Chrome tells the loss in a task of its own,
   // after the view is kept.
   test("a view whose device is lost while it is made is made again, and draws", async ({ page }) => {
+    await drawsOnWebGPU({ page });
     await page.addInitScript(LOSABLE);
     await page.addInitScript(() => {
       window.loseWhileMade = 0;
@@ -2856,7 +2857,6 @@ View3d.prototype.${call} = function (...args) {
     });
     await page.goto("/?scene=shaded3d");
     await page.waitForFunction(() => window.ready);
-    drawsOnWebGPU();
     expect(await (await drawn(page)).jsonValue()).toBe("wgpu");
     await page.evaluate(async () => {
       window.frames = document.querySelector(".qq-view3d").$view3d.frames;
@@ -2878,6 +2878,7 @@ View3d.prototype.${call} = function (...args) {
   // the page. That view is never kept: it is made again and draws, and
   // does not stay on the lost device.
   test("a view whose device's loss is told before the view is kept is made again, and draws", async ({ page }) => {
+    await drawsOnWebGPU({ page });
     await page.addInitScript(LOSABLE);
     await page.addInitScript(() => {
       window.toldAtOnce = 0;
@@ -2901,7 +2902,6 @@ View3d.prototype.${call} = function (...args) {
     });
     await page.goto("/?scene=shaded3d");
     await page.waitForFunction(() => window.ready);
-    drawsOnWebGPU();
     expect(await (await drawn(page)).jsonValue()).toBe("wgpu");
     await page.evaluate(async () => {
       window.frames = document.querySelector(".qq-view3d").$view3d.frames;
@@ -2924,10 +2924,10 @@ View3d.prototype.${call} = function (...args) {
   // make left to act on it. No browser tells a loss there today; the host's
   // `lost` is called by hand to reach it.
   test("a view whose device's loss is told before its keeping is flushed is made again, and draws", async ({ page }) => {
+    await drawsOnWebGPU({ page });
     await page.addInitScript(LOSABLE);
     await page.goto("/?scene=shaded3d");
     await page.waitForFunction(() => window.ready);
-    drawsOnWebGPU();
     expect(await (await drawn(page)).jsonValue()).toBe("wgpu");
     await page.evaluate(async () => {
       const address = performance.getEntriesByType("resource").find(({ name }) => /\/wgpu\/ljos_web_3d\.js/.test(name)).name;
@@ -2969,10 +2969,10 @@ View3d.prototype.${call} = function (...args) {
   // microtask queued as the view was made: it is freed, as ending reads the
   // kept view without waiting on the flush.
   test("a view let go before its keeping is flushed is freed", async ({ page }) => {
+    await drawsOnWebGPU({ page });
     await page.addInitScript(LOSABLE);
     await page.goto("/?scene=shaded3d");
     await page.waitForFunction(() => window.ready);
-    drawsOnWebGPU();
     expect(await (await drawn(page)).jsonValue()).toBe("wgpu");
     await page.evaluate(async () => {
       const address = performance.getEntriesByType("resource").find(({ name }) => /\/wgpu\/ljos_web_3d\.js/.test(name)).name;
@@ -3002,10 +3002,10 @@ View3d.prototype.${call} = function (...args) {
   // A GPU that keeps dying is given up for the page, at the fourth loss
   // within a minute: every view draws on the JavaScript renderer.
   const twoOnWgpu = async (page) => {
+    await drawsOnWebGPU({ page });
     await page.addInitScript(LOSABLE);
     await page.goto("/?scene=wgpu_two");
     await page.waitForFunction(() => window.ready);
-    drawsOnWebGPU();
     await page.waitForFunction(() => {
       const views = [...document.querySelectorAll(".qq-view3d")];
       return views.length === 2 && views.every(({ $view3d: state }) => state.renderer === "wgpu" && state.frames > 0);
@@ -3198,7 +3198,7 @@ test("a singleton that draws in space asks for the renderer first thing as it is
 
 test("a page whose View3D is in a document inside its own, on wgpu, asks for the renderer before its first view is made", async ({ page }) => {
   // Its views draw on WebGPU where there is an adapter.
-  drawsOnWebGPU();
+  await drawsOnWebGPU({ page });
   await page.addInitScript(MARK_FIRST_VIEW);
   await page.goto("/?scene=wgpu_nested&view3d=wgpu");
   await page.waitForFunction(() => window.ready);

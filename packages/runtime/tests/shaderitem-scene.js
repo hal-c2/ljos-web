@@ -13,9 +13,6 @@ export const BLUE = "0 0 255";
 export const WHITE = "255 255 255";
 export const GRAY = "128 128 128";
 
-// What a browser with a GPU for WebGPU is started with to give it to a
-// page without a screen (tests/wgpu.config.js).
-export const WEBGPU = ["--enable-unsafe-webgpu", "--enable-features=Vulkan", "--use-angle=vulkan", "--ignore-gpu-blocklist"];
 // A browser without WebGPU, as most still are.
 export const NO_WEBGPU = () => {
   delete Navigator.prototype.gpu;

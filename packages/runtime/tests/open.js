@@ -55,28 +55,20 @@ export const test = base.extend({
   // What a scene is to say, as Qt says it of the same QML: a spec names it
   // with `test.use({ told: [/…/] })`.
   told: [[], { option: true }],
-  // What the browser says of itself and not of the page, which a spec has
-  // found out before its tests ran: a runner's WebGPU that does not draw
-  // says its instance went, whatever the page did. Apart from `told`, which
-  // a describe sets for its own scenes and would drop this with. Only the
-  // console is the browser's to speak on: an exception the page threw is
-  // the page's, whatever it says, so these never pass one.
-  itself: [[], { option: true }],
-  page: async ({ page, told, itself }, use) => {
+  page: async ({ page, told }, use) => {
     // Playwright reads an array whose second item is an object as a value
     // and its options, and a RegExp is an object: `told: [/a/, /b/]` arrives
     // as /a/ alone. Said here, it is not "told.some is not a function" once
     // the test has run.
     if (!Array.isArray(told)) throw new Error(`told is ${told}, not a list of patterns: two or more are written \`told: [[/a/, /b/], { option: true }]\`, as Playwright reads \`[/a/, /b/]\` as /a/ with /b/ for its options`);
-    // Each with where it was heard: `itself` passes only the console's,
-    // and a failure says which a problem was.
+    // Each with where it was heard, which a failure says.
     const problems = [];
     page.on("pageerror", (error) => problems.push({ from: "pageerror", said: error.message }));
     page.on("console", (message) => {
       if ((message.type() === "error" || message.type() === "warning") && !DRIVER.test(message.text()) && !NO_ADAPTER.test(message.text())) problems.push({ from: `console.${message.type()}`, said: message.text() });
     });
     await use(page);
-    const heard = ({ from, said }) => told.some((pattern) => pattern.test(said)) || (from !== "pageerror" && itself.some((pattern) => pattern.test(said)));
+    const heard = ({ said }) => told.some((pattern) => pattern.test(said));
     expect(problems.filter((problem) => !heard(problem)).map(({ from, said }) => `${from}: ${said}`)).toEqual([]);
   },
 });
