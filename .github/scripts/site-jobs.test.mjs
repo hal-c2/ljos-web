@@ -5,7 +5,7 @@
 //
 // `node --test .github/scripts/site-jobs.test.mjs` checks them.
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
@@ -148,7 +148,7 @@ test("the deploy waits on the gate and on no heavy or e2e job", () => {
   for (const name of ["fresh", "deploy"]) {
     const waits = waitsFor(name);
     assert.ok(waits.has("site-ljos"), `${name} does not wait for the gate`);
-    for (const heavy of ["astro", "pictures", "site-ljos-wasm", "e2e-wasm", "e2e"]) assert.ok(!waits.has(heavy), `${name} waits for ${heavy}`);
+    for (const heavy of ["astro", "pictures", "site-ljos-wasm", "e2e-wasm", "e2e", "runtime", "examples"]) assert.ok(!waits.has(heavy), `${name} waits for ${heavy}`);
   }
 });
 
@@ -164,4 +164,37 @@ test("every job has a timeout-minutes, and a Playwright job's leaves its globalT
   };
   assert.ok(minutes(all.get("astro")) > budget("../../site-ljos/playwright.config.js") + 5, "astro's job ends before the suite's globalTimeout can name what it cut off");
   assert.ok(minutes(all.get("site-ljos")) > budget("../../site-ljos/playwright.gate.config.js") + 10, "site-ljos ends before the gate's globalTimeout can name what it cut off");
+});
+
+// 186 of the runtime's 197 spec files were run by no job, so main was
+// broken unseen (#511). The nightly run names no spec, so a new one is in
+// it from the day it is written, and its parts are all of the suite.
+test("the nightly run holds the runtime's whole suite, on both kernels, and the examples' suites", () => {
+  const runtime = all.get("runtime");
+  const values = (key) => runtime.lines.map((line) => line.match(new RegExp(`^ {8}${key}: \\[(.*)\\]$`))?.[1]).find(Boolean)?.split(", ");
+  assert.deepEqual(values("kernel"), ["solid", "wasm"]);
+  assert.ok(runtime.lines.some((line) => line === "      LJOS_KERNEL: ${{ matrix.kernel }}"), "the suite is not run on the kernel its job is named for");
+  const parts = values("part");
+  assert.deepEqual(parts, parts.map((_, index) => String(index + 1)));
+  const suites = runtime.lines.map((line) => line.trim().match(/^(?:- )?run: pnpm --filter ljos-web exec playwright test -c tests (.*)$/)?.[1]).filter(Boolean);
+  assert.equal(suites.length, 2, `runs the suite in ${suites.length} steps`);
+  // Every test has the tag or has it not.
+  const tag = /--grep(-invert)? (@\S+)/;
+  assert.deepEqual(suites.map((args) => args.match(tag)?.slice(1)), [["-invert", "@surroundings"], [undefined, "@surroundings"]]);
+  for (const args of suites) {
+    assert.ok(args.includes(`--shard=\${{ matrix.part }}/${parts.length}`), `${args}: not cut into the ${parts.length} parts the job has`);
+    const files = args.replace(tag, "").replace(/\$\{\{.*?\}\}/g, "").split(/\s+/).filter((arg) => arg && !arg.startsWith("--"));
+    assert.deepEqual(files, [], "names spec files, so it leaves the others out");
+  }
+  // Every example with tests of its own: its task is run here, or by ci.yml.
+  const examples = readdirSync(new URL("../../examples/", import.meta.url)).filter((name) => existsSync(new URL(`../../examples/${name}/tests`, import.meta.url)));
+  assert.ok(examples.length >= 4, `found ${examples.length} examples with tests`);
+  const said = [...all.get("examples").lines, ...read("../workflows/ci.yml")].join("\n");
+  for (const name of examples) assert.match(said, new RegExp(`run: mise run (--skip-deps )?test:${name}$`, "m"), `no job runs test:${name}`);
+});
+
+// A job the main check does not wait for fails with nobody told.
+test("the main check waits for every job that builds or tests", () => {
+  const apart = ["supersede", "fresh", "deploy", "main-check"];
+  assert.deepEqual([...all.keys()].filter((name) => !apart.includes(name)).sort(), [...all.get("main-check").needs].sort());
 });

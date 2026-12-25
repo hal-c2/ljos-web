@@ -146,6 +146,12 @@ jobs:
       - name: what a page tells assistive tools, on the Solid kernel
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm --filter ljos-web exec playwright test -c tests accessible.spec
+      # What Ljós's controls do with the keyboard and what a theme paints: a
+      # change to how an object is made broke both on main with this job green
+      # (#511). The whole suite is site.yml's nightly `runtime`.
+      - name: the controls' keys and the theme, on the Solid kernel
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm --filter ljos-web exec playwright test -c tests ljoscontrolkeys.spec theme.spec
       # messages.spec: ljos-ui's features/i18n/messages.feature, compiled in the page.
       # compiler.spec: what the page compiles is what qmlc makes of the same
       # files, and compiled QML may import every module the runtime exports

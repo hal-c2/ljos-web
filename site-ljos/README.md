@@ -222,8 +222,9 @@ every page the build wrote loads in light and dark and says no
 error (`tests/gate.spec.js`), the payload ceiling, the check's
 stand-ins, the made pictures' freshness, and the tests tagged
 `@gate`, the few interactions the site stands on. The root build's
-whole suite, the wasm kernel's build and the pictures drawn again
-run nightly and on a dispatch (the heavy tier;
+whole suite, the wasm kernel's build, the runtime's whole suite on
+both kernels, the examples' suites and the pictures drawn again run
+nightly and on a dispatch (the heavy tier;
 `.github/workflows/site.yml` says which jobs), and no deploy waits
 on them. Every job has a `timeout-minutes`, so a hang fails in
 minutes; the gate's Playwright run stops itself at 15 minutes and
