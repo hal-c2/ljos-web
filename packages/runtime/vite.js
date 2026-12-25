@@ -78,10 +78,18 @@ const OURS = [CONTROLS, LOOKS];
 // `controls/` or `looks/`: undefined when it is not.
 const ljosHome = (module) => (module.startsWith("Ljos/") ? OURS.map((root) => join(root, module)).find((at) => existsSync(join(at, "qmldir"))) : undefined);
 const ofLjos = (module) => ljosHome(module) !== undefined;
+// What the name of each module this plugin writes starts with.
+const WRITTEN = "\0ljos-web";
 const VIRTUAL = "\0ljos-web:";
 // The theme an entry reads (ljos-ui's `docs/theme.md`): a module of its own,
 // so that a change of the file is taken without the page being made again.
 const THEME = "\0ljos-web-theme:";
+// A QML file as something other than QML imports it, an entry: the file's
+// own module, which QML that imports it has too, given its theme and what a
+// dropped shell may use of it. A module of its own: the file is compiled
+// once, for whichever import of it comes first, so what it was given as it
+// was compiled would go by that order (#509).
+const ENTRY = "\0ljos-web-entry:";
 // Qt's own QML is of no program, and takes the style of the one that came
 // to it: its address says which (`DebugView.qml?for=Material`), and so does
 // that of each module on the way.
@@ -1072,9 +1080,9 @@ export default function qml({
     if (!said) return [];
     return ["--inspect", typeof said === "string" ? said : relative(base, file).split(sep).join("/")];
   };
-  // The QML files something other than QML imports, and what each theme
-  // module looks at.
-  const entries = new Set();
+  // The QML files asked for by their own address in a dev server, which no
+  // module imports yet, and what each theme module looks at.
+  const addressed = new Set();
   // Of each offer (`offerOf`), the first file that makes a ShellLoader
   // with it: what the page offers is put together as that file sees it
   // (`PAGE`).
@@ -1115,6 +1123,78 @@ export default function qml({
     const said = given(file);
     const told = said.flatMap((arg, at) => (arg === "-I" || arg === "--import-path") && at + 1 < said.length ? [said[at + 1]] : []);
     return [...new Set([...told, ...looked(file)].map((directory) => resolvePath(directory))), project];
+  };
+  // The root of Qt's modules, or of Ljós's, that `file` is in.
+  const ownRootOf = (file) => searched.find((root) => file.startsWith(root + sep));
+  // What `file` is compiled with.
+  const askOf = (file) => {
+    const ownRoot = ownRootOf(file);
+    const own = ownRoot !== undefined;
+    // Where Qt's modules are is told, so that a module of the installed
+    // Qt's is one `qmlc` knows to be installed.
+    const project = rooted(file);
+    // Qt's own QML is no project's, and takes none of its types.
+    const dumps = own ? [] : dumpsOf(file);
+    // The caller's `--root` names the project's, for the project's
+    // files: a file of a root's own (a style's QML under `controls/`)
+    // compiled with it resolves its sibling impl types from the
+    // table instead of from beside it, and does not compile. Its
+    // project is the root it stands under, as it compiles alone.
+    const said = typeof args === "function" ? args(file) : args;
+    const argsKept = [];
+    for (let at = 0; at < said.length; at++) {
+      if (own && said[at] === "--root") at++;
+      else argsKept.push(said[at]);
+    }
+    const selector = called(styled(file));
+    const given = [
+      ...argsKept,
+      ...(own ? ["--root", ownRoot] : project ? ["--root", project] : []),
+      ...dumps.flatMap((dump) => ["--types", dump]),
+      ...looked(file).flatMap((directory) => ["-I", directory]),
+      ...stood(file).flatMap((directory) => ["--with", directory]),
+      ...searched.flatMap((root) => ["--qt", root]),
+      ...(selector ? ["--select", selector] : []),
+      // What `import QtQuick.Controls` is, the pass is told by name: a
+      // style of the program's own (a directory) it takes to be Basic.
+      ...(!own && lowering(file) ? ["--compat", "lower", "--compat-report-json", ...(/^\w+$/.test(styled(writer(file)) ?? "") ? ["--style", styled(writer(file))] : [])] : []),
+      ...inspected(file),
+      "--schemas-json",
+    ];
+    return { own, dumps, given };
+  };
+  const liveOf = (file) => (typeof liveShell === "function" ? liveShell(file) : liveShell);
+  // What the entry `file` is given as `component`, its component's name
+  // where these lines are: what a dropped shell is compiled against, and
+  // its theme.
+  const entryLines = async (context, file, component) => {
+    const lines = [];
+    const refuse = (message) => context.error({ message, id: file });
+    const live = liveOf(file);
+    // The blocks the entry uses, as their qmldir says, and their
+    // components.
+    if (live) {
+      // Asked with what the file is compiled with, and told which directory
+      // the files are from: the one lookup says both.
+      const asked = await compile(["--shell", ...askOf(file).given, file], { encoding: "utf8", maxBuffer: 1 << 28 });
+      if (asked.error) refuse(`could not run ${qmlc}: ${asked.error.message}`);
+      if (asked.status !== 0) refuse(asked.stderr.trim());
+      for (const line of asked.stderr.split("\n")) if (line.trim()) context.warn(line.replace(/^warning: /, ""));
+      const { root: home, blocks: contracts } = JSON.parse(asked.stdout);
+      const site = (typeof live === "object" && live.site) || basename(named(file) ? resolvePath(named(file)) : home);
+      const blocks = contracts.map((contract, at) => `{ ...${JSON.stringify(contract)}, component: $$block${at} }`);
+      contracts.forEach((contract, at) => lines.push(`import $$block${at} from ${JSON.stringify(resolvePath(home, contract.file))};`));
+      lines.push(`${component}.$live = { site: ${JSON.stringify(site)}, blocks: [${blocks.join(", ")}] };`);
+    }
+    // An entry's theme is put on the page as it is mounted. Checked here
+    // too, so a theme that is refused is told as the entry fails, where
+    // whoever asked for the entry hears it.
+    const themeId = themeOf(file);
+    const checked = check(themeId);
+    look(context, checked.watched);
+    if (checked.error) refuse(checked.error);
+    lines.push(`import $theme from ${JSON.stringify(themeId)};`, `${component}.$theme = $theme;`);
+    return lines;
   };
   // Which offer `file`'s ShellLoaders give their parts (`PAGE`): its
   // project, and a digest of what of the page the offer is made of as the
@@ -1388,18 +1468,28 @@ export default function qml({
       return { optimizeDeps, build, server: { fs: { allow: [...allowed, ...searched] } } };
     },
     async resolveId(source, importer, options) {
-      if (source.startsWith(VIRTUAL) || source.startsWith(THEME) || source.startsWith(WHOLE) || source.startsWith(PAGE) || source.startsWith(OFFER)) return source;
+      if (source.startsWith(VIRTUAL) || source.startsWith(ENTRY) || source.startsWith(THEME) || source.startsWith(WHOLE) || source.startsWith(PAGE) || source.startsWith(OFFER)) return source;
       const dumped = standIn(source, importer, base);
       if (dumped) {
         const face = facesAt && faceOf(facesAt, dumped);
         return face ?? dumped;
       }
-      // An entry: the page's QML, which reads the page's theme.
-      const fromQml = importer && (isComponentFile(importer.split("?")[0]) || isScript(importer));
+      // An entry: the page's QML, which reads the page's theme. What the
+      // modules written here import, the QML they are written for imports.
+      const fromQml = importer && (importer.startsWith(WRITTEN) || isComponentFile(importer.split("?")[0]) || isScript(importer));
       if (!fromQml && !source.startsWith("\0") && isComponentFile(source.split("?")[0])) {
         const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
-        if (resolved && !resolved.external) entries.add(resolved.id.split("?")[0]);
-        return resolved;
+        if (!resolved || resolved.external || options?.scan) return resolved;
+        const file = resolved.id.split("?")[0];
+        // Qt's own QML, and Ljós's, is no page's.
+        if (ownRootOf(file)) return resolved;
+        // Asked of a dev server by its address, which Vite resolves as the
+        // root's page would, a file is its own module.
+        if (serving && (!importer || importer === join(base, "index.html"))) {
+          addressed.add(file);
+          return resolved;
+        }
+        return `${ENTRY}${resolved.id}`;
       }
       const kept = source.match(PRESENT_OF)?.[1];
       if (kept && has(kept)) {
@@ -1493,6 +1583,15 @@ export default function qml({
           ].join("\n") + "\n",
           map: null,
         };
+      }
+      if (id.startsWith(ENTRY)) {
+        const of = id.slice(ENTRY.length);
+        const [file] = of.split("?");
+        // Which blocks it uses changes with what it says.
+        if (!serving && liveOf(file)) this.addWatchFile(file);
+        const from = JSON.stringify(of);
+        const lines = [`import $$entry from ${from};`, ...(await entryLines(this, file, "$$entry")), `export * from ${from};`, "export default $$entry;"];
+        return { code: lines.join("\n") + "\n", map: null };
       }
       if (id.startsWith(WHOLE)) return { code: `export * from ${JSON.stringify(id.slice(WHOLE.length))};\n`, map: null };
       if (id.startsWith(OFFER)) return { code: `export const offer = () => import(${JSON.stringify(`${PAGE}${id.slice(OFFER.length)}`)});\n`, map: null };
@@ -1694,40 +1793,9 @@ export default function qml({
         }
       }
       // Qt's own is compiled once, whichever programs come to it.
-      const own = searched.some((root) => file.startsWith(root + sep));
+      const { own, dumps, given } = askOf(file);
       if (own && compiled.has(file)) return { code: compiled.get(file), map: null };
-      // Where Qt's modules are is told, so that a module of the installed
-      // Qt's is one `qmlc` knows to be installed.
-      const project = rooted(file);
-      // Qt's own QML is no project's, and takes none of its types.
-      const dumps = own ? [] : dumpsOf(file);
       for (const dump of dumps) if (existsSync(dump)) this.addWatchFile(dump);
-      // The caller's `--root` names the project's, for the project's
-      // files: a file of a root's own (a style's QML under `controls/`)
-      // compiled with it resolves its sibling impl types from the
-      // table instead of from beside it, and does not compile. Its
-      // project is the root it stands under, as it compiles alone.
-      const said = typeof args === "function" ? args(file) : args;
-      const argsKept = [];
-      for (let at = 0; at < said.length; at++) {
-        if (own && said[at] === "--root") at++;
-        else argsKept.push(said[at]);
-      }
-      const ownRoot = own ? searched.find((root) => file.startsWith(root + sep)) : null;
-      const given = [
-        ...argsKept,
-        ...(own ? ["--root", ownRoot] : project ? ["--root", project] : []),
-        ...dumps.flatMap((dump) => ["--types", dump]),
-        ...looked(file).flatMap((directory) => ["-I", directory]),
-        ...more.flatMap((directory) => ["--with", directory]),
-        ...searched.flatMap((root) => ["--qt", root]),
-        ...(selector ? ["--select", selector] : []),
-        // What `import QtQuick.Controls` is, the pass is told by name: a
-        // style of the program's own (a directory) it takes to be Basic.
-        ...(!own && lowering(file) ? ["--compat", "lower", "--compat-report-json", ...(/^\w+$/.test(styled(writer(file)) ?? "") ? ["--style", styled(writer(file))] : [])] : []),
-        ...inspected(file),
-        "--schemas-json",
-      ];
       // A compiled file can be larger than a pipe's default room (a
       // page that carries its words as data is megabytes of it).
       // Neither a build nor a dev server holds the event loop while it
@@ -1770,8 +1838,7 @@ export default function qml({
       if (own && saves === savesBefore) compiled.set(file, code);
       const component = !own && /^export default (?:function\s+|class\s+)?([A-Za-z_$][\w$]*)/m.exec(code)?.[1];
       if (!component) return { code, map: null };
-      const live = typeof liveShell === "function" ? liveShell(file) : liveShell;
-      const block = live && blockOf(file);
+      const block = liveOf(file) && blockOf(file);
       if (block) code = held(code, component, block);
       // A page whose QML makes a ShellLoader says where what it offers a
       // part is, and no more until a part is compiled (`PAGE`).
@@ -1787,31 +1854,7 @@ export default function qml({
         code = givesOffer(code, "$ljosOffer");
         code += `\nimport { offer as $ljosOffer } from ${JSON.stringify(`${OFFER}${key}`)};\n(globalThis[${OFFERS}] ??= new Set()).add($ljosOffer);\n`;
       }
-      // What a dropped shell is compiled against: the blocks the entry
-      // uses, as their qmldir says, and their components.
-      if (live && entries.has(file)) {
-        // Asked with what the file is compiled with, and told which directory
-        // the files are from: the one lookup says both.
-        const asked = await compile(["--shell", ...given, file], options);
-        if (asked.error) this.error(`could not run ${qmlc}: ${asked.error.message}`);
-        if (asked.status !== 0) this.error(asked.stderr.trim());
-        for (const line of asked.stderr.split("\n")) if (line.trim()) this.warn(line.replace(/^warning: /, ""));
-        const { root: home, blocks: contracts } = JSON.parse(asked.stdout);
-        const site = (typeof live === "object" && live.site) || basename(named(file) ? resolvePath(named(file)) : home);
-        const imports = contracts.map((contract, at) => `import $$block${at} from ${JSON.stringify(resolvePath(home, contract.file))};`);
-        const blocks = contracts.map((contract, at) => `{ ...${JSON.stringify(contract)}, component: $$block${at} }`);
-        code += `\n${imports.join("\n")}\n${component}.$live = { site: ${JSON.stringify(site)}, blocks: [${blocks.join(", ")}] };\n`;
-      }
-      // An entry's theme is put on the page as it is mounted. Checked here
-      // too, so a theme that is refused is told as the entry fails, where
-      // whoever asked for the entry hears it.
-      if (entries.has(file)) {
-        const themeId = themeOf(file);
-        const checked = check(themeId);
-        look(this, checked.watched);
-        if (checked.error) this.error(checked.error);
-        code += `import $theme from ${JSON.stringify(themeId)};\n${component}.$theme = $theme;\n`;
-      }
+      if (addressed.has(file)) code += `\n${(await entryLines(this, file, component)).join("\n")}\n`;
       // A dev server keeps a page's state on a save: what is mounted from
       // the file takes the new component (`reload.js`). With nothing mounted
       // from it, what imported it runs again. A file that does not compile
@@ -1877,7 +1920,7 @@ export default function qml({
       if (!isComponentFile(file)) return;
       const graph = this.environment.moduleGraph;
       const directory = dirname(file);
-      const isQml = (module) => module.file && isComponentFile(module.file);
+      const isQml = (module) => module.file && !module.id?.startsWith(ENTRY) && isComponentFile(module.file);
       const affected = new Set(modules);
       for (const module of graph.idToModuleMap.values()) {
         if (isQml(module) && dirname(module.file) === directory) affected.add(module);

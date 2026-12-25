@@ -229,7 +229,8 @@ test("the Vite plugin lowers a file's rows module with the file, whatever a func
     name: "imports-rows",
     enforce: "post",
     transform(code, id) {
-      if (id.split("?")[0].endsWith("Shell.qml")) return { code: `import "./Shell.rows.ts";\n${code}`, map: null };
+      // The plugin's own module of the entry (`\0…`) is no file of the page.
+      if (!id.startsWith("\0") && id.split("?")[0].endsWith("Shell.qml")) return { code: `import "./Shell.rows.ts";\n${code}`, map: null };
     },
   };
   try {
