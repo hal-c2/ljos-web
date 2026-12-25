@@ -57,6 +57,42 @@ test("taking the theme away gives each role the module's value again", async ({ 
   expect(await shown(page)).toEqual(MODULE);
 });
 
+// A page whose theme is worked out from what a theme changes sets the next one
+// while it is told of the last (the site's own look for the controls does).
+test("a theme set while the last one is told of is the one the page has, and the ones after it are followed", async ({ page }) => {
+  await open(page, "theme");
+  const roles = () => shown(page).then(({ text, accent }) => ({ text, accent }));
+  const paint = (text, accent) =>
+    page.evaluate(
+      ([text, accent]) => {
+        const role = (role, value) => ({ singleton: "Colors", role, value });
+        window.theme.setTheme({ file: "page.js", overrides: [role("text", text), role("accent", accent)] });
+        window.flush();
+      },
+      [text, accent],
+    );
+  await page.evaluate(() => {
+    const { Colors } = Object.fromEntries(Object.entries(window.singletons).map(([name, object]) => [name.split(".").at(-1), object]));
+    // Whatever the text is, the accent is to be its answer.
+    const answers = { "#111111": "#aaaaaa", "#222222": "#bbbbbb" };
+    Colors.textChanged.connect(() => {
+      const text = String(Colors.text);
+      if (!(text in answers)) return;
+      const role = (role, value) => ({ singleton: "Colors", role, value });
+      window.theme.setTheme({ file: "page.js", overrides: [role("text", text), role("accent", answers[text])] });
+    });
+  });
+  await paint("#111111", "#000001");
+  expect(await roles()).toEqual({ text: "#111111", accent: "#aaaaaa" });
+  await paint("#222222", "#000002");
+  expect(await roles()).toEqual({ text: "#222222", accent: "#bbbbbb" });
+  await paint("#333333", "#cccccc");
+  expect(await roles()).toEqual({ text: "#333333", accent: "#cccccc" });
+  // Each role was put on once: taken off, the module's is there.
+  await page.evaluate(() => (window.theme.removeTheme(), window.flush()));
+  expect(await roles()).toEqual({ text: MODULE.text, accent: MODULE.accent });
+});
+
 test("a role the next theme does not give is the module's again, and one it gives too is changed", async ({ page }) => {
   await open(page, "theme");
   await set(page, '{"Spacing": {"md": 20}, "Colors": {"text": {"light": "#0b3d91"}}}');

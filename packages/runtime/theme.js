@@ -9,7 +9,7 @@
 //   setTheme(null)                        // the module's own roles again
 //   await applyTheme(text, { file, check }) // { ok: true } | { diagnostics }
 
-import { override, watchSingletons } from "./object.ts";
+import { gather, override, watchSingletons } from "./object.ts";
 
 const MODULE = "Ljos.Design";
 
@@ -33,6 +33,10 @@ function content(entry, object) {
   };
 }
 
+// All of a theme is on the singletons, and noted in `held`, before anything
+// is told of it: a handler that sets a theme of its own (one worked out from
+// the roles this one changed) would else come in the middle of it, put a role
+// on that is not noted yet, and have what is left of this one put over it.
 function sync(name, object) {
   const want = new Map();
   for (const entry of theme?.overrides ?? []) {
@@ -69,9 +73,11 @@ export function setTheme(checked) {
   // A singleton made later, by a part of the page loaded later, has the
   // theme as it is made.
   watching ??= watchSingletons((name, object) => {
-    if (name.startsWith(`${MODULE}.`)) sync(name, object);
+    if (name.startsWith(`${MODULE}.`)) gather(() => sync(name, object));
   });
-  for (const [name, { object }] of held) sync(name, object);
+  gather(() => {
+    for (const [name, { object }] of held) sync(name, object);
+  });
 }
 
 export function removeTheme() {
