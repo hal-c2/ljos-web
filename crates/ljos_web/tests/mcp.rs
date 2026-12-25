@@ -290,3 +290,21 @@ fn qmlc_says_which_modules_the_schemas_were_read_from() {
     let (_, quiet) = qmlc("quiet", &TYPED, &[]);
     assert!(quiet.stderr.is_empty(), "{quiet:?}");
 }
+
+/// A comment may stand wherever a space may.
+#[test]
+fn a_call_with_a_comment_before_its_colon_has_its_types_schemas() {
+    for between in [
+        "",
+        " ",
+        " /* the title */ ",
+        " // the title\n        ",
+        "/**/ // :\n /* : */",
+    ] {
+        let main = format!(
+            "import Ljos.Mcp\nimport Ljos.Ui\n\nItem {{\n    McpTool {{\n        name: \"rename\"\n        description: \"Renames.\"\n        call{between}: (args: {{ title: string }}): void => {{}}\n    }}\n}}\n"
+        );
+        let code = code(&[("Main.ljos", &main)], "Main.ljos");
+        assert_eq!(schemas(&code, "inputSchema").len(), 1, "{main}\n{code}");
+    }
+}
