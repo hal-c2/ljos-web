@@ -1682,6 +1682,24 @@ to the size or the ratio, or `item::repaint`, reaches the effect.
   dispatcher. An application with no visual type never calls those, so
   link-time optimisation removes replay and the text engine from its wasm.
 
+**Outside a hook.** A type measures text, follows what it reads and says what
+it is from its own methods, as it does on the desktop:
+
+- `engine.effect_in`, `stop_effect` and `untrack` are the kernel's. The face
+  gives Rust its two tools as it binds (`tools` in `web/face.js`). An effect is
+  a runtime effect owned by the face: its run is the tracked half, and what it
+  wrote is told in the half after it. It ends with its object, or when it is
+  stopped, and is called no more even where the kernel still has a run of it
+  queued.
+- What `ljos::accessible::register_accessible_defaults` is given for a type goes
+  into the table the controls' own roles are in (`speaks` in `QtQuick/Accessible.ts`), as three functions of
+  the item, so what they read is tracked, an author's `Accessible.name` wins,
+  and QML that reads `item.Accessible.name` gets them. The most derived type
+  that has a role, a name or a description gives it.
+- DECISION: a face adds to that table and not a second path beside it, because
+  `Accessible.ts` is in every page's first load and `web/visual.js` only in a
+  page's that has a visual type.
+
 **What cannot be unchanged.** Each is a compile error naming the field or
 the type, on the web only, rather than a face that misbehaves:
 

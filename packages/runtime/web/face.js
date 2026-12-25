@@ -3,9 +3,9 @@
 // show them to Solid: a read is served from the slot and tracked, what QML
 // gives a property is pushed across, and a change made in Rust comes back in
 // one telling when the outermost call into Rust returns. Nothing polls.
-import { onCleanup } from "solid-js";
+import { createRoot, onCleanup, runWithOwner } from "solid-js";
 import { untrack } from "#kernel";
-import { contents, defineType, group, kinds, onChange, QtObject, settle, slot, typed, whenCompleted } from "../object.ts";
+import { contents, defineType, effect, group, kinds, onChange, QtObject, settle, slot, typed, whenCompleted } from "../object.ts";
 
 const initial = (kind, value) => {
   const of = kinds[kind];
@@ -21,6 +21,35 @@ const enumsOf = (Rust) => {
     for (let at = 0; at < pairs.length; at += 2) enums[pairs[at]] = pairs[at + 1];
   }
   return enums;
+};
+
+// What the kernel does for Rust (`Engine::untrack`, `Engine::effect_in`).
+// `run` reads and is tracked; `tell` comes after it, where what it wrote is
+// told. An effect ends with its face, or when what it returns is called:
+// then it calls neither again, as Rust has let go of both.
+const tools = {
+  untrack: (run) => untrack(run),
+  effect(face, run, tell) {
+    let on = true;
+    const stop = runWithOwner(face.$owner, () =>
+      createRoot((stop) => {
+        effect(
+          () => {
+            if (on) run();
+            return {};
+          },
+          () => {
+            if (on) tell();
+          },
+        );
+        return stop;
+      }),
+    );
+    return () => {
+      on = false;
+      stop();
+    };
+  },
 };
 
 // The values a property starts with are the struct's own `Default`, read off
@@ -197,7 +226,7 @@ export function defineFace(meta, Base, Rust, extra) {
     setup(self) {
       const rust = new Rust();
       self.$rust = rust;
-      rust.__ljos_bind(self);
+      rust.__ljos_bind(self, tools);
       onCleanup(() => rust.free());
       connect(self, meta, rust);
       extra?.setup(self, rust);
