@@ -396,6 +396,10 @@ function take(rows, index, count) {
 
 const isNew = (run) => run.at < 0;
 
+// Whether the row's item is shown as the row's: an ObjectModel's object that
+// another view shows by now is that one's to move.
+const shows = (row) => row.$item?.$node && row.$item.$delegate === row;
+
 class Viewed extends Shift {
   constructor(self) {
     super(self);
@@ -474,7 +478,7 @@ class Viewed extends Shift {
           took = new Map();
           for (const row of gone) {
             const item = row.$item;
-            if (!item?.$node || !this.inView(this.from.get(item) ?? shownAt(item), item)) continue;
+            if (!shows(row) || !this.inView(this.from.get(item) ?? shownAt(item), item)) continue;
             let at = row.$index - index;
             const run = taken.find((run) => at < run.count || ((at -= run.count), false));
             if (run && !isNew(run)) took.set(row, run.at + at);
@@ -557,7 +561,7 @@ class Viewed extends Shift {
 
   // The rows there are items for, first to last.
   live() {
-    return [...this.state.rows.live.values()].filter((row) => row.$item?.$node).sort((one, other) => one.$index - other.$index);
+    return [...this.state.rows.live.values()].filter(shows).sort((one, other) => one.$index - other.$index);
   }
 
   before() {

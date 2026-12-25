@@ -4470,9 +4470,13 @@ and those that are on their way out by a `remove` transition with them
 of it, and `populate` runs for the rows there are then. An
 `ObjectModel`'s object that another view shows, or its own view again, is
 that one's: it is held no more, a transition that was taking it away
-stops, and the others close up. So they do where a held object is
-destroyed. A type made of a `ListView` goes by `ListView.delayRemove` and
-`ListView.onRemove`, whatever its own name is. `QtQuick/delayremove.js`
+stops, and the others close up. Nor is it held, or moved by a transition,
+if the first view's model loses it only after that. The others close up
+too where a held object is destroyed. A type made of a `ListView` goes by
+`ListView.delayRemove` and `ListView.onRemove`, whatever its own name is,
+and a view that declares something of its own is such a type: each row is
+told of `onAdd` and `onRemove` once
+(`tests/addremoveonce.spec.js`). `QtQuick/delayremove.js`
 has it. It gives the view's layout the held rows among the others, and
 comes with a document that names `delayRemove`, by the plugin as above.
 
@@ -4490,9 +4494,14 @@ comes with a document that names `delayRemove`, by the plugin as above.
   run to its end.
 - DECISION: the others close up as another view shows a held object. In Qt
   its place stays empty until the list is next laid out.
+- DECISION: an object that another view shows is not held by the list it is
+  removed from afterwards. Qt's list keeps its place empty, and moves the
+  object about in the view that shows it. While both models have it, the
+  view that is laid out last has it where it wants, as in Qt.
 - DECISION: a `remove` transition stops where its object is shown again,
   in any view. Qt lets one go on where the object goes from one list to
   another, which leaves it unseen in the second.
-- DECISION: `PathView` has none, as it has none in Qt 6.11.
+- DECISION: `PathView` has none, as it has none in Qt 6.11, nor `onAdd` and
+  `onRemove`: it attaches `view`, `isCurrentItem` and `onPath`.
 - A `.js` or `.ts` module that sets it where no document names it imports
   `ljos-web/delayremove` itself.

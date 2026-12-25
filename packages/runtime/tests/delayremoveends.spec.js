@@ -139,6 +139,23 @@ for (const name of ["list", "fadinglist", "grid", "fadinggrid"]) {
       });
     }
 
+    // Its proxy has no rows before that and none after: the view has only
+    // held ones to lose.
+    test("is as long as no rows once its empty model is reset", async ({ page }) => {
+      await open(page, "delayremoveends&still");
+      await run(page, `${view}.model = o.proxy; ${view}.height = 20; o.proxy.model = ${model}`);
+      await hold(page);
+      await run(page, `${model}.clear()`);
+      expect(await shown(page)).toBe("a b c d");
+      const long = attached === "GridView" ? 40 : 80;
+      const extent = (page) => run(page, `return [${view}.count, ${view}.contentHeight, ${view}.contentY]`);
+      await run(page, `${view}.contentY = 20`);
+      expect(await extent(page)).toEqual([0, long, 20]);
+      await run(page, "o.others.clear(); o.proxy.model = o.others");
+      expect(await shown(page)).toBe("");
+      expect(await extent(page)).toEqual([0, 0, 0]);
+    });
+
     test("is given another model in the handler that cleared the last", async ({ page }) => {
       await open(page, "delayremoveends&still");
       await run(page, `${model}.clear(); ${view}.model = o.others`);
@@ -224,6 +241,27 @@ for (const kind of ["plain", "fading"]) {
     expect(await where(page, "list")).toEqual(taken);
   });
 
+  // Qt's list holds it all the same, and moves it in the list that shows it.
+  test(`an object that another view shows is not held by the list ${kind === "fading" ? "with a remove transition " : ""}it is removed from after that`, async ({ page }) => {
+    await open(page, "delayremoveends&still");
+    await run(page, `window.one = ${lent}.get(1); o.listTaken.append(window.one)`);
+    const at = (page) => run(page, "return window.one.y");
+    expect(await at(page)).toBe(0);
+    await run(page, `${lent}.remove(1)`);
+    expect(await run(page, "return window.one.ListView.delayRemove")).toBe(true);
+    expect(await rows(page), "the others close up").toEqual(["one 0", "three 20", "four 40"]);
+    expect(await at(page)).toBe(0);
+    await run(page, `${lent}.move(0, 2, 1)`);
+    await run(page, `${lent}.remove(0)`);
+    await advance(page, 500);
+    expect(await where(page, "list")).toEqual(taken);
+    expect(await at(page)).toBe(0);
+    await run(page, "window.one.ListView.delayRemove = false");
+    await advance(page, 500);
+    expect(await where(page, "list")).toEqual(taken);
+    expect(await at(page)).toBe(0);
+  });
+
   test(`an object that is destroyed is not held by its list ${kind === "fading" ? "with a remove transition" : ""}`, async ({ page }) => {
     await open(page, "delayremoveends&still");
     await run(page, `window.one = ${lent}.get(1); ${lent}.remove(1)`);
@@ -232,6 +270,19 @@ for (const kind of ["plain", "fading"]) {
     expect(await rows(page)).toEqual(["one 0", "three 20", "four 40"]);
   });
 }
+
+// The object's row in the list that shows it is further on than the last of
+// the list with the transitions, which goes by its own rows.
+test("a list with a remove transition goes on when another view shows one of its objects", async ({ page }) => {
+  await open(page, "delayremoveends&still");
+  await run(page, `window.one = o.fadinglent.get(3); for (const object of [o.plainlent.get(0), o.plainlent.get(1), window.one]) o.listTaken.append(object)`);
+  await run(page, "o.fadinglent.remove(0, 2)");
+  for (const name of ["one", "two"]) await run(page, `child(o.fadinglender, "${name}").ListView.delayRemove = false`);
+  await advance(page, 500);
+  expect(await run(page, "return [...o.fadinglender.contentItem.children].filter((item) => item.objectName).map((item) => [item.objectName, item.y])")).toEqual([["three", 0]]);
+  await run(page, "o.list.forceLayout()");
+  expect(await run(page, "return [...o.list.contentItem.children].filter((item) => item.objectName).map((item) => item.objectName)")).toEqual(["one", "two", "four"]);
+});
 
 // Its transition stops there, as Qt's does, but for one that goes from a
 // list to another list: that one goes on in Qt, until the item is not to be
