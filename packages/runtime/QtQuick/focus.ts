@@ -6,7 +6,7 @@
 // here is one tree of items, whatever it was mounted in.
 import { createEffect, onCleanup, runWithOwner } from "solid-js";
 import { settle, slot, whenComplete } from "../object.ts";
-import { untrack } from "#kernel";
+import { signal, untrack } from "#kernel";
 import { rules } from "./compute.ts";
 import type { Props, QObject } from "../object.ts";
 
@@ -20,7 +20,7 @@ export interface Focusable extends QObject {
   $focusWindow?: FocusWindow | undefined;
   readonly $popup?: unknown;
   readonly $tabFence?: unknown;
-  readonly $window?: QObject | null;
+  $keys?: [() => Keys, (keys: Keys) => unknown];
   readonly $reason?: (reason: number) => void;
   readonly $focusScope?: boolean;
   $subFocus?: Focusable | null;
@@ -48,6 +48,9 @@ export interface FocusWindow {
 }
 
 type Scope = Focusable | FocusWindow;
+// Where the keys go in a window: to an item, to none of them (`undefined`),
+// or, the page's focus being elsewhere, not to this window at all (`null`).
+type Keys = Focusable | null | undefined;
 // Each item that changed, and which of its properties: `[item, name, ...]`.
 type Changed = (Focusable | string)[];
 
@@ -177,6 +180,20 @@ function forget(item: Focusable): void {
   );
 }
 
+const keysOf = (window: FocusWindow | undefined): Keys => window?.active ?? (window?.away ? null : undefined);
+
+// `activeFocusItem` follows the keys: `keysUnder` answers, of the items under
+// `top`, the outermost one (a Window's content item, or what a scene with no
+// Window is viewed in), and `said` tells those who asked.
+export function keysUnder(top: Focusable): Keys {
+  top.$keys ??= signal<Keys>(keysOf(top.$focusWindow), top.$owner);
+  return top.$keys[0]();
+}
+
+function said(window: FocusWindow): void {
+  window.top.$keys?.[1](keysOf(window));
+}
+
 const PROPERTIES = ["focus", "activeFocus"];
 
 // Why focus moved, Qt's `Qt.FocusReason`: a control shows that it has focus
@@ -202,9 +219,7 @@ function tell(window: FocusWindow, changed: Changed, reason: number = OtherFocus
       }
     }
   }
-  // A Window says which of its items the keys go to: `activeFocusItem`.
-  const shown = window.top.$window;
-  if (shown?.$slots) slot(shown, "activeFocusItem")?.provide(window.active);
+  said(window);
   for (let index = 1; index < changed.length; index += 2) {
     if (changed[index] === "activeFocus") return follow(window, reason);
   }
@@ -294,7 +309,7 @@ function deactivate(window: FocusWindow): void {
 function restore(window: FocusWindow, reason: number): void {
   window.away = false;
   const item = window.$subFocus;
-  if (window.active || !item) return;
+  if (window.active || !item) return said(window);
   const changed: Changed = [];
   give(window, window, item, changed);
   tell(window, changed, reason);

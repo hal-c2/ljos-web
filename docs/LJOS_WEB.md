@@ -1530,6 +1530,14 @@ file bound them to is gone. Without the option a root keeps its size. A Window
 already fills, and takes `{ fill: false }` to do otherwise, so one word means
 one thing for both.
 
+A scene whose root is not a Window has none to name: the attached
+`Window.window` is `null`. The element it was mounted in is its view, as
+QQuickView is Qt's, and the rest of the attached properties answer for that:
+`contentItem` is the item the root stands in, and `activeFocusItem` the item
+that has the keys, that `contentItem` while nothing has focus, `null` while the
+page's focus is elsewhere. An object that is in no scene has `null` for all of
+them.
+
 ### A23. The generated face: the seam an application's Rust crosses
 
 An application's `#[derive(LjosObject)]` type runs on the web from its own
