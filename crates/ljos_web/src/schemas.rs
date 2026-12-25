@@ -20,9 +20,11 @@ pub struct Schemas {
     /// Each property written and its schema as JSON text, by where in the
     /// file the object starts.
     tools: HashMap<u32, Vec<(&'static str, String)>>,
-    /// The scripts whose types were read, as canonical paths: a schema is
-    /// another when one of them changes, though the module may import none
-    /// of them (an `import type` leaves nothing in it).
+    /// The files the types come from besides the project's components, as
+    /// canonical paths: each script and declaration file that was read, and
+    /// each that was looked for and is not there. A schema is another when
+    /// one of them changes, is made or goes, though the module may import
+    /// none of them (an `import type` leaves nothing in it).
     pub read: Vec<PathBuf>,
     /// Why the file's tools have no schemas by their types, where ljos-ui's
     /// compiler does not take the file: the page may compile all the same,
@@ -58,20 +60,6 @@ fn after_comments(mut text: &str) -> &str {
         };
         text = rest.map_or("", |(_, rest)| rest);
     }
-}
-
-#[cfg(feature = "schemas")]
-pub(crate) use native::written;
-
-/// Built without ljos-ui's compiler, no schema is written.
-#[cfg(not(feature = "schemas"))]
-pub(crate) fn written(
-    _: &crate::files::Load<'_>,
-    _: &crate::Project,
-    _: &str,
-    _: [&std::path::Path; 2],
-) -> Schemas {
-    Schemas::default()
 }
 
 #[cfg(feature = "schemas")]
@@ -141,11 +129,15 @@ mod native {
                 native.add_type(uri, name, file);
             }
         }
-        if let Some(context) = load.read(&root.join(CONTEXT)) {
+        // A script or a declaration file, noted with where it was looked for.
+        // A component is not: what compiles it again is what does its own
+        // directory's.
+        let mut read = |path: &Path| {
+            schemas.read.extend(load.looked_at(path));
+            load.read(path)
+        };
+        if let Some(context) = read(&root.join(CONTEXT)) {
             native.add_declarations(CONTEXT, context);
-            schemas
-                .read
-                .extend(load.files.canonicalize(&root.join(CONTEXT)));
         }
         // A script imports others, whose types it may give on. One that is
         // not there stays unread, so each is asked for once. What a module
@@ -164,18 +156,13 @@ mod native {
                 break;
             }
             for script in unread {
-                let path = base.join(&script);
-                if let Some(source) = load.read(&path) {
+                if let Some(source) = read(&base.join(&script)) {
                     typed.extend(module_imports(&script, &source));
                     native.add_script(&script, source);
-                    schemas.read.extend(load.files.canonicalize(&path));
                 }
                 if let Some(beside) = declarations_of(&script)
-                    && let Some(source) = load.read(&base.join(&beside))
+                    && let Some(source) = read(&base.join(&beside))
                 {
-                    schemas
-                        .read
-                        .extend(load.files.canonicalize(&base.join(&beside)));
                     native.add_declarations(&beside, source);
                 }
             }

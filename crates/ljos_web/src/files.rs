@@ -117,6 +117,16 @@ pub(crate) fn normalized(path: &Path) -> Option<PathBuf> {
     Some(normal)
 }
 
+/// Where `path` is as [`Files::canonicalize`] says it, or where it would be
+/// were it made: below the nearest directory that is there.
+#[cfg(feature = "schemas")]
+fn placed(files: &dyn Files, path: &Path) -> Option<PathBuf> {
+    files.canonicalize(path).or_else(|| match path.file_name() {
+        Some(name) => Some(placed(files, directory(path))?.join(name)),
+        None => normalized(path),
+    })
+}
+
 /// How the files of a project are looked through: what `qmlc`'s options say.
 pub struct Load<'f> {
     pub files: &'f dyn Files,
@@ -178,9 +188,9 @@ pub struct Compiled {
     /// Under `--compat lower`, each file of the project the pass kept as it
     /// is written, by its canonical path, with why (`compat::Lowered::kept`).
     pub kept: Vec<(PathBuf, String)>,
-    /// The schemas its tools have by their types, with the scripts those
-    /// were read from: the output is another when one of them changes, and
-    /// need not import it.
+    /// The schemas its tools have by their types, with the files that decide
+    /// them: the output is another when one of them changes, and need not
+    /// import it.
     pub schemas: Schemas,
 }
 
@@ -233,16 +243,35 @@ impl<'f> Load<'f> {
     /// The file read for `file`: the one a selector puts in its place, when
     /// there is one.
     pub(crate) fn chosen(&self, file: &Path) -> PathBuf {
-        self.selectors
-            .iter()
-            .find_map(|selector| {
-                let chosen = file
-                    .parent()?
-                    .join(format!("+{selector}"))
-                    .join(file.file_name()?);
-                self.files.is_file(&chosen).then_some(chosen)
-            })
+        self.variants(file)
+            .find(|variant| self.files.is_file(variant))
             .unwrap_or_else(|| file.to_path_buf())
+    }
+
+    /// Where each selector would have a file in the place of `file`, in the
+    /// order they decide.
+    fn variants(&self, file: &Path) -> impl Iterator<Item = PathBuf> {
+        let at = file.parent().zip(file.file_name());
+        self.selectors.iter().filter_map(move |selector| {
+            let (directory, name) = at?;
+            Some(directory.join(format!("+{selector}")).join(name))
+        })
+    }
+
+    /// The paths that decide what [`read`](Self::read) gives of `file`: the
+    /// one it is read from, and before it each that was looked for and is
+    /// not there, which made would be read instead. Of a file that is not
+    /// there, all of them.
+    #[cfg(feature = "schemas")]
+    pub(crate) fn looked_at(&self, file: &Path) -> Vec<PathBuf> {
+        let mut paths = Vec::new();
+        for path in self.variants(file).chain([file.to_path_buf()]) {
+            paths.extend(placed(self.files, &path));
+            if self.files.is_file(&path) {
+                break;
+            }
+        }
+        paths
     }
 
     /// Compiles `path` as `qmlc` does: a `.js` file as the script a QML file

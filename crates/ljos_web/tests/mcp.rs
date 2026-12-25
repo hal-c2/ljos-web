@@ -267,28 +267,107 @@ fn records(output: &Output) -> Vec<serde_json::Value> {
         .collect()
 }
 
-/// What a build watches: the schemas are others when one of these changes,
-/// and the compiled module names none of them.
-#[test]
-fn qmlc_says_which_modules_the_schemas_were_read_from() {
-    let (dir, output) = qmlc("read", &TYPED, &["--schemas-json"]);
+/// The files the one record of `output` says the schemas in `dir` come from,
+/// by their paths there, in order.
+fn read_from(dir: &Path, output: &Output) -> Vec<String> {
     assert!(output.status.success(), "{output:?}");
-    let records = records(&output);
+    let records = records(output);
     assert_eq!(records.len(), 1, "{output:?}");
-    let mut read: Vec<&str> = records[0]["read"]
+    assert!(records[0].get("failed").is_none(), "{output:?}");
+    let mut read: Vec<String> = records[0]["read"]
         .as_array()
         .expect("a list")
         .iter()
-        .map(|file| file.as_str().expect("a path"))
+        .map(|file| Path::new(file.as_str().expect("a path")))
+        .map(|file| file.strip_prefix(dir).expect("in the project"))
+        .map(|file| file.display().to_string())
         .collect();
     read.sort_unstable();
-    let expected =
-        ["types/filter.lts", "types/kind.ts"].map(|file| dir.join(file).display().to_string());
-    assert_eq!(read, expected);
-    assert!(records[0].get("failed").is_none(), "{output:?}");
+    read
+}
+
+/// What a build watches: the schemas are others when one of these changes,
+/// and the compiled module names none of them. The project has no
+/// `context.d.ts`, which made would be read.
+#[test]
+fn qmlc_says_which_files_the_schemas_come_from() {
+    let (dir, output) = qmlc("read", &TYPED, &["--schemas-json"]);
+    assert_eq!(
+        read_from(&dir, &output),
+        ["context.d.ts", "types/filter.lts", "types/kind.ts"]
+    );
     // Asked of nothing, it says nothing.
     let (_, quiet) = qmlc("quiet", &TYPED, &[]);
     assert!(quiet.stderr.is_empty(), "{quiet:?}");
+}
+
+/// Each kind of file the types are read from, some with one a selector puts
+/// in its place: the file named is the one read, and one that a selector
+/// would have in its place is named too, as it is read once it is made.
+#[test]
+fn qmlc_names_the_file_a_selector_chose_and_those_it_would_choose() {
+    let files = [
+        (
+            "Main.ljos",
+            r#"import Ljos.Mcp
+import Ljos.Ui
+import type * as Types from "./types/filter.lts"
+import * as Shapes from "./shapes.js"
+
+Item {
+    property int count: Shapes.count()
+    McpTool { name: "find"; description: "Finds."; call: (args: Types.Filter): void => {} }
+}
+"#,
+        ),
+        ("+web/context.d.ts", "declare const appName: string;\n"),
+        (
+            "types/filter.lts",
+            "export type Filter = { all: boolean }\n",
+        ),
+        ("types/+web/filter.lts", TYPED[1].1),
+        TYPED[2],
+        ("shapes.js", "export function count() { return 2 }\n"),
+        (
+            "+web/shapes.d.ts",
+            "export declare function count(): number;\n",
+        ),
+    ];
+    let (dir, output) = qmlc("selected", &files, &["--select", "web", "--schemas-json"]);
+    assert_eq!(
+        read_from(&dir, &output),
+        [
+            "+web/context.d.ts",
+            "+web/shapes.d.ts",
+            "+web/shapes.js",
+            "shapes.js",
+            "types/+web/filter.lts",
+            "types/+web/kind.ts",
+            "types/kind.ts",
+        ]
+    );
+    let code = String::from_utf8_lossy(&output.stdout).into_owned();
+    assert_eq!(
+        schemas(&code, "inputSchema")[0]["required"],
+        serde_json::json!(["kind"]),
+        "the types are the chosen file's: {code}"
+    );
+}
+
+/// The page compiles without a module it imports only types of, and its tool
+/// takes any object: made again, the module is one the schemas come from.
+#[test]
+fn qmlc_names_a_module_of_types_that_is_not_there() {
+    let (dir, output) = qmlc("missing", &TYPED[..1], &["--schemas-json"]);
+    assert_eq!(
+        read_from(&dir, &output),
+        ["context.d.ts", "types/filter.lts"]
+    );
+    let (dir, output) = qmlc("missing-its-own", &TYPED[..2], &["--schemas-json"]);
+    assert_eq!(
+        read_from(&dir, &output),
+        ["context.d.ts", "types/filter.lts", "types/kind.ts"]
+    );
 }
 
 /// A comment may stand wherever a space may.
