@@ -167,13 +167,14 @@ test("rows inserted, moved, changed and removed keep the delegates of the others
     count: 0,
     log: [
       "added 1 fig",
+      // What Qt 6.11 says of rows that go: each from where the first was.
       "removed 0 pear",
-      "removed 1 plum",
       "destroyed pear",
+      "removed 0 plum",
       "destroyed plum",
       "removed 0 apple",
-      "removed 1 fig",
       "destroyed apple",
+      "removed 0 fig",
       "destroyed fig",
     ],
   });

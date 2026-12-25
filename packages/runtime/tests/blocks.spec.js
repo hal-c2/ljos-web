@@ -4,6 +4,11 @@
 // it does in its place.
 import { expect, open, test } from "./open.js";
 
+// What the page comes to, however long it takes the machine: it compiles a
+// shell in between, which on a busy one is longer than a poll waits by
+// itself. What never comes fails with the test's own time.
+const until = (read) => expect.poll(read, { timeout: 0 });
+
 // `a/b`: the item named `b` somewhere inside the item named `a`, from the
 // scene's root; null when there is none.
 async function named(page, path) {
@@ -107,14 +112,14 @@ test.describe("A Slot shows what the application contributes to it", () => {
     test("A contribution made later shows", async ({ page }) => {
       await opened(page, "slotsplugin");
       await plug(page, true);
-      await expect.poll(() => named(page, "plugged")).toBe(true);
+      await until(() => named(page, "plugged")).toBe(true);
       expect(await named(page, "own")).toBe(false);
     });
 
     test("A contribution destroyed goes, and the Slot's delegate comes back", async ({ page }) => {
       await opened(page, "slotsplugin");
       await plug(page, true);
-      await expect.poll(() => named(page, "plugged")).toBe(true);
+      await until(() => named(page, "plugged")).toBe(true);
       await plug(page, false);
       expect(await named(page, "plugged")).toBe(false);
       expect(await named(page, "own")).toBe(true);
@@ -131,12 +136,12 @@ test.describe("A Slot shows what the application contributes to it", () => {
         page.on("pageerror", (error) => thrown.push(error.message));
         await opened(page, "slotsplugin");
         await plug(page, true);
-        await expect.poll(() => named(page, "plugged")).toBe(true);
+        await until(() => named(page, "plugged")).toBe(true);
         await page.evaluate(() => {
           window.named("plugged").poke();
           window.flush();
         });
-        await expect.poll(() => named(page, "plugged")).toBe(false);
+        await until(() => named(page, "plugged")).toBe(false);
         expect(await named(page, "own")).toBe(true);
         expect(thrown).toEqual([]);
       });
@@ -151,7 +156,7 @@ test.describe("A Slot shows what the application contributes to it", () => {
       const thrown = [];
       page.on("pageerror", (error) => thrown.push(error.message));
       await opened(page, "slotsbad");
-      await expect.poll(() => named(page, "made-badly")).toBe(false);
+      await until(() => named(page, "made-badly")).toBe(false);
       expect(await named(page, "good")).toBe(true);
       expect(await named(page, "later")).toBe(true);
       expect(await read(page, "slot", "count")).toBe(2);
@@ -162,12 +167,12 @@ test.describe("A Slot shows what the application contributes to it", () => {
       const thrown = [];
       page.on("pageerror", (error) => thrown.push(error.message));
       await opened(page, "slotsbad");
-      await expect.poll(() => named(page, "made-badly")).toBe(false);
+      await until(() => named(page, "made-badly")).toBe(false);
       await page.evaluate(() => {
         window.named("root").broken = true;
         window.flush();
       });
-      await expect.poll(() => named(page, "later")).toBe(false);
+      await until(() => named(page, "later")).toBe(false);
       expect(await named(page, "good")).toBe(true);
       expect(await read(page, "slot", "count")).toBe(1);
       expect(thrown).toEqual([]);
@@ -179,7 +184,7 @@ test.describe("A Slot shows what the application contributes to it", () => {
       const thrown = [];
       page.on("pageerror", (error) => thrown.push(error.message));
       await opened(page, "slotsbad");
-      await expect.poll(() => named(page, "made-badly")).toBe(false);
+      await until(() => named(page, "made-badly")).toBe(false);
       await page.evaluate(() => {
         const contribution = window.named("root").spare;
         contribution.delegate = () => {
@@ -188,7 +193,7 @@ test.describe("A Slot shows what the application contributes to it", () => {
         contribution.slot = "tools";
         window.flush();
       });
-      await expect.poll(() => page.evaluate(() => window.named("root").spare.$out[0]())).toBe(true);
+      await until(() => page.evaluate(() => window.named("root").spare.$out[0]())).toBe(true);
       expect(await named(page, "good")).toBe(true);
       expect(await read(page, "slot", "count")).toBe(2);
       expect(thrown).toEqual([]);
@@ -284,7 +289,7 @@ test.describe("A ShellLoader shows a user's shell, or the application's own when
           window.named("loader").source = "user/Shell.ljos";
           window.flush();
         });
-        await expect.poll(() => named(page, "loader/tooled")).toBe(true);
+        await until(() => named(page, "loader/tooled")).toBe(true);
         expect(await read(page, "loader", "error")).toBe("");
         expect(said).toEqual([
           expect.stringMatching(/^ShellLoader: the tools in Shell\.ljos have no schemas from their types, only those written by hand: the compiler that writes them did not load: ./),
@@ -359,7 +364,7 @@ test.describe("A ShellLoader shows a user's shell, or the application's own when
         await route.fulfill({ body: 'import QtQuick\nRectangle { objectName: "user-shell"; width: 50; height: 20 }\n', contentType: "text/plain" });
       });
       await opened(page, "shellsfetched");
-      await expect.poll(() => named(page, "loader/default-shell")).toBe(true);
+      await until(() => named(page, "loader/default-shell")).toBe(true);
       expect(await read(page, "loader", "status")).toBe(0);
       expect(await read(page, "loader", "error")).toBe("");
       // What the reader did with the shell that stood in, the user's
@@ -390,7 +395,7 @@ test.describe("A ShellLoader shows a user's shell, or the application's own when
         });
       });
       await opened(page, "shellsheld");
-      await expect.poll(() => named(page, "loader/default-shell/tally")).toBe(true);
+      await until(() => named(page, "loader/default-shell/tally")).toBe(true);
       await page.evaluate(() => {
         window.named("loader/default-shell/tally").n = 3;
         window.flush();
@@ -410,7 +415,7 @@ test.describe("A ShellLoader shows a user's shell, or the application's own when
         "Shell.qml": 'import QtQuick\nRectangle {\n  objectName: "user-shell"; width: 50; height: 20\n  component Counted: Item { property int n: 0 }\n  Counted { id: tally; objectName: "tally" }\n}\n',
       });
       await opened(page, "shellslater");
-      await expect.poll(() => named(page, "loader/default-shell/tally")).toBe(true);
+      await until(() => named(page, "loader/default-shell/tally")).toBe(true);
       expect(await read(page, "loader", "error")).toBe("");
       await page.evaluate(() => {
         window.named("loader/default-shell/tally").n = 3;
@@ -421,7 +426,7 @@ test.describe("A ShellLoader shows a user's shell, or the application's own when
         window.flush();
       });
       // The fallback's status is already settled: wait for what replaces it.
-      await expect.poll(() => read(page, "loader", "status")).toBe(1);
+      await until(() => read(page, "loader", "status")).toBe(1);
       expect(await named(page, "loader/user-shell")).toBe(true);
       expect(await named(page, "loader/default-shell")).toBe(false);
       expect(await read(page, "loader/user-shell/tally", "n")).toBe(3);
@@ -440,7 +445,7 @@ test.describe("A ShellLoader shows a user's shell, or the application's own when
         });
       });
       await opened(page, "shellslater");
-      await expect.poll(() => named(page, "loader/default-shell/tally")).toBe(true);
+      await until(() => named(page, "loader/default-shell/tally")).toBe(true);
       await page.evaluate(() => {
         window.named("loader/default-shell/tally").n = 3;
         window.named("loader").source = "user/Shell.qml";
@@ -449,7 +454,7 @@ test.describe("A ShellLoader shows a user's shell, or the application's own when
       });
       release();
       expect(await page.evaluate(() => window.reloading)).toBe("");
-      await expect.poll(() => read(page, "loader", "status")).toBe(1);
+      await until(() => read(page, "loader", "status")).toBe(1);
       expect(await named(page, "loader/user-shell")).toBe(true);
       expect(await named(page, "loader/default-shell")).toBe(false);
       expect(await read(page, "loader/user-shell/tally", "n")).toBe(3);
@@ -552,7 +557,7 @@ test.describe("A ShellLoader shows a user's shell, or the application's own when
         window.named("part").poke();
         window.flush();
       });
-      await expect.poll(() => named(page, "loader/default-shell")).toBe(true);
+      await until(() => named(page, "loader/default-shell")).toBe(true);
       expect(await named(page, "user-shell")).toBe(false);
       expect(await read(page, "loader", "status")).toBe(2);
       expect(thrown).toEqual([]);
@@ -593,7 +598,7 @@ test.describe("A ShellLoader shows a user's shell, or the application's own when
         window.flush();
       });
       nextComes();
-      await expect.poll(() => named(page, "loader/next-shell")).toBe(true);
+      await until(() => named(page, "loader/next-shell")).toBe(true);
       fallbackComes();
       // Once the fallback asked for is had (fetched and compiled), what it
       // was asked for has run: the newer shell is still the one shown.
@@ -661,7 +666,7 @@ test.describe("A ShellLoader shows a user's shell, or the application's own when
         window.named("user-shell").broken = true;
         window.flush();
       });
-      await expect.poll(() => named(page, "loader/default-shell")).toBe(true);
+      await until(() => named(page, "loader/default-shell")).toBe(true);
       expect(await named(page, "user-shell")).toBe(false);
       expect(await read(page, "loader", "status")).toBe(2);
       expect(await read(page, "loader", "error")).toMatch(/broke later/);
@@ -689,7 +694,7 @@ test.describe("A ShellLoader shows a user's shell, or the application's own when
         window.named("loader").source = () => Promise.reject(new Error("module failed"));
         window.flush();
       });
-      await expect.poll(() => named(page, "loader/default-shell")).toBe(true);
+      await until(() => named(page, "loader/default-shell")).toBe(true);
       expect(await read(page, "loader", "error")).toMatch(/module failed/);
       expect(await read(page, "loader", "status")).toBe(2);
       expect(thrown).toEqual([]);
@@ -701,7 +706,7 @@ test.describe("A ShellLoader shows a user's shell, or the application's own when
         window.named("loader").source = () => Promise.resolve({});
         window.flush();
       });
-      await expect.poll(() => named(page, "loader/default-shell")).toBe(true);
+      await until(() => named(page, "loader/default-shell")).toBe(true);
       expect(await read(page, "loader", "error")).toMatch(/no component/);
     });
 
@@ -717,7 +722,7 @@ test.describe("A ShellLoader shows a user's shell, or the application's own when
         window.named("loader").source = () => Promise.reject(new Error("module failed"));
         window.flush();
       });
-      await expect.poll(() => read(page, "loader", "status")).toBe(3);
+      await until(() => read(page, "loader", "status")).toBe(3);
       expect(await read(page, "loader", "error")).toMatch(/module failed[^]*fallback failed/);
     });
 
@@ -734,8 +739,8 @@ test.describe("A ShellLoader shows a user's shell, or the application's own when
           window.named("loader").source = "user/Shell.qml";
           window.flush();
         });
-        await expect.poll(() => read(page, "loader", "error")).toMatch(/^Shell\.qml: cannot compile/);
-        await expect.poll(() => named(page, "loader/default-shell")).toBe(true);
+        await until(() => read(page, "loader", "error")).toMatch(/^Shell\.qml: cannot compile/);
+        await until(() => named(page, "loader/default-shell")).toBe(true);
         expect(await read(page, "loader", "status")).toBe(2);
         expect(thrown).toEqual([]);
       });
@@ -752,7 +757,7 @@ test.describe("A ShellLoader shows a user's shell, or the application's own when
         window.named("loader").source = "user/Other.qml";
         window.flush();
       });
-      await expect.poll(() => named(page, "loader/other-shell")).toBe(true);
+      await until(() => named(page, "loader/other-shell")).toBe(true);
       expect(await named(page, "default-shell")).toBe(false);
       expect(await read(page, "loader", "error")).toBe("");
       expect(await read(page, "loader", "status")).toBe(1);
@@ -776,7 +781,7 @@ test.describe("A ShellLoader shows a user's shell, or the application's own when
         window.finish({});
         window.flush();
       });
-      await expect.poll(() => named(page, "loader/default-shell")).toBe(true);
+      await until(() => named(page, "loader/default-shell")).toBe(true);
       expect(await named(page, "loader/user-shell")).toBe(false);
       expect(await read(page, "loader", "status")).toBe(2);
     });
@@ -789,12 +794,12 @@ test.describe("A ShellLoader shows a user's shell, or the application's own when
         await route.fulfill({ body: 'import QtQuick\nRectangle { objectName: "user-shell"; width: 50; height: 20 }\n', contentType: "text/plain" });
       });
       await opened(page, "shellsfetched");
-      await expect.poll(() => named(page, "loader/default-shell")).toBe(true);
+      await until(() => named(page, "loader/default-shell")).toBe(true);
       // The source has not answered: the loader says so.
       expect(await read(page, "loader", "status")).toBe(0);
       expect(await read(page, "loader", "error")).toBe("");
       release();
-      await expect.poll(() => named(page, "loader/user-shell")).toBe(true);
+      await until(() => named(page, "loader/user-shell")).toBe(true);
       expect(await named(page, "loader/default-shell")).toBe(false);
       expect(await read(page, "loader", "status")).toBe(1);
     });
@@ -812,13 +817,13 @@ test.describe("A ShellLoader shows a user's shell, or the application's own when
         await route.fulfill({ body: NOTED, contentType: "text/plain" });
       });
       await opened(page, "shellsstandin");
-      await expect.poll(() => named(page, "loader/default-shell")).toBe(true);
+      await until(() => named(page, "loader/default-shell")).toBe(true);
       await page.evaluate(() => {
         window.named("note").text = "typed";
         window.flush();
       });
       release();
-      await expect.poll(() => named(page, "loader/user-shell")).toBe(true);
+      await until(() => named(page, "loader/user-shell")).toBe(true);
       expect(await named(page, "default-shell")).toBe(false);
       expect(await read(page, "note", "text")).toBe("typed");
       expect(await read(page, "note", "y")).toBe(5);
@@ -828,13 +833,13 @@ test.describe("A ShellLoader shows a user's shell, or the application's own when
     test("A source given where the fallback runs keeps what a reader did in it", async ({ page }) => {
       await serve(page, { "Shell.qml": NOTED });
       await opened(page, "shellsnosource");
-      await expect.poll(() => named(page, "loader/default-shell")).toBe(true);
+      await until(() => named(page, "loader/default-shell")).toBe(true);
       await page.evaluate(() => {
         window.named("note").text = "typed";
         window.named("loader").source = "user/Shell.qml";
         window.flush();
       });
-      await expect.poll(() => named(page, "loader/user-shell")).toBe(true);
+      await until(() => named(page, "loader/user-shell")).toBe(true);
       expect(await read(page, "note", "text")).toBe("typed");
       expect(await read(page, "loader", "status")).toBe(1);
     });
@@ -845,14 +850,14 @@ test.describe("A ShellLoader shows a user's shell, or the application's own when
         window.named("loader").source = () => Promise.reject(new Error("module failed"));
         window.flush();
       });
-      await expect.poll(() => named(page, "loader/default-shell")).toBe(true);
+      await until(() => named(page, "loader/default-shell")).toBe(true);
       await page.evaluate(() => {
         const loader = window.named("loader");
         window.fallbackBefore = loader.item;
         loader.source = () => Promise.reject(new Error("still failing"));
         window.flush();
       });
-      await expect.poll(() => read(page, "loader", "error")).toMatch(/still failing/);
+      await until(() => read(page, "loader", "error")).toMatch(/still failing/);
       expect(await page.evaluate(() => window.named("loader").item === window.fallbackBefore)).toBe(true);
       expect(await read(page, "loader", "status")).toBe(2);
     });
@@ -898,7 +903,7 @@ test.describe("A ShellLoader shows a user's shell, or the application's own when
         await route.fulfill({ body: 'import QtQuick\nRectangle { objectName: "user-shell"; width: 50; height: 20 }\n', contentType: "text/plain" });
       });
       await opened(page, "shellsfetched");
-      await expect.poll(() => named(page, "loader/default-shell")).toBe(true);
+      await until(() => named(page, "loader/default-shell")).toBe(true);
       await page.evaluate(() => {
         window.named("loader/default-shell").opacity = 0.5;
       });
@@ -950,7 +955,7 @@ test.describe("A ShellLoader shows a user's shell, or the application's own when
       });
       expect(said).toEqual(["", ""]);
       // The first shell, the one the second reload replaced, the one overtaken.
-      await expect.poll(() => ended.length).toBe(3);
+      await until(() => ended.length).toBe(3);
       expect(await page.evaluate(() => window.named("loader").$node.children.length)).toBe(1);
       expect(await page.evaluate(() => window.named("loader").children.length)).toBe(1);
       expect(await read(page, "loader", "status")).toBe(1);
@@ -995,7 +1000,7 @@ test.describe("A ShellLoader shows a user's shell, or the application's own when
       });
       expect(said.message).toMatch(/carried badly/);
       expect(said.same).toBe(true);
-      await expect.poll(() => ended.length).toBeGreaterThan(0);
+      await until(() => ended.length).toBeGreaterThan(0);
       expect(await page.evaluate(() => window.named("loader").$node.children.length)).toBe(1);
       expect(await page.evaluate(() => window.named("loader").children.length)).toBe(1);
       expect(await read(page, "loader", "status")).toBe(1);

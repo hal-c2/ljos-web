@@ -815,6 +815,7 @@ export const PathView = defineType("PathView", Item, {
         if (to > current) turn(count);
         untrack(() => updated(current));
       },
+      left: () => bump(next),
       created(row) {
         const item = row.$item;
         if (item?.$node) {
@@ -963,7 +964,7 @@ export const PathView = defineType("PathView", Item, {
       },
       ([path, outline, names]) =>
         untrack(() => {
-          if (!st.ready) return;
+          if (!st.ready || rows.leaving) return;
           if (outline !== st.outline || names !== st.names) {
             // Another path: everything is somewhere else on it.
             st.path = path;

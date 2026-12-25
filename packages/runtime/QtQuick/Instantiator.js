@@ -33,14 +33,11 @@ export const Instantiator = defineType("Instantiator", QtObject, {
         changed();
       },
       // As a Repeater's, though all of them at once go the first first.
-      removed(index, count, gone, reset) {
-        changed();
-        if (!reset) for (const row of gone) self.objectRemoved(row.$index, row.$item);
-      },
+      removed: changed,
       moved: changed,
       created: (row) => self.objectAdded(row.$index, row.$item),
       destroyed(row, reset) {
-        if (reset) self.objectRemoved.now(row.$index, row.$item);
+        (reset ? self.objectRemoved.now : self.objectRemoved)(row.$at, row.$item);
       },
       // A DelegateChooser chose again.
       remade(row, old) {

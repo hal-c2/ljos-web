@@ -160,7 +160,9 @@ test("a Repeater whose itemRemoved clears its model while a row is made again ad
     window.scene.log = "";
   });
   await call(page, "setKind", 0, "a");
-  expect(await read(page, "repeated", "held", "log")).toEqual(["", "", "removed 0 removed 0 removed 1 "]);
+  // The two that clear() takes are each told of from the first's place, as in
+  // Qt 6.11.
+  expect(await read(page, "repeated", "held", "log")).toEqual(["", "", "removed 0 removed 0 removed 0 "]);
 });
 
 test("an Instantiator whose objectRemoved clears its model while a row is made again adds nothing", async ({ page }) => {

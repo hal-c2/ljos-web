@@ -4454,6 +4454,33 @@ compile is not known.
   `cacheBuffer` goes at once, and so does a `GridView`'s row that is made
   as it comes into view.
 
+**A row that goes.** The `index` of a removed row is -1 before anyone is
+told that it went: its bindings and handlers of `index` run first, then
+the view's `onRemove`, a `Repeater`'s `itemRemoved` or an `Instantiator`'s
+`objectRemoved`, and then the item's `onDestruction`, which all read -1
+(`tests/removedindex.spec.js`). The signal's own argument is where the row
+was. The other rows have their new indexes by then too, and a row that was
+the view's current one still has `isCurrentItem`. `onAdd` and `onRemove`
+are for the rows a model gains and loses: neither is told for another
+model, another number or a reset, and `onAdd` of an insertion after it is
+(`tests/resetrows.spec.js`). What `onDestruction` of a loaded object or of
+a row reads is what its properties are by then, one that nothing read
+before among them (`tests/lastwords.spec.js`).
+
+- DECISION: the model's roles keep the last value they had where the row
+  is gone. In Qt they are undefined from then on.
+- DECISION: a row of an array or a number that is replaced goes with the
+  `index` it had, as Qt's does. An array in place of another is a change of
+  rows here, so the view tells `onRemove` of the rows the new one lacks,
+  and their `index` stays what it was for that too.
+- DECISION: a handler of `index` may change the model, and the view then
+  has the model's rows, once each. Qt 6.11 shows one row twice after that.
+- DECISION: a `Repeater` given another delegate tells `itemRemoved` from
+  the last row to the first, each with its own index. Qt says 0 of each.
+- DECISION: `ListView` and `GridView` destroy the rows of one removal from
+  the first to the last. Qt destroys the last one first, and the current
+  one after the rest.
+
 **A delegate that holds on.** `ListView.delayRemove` and
 `GridView.delayRemove` keep the delegate of a row that was removed, for as
 long as the one it has is true (`tests/delayremove.spec.js`). Neither the

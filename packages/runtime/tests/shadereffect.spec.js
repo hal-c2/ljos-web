@@ -10,6 +10,21 @@ const GREEN = "0 255 0";
 const BLUE = "0 0 255";
 const WHITE = "255 255 255";
 
+// Until every shader that compiled has drawn something. An effect fetches the
+// picture it takes for itself, after its shaders or before them, and is drawn
+// with nothing until it has it.
+const drawn = (page) =>
+  page.waitForFunction(() => {
+    const canvases = [...document.querySelectorAll(".qq-shader")].filter((canvas) => canvas.$effect.status === 0);
+    const painted = (canvas) => {
+      if (!canvas.width || !canvas.height) return false;
+      const context = new OffscreenCanvas(canvas.width, canvas.height).getContext("2d");
+      context.drawImage(canvas, 0, 0);
+      return context.getImageData(0, 0, canvas.width, canvas.height).data.some((byte) => byte > 0);
+    };
+    return canvases.length > 0 && canvases.every(painted);
+  });
+
 const Compiled = 0;
 const Failed = 2;
 
@@ -35,6 +50,7 @@ plain("an item is painted by its shaders, with its properties as their uniforms"
   // What Qt baked has a shader for each way of drawing Qt knows: the one for
   // OpenGL ES is what is drawn with.
   await expect.poll(() => page.evaluate(() => JSON.parse(JSON.stringify(window.scene.baked())))).toEqual([Compiled, ""]);
+  await drawn(page);
   expect(
     await pixels(page, [
       [250, 25],

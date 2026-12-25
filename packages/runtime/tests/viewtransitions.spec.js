@@ -409,7 +409,7 @@ test("the rows a model has after a reset are its first, and the last ones' `remo
   await run(page, "o.log.length = 0; o.proxy.model = o.owned");
   await advance(page, 100);
   expect(await items(page, "fading"), "`populate`").toEqual({ a: [0, 0, 1, 0.75] });
-  expect(await run(page, "return o.log.filter((line) => !line.startsWith('added')).sort()"), "no row is told of as removed").toEqual(["gone a", "gone b"]);
+  expect(await run(page, "return o.log.sort()"), "no row is told of as removed or added").toEqual(["gone a", "gone b"]);
   await run(page, "o.owned.clear()");
   await advance(page, 300);
   expect(await items(page, "fading")).toEqual({});

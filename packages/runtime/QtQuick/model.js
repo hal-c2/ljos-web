@@ -64,6 +64,7 @@ export function modelIndex(model, row, column = 0) {
 // was changed, and of a new `role(name)`. One that has a `cleared()` is told
 // that instead when every row goes for a reset. A ListModel is one, and so
 // is whatever else is made from this: a model read from a file, a proxy.
+// What tells of rows that went is `tellGone`, and of a reset `cleared`.
 export const AbstractListModel = defineType("AbstractListModel", QtObject, {
   // A QAbstractItemModel's, for a program that follows a model itself.
   signals: ["dataChanged", "rowsInserted", "rowsRemoved", "rowsMoved"],
@@ -99,6 +100,15 @@ export const AbstractListModel = defineType("AbstractListModel", QtObject, {
   },
 });
 
+// Tells `listeners` that rows went. All of them know it before any delegate
+// hears that its own row did (`left`), since a handler may settle what
+// changed, and with it lay out every view of the model.
+export function tellGone(listeners, index, count) {
+  const all = [...listeners];
+  for (const listener of all) listener.removed(index, count);
+  for (const listener of all) listener.left?.();
+}
+
 // A row's values were written: `names` are the roles that were, changed or
 // not. A view hears of each write, since a DelegateChooser chooses again
 // at one that leaves the value as it was (Qt 6.11 does); the program hears
@@ -123,10 +133,12 @@ function changed(model, row, names, given = names) {
 // was given another model: it hears of it where there were no rows too, as
 // it may still show one that was removed before. To the others, rows went.
 export function cleared(listeners, count) {
-  for (const listener of listeners) {
+  const all = [...listeners];
+  for (const listener of all) {
     if (listener.cleared) listener.cleared();
     else if (count) listener.removed(0, count);
   }
+  for (const listener of all) listener.left?.();
 }
 
 // Every row of such a model replaced: `elements` are the new ones and
@@ -136,7 +148,7 @@ export function reset(model, elements, roles = model.$roles, removed = false) {
   const length = model.$elements.length;
   model.$elements = elements;
   if (!removed) cleared(model.$listeners, length);
-  else if (length) for (const listener of model.$listeners) listener.removed(0, length);
+  else if (length) tellGone(model.$listeners, 0, length);
   const known = model.$roles;
   model.$roles = roles;
   for (const name of roles) {
@@ -249,7 +261,7 @@ export const ListModel = defineType("ListModel", AbstractListModel, {
       if (!count) return;
       elements.splice(index, count);
       counted(this, elements.length);
-      for (const listener of this.$listeners) listener.removed(index, count);
+      tellGone(this.$listeners, index, count);
       settle();
     },
     // `count` elements from `from` on, so that the first is at `to`.
@@ -293,7 +305,7 @@ export const ListModel = defineType("ListModel", AbstractListModel, {
       if (!length) return;
       this.$elements.length = 0;
       counted(this, 0);
-      for (const listener of this.$listeners) listener.removed(0, length);
+      tellGone(this.$listeners, 0, length);
       settle();
     },
     // For a model changed from a WorkerScript: there is nothing to wait for.
@@ -325,6 +337,7 @@ export const ListModel = defineType("ListModel", AbstractListModel, {
 const ObjectModelAttached = defineType("ObjectModelAttached", QtObject, {
   properties: {
     index: derived((self) => {
+      track(self.$object, "model");
       const model = self.$object.$objectModel;
       if (!model) return -1;
       model.$ordered();
@@ -335,6 +348,12 @@ const ObjectModelAttached = defineType("ObjectModelAttached", QtObject, {
     self.$object = props.$attachee;
   },
 });
+
+// The model `object` is in, if any: what its `ObjectModel.index` is of.
+function belongs(object, model) {
+  object.$objectModel = model;
+  touch(object, "model");
+}
 
 function reordered(model) {
   counted(model, model.$objects.length);
@@ -359,7 +378,7 @@ export const ObjectModel = defineType("ObjectModel", QtObject, {
     },
     insert(index, object) {
       if (!(index >= 0 && index <= this.$objects.length)) return;
-      object.$objectModel = this;
+      belongs(object, this);
       this.$objects.splice(index, 0, object);
       reordered(this);
       for (const listener of this.$listeners) listener.inserted(index, 1);
@@ -377,9 +396,9 @@ export const ObjectModel = defineType("ObjectModel", QtObject, {
     remove(index, count = 1) {
       const objects = this.$objects;
       if (!(index >= 0 && count > 0 && index + count <= objects.length)) return;
-      for (const object of objects.splice(index, count)) object.$objectModel = null;
+      for (const object of objects.splice(index, count)) belongs(object, null);
       reordered(this);
-      for (const listener of this.$listeners) listener.removed(index, count);
+      tellGone(this.$listeners, index, count);
       settle();
     },
     clear() {
@@ -507,12 +526,17 @@ function defineRowRole(proto, name) {
 
 // `view` is what uses the rows: `{ owner, parent(), inserted(index, count),
 // removed(index, count, rows, reset), moved(from, to, count) }` and,
-// optionally, `created(row)` and `destroyed(row, reset)`; `reset` is true
-// when every row goes at once, for another model or delegate, or a reset of
-// the model. `self`, if given, is what a row's
-// `$view` is. A view that takes all its rows down at once the last first,
-// as a Repeater does, says `last`. A row has `$index`, `$value` and, once
-// made, `$item`: the delegate's object.
+// optionally, `created(row)`, `gone(row)`, `destroyed(row, reset)`,
+// `left()` and `anew()`; `reset` is true when every row goes at once, for
+// another model or delegate, or a reset of the model, which is what `anew`
+// says before it, were there rows or not. Rows that go otherwise are each
+// `gone`, all of them before one is `destroyed`, and then they have `left`.
+// A view that lays its rows out does not while they are `leaving`, and does
+// once they have left. `self`, if given, is what a row's `$view` is. A view
+// that takes all its rows down at once the last first, as a Repeater does,
+// says `last`. A row has `$index`, `$value` and, once made, `$item`: the
+// delegate's object. One that goes has `$at`, the index it is told to have
+// gone from.
 export class Rows {
   constructor(view) {
     this.view = view;
@@ -525,6 +549,10 @@ export class Rows {
     this.values = null;
     // The rows a delegate was made for, by index.
     this.live = new Map();
+    // What was removed and has yet to leave, and how many removals are not
+    // over.
+    this.going = [];
+    this.leaving = 0;
     this.proto = null;
     this.unobserve = null;
     // The component, and a note on its object of the row it is for: the
@@ -541,7 +569,8 @@ export class Rows {
     const kind = kindOf(source);
     const length = size(source);
     if (component !== this.component) {
-      this.remove(0, this.count, true);
+      this.remove(0, this.count, true, true);
+      this.left();
       this.component = component;
     } else if (kind === ARRAY && this.kind === ARRAY) {
       this.source = source;
@@ -647,21 +676,22 @@ export class Rows {
   }
 
   // The rows whose index is to change: `shift` gives the new one, or -1
-  // for a row that is gone.
-  reindex(shift) {
+  // for a row that is gone, which is `told` so or keeps the one it had.
+  reindex(shift, told = false) {
     const gone = [];
     const live = new Map();
     for (const row of this.live.values()) {
       const index = shift(row.$index);
       if (index < 0) {
         gone.push(row);
-        continue;
+        row.$at = row.$index;
+      } else {
+        live.set(index, row);
       }
-      if (index !== row.$index) {
+      if (index !== row.$index && (index >= 0 || told)) {
         row.$index = index;
         touch(row, "index");
       }
-      live.set(index, row);
     }
     this.live = live;
     return gone;
@@ -669,6 +699,7 @@ export class Rows {
 
   insert(index, count, values) {
     if (count <= 0) return;
+    this.note();
     if (values) this.values.splice(index, 0, ...values);
     this.reindex((at) => (at >= index ? at + count : at));
     this.count += count;
@@ -676,18 +707,59 @@ export class Rows {
   }
 
   // The rows that go, first to last; of a reset, in the order the view takes
-  // them all down (`last`, a Repeater's).
-  remove(index, count, reset = false) {
+  // them all down (`last`, a Repeater's). A model that has `told` that they
+  // went says when they are to leave, too. The index of each is -1 from here
+  // on, which its bindings and handlers hear of, as in Qt; one that goes for
+  // another model, or of an array, which Qt makes anew, goes with the index
+  // it had.
+  remove(index, count, reset = false, told = false) {
+    if (reset) this.view.anew?.();
     if (count <= 0) return;
+    this.note();
     if (this.values) this.values.splice(index, count);
-    const gone = this.reindex((at) => (at < index ? at : at < index + count ? -1 : at - count));
-    gone.sort((a, b) => (reset && this.view.last ? b.$index - a.$index : a.$index - b.$index));
+    const gone = this.reindex((at) => (at < index ? at : at < index + count ? -1 : at - count), told);
+    gone.sort((a, b) => (reset && this.view.last ? b.$at - a.$at : a.$at - b.$at));
     this.count -= count;
-    this.view.removed(index, count, gone, reset);
-    for (const row of gone) this.discard(row, reset);
+    const heard = told && gone.some((row) => this.kind === OBJECTS || row[SIGNALS]?.index);
+    this.going.push({ index, count, gone, reset, heard, noted: false });
+    this.leaving++;
+    if (!heard) this.note();
+    if (!told) this.left();
+  }
+
+  // The view knows of what was removed. It does before anything else is said
+  // of the rows, and else once the rows that go have heard that they do.
+  note() {
+    for (const going of this.going) {
+      if (going.noted) continue;
+      going.noted = true;
+      this.view.removed(going.index, going.count, going.gone, going.reset);
+    }
+  }
+
+  // The rows that were removed go.
+  left() {
+    if (!this.going.length) return;
+    if (this.going.some(({ heard }) => heard)) settle();
+    this.note();
+    const all = this.going.splice(0);
+    try {
+      for (const { index, gone, reset } of all) {
+        if (!reset) {
+          // They go one after the other, each from where the first was.
+          for (const row of gone) row.$at = index;
+          for (const row of gone) this.view.gone?.(row);
+        }
+        for (const row of gone) this.discard(row, reset);
+      }
+    } finally {
+      this.leaving -= all.length;
+    }
+    this.view.left?.();
   }
 
   move(from, to, count) {
+    this.note();
     if (this.values) this.values.splice(to, 0, ...this.values.splice(from, count));
     this.reindex((at) => moved(at, from, to, count));
     this.view.moved(from, to, count);
@@ -699,11 +771,11 @@ export class Rows {
   }
 
   removed(index, count) {
-    this.remove(index, count);
+    this.remove(index, count, false, true);
   }
 
   cleared() {
-    this.remove(0, this.count, true);
+    this.remove(0, this.count, true, true);
   }
 
   moved(from, to, count) {

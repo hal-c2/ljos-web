@@ -260,11 +260,11 @@ Rows.prototype.insert = function (index, count, values) {
   if (count > 0) this.$held?.inserting(index, count);
   insert.call(this, index, count, values);
 };
-Rows.prototype.remove = function (index, count, reset = false) {
+Rows.prototype.remove = function (index, count, reset = false, told = false) {
   if (reset) this.$held?.drop();
   // A Repeater's rows are laid out by what is around it.
   else if (count > 0 && this.view.self?.$arrange) (this.$held ??= new Held(this)).removing(index, count);
-  remove.call(this, index, count, reset);
+  remove.call(this, index, count, reset, told);
 };
 // An object of an ObjectModel that another view still holds is no longer
 // that one's.
