@@ -11,12 +11,14 @@ import { expect, test } from "./open.js";
 import { kinds, probe } from "./perf3d/probe.js";
 import { sample } from "./perf3d/sample.js";
 import { fresh, table } from "./perf3d/table.js";
+import { needsWebGPU } from "./webgpu.js";
 
 test.use({
   launchOptions: { args: ["--enable-unsafe-webgpu", "--enable-features=Vulkan", "--use-angle=vulkan", "--ignore-gpu-blocklist"] },
   viewport: { width: 400, height: 300 },
   deviceScaleFactor: 1,
 });
+const drawsOnWebGPU = needsWebGPU();
 
 const HIDDEN = `
   delete Navigator.prototype.gpu;
@@ -75,6 +77,8 @@ async function show(page, scene, { query, hidden }, options) {
 
 for (const renderer of RENDERERS) {
   test.describe(renderer.name, () => {
+    if (renderer.backend === "webgpu") test.beforeEach(drawsOnWebGPU);
+
     test("an animated frame says its sync, draw and submit, its draw calls, uploads and crossings", async ({ page }) => {
       await show(page, "perf3d_spin", renderer, { count: true });
       expect(await view(page)).toMatchObject({ renderer: renderer.renderer, backend: renderer.backend });

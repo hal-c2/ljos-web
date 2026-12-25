@@ -37,7 +37,13 @@ export default defineConfig({
   testDir: ".",
   fullyParallel: true,
   reporter: "list",
-  use: { baseURL: `http://127.0.0.1:${port}` },
+  use: {
+    baseURL: `http://127.0.0.1:${port}`,
+    // Text smoothed in greys on every machine: where fontconfig says a screen
+    // has subpixels, as a CI runner's does, Chromium colours a letter's edges,
+    // and a picture of text is not the one it is compared with.
+    launchOptions: { args: ["--disable-lcd-text"] },
+  },
   webServer: [
     {
       command: `vite --config vite.config.js --host 127.0.0.1 --port ${port} --strictPort`,

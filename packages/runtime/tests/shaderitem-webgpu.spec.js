@@ -3,16 +3,18 @@
 // starts, so the whole file starts it so.
 import { WEBGPU, WRONG, drawnWith, drawsTheScene } from "./shaderitem-scene.js";
 import { expect, open, test } from "./open.js";
+import { needsWebGPU } from "./webgpu.js";
 
 test.use({ launchOptions: { args: WEBGPU } });
+// Where it does not draw, shaderitem.spec.js draws the same on WebGL 2.
+const drawsOnWebGPU = needsWebGPU();
 
 test.describe("on WebGPU", () => {
   test.use({ told: [WRONG] });
+  test.beforeEach(drawsOnWebGPU);
 
   test("a shader file draws from its WGSL, with its uniforms, grid and captures", async ({ page }) => {
     await open(page, "shaderitem");
-    const adapter = await page.evaluate(async () => Boolean(await navigator.gpu?.requestAdapter()));
-    test.skip(!adapter, "this machine gives a browser no WebGPU adapter: shaderitem.spec.js draws the same on WebGL 2");
     await drawsTheScene(page);
     expect(await drawnWith(page)).toEqual(["webgpu"]);
   });
