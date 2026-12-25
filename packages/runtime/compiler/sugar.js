@@ -20,6 +20,11 @@ const primitive = new Map([
 const matcherOf = (p) =>
   (typeof p === "object" && p !== null) || typeof p === "function" ? p[Symbol.customMatcher] : undefined;
 
+// A QML type is a function here, the one that makes an object of it. In a
+// pattern it is a value, as it is to ljos-ui's engine: it matches itself,
+// and nothing is made of it.
+const asks = (p) => typeof p === "function" && !("typeName" in p);
+
 // A pattern that is a name asks its custom matcher with the hint
 // "boolean", or calls it with the subject alone when it is a function, so
 // a predicate's own optional parameters keep their defaults; otherwise it
@@ -29,7 +34,7 @@ export const $is = (s, p) => {
   if (type !== undefined) return typeof s === type;
   const f = matcherOf(p);
   if (f !== undefined) return !!f.call(p, s, "boolean");
-  return typeof p === "function" ? !!p(s) : Object.is(s, p);
+  return asks(p) ? !!p(s) : Object.is(s, p);
 };
 
 // An extractor, `p(…)`: the list `p`'s matcher gives with the hint
@@ -45,7 +50,7 @@ export const $extract = (s, p, n, reads) => {
   } else {
     const f = matcherOf(p);
     if (f !== undefined) list = f.call(p, s, "list");
-    else if (typeof p === "function") list = p(s, "list");
+    else if (asks(p)) list = p(s, "list");
     else throw new TypeError("an extractor's pattern has no custom matcher: give it a `[Symbol.customMatcher]` method");
   }
   if (list === false) return undefined;

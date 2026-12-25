@@ -10,6 +10,7 @@ const OUTPUT = 2;
 
 // The `audioDevice` value. One without an id is the browser's own choice.
 export class AudioDevice {
+  static typeName = "audioDevice";
   constructor(id = "", description = "", isDefault = false, mode = NULL) {
     this.id = id;
     this.description = description;

@@ -3615,6 +3615,7 @@ export function absent(module: string, name: string, installed = true): () => ne
       installed ? `${module}: ${name} is not in ljos-web yet` : `${module}: ${name} is QML of Qt's own, and Qt's ${module} is not installed here`,
     );
   };
+  fail.typeName = name;
   return new Proxy(fail, {
     // What is asked of any function, and what the runtime asks of any value
     // to learn what it is, is answered as a function answers.

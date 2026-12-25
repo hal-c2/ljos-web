@@ -1,0 +1,38 @@
+// A QML type in a pattern is a value like any other: it matches itself and
+// no object, and nothing is made of it. What each answers is what ljos-ui's
+// engine does.
+import Ljos.Core
+import Ljos.Ui
+import Ljos.Controls as C
+
+Item {
+    id: root
+    component Inline: Item {}
+
+    Rectangle { id: rect }
+    Text { id: label; text: "x" }
+    Halo { id: halo }
+    Inline { id: inline }
+    Component { id: made; Item {} }
+
+    property var held: [Rectangle, Halo]
+
+    function same(value: unknown): boolean {
+        return value === rect;
+    }
+    function objects(): boolean[] {
+        return [rect is Rectangle, rect is Item, halo is Halo, inline is Inline, made is Component, rect is Timer, rect is C.Button, rect is Keys, rect is ViewTransition];
+    }
+    function others(): boolean[] {
+        return [3 is Rectangle, "x" is Rectangle, { a: rect } is { a: Rectangle }, rect is (Rectangle or Halo)];
+    }
+    function selves(): boolean[] {
+        return [Rectangle is Rectangle, Halo is Halo, Inline is Inline, C.Button is C.Button, Rectangle is Item, rect is rect, rect is not Rectangle];
+    }
+    function asked(): boolean[] {
+        return [rect is root.same, label is root.same];
+    }
+    function matched(): string {
+        return match (rect) { when Rectangle: "rectangle"; when Item: "item"; when root.same: "same"; default: "neither"; };
+    }
+}

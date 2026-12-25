@@ -140,6 +140,7 @@ const VALUES = Symbol("values");
 // `ListElement { name: "a"; cost: 2 }`: what it was given, for the ListModel
 // it is declared in.
 export const ListElement = (props) => ({ [RECORD]: props });
+ListElement.typeName = "ListElement";
 
 // What a role reads as in an element that has no value for it: Qt's roles
 // are typed by the first value they were given.
