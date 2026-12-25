@@ -95,16 +95,21 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      # Before setup and apart from it, as only mise is given the token. If
+      # it fails setup is skipped, so setup's success is still both.
+      - if: steps.stack.outputs.present == 'true'
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          mise run build:wasm-compiler
+          mise run build:kernel
       - id: setup
         if: steps.stack.outputs.present == 'true'
         env:
           BROWSERS_KEPT: ${{ steps.browsers.outputs.cache-hit }}
-          MISE_GITHUB_TOKEN: ${{ github.token }}
         run: |
           pnpm install --frozen-lockfile
           cargo build --bin qmlc --locked
-          mise run build:wasm-compiler
-          mise run build:kernel
           if [ "$BROWSERS_KEPT" = "true" ]; then
             pnpm --filter ljos-web exec playwright install-deps chromium
           else
@@ -117,8 +122,8 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: ${{ steps.browsers.outputs.cache-primary-key }}
-      # The kernel's and the compiler's wasm against their budgets, as setup
-      # built them (size/check.js --built); test:size, which builds pages and
+      # The kernel's and the compiler's wasm against their budgets, as built
+      # above (size/check.js --built); test:size, which builds pages and
       # View3D too, is local. Main went over both unseen (#488).
       - name: the kernel's and the compiler's wasm within their budgets
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
