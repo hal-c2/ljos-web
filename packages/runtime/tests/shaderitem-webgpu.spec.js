@@ -1,9 +1,9 @@
 // Ljos.Ui's shader items on WebGPU, from each shader's WGSL
 // (shaderitem-scene.js). A browser is given a GPU for WebGPU only when it
 // starts, so the whole file starts it so.
-import { WEBGPU, WRONG, drawnWith, drawsTheScene } from "./shaderitem-scene.js";
+import { WRONG, drawnWith, drawsTheScene } from "./shaderitem-scene.js";
 import { expect, open, test } from "./open.js";
-import { needsWebGPU } from "./webgpu.js";
+import { WEBGPU, needsWebGPU } from "./webgpu.js";
 
 test.use({ launchOptions: { args: WEBGPU } });
 // Where it does not draw, shaderitem.spec.js draws the same on WebGL 2.

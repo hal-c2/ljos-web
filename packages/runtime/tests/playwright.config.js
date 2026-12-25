@@ -36,7 +36,8 @@ const port = Number(process.env.LJOS_WEB_PORT ?? 4174);
 export default defineConfig({
   testDir: ".",
   fullyParallel: true,
-  reporter: "list",
+  // What did not run is said too: skips.js.
+  reporter: [["list"], ["./skips.js"]],
   use: {
     baseURL: `http://127.0.0.1:${port}`,
     // Text smoothed in greys on every machine: where fontconfig says a screen

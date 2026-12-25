@@ -230,6 +230,11 @@ on them. Every job has a `timeout-minutes`, so a hang fails in
 minutes; the gate's Playwright run stops itself at 15 minutes and
 names the tests it cut off.
 
+A runner has no GPU, so there the runtime's tests that draw on WebGPU
+draw it in software, and fail where it does not draw. Each job that
+runs them says in its summary how many ran and why any other did not.
+`LJOS_SOFTWARE_GPU=1` draws it so on any machine.
+
 ## Its address: ljos.dev
 
 ljos.dev is the site's canonical home. Every page's head names its
