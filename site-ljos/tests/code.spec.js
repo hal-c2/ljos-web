@@ -934,6 +934,10 @@ for (const [route, { draws, empty }] of Object.entries(AT_START)) {
 const FOLDED = 12;
 const FOLDS_PAST = 15;
 
+// One of what a wheel over a card's code can scroll (`folds`), by what it
+// is: the card's own "fold", or the "page".
+const scroller = (card, what) => card.scrolls.find((one) => one.what === what);
+
 // Each block's code as the page lays it out, with the card it is in:
 // the card's group where it has one, else what holds the code and the
 // example's picture. `scrollTo` brings the card of that index into
@@ -991,7 +995,7 @@ const folds = (page, scrollTo) =>
             ];
           }
         // What a wheel over the code can scroll, nearest first: the
-        // fold, where it scrolls, then the page.
+        // card's own fold, where it scrolls, then the page it stands on.
         const scrolls = [];
         for (let up = code.parentElement; up; up = up.parentElement) {
           const style = getComputedStyle(up);
@@ -1000,6 +1004,7 @@ const folds = (page, scrollTo) =>
             up.scrollHeight - up.clientHeight > 1
           )
             scrolls.push({
+              what: card.contains(up) ? "fold" : "page",
               at: Math.round(up.scrollTop),
               end: up.scrollHeight - up.clientHeight,
               past: style.overscrollBehaviorY,
@@ -1244,11 +1249,12 @@ test("a phone's folded code can be read to its end without scripts", async ({
           async () => {
             const card = (await folds(page))[index];
             if (done(card)) return "done";
-            const { scrolls, shownTop, shownBottom } = card;
-            const [ground, fold] = scrolls
-              .map(({ at, end, past }) => `${at} of ${end} (overscroll ${past})`)
-              .reverse();
-            const now = `fold ${fold ?? "does not scroll"}, page ${ground ?? "does not scroll"}, the code shown at ${Math.round(shownTop)} to ${Math.round(shownBottom)}`;
+            const { shownTop, shownBottom } = card;
+            const where = ["fold", "page"].map((what) => {
+              const found = scroller(card, what);
+              return `${what} ${found ? `${found.at} of ${found.end} (overscroll ${found.past})` : "does not scroll"}`;
+            });
+            const now = `${where.join(", ")}, the code shown at ${Math.round(shownTop)} to ${Math.round(shownBottom)}`;
             if (now === was) await page.mouse.wheel(0, by);
             else said.push(now);
             was = now;
@@ -1263,14 +1269,13 @@ test("a phone's folded code can be read to its end without scripts", async ({
     for (const card of long) {
       // The card, not its code: scrolling to the code would scroll the
       // fold that is under test.
-      const { shownTop, shownBottom, scrolls } = (
-        await folds(page, card.index)
-      )[card.index];
+      const shown = (await folds(page, card.index))[card.index];
+      const { shownTop, shownBottom } = shown;
       expect(
-        scrolls.length,
+        shown.scrolls.map(({ what }) => what),
         `${card.name}: its fold and the page scroll`,
-      ).toBe(2);
-      start = scrolls[1];
+      ).toEqual(["fold", "page"]);
+      start = scroller(shown, "page");
       await page.mouse.move(PHONE.width / 2, (shownTop + shownBottom) / 2);
       await turn(card, 4000, read, "its last line shows");
     }
@@ -1286,7 +1291,7 @@ test("a phone's folded code can be read to its end without scripts", async ({
     await turn(
       last,
       300,
-      (card) => read(card) && card.scrolls[1].at > start.at + 1,
+      (card) => read(card) && scroller(card, "page").at > start.at + 1,
       "at its end, the page goes on",
     );
   } finally {
