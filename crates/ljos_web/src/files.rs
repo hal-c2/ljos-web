@@ -343,7 +343,7 @@ impl<'f> Load<'f> {
         } else if is_script {
             compile_script(&source, options)
         } else if lowered {
-            lowered_source(&source, options).map(|code| Output { code, map: None })
+            lowered_source(&source, options).map(Output::plain)
         } else {
             compile(&source, options)
         };

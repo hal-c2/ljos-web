@@ -520,6 +520,10 @@ fn main() -> ExitCode {
         match done.result {
             Ok(output) => {
                 compiled += 1;
+                for warning in &output.warnings {
+                    let (line, column) = warning.position(&done.source);
+                    eprintln!("warning: {file}:{line}:{column}: {}", warning.message);
+                }
                 match &out_dir {
                     Some(dir) => {
                         // `size.lts.js`, as `Main.qml.js` and `Badge.ljos.js`:

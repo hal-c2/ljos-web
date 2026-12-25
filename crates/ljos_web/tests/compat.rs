@@ -656,3 +656,19 @@ fn qmlc(dir: &Path, args: &[&str], file: &str) -> String {
     );
     String::from_utf8(output.stdout).expect("UTF-8 output")
 }
+
+#[test]
+fn an_animation_given_to_a_handler_runs_under_lower_as_under_keep() {
+    // A lowered file is still the Qt file it was: its animation has another
+    // class there (`Ljos.Ui`'s), and starts all the same.
+    let files = project(&[(
+        "Main.qml",
+        "import QtQuick\n\nItem {\n    id: root\n    signal go\n    onGo: NumberAnimation { target: root; property: \"x\"; to: 9 }\n}\n",
+    )]);
+    let done = lowered(&files, "Main.qml");
+    assert!(done.kept.is_empty(), "nothing kept: {:?}", done.kept);
+    for compat in [Compat::Keep, Compat::Lower] {
+        let modules = page(&files, "Main.qml", compat);
+        assert!(modules[0].1.contains("$starts("), "{}", modules[0].1);
+    }
+}

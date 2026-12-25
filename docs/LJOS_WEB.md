@@ -4392,6 +4392,47 @@ and `mcpconsentwindow.qml`.
 - DECISION: the runtime's `McpConsent` is a `Controller`, as its
   `McpTool` is.
 
+### A41. An animation given to a signal handler
+
+Qt runs `onClicked: NumberAnimation { }`: an object in place of the
+handler's script (#517). It says "Assigning an object to a signal handler
+is deprecated" and does this, measured on 6.11:
+
+- The object is made once, with the one whose handler it is. It is known
+  by its `id` in the file, and is in neither `children`, `data` nor
+  `resources`.
+- The signal calls the object's default method. Of all its types only
+  the animations have one, `start()`; a `Timer`, an `Item` or anything
+  else is an error as the file loads. A list starts all it holds.
+- A signal while the animation runs does nothing more. After its end the
+  signal runs it again.
+- `Component.onCompleted`, attached handlers (`Keys.onPressed`,
+  `ListView.onRemove`), a property's change and a group's
+  (`drag.onActiveChanged`) take one alike. A `Connections` and a
+  `PropertyChanges` hold no object, so there it is an error.
+
+`qmlc` writes `const $start1 = $starts(root, () => <NumberAnimation … />)`
+beside the object, gives the handler `$start1`, and names it in the
+object's `$attach`, which is how the animation is made with the object.
+A signal that comes before that has it made then. The type decides, so a
+file's own `Fade.qml` rooted in an animation is one too, and one under
+`--compat lower`, whose animations are `Ljos.Ui`'s.
+
+- DECISION: a `.qml` file runs it as Qt does, and is warned of at the
+  type's place with what to write: the animation outside the handler
+  with an id, and `onClicked: fade.start()`.
+- DECISION: a `.ljos` file refuses it, with the same advice. There a
+  handler is a script. `ljos migrate` and `--migrate` still leave the
+  object in the handler of the `.ljos` file they write, which then has to
+  be changed by hand.
+- DECISION: an object with nothing to start is refused as Qt refuses it,
+  and so is one in a `PropertyChanges`' handler, which was taken before
+  and did nothing.
+- The Vite plugin says what `qmlc` warns of, which it dropped before: this,
+  a file left out for another of its name, a namespace it is not sure of.
+  It says each once, and `buildSite` once between the page's build and its
+  prerender's.
+
 ### A40. Transitions of views and positioners
 
 `populate`, `add`, `move`, `remove`, their `…Displaced` and `displaced`

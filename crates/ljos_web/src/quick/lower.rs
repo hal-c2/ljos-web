@@ -148,6 +148,9 @@ struct Built<'a> {
     aliases: Vec<(String, Expression<'a>)>,
     /// The types whose attached properties the object sets.
     attach: Vec<String>,
+    /// What starts the animations its handlers are given, by the name of
+    /// each (`$start1`): made with the object, as Qt makes them.
+    starts: Vec<String>,
     /// What a `PropertyChanges` changes.
     changes: Vec<Expression<'a>>,
     /// The properties it asks whoever makes it for.
@@ -163,6 +166,8 @@ pub(crate) struct Lower<'a, 's> {
     types: Types<'s>,
     name: &'s str,
     pub errors: Vec<Error>,
+    /// What Qt warns of as it loads the file, and runs all the same.
+    pub warnings: Vec<Error>,
     /// What goes before the component in the module: what its objects
     /// declare, the URLs it names, its inline components.
     pub module: Vec<Statement<'a>>,
@@ -188,6 +193,11 @@ pub(crate) struct Lower<'a, 's> {
     /// it names is the `.ljsh` the build makes of it. A shader any other
     /// file names (an Effect's `.frag`) is the file, read as it is written.
     pub(crate) draws: bool,
+    /// This file is written in Ljós's dialect, where a handler is a script:
+    /// an object given to one is refused, though Qt runs an animation there.
+    pub(crate) scripted: bool,
+    /// How many handlers of the file were given an animation so far.
+    starts: usize,
     /// The schemas its tools have by their types; none in a text, whose
     /// places are not the file's.
     pub(crate) schemas: Option<&'s Schemas>,
@@ -207,6 +217,7 @@ impl<'a, 's> Lower<'a, 's> {
             types,
             name,
             errors: Vec::new(),
+            warnings: Vec::new(),
             module: Vec::new(),
             uses: Uses::default(),
             frames: Vec::new(),
@@ -217,6 +228,8 @@ impl<'a, 's> Lower<'a, 's> {
             home: None,
             assigned: false,
             draws: false,
+            scripted: false,
+            starts: 0,
             schemas: None,
             keys: Vec::new(),
             enums: Vec::new(),
@@ -353,6 +366,7 @@ impl<'a, 's> Lower<'a, 's> {
             functions: Vec::new(),
             aliases: Vec::new(),
             attach: Vec::new(),
+            starts: Vec::new(),
             changes: Vec::new(),
             required: Vec::new(),
             made: Vec::new(),
@@ -488,12 +502,15 @@ impl<'a, 's> Lower<'a, 's> {
                 .attributes
                 .push(b.attr("$aliases", b.record(built.aliases)));
         }
-        if !built.attach.is_empty() {
+        if !built.attach.is_empty() || !built.starts.is_empty() {
             let types = built.attach.iter().map(|name| match name.split_once('.') {
                 Some((namespace, name)) => b.member(b.id(&names::local(namespace)), name),
                 None => b.id(&names::local(name)),
             });
-            built.attributes.push(b.attr("$attach", b.array(types)));
+            let starts = built.starts.iter().map(|name| b.id(name));
+            built
+                .attributes
+                .push(b.attr("$attach", b.array(types.chain(starts))));
         }
         if !built.changes.is_empty() {
             built
@@ -716,7 +733,7 @@ impl<'a, 's> Lower<'a, 's> {
         if path[0].starts_with(|c: char| c.is_ascii_uppercase())
             && !(changes && path[0] != "Component")
         {
-            return self.attached(&path, binding.value, built, span);
+            return self.attached(&path, binding.value, index, built, span);
         }
         if changes {
             return self.change(&path, binding.value, built, span);
@@ -776,7 +793,9 @@ impl<'a, 's> Lower<'a, 's> {
                     ) => true,
                     value => parameters.first().is_some_and(|name| mentions(value, name)),
                 };
-                let mut handler = self.handler(binding.value, &parameters, span);
+                let name = path.join(".");
+                let mut handler =
+                    self.handler(binding.value, &parameters, &name, index, built, span);
                 if let Some(property) = carried.filter(|_| takes) {
                     let mut told = vec![self.tree.handle(index)];
                     told.extend(&path[..path.len() - 1]);
@@ -814,6 +833,7 @@ impl<'a, 's> Lower<'a, 's> {
         &mut self,
         path: &[&'a str],
         value: LjosBindingValue<'a>,
+        index: usize,
         built: &mut Built<'a>,
         span: Span,
     ) {
@@ -826,7 +846,7 @@ impl<'a, 's> Lower<'a, 's> {
         let name = path[parts.len() - 1..].join("$");
         // `Component.onCompleted` is the kernel's: every object has it.
         if type_name == "Component" {
-            let value = self.handler(value, &[], span);
+            let value = self.handler(value, &[], &path.join("."), index, built, span);
             built.attributes.push(b.attr(&name, value));
             return;
         }
@@ -859,7 +879,7 @@ impl<'a, 's> Lower<'a, 's> {
                             .collect()
                     })
                     .unwrap_or_default();
-                self.handler(value, &parameters, span)
+                self.handler(value, &parameters, &path.join("."), index, built, span)
             }
             None => {
                 let property = attached
@@ -920,6 +940,14 @@ impl<'a, 's> Lower<'a, 's> {
         let value = match value {
             LjosBindingValue::Expression(expression) => b.arrow(given, expression),
             LjosBindingValue::Statement(statement) => b.arrow_block(given, self.worth(statement)),
+            // Nor does Qt load it, an animation neither.
+            _ if types::handled(path[path.len() - 1]).is_some() => {
+                self.errors.push(Error::new(
+                    "a handler in a PropertyChanges is a script, not an object",
+                    span,
+                ));
+                return;
+            }
             value => {
                 let value = self.value(value, types::no_property());
                 b.arrow(given, value)
@@ -1249,11 +1277,15 @@ impl<'a, 's> Lower<'a, 's> {
     }
 
     /// What a handler is: a function of the signal's arguments, by the names
-    /// the signal gives them.
+    /// the signal gives them. `name` is the handler's as it is written, and
+    /// `index` the object it is a handler of.
     fn handler(
         &mut self,
         value: LjosBindingValue<'a>,
         parameters: &[String],
+        name: &str,
+        index: usize,
+        built: &mut Built<'a>,
         span: Span,
     ) -> Expression<'a> {
         let b = self.b;
@@ -1282,12 +1314,79 @@ impl<'a, 's> Lower<'a, 's> {
             LjosBindingValue::Statement(statement) => {
                 b.arrow_block(&parameters, self.statements(statement))
             }
-            LjosBindingValue::Object(_) | LjosBindingValue::Objects(_) => {
-                self.errors
-                    .push(Error::new("a handler is a script, not an object", span));
-                b.void_0()
+            value @ (LjosBindingValue::Object(_) | LjosBindingValue::Objects(_)) => {
+                self.started(value, name, index, built, span)
             }
         }
+    }
+
+    /// `onClicked: NumberAnimation { }`: Qt makes the object once, with the
+    /// one whose handler it is, and has the signal call its default method.
+    /// Of all of Qt's types only the animations have one, `start()`; any
+    /// other object there is an error, as it is to Qt.
+    fn started(
+        &mut self,
+        value: LjosBindingValue<'a>,
+        name: &str,
+        index: usize,
+        built: &mut Built<'a>,
+        span: Span,
+    ) -> Expression<'a> {
+        let b = self.b;
+        let tree = self.tree;
+        let objects = match &value {
+            LjosBindingValue::Object(object) => std::slice::from_ref(object),
+            LjosBindingValue::Objects(objects) => objects.as_slice(),
+            _ => &[],
+        };
+        // A `Connections` holds no object of its own.
+        let holds = !self.is_class(index, "QQmlConnections");
+        let mut runs = !objects.is_empty();
+        for object in objects {
+            let info = &tree.objects[tree.index_of(object)];
+            let base = info.kind.as_ref().and_then(|kind| self.types.base(kind));
+            // One whose type is not known here may be an animation.
+            let is_animation = !info.is_template && base.is_none_or(|ty| ty.0.is_a(ANIMATION));
+            let written = object.type_name.to_string();
+            let id = info.id.unwrap_or("animation");
+            if self.scripted || (is_animation && !holds) {
+                let call = if is_animation {
+                    format!("start it here (`{name}: {id}.start()`)")
+                } else {
+                    "say here what it is to do".to_string()
+                };
+                self.errors.push(Error::new(
+                    format!("a handler is a script, not an object: write the {written} outside `{name}` with an id, and {call}"),
+                    span,
+                ));
+                runs = false;
+            } else if !is_animation {
+                self.errors.push(Error::new(
+                    format!("cannot assign object type {written} with no default method to `{name}`: write it outside the handler with an id, and say here what it is to do"),
+                    span,
+                ));
+                runs = false;
+            } else {
+                self.warnings.push(Error::new(
+                    format!("an object given to a signal handler is deprecated: write the {written} outside `{name}` with an id, and start it here (`{name}: {id}.start()`)"),
+                    object.type_name.span,
+                ));
+            }
+        }
+        if !runs {
+            return b.void_0();
+        }
+        let handle = tree.handle(index);
+        let animations = self.value(value, types::no_property());
+        self.starts += 1;
+        let start = format!("$start{}", self.starts);
+        let made = b.call(b.id("$starts"), [b.id(handle), b.arrow(&[], animations)]);
+        self.frame().push(b.const_(&start, made));
+        self.uses.kernel.insert("$starts");
+        self.uses.handles.insert(handle.to_string());
+        let handler = b.id(&start);
+        built.starts.push(start);
+        handler
     }
 
     /// `(text = label.text) => ...`: a handler of a change Qt tells with what
@@ -1595,6 +1694,9 @@ fn typed(type_name: &str, is_list: bool) -> Option<&'static str> {
         _ => None,
     }
 }
+
+/// What every animation is, in Qt's table and in Ljós's own.
+const ANIMATION: &[&str] = &["QQuickAbstractAnimation", "QtQuick.Animation"];
 
 /// Whether `class` is the class of QtQml's `name` in either table: Qt's
 /// (`QQmlComponent`, `QObject`) or Ljós's own (`QtQml.Component`).

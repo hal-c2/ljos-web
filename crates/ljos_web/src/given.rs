@@ -268,7 +268,13 @@ pub fn compile(request: &Request) -> Result<Compiled, Vec<Diagnostic>> {
             }
         }
         let output = match compiled.result {
-            Ok(output) => output,
+            Ok(output) => {
+                warnings.extend(output.warnings.iter().map(|warning| {
+                    let (line, column) = warning.position(&compiled.source);
+                    format!("{}:{line}:{column}: {}", named(&file), warning.message)
+                }));
+                output
+            }
             Err(errors) => {
                 diagnostics.extend(
                     errors

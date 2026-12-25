@@ -742,3 +742,38 @@ fn a_script_shares_its_name_with_no_other_import() {
         }
     }
 }
+
+#[test]
+fn an_animation_given_to_a_handler_is_warned_of_at_its_place() {
+    let files = BTreeMap::from([
+        (
+            "Main.qml".to_string(),
+            "import QtQuick\nItem {\n    Panel { }\n    Panel { }\n}\n".to_string(),
+        ),
+        (
+            "Panel.qml".to_string(),
+            "import QtQuick\nItem {\n    signal go\n    onGo: PauseAnimation { }\n}\n".to_string(),
+        ),
+    ]);
+    const SAID: &str = "4:11: an object given to a signal handler is deprecated: write the PauseAnimation outside `onGo` with an id, and start it here (`onGo: animation.start()`)";
+    // Once, however many use the file.
+    let compiled = compile(&request(files.clone(), "Main.qml")).expect("compiles");
+    assert_eq!(compiled.warnings, [format!("Panel.qml:{SAID}")]);
+
+    // And `qmlc` says it of the file it compiles, not of one that uses it.
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("given-handler");
+    std::fs::create_dir_all(&dir).expect("scratch directory");
+    for (name, text) in &files {
+        std::fs::write(dir.join(name), text).expect("writable");
+    }
+    let said = |file: &str| {
+        let stderr = run_qmlc(&dir, &[], file).stderr;
+        String::from_utf8(stderr).expect("UTF-8 output")
+    };
+    let panel = dir.join("Panel.qml");
+    assert_eq!(
+        said("Panel.qml"),
+        format!("warning: {}:{SAID}\n", panel.display())
+    );
+    assert_eq!(said("Main.qml"), "");
+}

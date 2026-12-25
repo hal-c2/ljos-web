@@ -123,7 +123,8 @@ pub(crate) fn name(index: usize) -> String {
 
 /// The statement that declares what makes the component `text` is, the
 /// `index`th of the file `options` is of, whose component is `own`. What its
-/// module would import is added to `imports`, which are the file's.
+/// module would import is added to `imports`, which are the file's. With it
+/// what is to be warned of in the text.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn declare<'a>(
     b: B<'a>,
@@ -134,7 +135,7 @@ pub(crate) fn declare<'a>(
     files: &mut usize,
     own: &str,
     imports: &mut Vec<Statement<'a>>,
-) -> Result<Statement<'a>, Vec<Error>> {
+) -> Result<(Statement<'a>, Vec<Error>), Vec<Error>> {
     // Read from where it is written, so that what is said of it is said of
     // that place in the file.
     let from = text.span.start as usize + 1;
@@ -179,7 +180,8 @@ pub(crate) fn declare<'a>(
     // `Qt.createQmlObject`'s text is QML whichever file gives it, so it
     // has no prelude.
     project.insert_document(&options.name, &parsed.document, Dialect::Qml);
-    let program = super::lower_from(b, source, parsed.document, &project, &options, files, true)?;
+    let (program, warnings) =
+        super::lower_from(b, source, parsed.document, &project, &options, files, true)?;
 
     let mut body = b.vec();
     let mut component = None;
@@ -221,7 +223,7 @@ pub(crate) fn declare<'a>(
     } else {
         b.arrow_block(&given, body)
     };
-    Ok(b.const_(&name(index), made))
+    Ok((b.const_(&name(index), made), warnings))
 }
 
 const UNREAD: &str =

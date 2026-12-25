@@ -3081,3 +3081,176 @@ fn a_directory_s_plain_file_comes_before_its_ui_file() {
         assert!(!code.contains("Screen.ui.qml"), "{code}");
     }
 }
+
+/// What compiling `source` warns of, each as `line: message`.
+fn warnings(source: &str) -> Vec<String> {
+    let options = Options {
+        name: "Sample".to_string(),
+        ..Options::default()
+    };
+    compile(source, &options)
+        .unwrap_or_else(|errors| panic!("{errors:?}"))
+        .warnings
+        .iter()
+        .map(|warning| format!("{}: {}", warning.position(source).0, warning.message))
+        .collect()
+}
+
+#[test]
+fn an_animation_given_to_a_handler_is_made_once_and_started() {
+    // Qt 6.11 makes it with the object whose handler it is, knows it by its
+    // id, and has the signal call its `start()`.
+    let source = r#"import QtQuick
+Item {
+    id: root
+    signal go(int by)
+    property bool busy: fade.running
+    onGo: NumberAnimation { id: fade; target: root; property: "x"; to: 9 }
+}"#;
+    let code = lowered(source);
+    assert_contains(
+        &code,
+        "const $start1 = $starts(root, () => <NumberAnimation",
+    );
+    assert_contains(&code, "onGo={$start1}");
+    assert_contains(&code, "$attach={[$start1]}");
+    assert_contains(&code, "busy={fade.running}");
+    assert_eq!(code.matches("<NumberAnimation").count(), 1, "{code}");
+    assert_eq!(
+        warnings(source),
+        [
+            "6: an object given to a signal handler is deprecated: write the NumberAnimation outside `onGo` with an id, and start it here (`onGo: fade.start()`)"
+        ]
+    );
+}
+
+#[test]
+fn every_kind_of_handler_starts_the_animations_it_is_given() {
+    for (handler, attribute) in [
+        ("Component.onCompleted", "Component$onCompleted={$start1}"),
+        ("Keys.onPressed", "Keys$onPressed={$start1}"),
+        ("onXChanged", "onXChanged={$start1}"),
+        (
+            "anchors.onTopMarginChanged",
+            "anchors$onTopMarginChanged={$start1}",
+        ),
+    ] {
+        let source =
+            format!("import QtQuick\nItem {{\n    {handler}: PauseAnimation {{ duration: 5 }}\n}}");
+        let code = lowered(&source);
+        assert_contains(&code, "= $starts(");
+        assert_contains(&code, attribute);
+        let said = warnings(&source);
+        assert_eq!(said.len(), 1, "{said:?}");
+        assert_contains(
+            &said[0],
+            "3: an object given to a signal handler is deprecated",
+        );
+        assert_contains(&said[0], &format!("`{handler}: animation.start()`"));
+    }
+    // An attached type's own and what starts the animation are both told of
+    // the object.
+    let code = lowered(
+        "import QtQuick\nItem { Keys.onPressed: PauseAnimation { } onXChanged: PauseAnimation { } }",
+    );
+    assert_contains(&code, "Keys,\n\t\t$start1,\n\t\t$start2\n\t]}");
+}
+
+#[test]
+fn a_list_of_animations_given_to_a_handler_all_start() {
+    let source = r#"import QtQuick
+Item {
+    signal go
+    onGo: [
+        NumberAnimation { property: "x"; to: 9 },
+        ScriptAction { script: console.log("told") }
+    ]
+}"#;
+    let code = lowered(source);
+    assert_eq!(code.matches("$starts(").count(), 1, "{code}");
+    let said = warnings(source);
+    assert_eq!(said.len(), 2, "{said:?}");
+    assert_contains(&said[0], "5: ");
+    assert_contains(&said[0], "write the NumberAnimation outside `onGo`");
+    assert_contains(&said[1], "6: ");
+    assert_contains(&said[1], "write the ScriptAction outside `onGo`");
+}
+
+#[test]
+fn a_file_s_own_animation_is_one_to_a_handler() {
+    let files = [
+        (
+            "Sample",
+            "import QtQuick\nItem { signal go; onGo: Fade { } }",
+        ),
+        ("Fade", "import QtQuick\nSequentialAnimation { }"),
+        ("Badge", "import QtQuick\nRectangle { }"),
+    ];
+    let code = lowered_in(&files, "Sample").unwrap_or_else(|errors| panic!("{errors:?}"));
+    assert_contains(&code, "= $starts(");
+    let files = [
+        (
+            "Sample",
+            "import QtQuick\nItem { signal go; onGo: Badge { } }",
+        ),
+        files[2],
+    ];
+    let errors = lowered_in(&files, "Sample").unwrap_err();
+    assert_contains(
+        &errors.join("\n"),
+        "cannot assign object type Badge with no default method to `onGo`",
+    );
+}
+
+#[test]
+fn an_object_with_nothing_to_start_is_no_handler() {
+    // Qt 6.11: "Cannot assign object type X with no default method".
+    for (kind, of) in [
+        ("Timer", "Timer { interval: 5 }"),
+        ("QtObject", "QtObject { }"),
+        ("Rectangle", "Rectangle { }"),
+        ("Transition", "Transition { }"),
+        ("Rectangle", "[PauseAnimation { }, Rectangle { }]"),
+    ] {
+        let said = errors(&format!("import QtQuick\nItem {{ signal go; onGo: {of} }}"));
+        assert_eq!(said.len(), 1, "{said:?}");
+        assert_contains(
+            &said[0],
+            &format!(
+                "cannot assign object type {kind} with no default method to `onGo`: write it outside the handler with an id, and say here what it is to do"
+            ),
+        );
+    }
+}
+
+#[test]
+fn what_holds_no_object_has_no_animation_in_a_handler() {
+    // Qt 6.11: "Connections: nested objects not allowed", and
+    // "PropertyChanges does not support creating state-specific objects."
+    let said = errors(
+        r#"import QtQuick
+Item {
+    id: root
+    signal go
+    Connections { target: root; onGo: PauseAnimation { id: wait } }
+}"#,
+    );
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert_contains(
+        &said[0],
+        "a handler is a script, not an object: write the PauseAnimation outside `onGo` with an id, and start it here (`onGo: wait.start()`)",
+    );
+    let said = errors(
+        r#"import QtQuick
+Item {
+    id: root
+    signal go
+    states: State { PropertyChanges { target: root; onGo: PauseAnimation { } } }
+}"#,
+    );
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert_contains(
+        &said[0],
+        "a handler in a PropertyChanges is a script, not an object",
+    );
+}
