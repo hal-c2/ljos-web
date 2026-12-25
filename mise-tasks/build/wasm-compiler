@@ -16,11 +16,14 @@ build() {
 # 2dafe70a): memory-packing splits the data segments and inlining copies
 # bodies, both fewer bytes that compress worse. Without those three passes
 # it is 4,563,683 B raw, 1,366,194 B gzip and 1,005,882 B brotli, from
-# 5,184,120 B, 1,439,614 B and 1,028,701 B (#480). The features are what
+# 5,184,120 B, 1,439,614 B and 1,028,701 B (#480). gufa, first, finds what
+# no caller ever passes and no global ever holds, across the whole program,
+# and -Oz takes out what that leaves dead: the build with schemas goes from
+# 1,760,173 B to 1,697,716 B gzip at ljos-ui d1f8cc09. The features are what
 # rustc's wasm32 target emits; wasm-opt refuses what it is not told of.
 shrink() {
   local out=$1
-  wasm-opt -Oz --skip-pass=memory-packing --skip-pass=inlining-optimizing --skip-pass=inlining \
+  wasm-opt --gufa -Oz --skip-pass=memory-packing --skip-pass=inlining-optimizing --skip-pass=inlining \
     --enable-bulk-memory --enable-sign-ext --enable-mutable-globals \
     --enable-nontrapping-float-to-int --enable-multivalue --enable-reference-types \
     "$wasm" -o "$out"

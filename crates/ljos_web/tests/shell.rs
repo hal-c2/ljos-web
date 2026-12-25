@@ -470,7 +470,7 @@ fn a_block_s_state_is_written_only_by_the_block() {
 #[test]
 fn a_shell_calls_only_its_blocks_actions() {
     let diagnostics = refused(&shell_with("    MouseArea { onClicked: basket.destroy() }"));
-    says(&diagnostics, 6, "not an action");
+    says(&diagnostics, 6, "Basket has no action `destroy`");
     says(
         &refused(&shell_with("    Text { text: new Date() }")),
         6,
