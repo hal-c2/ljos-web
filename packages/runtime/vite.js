@@ -1083,6 +1083,19 @@ export default function qml({
   // The QML files asked for by their own address in a dev server, which no
   // module imports yet, and what each theme module looks at.
   const addressed = new Set();
+  // The files with a module of their own as entries (`ENTRY`).
+  const entered = new Set();
+  // The modules written here that an import of the page came to, and the
+  // styles its Qt QML is in. A dev server is asked for any address, and the
+  // names of these modules have paths in them: one no import came to is not
+  // made, or it would open what Vite does not serve (Vite serves whatever
+  // file a module it made imports).
+  const issued = new Set();
+  const issue = (id) => {
+    issued.add(id);
+    return id;
+  };
+  const carriers = new Set();
   // Of each offer (`offerOf`), the first file that makes a ShellLoader
   // with it: what the page offers is put together as that file sees it
   // (`PAGE`).
@@ -1393,7 +1406,10 @@ export default function qml({
     const settings = chosen || /^QtQuick\/Controls\/[A-Z]\w*$/.test(module) ? set(importer) : null;
     // In letters an address keeps as they are, whoever passes it on.
     if (settings) query.set("controls", Buffer.from(JSON.stringify(settings)).toString("base64url"));
-    if (carry && swayed(module)) query.set(FOR, carry);
+    if (carry && swayed(module)) {
+      query.set(FOR, carry);
+      carriers.add(carry);
+    }
     return `${VIRTUAL}${module}${query.size > 0 ? `?${query}` : ""}`;
   };
   // What a module is made of, in the order that decides whose a name is:
@@ -1468,7 +1484,10 @@ export default function qml({
       return { optimizeDeps, build, server: { fs: { allow: [...allowed, ...searched] } } };
     },
     async resolveId(source, importer, options) {
-      if (source.startsWith(VIRTUAL) || source.startsWith(ENTRY) || source.startsWith(THEME) || source.startsWith(WHOLE) || source.startsWith(PAGE) || source.startsWith(OFFER)) return source;
+      // Asked of a dev server by its address, which Vite resolves as the
+      // root's page would.
+      const address = serving && (!importer || importer === join(base, "index.html"));
+      if (source.startsWith(WRITTEN)) return address ? source : issue(source);
       const dumped = standIn(source, importer, base);
       if (dumped) {
         const face = facesAt && faceOf(facesAt, dumped);
@@ -1483,25 +1502,25 @@ export default function qml({
         const file = resolved.id.split("?")[0];
         // Qt's own QML, and Ljós's, is no page's.
         if (ownRootOf(file)) return resolved;
-        // Asked of a dev server by its address, which Vite resolves as the
-        // root's page would, a file is its own module.
-        if (serving && (!importer || importer === join(base, "index.html"))) {
+        // By its address a file is its own module.
+        if (address) {
           addressed.add(file);
           return resolved;
         }
-        return `${ENTRY}${resolved.id}`;
+        entered.add(file);
+        return issue(`${ENTRY}${resolved.id}`);
       }
       const kept = source.match(PRESENT_OF)?.[1];
       if (kept && has(kept)) {
         const id = virtualOf(kept, importer);
-        return `${id}${id.includes("?") ? "&" : "?"}${PRESENT}`;
+        return issue(`${id}${id.includes("?") ? "&" : "?"}${PRESENT}`);
       }
       const module = source.match(MODULE)?.[1];
       if (module && has(module)) {
         const id = virtualOf(module, importer);
         // A server sends each module as it is asked for: there is no first
         // load to keep it out of.
-        return options?.kind === "dynamic-import" && !serving ? `${WHOLE}${id}` : id;
+        return issue(options?.kind === "dynamic-import" && !serving ? `${WHOLE}${id}` : id);
       }
       // Vite's dependency scan reads every page before one is asked for:
       // a Qt module this machine's Qt does not have is no dependency to
@@ -1560,6 +1579,10 @@ export default function qml({
       return { ...resolved, id: `${resolved.id}?${SCRIPT}` };
     },
     async load(id) {
+      const style = bespoke(carried(id));
+      if (serving && (id.startsWith(WRITTEN) ? !issued.has(id) : style && !carriers.has(style))) {
+        this.error(`${id.replaceAll("\0", " ").trim()} is not served: no import of the page came to it`);
+      }
       if (id.startsWith(THEME)) {
         const { json, error, watched } = check(id);
         themes.set(id, watched);
@@ -1854,7 +1877,11 @@ export default function qml({
         code = givesOffer(code, "$ljosOffer");
         code += `\nimport { offer as $ljosOffer } from ${JSON.stringify(`${OFFER}${key}`)};\n(globalThis[${OFFERS}] ??= new Set()).add($ljosOffer);\n`;
       }
-      if (addressed.has(file)) code += `\n${(await entryLines(this, file, component)).join("\n")}\n`;
+      // An entry saved is given what an entry is here as well: what is
+      // mounted from it takes this module's component, not its entry's, and
+      // is not to take one whose theme or blocks are refused.
+      const saved = serving && entered.has(file) && this.environment.moduleGraph.getModuleById(id)?.lastHMRTimestamp > 0;
+      if (addressed.has(file) || saved) code += `\n${(await entryLines(this, file, component)).join("\n")}\n`;
       // A dev server keeps a page's state on a save: what is mounted from
       // the file takes the new component (`reload.js`). With nothing mounted
       // from it, what imported it runs again. A file that does not compile
@@ -1941,7 +1968,12 @@ export default function qml({
       for (const kept of compiled.keys()) if (dirname(kept) === directory) compiled.delete(kept);
       for (const module of affected) compiled.delete(module.file);
       const seen = new Set();
-      for (const module of affected) graph.invalidateModule(module, seen, timestamp, true);
+      for (const module of affected) {
+        graph.invalidateModule(module, seen, timestamp, true);
+        // Which blocks an entry uses is asked of again as well. Vite keeps
+        // what an importer said, but for the address of what it imports.
+        for (const importer of module.importers) if (importer.id?.startsWith(ENTRY)) graph.invalidateModule(importer, seen, timestamp, true);
+      }
       return [...affected].filter((module) => [...module.importers].some((importer) => !isQml(importer)));
     },
   };

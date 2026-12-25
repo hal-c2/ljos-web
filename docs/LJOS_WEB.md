@@ -879,7 +879,16 @@ made again, so a change keeps all state.
   import is come to first. What the modules the plugin writes import (a
   whole QML module, what a page offers) is QML's, and no entry; neither is
   any QML of Qt's or of Ljós's controls. A file a dev server is asked for
-  by its address, which nothing imports, has both in its own module.
+  by its address, which nothing imports, has both in its own module. A file
+  a script's import came to first and that is then asked for by its address
+  is the module it was loaded as: neither its theme nor its `$live` is in
+  it until the file is saved. A save is checked as the entry was, and what
+  replaces the mounted root has both.
+- DECISION: a dev server makes a module the plugin writes only when an
+  import of the page came to it. Such a module's name has a path in it (a
+  file, a project, a style's directory), and Vite serves every file that a
+  module it has made imports, so a name made up by whoever asks would give
+  out files outside `server.fs.allow`.
 - DECISION: the theme is checked when the entry loads too, so a host that
   compiles through Vite (`transformRequest`) hears the refusal as the
   entry failing, with the diagnostics.
