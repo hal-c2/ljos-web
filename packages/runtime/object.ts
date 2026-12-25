@@ -2450,13 +2450,15 @@ export function effect<T>(compute: () => T, apply: (value: T, previous?: T) => u
   whenComplete(() => createRenderEffect(compute, (...args: [T, T?]) => settled(apply, ...args) as undefined));
 }
 
-// What `make` makes: objects (a file's, those in it), a property's `value`
-// as its binding makes it, or an object made `apart` from the tree that asks
-// for it.
-type Making = "objects" | "value" | "apart";
-
-function complete<T>(make: () => T, making: Making = "objects"): T {
-  if (waiting && !(making === "apart" && valued)) return make();
+// What `make` makes, where that is not the objects of a file or those in it:
+// a property's `value` as its binding makes it, or an object made `apart`
+// from the tree that asks for it.
+function complete<T>(make: () => T, making?: "value" | "apart"): T {
+  // The objects of a file are complete with those that hold them. A value
+  // made inside another (the Loader a control's `contentItem: Component {}`
+  // makes) is not: the binding that asked for it reads it next, and must find
+  // what it makes of itself (its item), or it keeps what it read too early.
+  if (waiting && !(valued && making)) return make();
   // Nothing is settled while a binding is evaluated: what changes would
   // reach the binding as a change it made itself, and it would keep what it
   // read before (the Solid kernel's). An object made as a property's value

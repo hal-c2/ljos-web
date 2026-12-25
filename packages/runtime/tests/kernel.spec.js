@@ -358,6 +358,17 @@ test("what createObject makes in a binding is complete before the call returns, 
   expect(order).toEqual([1, ["deeper completed", "held completed", "holder completed", "returned"]]);
 });
 
+test("a control whose part is given as a Component is as wide as what that part makes of itself", async ({ page }) => {
+  await open(page, "madepart");
+  const width = (name) => page.evaluate((name) => window.scene[name].width, name);
+  // Qt 6.11 takes an item there, not a Component, and is 60 wide for each
+  // written so, an asynchronous Loader's once it is loaded.
+  for (const name of ["loaded", "behind", "rowed", "inline", "tumbler"]) expect([name, await width(name)]).toEqual([name, 60]);
+  await expect.poll(() => width("late")).toBe(60);
+  // Each is told once that it is complete.
+  expect(await page.evaluate(() => window.scene.told.filter((what) => what === "loader completed").length)).toBe(1);
+});
+
 test("what a binding makes as it reads a property's value is told it is complete once the binding is done, on either kernel", async ({ page }) => {
   await open(page, "madevalue");
   const [height, order] = await page.evaluate(() => {
