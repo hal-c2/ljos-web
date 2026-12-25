@@ -782,6 +782,9 @@ const COMPILING_AT_ONCE = Math.max(1, availableParallelism());
 let compilesRunning = 0;
 const compilesWaiting = [];
 
+// What a line of what `qmlc` says begins with where it warns.
+const WARNING = "warning: ";
+
 // What `qmlc --compat-report-json` and `--schemas-json` said among the rest
 // of its stderr: each line that is a `{ kept, cause }` record, each that is
 // a `{ schemas, read, failed }` one, and the other lines as they are.
@@ -950,6 +953,9 @@ export async function compilerRun(qmlc, args, options = {}) {
 // - `kept`: a Map the plugin puts each file the pass kept in, by its path,
 //   with why, for a build that gives the list back (`buildSite`). Builds
 //   sharing it warn of a file once between them.
+// - `warned`: a Map likewise of what the compiler warned of (an animation
+//   given to a signal handler, a file it left out), for builds that are to
+//   say each once between them.
 // - `compileCache`: a directory where the compiles of Qt's own QML and of
 //   Ljós's (the modules every page imports alike) are kept for every build
 //   that names it, in this process or another (compile-cache.js): the
@@ -983,6 +989,7 @@ export default function qml({
   compileCache = process.env.LJOS_WEB_COMPILE_CACHE || null,
   compat = "keep",
   kept: passKept = new Map(),
+  warned = new Map(),
 } = {}) {
   let asked;
   const found = () => (asked ??= installed());
@@ -1868,6 +1875,20 @@ export default function qml({
       // Named from the project's root, which `qmlc` was told, else Vite's.
       const { records, schemas, rest } = saidRecords(result.stderr);
       if (result.status !== 0) this.error(rest.trim());
+      const rootAt = given.indexOf("--root");
+      const from = [rootAt >= 0 ? given[rootAt + 1] : null, base].filter(Boolean).map((dir) => (existsSync(dir) ? realpathSync(dir) : dir));
+      // What it warns of, each once, whichever of the project's files was
+      // compiled when it was said; and again where a file that no longer
+      // had it has it once more. Its own files are not the project's.
+      if (!own) {
+        const lines = new Set(rest.split("\n").filter((line) => line.startsWith(WARNING)));
+        for (const [line, by] of warned) if (by === file && !lines.has(line)) warned.delete(line);
+        for (const line of lines) {
+          if (warned.has(line)) continue;
+          warned.set(line, file);
+          this.warn(from.reduce((said, dir) => said.replaceAll(dir + sep, ""), line.slice(WARNING.length)));
+        }
+      }
       // What the schemas of its tools come from: the compiled module may
       // import none of it (an `import type` leaves nothing). A dev server
       // only watches it, as Vite takes a file added to a module for an
@@ -1881,8 +1902,6 @@ export default function qml({
       for (const { failed } of schemas) {
         if (failed !== undefined) this.warn(`${relative(base, file)}: its tools have no schemas from their types, only those written by hand: ${failed}`);
       }
-      const rootAt = given.indexOf("--root");
-      const from = [rootAt >= 0 ? given[rootAt + 1] : null, base].filter(Boolean).map((dir) => (existsSync(dir) ? realpathSync(dir) : dir));
       for (const { kept: path, cause } of records) {
         if (passKept.get(path) === cause) continue;
         passKept.set(path, cause);

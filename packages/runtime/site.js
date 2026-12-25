@@ -1739,6 +1739,8 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
   // What the pass kept as written under compat lower, by path, with why:
   // the plugin warns of each, and the result gives them back.
   const kept = new Map();
+  // What the compiler warned of, said once between the site's builds.
+  const warned = new Map();
   try {
     const source = languages.source ?? "en";
     writeFileSync(join(stage, "index.html"), PAGE.replace('<html lang="en">', `<html lang="${source.replace(/[^A-Za-z0-9_-]/gu, "")}"${rightToLeft(source) ? ' dir="rtl"' : ""}>`));
@@ -1844,7 +1846,7 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
         for (const id of entry) if (!later.has(id)) firstOnly.add(id);
       },
     };
-    const plugin = () => qml({ qmlc, args: ["--root", dir], qt, styles, compat, standins, theme: theme ? join(dir, theme) : false, liveShell, offerModules, answers, compileCache, inspect: placed, kept });
+    const plugin = () => qml({ qmlc, args: ["--root", dir], qt, styles, compat, standins, theme: theme ? join(dir, theme) : false, liveShell, offerModules, answers, compileCache, inspect: placed, kept, warned });
     // The page's build and, for a prerender, the server bundle of the same
     // entry, at once: neither reads what the other writes, and each has a
     // plugin of its own. A file's compile runs beside the others

@@ -154,6 +154,19 @@ impl Default for Options {
 pub struct Output {
     pub code: String,
     pub map: Option<String>,
+    /// What the file has that Qt warns of as it loads it, and runs.
+    pub warnings: Vec<Error>,
+}
+
+impl Output {
+    /// A module with neither a map nor anything to warn of.
+    fn plain(code: String) -> Self {
+        Self {
+            code,
+            map: None,
+            warnings: Vec::new(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -217,7 +230,7 @@ impl From<ljos_syntax::Diagnostic> for Error {
 /// component.
 pub fn compile(source: &str, options: &Options) -> Result<Output, Vec<Error>> {
     let allocator = Allocator::default();
-    let (program, target) = lower(&allocator, source, options)?;
+    let (program, target, warnings) = lower(&allocator, source, options)?;
     let mut solid = options.solid.clone();
     // The lowering never writes `<Show>`, so Solid's Show pass, which builds
     // the whole program's scoping before it looks for one, would only cost a
@@ -238,6 +251,7 @@ pub fn compile(source: &str, options: &Options) -> Result<Output, Vec<Error>> {
         .map(|output| Output {
             code: output.code,
             map: output.source_map,
+            warnings,
         })
         .map_err(|error| vec![Error::new(error.to_string(), Span::default())])
 }
@@ -245,7 +259,7 @@ pub fn compile(source: &str, options: &Options) -> Result<Output, Vec<Error>> {
 /// Compiles a script a QML file imports (`import "logic.js" as Logic`) to
 /// the module that import is: what the script declares, exported.
 pub fn compile_script(source: &str, options: &Options) -> Result<Output, Vec<Error>> {
-    quick::script::compile(source, options).map(|code| Output { code, map: None })
+    quick::script::compile(source, options).map(Output::plain)
 }
 
 /// Whether `path` names a TypeScript module a QML file imports by path:
@@ -264,7 +278,7 @@ pub fn compile_module(
     taken: bool,
     options: &Options,
 ) -> Result<Output, Vec<Error>> {
-    quick::module::compile(source, name, taken, options).map(|code| Output { code, map: None })
+    quick::module::compile(source, name, taken, options).map(Output::plain)
 }
 
 /// What a file imports, read as compiling it reads it: the modules it names
@@ -339,7 +353,7 @@ pub fn plain_module_imports(source: &str, name: &str) -> Result<Imports, Vec<Err
 /// it is here to look at what the lowering built.
 pub fn lowered_source(source: &str, options: &Options) -> Result<String, Vec<Error>> {
     let allocator = Allocator::default();
-    let (program, _) = lower(&allocator, source, options)?;
+    let (program, ..) = lower(&allocator, source, options)?;
     Ok(oxc_codegen::Codegen::new().build(&program).code)
 }
 
@@ -388,11 +402,12 @@ enum Target {
     Quick,
 }
 
+/// The module, what it is for, and what is to be warned of in the file.
 fn lower<'a>(
     allocator: &'a Allocator,
     source: &'a str,
     options: &Options,
-) -> Result<(Program<'a>, Target), Vec<Error>> {
+) -> Result<(Program<'a>, Target, Vec<Error>), Vec<Error>> {
     let parsed = ljos_syntax::parse(allocator, source);
     if !parsed.diagnostics.is_empty() {
         return Err(parsed.diagnostics.into_iter().map(Error::from).collect());
@@ -408,8 +423,8 @@ fn lower<'a>(
     let types = Types::of(&parsed.document.imports);
     let b = B::new(allocator);
     if !types.has_dialect() {
-        let program = quick::lower(b, source, parsed.document, &project, options)?;
-        return Ok((program, Target::Quick));
+        let (program, warnings) = quick::lower(b, source, parsed.document, &project, options)?;
+        return Ok((program, Target::Quick, warnings));
     }
     let usages = project.usages();
 
@@ -456,5 +471,5 @@ fn lower<'a>(
     for (index, import) in imports.into_iter().enumerate() {
         program.body.insert(index, import);
     }
-    Ok((program, Target::Dialect))
+    Ok((program, Target::Dialect, Vec::new()))
 }

@@ -26,13 +26,14 @@ use oxc_ast::ast::Program;
 use self::{lower::Lower, scope::Tree, types::Types};
 use crate::{Error, Options, build::B, project::Project};
 
+/// The module, and what is to be warned of in the file.
 pub(crate) fn lower<'a>(
     b: B<'a>,
     source: &'a str,
     document: LjosDocument<'a>,
     project: &Project,
     options: &Options,
-) -> Result<Program<'a>, Vec<Error>> {
+) -> Result<(Program<'a>, Vec<Error>), Vec<Error>> {
     // A file compiled by itself knows nothing of its project's modules.
     if options.project.is_some() {
         let errors = uninstalled(&document, project, options);
@@ -301,7 +302,7 @@ fn lower_from<'a>(
     options: &Options,
     files: &mut usize,
     text: bool,
-) -> Result<Program<'a>, Vec<Error>> {
+) -> Result<(Program<'a>, Vec<Error>), Vec<Error>> {
     let types = Types {
         project,
         file: &options.name,
@@ -358,6 +359,8 @@ fn lower_from<'a>(
     }
     lower.assigned = options.urls_on_assignment;
     lower.draws = options.shader_type;
+    // A text is QML whichever file gives it.
+    lower.scripted = options.dialect == crate::Dialect::Ljos && !text;
     if !text {
         lower.schemas = Some(&options.schemas);
     }
@@ -368,6 +371,7 @@ fn lower_from<'a>(
     let root = document.root.type_name.to_string();
     let (component, enums) = lower.component(&name, document.root, !is_singleton);
     errors.append(&mut lower.errors);
+    let mut warnings = std::mem::take(&mut lower.warnings);
 
     let mut body = b.vec();
     body.extend(std::mem::take(&mut lower.module));
@@ -558,7 +562,10 @@ fn lower_from<'a>(
     let mut made = Vec::new();
     for (index, text) in uses.texts.iter().enumerate() {
         match texts::declare(b, text, index, project, options, files, &name, &mut imports) {
-            Ok(statement) => made.push(statement),
+            Ok((statement, more)) => {
+                made.push(statement);
+                warnings.extend(more);
+            }
             Err(more) => errors.extend(more),
         }
     }
@@ -578,7 +585,7 @@ fn lower_from<'a>(
     for (index, import) in imports.into_iter().enumerate() {
         program.body.insert(index, import);
     }
-    Ok(program)
+    Ok((program, warnings))
 }
 
 #[cfg(test)]

@@ -929,3 +929,26 @@ fn qmlc(dir: &Path, args: &[&str], file: &str) -> String {
     );
     String::from_utf8(output.stdout).expect("UTF-8 output")
 }
+
+#[test]
+fn an_animation_given_to_a_handler_is_refused_in_a_ljos_file() {
+    // Qt runs it in a `.qml` file, and warns: a handler of Ljós's dialect is
+    // a script, whatever else is in the project.
+    const STARTS: &str = "import Ljos.Ui\n\nItem {\n    signal go\n    onGo: NumberAnimation { id: fade; property: \"x\"; to: 9 }\n}\n";
+    let refused = compile(&Request {
+        files: project(&[("Main.ljos", STARTS)]),
+        entry: "Main.ljos".to_string(),
+        ..Request::default()
+    })
+    .expect_err("refused");
+    assert_eq!(refused.len(), 1, "{refused:?}");
+    assert_eq!(refused[0].file.as_deref(), Some("Main.ljos"));
+    assert_eq!(refused[0].line, Some(5));
+    assert_eq!(
+        refused[0].message,
+        "a handler is a script, not an object: write the NumberAnimation outside `onGo` with an id, and start it here (`onGo: fade.start()`)"
+    );
+    // The same text in a `.qml` file runs, and is warned of.
+    let page = compiled(&project(&[("Main.qml", STARTS)]), "Main.qml", Compat::Keep);
+    assert_eq!(page.warnings.len(), 1, "{:?}", page.warnings);
+}
