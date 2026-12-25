@@ -1,3 +1,4 @@
+pragma Singleton
 import Ljos.Ui
 import Ljos.Core
 import Site
@@ -6,11 +7,16 @@ import "design-look.js" as DesignLook
 
 // Ljós's own controls and components draw in the shell's look, the one
 // bundle/tokens.js writes, wherever the site shows them: on an example's
-// stage, in a demo and on the components page. Made once the site first
-// shows one of them (Main.ljos), so it comes with them.
+// stage, in a demo and on the components page. Made as the site first
+// asks for one of them, before it is made (../dressed.js), so none is
+// painted without it; once made it stays, the one thing that gives them
+// their look.
 Item {
     id: holder
     visible: false
+
+    // What asks for the look in QML reads this (Native.ljos).
+    readonly property bool worn: true
 
     // Ljos.Design's colours are the shell's, on the window an example
     // runs in (`paper`): Ljos.Controls seeds its ground, text and accent

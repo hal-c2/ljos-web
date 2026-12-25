@@ -10,7 +10,8 @@
 // same, and also holds the arrival itself.
 import { expect, test } from "@playwright/test";
 
-const SWITCHER = /^(Switch shell|Current shell: \w+)$/;
+// The header's shell switcher, with its words or as an icon.
+export const SWITCHER = /^(Switch shell|Current shell: \w+)$/;
 const showing = (page) => page.evaluate(() => document.documentElement.dataset.ljosShellShowing);
 const swapped = (page) => page.waitForFunction(() => !document.documentElement.dataset.ljosSwap);
 

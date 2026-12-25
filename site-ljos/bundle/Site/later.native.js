@@ -6,7 +6,6 @@
 var shellChoices = Qt.resolvedUrl("ShellChoices.ljos");
 var languageChoices = Qt.resolvedUrl("LanguageChoices.ljos");
 var shellSource = Qt.resolvedUrl("ShellSource.ljos");
-var controlsLook = Qt.resolvedUrl("ControlsLook.ljos");
 var landing = Qt.resolvedUrl("Landing.ljos");
 var showcase = Qt.resolvedUrl("ShowcasePage.ljos");
 var review = Qt.resolvedUrl("ReviewPage.ljos");

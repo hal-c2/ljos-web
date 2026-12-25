@@ -5,6 +5,7 @@ import Site
 import "../nav.js" as Nav
 import "../observing.js" as Observing
 import "../host.js" as Host
+import "../dressed.js" as Dress
 
 // Where a live demo stands: a frame its own size from the first paint,
 // holding a picture of the demo and the words for it, so nothing below
@@ -213,7 +214,9 @@ Item {
         // no GPU device, and one the budget stops gives its device back.
         active: frame.runnable && runner.started
         component: frame.demo
-        source: frame.demo ? "" : frame.source
+        // With the shell's look for Ljós's own controls on, which a demo may
+        // be drawn with (dressed.js).
+        source: frame.demo ? "" : Dress.source(frame.source)
         opacity: frame.drawn ? 1 : 0
         Behavior on opacity {
             NumberAnimation {

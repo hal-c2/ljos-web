@@ -1444,7 +1444,12 @@ const shellChunks = Object.fromEntries(
     const file = `${shell[0].toUpperCase()}${shell.slice(1)}`;
     const chunk = chunks.find((name) => new RegExp(`^${file}-[\\w-]+\\.js$`).test(name));
     if (!chunk) throw new Error(`site-ljos: no ${file}-*.js chunk in ${assetsDir} to name for a reader who kept ${shell}`);
-    return [shell, closureOf([chunk])];
+    if (shell === "cyberpunk") return [shell, closureOf([chunk])];
+    // The two drawn with Ljós's own controls are put in once the look for
+    // them is on (bundle/dressed.js), so it is asked for with them.
+    const look = chunks.filter((name) => /^ControlsLook-[\w-]+\.js$/.test(name));
+    if (look.length === 0) throw new Error(`site-ljos: no ControlsLook-*.js chunk in ${assetsDir} for a reader who kept ${shell}`);
+    return [shell, closureOf([chunk, ...look])];
   }),
 );
 // What asks for a kept shell's modules, and the page's own, as the page

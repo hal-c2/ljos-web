@@ -43,6 +43,43 @@ Feature: Ljós's controls wear the shell's look everywhere on the site
       | desktop   | light  |
       | desktop   | dark   |
 
+  # #503: the look came beside what it is for, and what was drawn first
+  # was drawn in Ljos.Design's own blue until it was there.
+  Scenario Outline: What is drawn with the controls is drawn in the shell's look from its first frame
+    Given the reader's connection brings the look for the controls late
+    And the reader's system is in the <scheme> scheme
+    When <part> is first shown
+    Then no frame of it is painted in a colour only the controls' own look has
+
+    Examples:
+      | part                                         | scheme |
+      | the components page                          | light  |
+      | the components page                          | dark   |
+      | the components page in the Workbench shell   | light  |
+      | the components page in the Workbench shell   | dark   |
+      | an example's stage                           | light  |
+      | an example's stage                           | dark   |
+      | the field guide demo                         | light  |
+      | the field guide demo                         | dark   |
+      | the language choices                         | light  |
+      | the language choices                         | dark   |
+      | the shell choices                            | light  |
+      | the shell choices                            | dark   |
+      | a shell's source                             | light  |
+      | a shell's source                             | dark   |
+
+  # Each part above is first shown so, which says what those colours are.
+  Scenario: A reader whose browser never gets the look is still shown what the look is for
+    Given the reader's connection drops the look for the controls
+    When something drawn with the controls is first shown
+    Then it is drawn all the same, in the controls' own look
+
+  # Covered by site-ljos/tests/payload.spec.js.
+  Scenario: A page that shows no control fetches no look for them
+    When the reader opens a page
+    Then its first load holds no look for the controls
+    And neither does the front page's replay, played to its end
+
   # Covered by site-ljos/e2e/examples.spec.js ("a closed popup draws nothing").
   Scenario: A popup nothing opens leaves its stage as empty as before
     Given a stage holds its example in the shell's face
