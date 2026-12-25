@@ -16,6 +16,7 @@ import { DrawnJob, RUNNING, SmoothedJob, SpringJob, STOPPED } from "./animation/
 import { display, Property } from "./animation/property.js";
 import { draw } from "./drawn.ts";
 import { Item } from "./Item.js";
+import { Rows } from "./model.js";
 import { onCleanup, runWithOwner } from "solid-js";
 import { untrack } from "#kernel";
 
@@ -78,6 +79,7 @@ function hold(by, item, from) {
         const run = runs.get(item);
         if (!run) return;
         runs.delete(item);
+        run.by.going?.delete(run);
         halt(run);
       }),
     );
@@ -399,6 +401,8 @@ class Viewed extends Shift {
     super(self);
     this.state = self.$v;
     this.source = this.state.rows.source;
+    // The runs of those whose row is no more.
+    this.going = new Set();
     this.forget();
     this.listen(this.state.rows);
   }
@@ -422,6 +426,23 @@ class Viewed extends Shift {
     const { inserted, removed, moved, created, destroyed } = view;
     const content = this.self.$contentItem;
     let took = null;
+    // Another model or delegate: what the last one's rows left behind goes,
+    // whether or not there is a row still.
+    const { remove } = rows;
+    rows.remove = (index, count, reset) => {
+      if (reset) {
+        took = null;
+        this.end();
+        this.forget();
+      }
+      remove.call(rows, index, count, reset);
+    };
+    // The model was reset: as another one, where it had no rows too.
+    const { cleared } = rows;
+    rows.cleared = () => {
+      this.source = undefined;
+      cleared.call(rows);
+    };
     view.inserted = (index, count) => {
       // Another model, where there were no rows of the last one.
       if (!this.rows && rows.count === count && rows.source !== this.source) this.populating = true;
@@ -445,8 +466,6 @@ class Viewed extends Shift {
       took = null;
       if (reset) {
         this.populating = true;
-        this.end();
-        this.forget();
       } else if (!this.populating) {
         const all = this.changed(rows.count + count);
         const taken = take(all, index, count);
@@ -479,12 +498,11 @@ class Viewed extends Shift {
       const put = this.put.get(item);
       if (put) AXES.forEach((axis, index) => slot(item, axis).place(put[index]));
       this.leaving.push({
+        row,
         item,
         at,
         from,
         gone: () => {
-          // An ObjectModel's object may be another row's by now.
-          if (item.$delegate !== row) return;
           content.$remove(item);
           dispose?.();
         },
@@ -492,7 +510,9 @@ class Viewed extends Shift {
       this.self.$released?.(this.state, row);
       this.state.dirty = true;
     };
-    // One that was held where it was (delayremove.js) goes only now.
+    // One that is held where it was (delayremove.js) does not go yet.
+    this.stays = (row) => took?.delete(row);
+    // It goes only now.
     this.leaves = (row) => {
       took = null;
       if (this.populating) return;
@@ -501,23 +521,30 @@ class Viewed extends Shift {
     };
     view.created = (row) => {
       const item = row.$item;
-      if (item?.$node && (this.populating || this.rows)) {
-        const run = runs.get(item);
-        if (run) letGo(run);
-        this.from.set(item, shownAt(item));
-      }
+      if (item?.$node && (this.populating || this.rows)) this.from.set(item, shownAt(item));
       created(row);
     };
   }
 
-  // Those that were to be taken away are, at once.
+  // An ObjectModel's object may be another row's by now, of this view or of
+  // another.
+  own() {
+    this.leaving = this.leaving.filter(({ item, row }) => item.$delegate === row);
+    return this.leaving;
+  }
+
+  // Those that were to be taken away are, at once, and those on their way.
   end() {
-    for (const { item, gone } of this.leaving) {
+    for (const { item, gone } of this.own()) {
       const run = runs.get(item);
       if (run) letGo(run);
       gone();
     }
     this.leaving = [];
+    for (const run of [...this.going]) {
+      letGo(run);
+      run.gone();
+    }
   }
 
   // Whether the item is seen where it is at `at`.
@@ -627,23 +654,44 @@ class Viewed extends Shift {
       }
       return at - before;
     };
-    return this.leaving.map(({ item, at }) => [item, at]).sort((one, other) => other[1] - one[1]).map(([item, at]) => [item, index(at)]);
+    return this.own().map(({ item, at }) => [item, at]).sort((one, other) => other[1] - one[1]).map(([item, at]) => [item, index(at)]);
   }
 
   done() {
     this.populating = false;
     this.source = this.state.rows.source;
     this.put = new Map(this.live().map(({ $item: item }) => [item, placedAt(item)]));
-    const leaving = this.leaving;
+    const leaving = this.own();
     this.forget();
     if (!leaving.length) return;
     const taken = wanted(this.self, "remove");
     for (const { item, from, gone } of leaving) {
-      if (taken) hold(this, item, from).gone = gone;
-      else gone();
+      if (!taken) {
+        gone();
+        continue;
+      }
+      const run = hold(this, item, from);
+      this.going.add(run);
+      run.gone = () => {
+        this.going.delete(run);
+        gone();
+      };
     }
   }
 }
+
+// An ObjectModel's object that is shown, again or by another view, is
+// where that has it: what moved it, or was taking it away, stops, as in Qt.
+const { row } = Rows.prototype;
+Rows.prototype.row = function (index) {
+  const item = this.live.has(index) ? null : this.source?.$objects?.[index];
+  const run = item && runs.get(item);
+  if (run) {
+    letGo(run);
+    run.gone?.();
+  }
+  return row.call(this, index);
+};
 
 // Called on a view with nothing, on a positioner with its items, and on an
 // arrangement with what it puts where, each with its `item`.

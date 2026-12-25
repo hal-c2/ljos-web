@@ -9,7 +9,7 @@
 import { getOwner, onCleanup, runWithOwner } from "solid-js";
 import { absent, defineType, onChange, settle, slot, whenCompleted } from "../../object.ts";
 import type { QObject, Signal } from "../../object.ts";
-import { AbstractListModel, modelIndex, track, touch } from "../../QtQuick/model.js";
+import { AbstractListModel, cleared, modelIndex, track, touch } from "../../QtQuick/model.js";
 import { read as readFile, watch } from "../../files.js";
 import { untrack } from "#kernel";
 
@@ -272,7 +272,7 @@ function apply(self: Model, next: Row[], status: number): void {
     self.modelAboutToBeReset();
     const length = self.$elements.length;
     self.$elements = [];
-    for (const view of views(self)) if (length) view.removed(0, length);
+    cleared(views(self), length);
     self.$roles = names;
     self.$element = {};
     for (const name of names) defineRole(self, name);

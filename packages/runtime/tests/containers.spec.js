@@ -382,6 +382,19 @@ test("the page a SwipeView is swiped to is the current one, of what is bound to 
   expect(await state()).toEqual([0, 0, 0, 1, 1, 1, 50]);
 });
 
+// As in Qt 6.11: the page is where it is shown last, and still the container's.
+test("a page that another view shows stays one of its SwipeView's", async ({ page }) => {
+  await open(page, "swipeview");
+  const answers = await page.evaluate(async () => {
+    const { view, borrower, borrowed } = window.scene;
+    const page = view.itemAt(1);
+    borrowed.append(page);
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    return [view.count, view.itemAt(1) === page, page.parent === borrower.contentItem, borrower.$node.contains(page.$node)];
+  });
+  expect(answers).toEqual([3, true, true, true]);
+});
+
 const CONTAINERS = [
   [
     [3, 0, "p0 p1 p2", 3],

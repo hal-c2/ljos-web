@@ -129,7 +129,7 @@ function status(self: Model, value: number, progress: number): void {
 }
 
 function clear(self: Model): void {
-  if (self.$elements.length) reset(self, []);
+  if (self.$elements.length) reset(self, [], undefined, true);
   slot(self, "count").write(0);
 }
 
@@ -162,6 +162,8 @@ function load(self: Model, { source, names, roles }: Wanted): void {
           self,
           rows,
           roles.map((role) => role.name),
+          // As Qt's does: a view tells `onRemove` of them.
+          true,
         );
         // The rows are counted before the model says it is ready.
         slot(self, "count").write(rows.length);

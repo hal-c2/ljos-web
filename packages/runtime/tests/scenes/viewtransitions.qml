@@ -10,6 +10,7 @@ Item {
 
     property alias fading: fading
     property alias faded: faded
+    property alias proxy: proxy
     property alias letters: letters
     property alias places: places
     property alias cells: cells
@@ -49,6 +50,7 @@ Item {
         color: "steelblue"
     }
 
+    SortFilterProxyModel { id: proxy; model: faded }
     ListModel { id: faded; ListElement { name: "a" } ListElement { name: "b" } }
     ListView {
         id: fading

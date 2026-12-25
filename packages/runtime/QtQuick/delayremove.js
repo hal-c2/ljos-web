@@ -8,8 +8,8 @@
 //
 // Only a page that names `delayRemove` loads this module (vite.js): it gives
 // the attached objects the property, and the views what it takes to keep it.
-import { createRoot, runWithOwner } from "solid-js";
-import { defineType, effect } from "../object.ts";
+import { createRoot, onCleanup, runWithOwner } from "solid-js";
+import { defineType, effect, heldBy } from "../object.ts";
 import { later } from "./animation/clock.js";
 import { GridView } from "./GridView.js";
 import { Item } from "./Item.js";
@@ -110,9 +110,8 @@ class Held {
     this.state = Object.defineProperties({}, { ...Object.fromEntries(through), rows: { get: () => this.shown } });
   }
 
-  // An ObjectModel's object may be shown by another view by now.
   get kept() {
-    return this.marks.filter(({ held, row }) => held && row.$item.$delegate === row);
+    return this.marks.filter(({ held }) => held);
   }
 
   // Where the model's row at `index` is shown, and where a held one is.
@@ -179,13 +178,16 @@ class Held {
   hold(row) {
     const mark = this.marks.find((mark) => mark.row === row && !mark.held);
     if (!mark) return false;
-    const { $type: type, $owner: owner, $v: state } = this.self;
-    const attached = row.$item.$attached?.[type.typeName];
+    const { $owner: owner, $v: state } = this.self;
+    const item = row.$item;
+    // By the name QML has for it, whatever a type made of the view is called.
+    const attached = item.$attached?.[state.grid ? "GridView" : "ListView"];
     if (!attached || !untrack(() => attached.delayRemove)) {
       this.marks.splice(this.marks.indexOf(mark), 1);
       return false;
     }
     mark.held = true;
+    this.self.$shift?.stays(row);
     row.$index = -1;
     touch(row, "index");
     if (!state.grid) {
@@ -199,6 +201,12 @@ class Held {
     runWithOwner(owner, () =>
       createRoot((dispose) => {
         mark.end = dispose;
+        // An ObjectModel's object that is shown again ends it, and so does
+        // one that is destroyed.
+        const end = () => this.free(mark, true);
+        item.$kept = end;
+        onCleanup(() => (item.$kept = null));
+        heldBy({ $remove: end }, [item]);
         effect(
           () => attached.delayRemove,
           // The handlers of the change have the item still, and may have it
@@ -219,11 +227,10 @@ class Held {
     if (!marks.includes(mark)) return;
     const { row } = mark;
     const state = self.$v;
-    const own = this.kept.includes(mark);
-    if (own && !state.grid && this.place(mark) < state.first) state.first--;
+    if (mark.held && !state.grid && this.place(mark) < state.first) state.first--;
     marks.splice(marks.indexOf(mark), 1);
     mark.end?.();
-    if (!own) return;
+    if (!mark.held) return;
     state.last = -1;
     state.fix = true;
     if (!back) self.$shift?.leaves(row);
@@ -238,7 +245,7 @@ class Held {
   }
 }
 
-const { insert, remove, move, discard } = Rows.prototype;
+const { insert, remove, row, move, discard } = Rows.prototype;
 
 Rows.prototype.insert = function (index, count, values) {
   if (count > 0) this.$held?.inserting(index, count);
@@ -249,6 +256,12 @@ Rows.prototype.remove = function (index, count, reset = false) {
   // A Repeater's rows are laid out by what is around it.
   else if (count > 0 && this.view.self?.$arrange) (this.$held ??= new Held(this)).removing(index, count);
   remove.call(this, index, count, reset);
+};
+// An object of an ObjectModel that another view still holds is no longer
+// that one's.
+Rows.prototype.row = function (index) {
+  if (!this.live.has(index)) this.source?.$objects?.[index]?.$kept?.();
+  return row.call(this, index);
 };
 Rows.prototype.move = function (from, to, count) {
   this.$held?.moving(from, to, count);

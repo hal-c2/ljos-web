@@ -120,6 +120,8 @@ test("a view shows a folder's rows, made again when the folder is read again", a
   const after = await page.evaluate(async () => {
     const { files, rows, log, table, folders } = window.objects;
     const seen = { log: log.filter((line) => !line.startsWith("destroyed")), destroyed: log.length, made: window.objects.made };
+    // The model was reset: a Repeater takes the last one down first.
+    seen.turn = log.filter((line) => line.startsWith("destroyed")).filter((line, index, all) => !index || index === all.length - 1);
     // The page says the folder has changed.
     table["host:/dir/sub"] = ["deep file.txt", "new.txt"];
     folders.changed("host:/dir");
@@ -141,6 +143,7 @@ test("a view shows a folder's rows, made again when the folder is read again", a
   expect(after).toEqual({
     log: ["status 2 8", "count 1", "status 1 1"],
     destroyed: 3 + 8,
+    turn: ["destroyed sub", "destroyed C.png"],
     made: 9,
     other: 1,
     told: 2,

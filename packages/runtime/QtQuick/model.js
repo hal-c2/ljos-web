@@ -61,8 +61,9 @@ export function modelIndex(model, row, column = 0) {
 // its readers, with `track` and `touch`); `$roles`, the names of the roles;
 // and `$observe(listener)`, which tells of rows `inserted(index, count)`,
 // `removed(index, count)` and `moved(from, to, count)`, after `$elements`
-// was changed, and of a new `role(name)`. A ListModel is one, and so is
-// whatever else is made from this: a model read from a file, a proxy.
+// was changed, and of a new `role(name)`. One that has a `cleared()` is told
+// that instead when every row goes for a reset. A ListModel is one, and so
+// is whatever else is made from this: a model read from a file, a proxy.
 export const AbstractListModel = defineType("AbstractListModel", QtObject, {
   // A QAbstractItemModel's, for a program that follows a model itself.
   signals: ["dataChanged", "rowsInserted", "rowsRemoved", "rowsMoved"],
@@ -118,12 +119,24 @@ function changed(model, row, names, given = names) {
   );
 }
 
+// The `count` rows of a model went for a reset. To a view that is as if it
+// was given another model: it hears of it where there were no rows too, as
+// it may still show one that was removed before. To the others, rows went.
+export function cleared(listeners, count) {
+  for (const listener of listeners) {
+    if (listener.cleared) listener.cleared();
+    else if (count) listener.removed(0, count);
+  }
+}
+
 // Every row of such a model replaced: `elements` are the new ones and
-// `roles` the names they have.
-export function reset(model, elements, roles = model.$roles) {
+// `roles` the names they have. Some models say of the old ones that they were
+// `removed`, and are not reset.
+export function reset(model, elements, roles = model.$roles, removed = false) {
   const length = model.$elements.length;
   model.$elements = elements;
-  if (length) for (const listener of model.$listeners) listener.removed(0, length);
+  if (!removed) cleared(model.$listeners, length);
+  else if (length) for (const listener of model.$listeners) listener.removed(0, length);
   const known = model.$roles;
   model.$roles = roles;
   for (const name of roles) {
@@ -495,7 +508,8 @@ function defineRowRole(proto, name) {
 // `view` is what uses the rows: `{ owner, parent(), inserted(index, count),
 // removed(index, count, rows, reset), moved(from, to, count) }` and,
 // optionally, `created(row)` and `destroyed(row, reset)`; `reset` is true
-// when every row goes at once, for another model or delegate. `self`, if given, is what a row's
+// when every row goes at once, for another model or delegate, or a reset of
+// the model. `self`, if given, is what a row's
 // `$view` is. A view that takes all its rows down at once the last first,
 // as a Repeater does, says `last`. A row has `$index`, `$value` and, once
 // made, `$item`: the delegate's object.
@@ -595,6 +609,16 @@ export class Rows {
     row.$value = value;
     row.$dispose = null;
     if (this.kind === OBJECTS) {
+      const parent = this.view.parent();
+      if (parent && value.$node && value.$parent !== parent) {
+        // The object is where it is shown, and in no other view any more. A
+        // Container (it has a `$model`) shows no item itself, and one that is
+        // taken out of it is no longer in its model.
+        const old = value.$parent;
+        if (!old?.$model) old?.$remove?.(value);
+        value.$parent = parent;
+        slot(value, "parent").changed();
+      }
       row.$item = value;
       value.$delegate = row;
     } else {
@@ -676,6 +700,10 @@ export class Rows {
 
   removed(index, count) {
     this.remove(index, count);
+  }
+
+  cleared() {
+    this.remove(0, this.count, true);
   }
 
   moved(from, to, count) {
