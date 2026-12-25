@@ -15,35 +15,67 @@ import { provide } from "../files.js";
 import { enclose, own } from "../guard.js";
 import { NEEDS_WASM, wasmWorks } from "../wasm-check.js";
 
-// The compiler is Rust, and there is no other: where the page cannot run
-// WebAssembly nothing is fetched, and every compile answers that it
-// cannot, so what the build prerendered stays shown.
-const url = new URL("./ljos_web_compiler.wasm", import.meta.url);
-const wasm = wasmWorks() ? WebAssembly.compileStreaming(fetch(url)) : null;
-let instance;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-// The wasm's answer to `request`. A panic in it aborts and leaves its
-// memory as it was then, so the next compile starts a new instance of the
-// module fetched once.
+// What asks the wasm at `url`, fetched on the first request; a fetch that
+// failed is tried again on the next. A panic in it aborts and leaves its
+// memory as it was then, so the next compile starts a new instance. The
+// compiler is Rust, and there is no other: where the page cannot run
+// WebAssembly nothing is fetched, and every compile answers that it
+// cannot, so what the build prerendered stays shown.
+function asker(url) {
+  let wasm;
+  let instance;
+  const fetched = () =>
+    (wasm ??= WebAssembly.compileStreaming(fetch(url)).catch((error) => {
+      wasm = undefined;
+      throw error;
+    }));
+  return async (request) => {
+    if (!wasmWorks()) return { diagnostics: [whole(NEEDS_WASM, request.entry)] };
+    instance ??= await WebAssembly.instantiate(await fetched());
+    const { memory, alloc, free, compile, answer_len } = instance.exports;
+    const bytes = encoder.encode(JSON.stringify(request));
+    try {
+      const at = alloc(bytes.length);
+      new Uint8Array(memory.buffer, at, bytes.length).set(bytes);
+      const answer = compile(at, bytes.length);
+      const length = answer_len();
+      const text = decoder.decode(new Uint8Array(memory.buffer, answer, length));
+      free(answer, length);
+      return JSON.parse(text);
+    } catch (error) {
+      instance = undefined;
+      return { diagnostics: [whole(`the compiler failed: ${error.message}`, request.entry)] };
+    }
+  };
+}
+const first = asker(new URL("./ljos_web_compiler.wasm", import.meta.url));
+const full = asker(new URL("./ljos_web_compiler_schemas.wasm", import.meta.url));
+
+// The first build writes no schemas and names the files whose tools' types
+// give one (`schemas`): the full build, fetched for these only, compiles
+// them again, and what comes after. Where it does not load, their tools
+// take any object.
+let typing = false;
 async function ask(request) {
-  if (!wasm) return { diagnostics: [whole(NEEDS_WASM, request.entry)] };
-  instance ??= await WebAssembly.instantiate(await wasm);
-  const { memory, alloc, free, compile, answer_len } = instance.exports;
-  const bytes = encoder.encode(JSON.stringify(request));
+  if (typing) return full(request);
+  const answer = await first(request);
+  if (!answer.schemas) return answer;
+  let why;
   try {
-    const at = alloc(bytes.length);
-    new Uint8Array(memory.buffer, at, bytes.length).set(bytes);
-    const answer = compile(at, bytes.length);
-    const length = answer_len();
-    const text = decoder.decode(new Uint8Array(memory.buffer, answer, length));
-    free(answer, length);
-    return JSON.parse(text);
+    const typed = await full(request);
+    if (!typed.diagnostics) {
+      typing = true;
+      return typed;
+    }
+    why = typed.diagnostics[0].message;
   } catch (error) {
-    instance = undefined;
-    return { diagnostics: [whole(`the compiler failed: ${error.message}`, request.entry)] };
+    why = `the compiler that writes them did not load: ${error.message}`;
   }
+  const unwritten = answer.schemas.map((file) => `the schemas of the tools in ${file} are not written from their types, so they take any object: ${why}`);
+  return { ...answer, warnings: [...answer.warnings, ...unwritten] };
 }
 
 // A fault of no place in a file: it has the shape the compiler's have, at

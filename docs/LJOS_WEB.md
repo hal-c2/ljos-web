@@ -419,7 +419,7 @@ build gains a cleaner layering from every item.
 |---|---|---|
 | First useful page, gzip, JS + wasm | ≤ 250 kB | W8, every QtQuick type + runtime (`test:size`): 149.1 kB JS (Solid kernel); 149.1 kB JS + 26.9 kB wasm = 176.0 kB (wasm kernel) |
 | Kernel wasm | ≤ 34 kB gzip (30 kB until ljos_reactive's run semantics, ljos-ui 18f6d6ec and 3bdb194e: correctness, not weight); every move of value kinds must remove more JS than it adds wasm, or say why | W8: 68,531 B raw / 26,916 B gzip (`opt-level=2`, LTO, one CGU, `panic=abort`, strip; no `wasm-opt` installed). At 2 the read path is inlined, which folds away more than it copies; "z" and "s" were larger |
-| Compiler in the page (A15), fetched on a page's first compile only | ≤ 1,410 kB gzip wasm, ≤ 7.5 kB gzip JS | W9.1: 3,717,395 B raw / 1,085,222 B gzip wasm (`opt-level="z"`); 4,061 B gzip JS as written. With the Ljós dialect (A31): 4,327,487 B raw / 1,247,112 B gzip wasm, 4,916 B gzip JS. With live examples' own files, fetch and the WebAssembly check (43bb866): 6,093 B gzip JS, 3.5 kB of it without comments. With one oxc parser (plain JavaScript read by ljos-ui's fork too): 4,044,143 B raw / 1,155,711 B gzip / 837,556 B brotli. `opt-level="s"` is 4,930,010 B, and `wasm-opt -Oz` gains about 1 % gzip but grows brotli, so neither is used. A page that does not compile: unchanged, byte for byte. With compat lowering (58958194) and ljos-ui 477d68b4's front end: 4,919,431 B raw / 1,403,012 B gzip wasm (main's CI, ee679afb); with faces and compat's options, 6,844 B gzip JS. With ljos-ui 2dafe70a's native-look style tables: 5,184,120 B raw / 1,439,614 B gzip; `wasm-opt -Oz` without memory-packing and inlining, which is what costs gzip and brotli, takes it to 4,563,683 B / 1,366,194 B gzip / 1,005,882 B brotli (#480). With a ShellLoader's imports and `built` (#452): 7,287 B gzip JS |
+| Compiler in the page (A15), fetched on a page's first compile only | ≤ 1,410 kB gzip wasm, ≤ 8 kB gzip JS; the build that writes a typed tool's schemas too, fetched for a file with one, ≤ 1,740 kB gzip wasm | W9.1: 3,717,395 B raw / 1,085,222 B gzip wasm (`opt-level="z"`); 4,061 B gzip JS as written. With the Ljós dialect (A31): 4,327,487 B raw / 1,247,112 B gzip wasm, 4,916 B gzip JS. With live examples' own files, fetch and the WebAssembly check (43bb866): 6,093 B gzip JS, 3.5 kB of it without comments. With one oxc parser (plain JavaScript read by ljos-ui's fork too): 4,044,143 B raw / 1,155,711 B gzip / 837,556 B brotli. `opt-level="s"` is 4,930,010 B, and `wasm-opt -Oz` gains about 1 % gzip but grows brotli, so neither is used. A page that does not compile: unchanged, byte for byte. With compat lowering (58958194) and ljos-ui 477d68b4's front end: 4,919,431 B raw / 1,403,012 B gzip wasm (main's CI, ee679afb); with faces and compat's options, 6,844 B gzip JS. With ljos-ui 2dafe70a's native-look style tables: 5,184,120 B raw / 1,439,614 B gzip; `wasm-opt -Oz` without memory-packing and inlining, which is what costs gzip and brotli, takes it to 4,563,683 B / 1,366,194 B gzip / 1,005,882 B brotli (#480). With a ShellLoader's imports and `built` (#452): 7,287 B gzip JS. With a typed tool's schemas (#505): 1,280,604 B gzip wasm, 1,702,768 B gzip for the build that writes them, 7,787 B gzip JS |
 | Tracked clean read | ≤ 2× Solid's before the Solid kernel is deleted | W8: 18 ns against Solid's 3.5 (9.5 against 1.5 warmed), from 40.5; not met (A4) |
 | Write → DOM | one Solid flush per write batch, zero polling | holds (faces) |
 | Idle | 0 % CPU | holds (nothing ticks; graph is push on write) |
@@ -974,7 +974,8 @@ where it gets smaller.
 budget (A8): a page that never compiles never fetches it (`index.js`
 imports `link.js`, which fetches the wasm, only inside `compile`), and
 `test:size` fails a page bundle that has it. It has its own line,
-1,410 kB gzip for the wasm and 7.5 kB for its JS (7 kB until a
+1,410 kB gzip for the wasm and 8 kB for its JS (7.5 kB until a typed
+tool's schemas, #505; 7 kB until a
 ShellLoader's imports and `built`, #452; 1,300 kB and 6.5 kB until
 compat lowering and faces; 5 kB until a live example's files became
 its own, ad12356 on): what it is, with room
@@ -4291,13 +4292,19 @@ answer that does not fit is the application's fault and says where.
   function's annotation, natively neither (hal-c2/ljos-ui#1887): a tool
   typed by one takes any object. One of a namespace (`import type * as
   Types`, `Types.Filter`) is read.
-- DECISION: the page's own compiler (A15) writes no schemas. It is built
-  without `ljos_compiler` (`ljos_web`'s Cargo feature `schemas`, on by
-  default), which its visitors would have to fetch, so a tool in a file
-  compiled in the browser takes any object unless its schemas are written
-  by hand. A `.qml` file has no types on its
-  functions, so a tool there is the same, lowered (`--compat lower`) or
-  not.
+- DECISION: the page's own compiler (A15) is built twice. The one a page
+  fetches on its first compile is built without `ljos_compiler`
+  (`ljos_web`'s Cargo feature `schemas`, on by default), which would add
+  422 kB gzip to what every page that compiles fetches. It names the files
+  whose tools want schemas written (`schemas` in its answer), and only then
+  does the page fetch the full build, `ljos_web_compiler_schemas.wasm`,
+  compile them again with it, and use it for each compile after. So a tool
+  compiled in the browser has the schemas `qmlc` writes. Where the full build does
+  not load, the page runs, its tools take any object, and a warning says
+  why; the next compile asks for it again.
+- A `.qml` file has no types on its functions, so a tool there takes any
+  object unless its schemas are written by hand, lowered (`--compat lower`)
+  or not.
 - `Ljos.Mcp` is the type table's, and the type a page gets is the
   runtime's (`ljos-web/Ljos/Mcp`), with no QML of the web's own beside
   it. `tests/scenes/mcp.qml` has schemas written by hand and

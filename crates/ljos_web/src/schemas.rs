@@ -8,9 +8,10 @@
 //! object is written. What else it says of the file is not asked: the page's
 //! own compile reports what is wrong with it.
 //!
-//! The compiler as wasm is built without this (`schemas` in Cargo.toml): a
-//! tool of a page compiled in the browser takes any object unless its
-//! schemas are written by hand.
+//! The compiler a page first loads is built without this (`schemas` in
+//! Cargo.toml), as most pages have no tool: it says which files have one
+//! whose types would write its schemas ([`Schemas::wanted`]), and the page
+//! compiles those with a second build that has it.
 
 use std::{collections::HashMap, path::PathBuf};
 
@@ -30,6 +31,9 @@ pub struct Schemas {
     /// compiler does not take the file: the page may compile all the same,
     /// and its tools then take any object.
     pub failed: Option<String>,
+    /// Whether a tool of the file would have schemas by its types, had this
+    /// been built with ljos-ui's compiler. Never with it.
+    pub wanted: bool,
 }
 
 impl Schemas {
@@ -37,6 +41,22 @@ impl Schemas {
     pub(crate) fn of(&self, start: u32) -> &[(&'static str, String)] {
         self.tools.get(&start).map_or(&[], Vec::as_slice)
     }
+
+    /// What is said of `file` where its tools have no schemas by their types.
+    pub fn warning(&self, file: &str) -> Option<String> {
+        let why = self.failed.as_ref()?;
+        Some(format!(
+            "the schemas of the tools in {file} are not written from their types, so they take any object: {why}"
+        ))
+    }
+}
+
+/// Whether the file `key` of `project` may have tools that types write the
+/// schemas of: only a file of Ljós's API has types on its functions, and
+/// only a project that uses `Ljos.Mcp` has tools.
+fn may_have(project: &crate::Project, key: &str) -> bool {
+    project.dialect(key) == ljos_ir::files::Dialect::Ljos
+        && project.imported_modules().contains("Ljos.Mcp")
 }
 
 /// Whether `source` may give a tool its `call`, which one with a schema by
@@ -65,15 +85,23 @@ fn after_comments(mut text: &str) -> &str {
 #[cfg(feature = "schemas")]
 pub(crate) use native::written;
 
-/// Built without ljos-ui's compiler, no schema is written.
+/// Built without ljos-ui's compiler, no schema is written: only whether one
+/// would be is said.
 #[cfg(not(feature = "schemas"))]
 pub(crate) fn written(
-    _: &crate::files::Load<'_>,
-    _: &crate::Project,
-    _: &str,
-    _: [&std::path::Path; 2],
+    load: &crate::files::Load<'_>,
+    project: &crate::Project,
+    key: &str,
+    [base, _]: [&std::path::Path; 2],
 ) -> Schemas {
-    Schemas::default()
+    let wanted = may_have(project, key)
+        && load
+            .read(&base.join(project.file_name(key)))
+            .is_some_and(|source| crate::quick::has_typed_tool(&source, project, key));
+    Schemas {
+        wanted,
+        ..Schemas::default()
+    }
 }
 
 #[cfg(feature = "schemas")]
@@ -84,7 +112,7 @@ mod native {
         QtTypeOracle,
         project::{directory, join},
     };
-    use ljos_ir::{Literal, files::Dialect};
+    use ljos_ir::Literal;
     use oxc_allocator::Allocator;
     use oxc_ast::ast::Statement;
     use oxc_parser::Parser;
@@ -112,10 +140,7 @@ mod native {
         [base, root]: [&Path; 2],
     ) -> Schemas {
         let mut schemas = Schemas::default();
-        // Only a file of Ljós's API has types on its functions, and only a
-        // project that uses `Ljos.Mcp` has tools.
-        if project.dialect(key) != Dialect::Ljos || !project.imported_modules().contains("Ljos.Mcp")
-        {
+        if !super::may_have(project, key) {
             return schemas;
         }
         let mut native = ljos_compiler::Project::new(QtTypeOracle);

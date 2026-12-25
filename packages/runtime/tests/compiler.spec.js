@@ -10,7 +10,8 @@ import { expect, rect, test } from "./open.js";
 
 const scenes = join(import.meta.dirname, "scenes");
 const qmlc = process.env.QMLC ?? join(import.meta.dirname, "../../../target/debug/qmlc");
-const COMPILER = /ljos_web_compiler\.wasm|\/compiler\/link\.js/;
+const COMPILER = /ljos_web_compiler\w*\.wasm|\/compiler\/link\.js/;
+const SCHEMAS = /ljos_web_compiler_schemas\.wasm/;
 
 // The scenes' directory as a project's files: its texts by path.
 function project() {
@@ -457,6 +458,57 @@ test("a second compile reuses the compiler the first loaded", async ({ page }) =
   expect(await page.evaluate(() => window.scene.width)).toBe(20);
   expect(seen.filter((url) => url.endsWith(".wasm"))).toHaveLength(1);
   expect(seen.filter((url) => url.endsWith("link.js"))).toHaveLength(1);
+});
+
+// The scene of mcp.spec.js whose tools have types, a module's among them.
+const tooled = () => Object.fromEntries(["mcptyped.ljos", "mcptypes/filter.lts", "mcptypes/shapes.ts"].map((path) => [path, readFileSync(join(scenes, path), "utf8")]));
+
+test("a tool compiled in the page has the schemas of its types, as qmlc writes them", async ({ page }) => {
+  const seen = fetched(page);
+  await opened(page);
+  const made = await page.evaluate((request) => window.compiler.translate(request), { files: tooled(), entry: "mcptyped.ljos" });
+  expect(made).toMatchObject({ warnings: [] });
+  const [{ code }] = made.modules;
+  expect(code).toBe(native("mcptyped.ljos"));
+  expect(code).toContain('inputSchema: "{');
+  expect(await show(page, { files: tooled(), entry: "mcptyped.ljos" })).toMatchObject({ mounted: true, warnings: [] });
+  expect(seen.filter((url) => SCHEMAS.test(url)), "fetched once").toHaveLength(1);
+});
+
+test("the compiler that writes schemas is fetched only for a tool whose types write one", async ({ page }) => {
+  const seen = fetched(page);
+  await opened(page);
+  const tool = (members) => `import Ljos.Mcp\nimport Ljos.Ui\nItem { McpTool { name: "row"; ${members}call: (args: { row: number }): number => args.row } }\n`;
+  for (const files of [
+    { "Main.ljos": "import Ljos.Ui\nItem { property var call: 1 }\n" },
+    { "Main.ljos": tool(`inputSchema: '{"type": "object"}'; outputSchema: '{"type": "object"}'; `) },
+    { "Main.qml": "import QtQuick\nimport Ljos.Mcp\nItem { McpTool { name: \"row\"; call: args => args.row } }\n" },
+  ]) {
+    const [entry] = Object.keys(files);
+    expect(await show(page, { files, entry }), entry).toMatchObject({ mounted: true, warnings: [] });
+  }
+  expect(seen.filter((url) => SCHEMAS.test(url))).toEqual([]);
+  expect(await show(page, { files: { "Main.ljos": tool("") }, entry: "Main.ljos" })).toMatchObject({ mounted: true, warnings: [] });
+  expect(seen.filter((url) => SCHEMAS.test(url))).toHaveLength(1);
+});
+
+test.describe("where the compiler that writes schemas does not load", () => {
+  // What the browser says of it.
+  test.use({ told: [/^Failed to load resource: net::ERR_FAILED/] });
+
+  test("the page runs, and a warning says why its tools take any object", async ({ page }) => {
+    await page.route(SCHEMAS, (route) => route.abort());
+    await opened(page);
+    const request = { files: tooled(), entry: "mcptyped.ljos" };
+    const made = await show(page, request);
+    expect(made.mounted).toBe(true);
+    expect(made.warnings).toEqual([
+      expect.stringMatching(/^the schemas of the tools in mcptyped\.ljos are not written from their types, so they take any object: the compiler that writes them did not load: ./),
+    ]);
+    // The next compile asks for it again.
+    await page.unroute(SCHEMAS);
+    expect(await show(page, request)).toMatchObject({ mounted: true, warnings: [] });
+  });
 });
 
 // A project whose types are written in Rust, as its `ljostypes.json`

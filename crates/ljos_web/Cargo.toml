@@ -13,8 +13,9 @@ default = ["shaders", "schemas", "validate"]
 # `.ljsh` given with it.
 shaders = ["ljos_shader/compile"]
 # Writing the schemas of a file's `McpTool`s from the types of each `call`,
-# which ljos-ui's compiler does. The compiler as wasm leaves it out as it
-# does naga: it would be a second whole compiler in it.
+# which ljos-ui's compiler does. The compiler a page first loads leaves it
+# out as it does naga: it would be a second whole compiler in it. A page
+# with a tool that has types loads another that has it (ljos_web_compiler).
 schemas = ["dep:ljos_compiler"]
 # Reading each template of the compiled output back with an HTML parser.
 # The compiler as wasm leaves it out for the same budget: the only markup

@@ -53,7 +53,8 @@ arguments. ljos-ui's docs come from `LJOS_DOCS_DIR` when it is set, else
 
 - `crates/ljos_web`: the compiler (`ljos_web::compile`, `compile_script`) and the `qmlc` binary.
 - `crates/ljos_web_compiler`: the same compiler as wasm, which `ljos-web/compiler` loads
-  the first time a page compiles QML.
+  the first time a page compiles QML. It is built twice: the second build writes the
+  schemas of a tool from its types too, and is loaded for a file that has such a tool.
 - The table of Qt's types is made by Ljós's `qmltypes` generator (`mise run types`),
   in the ljos-ui repository the front end comes from.
 - `packages/runtime`: what compiled output imports, one module per QML module

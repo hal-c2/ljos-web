@@ -1,5 +1,8 @@
-// Every type the runtime's modules have, for each to be asked for in a
-// pattern: one that is only a function of the runtime's would be called.
+// Every type a module of the runtime exports from its index, which is every
+// type a pattern can name, for each to be asked for in one: one that is only
+// a function of the runtime's would be called. A type a module keeps to a
+// file of its own (QtMultimedia's `AudioDevice`) is asked for where another
+// exports it (Ljos.Media), and has no name to be asked by where none does.
 import { Item } from "ljos-web/QtQuick";
 import { $extract, $is } from "ljos-web/compiler/sugar";
 
