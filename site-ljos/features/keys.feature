@@ -52,3 +52,9 @@ Feature: The site's own keys leave a shortcut to the browser
     When they press Alt+Right, Cmd+Right, Ctrl+Left, Ctrl+Down or Cmd+Up
     Then the browser is left each key
     And the right arrow alone still leads the ring
+
+  Scenario: The watch leaves the keys to a reader who is somewhere else
+    Given a reader on /demos/watch/ who pressed "Run the watch" from the keyboard
+    When they stay on that button, or go on to "Skip to content", while the watch is on its way
+    And the watch comes
+    Then the focus is where they left it
