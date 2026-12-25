@@ -26,9 +26,11 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      # How both workflows key their caches; here, as ci runs on every
-      # change, where site.yml runs only on the site's paths.
+      # How both workflows key their caches, and that every step that runs
+      # mise has a GitHub token; here, as ci runs on every change, where
+      # site.yml runs only on the site's paths.
       - run: node --test .github/scripts/caches.test.mjs
+      - run: node --test .github/scripts/mise-token.test.mjs
       - uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
         with:
           version: 2026.9.9
@@ -49,6 +51,7 @@ jobs:
       # each whatever came before it and names every one that failed.
       - run: mise run check
         env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
           SHARP_IGNORE_GLOBAL_LIBVIPS: "1"
       - if: ${{ !cancelled() }}
         run: cargo test --workspace --no-fail-fast --locked
@@ -96,6 +99,7 @@ jobs:
         if: steps.stack.outputs.present == 'true'
         env:
           BROWSERS_KEPT: ${{ steps.browsers.outputs.cache-hit }}
+          MISE_GITHUB_TOKEN: ${{ github.token }}
         run: |
           pnpm install --frozen-lockfile
           cargo build --bin qmlc --locked
@@ -200,6 +204,8 @@ jobs:
           path: ~/.cache/ms-playwright
           key: ${{ steps.browsers.outputs.cache-primary-key }}
       - run: mise run test:wasm-counter
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
 
   # Every mise task, in a quick mode that does not build (tasks/smoke says
   # which run and which are only resolved), so a task that broke turns CI
@@ -215,4 +221,5 @@ jobs:
       # shellcheck comes with the runner's image; the smoke fails in CI without it.
       - run: mise run tasks:smoke
         env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
           SHARP_IGNORE_GLOBAL_LIBVIPS: "1"
