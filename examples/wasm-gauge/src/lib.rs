@@ -6,6 +6,7 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
+use ljos::accessible::{self, AccessibleDefaults, Role};
 use ljos::item::{self, DisplayListBuilder, ItemPaint, Rgba, TextEngine, kurbo};
 use ljos::prelude::*;
 
@@ -460,6 +461,16 @@ pub fn register(engine: &Engine) {
     engine.register_module(ljos::module!("Example.Facets" 1.0 => [Shelf]));
     engine.register_singleton::<Store>("Example.Facets", Version::new(1, 0));
     engine.register_module(ljos::module!("Example.Plots" 1.0 => [Plot, Mark, Chart, Series]));
+    engine.register_module(ljos::module!("Example.Badges" 1.0 => [Badge]));
+    accessible::register_accessible_defaults::<Badge>(
+        engine,
+        AccessibleDefaults {
+            role: Role::Graphic,
+            name: |e, badge| item::prop(e, badge, Badge::TEXT),
+            description: |e, badge| format!("{} letters", item::prop(e, badge, Badge::TEXT).len()),
+        },
+    );
+    item::register_paint_item::<Badge>(engine, read_badge);
     item::register_paint_item::<Plot>(engine, read_plot);
     item::register_paint_item::<Gauge>(engine, read);
     item::register_paint_item::<Dial>(engine, read_dial);
@@ -506,4 +517,103 @@ pub fn register(engine: &Engine) {
             release: |_, _, _| false,
         },
     );
+}
+
+/// What a type does outside its hooks (`with_text_engine`, `effect_in`,
+/// `untrack`) and says of itself (`ljos::accessible`).
+#[derive(Debug, Default, LjosObject)]
+#[ljos(module = "Example.Badges", name = "Badge", extends = Item)]
+pub struct Badge {
+    #[ljos(base)]
+    pub item: Item,
+    #[ljos(notify)]
+    pub text: String,
+    /// Read by the effect, and not followed.
+    #[ljos(notify)]
+    pub hint: String,
+    #[ljos(notify)]
+    pub runs: i32,
+    #[ljos(notify)]
+    pub seen: String,
+    /// The runs of an effect that an effect made.
+    #[ljos(notify)]
+    pub inner: i32,
+    #[ljos(skip)]
+    following: Option<ljos::NodeId>,
+}
+
+/// Black once `runs` says there were two, which is asked for with a repaint
+/// and not read tracked.
+fn read_badge(engine: &Engine, badge: ObjectId) -> Rc<dyn ItemPaint> {
+    let runs = engine.untrack(|| item::prop(engine, badge, Badge::RUNS));
+    Rc::new(Bar(if runs > 1 { 1.0 } else { 0.0 }))
+}
+
+fn wide(text: &str) -> Option<f64> {
+    item::with_text_engine(|engine| {
+        let style = item::TextStyle::sized(14.0);
+        engine.layout(text, &style, &item::LayoutParams::default()).natural_width
+    })
+}
+
+#[ljos_impl]
+impl Badge {
+    #[ljos(invokable)]
+    fn measured(cx: &Cx) -> f64 {
+        wide(&item::prop(cx.engine, cx.this, Badge::TEXT)).unwrap_or(-1.0)
+    }
+
+    #[ljos(invokable)]
+    fn follow(cx: &Cx) -> Result<(), EngineError> {
+        let badge = cx.this;
+        let runs = Cell::new(0);
+        let node = cx.engine.effect_in(badge, move |e| {
+            let text = item::prop(e, badge, Badge::TEXT);
+            let (hint, width) = e.untrack(|| {
+                (item::prop(e, badge, Badge::HINT), item::prop(e, badge, Item::WIDTH))
+            });
+            runs.set(runs.get() + 1);
+            let _ = e.set(badge, Item::IMPLICIT_WIDTH, wide(&text).unwrap_or(-1.0));
+            let _ = e.set(badge, Badge::SEEN, format!("{text} {hint} {width}"));
+            let _ = e.set(badge, Badge::RUNS, runs.get());
+            item::repaint(e, badge);
+            // One that stops itself has still said what this run did.
+            let itself = e.with(badge, |this: &Badge| this.following).ok().flatten();
+            if let (true, Some(node)) = (text.is_empty(), itself) {
+                e.stop_effect(node);
+            }
+        })?;
+        cx.with_mut(|this: &mut Badge| this.following = Some(node))
+    }
+
+    /// An effect that follows `text` and makes one that follows `hint`.
+    #[ljos(invokable)]
+    fn nest(cx: &Cx) -> Result<(), EngineError> {
+        let badge = cx.this;
+        let runs = Cell::new(0);
+        let node = cx.engine.effect_in(badge, move |e| {
+            let text = item::prop(e, badge, Badge::TEXT);
+            runs.set(runs.get() + 1);
+            if runs.get() == 1 {
+                let inner = Cell::new(0);
+                let _ = e.effect_in(badge, move |e| {
+                    let hint = item::prop(e, badge, Badge::HINT);
+                    inner.set(inner.get() + 1);
+                    let _ = e.set(badge, Item::IMPLICIT_HEIGHT, wide(&hint).unwrap_or(-1.0));
+                    let _ = e.set(badge, Badge::INNER, inner.get());
+                });
+            }
+            let _ = e.set(badge, Item::IMPLICIT_WIDTH, wide(&text).unwrap_or(-1.0));
+            let _ = e.set(badge, Badge::RUNS, runs.get());
+        })?;
+        cx.with_mut(|this: &mut Badge| this.following = Some(node))
+    }
+
+    #[ljos(invokable)]
+    fn unfollow(cx: &Cx) -> Result<(), EngineError> {
+        if let Some(node) = cx.with_mut(|this: &mut Badge| this.following.take())? {
+            cx.engine.stop_effect(node);
+        }
+        Ok(())
+    }
 }
