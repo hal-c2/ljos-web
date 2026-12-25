@@ -76,6 +76,7 @@ plain("compiled QML may import every module the runtime package exports", () => 
     "./Ljos/Core/catalogCheck.ts",
     "./QtQml/started.ts",
     "./QtQuick/viewtransitions.js",
+    "./QtQuick/delayremove.js",
   ];
   const kept = Object.entries(exports)
     .filter(([name, file]) => /\.[jt]s$/.test(file) && !host.includes(file) && !file.startsWith("./codeblocks/"))

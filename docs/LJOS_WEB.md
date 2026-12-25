@@ -4453,4 +4453,23 @@ compile is not known.
 - DECISION: a row that an insertion pushes further out of view than
   `cacheBuffer` goes at once, and so does a `GridView`'s row that is made
   as it comes into view.
-- Not there: the attached `delayRemove` of a delegate.
+
+**A delegate that holds on.** `ListView.delayRemove` and
+`GridView.delayRemove` keep the delegate of a row that was removed, for as
+long as the one it has is true (`tests/delayremove.spec.js`). Neither the
+model nor the view's `count`, `currentIndex` and `indexAt` have the row any
+more, and the item's `index` is -1. Its place is kept in the layout: the
+others close up when `delayRemove` turns false, and their
+`removeDisplaced` or `displaced` runs then. So does the item's own
+`remove`, after which it goes. A row that is inserted where one is held
+comes after it. Another model or another delegate ends them all at once.
+`QtQuick/delayremove.js` has it. It gives the view's layout the held rows
+among the others, and comes with a document that names `delayRemove`, by
+the plugin as above.
+
+- DECISION: held rows have their places among the others whatever comes,
+  goes or is moved. Qt lets them lie over other rows after a `move`, or
+  when a `GridView` gets another width.
+- DECISION: `PathView` has none, as it has none in Qt 6.11.
+- A `.js` or `.ts` module that sets it where no document names it imports
+  `ljos-web/delayremove` itself.
