@@ -289,9 +289,9 @@ test("a Window says which of its items the keys go to", async ({ page }) => {
     const { win, grand } = window.objects;
     const before = win.activeFocusItem;
     grand.forceActiveFocus();
-    return [before, win.activeFocusItem === grand, grand.activeFocus];
+    return [before === win.contentItem, win.activeFocusItem === grand, grand.activeFocus];
   });
-  expect(got).toEqual([null, true, true]);
+  expect(got).toEqual([true, true, true]);
 });
 
 // A key a control acts on is the control's alone: the browser does not

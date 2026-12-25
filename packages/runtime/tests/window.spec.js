@@ -288,7 +288,8 @@ test("Window attached says which window an item is in", async ({ page }) => {
         () => of(child).contentItem === win.contentItem,
         () => of(child).visibility,
         () => of(child).active === win.active,
-        () => of(child).activeFocusItem,
+        // Nothing in it has focus, and it is active: its content item.
+        () => of(child).activeFocusItem === win.contentItem,
         () => of(nestedChild).width,
         () => of(nestedChild).visibility,
         // Only an item is in a window.
@@ -299,7 +300,7 @@ test("Window attached says which window an item is in", async ({ page }) => {
         () => nested.active,
       ];
     }),
-  ).toEqual([true, true, true, 400, 300, true, 2, true, null, 100, 0, null, null, true, true, false]);
+  ).toEqual([true, true, true, 400, 300, true, 2, true, true, 100, 0, null, null, true, true, false]);
 });
 
 test("the screen is the browser's", async ({ page }) => {
@@ -362,4 +363,37 @@ test("an item that is mounted is in a view as big as what it is mounted in", asy
   });
   await expect.poll(answers).toEqual([320, 200, true, 320, 200, 300, 180]);
   expect(await box()).toEqual([320, 200]);
+});
+
+// What is expected of it is what Qt 6.12 answers for the same file, but for
+// `window`, which Qt has: the view the file is shown in.
+test("in a scene with no Window, `Window` says what the scene stands in and where the keys go", async ({ page }) => {
+  await open(page, "viewedkeys");
+  const ask = (name) => page.evaluate((name) => window.scene[name](), name);
+  expect(await ask("content")).toEqual([true, 400, true]);
+  expect(await ask("outside")).toEqual([null, null, null]);
+  await page.evaluate(() => void (window.scene.heard = []));
+  expect(await ask("moves")).toEqual(["content", "field", "inner", "scope", "content", "field", "field", "field", "content"]);
+  expect(await page.evaluate(() => window.scene.heard)).toEqual(["field", "inner", "scope", "content", "field", "content"]);
+
+  // The page's focus put on something that is not the scene's leaves the
+  // scene, as another window's being active does in Qt.
+  const elsewhere = () =>
+    page.evaluate(() => {
+      const button = (document.getElementById("elsewhere") ?? document.body.appendChild(Object.assign(document.createElement("button"), { id: "elsewhere" })));
+      button.focus();
+    });
+  await ask("give");
+  expect(await ask("now")).toBe("plain");
+  await elsewhere();
+  expect(await ask("now")).toBe("null");
+  await page.mouse.click(150, 90);
+  expect(await ask("now")).toBe("plain");
+  // With no item to give the keys back to, they are the content item's.
+  await ask("drop");
+  expect(await ask("now")).toBe("content");
+  await elsewhere();
+  expect(await ask("now")).toBe("null");
+  await page.mouse.click(150, 90);
+  expect(await ask("now")).toBe("content");
 });

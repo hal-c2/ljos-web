@@ -14,6 +14,7 @@ import { application, listen, singleton } from "../QtQml/application.ts";
 import { enums } from "../QtQml/namespace.ts";
 import { allowedStyle } from "../guard.js";
 import { colorValue, css } from "./color.ts";
+import { keysUnder } from "./focus.ts";
 import { toScene } from "./geometry.ts";
 import { Item } from "./Item.js";
 import { paletteOf } from "./Palette.ts";
@@ -142,6 +143,13 @@ function viewed(item) {
   return at?.$node?.isConnected ? at : null;
 }
 
+// The item the keys go to of those in `content`: an active window's go to
+// that itself while nothing in it has focus.
+const focused = (content, active) => {
+  const item = keysUnder(content);
+  return item === undefined && active ? content : (item ?? null);
+};
+
 // The outermost object above one: where a floating window's layer goes.
 function top(object) {
   let at = object;
@@ -174,13 +182,18 @@ const WindowAttached = defineType("WindowAttached", QtObject, {
   properties: {
     window: derived((self) => windowOf(self.$item)),
     // A document that is an item is shown in a view of the item's size, as
-    // the `qml` tool shows it: that view is the window of what is in it.
+    // the `qml` tool shows it: that view is the window of what is in it,
+    // though it is no Window to name: `window` is null.
     width: derived((self) => self.window?.width ?? viewed(self.$item)?.width ?? 0),
     height: derived((self) => self.window?.height ?? viewed(self.$item)?.height ?? 0),
     active: derived((self) => self.window?.active ?? (viewed(self.$item) !== null && application().active)),
-    contentItem: derived((self) => self.window?.contentItem ?? null),
+    contentItem: derived((self) => self.window?.contentItem ?? viewed(self.$item)),
     visibility: derived((self) => self.window?.visibility ?? (viewed(self.$item) ? Windowed : Hidden)),
-    activeFocusItem: derived((self) => self.window?.activeFocusItem ?? null),
+    activeFocusItem: derived((self) => {
+      if (self.window) return self.window.activeFocusItem;
+      const view = viewed(self.$item);
+      return view && focused(view, self.active);
+    }),
   },
   setup(self, props) {
     self.$item = props.$attachee;
@@ -213,9 +226,8 @@ export const Window = defineType("Window", QtObject, {
     screen: derived(() => screen()),
     // The window a floating one belongs to.
     transientParent: derived((self) => windowOf(self.$parent)),
-    // Whatever handles focus provides these: `slot(window, "activeFocusItem")`.
     active: derived((self) => self.visible && application().active),
-    activeFocusItem: null,
+    activeFocusItem: derived((self) => focused(self.$contentItem, self.active)),
   },
   signals: ["closing"],
   enums: { Hidden, AutomaticVisibility, Windowed, Minimized, Maximized, FullScreen },
