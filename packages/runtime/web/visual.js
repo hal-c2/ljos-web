@@ -7,6 +7,7 @@ import { signal as counted, untrack } from "#kernel";
 import { sourced } from "../guard.js";
 import { effect, last, settle } from "../object.ts";
 import { rules } from "../QtQuick/compute.ts";
+import { described, speaks } from "../QtQuick/Accessible.ts";
 import { Item } from "../QtQuick/Item.js";
 import { sceneToItem } from "../QtQuick/geometry.ts";
 import { CancelGrabExclusive, gone, hoverable, receive, wheels } from "../QtQuick/pointer.js";
@@ -15,6 +16,7 @@ const PAINT = 1;
 const POINTER = 2;
 const WHEEL = 4;
 const KEY = 8;
+const ACCESSIBLE = 16;
 
 const POINT_PRESS = 0;
 const POINT_MOVE = 1;
@@ -199,6 +201,10 @@ function paints(self, wasm, id) {
 
 export { Item };
 
+// What a type says of itself (`ljos::accessible`): its role, name and
+// description, each asked for as it is read, so what it reads is followed.
+const says = [0, 1, 2].map((at) => (item) => item.$wasm.ljosAccessible(item.$rust.__ljos_id)[at]);
+
 // The second half of `defineFace`, for a type on `Item`.
 export function visual(wasm) {
   wasm.ljosInstall(loadImage);
@@ -220,6 +226,11 @@ export function visual(wasm) {
         });
       }
       if (hooks & WHEEL) wheels();
+      if (hooks & ACCESSIBLE) {
+        const [role, name, description] = says;
+        speaks(self.$type, role, name, undefined, description);
+        described(self);
+      }
     },
   };
 }

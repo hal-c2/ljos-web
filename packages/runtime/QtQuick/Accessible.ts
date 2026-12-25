@@ -10,6 +10,7 @@ interface Spoken {
   role: Says | undefined;
   name: Says | undefined;
   state: string | undefined;
+  description: Says | undefined;
 }
 
 // What `aria` gives and `show` writes: role, name, description, ignored,
@@ -114,10 +115,21 @@ const named = (item: QObject | null | undefined): string | null => (item?.$node 
 // `role` is a role's name, or what gives the number for an item; `name`
 // what gives the name; `state` how the control's own `checked` is said:
 // "checked" for one that checks, "selected" for a tab, which ARIA has
-// selected rather than checked.
+// selected rather than checked; `description` what gives the description,
+// which only a type of an app's own has (`ljos::accessible`).
 const spoken = new Map<QmlType, Spoken>();
-export function speaks(Type: QmlType, role?: Says, name?: Says, state?: string): void {
-  spoken.set(Type, { role: typeof role === "string" ? (Role as Record<string, number | undefined>)[role] : role, name, state });
+export function speaks(Type: QmlType, role?: Says, name?: Says, state?: string, description?: Says): void {
+  spoken.set(Type, { role: (Role as Record<string, number | undefined>)[role as string] ?? role, name, state, description });
+}
+
+// What the most derived of the item's types that has something gives.
+function nearest<T>(item: QObject | null | undefined, of: (Type: QmlType) => T | undefined): T | undefined {
+  const chain = item?.$type?.chain;
+  for (let i = (chain?.length ?? 0) - 1; i >= 0; i--) {
+    const value = of(chain![i]!);
+    if (value !== undefined) return value;
+  }
+  return undefined;
 }
 
 // The ARIA word for a type whose role ARIA reads otherwise than Qt does:
@@ -128,22 +140,10 @@ const written = new Map<QmlType, string>();
 export function writes(Type: QmlType, word: string): void {
   written.set(Type, word);
 }
-function writtenOf(item: QObject | null | undefined): string | undefined {
-  const chain = item?.$type?.chain;
-  for (let i = (chain?.length ?? 0) - 1; i >= 0; i--) {
-    const word = written.get(chain![i]!);
-    if (word !== undefined) return word;
-  }
-  return undefined;
-}
 
 function said(item: QObject | null | undefined, what: keyof Spoken): unknown {
-  const chain = item?.$type?.chain;
-  for (let i = (chain?.length ?? 0) - 1; i >= 0; i--) {
-    const value = spoken.get(chain![i]!)?.[what];
-    if (value !== undefined) return typeof value === "function" ? value(item as Dynamic) : value;
-  }
-  return undefined;
+  const value = nearest(item, (Type) => spoken.get(Type)?.[what]);
+  return typeof value === "function" ? value(item as Dynamic) : value;
 }
 
 // The role an object is given by its type, for a popup's item by its popup.
@@ -276,7 +276,7 @@ function aria(self: Dynamic | null, item: Dynamic): Attributes {
   const told = states.map(([state, , has]) =>
     has(own) ? (state === "checked" && own("checkStateMixed") ? "mixed" : String(own(state))) : null,
   );
-  const typed = self && slot(self, "role")!.explicit() ? undefined : writtenOf(item);
+  const typed = self && slot(self, "role")!.explicit() ? undefined : nearest(item, (Type) => written.get(Type));
   const asked = self?.searchEdit ? "searchbox" : (typed ?? ARIA[(self ? self.role : roleOf(item)) as number] ?? null);
   const value = valueOf(item, asked);
   const labelledBy = named(self?.labelledBy as QObject | null | undefined);
@@ -289,7 +289,7 @@ function aria(self: Dynamic | null, item: Dynamic): Attributes {
   return [
     role,
     name,
-    self?.description ?? "",
+    self ? self.description : (said(item, "description") ?? ""),
     self?.ignored ?? false,
     labelledBy,
     level,
@@ -354,7 +354,7 @@ function shower(item: Dynamic): (attributes: Attributes | null) => void {
 export function described(object: QObject): void {
   const item = object as Dynamic;
   const node = item.$node;
-  if (!node || !item.$type.chain.some((Type) => spoken.get(Type)?.role !== undefined)) return;
+  if (!node || nearest(item, (Type) => spoken.get(Type)?.role) === undefined) return;
   effect(
     (): Attributes | null => (item.$attached?.Accessible ? null : aria(null, item)),
     shower(item),
@@ -366,7 +366,7 @@ const AccessibleAttached = defineType("AccessibleAttached", QtObject, {
     // Derived: what the author gives is the first assignment.
     role: derived((self) => roleOf(self.$props.$attachee)),
     name: derived((self) => said(self.$props.$attachee, "name") ?? ""),
-    description: "",
+    description: derived((self) => said(self.$props.$attachee, "description") ?? ""),
     id: "",
     ignored: false,
     labelledBy: null as QObject | null,
