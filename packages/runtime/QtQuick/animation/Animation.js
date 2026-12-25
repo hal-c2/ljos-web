@@ -276,10 +276,10 @@ export const ScriptAction = defineType("ScriptAction", Animation, {
           if (action.event !== "script" || action.name !== name) continue;
           action.done = true;
           // On the way back the state's script is not run again.
-          return new ActionJob(reverse ? null : action.run);
+          return new ActionJob(reverse ? null : action.run, this);
         }
       }
-      return new ActionJob(() => untrack(() => this.script)?.());
+      return new ActionJob(() => untrack(() => this.script)?.(), this);
     },
   },
 });

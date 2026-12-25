@@ -10,6 +10,7 @@ Item {
     property alias rows: rows
     property alias list: list
     property alias grid: grid
+    property alias own: own
 
     component Row: Item {
         required property string name
@@ -34,6 +35,19 @@ Item {
         height: 200
         cellWidth: 50
         cellHeight: 20
+        model: rows
+        delegate: Row {}
+        enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 100 } }
+        exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: 100 } }
+    }
+    // One with properties of its own by the names Qt has for those.
+    ListView {
+        id: own
+        property int add: 3
+        property string remove: "mine"
+        x: 300
+        width: 100
+        height: 200
         model: rows
         delegate: Row {}
         enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 100 } }

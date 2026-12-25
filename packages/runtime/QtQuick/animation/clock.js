@@ -5,7 +5,7 @@
 // What runs on it is a job: `advance(delta)` moves it on by that many
 // milliseconds, `idle()` says how long it only has to wait (0: it needs
 // every frame). What a frame wrote is settled once, when all have run.
-import { flush } from "../../object.ts";
+import { flush, heard } from "../../object.ts";
 
 const jobs = new Set();
 // When the jobs were last advanced, and what is pending to do it again.
@@ -48,12 +48,13 @@ export function later(work) {
 }
 
 // Does what was put off, in the order it was. What is told to happen now
-// (`start()`, `state = "open"`) calls this first, to keep that order.
+// (`start()`, `state = "open"`) calls this first, to keep that order. What
+// fails is told of, and holds up nothing after it.
 export function drain() {
   if (draining) return;
   draining = true;
   try {
-    for (let index = 0; index < pending.length; index++) pending[index]();
+    for (let index = 0; index < pending.length; index++) heard(pending[index]);
   } finally {
     pending.length = 0;
     draining = false;
@@ -78,7 +79,14 @@ function step(delta) {
         continue;
       }
       job.owed = 0;
-      job.advance(owed);
+      try {
+        job.advance(owed);
+      } catch (error) {
+        // It would fail at every frame: it ends, and the others go on.
+        reportError(error);
+        clock.remove(job);
+        heard(() => job.fail?.());
+      }
     }
   } finally {
     stepping = -1;

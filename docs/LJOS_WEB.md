@@ -4389,7 +4389,9 @@ of a `ListView` and a `GridView` run as Qt runs them, and so do
 and of Ljos.Layout's arrangements. Ljos.Ui's views call `add` and
 `remove` `enter` and `exit`. A transition's animations and scripts read
 which item it runs for from the attached `ViewTransition`: `index`,
-`item`, `destination`, `targetIndexes` and `targetItems`
+`item`, `destination`, `targetIndexes` and `targetItems`. These are of
+the item the transition last began for, so a script after a pause may
+read another item's than its own. All of this is as in Qt
 (`tests/viewtransitions.spec.js`, against what Qt said in
 `tests/viewtransitions.qt.txt`).
 
@@ -4423,9 +4425,17 @@ compile is not known.
   values are equal, as before, so `add`, `remove` and `move` run for what
   changed. Qt takes every new array for a new model and runs `populate`
   for all of it. From an empty array it is `populate` here too.
-- DECISION: an item on its way whose place changes again, with no
-  transition for that change, goes to the new place in the time it has
-  left. It does not jump there.
+- An item on its way whose place changes again, with no transition for
+  that change, is at the new place at once, as in Qt.
+- DECISION: the rest of that item's transition, a fade or a script, still
+  runs to its end. Qt drops it, and leaves the item half faded.
+- DECISION: where the rows are the same and the view only lays them out
+  anew (another row grows, `spacing` changes), an item on its way goes to
+  its new place in the time it has left. Qt has it end at the old place,
+  and leaves it there.
+- A script, a value or a frame that fails is told of, and holds up
+  nothing else: the transition goes on, or ends, and the item of a removed
+  row goes.
 - DECISION: an animation of Ljós's own API keeps the web's rule where the
   reader asks for less motion: it is calmer, and never a jump. Natively
   the slide is left out.
