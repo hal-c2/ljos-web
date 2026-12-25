@@ -241,7 +241,11 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo build --bin qmlc --locked
       - run: mise run build:wasm-compiler
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
       - run: mise run build:kernel
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rust-artefacts
@@ -270,6 +274,8 @@ jobs:
           shared-key: view3d
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run build:wasm-3d
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
       # One directory is the artefact's root: site-setup puts it back
       # where it was built.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -306,6 +312,8 @@ jobs:
       - if: steps.ljos.outputs.cache-hit == 'true'
         run: echo "LJOS_BIN=$GITHUB_WORKSPACE/target/ljos-ui/debug/ljos" >> "$GITHUB_ENV"
       - run: mise run site:native --check
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
       # Kept once built, the check passing or not, so a red check is not
       # followed by a build from scratch.
       - if: always() && steps.ljos.outputs.cache-hit != 'true' && hashFiles('target/ljos-ui/debug/ljos') != ''
@@ -528,6 +536,8 @@ jobs:
           name: site-ljos-root
           path: site-ljos/dist
       - run: mise run site:pictures --built --check
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ failure() }}
         with:
