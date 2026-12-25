@@ -67,10 +67,11 @@ plain(
     for (const [name, load] of Object.entries(modules)) {
       if (name === "solid-js") continue;
       const rest = name.replace(/^ljos-web\//, "");
-      // Two of them bring what runs the transitions of views as well: the
-      // build looks for one in what it compiles, and the page does not.
+      // Two of them bring what runs the transitions of views and what holds
+      // a delegate as well: the build looks for each in what it compiles,
+      // and the page does not.
       const engine =
-        /^\/\/ [^\n]*\n\/\/ [^\n]*\nimport "ljos-web\/viewtransitions";\n\n/;
+        /^\/\/ [^\n]*\n\/\/ [^\n]*\nimport "ljos-web\/viewtransitions";\nimport "ljos-web\/delayremove";\n\n/;
       const text = readFileSync(
         join(root, "compiler/whole", `${rest}.js`),
         "utf8",

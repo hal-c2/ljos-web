@@ -492,6 +492,13 @@ class Viewed extends Shift {
       this.self.$released?.(this.state, row);
       this.state.dirty = true;
     };
+    // One that was held where it was (delayremove.js) goes only now.
+    this.leaves = (row) => {
+      took = null;
+      if (this.populating) return;
+      this.changed(rows.count);
+      if (wanted(this.self, "remove") && this.inView(shownAt(row.$item), row.$item)) took = new Map([[row, -1]]);
+    };
     view.created = (row) => {
       const item = row.$item;
       if (item?.$node && (this.populating || this.rows)) {
@@ -552,7 +559,8 @@ class Viewed extends Shift {
     }
     const planned = this.plan();
     const moving = new Set(planned.map(([item]) => item));
-    for (const { $item: item } of this.live()) if (!moving.has(item)) sendTo(item, placedAt(item), this.rows !== null);
+    const held = this.state.rows.$held?.kept.map(({ row }) => row) ?? [];
+    for (const { $item: item } of [...this.live(), ...held]) if (!moving.has(item)) sendTo(item, placedAt(item), this.rows !== null);
     // One that starts with no rows is given its first as any others.
     if (planned.length || this.rows || (this.populating && this.state.rows.count)) this.keep(planned);
     else this.done();

@@ -651,6 +651,9 @@ const movesItems = (code) =>
     // Without the names alone of what an object is given as objects of its own.
     PASSES_ITEMS.test(code.replace(/\$made: \[[^\]]*\]/g, "")));
 const movedFor = (code) => (movesItems(code) ? `import "ljos-web/viewtransitions";\n${code}` : code);
+// One that says `delayRemove` brings what keeps the delegate of a row that
+// went (`QtQuick/delayremove.js`), which no other page loads (ljos-web#514).
+const heldFor = (code) => (/\bdelayRemove\b/.test(code) ? `import "ljos-web/delayremove";\n${code}` : code);
 
 // The compiler as what is run from anywhere: it is run from other directories,
 // where a path the caller gave would mean something else. A bare name is left
@@ -1887,7 +1890,7 @@ export default function qml({
         this.warn(`compat lower kept ${relative(home, path).split(sep).join("/")} as written: ${cause}`);
       }
       // Kept with its ask, so what is kept of Qt's own QML asks too.
-      let code = askingEarly(movedFor(startedFor(result.stdout)), wgpuAtOnce, (message) => this.warn(`${relative(base, file)}: ${message}`));
+      let code = askingEarly(heldFor(movedFor(startedFor(result.stdout))), wgpuAtOnce, (message) => this.warn(`${relative(base, file)}: ${message}`));
       if (own && saves === savesBefore) compiled.set(file, code);
       const component = !own && /^export default (?:function\s+|class\s+)?([A-Za-z_$][\w$]*)/m.exec(code)?.[1];
       if (!component) return { code, map: null };
