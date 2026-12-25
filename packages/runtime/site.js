@@ -1921,6 +1921,12 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
         // would move what later modules share into the entry's file too.
         // A top-level await turns the merging off in any site that has
         // one; it is off in every site, so each is cut the same way.
+        //
+        // DECISION: the hash in a file's name is eight hex digits, not eight of
+        // rolldown's 64 characters: 32 bits, to tell a build's file from the
+        // next build's of the same name. A page's first load names many files
+        // (ljos.dev's `/` has 886 such names in it) and random characters do
+        // not compress: a hex digit is half a byte of gzip, 1 kB less there.
         build: {
           outDir: join(stage, "dist"),
           emptyOutDir: true,
@@ -1928,7 +1934,10 @@ export async function buildSite({ dir, out, qmlc = process.env.QMLC ?? "qmlc", q
           chunkSizeWarningLimit: 4000,
           modulePreload: { resolveDependencies: preloaded },
           rollupOptions: {
-            output: { codeSplitting: { groups: [{ name: "site", test: (id) => firstOnly.has(id) || leftOver.has(id) || bundled.some((at) => id.startsWith(at)), tags: ["$initial"], includeDependenciesRecursively: false }] } },
+            output: {
+              hashCharacters: "hex",
+              codeSplitting: { groups: [{ name: "site", test: (id) => firstOnly.has(id) || leftOver.has(id) || bundled.some((at) => id.startsWith(at)), tags: ["$initial"], includeDependenciesRecursively: false }] },
+            },
             checks: { bundlerTimings: false },
             experimental: { chunkOptimization: false },
           },
