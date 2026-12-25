@@ -59,6 +59,14 @@ test.describe("a site built from a bundle", () => {
     expect(built.bytes).toBeGreaterThan(0);
   });
 
+  // Random characters do not compress, and a page names every file that it
+  // may load (packages/runtime/site.js).
+  test("names its files with their hash in hex", () => {
+    const names = readdirSync(join(made.out, "assets"));
+    // `site-*` is what every page loads, with nothing else in its name.
+    expect(names.filter((name) => name.startsWith("site-") && name.endsWith(".js"))).toEqual([expect.stringMatching(/^site-[0-9a-f]{8}\.js$/)]);
+  });
+
   // Modules run in order across files only while no file imports one
   // that imports it back; a small site's runtime is all in its first
   // load, so that is where a cycle would be (packages/runtime/site.js).
