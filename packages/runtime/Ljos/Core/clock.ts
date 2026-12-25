@@ -28,6 +28,8 @@ const instantOf = (ms: number): Instant | undefined => (Number.isFinite(ms) ? ne
 
 /** A point in time: UTC milliseconds, compared by `ms` and subtracted with `since`. */
 export class Instant {
+  // The type's, as `defineType`'s have: a pattern takes it for a value.
+  static readonly typeName = "Instant";
   readonly ms: number;
 
   constructor(ms: number) {

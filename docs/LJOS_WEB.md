@@ -2620,7 +2620,11 @@ error names the place in the text that was written, not the lowered one.
   lowered to what ljos-ui lowers it to; when that needs its helpers,
   `$is` and `$nomatch` are imported from `ljos-web/compiler/sugar`, which
   has them as ljos-ui's runtime does, so a match no arm fits throws
-  ljos-ui's `TypeError` (``no arm of the `match` matches "huge"``). A pipe
+  ljos-ui's `TypeError` (``no arm of the `match` matches "huge"``). A QML
+  type in a pattern (`is Rectangle`) is a value, as it is there: it matches
+  itself and no object, though here it is a function, which a pattern would
+  call. What makes it a type is a `typeName` on it, which `defineType` gives;
+  an export of a module that is a type made otherwise says its own. A pipe
   needs nothing at run time. An error of either is ljos-ui's, with code
   `syntax`: a body that never uses `%`, an arrow, conditional, assignment
   or `yield` as a body without parentheses, an extractor, a relational
