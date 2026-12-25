@@ -179,7 +179,8 @@ for (const shell of SHELLS)
   }
 
 const LOOK = /\/assets\/ControlsLook-[^/]+\.js$/;
-const LATE = 1500;
+// Late, and well within what a part waits for its look (bundle/dressed.js).
+const LATE = 700;
 // What the console says of a look that is not on.
 const NOT_ON = "The shell's look for the controls is not on";
 
@@ -297,4 +298,98 @@ test("a look that breaks as it is put on leaves the part drawn, and the console 
   );
   expect(broken.filled, "drawn in the controls' own look").not.toContain(rgb(looks.elegant.light.accent));
   expect(broken.said.join("\n")).toContain("no such look");
+});
+
+// A look that neither comes nor fails holds nothing up for good, and is put
+// on what is drawn already once it does come.
+test("a look that is held up leaves the part drawn, which takes it when it comes", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const context = await reader(browser, "elegant", "light");
+  const page = await context.newPage();
+  let come;
+  const held = new Promise((resolve) => (come = resolve));
+  await page.route(LOOK, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await components.show(page, "elegant");
+  const button = components.shown(page);
+  await expect(button).toBeVisible({ timeout: 20_000 });
+  const accent = rgb(looks.elegant.light.accent);
+  expect(await fills(button), "drawn in the controls' own look").not.toContain(accent);
+  come();
+  await expect.poll(() => fills(button), { message: "it takes the shell's accent", timeout: 20_000 }).toContain(accent);
+  await context.close();
+});
+
+// The colour of each thing painted inside `locator`, by its words, place and
+// size there: what two pages laid out alike are compared by.
+function colours(locator) {
+  return locator.evaluate((holder) => {
+    const from = holder.getBoundingClientRect();
+    const seen = {};
+    for (const e of holder.querySelectorAll("*")) {
+      const box = e.getBoundingClientRect();
+      if (!box.width || !box.height) continue;
+      const s = getComputedStyle(e);
+      const words = [...e.childNodes].filter((c) => c.nodeType === 3).map((c) => c.textContent.trim()).join("");
+      if (!words && s.backgroundColor === "rgba(0, 0, 0, 0)") continue;
+      const place = [box.left - from.left, box.top - from.top, box.width, box.height].map(Math.round).join(",");
+      seen[`${words.slice(0, 24)}@${place}`] = words ? s.color : s.backgroundColor;
+    }
+    return seen;
+  });
+}
+
+// The look follows the reader: a page they switch is painted as one opened
+// so. Both the shell's own colours and the ones the controls derive from
+// them (a raised field, a line) are compared.
+test("the components page switched to another scheme and shell is painted as one opened in them", async ({ browser }) => {
+  test.setTimeout(150_000);
+  const opened = async (shell, scheme) => {
+    const context = await reader(browser, shell, scheme);
+    const page = await context.newPage();
+    const shown = await gallery(page, shell);
+    await expect.poll(() => fills(components.shown(page)), { timeout: 20_000 }).toContain(rgb(looks[shell][scheme].accent));
+    return { page, shown, context };
+  };
+  const { page, shown, context } = await opened("elegant", "light");
+  let [shell, scheme] = ["elegant", "light"];
+  for (const to of ["dark", "cyberpunk", "light", "elegant"]) {
+    if (to in looks) {
+      shell = to;
+      await page.getByRole("button", { name: SWITCHER }).filter({ visible: true }).first().click();
+      await page.getByRole("radio", { name: to[0].toUpperCase() + to.slice(1), exact: true }).click();
+      await page.keyboard.press("Escape");
+    } else {
+      scheme = to;
+      await page.getByRole("button", { name: `Use the ${to} theme` }).filter({ visible: true }).first().click();
+    }
+    // Off whatever the switch leaves it over.
+    await page.mouse.move(5, 5);
+    const fresh = await opened(shell, scheme);
+    const both = async () => {
+      const [is, wanted] = await Promise.all([colours(shown), colours(fresh.shown)]);
+      const alike = Object.keys(is).filter((key) => key in wanted);
+      return { many: alike.length > 100, off: alike.filter((key) => is[key] !== wanted[key]).map((key) => `${key}: ${is[key]}, not ${wanted[key]}`) };
+    };
+    await expect.poll(both, { message: `switched to ${to}: ${shell}, ${scheme}`, timeout: 15_000 }).toEqual({ many: true, off: [] });
+    await fresh.context.close();
+  }
+  await context.close();
+});
+
+test("an example that runs takes the colours of the scheme the reader switches to", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const context = await reader(browser, "elegant", "light");
+  const page = await context.newPage();
+  const { stage } = await stageOf(page, "/controls/buttons-and-toggles/", "elegant", 0);
+  const checkbox = stage.getByRole("checkbox", { name: "Notify me" });
+  for (const scheme of ["dark", "light"]) {
+    await page.getByRole("button", { name: `Use the ${scheme} theme` }).filter({ visible: true }).first().click();
+    const tone = looks.elegant[scheme];
+    await expect.poll(() => fills(checkbox), { message: `the checked box in ${scheme}`, timeout: 15_000 }).toContain(rgb(tone.accent));
+    await expect.poll(async () => (await look(stage.getByRole("button", { name: "Save" }))).ink, { message: `the Button's words in ${scheme}`, timeout: 15_000 }).toBe(rgb(tone.text));
+  }
+  await context.close();
 });

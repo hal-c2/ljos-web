@@ -81,6 +81,28 @@ Feature: Ljós's controls wear the shell's look everywhere on the site
     Then it is drawn all the same, in the controls' own look
     And the console says the error
 
+  Scenario: A look that is held up holds nothing up for good
+    Given the look for the controls neither comes nor fails
+    When the components page is first shown
+    Then it is drawn all the same, in the controls' own look
+    And it takes the shell's look once that comes
+
+  Scenario Outline: What is drawn follows the reader to another scheme or shell
+    Given the components page is shown in the Elegant shell, in the light scheme
+    When the reader switches to <first>, and then to <then>
+    Then it is painted as a page opened in that shell and scheme is
+    And so are the fields and lines whose colours the controls derive from the shell's
+
+    Examples:
+      | first           | then                |
+      | the dark theme  | the Cyberpunk shell |
+      | the light theme | the Elegant shell   |
+
+  Scenario: An example that runs follows the reader to another scheme
+    Given an example's Button and checked CheckBox stand on its stage
+    When the reader switches to the dark theme, and back
+    Then the words and the fill are the shell's text and accent in that scheme each time
+
   # Covered by site-ljos/tests/payload.spec.js.
   Scenario: A page that shows no control fetches no look for them
     When the reader opens a page
