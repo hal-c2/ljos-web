@@ -872,6 +872,14 @@ made again, so a change keeps all state.
   `mount` applies it, and in the dev server a change of the file reloads
   only that module, which applies it again. A refused change shows Vite's
   error and leaves the page's theme.
+- DECISION: an entry is a module of its own, which takes the file's module
+  and gives it its theme and, with a live shell, its `$live`. The file is
+  compiled once for whoever imports it, so nothing it is compiled to says
+  that something other than QML imports it: a build is the same whichever
+  import is come to first. What the modules the plugin writes import (a
+  whole QML module, what a page offers) is QML's, and no entry; neither is
+  any QML of Qt's or of Ljós's controls. A file a dev server is asked for
+  by its address, which nothing imports, has both in its own module.
 - DECISION: the theme is checked when the entry loads too, so a host that
   compiles through Vite (`transformRequest`) hears the refusal as the
   entry failing, with the diagnostics.
