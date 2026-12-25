@@ -10,9 +10,11 @@
 // Only a page with such a transition loads this module (vite.js): it gives
 // every item the `$placing` that views and positioners call before they put
 // their items in place, and what that gives after.
-import { flush, slot } from "../object.ts";
+import { flush, native, slot } from "../object.ts";
 import { later } from "./animation/clock.js";
+import { DrawnJob, RUNNING, SmoothedJob, SpringJob, STOPPED } from "./animation/jobs.js";
 import { display, Property } from "./animation/property.js";
+import { draw } from "./drawn.ts";
 import { Item } from "./Item.js";
 import { onCleanup, runWithOwner } from "solid-js";
 import { untrack } from "#kernel";
@@ -23,10 +25,11 @@ const shownAt = (item) => [item.x, item.y];
 const placedAt = (item) => AXES.map((axis) => slot(item, axis).target());
 const elsewhere = (one, other) => one[0] !== other[0] || one[1] !== other[1];
 
-// The first of the transitions `names` name that is there and enabled.
+// The first of the transitions `names` name that is there and enabled: the
+// type's own, whatever the file declares by the name.
 function wanted(self, ...names) {
   for (const name of names) {
-    const transition = self[name];
+    const transition = native(self, name);
     if (transition?.$prepare && transition.enabled) return transition;
   }
   return null;
@@ -111,9 +114,75 @@ function over(run) {
   else letGo(run);
 }
 
-// The place of an item is another, and no transition is for that: one on
-// its way goes there instead.
-function sendTo(item, to) {
+// What is left of the way to an item's place changes with the place: `by`
+// further, in the time the animation has left. Says whether one does that.
+function bend(job, property, by) {
+  if (job.children) return job.children.filter((child) => bend(child, property, by)).length > 0;
+  if (job instanceof SpringJob || job instanceof SmoothedJob) {
+    // It keeps its velocity, as with any new destination.
+    if (job.action.property !== property || (job.state === STOPPED && job.finishTime >= 0)) return false;
+    job.to += by;
+    job.action.to += by;
+    if (job.state !== RUNNING) return true;
+    if (job.length >= 0) job.length = job.lastTime + (Math.abs(job.to - job.value) * 1000) / job.maxVelocity;
+    if (job instanceof SmoothedJob) {
+      job.initialVelocity = job.trackVelocity;
+      job.init();
+    }
+    return true;
+  }
+  const action = job.actions?.find((action) => action.property === property);
+  if (!action) return false;
+  if (job.state === STOPPED) {
+    // Still to come, and it starts from where the item is then.
+    action.to += by;
+    return !job.sourced;
+  }
+  // The rest is added evenly to what its curve says: a curve begun anew
+  // would stop the item on its way.
+  if (!job.bent) {
+    const update = job.updateTime;
+    let last = job.time;
+    job.bent = new Map();
+    job.updateTime = (time) => {
+      for (const [action, bent] of job.bent) {
+        if (time < last || time >= job.length) {
+          action.from = bent.from;
+          action.to = bent.to;
+          job.bent.delete(action);
+        } else {
+          action.from += bent.rate * (time - last);
+          action.to += bent.rate * (time - last);
+        }
+      }
+      last = time;
+      update.call(job, time);
+    };
+  }
+  let bent = job.bent.get(action);
+  if (!bent) job.bent.set(action, (bent = { from: action.from, to: action.to, rate: 0 }));
+  bent.to += by;
+  bent.rate = (bent.to - action.to) / (job.length - job.time);
+  return true;
+}
+
+// An animator draws the item, whatever the item says: no more on this axis.
+function undraw(job, { object, key }) {
+  job.children?.forEach((child) => undraw(child, { object, key }));
+  if (!(job instanceof DrawnJob)) return;
+  const index = job.actions.findIndex((action) => action.property.is(object, key));
+  if (index < 0) return;
+  job.actions.splice(index, 1);
+  job.at?.splice(index, 1);
+  draw(object, key, undefined);
+}
+
+// The place of an item is another, and no transition is for that. As in
+// Qt, one on its way is there `atOnce` where that is a change of the rows or
+// of what a positioner arranges; the rest of its transition goes on. Where
+// the view laid the same rows out anew, it goes there in the time it has
+// left.
+function sendTo(item, to, atOnce) {
   const run = runs.get(item);
   if (!run) return;
   if (run.rests) {
@@ -124,13 +193,32 @@ function sendTo(item, to) {
     if (change.to === to[index]) return;
     const shown = shownOf(change);
     const arrived = shown.value === change.to;
+    const by = to[index] - change.to;
     change.to = to[index];
+    if (!shown.held) return;
+    if (atOnce && run.job) {
+      undraw(run.job, change.property);
+      shown.release(false);
+      return;
+    }
     run.moved = true;
-    if (arrived && shown.held) shown.show(change.to);
+    if (!(run.job && bend(run.job, change.property, by)) && arrived) shown.show(change.to);
   });
 }
 
 function begin(run, transition, told) {
+  try {
+    start(run, transition, told);
+  } catch (error) {
+    // The item is at its place at once, or gone, and the others go on.
+    reportError(error);
+    if (runs.get(run.item) !== run) return;
+    run.moved = true;
+    over(run);
+  }
+}
+
+function start(run, transition, told) {
   const item = run.item;
   // The script of one before it may have ended this one's item.
   if (runs.get(item) !== run) return;
@@ -173,6 +261,8 @@ class Shift {
     this.asked = false;
     // Nothing was placed yet: what is, was there from the start.
     this.populating = true;
+    this.ended = false;
+    runWithOwner(self.$owner, () => onCleanup(() => (this.ended = true)));
   }
 
   // The items to be moved by a transition are kept where they were.
@@ -188,7 +278,7 @@ class Shift {
 
   settle() {
     this.asked = false;
-    if (this.self.$disposed) return;
+    if (this.ended) return;
     const { from, held } = this;
     const planned = this.plan();
     this.held = new Set();
@@ -244,7 +334,7 @@ class Placed extends Shift {
     }
     const planned = this.plan();
     const moving = new Set(planned.map(([item]) => item));
-    for (const item of items) if (!moving.has(item)) sendTo(item, placedAt(item));
+    for (const item of items) if (!moving.has(item)) sendTo(item, placedAt(item), true);
     // Those a Repeater makes at the start are there from the start.
     if (planned.length || this.populating) this.keep(planned);
     else if (!this.asked) {
@@ -462,7 +552,7 @@ class Viewed extends Shift {
     }
     const planned = this.plan();
     const moving = new Set(planned.map(([item]) => item));
-    for (const { $item: item } of this.live()) if (!moving.has(item)) sendTo(item, placedAt(item));
+    for (const { $item: item } of this.live()) if (!moving.has(item)) sendTo(item, placedAt(item), this.rows !== null);
     // One that starts with no rows is given its first as any others.
     if (planned.length || this.rows || (this.populating && this.state.rows.count)) this.keep(planned);
     else this.done();

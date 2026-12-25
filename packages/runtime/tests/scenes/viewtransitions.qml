@@ -32,6 +32,13 @@ Item {
     property alias slide: slide
     property alias still: still
     property alias placedAnew: placedAnew
+    property alias eager: eager
+    property alias smooth: smooth
+    property alias springy: springy
+    property alias drawn: drawn
+    property alias paused: paused
+    property alias own: own
+    property alias owned: owned
     property var log: []
 
     component Named: Rectangle {
@@ -63,6 +70,11 @@ Item {
     Transition { id: slide; NumberAnimation { properties: "x,y"; duration: 400 } }
     Transition { id: still; enabled: false; NumberAnimation { properties: "x,y"; duration: 400 } }
     Transition { id: placedAnew; NumberAnimation { property: "x"; from: 50; to: 30; duration: 100 } }
+    Transition { id: eager; NumberAnimation { property: "y"; duration: 400; easing.type: Easing.OutBack } }
+    Transition { id: smooth; SmoothedAnimation { property: "y"; velocity: 100 } }
+    Transition { id: springy; SpringAnimation { property: "y"; spring: 3; damping: 0.3 } }
+    Transition { id: drawn; YAnimator { duration: 400 } }
+    Transition { id: paused; SequentialAnimation { PauseAnimation { duration: 200 } NumberAnimation { property: "y"; duration: 200 } } }
     ListView {
         id: places
         x: 100
@@ -157,6 +169,18 @@ Item {
         populate: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 200 } }
         add: Transition { NumberAnimation { property: "scale"; from: 0; to: 1; duration: 200 } }
         displaced: Transition { NumberAnimation { properties: "x,y"; duration: 200 } }
+    }
+
+    // One that declares an `add` of its own, which is the file's alone.
+    ListModel { id: owned; ListElement { name: "a" } }
+    ListView {
+        id: own
+        property Transition add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 200 } }
+        x: 700
+        width: 100
+        height: 300
+        model: owned
+        delegate: Named {}
     }
 
     // One in no use: what it tells is of nothing.

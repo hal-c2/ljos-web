@@ -80,7 +80,7 @@ export const PropertyAction = defineType("PropertyAction", Animation, {
       if (!mine.length) return new ActionJob(null);
       return new ActionJob(() => {
         for (const action of mine) put(action, action.to);
-      });
+      }, this);
     },
   },
 });

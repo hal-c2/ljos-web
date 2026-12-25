@@ -111,6 +111,21 @@ test("a row put back while its last item goes is another item", async ({ page })
   expect(await items(page, "fading")).toEqual({ a: [0, 0, 1, 1], b: [0, 20, 1, 1] });
 });
 
+test("a view that ends in the handler that changed it runs nothing after", async ({ page }) => {
+  await open(page, "viewtransitions&still");
+  await advance(page, 500);
+  const ended = await page.evaluate(async () => {
+    const { log, faded, letters, tall } = window.objects;
+    faded.remove(0);
+    letters.insert(0, { name: "e" });
+    tall.height = 60;
+    window.dispose();
+    await new Promise((resolve) => setTimeout(resolve));
+    return [log.filter((line) => line.startsWith("gone")).sort(), window.clock.running];
+  });
+  expect(ended).toEqual([["gone a", "gone b"], false]);
+});
+
 test("a scene that ends takes what its transitions move along", async ({ page }) => {
   await open(page, "viewtransitions&still");
   await advance(page, 300);
@@ -177,6 +192,81 @@ test("one on its way goes to its new place from where it is", async ({ page }) =
   await advance(page, 300);
   expect((await items(page, "places")).a).toEqual([0, 40, 1, 1]);
 });
+
+test("one on its way whose place changes with no transition for that is there at once", async ({ page }) => {
+  await open(page, "viewtransitions&still");
+  await advance(page, 300);
+  await run(page, "o.letters.insert(0, { name: 'e' }); o.tall.height = 60");
+  await advance(page, 200);
+  expect((await items(page, "places")).a).toEqual([0, 10, 0.6, 1]);
+  expect((await items(page, "column")).late).toEqual([0, 40, 1, 1]);
+  // As in Qt, which leaves its fading where it was too.
+  await run(page, "o.places.displaced = null; o.letters.insert(0, { name: 'f' }); o.column.move = null; o.tall.height = 100");
+  expect((await items(page, "places")).a).toEqual([0, 40, 0.6, 1]);
+  expect((await items(page, "column")).late).toEqual([0, 100, 1, 1]);
+  await advance(page, 100);
+  expect((await items(page, "places")).a, "the rest of its transition goes on").toEqual([0, 40, 0.8, 1]);
+  await advance(page, 400);
+  expect((await items(page, "places")).a).toEqual([0, 40, 1, 1]);
+  expect((await items(page, "column")).late).toEqual([0, 100, 1, 1]);
+  expect(await page.evaluate(() => window.clock.running)).toBe(false);
+});
+
+// Qt lets such a row end where it was going, and leaves it there.
+test("one on its way whose view lays its rows out anew goes there in the time it has left", async ({ page }) => {
+  await open(page, "viewtransitions&still");
+  await advance(page, 300);
+  await run(page, "o.letters.insert(0, { name: 'e' })");
+  await advance(page, 200);
+  await run(page, "o.places.spacing = 10");
+  expect((await items(page, "places")).a, "not yet").toEqual([0, 10, 0.6, 1]);
+  await advance(page, 100);
+  expect((await items(page, "places")).a, "15 and half of 10").toEqual([0, 20, 0.8, 1]);
+  await run(page, "o.places.spacing = 30");
+  await advance(page, 50);
+  expect((await items(page, "places")).a, "17.5, three quarters of 10 and half of 20").toEqual([0, 35, 0.9, 1]);
+  await advance(page, 50);
+  expect((await items(page, "places")).a).toEqual([0, 50, 1, 1]);
+  await advance(page, 100);
+  expect((await items(page, "places")).a).toEqual([0, 50, 1, 1]);
+  expect(await page.evaluate(() => window.clock.running)).toBe(false);
+});
+
+// Where row a is each frame, as it makes room for one and the spacing grows
+// on the way: from 0 to 20, and then to 60.
+for (const [by, ms] of [
+  ["eager", 200],
+  ["smooth", 100],
+  ["springy", 160],
+  ["drawn", 200],
+  ["paused", 100],
+  ["paused", 300],
+])
+  test(`laid out anew ${ms} ms on its way, a row moved by \`${by}\` does not jump`, async ({ page }) => {
+    await open(page, "viewtransitions&still");
+    await advance(page, 300);
+    await run(page, `o.places.displaced = o.${by}; o.letters.insert(0, { name: "e" })`);
+    const seen = await page.evaluate(async (ms) => {
+      const { clock, objects } = window;
+      const a = objects.places.contentItem.children.find((item) => item.objectName === "a");
+      // Where it is drawn: an Animator tells the property once it is over.
+      const at = () => a.$node.getBoundingClientRect().top - objects.places.$node.getBoundingClientRect().top;
+      const seen = [];
+      for (let time = 0; time < 4000; time += 10) {
+        if (time === ms) {
+          objects.places.spacing = 40;
+          await new Promise((resolve) => setTimeout(resolve));
+        }
+        clock.advance(10);
+        seen.push(at());
+      }
+      return seen;
+    }, ms);
+    expect(seen.at(-1)).toBe(60);
+    const steps = seen.map((y, index) => Math.abs(y - (seen[index - 1] ?? 0)));
+    expect(Math.max(...steps), seen.slice(0, 60).map(near).join(" ")).toBeLessThan(10);
+    expect(await page.evaluate(() => window.clock.running)).toBe(false);
+  });
 
 test("a grid's cells move both ways at once", async ({ page }) => {
   await open(page, "viewtransitions&still");
@@ -279,7 +369,7 @@ test("the arrangements of Ljos.Layout have the same transitions", async ({ page 
 test("in Ljós's own API a view's rows come and go by `enter` and `exit`", async ({ page }) => {
   await open(page, "viewtransitionpassages&still");
   await advance(page, 0);
-  for (const which of ["list", "grid"]) {
+  for (const which of ["list", "grid", "own"]) {
     await run(page, `o.rows.insert(1, { name: "new" }); o.rows.remove(0)`);
     await advance(page, 50);
     const shown = await page.evaluate((which) => Object.fromEntries([...window.objects[which].contentItem.children].map((item) => [item.name, item.opacity])), which);
@@ -290,6 +380,15 @@ test("in Ljós's own API a view's rows come and go by `enter` and `exit`", async
     await advance(page, 200);
   }
   expect(await page.evaluate(() => window.objects.list.enter === window.objects.list.add && window.objects.list.exit !== null)).toBe(true);
+  expect(await page.evaluate(() => [window.objects.own.add, window.objects.own.remove])).toEqual([3, "mine"]);
+});
+
+test("a view that declares an `add` of its own has it for itself", async ({ page }) => {
+  await open(page, "viewtransitions&still");
+  await advance(page, 500);
+  await run(page, "o.owned.append({ name: 'b' })");
+  await advance(page, 50);
+  expect(await items(page, "own"), "no transition runs, as in Qt").toEqual({ a: [0, 0, 1, 1], b: [0, 20, 1, 1] });
 });
 
 test("a list that starts with no rows is given its first as any others", async ({ page }) => {
@@ -308,15 +407,24 @@ for (const motion of ["no-preference", "reduce"]) {
     await open(page, "viewtransitionljos&still");
     await advance(page, 500);
     await run(page, "o.first.visible = false");
-    let furthest = 50;
+    const seen = [(await items(page, "row")).b[0]];
     for (let ms = 0; ms < 200; ms += 20) {
       await advance(page, 20);
-      furthest = Math.min(furthest, (await items(page, "row")).b[0]);
-      if (ms === 80) expect((await items(page, "row")).b[0], "on its way").toBeLessThan(motion === "reduce" ? 30 : 0);
+      seen.push((await items(page, "row")).b[0]);
     }
-    // Movement is calmer, and never a jump: the curve goes past its end no more.
-    if (motion === "reduce") expect(furthest).toBe(0);
-    else expect(furthest).toBeLessThan(0);
+    const halfway = seen[5];
+    if (motion === "reduce") {
+      // Movement is calmer, and never a jump: every frame is a part of the
+      // way, and the curve goes past its end no more.
+      expect(halfway, "on its way").toBeGreaterThan(0);
+      expect(halfway).toBeLessThan(30);
+      expect(Math.max(...seen.slice(1).map((x, index) => seen[index] - x)), seen.join(" ")).toBeLessThan(25);
+      expect(Math.min(...seen)).toBe(0);
+    } else {
+      expect(halfway, "past its end, and coming back").toBeLessThan(0);
+    }
+    expect(seen[0]).toBe(50);
+    expect(seen.at(-1)).toBe(0);
     expect(await page.evaluate(() => window.objects.log), "the index is among those that are there").toEqual(["b 0", "c 1"]);
     await run(page, "o.last.visible = true");
     await advance(page, 75);
@@ -407,4 +515,134 @@ plain("a document brings it in whatever way it gives a view its transition", asy
 test("a Transition that no view has run is told of nothing", async ({ page }) => {
   await open(page, "viewtransitions&still");
   expect(await page.evaluate(() => window.objects.untold)).toEqual([-1, null, 0, 0]);
+});
+
+// Qt 6.12.1's, of the same scene: the attached values are the Transition's,
+// and are those of the item it was last run for.
+test("a script that comes later is told of the last item its transition ran for", async ({ page }) => {
+  await open(page, "viewtransitionlate&still");
+  await advance(page, 100);
+  const said = () => page.evaluate(() => window.objects.log.splice(0));
+  await run(page, 'o.rows.insert(0, { name: "n1" }); o.above.visible = true');
+  await advance(page, 600);
+  expect(await said()).toEqual([
+    "start 1 a 20 of 0",
+    "start 2 b 40 of 0",
+    "start 3 c 60 of 0",
+    "column 2 two 40 of 0",
+    "column 2 two 40 of 0",
+    "late 3 c 60 of 0",
+    "late 3 c 60 of 0",
+    "end 3 c 60 of 0",
+    "late 3 c 60 of 0",
+    "end 3 c 60 of 0",
+    "end 3 c 60 of 0",
+  ]);
+  await run(page, 'o.rows.insert(1, { name: "n2" })');
+  await advance(page, 60);
+  await run(page, 'o.rows.insert(0, { name: "n3" })');
+  await advance(page, 1000);
+  expect(await said()).toEqual([
+    "start 2 a 40 of 1",
+    "start 3 b 60 of 1",
+    "start 4 c 80 of 1",
+    "start 1 n1 20 of 0",
+    "start 2 n2 40 of 0",
+    "start 3 a 60 of 0",
+    "start 4 b 80 of 0",
+    "start 5 c 100 of 0",
+    "late 5 c 100 of 0",
+    "late 5 c 100 of 0",
+    "end 5 c 100 of 0",
+    "late 5 c 100 of 0",
+    "end 5 c 100 of 0",
+    "late 5 c 100 of 0",
+    "end 5 c 100 of 0",
+    "late 5 c 100 of 0",
+    "end 5 c 100 of 0",
+    "end 5 c 100 of 0",
+  ]);
+});
+
+test.describe("what fails", () => {
+  const FAILS = /^(at the start|on the way|of a positioner|of its own|of a state|in a frame|made wrong|.*\b(long|wide)\b.*)$/;
+  test.use({ told: [[FAILS], { option: true }] });
+
+  // As in Qt, which warns of each.
+  test("a script, a value or a binding that fails holds up nothing else", async ({ page }) => {
+    const said = [];
+    page.on("pageerror", (error) => said.push(error.message));
+    await open(page, "viewtransitionfails&still");
+    await advance(page, 100);
+    await run(
+      page,
+      `o.log.length = 0; o.going.remove(0, 2); o.setting.remove(0); o.timing.insert(0, { name: "n" }); o.fine.remove(0); o.above.visible = false; o.alone.start()`,
+    );
+    await advance(page, 50);
+    expect(near((await items(page, "sound")).h[1]), "the next view's rows are on their way").toBe(10);
+    expect((await items(page, "column")).below ?? (await page.evaluate(() => window.objects.below.y))).toBe(10);
+    await advance(page, 50);
+    expect(await items(page, "sound")).toEqual({ h: [0, 0, 1, 1] });
+    await advance(page, 500);
+    expect(await page.evaluate(() => window.objects.log.sort())).toEqual(["alone ended", "began", "ended", "ended", "gone a", "gone b", "gone d", "gone g"]);
+    expect(await items(page, "timed")).toEqual({ n: [0, 0, 1, 1], f: [0, 20, 1, 1] });
+    expect(await items(page, "dropped")).toEqual({ c: [0, 0, 1, 1] });
+    expect(await page.evaluate(() => [window.objects.below.y, window.clock.running])).toEqual([0, false]);
+    expect(said.filter((one) => /start|way|positioner|own/.test(one)).sort()).toEqual(["at the start", "of a positioner", "of its own", "on the way", "on the way"]);
+  });
+
+  test("a frame that fails ends what it is of, and an item that is to go goes", async ({ page }) => {
+    await open(page, "viewtransitionfails&still");
+    await advance(page, 100);
+    await page.evaluate(() => {
+      const { alone, dropped, going, setting, fine, unset, log } = window.objects;
+      log.length = 0;
+      // As one of a type that fails would.
+      dropped.remove.$prepare = () => {
+        throw new Error("made wrong");
+      };
+      const { $prepare } = unset.remove;
+      unset.remove.$prepare = function (...given) {
+        const job = $prepare.apply(this, given);
+        const { advance } = job;
+        job.advance = function (delta) {
+          if (this.time > 40) throw new Error("in a frame");
+          advance.call(this, delta);
+        };
+        return job;
+      };
+      alone.start();
+      alone.$anim.job.advance = () => {
+        throw new Error("in a frame");
+      };
+      going.remove(0, 2);
+      setting.remove(0);
+      fine.remove(0);
+    });
+    await advance(page, 20);
+    const said = () => page.evaluate(() => window.objects.log.splice(0).sort());
+    expect(await said()).toEqual(["gone a", "gone b"]);
+    expect(await page.evaluate(() => window.objects.alone.running)).toBe(false);
+    await advance(page, 50);
+    expect(await said()).toEqual(["gone d"]);
+    await advance(page, 50);
+    expect(await said()).toEqual(["gone g"]);
+    expect(await items(page, "sound")).toEqual({ h: [0, 0, 1, 1] });
+    expect(await page.evaluate(() => [window.objects.dropped.remove.running, window.objects.unset.remove.running, window.clock.running])).toEqual([false, false, false]);
+    await run(page, "o.alone.start()");
+    await advance(page, 100);
+    expect(await said()).toEqual(["alone ended"]);
+  });
+
+  test("a state is entered whatever its script does, and left again", async ({ page }) => {
+    await open(page, "viewtransitionfails&still");
+    await advance(page, 100);
+    await run(page, "o.log.length = 0; o.stated.state = 'wide'");
+    await advance(page, 200);
+    const { log, stated } = await page.evaluate(() => ({ log: window.objects.log, stated: [window.objects.stated.width, window.objects.stated.height] }));
+    expect([log, stated]).toEqual([["wide"], [60, 20]]);
+    await run(page, "o.stated.state = 'high'");
+    await advance(page, 200);
+    expect(await page.evaluate(() => [window.objects.stated.width, window.objects.stated.height])).toEqual([20, 60]);
+  });
 });

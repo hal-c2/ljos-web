@@ -7,7 +7,7 @@
 // a Behavior, and reads as what the transition's animations show until they
 // are done.
 import { createEffect, createMemo, createRoot, runWithOwner } from "solid-js";
-import { bound, contents, declaredOver, defineType, flush, group, native, QtObject, replace, slot, whenComplete, writtenBy } from "../object.ts";
+import { bound, contents, declaredOver, defineType, flush, group, heard, native, QtObject, replace, slot, whenComplete, writtenBy } from "../object.ts";
 import { follow, parallel } from "./animation/Animation.js";
 import { drain, later } from "./animation/clock.js";
 import { display, Property } from "./animation/property.js";
@@ -171,7 +171,7 @@ const PLACED = ["x", "y", "width", "height", "scale", "rotation"];
 const events = {
   script: {
     perform(action) {
-      action.run?.();
+      if (action.run) heard(action.run, [], action.self);
     },
   },
   // `onClicked: ...` among a state's changes: what the signal runs for as
@@ -406,7 +406,7 @@ function enter(self, state, transition) {
     if (action.event === "script") {
       if (!action.done) {
         flush();
-        action.run?.();
+        events.script.perform(action);
       }
     } else if (action.event === "anchors") {
       for (const moved of action.moved) {
@@ -693,7 +693,7 @@ export const StateChangeScript = defineType("StateChangeScript", QtObject, {
   methods: {
     $actions(actions) {
       const script = this.script;
-      actions.push({ event: "script", name: this.name, run: script ? () => untrack(script) : null, done: false });
+      actions.push({ event: "script", name: this.name, self: this, run: script ? () => untrack(script) : null, done: false });
     },
   },
 });

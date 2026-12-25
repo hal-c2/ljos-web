@@ -6,6 +6,7 @@
 //
 // Times are milliseconds. A job in a group is driven by the group; one on
 // its own is on the clock.
+import { heard } from "../../object.ts";
 import { draw, drawing } from "../drawn.ts";
 import { clock } from "./clock.js";
 import { mix, rgba } from "./property.js";
@@ -191,6 +192,17 @@ export class Job {
     if (this.state === PAUSED) this.setState(RUNNING);
   }
 
+  // A frame of it failed (clock.js): it is over, for whoever waits for that.
+  fail() {
+    const listener = this.listener;
+    this.listener = null;
+    try {
+      this.stop();
+    } finally {
+      listener?.finished?.(this);
+    }
+  }
+
   finished() {
     this.listener?.finished?.(this);
     // A group cannot tell from the time that this one is done.
@@ -226,14 +238,16 @@ export class PauseJob extends Job {
 }
 
 // ScriptAction, PropertyAction: no time, something done when it is reached.
+// What fails there is told of, and the animation goes on, as in Qt.
 export class ActionJob extends Job {
-  constructor(run) {
+  constructor(run, self) {
     super();
     this.run = run;
+    this.self = self;
   }
 
   updateState(state) {
-    if (state === RUNNING) this.run?.();
+    if (state === RUNNING && this.run) heard(this.run, [], this.self);
   }
 }
 
