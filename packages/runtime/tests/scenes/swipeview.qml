@@ -2,6 +2,7 @@
 // bound to it both ways as a TabBar is. `answers` is asked of Qt too, before
 // and after each `step`, and what Qt says is what the test expects.
 import QtQuick
+import QtQml.Models
 import QtQuick.Templates
 import QtQuick.Templates as T
 
@@ -16,6 +17,8 @@ Item {
     property alias bar: bar
     property alias paired: paired
     property alias column: column
+    property alias borrower: borrower
+    property alias borrowed: borrowed
 
     Component {
         id: page
@@ -66,6 +69,16 @@ Item {
 
     Item {
         id: outside
+    }
+
+    ListView {
+        id: borrower
+        x: 250
+        width: 100
+        height: 100
+        model: ObjectModel {
+            id: borrowed
+        }
     }
 
     T.Container {

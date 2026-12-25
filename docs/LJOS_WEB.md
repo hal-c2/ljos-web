@@ -4462,14 +4462,37 @@ more, and the item's `index` is -1. Its place is kept in the layout: the
 others close up when `delayRemove` turns false, and their
 `removeDisplaced` or `displaced` runs then. So does the item's own
 `remove`, after which it goes. A row that is inserted where one is held
-comes after it. Another model or another delegate ends them all at once.
-`QtQuick/delayremove.js` has it. It gives the view's layout the held rows
-among the others, and comes with a document that names `delayRemove`, by
-the plugin as above.
+comes after it. Another model or another delegate ends them all at once,
+and those that are on their way out by a `remove` transition with them
+(`tests/delayremoveends.spec.js`). So does a reset of the model, which a
+`SortFilterProxyModel` has when it is given another source and a
+`FolderListModel` when it is given another folder: `onRemove` says nothing
+of it, and `populate` runs for the rows there are then. An
+`ObjectModel`'s object that another view shows, or its own view again, is
+that one's: it is held no more, a transition that was taking it away
+stops, and the others close up. So they do where a held object is
+destroyed. A type made of a `ListView` goes by `ListView.delayRemove` and
+`ListView.onRemove`, whatever its own name is. `QtQuick/delayremove.js`
+has it. It gives the view's layout the held rows among the others, and
+comes with a document that names `delayRemove`, by the plugin as above.
 
 - DECISION: held rows have their places among the others whatever comes,
   goes or is moved. Qt lets them lie over other rows after a `move`, or
   when a `GridView` gets another width.
+- DECISION: an array given in place of another is a change of rows here
+  too, as it is to the transitions above, and no other model: what is held
+  stays, and so does a row the new array lacks, if its `delayRemove` was
+  true by then. `onRemove` is told after such a change, too late to hold
+  the row it is about. To Qt every new array is another model, and nothing
+  is held.
+- DECISION: another delegate ends what is on its way out as well where the
+  model has no rows left. There alone Qt lets a `remove` that has begun
+  run to its end.
+- DECISION: the others close up as another view shows a held object. In Qt
+  its place stays empty until the list is next laid out.
+- DECISION: a `remove` transition stops where its object is shown again,
+  in any view. Qt lets one go on where the object goes from one list to
+  another, which leaves it unseen in the second.
 - DECISION: `PathView` has none, as it has none in Qt 6.11.
 - A `.js` or `.ts` module that sets it where no document names it imports
   `ljos-web/delayremove` itself.

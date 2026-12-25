@@ -8,7 +8,7 @@
 // set another way; what views are told is the difference.
 import { onCleanup } from "solid-js";
 import { defineType, effect, QtObject, slot } from "../object.ts";
-import { AbstractListModel, modelIndex } from "./model.js";
+import { AbstractListModel, cleared, modelIndex } from "./model.js";
 import { settle } from "./settle.ts";
 import { signal, untrack } from "#kernel";
 
@@ -292,10 +292,17 @@ export const SortFilterProxyModel = defineType("SortFilterProxyModel", AbstractL
     // What the source says of its rows: the proxy looks at them again. A new
     // role is one of the proxy's rows' too.
     const rows = () => change(next);
+    // Another source, or all of the source's rows anew, is a reset of the
+    // proxy's too.
+    let anew = false;
     const observer = {
       inserted: rows,
       removed: rows,
       moved: rows,
+      cleared() {
+        anew = true;
+        rows();
+      },
       role(name) {
         for (const listener of self.$listeners) listener.role(name);
       },
@@ -317,6 +324,12 @@ export const SortFilterProxyModel = defineType("SortFilterProxyModel", AbstractL
         refused = model;
         // Whoever follows it makes and moves delegates as it is told.
         untrack(() => {
+          if (anew || (self.$source && source !== self.$source)) {
+            const { length } = self.$elements;
+            self.$elements = [];
+            cleared(self.$listeners, length);
+          }
+          anew = false;
           if (source !== self.$source) {
             unobserve?.();
             self.$source = source;

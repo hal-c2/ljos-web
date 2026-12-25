@@ -401,6 +401,23 @@ test("a list that starts with no rows is given its first as any others", async (
   expect(await items(page, "fading"), "`add`, not `populate`").toEqual({ z: [0, 0, 0.5, 1] });
 });
 
+// A proxy that is given another source is reset.
+test("the rows a model has after a reset are its first, and the last ones' `remove` does not run", async ({ page }) => {
+  await open(page, "viewtransitions&still");
+  await run(page, "o.fading.model = o.proxy");
+  await advance(page, 300);
+  await run(page, "o.log.length = 0; o.proxy.model = o.owned");
+  await advance(page, 100);
+  expect(await items(page, "fading"), "`populate`").toEqual({ a: [0, 0, 1, 0.75] });
+  expect(await run(page, "return o.log.filter((line) => !line.startsWith('added')).sort()"), "no row is told of as removed").toEqual(["gone a", "gone b"]);
+  await run(page, "o.owned.clear()");
+  await advance(page, 300);
+  expect(await items(page, "fading")).toEqual({});
+  await run(page, "o.proxy.model = o.faded");
+  await advance(page, 100);
+  expect(await items(page, "fading"), "where it had none too").toEqual({ a: [0, 0, 1, 0.75], b: [0, 20, 1, 0.75] });
+});
+
 for (const motion of ["no-preference", "reduce"]) {
   test(`in Ljós's own API a row's children slide into the room one left, with ${motion === "reduce" ? "less motion asked for" : "no wish for less motion"}`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: motion });

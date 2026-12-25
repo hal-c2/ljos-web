@@ -147,9 +147,12 @@ function reveal(self, state, bounded) {
 // `ListView.onAdd`, `ListView.onRemove`: a delegate that listens has the
 // handler among what it was given.
 function notify(self, item, name, handler) {
-  const Type = self.$type;
   if (!item?.$props) return;
-  if (`${Type.typeName}$${handler}` in item.$props || item.$attached?.[Type.typeName]) Type.attached(item)[name]();
+  // A type made of a ListView has the ListView's.
+  for (const Type of self.$type.chain) {
+    if (!Type.attached) continue;
+    if (`${Type.typeName}$${handler}` in item.$props || item.$attached?.[Type.typeName]) Type.attached(item)[name]?.();
+  }
 }
 
 // A view that starts inside its content though its range is enforced (the
@@ -482,7 +485,7 @@ export const ItemView = defineType("ItemView", Flickable, {
         state.fresh = state.laidOut ? [index, count] : null;
         changed();
       },
-      removed(index, count, gone) {
+      removed(index, count, gone, reset) {
         const current = currentNow();
         if (current >= index + count) {
           setCurrent(self, state, current - count);
@@ -495,7 +498,7 @@ export const ItemView = defineType("ItemView", Flickable, {
         self.$removed?.(state, index, count);
         state.fix = true;
         changed();
-        for (const row of gone) notify(self, row.$item, "remove", "onRemove");
+        if (!reset) for (const row of gone) notify(self, row.$item, "remove", "onRemove");
       },
       moved(from, to, count) {
         const current = currentNow();
@@ -504,13 +507,7 @@ export const ItemView = defineType("ItemView", Flickable, {
         changed();
       },
       created(row) {
-        const item = row.$item;
-        if (item?.$node && item.$parent !== content) {
-          // An ObjectModel's object: the view is where it is shown.
-          item.$parent = content;
-          slot(item, "parent").changed();
-        }
-        adopt(self, item, 1);
+        adopt(self, row.$item, 1);
         const fresh = state.fresh;
         if (fresh && row.$index >= fresh[0] && row.$index < fresh[0] + fresh[1]) state.added.push(row);
         state.dirty = true;
