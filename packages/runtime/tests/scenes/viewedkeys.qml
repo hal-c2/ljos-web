@@ -8,6 +8,9 @@ Item {
     width: 200
     height: 100
     property var heard: []
+    property alias field: field
+    property alias scope: scope
+    property alias plain: plain
 
     Item {
         id: corner
@@ -27,6 +30,9 @@ Item {
     }
     function now() {
         return name(corner.Window.activeFocusItem)
+    }
+    function typed() {
+        return inner.text
     }
     function content() {
         return [corner.Window.contentItem === root.parent, corner.Window.contentItem.width, corner.Window.window === null]

@@ -20,7 +20,7 @@ export interface Focusable extends QObject {
   $focusWindow?: FocusWindow | undefined;
   readonly $popup?: unknown;
   readonly $tabFence?: unknown;
-  $keys?: [() => Keys, (keys: Keys) => unknown];
+  $focusKeys?: [() => Keys, (keys: Keys) => unknown];
   readonly $reason?: (reason: number) => void;
   readonly $focusScope?: boolean;
   $subFocus?: Focusable | null;
@@ -186,12 +186,12 @@ const keysOf = (window: FocusWindow | undefined): Keys => window?.active ?? (win
 // `top`, the outermost one (a Window's content item, or what a scene with no
 // Window is viewed in), and `said` tells those who asked.
 export function keysUnder(top: Focusable): Keys {
-  top.$keys ??= signal<Keys>(keysOf(top.$focusWindow), top.$owner);
-  return top.$keys[0]();
+  top.$focusKeys ??= signal<Keys>(keysOf(top.$focusWindow), top.$owner);
+  return top.$focusKeys[0]();
 }
 
 function said(window: FocusWindow): void {
-  window.top.$keys?.[1](keysOf(window));
+  window.top.$focusKeys?.[1](keysOf(window));
 }
 
 const PROPERTIES = ["focus", "activeFocus"];
