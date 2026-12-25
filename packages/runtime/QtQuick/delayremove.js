@@ -171,7 +171,14 @@ class Held {
     for (const { end } of this.marks) end?.();
     this.marks = [];
     for (const { row } of kept) discard.call(rows, row, true);
-    if (!this.self.$v.grid) this.self.$v.first = 0;
+    const state = this.self.$v;
+    if (!state.grid) state.first = 0;
+    if (!kept.length) return;
+    // The model may have had no row to lose: the view is as long as what is
+    // left all the same.
+    state.last = -1;
+    state.fix = true;
+    state.bump(next);
   }
 
   // Whether a row that was removed is held; asked once.
@@ -182,7 +189,9 @@ class Held {
     const item = row.$item;
     // By the name QML has for it, whatever a type made of the view is called.
     const attached = item.$attached?.[state.grid ? "GridView" : "ListView"];
-    if (!attached || !untrack(() => attached.delayRemove)) {
+    // An object of an ObjectModel that another view shows by now is not this
+    // one's to keep: it would be moved about there. (Qt's view does that.)
+    if (item.$delegate !== row || !attached || !untrack(() => attached.delayRemove)) {
       this.marks.splice(this.marks.indexOf(mark), 1);
       return false;
     }

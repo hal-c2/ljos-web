@@ -148,10 +148,10 @@ function reveal(self, state, bounded) {
 // handler among what it was given.
 function notify(self, item, name, handler) {
   if (!item?.$props) return;
-  // A type made of a ListView has the ListView's.
-  for (const Type of self.$type.chain) {
-    if (!Type.attached) continue;
-    if (`${Type.typeName}$${handler}` in item.$props || item.$attached?.[Type.typeName]) Type.attached(item)[name]?.();
+  // A type made of a ListView has the ListView's, and one that declares
+  // something of its own is one of the same name: the delegate is told once.
+  for (const { typeName, attached } of self.$type.chain) {
+    if (attached && (`${typeName}$${handler}` in item.$props || item.$attached?.[typeName])) return attached(item)[name]?.();
   }
 }
 
