@@ -29,6 +29,11 @@ const KERNEL = 34_000;
 // gzip (1,440,050 B here, #480); wasm-opt without the passes that compress
 // worse (mise-tasks/build/wasm-compiler) took it back to 1,366,194 B.
 const COMPILER_WASM = 1_410_000;
+// DECISION: the build that writes a tool's schemas too (#505) within
+// 1,740 kB gzip. A page fetches it when a file it compiles has a tool
+// typed by its `call`, and a page with none never does: that is why there
+// are two, and not one of this size (1,703 kB, 422 kB over the other).
+const COMPILER_SCHEMAS_WASM = 1_740_000;
 // The JS was 5 kB, against 4,061 B. It went over at ad12356 (4,963 B to
 // 5,301 B: a live example's files are its own, and what it names and has
 // not is not there), and grew with 092b907 (asked for by address among
@@ -42,7 +47,9 @@ const COMPILER_WASM = 1_410_000;
 // 7 kB until a ShellLoader's part importing the page's own modules (72718e5f)
 // and its `imports`, `built` and `behind` (#452: 2f800096, 2d7939d0) took it
 // to 7,287 B (#480): what a shell needs of the linker, not weight to shed.
-const COMPILER_JS = 7_500;
+// 7.5 kB until a second build of the wasm is asked for a typed tool's
+// schemas (#505), 7,787 B.
+const COMPILER_JS = 8_000;
 const COMPILER = /ljos_web_compiler/;
 // DECISION: View3D's renderer within 1,500 kB gzip of wasm and 30 kB of its
 // glue. Only a page that makes a View3D on it fetches them, once, and that is
@@ -116,9 +123,14 @@ for (const [kernel, dist] of built ? [] : [["solid", process.argv[2]], ["wasm", 
     } else over("kernel wasm", wasm[0].gzip, KERNEL);
   }
 }
-const wasm = measured("ljos_web_compiler.wasm");
-console.log(`compiler ${wasm.name}: ${wasm.raw} B, ${wasm.gzip} B gzip`);
-over("compiler wasm", wasm.gzip, COMPILER_WASM);
+for (const [what, name, budget] of [
+  ["compiler wasm", "ljos_web_compiler.wasm", COMPILER_WASM],
+  ["compiler wasm with schemas", "ljos_web_compiler_schemas.wasm", COMPILER_SCHEMAS_WASM],
+]) {
+  const wasm = measured(name);
+  console.log(`compiler ${wasm.name}: ${wasm.raw} B, ${wasm.gzip} B gzip`);
+  over(what, wasm.gzip, budget);
+}
 // As written, not minified: what a page's build makes of them is less.
 const scripts = ["index.js", "modules.js", "link.js"].map((name) => measured(name));
 for (const script of scripts) console.log(`compiler ${script.name}: ${script.raw} B, ${script.gzip} B gzip`);

@@ -18,6 +18,8 @@ pub(crate) mod texts;
 mod types;
 
 use ljos_front::{QtTypeOracle, TypeOracle};
+#[cfg(any(test, not(feature = "schemas")))]
+use ljos_syntax::ast::{LjosBindingValue, LjosMember};
 use ljos_syntax::ast::{LjosDocument, LjosImportSource};
 use oxc_ast::ast::Program;
 
@@ -254,6 +256,38 @@ pub(crate) fn unsure_namespaces(project: &Project, options: &Options) -> Vec<Str
             ))
         })
         .collect()
+}
+
+/// Whether `source`, the file `file` of `project`, has an `McpTool` that
+/// ljos-ui's compiler writes a schema of from the types of its `call`: one
+/// with the call written on it, and not both schemas by hand.
+#[cfg(any(test, not(feature = "schemas")))]
+pub(crate) fn has_typed_tool(source: &str, project: &Project, file: &str) -> bool {
+    let Some(tool) = QtTypeOracle.module_type("Ljos.Mcp", "McpTool") else {
+        return false;
+    };
+    let allocator = oxc_allocator::Allocator::default();
+    let document = ljos_syntax::parse(&allocator, source).document;
+    let types = Types { project, file };
+    // What is wrong with the file is its compile's to say.
+    let front = scope::Front::analyze(&document, types.front(), &mut Vec::new());
+    scope::any_object(&document.root, &mut |object| {
+        let binding = |name: &str| {
+            object.members.iter().find_map(|member| match member {
+                LjosMember::Binding(binding) if binding.name.as_simple() == Some(name) => {
+                    Some(&binding.value)
+                }
+                _ => None,
+            })
+        };
+        matches!(binding("call"), Some(LjosBindingValue::Expression(_)))
+            && (binding("inputSchema").is_none() || binding("outputSchema").is_none())
+            && front
+                .index_of(object)
+                .and_then(|index| front.objects[index].kind.as_ref())
+                .and_then(|kind| types.base(kind))
+                == Some(tool)
+    })
 }
 
 /// The same, of a document the module of another takes in: `files` is how
@@ -545,4 +579,51 @@ fn lower_from<'a>(
         program.body.insert(index, import);
     }
     Ok(program)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Whether `Main.ljos`, with `members` in its root, has a tool whose
+    /// types write a schema.
+    fn typed(members: &str) -> bool {
+        let source = format!(
+            "import Ljos.Mcp as M\nimport Ljos.Mcp\nimport Ljos.Ui\nItem {{\n{members}\n}}\n"
+        );
+        let mut project = Project::default();
+        project
+            .add_file("Tool.ljos", "import Ljos.Mcp\nMcpTool { name: \"base\" }\n")
+            .expect("the tool of the project parses");
+        project
+            .add_file("Main.ljos", &source)
+            .expect("the file parses");
+        has_typed_tool(&source, &project, "Main")
+    }
+
+    const CALL: &str = "call: (args: { row: number }): number => args.row";
+
+    #[test]
+    fn a_tool_with_its_call_on_it_has_types_wherever_it_is_written() {
+        for tool in ["McpTool", "M.McpTool", "Tool"] {
+            assert!(typed(&format!("{tool} {{ {CALL} }}")), "{tool}");
+        }
+        assert!(typed(&format!(
+            "Loader {{ component: McpTool {{ {CALL} }} }}"
+        )));
+        assert!(typed(&format!(
+            "component Named: Item {{ McpTool {{ {CALL} }} }}"
+        )));
+        assert!(typed(&format!("McpTool {{ inputSchema: '{{}}'; {CALL} }}")));
+    }
+
+    #[test]
+    fn a_tool_has_no_types_to_write_with_both_schemas_or_no_call() {
+        assert!(!typed(&format!(
+            "McpTool {{ inputSchema: '{{}}'; outputSchema: '{{}}'; {CALL} }}"
+        )));
+        assert!(!typed("McpTool { name: \"later\" }"));
+        assert!(!typed("Item { property var call: 1 }"));
+        assert!(!typed("Item { }"));
+    }
 }

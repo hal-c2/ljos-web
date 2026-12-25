@@ -4,17 +4,29 @@
 set -euo pipefail
 
 . mise-tasks/wasm-paths.sh
-cargo build -p ljos_web_compiler --profile compiler --target wasm32-unknown-unknown --config "$remap"
 wasm="${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/compiler/ljos_web_compiler.wasm"
-out=packages/runtime/compiler/ljos_web_compiler.wasm
+# Builds it with the features given after its name.
+build() {
+  local out=packages/runtime/compiler/$1.wasm
+  shift
+  cargo build -p ljos_web_compiler --profile compiler --target wasm32-unknown-unknown --config "$remap" "$@"
+  shrink "$out"
+}
 # -Oz alone makes the gzip larger (1,439,614 B to 1,452,860 B at ljos-ui
 # 2dafe70a): memory-packing splits the data segments and inlining copies
 # bodies, both fewer bytes that compress worse. Without those three passes
 # it is 4,563,683 B raw, 1,366,194 B gzip and 1,005,882 B brotli, from
 # 5,184,120 B, 1,439,614 B and 1,028,701 B (#480). The features are what
 # rustc's wasm32 target emits; wasm-opt refuses what it is not told of.
-wasm-opt -Oz --skip-pass=memory-packing --skip-pass=inlining-optimizing --skip-pass=inlining \
-  --enable-bulk-memory --enable-sign-ext --enable-mutable-globals \
-  --enable-nontrapping-float-to-int --enable-multivalue --enable-reference-types \
-  "$wasm" -o "$out"
-printf 'compiler wasm: %s B, %s B gzip (%s B before wasm-opt)\n' "$(wc -c <"$out")" "$(gzip -9c "$out" | wc -c)" "$(wc -c <"$wasm")"
+shrink() {
+  local out=$1
+  wasm-opt -Oz --skip-pass=memory-packing --skip-pass=inlining-optimizing --skip-pass=inlining \
+    --enable-bulk-memory --enable-sign-ext --enable-mutable-globals \
+    --enable-nontrapping-float-to-int --enable-multivalue --enable-reference-types \
+    "$wasm" -o "$out"
+  printf '%s: %s B, %s B gzip (%s B before wasm-opt)\n' "$(basename "$out")" "$(wc -c <"$out")" "$(gzip -9c "$out" | wc -c)" "$(wc -c <"$wasm")"
+}
+# What a page that compiles loads, then what it loads after that when a file
+# it compiles has a tool with types (crates/ljos_web_compiler/Cargo.toml).
+build ljos_web_compiler
+build ljos_web_compiler_schemas --features schemas

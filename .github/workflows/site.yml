@@ -252,6 +252,7 @@ jobs:
           path: |
             target/debug/qmlc
             packages/runtime/compiler/ljos_web_compiler.wasm
+            packages/runtime/compiler/ljos_web_compiler_schemas.wasm
             packages/runtime/kernel/ljos_web_kernel.wasm
           if-no-files-found: error
           retention-days: 1

@@ -22,7 +22,7 @@ if (process.env.QMLC) process.env.QMLC = compilerAt(process.env.QMLC);
   const missing = [];
   if (!hasCompiler)
     missing.push("the compiler (`cargo build --bin qmlc`, or QMLC naming one)");
-  if (!existsSync(join(runtime, "compiler/ljos_web_compiler.wasm")))
+  if (!["ljos_web_compiler", "ljos_web_compiler_schemas"].every((name) => existsSync(join(runtime, `compiler/${name}.wasm`))))
     missing.push("the compiler in the page (`mise run build:wasm-compiler`)");
   if (kernelNamed() === "wasm" && !existsSync(join(runtime, "kernel/ljos_web_kernel.wasm")))
     missing.push("the wasm kernel (`mise run build:kernel`)");

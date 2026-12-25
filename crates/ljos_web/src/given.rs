@@ -156,6 +156,10 @@ pub struct Compiled {
     /// by its path as it was given, with why: what `qmlc --compat-report`
     /// says, so a page can tell a lowered project from one kept whole.
     pub kept: Vec<(String, String)>,
+    /// The files with a tool whose schemas its types would write, where this
+    /// is built without what writes them (`schemas` in Cargo.toml): compiled
+    /// here, those tools take any object.
+    pub schemas: Vec<String>,
 }
 
 /// The files given, as a compile reads them.
@@ -232,6 +236,7 @@ pub fn compile(request: &Request) -> Result<Compiled, Vec<Diagnostic>> {
     let mut modules: Vec<Module> = Vec::new();
     let mut diagnostics = Vec::new();
     let mut warnings = Vec::new();
+    let mut schemas = Vec::new();
     let mut seen = BTreeSet::from([entry.clone()]);
     let mut pending = vec![entry];
     let mut index = 0;
@@ -253,7 +258,11 @@ pub fn compile(request: &Request) -> Result<Compiled, Vec<Diagnostic>> {
         let Some(compiled) = load.compile(&path, &mut options, false, false) else {
             continue;
         };
-        for warning in compiled.warnings {
+        if compiled.schemas.wanted {
+            schemas.push(named(&file));
+        }
+        let unwritten = compiled.schemas.warning(&named(&file));
+        for warning in compiled.warnings.into_iter().chain(unwritten) {
             if !warnings.contains(&warning) {
                 warnings.push(warning);
             }
@@ -318,6 +327,7 @@ pub fn compile(request: &Request) -> Result<Compiled, Vec<Diagnostic>> {
         modules,
         warnings,
         kept,
+        schemas,
     })
 }
 

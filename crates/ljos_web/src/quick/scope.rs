@@ -229,6 +229,32 @@ pub(crate) fn is_group(object: &LjosObject<'_>) -> bool {
     ljos_front::scope::is_group(object)
 }
 
+/// Whether `is` holds of `object` or of one written in it.
+#[cfg(any(test, not(feature = "schemas")))]
+pub(crate) fn any_object<'d, 'a>(
+    object: &'d LjosObject<'a>,
+    is: &mut impl FnMut(&'d LjosObject<'a>) -> bool,
+) -> bool {
+    if is(object) {
+        return true;
+    }
+    object.members.iter().any(|member| match member {
+        LjosMember::Object(child) => any_object(child, is),
+        LjosMember::InlineComponent(inline) => any_object(&inline.object, is),
+        LjosMember::Binding(LjosBinding { value, .. })
+        | LjosMember::Property(LjosPropertyDeclaration {
+            value: Some(value), ..
+        }) => match value {
+            LjosBindingValue::Object(child) => any_object(child, is),
+            LjosBindingValue::Objects(children) => {
+                children.iter().any(|child| any_object(child, is))
+            }
+            _ => false,
+        },
+        _ => false,
+    })
+}
+
 fn is_number(text: &str) -> bool {
     !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit())
 }

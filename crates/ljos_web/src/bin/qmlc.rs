@@ -505,11 +505,8 @@ fn main() -> ExitCode {
                 }
                 eprintln!("{said}");
             }
-        } else if let Some(why) = unwritten {
-            eprintln!(
-                "warning: the schemas of the tools in {file} are not written from their types, \
-                 so they take any object: {why}"
-            );
+        } else if let Some(warning) = done.schemas.warning(file) {
+            eprintln!("warning: {warning}");
         }
         let stem = path
             .file_stem()

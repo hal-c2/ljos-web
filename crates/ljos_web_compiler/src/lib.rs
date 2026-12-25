@@ -62,6 +62,11 @@ enum Response {
         /// Under `"compat": "lower"`, each file the pass kept as it is
         /// written, and why; none otherwise.
         kept: Vec<Kept>,
+        /// The files whose tools have types this build writes no schemas of
+        /// (`schemas` in Cargo.toml): the page compiles with the one that
+        /// does.
+        #[serde(skip_serializing_if = "Vec::is_empty")]
+        schemas: Vec<String>,
     },
     Refused {
         diagnostics: Vec<Diagnostic>,
@@ -224,6 +229,7 @@ fn answer(request: Request) -> Response {
                 .into_iter()
                 .map(|(file, cause)| Kept { file, cause })
                 .collect(),
+            schemas: compiled.schemas,
         },
         Err(diagnostics) => Response::Refused {
             diagnostics: diagnostics.into_iter().map(Diagnostic::from).collect(),

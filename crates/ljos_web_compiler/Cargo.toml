@@ -9,6 +9,13 @@ publish = false
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[features]
+# Writing the schemas of a file's `McpTool`s from their types, which takes
+# ljos-ui's own compiler. mise-tasks/build/wasm-compiler builds the wasm
+# twice: a page loads the one without this, and the one with it
+# (`ljos_web_compiler_schemas.wasm`) once it compiles a file with such a tool.
+schemas = ["ljos_web/schemas"]
+
 [dependencies]
 # Without `shaders`: naga is past the wasm's size budget, so a shader is
 # read from the `.ljsh` given beside it. Without `validate`: ljos_web's
