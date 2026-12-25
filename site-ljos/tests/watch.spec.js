@@ -86,6 +86,33 @@ test("the watch's frame is ready only once the watch and its scene are", async (
   await expect(pause).toBeVisible({ timeout: 60_000 });
 });
 
+// The watch takes the keys as it comes, for its crown and its side button,
+// and comes well after Run: by then the reader may be somewhere else.
+for (const [where, name] of [
+  ["on the button that ran it", "Pause the watch"],
+  ["gone on to a link", "Skip to content"],
+]) {
+  test(`a reader ${where} keeps the keys when the watch comes`, async ({ page }) => {
+    await page.goto("/demos/watch/");
+    await page.waitForSelector('#app[data-ljos-hydrated="true"]');
+    let release;
+    const gate = new Promise((done) => { release = done; });
+    await page.route(/\/WatchScene-[^/]*\.js$/, async (route) => {
+      await gate;
+      await route.continue();
+    });
+    await page.getByRole("button", { name: "Run the watch" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("button", { name: "Starting the watch…" })).toBeFocused();
+    if (name === "Skip to content") await page.getByRole("link", { name }).first().focus();
+    release();
+    await expect(page.getByRole("button", { name: "Pause the watch" })).toBeVisible({ timeout: 60_000 });
+    // The watch itself is told it has come a moment after its frame is.
+    await page.waitForTimeout(1000);
+    expect(await page.evaluate(() => document.activeElement.getAttribute("aria-label") ?? document.activeElement.textContent)).toBe(name);
+  });
+}
+
 // A compile still on its way when Reset is pressed lands on files that
 // are no longer the reader's: what it says is dropped, so switching
 // files after it has landed brings back no squiggles.
