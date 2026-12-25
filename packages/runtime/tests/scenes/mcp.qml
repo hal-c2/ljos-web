@@ -11,11 +11,12 @@ Item {
     property string title: "Untitled"
     property bool editing: true
     property string renamed: "rename"
+    property string described: "Gives the document a new title."
     property alias loader: loader
 
     McpTool {
         name: root.renamed
-        description: "Gives the document a new title."
+        description: root.described
         inputSchema: '{"type": "object", "properties": {"title": {"type": "string"}, "note": {"type": "string"}}, "required": ["title"], "additionalProperties": false}'
         outputSchema: '{"type": "object", "properties": {"title": {"type": "string"}, "length": {"type": "number"}}, "required": ["title", "length"], "additionalProperties": false}'
         call: (args) => {
