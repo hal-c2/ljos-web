@@ -7,7 +7,8 @@
 // (`ljos-web/compiler`) and put over the running one with its state
 // kept (`ljos-web/reload`): a counter at 3 stays 3 when its colour
 // changes. An edit that does not compile is marked where it is wrong,
-// summed up beside the code, and the last good result keeps running.
+// summed up beside the code, and the last good result keeps running. What
+// the compile of the running one warned of is said there too.
 //
 // Nothing is fetched or compiled before a block is mounted, and
 // `hydrateLiveCodeBlocks` mounts only blocks near the viewport: a long
@@ -146,7 +147,12 @@ export async function mountLiveCodeBlock(figure, data, options = {}) {
     body.append(code, stage);
     figure.replaceChildren(head, body);
   }
-  figure.append(errors);
+  // What the running example's compile warned of, which stays while an edit
+  // that does not compile keeps that example running.
+  const warnings = el("div", "ljos-codeblock__warnings");
+  warnings.setAttribute("role", "status");
+  warnings.hidden = true;
+  figure.append(errors, warnings);
   figure.querySelector("script[data-ljos-codeblock-data]")?.remove();
   figure.dataset.state = "loading";
 
@@ -352,6 +358,8 @@ export async function mountLiveCodeBlock(figure, data, options = {}) {
       stage.style.cssText = `width:${Math.round(width)}px;height:${Math.round(height)}px`;
     }
     diagnose([]);
+    warnings.textContent = made.warnings.join("\n");
+    warnings.hidden = made.warnings.length === 0;
     status.textContent = "";
     figure.dataset.state = "live";
   }

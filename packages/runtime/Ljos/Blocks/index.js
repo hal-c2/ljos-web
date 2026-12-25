@@ -220,7 +220,7 @@ async function finished(file, compile) {
     );
     return { error: said.join("\n") };
   }
-  return { component: made.component, file };
+  return { component: made.component, file, warnings: made.warnings };
 }
 
 // What `source` or `fallback` is: a component the compiler made of a file
@@ -324,6 +324,8 @@ function make(self, state, resolved, fallback) {
     discard(shown);
     return { error: failed };
   }
+  // What a compile in the page warned of, as a build's log has it.
+  for (const warning of resolved.warnings ?? []) console.warn(`ShellLoader: ${warning}`);
   return { shown };
 }
 

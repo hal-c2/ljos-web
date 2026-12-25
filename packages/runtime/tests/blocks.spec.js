@@ -264,6 +264,34 @@ test.describe("A ShellLoader shows a user's shell, or the application's own when
       expect(await read(page, "loader", "width")).toBe(50);
     });
 
+    // A tool of the shell's without the schemas of its types is offered all
+    // the same: who wrote the shell is told.
+    test.describe(() => {
+      test.use({ told: [[/^ShellLoader: the tools in Shell\.ljos have no schemas/, /^Failed to load resource: net::ERR_FAILED/], { option: true }] });
+
+      test("What the compile of a user's shell warned of is said when the shell is shown", async ({ page }) => {
+        const said = [];
+        page.on("console", (message) => message.type() === "warning" && said.push(message.text()));
+        await page.route(/ljos_web_compiler_schemas\.wasm/, (route) => route.abort());
+        await serve(page, {
+          "Shell.qml": "import QtQuick\nItem { }\n",
+          "Shell.ljos": 'import Ljos.Mcp\nimport Ljos.Ui\nItem {\n    objectName: "tooled"\n    McpTool { name: "row"; call: (args: { row: number }): number => args.row }\n}\n',
+        });
+        await opened(page, "shellsfetched");
+        await settled(page);
+        expect(said).toEqual([]);
+        await page.evaluate(() => {
+          window.named("loader").source = "user/Shell.ljos";
+          window.flush();
+        });
+        await expect.poll(() => named(page, "loader/tooled")).toBe(true);
+        expect(await read(page, "loader", "error")).toBe("");
+        expect(said).toEqual([
+          expect.stringMatching(/^ShellLoader: the tools in Shell\.ljos have no schemas from their types, only those written by hand: the compiler that writes them did not load: ./),
+        ]);
+      });
+    });
+
     // Natively the loader resolves a part's imports against the
     // application's import paths: on the web, the page offers what it was
     // built with, and the part gets the very modules the page runs (#452).

@@ -29,7 +29,7 @@ pub struct Schemas {
     pub read: Vec<PathBuf>,
     /// Why the file's tools have no schemas by their types, where ljos-ui's
     /// compiler does not take the file: the page may compile all the same,
-    /// and its tools then take any object.
+    /// and its tools then have only the schemas written by hand.
     pub failed: Option<String>,
     /// Whether a tool of the file would have schemas by its types, had this
     /// been built with ljos-ui's compiler. Never with it.
@@ -46,7 +46,7 @@ impl Schemas {
     pub fn warning(&self, file: &str) -> Option<String> {
         let why = self.failed.as_ref()?;
         Some(format!(
-            "the schemas of the tools in {file} are not written from their types, so they take any object: {why}"
+            "the tools in {file} have no schemas from their types, only those written by hand: {why}"
         ))
     }
 }

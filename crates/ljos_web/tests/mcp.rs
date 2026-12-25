@@ -355,7 +355,7 @@ Item {
 }
 
 /// The page compiles without a module it imports only types of, and its tool
-/// takes any object: made again, the module is one the schemas come from.
+/// has no schemas: made again, the module is one the schemas come from.
 #[test]
 fn qmlc_names_a_module_of_types_that_is_not_there() {
     let (dir, output) = qmlc("missing", &TYPED[..1], &["--schemas-json"]);

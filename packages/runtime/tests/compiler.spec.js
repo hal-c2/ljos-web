@@ -496,19 +496,55 @@ test.describe("where the compiler that writes schemas does not load", () => {
   // What the browser says of it.
   test.use({ told: [/^Failed to load resource: net::ERR_FAILED/] });
 
-  test("the page runs, and a warning says why its tools take any object", async ({ page }) => {
+  test("the page runs, and a warning says why its tools have no schemas from their types", async ({ page }) => {
     await page.route(SCHEMAS, (route) => route.abort());
     await opened(page);
     const request = { files: tooled(), entry: "mcptyped.ljos" };
     const made = await show(page, request);
     expect(made.mounted).toBe(true);
     expect(made.warnings).toEqual([
-      expect.stringMatching(/^the schemas of the tools in mcptyped\.ljos are not written from their types, so they take any object: the compiler that writes them did not load: ./),
+      expect.stringMatching(/^the tools in mcptyped\.ljos have no schemas from their types, only those written by hand: the compiler that writes them did not load: ./),
     ]);
     // The next compile asks for it again.
     await page.unroute(SCHEMAS);
     expect(await show(page, request)).toMatchObject({ mounted: true, warnings: [] });
   });
+});
+
+test("what the compiler that writes schemas fails on once it is in use, the first compiles", async ({ page }) => {
+  // `window.broken` makes that compiler trap, as a panic in it does.
+  await page.addInitScript(() => {
+    const { compileStreaming, instantiate } = WebAssembly;
+    let full;
+    WebAssembly.compileStreaming = async (response) => {
+      const module = await compileStreaming(response);
+      if (/_schemas\.wasm/.test((await response).url)) full = module;
+      return module;
+    };
+    WebAssembly.instantiate = async (module, ...more) => {
+      const made = await instantiate(module, ...more);
+      if (module !== full) return made;
+      const compile = (...given) => {
+        if (window.broken) throw new WebAssembly.RuntimeError("unreachable");
+        return made.exports.compile(...given);
+      };
+      return { exports: { ...made.exports, compile } };
+    };
+  });
+  await opened(page);
+  const request = { files: tooled(), entry: "mcptyped.ljos" };
+  expect(await show(page, request)).toMatchObject({ mounted: true, warnings: [] });
+  await page.evaluate(() => (window.broken = true));
+  const plain = { files: { "Main.qml": "import QtQuick\nItem { }\n" }, entry: "Main.qml" };
+  expect(await show(page, plain), "a project with no tools").toMatchObject({ mounted: true, warnings: [] });
+  const unwritten = [expect.stringMatching(/^the tools in mcptyped\.ljos have no schemas from their types, only those written by hand: the compiler failed: unreachable$/)];
+  expect(await show(page, request)).toMatchObject({ mounted: true, warnings: unwritten });
+  expect(await page.evaluate((request) => window.compiler.translate(request), request)).toMatchObject({ warnings: unwritten });
+  // What neither compiles says what is wrong with it.
+  const wrong = await page.evaluate((request) => window.compiler.translate(request), { files: { "Main.qml": "import QtQuick\nItem {\n" }, entry: "Main.qml" });
+  expect(wrong.diagnostics[0]).toMatchObject({ file: "Main.qml", line: 3 });
+  await page.evaluate(() => (window.broken = false));
+  expect(await show(page, request)).toMatchObject({ mounted: true, warnings: [] });
 });
 
 // A project whose types are written in Rust, as its `ljostypes.json`

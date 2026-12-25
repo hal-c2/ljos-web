@@ -1876,7 +1876,7 @@ export default function qml({
         else this.addWatchFile(script);
       }
       for (const { failed } of schemas) {
-        if (failed !== undefined) this.warn(`${relative(base, file)}: the schemas of its tools are not written from their types, so they take any object: ${failed}`);
+        if (failed !== undefined) this.warn(`${relative(base, file)}: its tools have no schemas from their types, only those written by hand: ${failed}`);
       }
       const rootAt = given.indexOf("--root");
       const from = [rootAt >= 0 ? given[rootAt + 1] : null, base].filter(Boolean).map((dir) => (existsSync(dir) ? realpathSync(dir) : dir));

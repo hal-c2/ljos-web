@@ -158,7 +158,7 @@ pub struct Compiled {
     pub kept: Vec<(String, String)>,
     /// The files with a tool whose schemas its types would write, where this
     /// is built without what writes them (`schemas` in Cargo.toml): compiled
-    /// here, those tools take any object.
+    /// here, those tools have only the schemas written by hand.
     pub schemas: Vec<String>,
 }
 
