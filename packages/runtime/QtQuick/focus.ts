@@ -4,8 +4,8 @@
 // at most one item has `focus`, and the one that has `activeFocus` is found
 // by going from the window down through the scopes that have it. A window
 // here is one tree of items, whatever it was mounted in.
-import { createEffect, onCleanup, runWithOwner } from "solid-js";
-import { settle, slot, whenComplete } from "../object.ts";
+import { onCleanup, runWithOwner } from "solid-js";
+import { effect, settle, slot, whenComplete } from "../object.ts";
 import { signal, untrack } from "#kernel";
 import { rules } from "./compute.ts";
 import type { Props, QObject } from "../object.ts";
@@ -489,7 +489,7 @@ export function declared(self: Focusable, props: Props): void {
     }
     let last = Boolean(untrack(() => slot(self, "focus")!.own()));
     if (last) setFocus(self, true);
-    createEffect(
+    effect(
       () => Boolean(slot(self, "focus")!.own()),
       (value: boolean) => {
         if (value === last) return;
