@@ -33,10 +33,10 @@
 // of their own. `Flow` is `QtQuick`'s positioner as it is, `Layout` the
 // layouts' attached type, and `Pages` a face of `StackLayout`: it shows
 // one child at a time, and arranges none.
-import { defineType, derived, native, slot } from "../../object.ts";
+import { defineType, derived, slot } from "../../object.ts";
 import { mirrored } from "../../QtQuick/LayoutMirroring.ts";
 import { hints as layoutSizes, Layout, StackLayout } from "../../QtQuick/Layouts/index.js";
-import { given, shown } from "../../QtQuick/placing.ts";
+import { given, shown, spaced } from "../../QtQuick/placing.ts";
 import { Flow } from "../../QtQuick/positioners.js";
 import { distribute, edges, place, roundHalfUp, total, tracks } from "./distribute.ts";
 import { untrack } from "#kernel";
@@ -91,6 +91,7 @@ interface Arrangement extends Child {
   flow: number;
   $seen?: Map<Child, Pair<number>>;
   $gave?: Map<Child, Pair<boolean>>;
+  $placing?(arranged: { item: Child }[]): () => void;
 }
 
 // Everything a child said through `Layout`, by axis where it has one.
@@ -676,22 +677,11 @@ function arrangePlan(measured: Plan, width: number, height: number): Placed[] {
   });
 }
 
-// A file that declares a `padding` of its own (an input's space either
-// side of its text) has it for itself: the arrangement's stays its own.
-const side = derived((self) => native(self, "padding") as number);
-const PADDING = {
-  padding: 0,
-  leftPadding: side,
-  rightPadding: side,
-  topPadding: side,
-  bottomPadding: side,
-};
-
 // What `Row`, `Column`, `Box` and `Grid` have alike: `vertical` says
 // whether a line runs down, `grid` whether children sit in cells.
 function arrangement(name: string, spec: Spec) {
   return defineType(name, Layout, {
-    properties: { spacing: 0, ...PADDING, layoutDirection: 0, ...spec.properties },
+    properties: { ...spaced, layoutDirection: 0, ...spec.properties },
     // A type with no enums of its own gives none.
     enums: spec.enums as Record<string, number>,
     methods: {
@@ -725,6 +715,7 @@ function arrangement(name: string, spec: Spec) {
       $place(this: Arrangement, { left, items: arranged }: Arranged): void {
         for (const [item, axis, size] of left) slot(item, SIZE[axis]).place(size, true);
         if (!arranged) return;
+        const settled = this.$placing?.(arranged);
         // A size goes only where the arrangement manages it or gives the
         // child its implicit size. One it placed stays when the axis stops
         // being managed or the child leaves, as in ljos-ui, whose
@@ -734,6 +725,7 @@ function arrangement(name: string, spec: Spec) {
           slot(item, "y").place(geometry[1]);
           for (const axis of [H, V] as const) if (own[axis]) slot(item, SIZE[axis]).place(geometry[2 + axis], true);
         }
+        settled?.();
       },
     },
   });

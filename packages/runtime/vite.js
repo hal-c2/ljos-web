@@ -621,6 +621,36 @@ const READS_ARGUMENTS = /\.arguments\b|\[\s*["']arguments["']\s*\]|[{,]\s*["']?a
 // Such a one brings the reading of the page's address and query
 // (`QtQml/started.ts`), which no other page loads (ljos-web#406).
 const startedFor = (code) => (READS_ARGUMENTS.test(code) ? `import "ljos-web/started";\n${code}` : code);
+// A document that gives a view or a positioner a transition for its items
+// brings what runs those (`QtQuick/viewtransitions.js`), which no other
+// page loads (ljos-web#504): `add: Transition { … }` and `add: other`,
+// `view.displaced = other`, and the name as an alias, a `Binding` or a
+// `PropertyChanges` has it. Another object's property of the same name
+// brings it for nothing; a name computed as the program runs is not seen.
+const TRANSITION = "(?!null\\b)[A-Za-z_][\\w$]*\\s*[,}]";
+const named = (name) => `\\.${name} = |"${name}"(?:\\] = |[\\],])`;
+const MOVES_ITEMS = ((name) => new RegExp(`\\bget ${name}\\(\\)|[{,]\\s*${name}: ${TRANSITION}|${named(name)}`))(
+  "(?:populate|(?:add|move|remove)(?:Displaced)?|displaced)",
+);
+// Ljos.Ui's views call `add` and `remove` `enter` and `exit`, which a popup
+// has too: those are asked of the views alone. Whose they are where a
+// component is given one, the component knows: one that is such a view
+// brings the module for whatever its users give it.
+const VIEW = "(?:[\\w$]+\\.)?(?:ListView|GridView)\\b";
+const PASSES = "(?:enter|exit)";
+const PASSES_ITEMS = new RegExp(
+  `^Object\\.setPrototypeOf\\([\\w$]+, ${VIEW}|${named(PASSES)}|` +
+    `^(\\t*)[^\\t\\n].*createComponent\\(${VIEW}, \\{(?:.* ${PASSES}: ${TRANSITION}|\\n(?:\\1\\t.*\\n)*?\\1\\t(?:get ${PASSES}\\(\\)|${PASSES}: ${TRANSITION}))`,
+  "m",
+);
+const HAS_VIEW = new RegExp(`createComponent\\(${VIEW}`);
+const movesItems = (code) =>
+  MOVES_ITEMS.test(code) ||
+  (code.includes('"ljos-web/Ljos/Ui"') &&
+    HAS_VIEW.test(code) &&
+    // Without the names alone of what an object is given as objects of its own.
+    PASSES_ITEMS.test(code.replace(/\$made: \[[^\]]*\]/g, "")));
+const movedFor = (code) => (movesItems(code) ? `import "ljos-web/viewtransitions";\n${code}` : code);
 
 // The compiler as what is run from anywhere: it is run from other directories,
 // where a path the caller gave would mean something else. A bare name is left
@@ -1857,7 +1887,7 @@ export default function qml({
         this.warn(`compat lower kept ${relative(home, path).split(sep).join("/")} as written: ${cause}`);
       }
       // Kept with its ask, so what is kept of Qt's own QML asks too.
-      let code = askingEarly(startedFor(result.stdout), wgpuAtOnce, (message) => this.warn(`${relative(base, file)}: ${message}`));
+      let code = askingEarly(movedFor(startedFor(result.stdout)), wgpuAtOnce, (message) => this.warn(`${relative(base, file)}: ${message}`));
       if (own && saves === savesBefore) compiled.set(file, code);
       const component = !own && /^export default (?:function\s+|class\s+)?([A-Za-z_$][\w$]*)/m.exec(code)?.[1];
       if (!component) return { code, map: null };

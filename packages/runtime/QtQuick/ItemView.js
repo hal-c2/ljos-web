@@ -251,6 +251,7 @@ function arrange(self, state) {
     self.$seek(state, current);
     if (self.$locate(state, current)) reveal(self, state, false);
   }
+  const settled = self.$placing?.();
   self.$arrange(state, count, current);
   const item = current >= 0 ? (rows.live.get(current)?.$item ?? null) : null;
   slot(self, "currentItem").write(item);
@@ -266,6 +267,7 @@ function arrange(self, state) {
     for (const added of state.added) if (added.$index >= 0) notify(self, added.$item, "add", "onAdd");
     state.added.length = 0;
   }
+  settled?.();
   state.fresh = null;
   if (state.dirty) {
     // The rows are others, or the view moved: lay out again, depending on
@@ -376,6 +378,15 @@ export const ItemView = defineType("ItemView", Flickable, {
     cacheBuffer: 320,
     keyNavigationWraps: false,
     snapMode: 0,
+    // Transitions, which viewtransitions.js runs.
+    populate: undefined,
+    add: undefined,
+    addDisplaced: undefined,
+    move: undefined,
+    moveDisplaced: undefined,
+    remove: undefined,
+    removeDisplaced: undefined,
+    displaced: undefined,
   },
   enums: {
     Beginning,

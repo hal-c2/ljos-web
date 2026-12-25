@@ -5,10 +5,10 @@
 // sizes, Qt's `doPositioning`, which is run again when one of them changes:
 // its result is the positioner's implicit size, and a single effect gives
 // the children their places.
-import { defineType, derived, effect, flush, native, QtObject, slot } from "../object.ts";
+import { defineType, effect, flush, QtObject, slot } from "../object.ts";
 import { Item, SIZED } from "./Item.js";
 import { mirrored } from "./LayoutMirroring.ts";
-import { alike, cull, given, Settling, shown, sized } from "./placing.ts";
+import { alike, cull, given, Settling, shown, sized, spaced } from "./placing.ts";
 import { untrack } from "#kernel";
 
 const LeftToRight = 0;
@@ -69,20 +69,10 @@ const PositionerAttached = defineType("PositionerAttached", QtObject, {
   },
 });
 
-// A file that declares a `padding` of its own (an input's space around its
-// text, on a Column that holds it) keeps it apart from the positioner's,
-// which stays the type's own, as in Qt.
-const side = derived((self) => native(self, "padding"));
-
 export const Positioner = defineType("Positioner", Item, {
   readonly: SIZED,
   properties: {
-    spacing: 0,
-    padding: 0,
-    topPadding: side,
-    leftPadding: side,
-    rightPadding: side,
-    bottomPadding: side,
+    ...spaced,
     implicitWidth: 0,
     implicitHeight: 0,
   },
@@ -114,6 +104,7 @@ export const Positioner = defineType("Positioner", Item, {
       () => placement(self),
       ({ items, skipped, x, y, width, height }) => {
         if (!self.$placement.again([width, height, ...items, ...x, ...y, ...skipped])) return;
+        const settled = self.$placing?.(items);
         for (let index = 0; index < items.length; index++) {
           const item = items[index];
           slot(item, "x").place(x[index]);
@@ -121,6 +112,7 @@ export const Positioner = defineType("Positioner", Item, {
           cull(item, false);
         }
         for (const item of skipped) cull(item, true);
+        settled?.();
         self.$placement.settle();
         untrack(() => self.positioningComplete());
       },

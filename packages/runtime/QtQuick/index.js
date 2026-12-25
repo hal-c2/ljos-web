@@ -121,6 +121,7 @@ export {
   StateGroup,
   Transition,
 } from "./states.js";
+export { ViewTransition } from "./ViewTransition.js";
 // Not a QML type: what a test, or a page that draws its own frames, moves
 // time with.
 export { clock } from "./animation/clock.js";
