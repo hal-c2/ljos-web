@@ -102,6 +102,12 @@ fn a_components_read_only_property_is_refused_a_value() {
     );
 }
 
+/// `Meter.ui.qml` is used as `Meter`, and named so.
+#[test]
+fn a_ui_files_component_is_named_as_it_is_used() {
+    each_is_refused(&[("OutsideMeter", "energy")], " of `Meter`");
+}
+
 #[test]
 fn what_is_not_a_read_only_propertys_value_compiles() {
     let code = compiled(&["readonly/Allowed.qml"]);
