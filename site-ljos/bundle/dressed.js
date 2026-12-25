@@ -16,9 +16,26 @@ function look() {
     });
 }
 
-// A part's module, once the look is on.
+// How long a part that is there waits for a look that is not, in ms. The two
+// are asked for together and share most of what they import, so a look later
+// than this is held up, and a part drawn in the controls' own look is better
+// than none; it takes the shell's when that comes. A kept shell is a part
+// too, and is to be in before the head's watchdog shows the page without it.
+var PATIENCE = 1500;
+
+// A part's module, once the look is on, or has been waited for.
 function dressed(part) {
-    return Promise.all([part, look()]).then(function (both) { return both[0]; });
+    var worn = look();
+    return Promise.resolve(part).then(function (module) {
+        return new Promise(function (give) {
+            var waited = globalThis.setTimeout(done, PATIENCE);
+            function done() {
+                globalThis.clearTimeout(waited);
+                give(module);
+            }
+            worn.then(done);
+        });
+    });
 }
 
 // A Loader's source (a function that gives a module) likewise, the same
