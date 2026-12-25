@@ -237,6 +237,7 @@ export { AnchorChanges, ParentChange, StateChangeScript, StateGroup } from "../.
 export { TableView } from "../../QtQuick/TableView.js";
 export { TreeView } from "../../QtQuick/TreeView.js";
 export { VectorImage } from "../../QtQuick/VectorImage/index.js";
+export { ViewTransition } from "../../QtQuick/ViewTransition.js";
 export { WindowContainer } from "../../QtQuick/WindowContainer.js";
 // What the table names that the web has none of yet, which says so where
 // one is used.
@@ -261,5 +262,4 @@ export const TextSelection = /* @__PURE__ */ absent("Ljos.Ui", "TextSelection");
 export const TouchPoint = /* @__PURE__ */ absent("Ljos.Ui", "TouchPoint");
 export const Vector3dAnimation = /* @__PURE__ */ absent("Ljos.Ui", "Vector3dAnimation");
 export const ViewSection = /* @__PURE__ */ absent("Ljos.Ui", "ViewSection");
-export const ViewTransition = /* @__PURE__ */ absent("Ljos.Ui", "ViewTransition");
 export const WheelEvent = /* @__PURE__ */ absent("Ljos.Ui", "WheelEvent");

@@ -67,10 +67,16 @@ plain(
     for (const [name, load] of Object.entries(modules)) {
       if (name === "solid-js") continue;
       const rest = name.replace(/^ljos-web\//, "");
-      expect(
-        readFileSync(join(root, "compiler/whole", `${rest}.js`), "utf8"),
-        name,
-      ).toBe(`export * from "${name}";\n`);
+      // Two of them bring what runs the transitions of views as well: the
+      // build looks for one in what it compiles, and the page does not.
+      const engine =
+        /^\/\/ [^\n]*\n\/\/ [^\n]*\nimport "ljos-web\/viewtransitions";\n\n/;
+      const text = readFileSync(
+        join(root, "compiler/whole", `${rest}.js`),
+        "utf8",
+      );
+      expect(text.replace(engine, ""), name).toBe(`export * from "${name}";\n`);
+      expect(engine.test(text), name).toBe(/^(QtQuick|Ljos\/Ui)$/.test(rest));
       expect(load.toString(), name).toContain(`./whole/${rest}.js`);
     }
   },

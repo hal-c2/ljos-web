@@ -1,0 +1,29 @@
+import Ljos.Ui
+import Ljos.Layout
+
+// Ljos.Layout's arrangements with transitions in Ljós's own API.
+Item {
+    id: root
+    width: 400
+    height: 200
+
+    property alias row: row
+    property alias first: first
+    property alias last: last
+    property var log: []
+
+    Row {
+        id: row
+        spacing: 10
+        move: Transition {
+            id: moving
+            ScriptAction { script: root.log.push(`${moving.ViewTransition.item.objectName} ${moving.ViewTransition.index}`) }
+            NumberAnimation { properties: "x"; duration: 200; easing.type: Easing.OutBack }
+        }
+        add: Transition { NumberAnimation { properties: "opacity"; from: 0; to: 1; duration: 400 } }
+        Rectangle { id: first; objectName: "a"; width: 40; height: 40 }
+        Rectangle { objectName: "b"; width: 40; height: 40 }
+        Rectangle { objectName: "c"; width: 40; height: 40 }
+        Rectangle { id: last; objectName: "d"; visible: false; width: 40; height: 40 }
+    }
+}

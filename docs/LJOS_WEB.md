@@ -2531,10 +2531,6 @@ Not mapped, and said so rather than papered over:
   `Link` are the web's, A36.)
 - **`KeyEvent` as a named type.** A key event here is the object a
   handler is given, in either API, and nothing is made of the name.
-- **A `ListView`'s `enter` and `exit`.** The runtime's views have no
-  `add`/`remove` transitions in either API to rename. A lowered file
-  that sets them draws what its kept form draws, with no transition in
-  either.
 
 `Screen.points(…)` is there too: it gives the pixels for a size in
 points, worked out as ljos-ui does (`QtQuick/Window.js`), which is
@@ -4384,3 +4380,56 @@ and `mcpconsentwindow.qml`.
   `_meta["dev.ljos/consent_ms"]`.
 - DECISION: the runtime's `McpConsent` is a `Controller`, as its
   `McpTool` is.
+
+### A40. Transitions of views and positioners
+
+`populate`, `add`, `move`, `remove`, their `…Displaced` and `displaced`
+of a `ListView` and a `GridView` run as Qt runs them, and so do
+`populate`, `add` and `move` of a `Row`, a `Column`, a `Grid`, a `Flow`
+and of Ljos.Layout's arrangements. Ljos.Ui's views call `add` and
+`remove` `enter` and `exit`. A transition's animations and scripts read
+which item it runs for from the attached `ViewTransition`: `index`,
+`item`, `destination`, `targetIndexes` and `targetItems`
+(`tests/viewtransitions.spec.js`, against what Qt said in
+`tests/viewtransitions.qt.txt`).
+
+**How it is built.** A view or a positioner puts its items in place at
+once, as it did, and asks before and after whether something moves them
+(`$placing`, which only such a page's items have). What does is
+`QtQuick/viewtransitions.js`. It shows an item where it was over the place
+it now has, as an animation shows a value on its way, and has the
+transition animate from the one to the other. So a binding reads the
+way there, a layout reads the place, and an interrupted item goes on
+from where it is seen. The changes of one handler are one change. The
+item of a removed row stays, no longer a row of the view, until its
+transition ends.
+
+**What brings it.** The module is on no page that has no such
+transition. The Vite plugin imports it for a document that gives one:
+declared, by name, assigned, bound, through an alias, a `Binding` or a
+`PropertyChanges`. The compiler in the page carries it, as what it is to
+compile is not known.
+
+- DECISION: the plugin goes by the property's name in the compiled code.
+  Another object's `move` or `add` brings the module for nothing. A name
+  worked out as the program runs (`view[name] = …`) is not seen, nor is a
+  `.js` or `.ts` module that sets one: it imports
+  `ljos-web/viewtransitions` itself.
+- DECISION: a popup has an `enter` and an `exit` too, so those bring the
+  module only where Ljos.Ui's `ListView` or `GridView` is given one. A
+  component that is such a view brings it whether it has one or not, as
+  only its users know.
+- DECISION: an array given in place of another keeps the rows whose
+  values are equal, as before, so `add`, `remove` and `move` run for what
+  changed. Qt takes every new array for a new model and runs `populate`
+  for all of it. From an empty array it is `populate` here too.
+- DECISION: an item on its way whose place changes again, with no
+  transition for that change, goes to the new place in the time it has
+  left. It does not jump there.
+- DECISION: an animation of Ljós's own API keeps the web's rule where the
+  reader asks for less motion: it is calmer, and never a jump. Natively
+  the slide is left out.
+- DECISION: a row that an insertion pushes further out of view than
+  `cacheBuffer` goes at once, and so does a `GridView`'s row that is made
+  as it comes into view.
+- Not there: the attached `delayRemove` of a delegate.

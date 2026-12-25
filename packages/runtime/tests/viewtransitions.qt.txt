@@ -1,0 +1,52 @@
+# What viewtransitiontold.qml logs in Qt 6.12.1, a line for each change; viewtransitions.spec.js reads it.
+list shown: populate r0 0 to 0 0 of 0,1,2,3,4,5; populate r1 1 to 0 20 of 0,1,2,3,4,5; populate r2 2 to 0 40 of 0,1,2,3,4,5; populate r3 3 to 0 60 of 0,1,2,3,4,5; populate r4 4 to 0 80 of 0,1,2,3,4,5; populate r5 5 to 0 100 of 0,1,2,3,4,5
+list insert: add N 1 to 0 20 of 1; addDisplaced r1 2 to 0 40 of 1; addDisplaced r2 3 to 0 60 of 1; addDisplaced r3 4 to 0 80 of 1; addDisplaced r4 5 to 0 100 of 1; addDisplaced r5 6 to 0 120 of 1
+list insert several: add A 1 to 0 20 of 1,7,8; addDisplaced r1 2 to 0 40 of 1,7,8; addDisplaced r2 3 to 0 60 of 1,7,8; addDisplaced r3 4 to 0 80 of 1,7,8; addDisplaced r4 5 to 0 100 of 1,7,8; addDisplaced r5 6 to 0 120 of 1,7,8; add B 7 to 0 140 of 1,7,8; add C 8 to 0 160 of 1,7,8
+list insert before others: add B 0 to 0 0 of 0,1,2,9; add A 1 to 0 20 of 0,1,2,9; add D 2 to 0 40 of 0,1,2,9; addDisplaced r0 3 to 0 60 of 0,1,2,9; addDisplaced r1 4 to 0 80 of 0,1,2,9; addDisplaced r2 5 to 0 100 of 0,1,2,9; addDisplaced r3 6 to 0 120 of 0,1,2,9; addDisplaced r4 7 to 0 140 of 0,1,2,9; addDisplaced r5 8 to 0 160 of 0,1,2,9; add C 9 to 0 180 of 0,1,2,9
+list move: moveDisplaced r1 0 to 0 0 of 2; moveDisplaced r2 1 to 0 20 of 2; move r0 2 to 0 40 of 2
+list move back: move r3 0 to 0 0 of 0,1; move r4 1 to 0 20 of 0,1; moveDisplaced r0 2 to 0 40 of 0,1; moveDisplaced r1 3 to 0 60 of 0,1; moveDisplaced r2 4 to 0 80 of 0,1
+list remove: displaced r2 1 to 0 20 of 1; displaced r3 2 to 0 40 of 1; displaced r4 3 to 0 60 of 1; displaced r5 4 to 0 80 of 1; remove r1 1 to 0 20 of 1
+list remove several: displaced r2 1 to 0 20 of 3,1; displaced r3 2 to 0 40 of 3,1; displaced r5 3 to 0 60 of 3,1; remove r4 3 to 0 80 of 3,1; remove r1 1 to 0 20 of 3,1
+list remove a run: displaced r3 1 to 0 20 of 2,1; displaced r4 2 to 0 40 of 2,1; displaced r5 3 to 0 60 of 2,1; remove r2 2 to 0 40 of 2,1; remove r1 1 to 0 20 of 2,1
+list remove twice: displaced r1 0 to 0 0 of 4,0; displaced r2 1 to 0 20 of 4,0; displaced r3 2 to 0 40 of 4,0; displaced r4 3 to 0 60 of 4,0; remove r5 4 to 0 100 of 4,0; remove r0 0 to 0 0 of 4,0
+list insert and move: add N 0 to 0 0 of 0; move r0 3 to 0 60 of 3; moveDisplaced r3 4 to 0 80 of 3; moveDisplaced r4 5 to 0 100 of 3; moveDisplaced r5 6 to 0 120 of 3
+list insert and remove: add N 0 to 0 0 of 0; addDisplaced r0 1 to 0 20 of 0; remove r1 1 to 0 20 of 1
+list insert, and remove it: 
+list remove, and put it back: add r0 0 to 0 0 of 0; remove r0 0 to 0 0 of 0
+list far down: 
+list in the middle: add n7 1 to 0 20 of 1,2; add n6 2 to 0 40 of 1,2; addDisplaced r1 9 to 0 180 of 1,2; addDisplaced r2 10 to 0 200 of 1,2
+list remove most: displaced r6 0 to 0 0 of 2,1,0; displaced r7 1 to 0 20 of 2,1,0; displaced r8 2 to 0 40 of 2,1,0; remove r2 2 to 0 40 of 2,1,0; remove r1 1 to 0 20 of 2,1,0; remove r0 0 to 0 0 of 2,1,0
+list in another's place: add q 0 to 0 0 of 0,1; add r 1 to 0 20 of 0,1; remove r5 5 to 0 100 of 5,4,3,2,1,0; remove r4 4 to 0 80 of 5,4,3,2,1,0; remove r3 3 to 0 60 of 5,4,3,2,1,0; remove r2 2 to 0 40 of 5,4,3,2,1,0; remove r1 1 to 0 20 of 5,4,3,2,1,0; remove r0 0 to 0 0 of 5,4,3,2,1,0
+grid shown: populate r0 0 to 0 0 of 0,1,2,3,4,5; populate r1 1 to 100 0 of 0,1,2,3,4,5; populate r2 2 to 0 20 of 0,1,2,3,4,5; populate r3 3 to 100 20 of 0,1,2,3,4,5; populate r4 4 to 0 40 of 0,1,2,3,4,5; populate r5 5 to 100 40 of 0,1,2,3,4,5
+grid insert: add N 1 to 100 0 of 1; displaced r1 2 to 0 20 of 1; displaced r2 3 to 100 20 of 1; displaced r3 4 to 0 40 of 1; displaced r4 5 to 100 40 of 1; displaced r5 6 to 0 60 of 1
+grid insert several: add A 1 to 100 0 of 1,7,8; displaced r1 2 to 0 20 of 1,7,8; displaced r2 3 to 100 20 of 1,7,8; displaced r3 4 to 0 40 of 1,7,8; displaced r4 5 to 100 40 of 1,7,8; displaced r5 6 to 0 60 of 1,7,8; add B 7 to 100 60 of 1,7,8; add C 8 to 0 80 of 1,7,8
+grid insert before others: add B 0 to 0 0 of 0,1,2,9; add A 1 to 100 0 of 0,1,2,9; add D 2 to 0 20 of 0,1,2,9; displaced r0 3 to 100 20 of 0,1,2,9; displaced r1 4 to 0 40 of 0,1,2,9; displaced r2 5 to 100 40 of 0,1,2,9; displaced r3 6 to 0 60 of 0,1,2,9; displaced r4 7 to 100 60 of 0,1,2,9; displaced r5 8 to 0 80 of 0,1,2,9; add C 9 to 100 80 of 0,1,2,9
+grid move: displaced r1 0 to 0 0 of 2; displaced r2 1 to 100 0 of 2; move r0 2 to 0 20 of 2
+grid move back: move r3 0 to 0 0 of 0,1; move r4 1 to 100 0 of 0,1; displaced r0 2 to 0 20 of 0,1; displaced r1 3 to 100 20 of 0,1; displaced r2 4 to 0 40 of 0,1
+grid remove: displaced r2 1 to 100 0 of 1; displaced r3 2 to 0 20 of 1; displaced r4 3 to 100 20 of 1; displaced r5 4 to 0 40 of 1; remove r1 1 to 100 0 of 1
+grid remove several: displaced r2 1 to 100 0 of 3,1; displaced r3 2 to 0 20 of 3,1; displaced r5 3 to 100 20 of 3,1; remove r4 3 to 0 40 of 3,1; remove r1 1 to 100 0 of 3,1
+grid remove a run: displaced r3 1 to 100 0 of 2,1; displaced r4 2 to 0 20 of 2,1; displaced r5 3 to 100 20 of 2,1; remove r2 2 to 0 20 of 2,1; remove r1 1 to 100 0 of 2,1
+grid remove twice: displaced r1 0 to 0 0 of 4,0; displaced r2 1 to 100 0 of 4,0; displaced r3 2 to 0 20 of 4,0; displaced r4 3 to 100 20 of 4,0; remove r5 4 to 100 40 of 4,0; remove r0 0 to 0 0 of 4,0
+grid insert and move: add N 0 to 0 0 of 0; move r0 3 to 100 20 of 3; displaced r3 4 to 0 40 of 3; displaced r4 5 to 100 40 of 3; displaced r5 6 to 0 60 of 3
+grid insert and remove: add N 0 to 0 0 of 0; displaced r0 1 to 100 0 of 0; remove r1 1 to 100 0 of 1
+grid insert, and remove it: 
+grid remove, and put it back: add r0 0 to 0 0 of 0; remove r0 0 to 0 0 of 0
+grid far down: add N 5 to 100 40 of 5
+grid in the middle: add n7 1 to 100 0 of 1,2,3,4,5; add n6 2 to 0 20 of 1,2,3,4,5; add n5 3 to 100 20 of 1,2,3,4,5; add n4 4 to 0 40 of 1,2,3,4,5; add n3 5 to 100 40 of 1,2,3,4,5; displaced r1 9 to 100 80 of 1,2,3,4,5; displaced r2 10 to 0 100 of 1,2,3,4,5; displaced r3 11 to 100 100 of 1,2,3,4,5; displaced r4 12 to 0 120 of 1,2,3,4,5
+grid remove most: displaced r6 0 to 0 0 of 5,4,3,2,1,0; displaced r7 1 to 100 0 of 5,4,3,2,1,0; displaced r8 2 to 0 20 of 5,4,3,2,1,0; remove r5 5 to 100 40 of 5,4,3,2,1,0; remove r4 4 to 0 40 of 5,4,3,2,1,0; remove r3 3 to 100 20 of 5,4,3,2,1,0; remove r2 2 to 0 20 of 5,4,3,2,1,0; remove r1 1 to 100 0 of 5,4,3,2,1,0; remove r0 0 to 0 0 of 5,4,3,2,1,0
+grid in another's place: add q 0 to 0 0 of 0,1; add r 1 to 100 0 of 0,1; remove r5 5 to 100 40 of 5,4,3,2,1,0; remove r4 4 to 0 40 of 5,4,3,2,1,0; remove r3 3 to 100 20 of 5,4,3,2,1,0; remove r2 2 to 0 20 of 5,4,3,2,1,0; remove r1 1 to 100 0 of 5,4,3,2,1,0; remove r0 0 to 0 0 of 5,4,3,2,1,0
+column shown: add r0 0 to 0 0 of 0,1,2,3,4,5; add r1 1 to 0 20 of 0,1,2,3,4,5; add r2 2 to 0 40 of 0,1,2,3,4,5; add r3 3 to 0 60 of 0,1,2,3,4,5; add r4 4 to 0 80 of 0,1,2,3,4,5; add r5 5 to 0 100 of 0,1,2,3,4,5
+column insert: add N 1 to 0 20 of 1; move r1 2 to 0 40 of 1; move r2 3 to 0 60 of 1; move r3 4 to 0 80 of 1; move r4 5 to 0 100 of 1; move r5 6 to 0 120 of 1
+column insert several: add A 1 to 0 20 of 1,7,8; move r1 2 to 0 40 of 1,7,8; move r2 3 to 0 60 of 1,7,8; move r3 4 to 0 80 of 1,7,8; move r4 5 to 0 100 of 1,7,8; move r5 6 to 0 120 of 1,7,8; add B 7 to 0 140 of 1,7,8; add C 8 to 0 160 of 1,7,8
+column insert before others: add B 0 to 0 0 of 0,1,2,9; add A 1 to 0 20 of 0,1,2,9; add D 2 to 0 40 of 0,1,2,9; move r0 3 to 0 60 of 0,1,2,9; move r1 4 to 0 80 of 0,1,2,9; move r2 5 to 0 100 of 0,1,2,9; move r3 6 to 0 120 of 0,1,2,9; move r4 7 to 0 140 of 0,1,2,9; move r5 8 to 0 160 of 0,1,2,9; add C 9 to 0 180 of 0,1,2,9
+column move: move r1 0 to 0 0 of none; move r2 1 to 0 20 of none; move r0 2 to 0 40 of none
+column move back: move r3 0 to 0 0 of none; move r4 1 to 0 20 of none; move r0 2 to 0 40 of none; move r1 3 to 0 60 of none; move r2 4 to 0 80 of none
+column remove: move r2 1 to 0 20 of none; move r3 2 to 0 40 of none; move r4 3 to 0 60 of none; move r5 4 to 0 80 of none
+column remove several: move r2 1 to 0 20 of none; move r3 2 to 0 40 of none; move r5 3 to 0 60 of none
+column remove a run: move r3 1 to 0 20 of none; move r4 2 to 0 40 of none; move r5 3 to 0 60 of none
+column remove twice: move r1 0 to 0 0 of none; move r2 1 to 0 20 of none; move r3 2 to 0 40 of none; move r4 3 to 0 60 of none
+column insert and move: add N 0 to 0 0 of 0; move r0 3 to 0 60 of 0; move r3 4 to 0 80 of 0; move r4 5 to 0 100 of 0; move r5 6 to 0 120 of 0
+column insert and remove: add N 0 to 0 0 of 0; move r0 1 to 0 20 of 0
+column insert, and remove it: 
+column remove, and put it back: add r0 0 to 0 0 of 0
+column in another's place: add q 0 to 0 0 of 0,1; add r 1 to 0 20 of 0,1

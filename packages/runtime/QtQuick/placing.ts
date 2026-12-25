@@ -2,7 +2,7 @@
 // anything placed it, and whether it takes part at all.
 import { createSignal, getObserver, runWithOwner } from "solid-js";
 import { version, WASM } from "#kernel";
-import { looped, slot, unmadeReads } from "../object.ts";
+import { derived, looped, native, slot, unmadeReads } from "../object.ts";
 import type { Bound, QObject } from "../object.ts";
 import type { Anchored } from "./compute.ts";
 
@@ -163,6 +163,28 @@ export function placesOf(arranged: unknown, into: unknown[] = []): unknown[] {
   }
   return into;
 }
+
+// A file that declares a `padding` of its own (an input's space around its
+// text, on a Column that holds it) keeps it apart from the positioner's or
+// the arrangement's, which stays the type's own, as in Qt.
+const side = /* @__PURE__ */ derived((self) => native(self, "padding") as number);
+
+// What a positioner has, and an arrangement: the room it leaves between its
+// items and around them, and the transitions it has for them. What runs
+// those (viewtransitions.js) gives each item a `$placing`, on the pages that
+// have such a transition: it is called before items are put in place and
+// gives what is to be called after.
+export const spaced = {
+  spacing: 0,
+  padding: 0,
+  topPadding: side,
+  leftPadding: side,
+  rightPadding: side,
+  bottomPadding: side,
+  populate: undefined,
+  add: undefined,
+  move: undefined,
+};
 
 // What a property was assigned, bound or given, under what was placed over
 // it: a Column moves an item from the `x` it has, a layout prefers the
