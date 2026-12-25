@@ -30,8 +30,9 @@
 //! `{"kept":"FILE","cause":"CAUSE"}`, which a path with `: ` in it cannot
 //! be mistaken in.
 //! `--schemas-json` says likewise what the schemas of a file's `McpTool`s,
-//! written from the types of each `call`, were read from: a line of JSON for
-//! each file that has any, `{"schemas":"FILE","read":["SCRIPT",…]}`, with
+//! written from the types of each `call`, come from: a line of JSON for each
+//! file that has any, `{"schemas":"FILE","read":["SCRIPT",…]}`, the scripts
+//! and declaration files read and those looked for that are not there, with
 //! `"failed":"WHY"` where they could not be written, which is a warning
 //! without it (docs/LJOS_WEB.md A39).
 //! `--style` names what `import QtQuick.Controls` is to that pass (Basic
