@@ -2,7 +2,7 @@
 // `controls/`) is compiled once, whichever programs come to it. A save is
 // taken in: the saved file, the ones beside it and those that import them
 // are compiled again, and the rest of what is kept is kept.
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { expect, test } from "@playwright/test";
@@ -134,24 +134,26 @@ const TYPED = {
   "own/other.ts": "export function size(): number { return 12 }\n",
 };
 
-// The code of `own/A.ljos` before `saved` is written with `text` in the
-// place of `was`, its code after, and the files of the modules a page that
-// has it and `own/B.ljos` is told of.
-async function typedSave(saved, was, text) {
+// Gives `use` a dev server of a page that has `files`, with `options` for the
+// plugin: `code` is a component's code, and `save` writes a file of `own/`
+// (removes it, given no text) and gives the files of the modules a page that
+// has the components is told of. Nothing watches the files but `save`,
+// unless `watch` says how, and the server's root is `root` of them.
+async function typedPage(files, { root = ".", watch = null, ...options }, use) {
   const dir = mkdtempSync(join(tmpdir(), "ljos-web-typed-"));
-  for (const [path, text] of Object.entries(TYPED)) {
+  const write = (path, text) => {
     mkdirSync(dirname(join(dir, path)), { recursive: true });
     writeFileSync(join(dir, path), text);
-  }
-  let tell;
-  const hot = new Promise((resolve) => (tell = resolve));
+  };
+  for (const [path, text] of Object.entries(files)) write(path, text);
+  let tell = () => {};
   const server = await createServer({
     configFile: false,
-    root: dir,
+    root: join(dir, root),
     logLevel: "silent",
-    server: { middlewareMode: true, ws: false, watch: null },
+    server: { middlewareMode: true, ws: false, watch },
     plugins: [
-      qml({ qmlc, qt: [join(import.meta.dirname, "qt")], styles: "qt" }),
+      qml({ qmlc, qt: [join(import.meta.dirname, "qt")], styles: "qt", ...options }),
       {
         name: "told",
         hotUpdate({ modules }) {
@@ -163,20 +165,34 @@ async function typedSave(saved, was, text) {
       },
     ],
   });
+  const code = async (file, environment = "client") => (await server.environments[environment].transformRequest(`/${relative(join(dir, root), join(dir, "own", file))}`)).code;
+  const save = (name, text) => {
+    const file = join(dir, "own", name);
+    const event = text === undefined ? "unlink" : existsSync(file) ? "change" : "add";
+    if (text === undefined) rmSync(file);
+    else write(join("own", name), text);
+    const told = new Promise((resolve) => (tell = resolve));
+    server.watcher.emit(event, file);
+    return told;
+  };
   try {
-    const code = async (file) => (await server.environments.client.transformRequest(`/own/${file}`)).code;
-    const before = await code("A.ljos");
-    await code("B.ljos");
-    const file = join(dir, "own", saved);
-    writeFileSync(file, TYPED[`own/${saved}`].replace(was, text));
-    server.watcher.emit("change", file);
-    const told = await hot;
-    return { before, after: await code("A.ljos"), told };
+    return await use({ dir, code, save, write });
   } finally {
     await server.close();
     rmSync(dir, { recursive: true, force: true });
   }
 }
+
+// The code of `own/A.ljos` before `saved` is written with `text` in the
+// place of `was`, its code after, and what a page that has it and
+// `own/B.ljos` is told of.
+const typedSave = (saved, was, text, files = TYPED, options = {}) =>
+  typedPage(files, options, async ({ code, save }) => {
+    const before = await code("A.ljos");
+    await code("B.ljos");
+    const told = await save(saved, files[`own/${saved}`].replace(was, text));
+    return { before, after: await code("A.ljos"), told };
+  });
 
 for (const [saved, was, text] of [["filter.lts", "most", "least"], ["kind.ts", "dash", "line"]])
   test(`a saved module that types a tool's call writes the tool's schemas anew (${saved})`, async () => {
@@ -198,4 +214,54 @@ test("a module that types a tool's call, saved with the types it had, tells the 
   const { before, after, told } = await typedSave("filter.lts", "\n\n", "\n\n\n");
   expect(after).toBe(before);
   expect(told).toEqual([]);
+});
+
+// A style is a file selector: `own/+Mine/filter.lts` is read for
+// `own/filter.lts`, whatever the tool's file calls it.
+test("a saved module that a selector puts in the place of a tool's writes the tool's schemas anew", async () => {
+  const files = { ...TYPED, "own/+Mine/filter.lts": "export type Filter = { chosen: boolean }\n" };
+  const { before, after, told } = await typedSave("+Mine/filter.lts", "chosen", "picked", files, { style: "Mine" });
+  expect(before).toContain("chosen");
+  expect(after).toContain("picked");
+  expect(after).not.toContain("chosen");
+  expect(told).toEqual(["own/A.ljos"]);
+});
+
+test("a module that a selector would put in the place of a tool's writes its schemas once it is made, and no more once it goes", async () => {
+  await typedPage(TYPED, { style: "Mine" }, async ({ code, save }) => {
+    const first = await code("A.ljos");
+    expect(await save("+Mine/kind.ts", 'export type Kind = "mine";\n')).toEqual(["own/A.ljos"]);
+    expect(await code("A.ljos")).toContain("mine");
+    expect(await save("+Mine/kind.ts")).toEqual(["own/A.ljos"]);
+    expect(await code("A.ljos")).toBe(first);
+  });
+});
+
+// The page compiles without a module it only has types of, and its tool
+// takes any object until the module is there.
+test("a module that types a tool's call, not there or removed, writes the tool's schemas once it is made", async () => {
+  const { "own/filter.lts": filter, ...files } = TYPED;
+  await typedPage(files, {}, async ({ code, save }) => {
+    const untyped = await code("A.ljos");
+    expect(untyped).not.toContain("most");
+    for (let time = 0; time < 2; time++) {
+      expect(await save("filter.lts", filter)).toEqual(["own/A.ljos"]);
+      expect(await code("A.ljos")).toContain("most");
+      expect(await save("filter.lts")).toEqual(["own/A.ljos"]);
+      expect(await code("A.ljos")).toBe(untyped);
+    }
+  });
+});
+
+// As above, by the server's own watcher, where neither the module nor its
+// directory is there, nor in the directory the server watches.
+test("a dev server hears of a module that types a tool's call made outside its root, in a directory that is made for it", async () => {
+  const { "own/filter.lts": filter, "own/kind.ts": kind, ...files } = TYPED;
+  files["own/A.ljos"] = files["own/A.ljos"].replace("./filter.lts", "../shared/types/filter.lts");
+  await typedPage(files, { root: "own", watch: {} }, async ({ code, write }) => {
+    expect(await code("A.ljos")).not.toContain("most");
+    // Written again at each look: one written before the watcher has started
+    // is no news to it.
+    await expect.poll(() => (write("shared/types/kind.ts", kind), write("shared/types/filter.lts", filter), code("A.ljos"))).toContain("most");
+  });
 });

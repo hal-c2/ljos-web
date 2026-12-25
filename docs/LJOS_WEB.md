@@ -4247,11 +4247,17 @@ answer that does not fit is the application's fault and says where.
   Where it does not take the file, `qmlc` warns with why and the page's
   tools take any object. A type may be a module's that the compiled page
   imports nothing of, so `qmlc --schemas-json` says which files the
-  schemas were read from, a line of JSON a file
+  schemas come from, a line of JSON a file
   (`{"schemas":"FILE","read":["SCRIPT",…]}`, with `"failed":"WHY"` where
-  they are not written): the Vite plugin watches them, and a save of one
-  compiles the tool's file again. Every script of the project is read, so
-  the page is told of the file only when it came out another.
+  they are not written): each script and declaration file read, by the path
+  a selector chose, and each looked for that is not there. The Vite plugin
+  watches them in a dev server, and one saved, made or removed compiles the
+  tool's file again. Every script of the project is read, so the page is
+  told of the file only when it came out another. A build that watches
+  (`vite build --watch`) hears of the ones that are there: its bundler does
+  not hear of a file that is made. Outside a dev server's root, of two files
+  missing from one directory its watcher hears of the one asked for first:
+  the other is read at the next compile of the tool's file.
 - A type imported by its name (`import type { Filter }`) is not read in a
   function's annotation, natively neither (hal-c2/ljos-ui#1887): a tool
   typed by one takes any object. One of a namespace (`import type * as

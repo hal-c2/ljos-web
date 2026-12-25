@@ -194,6 +194,14 @@ function tailored(directory) {
   }
   return [...types];
 }
+// What a watcher is given to hear of `file`: itself, or where the directory
+// it would be in is not there either, the first directory that is missing.
+// A watcher looks for what is missing in the directory above it only.
+function firstMissing(file) {
+  let at = file;
+  while (!existsSync(dirname(at))) at = dirname(at);
+  return at;
+}
 // What a style is called where only a name will do: a file selector.
 const called = (style) => (bespoke(style) ? basename(style) : style);
 // What Qt falls back on for the controls such a style does not have.
@@ -982,8 +990,8 @@ export default function qml({
   qmlc = compilerAt(qmlc);
   const looked = (file) => (typeof importPaths === "function" ? importPaths(file) : importPaths) ?? [];
   const compiled = new Map();
-  // Of each compiled file, the scripts the schemas of its tools were read
-  // from (`--schemas-json`), as their canonical paths.
+  // Of each compiled file, the files the schemas of its tools come from
+  // (`--schemas-json`), there or not, as their canonical paths.
   const typed = new Map();
   // A run of the compiler as a build runs it, to its end (`runCompiler`):
   // once in `answers` for whatever builds share them.
@@ -1732,13 +1740,14 @@ export default function qml({
       // Named from the project's root, which `qmlc` was told, else Vite's.
       const { records, schemas, rest } = saidRecords(result.stderr);
       if (result.status !== 0) this.error(rest.trim());
-      // What the schemas of its tools were read from: the compiled module
-      // may import none of it (an `import type` leaves nothing). A dev
-      // server only watches it, as Vite takes a file added to a module for
-      // an import of it, and runs the module again at each save of it.
-      typed.set(file, new Set(schemas.flatMap(({ read }) => read)));
-      for (const script of typed.get(file)) {
-        if (server) server.watcher.add(script);
+      // What the schemas of its tools come from: the compiled module may
+      // import none of it (an `import type` leaves nothing). A dev server
+      // only watches it, as Vite takes a file added to a module for an
+      // import of it, and runs the module again at each save of it.
+      const read = new Set(schemas.flatMap(({ read }) => read));
+      typed.set(file, read);
+      for (const script of read) {
+        if (server) server.watcher.add(firstMissing(script));
         else this.addWatchFile(script);
       }
       for (const { failed } of schemas) {
@@ -1826,8 +1835,9 @@ export default function qml({
       // A theme file: its theme module is taken again, and nothing else.
       const reading = [...themes].filter(([, watched]) => watched.includes(file)).map(([id]) => this.environment.moduleGraph.getModuleById(id));
       if (reading.length > 0) return reading.filter(Boolean);
-      // A script the schemas of a component's tools may be written from: the
-      // component is compiled again, though its module may not import it.
+      // A script the schemas of a component's tools may be written from,
+      // saved, made or removed: the component is compiled again, though its
+      // module may not import it.
       // The page is told of one that came out another only: every script of
       // the project is read for the types, and the tools of an application
       // are often its root's, whose state a save of any script would take.
