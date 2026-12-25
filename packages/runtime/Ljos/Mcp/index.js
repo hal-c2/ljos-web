@@ -346,6 +346,8 @@ function offer(self) {
 }
 
 function register(self) {
+  // The name it waits for already, which has been said.
+  const waited = waiting.get(self);
   waiting.delete(self);
   const name = untrack(() => self.name);
   const description = untrack(() => self.description);
@@ -356,6 +358,7 @@ function register(self) {
   if (input === undefined || output === undefined) return;
   if (holds(name)) {
     waiting.set(self, name);
+    if (waited === name) return;
     // Said once what is under way is done, as a reload's old tree is gone
     // by then.
     queueMicrotask(() => {

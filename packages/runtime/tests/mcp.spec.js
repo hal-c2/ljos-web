@@ -187,13 +187,24 @@ test.describe("mcp: two tools of one name", () => {
     });
     expect(await names(page)).toEqual(["close", "fails", "loaded", "wrong"]);
     expect(await loaded()).toBe("Goes with its Loader.");
-    expect(said.filter((text) => text.startsWith("McpTool"))).toEqual(['McpTool "loaded" is not offered: another tool of the page has its name']);
+    const warned = () => said.filter((text) => text.startsWith("McpTool"));
+    const once = ['McpTool "loaded" is not offered: another tool of the page has its name'];
+    expect(warned()).toEqual(once);
+    // It waits as it did while what it says of itself changes: that is no
+    // news of its name.
+    await page.evaluate(() => {
+      window.scene.described = "Renames the document.";
+      window.flush();
+    });
+    expect(await loaded()).toBe("Goes with its Loader.");
+    expect(warned()).toEqual(once);
     await page.evaluate(() => {
       window.scene.loader.active = false;
       window.flush();
     });
     expect(await names(page)).toEqual(["close", "fails", "loaded", "wrong"]);
-    expect(await loaded()).toBe("Gives the document a new title.");
+    expect(await loaded()).toBe("Renames the document.");
+    expect(warned()).toEqual(once);
   });
 });
 
