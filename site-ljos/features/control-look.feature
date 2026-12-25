@@ -73,6 +73,13 @@ Feature: Ljós's controls wear the shell's look everywhere on the site
     Given the reader's connection drops the look for the controls
     When something drawn with the controls is first shown
     Then it is drawn all the same, in the controls' own look
+    And the console says why the look is not on
+
+  Scenario: A look that breaks as it is put on takes nothing from the reader
+    Given the look for the controls throws an error when it is put on
+    When the components page is first shown
+    Then it is drawn all the same, in the controls' own look
+    And the console says the error
 
   # Covered by site-ljos/tests/payload.spec.js.
   Scenario: A page that shows no control fetches no look for them
