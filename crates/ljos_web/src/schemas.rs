@@ -42,7 +42,36 @@ impl Schemas {
 pub(crate) fn has_call(source: &str) -> bool {
     source
         .match_indices("call")
-        .any(|(at, name)| source[at + name.len()..].trim_start().starts_with(':'))
+        .any(|(at, name)| after_comments(&source[at + name.len()..]).starts_with(':'))
+}
+
+/// `text` from its first character that is of no space and no comment.
+fn after_comments(mut text: &str) -> &str {
+    loop {
+        text = text.trim_start();
+        let rest = if let Some(line) = text.strip_prefix("//") {
+            line.split_once(['\n', '\r', '\u{2028}', '\u{2029}'])
+        } else if let Some(block) = text.strip_prefix("/*") {
+            block.split_once("*/")
+        } else {
+            return text;
+        };
+        text = rest.map_or("", |(_, rest)| rest);
+    }
+}
+
+#[cfg(feature = "schemas")]
+pub(crate) use native::written;
+
+/// Built without ljos-ui's compiler, no schema is written.
+#[cfg(not(feature = "schemas"))]
+pub(crate) fn written(
+    _: &crate::files::Load<'_>,
+    _: &crate::Project,
+    _: &str,
+    _: [&std::path::Path; 2],
+) -> Schemas {
+    Schemas::default()
 }
 
 #[cfg(feature = "schemas")]
