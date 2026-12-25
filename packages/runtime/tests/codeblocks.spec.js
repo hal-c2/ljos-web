@@ -1733,6 +1733,32 @@ test.describe("a live code block in the page", () => {
     await expect(stage).toContainText("Count: 1");
   });
 
+  test.describe("where the compiler that writes a tool's schemas does not load", () => {
+    test.use({ told: [/^Failed to load resource: net::ERR_FAILED/] });
+    test("a block says what its compile warned of, for as long as that example runs", async ({ page }) => {
+      const SCHEMAS = /ljos_web_compiler_schemas\.wasm/;
+      await page.route(SCHEMAS, (route) => route.abort());
+      await opened(page);
+      const code = 'import Ljos.Mcp\nimport Ljos.Ui\n\nItem {\n    width: 80\n    height: 40\n    McpTool { name: "row"; call: (args: { row: number }): number => args.row }\n}\n';
+      await page.evaluate((code) => window.mountBlock({ entry: "Main.ljos", before: false, display: [{ name: "Main.ljos", lang: "qml", code }] }), code);
+      const figure = page.locator("#made");
+      await live(figure);
+      const warnings = figure.locator(".ljos-codeblock__warnings");
+      await expect(warnings).toHaveText(/^the tools in Main\.ljos have no schemas from their types, only those written by hand: the compiler that writes them did not load: ./);
+      await expect(figure.getByRole("alert")).toBeHidden();
+      // An edit that does not compile leaves the example, and what it said.
+      const editor = await editorOf(figure, /Main\.ljos/);
+      const good = await textOf(editor);
+      await retype(editor, good.replace("width: 80", "width: 80 +"));
+      await expect(figure.getByRole("alert")).toContainText(/Main\.ljos:\d+:\d+: /, { timeout: 30000 });
+      await expect(warnings).toBeVisible();
+      await page.unroute(SCHEMAS);
+      await retype(editor, good.replace("width: 80", "width: 90"));
+      await expect(warnings).toBeHidden({ timeout: 30000 });
+      await expect(figure.getByRole("alert")).toBeHidden();
+    });
+  });
+
   test("a harnessed snippet runs, its editor shows the snippet only, and its errors are placed in it", async ({ page }) => {
     await opened(page);
     const figure = page.locator("[data-ljos-codeblock]").nth(1);

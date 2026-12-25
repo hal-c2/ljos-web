@@ -56,25 +56,23 @@ const full = asker(new URL("./ljos_web_compiler_schemas.wasm", import.meta.url))
 
 // The first build writes no schemas and names the files whose tools' types
 // give one (`schemas`): the full build, fetched for these only, compiles
-// them again, and what comes after. Where it does not load, their tools
-// take any object.
+// them again, and what comes after. What the full build does not compile,
+// then or later, is the first's to: where that one does, the project runs
+// without the schemas, and a warning says why.
 let typing = false;
+const typed = (request) => full(request).catch((error) => ({ diagnostics: [whole(`the compiler that writes them did not load: ${error.message}`)] }));
 async function ask(request) {
-  if (typing) return full(request);
+  let written = typing ? await typed(request) : undefined;
+  if (written && !written.diagnostics) return written;
   const answer = await first(request);
   if (!answer.schemas) return answer;
-  let why;
-  try {
-    const typed = await full(request);
-    if (!typed.diagnostics) {
-      typing = true;
-      return typed;
-    }
-    why = typed.diagnostics[0].message;
-  } catch (error) {
-    why = `the compiler that writes them did not load: ${error.message}`;
+  written ??= await typed(request);
+  if (!written.diagnostics) {
+    typing = true;
+    return written;
   }
-  const unwritten = answer.schemas.map((file) => `the schemas of the tools in ${file} are not written from their types, so they take any object: ${why}`);
+  const why = written.diagnostics[0].message;
+  const unwritten = answer.schemas.map((file) => `the tools in ${file} have no schemas from their types, only those written by hand: ${why}`);
   return { ...answer, warnings: [...answer.warnings, ...unwritten] };
 }
 

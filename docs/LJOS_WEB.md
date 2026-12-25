@@ -4271,8 +4271,9 @@ answer that does not fit is the application's fault and says where.
   (`crates/ljos_web/src/schemas.rs`). It is asked only of a `.ljos` file
   that gives something a `call`, in a project that imports `Ljos.Mcp`.
   Where it does not take the file, `qmlc` warns with why and the page's
-  tools take any object. A type may be a module's that the compiled page
-  imports nothing of, so `qmlc --schemas-json` says which files the
+  tools have only the schemas written by hand. A type may be a module's
+  that the compiled page imports nothing of, so `qmlc --schemas-json`
+  says which files the
   schemas come from, a line of JSON a file
   (`{"schemas":"FILE","read":["SCRIPT",…]}`, with `"failed":"WHY"` where
   they are not written): each script and declaration file read, by the path
@@ -4300,8 +4301,11 @@ answer that does not fit is the application's fault and says where.
   does the page fetch the full build, `ljos_web_compiler_schemas.wasm`,
   compile them again with it, and use it for each compile after. So a tool
   compiled in the browser has the schemas `qmlc` writes. Where the full build does
-  not load, the page runs, its tools take any object, and a warning says
-  why; the next compile asks for it again.
+  not load, or fails on a project the first compiles, the page runs what
+  the first made: its tools have only the schemas written by hand, and a
+  warning says why; the next compile asks the full build again. A live code
+  block shows what its compile warned of under the code
+  (`.ljos-codeblock__warnings`), and a `ShellLoader` says it in the console.
 - A `.qml` file has no types on its functions, so a tool there takes any
   object unless its schemas are written by hand, lowered (`--compat lower`)
   or not.

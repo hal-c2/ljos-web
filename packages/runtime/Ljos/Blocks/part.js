@@ -53,5 +53,8 @@ async function offered(own) {
 // page's modules: `offer`'s, else all it offers.
 export async function compilePart(file, text, base, offer) {
   const { modules, files, built, imports } = await offered(offer);
-  return createCompiler({ base, modules }).compile({ files: { ...files, [file]: text }, entry: file, imports, built, inspect: true });
+  const made = await createCompiler({ base, modules }).compile({ files: { ...files, [file]: text }, entry: file, imports, built, inspect: true });
+  if (made.diagnostics) return made;
+  // Which of the page's files are left out, its own build said.
+  return { ...made, warnings: made.warnings.filter((warning) => !Object.keys(files).some((path) => warning.startsWith(`/${path} is left out: `))) };
 }

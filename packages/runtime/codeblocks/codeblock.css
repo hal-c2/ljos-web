@@ -63,7 +63,7 @@
   border-left: 1px solid var(--ljos-codeblock-border, color-mix(in srgb, currentColor 22%, transparent));
 }
 .ljos-codeblock__norun { margin: 0; padding: 0.75em 0.9em; opacity: 0.75; max-width: 16em; }
-.ljos-codeblock__errors {
+.ljos-codeblock__errors, .ljos-codeblock__warnings {
   padding: 0.55em 0.9em;
   border-top: 1px solid var(--ljos-codeblock-border, color-mix(in srgb, currentColor 22%, transparent));
   border-left: 3px solid var(--ljos-code-diagnostic-error, #c62828);
@@ -71,6 +71,11 @@
   color: var(--ljos-codeblock-error-fg, inherit);
   font: 0.85em/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   white-space: pre-wrap;
+}
+.ljos-codeblock__warnings {
+  border-left-color: var(--ljos-code-diagnostic-warning, #a66300);
+  background: color-mix(in srgb, var(--ljos-code-diagnostic-warning, #a66300) 9%, transparent);
+  color: inherit;
 }
 @media (max-width: 720px) {
   .ljos-codeblock__body { grid-template-columns: minmax(0, 1fr); }
