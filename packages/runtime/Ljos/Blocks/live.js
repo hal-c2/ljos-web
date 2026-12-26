@@ -17,7 +17,7 @@
 import { mount, settle } from "../../object.ts";
 import { reload } from "../../reload.js";
 import { zoneShows } from "../../guard.js";
-import { hands, waiting } from "./held.js";
+import { elsewhere, hands, waiting } from "./held.js";
 
 let worker;
 let asked = 0;
@@ -254,7 +254,7 @@ export function liveShell(Entry, element_, options = {}) {
 
   return {
     get object() {
-      return waiting(handle.object, host).some(({ block }) => block === handle.object) ? null : handle.object;
+      return elsewhere(handle.object, host) ? null : handle.object;
     },
     get text() {
       return text;

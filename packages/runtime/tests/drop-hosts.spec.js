@@ -580,3 +580,131 @@ test.describe("what a block comes back to", () => {
     expect(found).toEqual([[0, 1], 1]);
   });
 });
+
+// A positioner, a layout and a stack say where the instance is, how big and
+// whether it is seen, as they do of any item, and such an item goes with them.
+// The instance does not: what one place says of it is not said in the next.
+test.describe("what a place says of where a block is", () => {
+  const beside = "Rectangle { width: 50; height: 20 }";
+  const PLACES = {
+    "a Row": [`Row { topPadding: 7; ${beside} Basket { id: b } }`, [50, 7, 120, 40, true]],
+    "a Column": [`Column { leftPadding: 7; ${beside} Basket { id: b } }`, [7, 20, 120, 40, true]],
+  };
+  const NEXT = {
+    "the root": ["Basket { id: b }", [0, 0, 120, 40, true]],
+    "an Item": ["Item { Basket { id: b } }", [0, 0, 120, 40, true]],
+    "another Row": ["Row { Rectangle { width: 9; height: 9 } Basket { id: b } }", [9, 0, 120, 40, true]],
+  };
+  // Where the basket is in the host that has it, how big, and whether it is seen.
+  const where = (page, name) =>
+    run(
+      page,
+      (name) => {
+        const { element, live } = window.hosts[name];
+        const { object } = live;
+        const { $node } = "bought" in object ? object : object.children.find((child) => "bought" in child);
+        const [host, node] = [element.querySelector(".ljos-live-host"), $node].map((node) => node.getBoundingClientRect());
+        return [node.x - host.x, node.y - host.y, node.width, node.height, $node.checkVisibility({ visibilityProperty: true })];
+      },
+      name,
+    );
+
+  for (const [to, [after, then]] of Object.entries(NEXT)) {
+    for (const [from, [before, there]] of Object.entries(PLACES)) {
+      test(`${from}, then ${to}`, async ({ page }) => {
+        await opened(page);
+        await host(page, "one", before);
+        expect(await where(page, "one")).toEqual(there);
+        await show(page, "one", after);
+        expect(await where(page, "one")).toEqual(then);
+      });
+
+      test(`${from}, while ${to} of another host has it, and after`, async ({ page }) => {
+        await opened(page);
+        await host(page, "one", before);
+        await host(page, "two", after);
+        expect(await where(page, "two")).toEqual(then);
+        await gone(page, "two");
+        expect(await where(page, "one")).toEqual(there);
+      });
+    }
+
+    test(`a Row that leaves it out, then ${to}`, async ({ page }) => {
+      await opened(page);
+      await host(page, "one", `Row { ${beside} Basket { id: b; width: 0 } }`);
+      expect(await where(page, "one")).toEqual([0, 0, 0, 40, false]);
+      await show(page, "one", after);
+      expect(await where(page, "one")).toEqual(then);
+    });
+  }
+
+  // It is out of its place and in it again before the Row hears of it.
+  for (const [from, [before, there]] of Object.entries(PLACES)) {
+    test(`${from} has it back from a shell that cannot be shown`, async ({ page }) => {
+      await opened(page);
+      await host(page, "one", before);
+      await host(page, "two", 'Text { text: "two" }');
+      await run(page, () => window.failing(window.hosts.one.live.object.children.find((child) => "bought" in child)));
+      await show(page, "two", "Basket { id: b }");
+      await expect(alert(page, "two")).toContainText("no room for it");
+      expect(await where(page, "one")).toEqual(there);
+    });
+  }
+
+  // Ljos.Layout's row gives a block its own size, until it is given one.
+  test("a size it is given in another shell is its size in the Row that sized it", async ({ page }) => {
+    await opened(page);
+    await run(page, async () => {
+      window.one = window.mount(await window.arranged("given"), window.box("one"));
+      window.flush();
+      window.title = window.one.object.children[1];
+    });
+    const width = () => run(page, () => window.title.width);
+    await host(page, "two", 'Title { id: title; text: "words" }');
+    expect(await run(page, () => window.hosts.two.live.object === window.title)).toBe(true);
+    const own = await width();
+    await gone(page, "two");
+    expect(await width()).toBe(Math.ceil(own));
+    await host(page, "three", 'Title { id: title; text: "words" }');
+    await run(page, () => (window.title.width = 200));
+    await gone(page, "three");
+    expect(await width()).toBe(200);
+  });
+
+  for (const [from, there] of [
+    ["filled", [50, 0, 250, 90, true]],
+    ["stacked", [0, 0, 0, 0, false]],
+  ]) {
+    test(`a site's own shell, ${from}, while the root of another has it, and after`, async ({ page }) => {
+      await opened(page);
+      const found = await run(
+        page,
+        async (from) => {
+          const [Arranged, Rooted] = [await window.arranged(from), await window.rooted(false)];
+          const said = [];
+          const mounted = (Shell, name) => {
+            const root = window.mount(Shell, window.box(name));
+            window.flush();
+            return root;
+          };
+          const look = ({ object }, block) => {
+            const [host, node] = [object.$node.parentNode, block.$node].map((node) => node.getBoundingClientRect());
+            const seen = block.$node.checkVisibility({ visibilityProperty: true });
+            said.push([seen ? node.x - host.x : 0, seen ? node.y - host.y : 0, node.width, node.height, seen]);
+          };
+          const one = mounted(Arranged, "one");
+          const block = one.object.children[1];
+          look(one, block);
+          const two = mounted(Rooted, "two");
+          look(two, block);
+          two.dispose();
+          window.flush();
+          look(one, block);
+          return said;
+        },
+        from,
+      );
+      expect(found).toEqual([there, [0, 0, 120, 40, true], there]);
+    });
+  }
+});

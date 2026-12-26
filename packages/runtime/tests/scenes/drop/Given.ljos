@@ -1,0 +1,9 @@
+import Ljos.Layout
+import Shop
+
+// A site's shell with a block whose size Ljós's row gives it: its own.
+Row {
+    width: 300
+    Panel { Layout.fillWidth: true }
+    Title { id: title; text: "words" }
+}
