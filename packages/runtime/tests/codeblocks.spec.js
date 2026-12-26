@@ -572,6 +572,50 @@ Item {
   }
 });
 
+// The examples of a batch are made in one process, one after another. One
+// that never comes to its end is stopped once it has had its time, and is
+// the one that failed, by its name; the ones after it are made all the same
+// (web #527: a build said only that it was "killed by SIGKILL").
+plain("an example whose making never ends is stopped and named, and the others are made", async ({}, info) => {
+  info.setTimeout(180_000);
+  const one = (code) => assemble(extractBlocks("```qml\n" + code.trimEnd() + "\n```\n"), {}).examples[0];
+  const before = one(`import QtQuick
+
+Text { text: "Before" }
+`);
+  const endless = one(`import QtQuick
+
+Item { width: { for (;;) {} } }
+`);
+  const after = one(`import QtQuick
+
+Text { text: "After" }
+`);
+  const cacheDir = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "ljos-codeblock-test-"));
+  try {
+    const { failures } = await renderPrerenders([before, endless, after], { cacheDir, qmlc, limit: 10_000 });
+    expect(failures).toEqual([{ example: endless, diagnostics: ["Main.qml:1: it was still being made after 10 s, and was stopped"] }]);
+    const loaded = loadPrerenders(cacheDir);
+    expect(loaded[hashExample(before)].html).toContain("Before");
+    expect(loaded[hashExample(after)].html).toContain("After");
+  } finally {
+    rmSync(cacheDir, { recursive: true, force: true });
+  }
+});
+
+// A process the build did not stop itself was stopped by the machine, most
+// often as it had no memory left: the build says that it was not the build.
+plain("a prerender's process that something else ends is said not to have been stopped by the build", async ({}, info) => {
+  info.setTimeout(180_000);
+  const ended = assemble(extractBlocks("```qml\nimport QtQuick\n\nItem { width: { globalThis.process.kill(globalThis.process.pid, \"SIGKILL\"); return 1 } }\n```\n"), {}).examples[0];
+  const cacheDir = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "ljos-codeblock-test-"));
+  try {
+    await expect(renderPrerenders([ended], { cacheDir, qmlc })).rejects.toThrow(/^could not prerender the code blocks: ended by SIGKILL, which this build did not send: .*memory/);
+  } finally {
+    rmSync(cacheDir, { recursive: true, force: true });
+  }
+});
+
 // An example that shows a file of its own is made on a stage the build
 // makes for that run (web #343): its prerender must not name the file by
 // where that stage stood, a `file://` address no page on the web loads,
@@ -972,7 +1016,11 @@ plain("a renderer's every answer reaches a reader that is late to read them", as
       child.on("error", failed);
       child.on("close", () => done(Buffer.concat(out).toString("utf8").split("\n").filter(Boolean)));
     });
-    expect(lines.map((line) => JSON.parse(line).hash)).toEqual(Array.from({ length: 24 }, (_, i) => String(i).padStart(16, "0")));
+    // Each is named as it is begun, and answered.
+    const said = lines.map((line) => JSON.parse(line));
+    expect(said.map(({ making, hash }) => (making ? `making ${making}` : hash))).toEqual(
+      Array.from({ length: 24 }, (_, i) => String(i).padStart(16, "0")).flatMap((hash) => [`making ${hash}`, hash]),
+    );
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -1026,7 +1074,7 @@ plain("a prerender's fetch reads the example's own files and nothing outside its
     );
     const { spawnSync } = await import("node:child_process");
     const run = spawnSync(process.execPath, [join(import.meta.dirname, "../codeblocks/prerender-run.js"), join(dir, "server", "entries.mjs"), "{}"], { encoding: "utf8" });
-    const [{ html, error }] = run.stdout.split("\n").filter(Boolean).map((line) => JSON.parse(line));
+    const [, { html, error }] = run.stdout.split("\n").filter(Boolean).map((line) => JSON.parse(line));
     expect(error, run.stderr).toBeUndefined();
     const got = Object.fromEntries(asked.map((url, i) => [url, JSON.parse(html)[i]]));
     expect(got).toEqual({

@@ -17,7 +17,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpath
 import { availableParallelism, tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { highlightToHtml } from "lezer-ljos/html";
-import { askedJobs, fittingJobs, pooled } from "../pool.js";
+import { askedJobs, endedBy, fittingJobs, pooled } from "../pool.js";
 import { kernelNamed } from "../vite.js";
 import { assemble, exampleFiles, packGiven, qtQml } from "./parse.js";
 
@@ -107,7 +107,7 @@ function staged(example, qmlc, env) {
 function verdict(example, { entry, dir }, ran) {
   if (ran.error) return { example, diagnostics: [`${entry}: the compiler could not be run: ${ran.error.message}`] };
   if (ran.status === 0) return null;
-  const said = (ran.stderr || "the compiler said nothing").trim().split("\n").map((line) => line.replaceAll(`${dir}/`, ""));
+  const said = (ran.signal ? `${entry}: the compiler was ${endedBy(ran.signal, ran.stderr)}` : ran.stderr || "the compiler said nothing").trim().split("\n").map((line) => line.replaceAll(`${dir}/`, ""));
   return { example, diagnostics: said };
 }
 
@@ -169,7 +169,7 @@ export async function checkExamplesAll(examples, { qmlc, env = process.env, jobs
 const QMLC_MAX_BYTES = 64 * 1024 * 1024;
 
 // One `qmlc` run, as spawnSync gives it back (`error`, `status`,
-// `stderr`), without holding the event loop while others run.
+// `signal`, `stderr`), without holding the event loop while others run.
 function compiling(qmlc, args, options) {
   return new Promise((done) => {
     const child = spawn(qmlc, args, { ...options, stdio: ["ignore", "ignore", "pipe"] });
@@ -184,7 +184,7 @@ function compiling(qmlc, args, options) {
       } else err.push(chunk);
     });
     child.on("error", (why) => (error ??= why));
-    child.on("close", (status) => done({ error, status, stderr: Buffer.concat(err).toString("utf8") }));
+    child.on("close", (status, signal) => done({ error, status, signal, stderr: Buffer.concat(err).toString("utf8") }));
   });
 }
 
@@ -426,26 +426,37 @@ const blameEach = (told, batch) => {
 
 // A child process, awaited without holding the event loop the other
 // batches build on: `{ status, stdout, stderr, error }`, as spawnSync's.
-const run = (command, args, env) =>
+// One that has not ended in `limit` milliseconds is stopped, and with
+// `each` one that has written nothing for that long, which is no error:
+// `late` says it, for the caller to read what it did write.
+const run = (command, args, env, { limit = 600_000, each = false } = {}) =>
   new Promise((done) => {
     const child = spawn(command, args, { env, stdio: ["ignore", "pipe", "pipe"] });
     const out = [];
     const err = [];
-    child.stdout.on("data", (chunk) => out.push(chunk));
+    let late = false;
+    const timer = setTimeout(() => {
+      late = true;
+      child.kill("SIGKILL");
+    }, limit);
+    child.stdout.on("data", (chunk) => {
+      out.push(chunk);
+      if (each && !late) timer.refresh();
+    });
     child.stderr.on("data", (chunk) => err.push(chunk));
-    const timer = setTimeout(() => child.kill("SIGKILL"), 600_000);
     child.on("error", (error) => {
       clearTimeout(timer);
       done({ status: null, stdout: "", stderr: "", error });
     });
     child.on("close", (status, signal) => {
       clearTimeout(timer);
-      done({
-        status: signal ? null : status,
-        stdout: Buffer.concat(out).toString("utf8"),
-        stderr: Buffer.concat(err).toString("utf8"),
-        error: signal ? new Error(`killed by ${signal}`) : undefined,
-      });
+      // One that ended by itself just as its time was up was not stopped.
+      late &&= signal !== null;
+      const stderr = Buffer.concat(err).toString("utf8");
+      let error;
+      if (late && !each) error = new Error(`it did not end within ${limit / 1000} s, and was stopped`);
+      else if (signal && !late) error = new Error(endedBy(signal, stderr));
+      done({ status, stdout: Buffer.concat(out).toString("utf8"), stderr, late, error });
     });
   });
 
@@ -472,7 +483,10 @@ const run = (command, args, env) =>
 // second `<hash>-dark.html`): an example that paints from the palette
 // paints dark there, and a picture of it drawn from the light one
 // would stand light on a dark page. It is the same bundle, run again.
-export async function renderPrerenders(examples, { cacheDir, qmlc, width = 1280, height = 720, dark = false, checked = false, env = process.env } = {}) {
+// `limit` is how many milliseconds one example may take to be made. One
+// that takes longer has failed, and is said to have: it may be in a loop
+// that never ends, or the machine too busy, so the next run asks again.
+export async function renderPrerenders(examples, { cacheDir, qmlc, width = 1280, height = 720, dark = false, checked = false, limit = 120_000, env = process.env } = {}) {
   mkdirSync(cacheDir, { recursive: true });
   const at = join(cacheDir, "manifest.json");
   const stamp = prerenderStamp({ qmlc, width, height, dark, env });
@@ -506,7 +520,7 @@ export async function renderPrerenders(examples, { cacheDir, qmlc, width = 1280,
     }
     // One whose dark making refused (`darkFailed`) has all it will get
     // from this stamp: its light render, which the dark falls back to.
-    return !had?.file || !existsSync(join(cacheDir, had.file)) || (dark && !had.darkFailed && !(had.dark && existsSync(join(cacheDir, had.dark))));
+    return !had?.file || !existsSync(join(cacheDir, had.file)) || (dark && (!had.darkFailed || had.again) && !(had.dark && existsSync(join(cacheDir, had.dark))));
   });
   // A cache restored from an older run holds what older compilers and
   // runtimes made too: what this manifest does not name goes, so the
@@ -615,7 +629,8 @@ export async function renderPrerenders(examples, { cacheDir, qmlc, width = 1280,
       }
       // Each scheme's render is a process of its own: what an example
       // reads of the scheme it reads as it is made, once. And so is the
-      // rest of the batch after an example that halted one.
+      // rest of the batch after an example that halted one, or that was
+      // still being made when its time was up.
       const made = async (scheme) => {
         const answers = new Map();
         let halted = true;
@@ -625,26 +640,33 @@ export async function renderPrerenders(examples, { cacheDir, qmlc, width = 1280,
       // Adds what one process answered to `answers`; whether it halted.
       const madeUntilHalted = async (scheme, answers) => {
         const options = JSON.stringify({ width, height, ...(scheme ? { scheme } : {}), ...(answers.size ? { skip: [...answers.keys()] } : {}) });
-        const ran = await run(process.execPath, [join(import.meta.dirname, "prerender-run.js"), join(stage, "server/entries.mjs"), options], env);
+        const ran = await run(process.execPath, [join(import.meta.dirname, "prerender-run.js"), join(stage, "server/entries.mjs"), options], env, { limit, each: true });
         if (ran.error) throw new Error(`could not prerender the code blocks: ${ran.error.message}`);
-        if (ran.status !== 0) throw new Error(`the code blocks could not be prerendered:\n${(ran.stderr || ran.stdout).trim()}`);
+        if (!ran.late && ran.status !== 0) throw new Error(`the code blocks could not be prerendered:\n${(ran.stderr || ran.stdout).trim()}`);
         // Each example's own words come back with it; what the process
         // said outside every example nothing expected, and it stops the
         // build before any of this batch is kept, so the next run makes
         // the batch again and is stopped again rather than served.
         if (ran.stderr.trim()) throw new Error(`the code block prerenderer said, outside any example:\n${ran.stderr.trimEnd()}`);
         let halted = false;
-        for (const line of ran.stdout.split("\n").filter(Boolean)) {
+        let making = null;
+        // Whole lines: one stopped may have been writing its last.
+        for (const line of ran.stdout.slice(0, ran.stdout.lastIndexOf("\n") + 1).split("\n").filter(Boolean)) {
           const answer = JSON.parse(line);
           if (answer.halted) halted = true;
+          else if (answer.making) making = answer.making;
           else answers.set(answer.hash, answer);
         }
-        return halted;
+        if (!ran.late) return halted;
+        const waited = `after ${limit / 1000} s, and was stopped`;
+        if (!making) throw new Error(`could not prerender the code blocks: their bundle was still being loaded ${waited}`);
+        answers.set(making, { hash: making, error: `it was still being made ${waited}`, again: true });
+        return true;
       };
       // One after the other: a lane's memory is budgeted for one.
       const light = await made(undefined);
       const inDark = dark ? await made("dark") : null;
-      for (const { hash, html, error, logged } of light.values()) {
+      for (const { hash, html, error, logged, again } of light.values()) {
         const example = byHash.get(hash);
         // The dark one is the same example made again: what it says only
         // there is said to be of the dark. What refuses only there is
@@ -656,7 +678,7 @@ export async function renderPrerenders(examples, { cacheDir, qmlc, width = 1280,
         // failure it would leave the example plain in both schemes, on
         // every build of this stamp.
         const darkly = inDark?.get(hash);
-        if (error !== undefined) fail(example, [`${example.entry}:1: ${error}`, ...(logged ?? []).map(unstaged)]);
+        if (error !== undefined) fail(example, [`${example.entry}:1: ${error}`, ...(logged ?? []).map(unstaged)], { again });
         else {
           const shown = darkly?.html !== undefined ? darkly : undefined;
           const darkFailed =
@@ -677,6 +699,7 @@ export async function renderPrerenders(examples, { cacheDir, qmlc, width = 1280,
             ...bothSchemes(prerenderSize(html), shown && prerenderSize(shown.html)),
             ...(said.length ? { logged: said } : {}),
             ...(darkFailed ? { darkFailed } : {}),
+            ...(darkly?.again ? { again: true } : {}),
             stamp,
           };
         }

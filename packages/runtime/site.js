@@ -21,7 +21,7 @@ import { rightToLeft } from "./QtQml/direction.ts";
 import { provided } from "./modules.js";
 import qml, { compilerAt, hasControls, installed, kernelNamed, runCompiler } from "./vite.js";
 import { CLIENT_CONDITIONS } from "./server/conditions.js";
-import { askedJobs, fittingJobs, pooled } from "./pool.js";
+import { askedJobs, endedBy, fittingJobs, pooled } from "./pool.js";
 
 export { askedJobs, pooled };
 
@@ -1538,7 +1538,8 @@ const RENDER_MAX_BYTES = 1 << 28;
 // One render, as spawnSync ran it but without holding the event loop:
 // `input` on stdin, stdout and stderr collected, and `error` set when it
 // could not be run, ran past RENDER_TIMEOUT or wrote more than
-// RENDER_MAX_BYTES, as spawnSync's would be.
+// RENDER_MAX_BYTES, as spawnSync's would be, or was stopped by something
+// that is not this build.
 function rendering(args, input, signal) {
   return new Promise((done) => {
     const child = spawn(process.execPath, args, { stdio: ["pipe", "pipe", "pipe"] });
@@ -1573,7 +1574,9 @@ function rendering(args, input, signal) {
     child.on("close", (status, killed) => {
       clearTimeout(timer);
       signal?.removeEventListener("abort", stopped);
-      done({ error, status, signal: killed, stdout: Buffer.concat(out).toString("utf8"), stderr: Buffer.concat(err).toString("utf8") });
+      const stderr = Buffer.concat(err).toString("utf8");
+      if (killed) error ??= new Error(endedBy(killed, stderr));
+      done({ error, status, stdout: Buffer.concat(out).toString("utf8"), stderr });
     });
     child.stdin.end(input);
   });
