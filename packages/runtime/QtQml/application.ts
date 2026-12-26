@@ -1,21 +1,14 @@
 // What there is one of for a whole program: `Application` (which is
 // `Qt.application`), its style hints and the input method. On the web the
 // program is the page, so these read the document and the browser.
-import { createRoot, getOwner, onCleanup, runWithOwner } from "solid-js";
-import { defineType, derived, flush, inside, QtObject, slot } from "../object.ts";
+import { onCleanup } from "solid-js";
+import { defineType, derived, flush, inside, ofPage, QtObject, slot } from "../object.ts";
 import { locale } from "./locale.ts";
 import type { LocaleValue } from "./locale.ts";
 import { enums } from "./namespace.ts";
 import { uiRightToLeft } from "./uiLanguage.ts";
 import { Rect } from "./values.ts";
-import { untrack } from "#kernel";
 import type { QObject, QmlType } from "../object.ts";
-
-// The owner of every singleton: made as this module loads, which is never
-// inside an effect, and never disposed. A singleton is first asked for
-// wherever QML first reads it, a `Connections`' effect among them, and
-// Solid refuses a root with no owner there.
-const PAGE = createRoot(() => getOwner());
 
 // An object made when first asked for, and owned by the page: it lasts as
 // long as the page does. QML reads a singleton through its type
@@ -25,7 +18,7 @@ const PAGE = createRoot(() => getOwner());
 // it is refused as Qt refuses a read-only property.
 export function singleton<I extends QObject>(Type: QmlType<I>, readOnly: readonly string[] = []): () => I {
   let made: I | undefined;
-  const get = (): I => (made ??= runWithOwner(PAGE, () => createRoot(() => untrack(() => inside(null, () => Type({}))))));
+  const get = (): I => (made ??= ofPage(() => inside(null, () => Type({}))));
   for (const key in Type.proto) {
     const refused = readOnly.includes(key);
     Object.defineProperty(Type, key, {

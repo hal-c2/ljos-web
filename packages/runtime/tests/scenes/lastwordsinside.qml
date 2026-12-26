@@ -146,14 +146,41 @@ Item {
         }
     }
 
+    // What a handler unloads is told at once, and there for the handlers
+    // after it.
+    Component {
+        id: unloads
+        Item {
+            id: host
+            property int v: root.n
+            property var kept: null
+            Component.onCompleted: {
+                part.setSource("LastPart.qml", { scene: root });
+                kept = part.item;
+            }
+            Component.onDestruction: root.say("host reads " + kept.w, v)
+            Item {
+                property int v: root.n
+                Component.onDestruction: {
+                    if (root.another) part.setSource("LastPart.qml", { scene: root, tag: "new" });
+                    else part.setSource("");
+                    root.say("unloaded", v);
+                }
+            }
+            Loader { id: part }
+            Item { property int v: root.n; Component.onDestruction: root.say("late reads " + host.kept.w, v) }
+        }
+    }
+    property bool another: false
+
     Loader { id: loader }
 
-    function begin(what) { loader.sourceComponent = { nested, filed, loading, loaded, listed, instantiated, maker, moved, boxed }[what] }
+    function begin(what) { loader.sourceComponent = { nested, filed, loading, loaded, listed, instantiated, maker, moved, boxed, unloads }[what] }
     function end() {
         n++;
         loader.sourceComponent = null;
     }
-    function create() { made = nested.createObject(root) }
+    function create(what) { made = (what === "unloads" ? unloads : nested).createObject(root) }
     function destroyMade() {
         n++;
         made.destroy();
