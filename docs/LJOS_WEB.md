@@ -646,7 +646,8 @@ the same file as A15).
   refused.
 - Blocks are held per name, not as page-wide singletons. Two shells
   that give a block the same id show one instance; a new id is a new
-  one.
+  one. That holds for a shell whose root is the block too: qmlc says the
+  id of such a root (`$id`), which a file's root is made without.
 - A shell whose root is of another type than the shown one is a new
   tree, as any reload is (A13). Its plain items start anew, while its
   blocks keep their state.

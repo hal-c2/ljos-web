@@ -233,6 +233,17 @@ function named(given) {
   return saying?.objectName;
 }
 
+// The id of a use that is a compiled shell's root. A file's root makes its
+// own object, without the id the file gives it, as no one but a block asks
+// for it: qmlc says it beside the object where the root is a block (`$id`).
+// The outermost level is the shell's own; one inside it is that of a file
+// built on the block, whose id is the file's.
+function rooted(given) {
+  let level = given;
+  while (level.$given?.$given) level = level.$given;
+  return level.$id;
+}
+
 // What a block's compiled component is for a page with a live shell. `name`
 // is the block's `Module/Name`: its function's name is only its file's, which
 // a block of another module may share.
@@ -240,7 +251,8 @@ export function $held(Block, name) {
   function Held(given) {
     const root = shellRoot();
     if (making > 0 || madeOnDemand() || blocks.has(root)) return Block(given);
-    const key = claim(root, `${name}#${given.$self?.$id ?? named(given) ?? ""}`);
+    const id = given.$self?.$id ?? (root ? undefined : rooted(given));
+    const key = claim(root, `${name}#${id ?? named(given) ?? ""}`);
     const block = instanceOf(Block, key);
     // Which names are groups (`font`) is the block's type's to say, as it is
     // `create`'s for one made where it is used: a group given whole drops

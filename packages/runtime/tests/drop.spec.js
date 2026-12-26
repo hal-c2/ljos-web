@@ -689,6 +689,33 @@ Column {
     expect(await page.evaluate(() => window.scene.$node.isConnected)).toBe(true);
   });
 
+  // The root makes itself where every other object is made by what it is
+  // written in, so its id has to reach the block some other way (#525).
+  for (const [what, onFile] of [
+    ["a block", false],
+    ["a file built on a block", true],
+  ]) {
+    test(`A site's shell that is a use of ${what} shows the instance its id says`, async ({ page }) => {
+      await opened(page);
+      const shown = await page.evaluate(async (onFile) => {
+        const Shell = await window.rooted(onFile);
+        const element = document.createElement("div");
+        document.body.append(element);
+        const live = window.liveShell(Shell, element, { site: "rooted" });
+        await live.idle();
+        const first = live.object;
+        const after = [];
+        for (const id of ["id: basket", "id: another", "id: inner", "", "id: basket"]) {
+          await live.drop(`import QtQuick\nimport Shop\n\nBasket { ${id} }\n`);
+          after.push(live.object === first);
+        }
+        return after;
+      }, onFile);
+      for (const said of await errors(page).all()) await expect(said).toBeHidden();
+      expect(shown).toEqual([true, false, false, false, true]);
+    });
+  }
+
   // A handler's animation is the use's, as all a use says is, though the
   // block it is on stays: also where the use sets a value of a block that is
   // there already, which gives the signal while the use is being made.
@@ -697,7 +724,7 @@ Column {
     ["its use is being made", true],
   ]) {
     test(`The animation a use gives a handler goes with the shell, started as ${when}`, async ({ page }) => {
-      const plain = 'import QtQuick\nimport Shop\n\nBasket { objectName: "turns" }\n';
+      const plain = "import QtQuick\nimport Shop\n\nBasket { id: basket }\n";
       await opened(page);
       await page.evaluate(
         async ([plain, atOnce]) => {
