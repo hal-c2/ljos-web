@@ -16,7 +16,7 @@ export default defineConfig({
   // well inside the site-ljos job's own timeout-minutes.
   globalTimeout: 15 * 60_000,
   projects: [
-    { name: "gate", testMatch: ["**/tests/gate.spec.js", "**/tests/payload.spec.js", "**/tests/check-stand-ins.spec.js", "**/tests/made-pictures.spec.js"] },
+    { name: "gate", testMatch: ["**/tests/gate.spec.js", "**/tests/payload.spec.js", "**/tests/check-stand-ins.spec.js", "**/tests/made-pictures.spec.js", "**/tests/picture-clock.spec.js"] },
     { name: "gate-tagged", testMatch: ["**/tests/site-ljos.spec.js", "**/tests/shells.spec.js"], grep: /@gate/ },
   ],
 });
