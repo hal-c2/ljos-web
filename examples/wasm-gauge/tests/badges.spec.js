@@ -85,13 +85,43 @@ test("an effect made in an effect follows its own reads", async ({ page }) => {
   expect(await runs()).toEqual([2, 2, true, true]);
 });
 
-test("an effect stops when told, and with its object", async ({ page }) => {
-  await page.evaluate(() => { window.scene.plain.follow(); window.scene.plain.unfollow(); window.scene.plain.text = "Post"; });
+test("an effect that is told to stop does not make the run it was waiting for", async ({ page }) => {
+  await page.evaluate(() => window.scene.plain.follow());
   await settled(page);
-  expect((await state(page))[0]).toBe(1);
-  await page.evaluate(() => { window.scene.gone.follow(); window.scene.shown = false; });
+  // In `gather` a change waits, and the run it asks for with it: the first
+  // comes once `gather` is done, the second is stopped while it waits.
+  const runs = await page.evaluate(() => {
+    const badge = window.scene.plain;
+    const seen = [];
+    window.gather(() => { badge.text = "Post"; seen.push(badge.runs); });
+    seen.push(badge.runs);
+    window.gather(() => { badge.text = "Parcel"; badge.unfollow(); seen.push(badge.runs); });
+    seen.push(badge.runs);
+    return seen;
+  });
+  expect(runs).toEqual([1, 2, 2, 2]);
+  await settled(page);
+  expect(await state(page)).toEqual([2, "Post a 100", true]);
+  await page.evaluate(() => { window.scene.plain.text = "Letter"; });
+  await settled(page);
+  expect(await state(page)).toEqual([2, "Post a 100", true]);
+});
+
+test("every effect of an object ends with it", async ({ page }) => {
+  // What they follow and where they count is an object that stays.
+  const counts = () => page.evaluate(() => { const b = window.scene.plain; return [b.runs, b.inner]; });
+  await page.evaluate(() => { const { gone, plain } = window.scene; gone.other = plain; gone.tally(); });
+  await settled(page);
+  expect(await counts()).toEqual([1, 1]);
+  await page.evaluate(() => { window.scene.plain.text = "Post"; });
+  await settled(page);
+  expect(await counts()).toEqual([2, 2]);
+  await page.evaluate(() => { window.scene.shown = false; });
   await settled(page);
   expect(await page.evaluate(() => window.scene.gone)).toBe(null);
+  await page.evaluate(() => { window.scene.plain.text = "Parcel"; });
+  await settled(page);
+  expect(await counts()).toEqual([2, 2]);
 });
 
 test("a type says its role, name and description until its author does", async ({ page }) => {
@@ -101,6 +131,12 @@ test("a type says its role, name and description until its author does", async (
   expect(await page.evaluate(() => window.scene.askedFor)).toBe("News/4 letters");
   await page.evaluate(() => { for (const name of ["plain", "worded", "asked"]) window.scene[name].text = "Post it"; });
   await settled(page);
-  expect(await said()).toEqual([["img", "Post it", "7 letters"], ["button", "Inbox", "7 letters"], ["img", "Post it", "7 letters"]]);
-  expect(await page.evaluate(() => window.scene.askedFor)).toBe("Post it/7 letters");
+  expect(await said()).toEqual([["img", "Post it", "6 letters"], ["button", "Inbox", "6 letters"], ["img", "Post it", "6 letters"]]);
+  expect(await page.evaluate(() => window.scene.askedFor)).toBe("Post it/6 letters");
+  // Letters, not the bytes they are kept in, and one is not "letters".
+  for (const [text, letters] of [["Þjóð", "4 letters"], ["é", "1 letter"], ["e\u0301", "1 letter"], ["", "0 letters"]]) {
+    await page.evaluate((text) => { window.scene.plain.text = text; }, text);
+    await settled(page);
+    expect((await said())[0][2], text).toBe(letters);
+  }
 });

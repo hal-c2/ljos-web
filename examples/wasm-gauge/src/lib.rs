@@ -467,7 +467,7 @@ pub fn register(engine: &Engine) {
         AccessibleDefaults {
             role: Role::Graphic,
             name: |e, badge| item::prop(e, badge, Badge::TEXT),
-            description: |e, badge| format!("{} letters", item::prop(e, badge, Badge::TEXT).len()),
+            description: |e, badge| letters(&item::prop(e, badge, Badge::TEXT)),
         },
     );
     item::register_paint_item::<Badge>(engine, read_badge);
@@ -538,6 +538,9 @@ pub struct Badge {
     /// The runs of an effect that an effect made.
     #[ljos(notify)]
     pub inner: i32,
+    /// The badge whose `text` `tally` follows, and which keeps its counts.
+    #[ljos(notify)]
+    pub other: Option<ObjectId>,
     #[ljos(skip)]
     following: Option<ljos::NodeId>,
 }
@@ -547,6 +550,14 @@ pub struct Badge {
 fn read_badge(engine: &Engine, badge: ObjectId) -> Rc<dyn ItemPaint> {
     let runs = engine.untrack(|| item::prop(engine, badge, Badge::RUNS));
     Rc::new(Bar(if runs > 1 { 1.0 } else { 0.0 }))
+}
+
+/// How many letters `text` has: its spaces, digits and combining marks are none.
+fn letters(text: &str) -> String {
+    match text.chars().filter(|c| c.is_alphabetic()).count() {
+        1 => "1 letter".to_owned(),
+        count => format!("{count} letters"),
+    }
 }
 
 fn wide(text: &str) -> Option<f64> {
@@ -607,6 +618,24 @@ impl Badge {
             let _ = e.set(badge, Badge::RUNS, runs.get());
         })?;
         cx.with_mut(|this: &mut Badge| this.following = Some(node))
+    }
+
+    /// Two effects of this badge that read and write only `other`, so what
+    /// they do can be seen once this one is gone.
+    #[ljos(invokable)]
+    fn tally(cx: &Cx) -> Result<(), EngineError> {
+        let Some(other) = cx.get(Badge::OTHER)? else {
+            return Ok(());
+        };
+        for count in [Badge::RUNS, Badge::INNER] {
+            let runs = Cell::new(0);
+            cx.engine.effect_in(cx.this, move |e| {
+                let _ = item::prop(e, other, Badge::TEXT);
+                runs.set(runs.get() + 1);
+                let _ = e.set(other, count, runs.get());
+            })?;
+        }
+        Ok(())
     }
 
     #[ljos(invokable)]
