@@ -513,6 +513,10 @@ costs a site* below: for a visitor who keeps a shell, Settings and
   the last shell to show a block has it, and when that shell lets go of it
   (another is dropped, it is taken off the page, it could not be shown) the
   block goes back to its place in the shell before it that still shows it.
+  If what that shell says of it throws as it comes back, the error is
+  reported and the block goes to the shell before that one, or nowhere:
+  the shell it could not come back to is done with it until it is dropped
+  or reloaded again, and says so in its status.
   A shell that waits for a block says so in its status, and its `object` is
   null while its root is that block. All else a use says lasts as long as
   the use: what it sets is a layer over the block, what it handles is
@@ -693,7 +697,8 @@ the same file as A15).
   three live shells on one page over one block, at the root and further in:
   who has it after each drop, dispose and failed mount, whichever goes
   first; where in its shell it comes back to, in what room and with what
-  its shell says of it; and what the shell that waits says.
+  its shell says of it; where it goes when it cannot come back; and what
+  the shell that waits says.
 - `site-tests/live.spec.js`:
   - a site built without `liveShell` has no drop and fetches nothing
     of it;

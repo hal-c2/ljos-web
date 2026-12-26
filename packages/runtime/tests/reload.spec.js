@@ -209,3 +209,20 @@ for (const [scene, said] of [
     expect(await read(page, () => window.objects.box.width)).toBe(40);
   });
 }
+
+// The new root is in the page by then: it is the one a next reload replaces.
+test.describe("an old root that fails as it ends", () => {
+  test.use({ told: [/ended badly/] });
+  test("leaves the page to the new one", async ({ page }) => {
+    await open(page, "reloadbind");
+    expect(await reload(page, "reloadbadend")).toBe(null);
+    const shown = () => read(page, () => [document.getElementById("scene").children.length, window.scene.$node.isConnected, window.scene.objectName]);
+    expect(await shown()).toEqual([1, true, "last"]);
+    // It takes the old one's place, and the next one takes its.
+    for (const scene of ["reloadbind", "reloadbindchanged"]) {
+      expect(await reload(page, scene)).toBe(null);
+      expect((await shown()).slice(0, 2)).toEqual([1, true]);
+      expect((await shown())[2]).not.toBe("last");
+    }
+  });
+});

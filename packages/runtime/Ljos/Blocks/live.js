@@ -64,8 +64,9 @@ function element(tag, attributes = {}, text) {
 // are said; `allowedHosts`, the hosts things may be fetched from while a
 // dropped shell is shown, besides the site's own (`guard.js`). Answers
 // `{ object, drop(text), reset(), publish(), idle() }`. `object` is the
-// shell's root: null while that is a block another shell on the page has.
-// What the shell waits for in that way, its status says (`held.js`).
+// shell's root: null while that is a block another shell on the page has, or
+// one that could not come back from there. What the shell does not show in
+// that way, its status says (`held.js`).
 export function liveShell(Entry, element_, options = {}) {
   const live = Entry.$live ?? { site: undefined, blocks: [] };
   const site = options.site ?? live.site ?? location.pathname;
@@ -114,12 +115,16 @@ export function liveShell(Entry, element_, options = {}) {
   let pending = Promise.resolve();
   let shown = false;
 
-  // What the status says: the blocks another shell has, and what was last done.
+  // What the status says: the blocks that could not come back, those another
+  // shell has, and what was last done.
   let words = "";
   const say = (given) => {
     words = given;
-    const names = new Set(waiting(handle.object, host).map(({ name }) => name.split("/").at(-1)));
-    const now = [names.size > 0 && `Another shell on this page has ${[...names].join(", ")}`, words].filter(Boolean).join(". ");
+    const away = waiting(handle.object, host);
+    const names = (lost) => [...new Set(away.filter(({ failed }) => failed === lost).map(({ name }) => name.split("/").at(-1)))].join(", ");
+    const lost = names(true);
+    const had = names(false);
+    const now = [lost && `${lost} could not be shown again`, had && `Another shell on this page has ${had}`, words].filter(Boolean).join(". ");
     if (status.textContent !== now) status.textContent = now;
   };
   // Once a reload is through: a block changes hands in the middle of one.
