@@ -784,9 +784,11 @@ const compilesWaiting = [];
 
 // What a line of what `qmlc` says begins with where it warns.
 const WARNING = "warning: ";
-// What names a lookup of a file's blocks, where its path alone names its
-// compile (`warned`).
-const LOOKUP = "--shell ";
+// What `warned` knows the two askings of a file by: its compile by its path,
+// and the lookup of its blocks. A path may have any text in it, so neither
+// is ever taken apart again.
+const lookupOf = (file) => `--shell ${file}`;
+const askingsOf = (file) => [file, lookupOf(file)];
 
 // What `qmlc --compat-report-json` and `--schemas-json` said among the rest
 // of its stderr: each line that is a `{ kept, cause }` record, each that is
@@ -1075,11 +1077,11 @@ export default function qml({
       context.warn(homes.reduce((said, dir) => said.replaceAll(dir + sep, ""), line.slice(WARNING.length)));
     }
   };
-  // Lets go of what was said of the files `gone` tells: nothing asks of one
+  // Lets go of what was said as `askings` were asked: nothing asks of a file
   // that is out of the build, so no answer without the warning would come.
-  const untell = (gone) => {
-    const askings = new Set([...warned.values()].flatMap((by) => [...by]));
-    for (const asking of askings) if (gone(asking.replace(LOOKUP, ""))) tell(null, asking, ++turns, [], "");
+  // An answer still under way is of the file that went, and is not heard.
+  const untell = (askings) => {
+    for (const asking of askings) tell(null, asking, ++turns, [], "");
   };
   // A run of the compiler as a build runs it, to its end (`runCompiler`):
   // once in `answers` for whatever builds share them.
@@ -1271,7 +1273,7 @@ export default function qml({
       const asked = await compile(["--shell", ...given, file], { encoding: "utf8", maxBuffer: 1 << 28 });
       if (asked.error) refuse(`could not run ${qmlc}: ${asked.error.message}`);
       if (asked.status !== 0) refuse(asked.stderr.trim());
-      tell(context, `${LOOKUP}${file}`, turn, given, asked.stderr);
+      tell(context, lookupOf(file), turn, given, asked.stderr);
       const { root: home, blocks: contracts } = JSON.parse(asked.stdout);
       const site = (typeof live === "object" && live.site) || basename(named(file) ? resolvePath(named(file)) : home);
       const blocks = contracts.map((contract, at) => `{ ...${JSON.stringify(contract)}, component: $$block${at} }`);
@@ -1546,11 +1548,12 @@ export default function qml({
     // dev server only knows which files are there.
     buildEnd(error) {
       if (serving || error) return;
-      const files = new Set([...this.getModuleIds()].map((id) => id.split("?")[0]));
-      untell((file) => !files.has(file));
+      const kept = new Set([...this.getModuleIds()].flatMap((id) => askingsOf(id.split("?")[0])));
+      const askings = new Set([...warned.values()].flatMap((by) => [...by]));
+      untell([...askings].filter((asking) => !kept.has(asking)));
     },
     watchChange(id, { event }) {
-      if (event === "delete") untell((file) => file === id);
+      if (event === "delete") untell(askingsOf(id));
     },
     // Qt's own QML is outside the project. What the runtime itself is built
     // on that is no module (SQLite, for QtQuick.LocalStorage) is bundled
