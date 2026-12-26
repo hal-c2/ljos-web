@@ -8,6 +8,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { test as plain } from "@playwright/test";
 import { Text } from "@codemirror/state";
 import { assemble, displayPosition, exampleFiles, extractBlocks, parseInfo, qtQml, spliceHarness } from "../codeblocks/parse.js";
@@ -806,6 +807,66 @@ Rectangle {
     expect(again.manifest[hashExample(refusing)]).toEqual({ ...made, darkFailed: ["as the cache has it"] });
     expect(loadPrerenders(cacheDir)[hashExample(refusing)].html).toContain("data-hk");
     expect(again.manifest[hashExample(sibling)]).toEqual(beside);
+  } finally {
+    rmSync(cacheDir, { recursive: true, force: true });
+  }
+});
+
+// A dark making that ran out of its time is asked again by the next run,
+// and only the dark: the light render this stamp made stands, whatever
+// goes wrong while the dark is made again. Made again with it, a light
+// that refused then left the example plain in both schemes (web #528).
+plain("a dark render asked for again leaves the light one as it was made", async ({}, info) => {
+  info.setTimeout(240_000);
+  const one = (code) => assemble(extractBlocks("```qml\n" + code.trimEnd() + "\n```\n"), {}).examples[0];
+  const example = one(`import QtQuick
+
+Rectangle {
+    function side() {
+        const dark = Qt.styleHints.colorScheme === Qt.ColorScheme.Dark;
+        const asked = globalThis.process.env.LJOS_TEST_MAKING;
+        if (dark && asked === "endless in the dark")
+            for (;;) {}
+        if (!dark && asked === "no light")
+            throw new Error("the light was made again");
+        return 40;
+    }
+    width: side()
+    height: 40
+    color: Qt.styleHints.colorScheme === Qt.ColorScheme.Dark ? "#102030" : "#d0e0f0"
+}
+`);
+  const added = one(`import QtQuick
+
+Text { text: "Added" }
+`);
+  const hash = hashExample(example);
+  const cacheDir = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "ljos-codeblock-test-"));
+  const making = (examples, asked, options) => renderPrerenders(examples, { cacheDir, qmlc, dark: true, env: { ...process.env, LJOS_TEST_MAKING: asked }, ...options });
+  try {
+    const first = await making([example], "endless in the dark", { limit: 10_000 });
+    expect(first.failures).toEqual([]);
+    const lit = { file: `${hash.slice(0, 16)}.html`, width: 40, height: 40, again: true };
+    expect(first.manifest[hash]).toMatchObject({ ...lit, darkFailed: ["Main.qml:1: in the dark scheme: it was still being made after 10 s, and was stopped"] });
+    const { html } = loadPrerenders(cacheDir)[hash];
+
+    // A bundler that cannot run is no answer about the light one either.
+    const broken = join(cacheDir, "broken.mjs");
+    writeFileSync(broken, `if (process.argv[1]?.endsWith("prerender-bundle.js")) {\n  console.error("no files left");\n  process.exit(1);\n}\n`);
+    const second = await making([example], "", { env: { ...process.env, NODE_OPTIONS: `--import=${pathToFileURL(broken).href}` } });
+    expect(second.failures).toEqual([]);
+    expect(second.manifest[hash]).toMatchObject(lit);
+    expect(second.manifest[hash].darkFailed.join("\n")).toContain("no files left");
+    expect(loadPrerenders(cacheDir)[hash].html).toBe(html);
+
+    // The dark one is made, beside an example that has neither yet.
+    const third = await making([example, added], "no light");
+    expect(third.failures).toEqual([]);
+    expect(third.manifest[hash]).toEqual({ file: lit.file, dark: `${hash.slice(0, 16)}-dark.html`, width: 40, height: 40, stamp: first.manifest[hash].stamp });
+    const loaded = loadPrerenders(cacheDir);
+    expect(loaded[hash].html).toBe(html);
+    expect(loaded[hash].htmlDark).toMatch(/#102030|rgb\(16, 32, 48\)/);
+    for (const scheme of ["html", "htmlDark"]) expect(loaded[hashExample(added)][scheme], scheme).toContain("Added");
   } finally {
     rmSync(cacheDir, { recursive: true, force: true });
   }
