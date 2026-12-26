@@ -52,12 +52,20 @@ for (const route of routes()) {
 // The components page goes on by itself once it is in: it makes its tiles a
 // few at a time, each with its component running. One of them stopped the
 // page for good after all of the above had passed (#530), so it is held to
-// the last tile's sample, which has parts besides the tile's words once made.
+// every tile's sample. A tile has its frame, its name and the area under it
+// from the start (ComponentTile.ljos); a sample is what the Loader in the
+// frame, its first child's first, holds. One that is a popup or a toaster
+// draws nothing there, and the button that opens it stands beside the frame.
 test("/components/ makes every tile and still answers", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/components/");
-  const last = page.locator('[data-object-name^="componentTile-"]').last();
-  await expect(last).toBeAttached({ timeout: 30_000 });
-  const drawn = () => last.evaluate((tile) => [...tile.querySelectorAll("*")].filter((at) => at.getBoundingClientRect().width > 0 && !at.closest("[data-ljos-text]")).length);
-  await expect.poll(drawn, { message: "the last tile's sample is made", timeout: 25_000 }).toBeGreaterThan(0);
+  const tiles = page.locator('[data-object-name^="componentTile-"]');
+  await expect(tiles.last()).toBeAttached({ timeout: 30_000 });
+  const empty = () =>
+    tiles.evaluateAll((all) => {
+      const seen = (at) => at.getBoundingClientRect().width > 0 && at.getBoundingClientRect().height > 0;
+      const sampled = (tile) => [...tile.children[0].children[0].querySelectorAll("*")].some(seen) || seen(tile.children[1]);
+      return all.filter((tile) => !sampled(tile)).map((tile) => tile.dataset.objectName);
+    });
+  await expect.poll(empty, { message: "the tiles with no sample", timeout: 25_000 }).toEqual([]);
 });
