@@ -4479,7 +4479,15 @@ children, the last property first. Then come the components made in it (a
 row, a loaded item, what `createObject` made), the last made first. What a
 file's object is given where the file is used is told with the objects
 written there. An object goes with the component it is written in, or that
-made it, wherever its `parent` shows it.
+made it, wherever its `parent` shows it. A singleton goes with nothing,
+whatever was being made as it was first asked for.
+
+What a handler ends meanwhile (`Loader.setSource`) is told at once, and
+disposed after the last handler has run, so the handlers in between still
+read what it has, as in Qt. A `Contribution` whose content throws as the page
+around one `Slot` goes stays in the other Slots, and a `ShellLoader` that goes
+makes no fallback, nor the shell it was still waiting for
+(`tests/blocks.spec.js`).
 
 - DECISION: all of it is told at once. Qt tells of what a `Loader` inside
   another's item loaded, and of what `createObject` made, in a later turn
@@ -4489,6 +4497,10 @@ made it, wherever its `parent` shows it.
   Qt's: Qt completes the views in an object from the last to the first.
 - DECISION: an object declared in a file that `destroy()` ends is told of
   it. Qt 6.11 destroys it without a word.
+- DECISION: where the end is itself a change being applied (a binding that
+  gives a `Loader` another component), what a handler gives a `Loader` in it
+  waits, as any change a handler makes there does. The old item is told in its
+  turn, and the new one is not made. Qt loads it, and then destroys it.
 
 - DECISION: the model's roles keep the last value they had where the row
   is gone. In Qt they are undefined from then on.

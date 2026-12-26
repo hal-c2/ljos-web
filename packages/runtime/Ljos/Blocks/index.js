@@ -11,7 +11,7 @@
 // in, the site around a user's shell) adds to a place it does not hold.
 import { guardedFetch, own, sayNotThere, whyNot } from "../../guard.js";
 import { getOwner, onCleanup, runWithOwner } from "solid-js";
-import { bounded, defineType, derived, effect, instantiate, QtObject, slot, whenMade } from "../../object.ts";
+import { bounded, defineType, derived, effect, instantiate, QtObject, slot, whenGoing, whenMade } from "../../object.ts";
 import { Item } from "../../QtQuick/Item.js";
 import { fit, given, implicit } from "../../QtQuick/Loader.js";
 import { settle } from "../../QtQuick/settle.ts";
@@ -123,6 +123,8 @@ export const Slot = defineType("Slot", Item, {
       entry.dispose();
     };
     if (self.$owner) runWithOwner(self.$owner, () => onCleanup(() => [...state.made.values()].forEach(unmake)));
+    // All it shows goes with it, and is told before it is unmade.
+    whenGoing(self, () => (state.gone = true));
     effect(
       () => shown(self),
       (sequence) =>
@@ -138,7 +140,7 @@ export const Slot = defineType("Slot", Item, {
               const make = () => instantiate(delegate, {}, self.$parent, self);
               // What an item does as it goes, or after, is no fault of the
               // one that was made in its place, here or in another Slot.
-              const fault = (error) => (entry?.retired ? warn(error) : withdraw(key, error));
+              const fault = (error) => (state.gone || entry?.retired ? warn(error) : withdraw(key, error));
               try {
                 const { object, dispose } = key === OWN ? make() : bounded(fault, make);
                 state.made.set(key, (entry = { key, delegate, object, dispose }));
@@ -282,6 +284,12 @@ export const ShellLoader = defineType("ShellLoader", Item, {
     // the turn whose source has come, which no stand-in follows.
     const state = (self.$shell = { turn: 0, puts: 0, arrived: 0, shown: null, owner: getOwner() });
     whenMade(() => untrack(() => load(self, state)));
+    // A shell that fails as it goes with the loader, or comes after, has
+    // nothing to give way to or be shown in.
+    whenGoing(self, () => {
+      state.turn++;
+      state.shown = null;
+    });
     let first = true;
     effect(
       () => [self.source, self.fallback],

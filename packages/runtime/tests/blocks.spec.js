@@ -218,6 +218,25 @@ test.describe("A Slot shows what the application contributes to it", () => {
       }
       expect(warnings).toEqual(["Contribution: Error: one at its end", "Contribution: Error: one at its end"]);
     });
+
+    // What goes takes a Slot along: a fault in what that one showed is no
+    // fault of the contribution, which the others still show.
+    test("A contribution that throws as a page with a Slot of it goes stays in the others", async ({ page }) => {
+      const warnings = [];
+      page.on("console", (message) => message.type() === "warning" && warnings.push(message.text()));
+      await opened(page, "slotsending");
+      expect(await named(page, "right/shown")).toBe(true);
+      await page.evaluate(async () => {
+        window.named("root").page.active = false;
+        window.flush();
+        await new Promise((resolve) => setTimeout(resolve));
+        window.flush();
+      });
+      expect(await named(page, "right")).toBe(false);
+      expect(await named(page, "left/shown")).toBe(true);
+      expect(await read(page, "left-slot", "count")).toBe(1);
+      expect(warnings).toEqual(["Contribution: Error: the part at its end", "Contribution: Error: the whole at its end"]);
+    });
   });
 
   test.describe("Every Slot of a name shows its contributions", () => {
@@ -963,6 +982,48 @@ test.describe("A ShellLoader shows a user's shell, or the application's own when
       expect(await named(page, "loader/user-shell")).toBe(true);
       expect(await named(page, "default-shell")).toBe(false);
       expect(await read(page, "loader", "error")).toBe("");
+    });
+
+    test.describe(() => {
+      test.use({ told: [/^ShellLoader: .*the shell at its end/] });
+
+      // There is no loader left to fall back in.
+      test("A shell that throws as what it is in goes has no fallback made for it", async ({ page }) => {
+        const said = [];
+        page.on("console", (message) => /^(standby|ended)/.test(message.text()) && said.push(message.text()));
+        await opened(page, "shellsending");
+        await until(() => named(page, "ending-shell")).toBe(true);
+        said.length = 0;
+        await page.evaluate(async () => {
+          window.named("root").page.active = false;
+          window.flush();
+          await new Promise((resolve) => setTimeout(resolve, 50));
+          window.flush();
+        });
+        await until(() => said.length).toBeGreaterThan(0);
+        expect(said).toEqual(["ended"]);
+      });
+
+      test("A shell that comes when what it was for has gone is not made", async ({ page }) => {
+        const said = [];
+        page.on("console", (message) => /^(standby|end)/.test(message.text()) && said.push(message.text()));
+        await opened(page, "shellsending");
+        await until(() => named(page, "ending-shell")).toBe(true);
+        await page.evaluate(async () => {
+          const { page } = window.named("root");
+          page.active = false;
+          window.flush();
+          await new Promise((resolve) => setTimeout(resolve, 50));
+          console.log("end of the first");
+          page.active = true;
+          window.flush();
+          page.active = false;
+          window.flush();
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        });
+        await until(() => said.length).toBeGreaterThan(2);
+        expect(said).toEqual(["ending made", "ended", "end of the first"]);
+      });
     });
 
     // The reload that made it is no longer wanted when it comes to take the

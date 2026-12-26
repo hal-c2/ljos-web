@@ -2444,6 +2444,30 @@ function tellGoing(object: QObject | null | undefined): void {
   if (object?.$words?.of === object) tellAll(object!.$words!);
   else object?.$destruction?.();
 }
+// Runs `work` as what `self` is in is told, before what was made in `self`.
+export function whenGoing(self: QObject, work: () => void): void {
+  const at = self.$words;
+  if (!at) return;
+  (at.own ??= []).push(work);
+  known(partOf(at)!);
+}
+// Tells an object, then disposes it. What a handler ends is told at once, and
+// disposed when all that is being told has been: a handler after it still
+// reads what it has, as in Qt, which deletes it later.
+let going: (() => void)[] | null = null;
+function endTold(object: QObject | null | undefined, dispose: () => void): void {
+  if (going) {
+    going.push(dispose);
+    return tellGoing(object);
+  }
+  const all = (going = [dispose]);
+  try {
+    tellGoing(object);
+  } finally {
+    going = null;
+    for (const end of all) end();
+  }
+}
 
 // How many creations are under way, one in the work of another, and the
 // bindings that could not be evaluated in them: told of when all are done.
@@ -3147,10 +3171,7 @@ function create(Type: QmlType, props: Props): QObject {
         };
         hidden(self, "$destruction", tell);
         onCleanup(tell);
-        if (words) {
-          (words.own ??= []).push(tell);
-          known(partOf(words)!);
-        }
+        whenGoing(self, tell);
       }
       // Whoever read the object before it existed reads it again.
       if (props.$self) self.$touch(next);
@@ -3618,6 +3639,13 @@ export function $lookup(context: Context, name: string): unknown {
 // What every context has: the context properties a host sets.
 export const globals: Record<string, unknown> = Object.create(null);
 
+// What there is one of for the page is under the root that is never ended, and
+// in no component, whichever is being made as it is first asked for: that one's
+// end is not its own. The first to ask may be an effect's callback (a
+// Behavior's animation reading `Motion.moveSmall` as a Switch is first
+// toggled), where a root under no owner at all is refused.
+export const ofPage = <T>(make: () => T): T => runWithOwner(PARKED, () => createRoot(() => untrack(() => speaking(null, make))));
+
 // `pragma Singleton`: the one object of a file, made the first time anything
 // asks for it and kept for as long as the page. It is nobody's child, and
 // nothing that ends takes it along. `keys` are the enums the file declares.
@@ -3627,13 +3655,7 @@ export function $singleton<K extends object>(Component: (props: Props) => unknow
     if (object) return object;
     // There before it is filled in: what is in the file may name it.
     const filled = (object = $object());
-    // Under the root that is never ended: the first to ask may be an
-    // effect's callback (a Behavior's animation reading `Motion.moveSmall`
-    // as a Switch is first toggled), where a root under no owner at all is
-    // refused.
-    runWithOwner(PARKED, () =>
-      createRoot(() => untrack(() => complete(() => inside(null, () => Component({ $self: filled }))))),
-    );
+    ofPage(() => complete(() => inside(null, () => Component({ $self: filled }))));
     if (name) {
       singletons.set(name, object);
       for (const listener of watchers) listener(name, object);
@@ -3841,11 +3863,7 @@ function instantiateUnder(component: (data?: Props) => QObject | null, data: Pro
         }
         // A view's row is what a reload knows its delegate by.
         if (object?.$born && typeof data?.$index === "number") hidden(object, "$row", data.$index);
-        const end = () => {
-          tellGoing(object);
-          dispose();
-        };
-        return { object, dispose: end };
+        return { object, dispose: () => endTold(object, dispose) };
       } catch (error) {
         // What was made before it threw has no one else to end it.
         dispose();
@@ -3901,11 +3919,7 @@ export function made(Component: Mountable, props: Props, reloadable?: boolean): 
       // What is done with the object once it is in the page (a Window
       // told where it is, the keyboard given back) is the root's too.
       const owner = getOwner();
-      const end = () => {
-        tellGoing(declared);
-        dispose();
-      };
-      return { object, dispose: end, within: <T>(act: () => T) => runWithOwner(owner, act) };
+      return { object, dispose: () => endTold(declared, dispose), within: <T>(act: () => T) => runWithOwner(owner, act) };
     } catch (error) {
       dispose();
       throw error;

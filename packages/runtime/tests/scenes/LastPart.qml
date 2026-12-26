@@ -7,6 +7,7 @@ Item {
     property var scene
     property string tag: "part"
     property int v: scene.n
+    property int w: scene.n
     property Item foot: null
     default property alias stuff: hold.data
 
