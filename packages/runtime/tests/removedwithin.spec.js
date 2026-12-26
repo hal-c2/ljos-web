@@ -56,6 +56,13 @@ for (const [kind, goes] of Object.entries(kinds)) {
     await open(page, "removedwithin");
     expect(await removal(page, kind, "within")).toEqual(goes(199).map((steps, turn) => ["within", ...indexes[turn], ...steps]));
   });
+
+  // An animation that starts settles what it changed, inside that flush too:
+  // the page stopped for good (#530).
+  test(`and where an animation starts as it is: ${kind}`, async ({ page }) => {
+    await open(page, "removedwithin");
+    expect(await removal(page, kind, "turned")).toEqual(goes(199).map((steps, turn) => ["within", ...indexes[turn], ...steps]));
+  });
 }
 
 // `clear()` tells of every row, as a removal does.

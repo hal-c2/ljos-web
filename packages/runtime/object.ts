@@ -695,6 +695,10 @@ function after(work: () => unknown): void {
 
 // After all there is to tell, and all that telling it brings: what Qt tells
 // of last, as a Loader that it has loaded once `item` and `status` changed.
+// Inside a flush there is more to tell once it is over, so `late` stays until
+// then, whoever flushes meanwhile (an animation that starts does, in a
+// component a Loader shows): the rows of a model that wait for the end of the
+// flush (`Rows.left`) would be asked, and wait again, for ever (#530).
 let late: (() => unknown)[] = [];
 export function last(work: () => unknown): void {
   late.push(work);
@@ -716,7 +720,7 @@ function tell() {
   try {
     for (;;) {
       if (told.length === 0) {
-        if (telling > 1 || late.length === 0) return;
+        if (telling > 1 || settling || late.length === 0) return;
         told = late;
         late = [];
       }

@@ -79,6 +79,18 @@ Window {
         loader.active = false
     }
 
+    // The same, as another Loader shows an animation that runs from the start.
+    property bool turning: false
+    Loader {
+        active: win.turning && !loader.active
+        sourceComponent: Item { NumberAnimation on x { running: true; to: 50; duration: 1000 } }
+    }
+    function turned(at, count) {
+        turning = true
+        within(at, count)
+        turning = false
+    }
+
     // A view that is taken down itself, by what removes a row as it goes.
     property Component around: null
     Loader {
