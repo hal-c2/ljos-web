@@ -4460,7 +4460,10 @@ the view's `onRemove`, a `Repeater`'s `itemRemoved` or an `Instantiator`'s
 `objectRemoved`, and then the item's `onDestruction`, which all read -1
 (`tests/removedindex.spec.js`). The signal's own argument is where the row
 was. The other rows have their new indexes by then too, and a row that was
-the view's current one still has `isCurrentItem`. `onAdd` and `onRemove`
+the view's current one still has `isCurrentItem`, also by a binding, until
+just before its `onDestruction` (`tests/removedwithin.spec.js`): no other
+row is the current one until all that were removed have left. A view that
+ends follows its model no more. `onAdd` and `onRemove`
 are for the rows a model gains and loses: neither is told for another
 model, another number or a reset, and `onAdd` of an insertion after it is
 (`tests/resetrows.spec.js`). What `onDestruction` of a loaded object or of
@@ -4480,6 +4483,15 @@ before among them (`tests/lastwords.spec.js`).
 - DECISION: `ListView` and `GridView` destroy the rows of one removal from
   the first to the last. Qt destroys the last one first, and the current
   one after the rest.
+- DECISION: the `onDestruction` of what a `Loader` takes down may remove a
+  row. The view tells of it once that handler has run, in the same order as
+  ever, so nothing that hears of the row finds its item destroyed. Qt has a
+  `Repeater` and an `Instantiator` tell of it inside that handler, and a
+  `ListView` after it.
+- DECISION: a handler of a row that a `SortFilterProxyModel` loses, moves or
+  gains may change its source or its filters. The proxy then goes on to the
+  newest rows, and shows none that only the older ones had. Qt 6.11 shows
+  such a row when a handler of `index` gives the proxy another source.
 
 **A delegate that holds on.** `ListView.delayRemove` and
 `GridView.delayRemove` keep the delegate of a row that was removed, for as

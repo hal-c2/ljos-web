@@ -66,11 +66,13 @@ export const Contribution = defineType("Contribution", QtObject, {
   },
 });
 
+const warn = (error) => console.warn(`Contribution: ${error?.stack?.split("\n")[0] ?? error}`);
+
 // What a fault in an item made of `contribution` does: it is warned of and
 // the contribution is taken away; the page goes on.
 function withdraw(contribution, error) {
   if (untrack(() => contribution.$out[0]())) return;
-  console.warn(`Contribution: ${error?.stack?.split("\n")[0] ?? error}`);
+  warn(error);
   queueMicrotask(() => {
     contribution.$out[1](true);
     settle();
@@ -117,6 +119,7 @@ export const Slot = defineType("Slot", Item, {
     const state = (self.$place = { version, items: [], made: new Map() });
     const unmake = (entry) => {
       state.made.delete(entry.key);
+      entry.retired = true;
       entry.dispose();
     };
     if (self.$owner) runWithOwner(self.$owner, () => onCleanup(() => [...state.made.values()].forEach(unmake)));
@@ -133,8 +136,11 @@ export const Slot = defineType("Slot", Item, {
             let entry = state.made.get(key);
             if (!entry) {
               const make = () => instantiate(delegate, {}, self.$parent, self.$owner);
+              // What an item does as it goes, or after, is no fault of the
+              // one that was made in its place, here or in another Slot.
+              const fault = (error) => (entry?.retired ? warn(error) : withdraw(key, error));
               try {
-                const { object, dispose } = key === OWN ? make() : bounded((error) => withdraw(key, error), make);
+                const { object, dispose } = key === OWN ? make() : bounded(fault, make);
                 state.made.set(key, (entry = { key, delegate, object, dispose }));
               } catch (error) {
                 // The Slot's own delegate is the application's, as natively.
@@ -305,9 +311,10 @@ function make(self, state, resolved, fallback) {
   let making = true;
   const boundary = (error, object) => {
     if (making) return void (failed ??= describe(error, object, resolved.file));
-    if (state.shown !== shown) return;
     const why = describe(error, object, resolved.file);
     console.warn(`ShellLoader: ${why}`);
+    // One that has gone takes nothing from the one there now.
+    if (state.shown !== shown) return;
     drop(self, state);
     showFallback(self, state, why, state.turn);
   };

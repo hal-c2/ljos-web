@@ -6,8 +6,8 @@
 // given for one (`index`, `modelData`, `model` and a property per role), and
 // what happened to them. A view is told of rows inserted, removed and moved,
 // never to start again: the delegate of a row lives as long as the row does.
-import { runWithOwner } from "solid-js";
-import { contents, defineType, derived, inside, instantiate, QtObject, slot } from "../object.ts";
+import { onCleanup, runWithOwner } from "solid-js";
+import { contents, defineType, derived, flushing, inside, instantiate, last, QtObject, slot } from "../object.ts";
 import { settle } from "./settle.ts";
 import { followed, signal, untrack } from "#kernel";
 
@@ -526,11 +526,12 @@ function defineRowRole(proto, name) {
 
 // `view` is what uses the rows: `{ owner, parent(), inserted(index, count),
 // removed(index, count, rows, reset), moved(from, to, count) }` and,
-// optionally, `created(row)`, `gone(row)`, `destroyed(row, reset)`,
-// `left()` and `anew()`; `reset` is true when every row goes at once, for
-// another model or delegate, or a reset of the model, which is what `anew`
-// says before it, were there rows or not. Rows that go otherwise are each
-// `gone`, all of them before one is `destroyed`, and then they have `left`.
+// optionally, `created(row)`, `going()`, `gone(row)`, `destroyed(row,
+// reset)`, `left()` and `anew()`; `reset` is true when every row goes at
+// once, for another model or delegate, or a reset of the model, which is what
+// `anew` says before it, were there rows or not. Rows are `going` while each
+// still has its index. Those that go otherwise are each `gone`, all of them
+// before one is `destroyed`, and then they have `left`.
 // A view that lays its rows out does not while they are `leaving`, and does
 // once they have left. `self`, if given, is what a row's `$view` is. A view
 // that takes all its rows down at once the last first, as a Repeater does,
@@ -562,6 +563,7 @@ export class Rows {
       if (object) object.$delegate = row;
       return object;
     };
+    onCleanup(() => this.dispose());
   }
 
   // The model and the delegate, when either may have changed.
@@ -699,6 +701,9 @@ export class Rows {
 
   insert(index, count, values) {
     if (count <= 0) return;
+    // An object of the program's can be put back before it has left: it
+    // does, and then comes.
+    if (this.kind === OBJECTS) this.leave();
     this.note();
     if (values) this.values.splice(index, 0, ...values);
     this.reindex((at) => (at >= index ? at + count : at));
@@ -716,12 +721,13 @@ export class Rows {
     if (reset) this.view.anew?.();
     if (count <= 0) return;
     this.note();
+    this.view.going?.();
     if (this.values) this.values.splice(index, count);
     const gone = this.reindex((at) => (at < index ? at : at < index + count ? -1 : at - count), told);
     gone.sort((a, b) => (reset && this.view.last ? b.$at - a.$at : a.$at - b.$at));
     this.count -= count;
     const heard = told && gone.some((row) => this.kind === OBJECTS || row[SIGNALS]?.index);
-    this.going.push({ index, count, gone, reset, heard, noted: false });
+    this.going.push({ index, count, gone, reset, told, heard, noted: false });
     this.leaving++;
     if (!heard) this.note();
     if (!told) this.left();
@@ -737,10 +743,20 @@ export class Rows {
     }
   }
 
-  // The rows that were removed go.
+  // The rows that were removed go, once they have heard that they do. In a
+  // flush (what a Loader takes down removes a row as it goes) they hear of it
+  // after, and so do the handlers that are given them: they go after those.
   left() {
-    if (!this.going.length) return;
+    if (flushing() && this.going.some(({ told }) => told)) {
+      this.note();
+      return last(() => this.left());
+    }
     if (this.going.some(({ heard }) => heard)) settle();
+    this.leave();
+  }
+
+  leave() {
+    if (!this.going.length) return;
     this.note();
     const all = this.going.splice(0);
     try {
@@ -832,9 +848,12 @@ export class Rows {
     }
   }
 
+  // The view ends, and follows its model no more.
   dispose() {
     this.unobserve?.();
     this.unobserve = null;
+    // What has yet to leave ends with the view, as its other rows do.
+    this.going = [];
   }
 }
 
