@@ -689,6 +689,66 @@ Column {
     expect(await page.evaluate(() => window.scene.$node.isConnected)).toBe(true);
   });
 
+  // A handler's animation is the use's, as all a use says is, though the
+  // block it is on stays: also where the use sets a value of a block that is
+  // there already, which gives the signal while the use is being made.
+  for (const [when, atOnce] of [
+    ["the shell is shown", false],
+    ["its use is being made", true],
+  ]) {
+    test(`The animation a use gives a handler goes with the shell, started as ${when}`, async ({ page }) => {
+      const plain = 'import QtQuick\nimport Shop\n\nBasket { objectName: "turns" }\n';
+      await opened(page);
+      await page.evaluate(
+        async ([plain, atOnce]) => {
+          const Shell = await window.turning(atOnce);
+          const shown = async (site) => {
+            const element = document.createElement("div");
+            document.body.append(element);
+            const live = window.liveShell(Shell, element, { site });
+            await live.idle();
+            return live;
+          };
+          const before = await shown("before");
+          window.block = before.object;
+          await before.drop(plain);
+          window.turns = await shown("turns");
+          if (!atOnce) window.block.add();
+        },
+        [plain, atOnce],
+      );
+      const turned = () => page.evaluate(() => window.block.rotation);
+      const first = await turned();
+      await expect.poll(turned).toBeGreaterThan(first);
+      await page.evaluate(async (plain) => {
+        await window.turns.drop(plain);
+        window.flush();
+      }, plain);
+      for (const said of await errors(page).all()) await expect(said).toBeHidden();
+      expect(await page.evaluate(() => window.turns.object === window.block)).toBe(true);
+      const last = await turned();
+      // Some frames, in each of which one still running would turn it.
+      await page.evaluate(async () => {
+        for (let frame = 0; frame < 5; frame++) await new Promise(requestAnimationFrame);
+      });
+      expect(await turned()).toBe(last);
+    });
+  }
+
+  test("What a use writes in a block that is an item goes with the shell", async ({ page }) => {
+    await opened(page);
+    const inside = () => page.evaluate(() => ["children", "resources"].map((list) => window.named("basket")[list].length));
+    const shell = (written) => `import QtQuick\nimport Shop\n\nColumn {\n    Basket { id: basket; objectName: "basket"; ${written} }\n}\n`;
+    await dropped(page, shell(""));
+    const own = await inside();
+    await dropped(page, shell("Rectangle { width: 5; height: 5 }"));
+    await expect(errors(page)).toBeHidden();
+    expect(await inside()).toEqual([own[0] + 1, own[1]]);
+    await dropped(page, shell(""));
+    await expect(errors(page)).toBeHidden();
+    expect(await inside()).toEqual(own);
+  });
+
   test("A plain item written inside a use is carried as any other is", async ({ page }) => {
     await opened(page);
     const shell = `import QtQuick
