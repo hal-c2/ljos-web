@@ -8,6 +8,7 @@ Rectangle {
     height: 40
     Layout.preferredHeight: 33
     property int opened: 0
+    property QtObject notes: QtObject { property int count: 0 }
     default property alias content: inner.data
     Item {
         id: inner
