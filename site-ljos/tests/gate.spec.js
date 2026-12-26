@@ -53,9 +53,9 @@ for (const route of routes()) {
 // few at a time, each with its component running. One of them stopped the
 // page for good after all of the above had passed (#530), so it is held to
 // every tile's sample. A tile has its frame, its name and the area under it
-// from the start (ComponentTile.ljos); a sample is what the Loader in the
-// frame, its first child's first, holds. One that is a popup or a toaster
-// draws nothing there, and the button that opens it stands beside the frame.
+// from the start (ComponentTile.ljos); a sample is what its `tileSample`
+// holds. One that is a popup or a toaster draws nothing there, and the
+// button that opens it, `tileOpener`, is seen in its place.
 test("/components/ makes every tile and still answers", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/components/");
@@ -64,7 +64,7 @@ test("/components/ makes every tile and still answers", async ({ page }) => {
   const empty = () =>
     tiles.evaluateAll((all) => {
       const seen = (at) => at.getBoundingClientRect().width > 0 && at.getBoundingClientRect().height > 0;
-      const sampled = (tile) => [...tile.children[0].children[0].querySelectorAll("*")].some(seen) || seen(tile.children[1]);
+      const sampled = (tile) => [...tile.querySelectorAll('[data-object-name="tileSample"] *, [data-object-name="tileOpener"]')].some(seen);
       return all.filter((tile) => !sampled(tile)).map((tile) => tile.dataset.objectName);
     });
   await expect.poll(empty, { message: "the tiles with no sample", timeout: 25_000 }).toEqual([]);
