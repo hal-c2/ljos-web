@@ -46,6 +46,11 @@ export function readyOf(item: unknown): boolean {
   return typeof item === "object" && item !== null && (!("ready" in item) || item.ready !== false)
 }
 
+// The world as what its frame binds on it, by name.
+export function isBindable(item: unknown): item is Record<string, unknown> {
+  return typeof item === "object" && item !== null
+}
+
 // What the Observer is on for a frame that holds the example: the world
 // it names as its own (`observed`), else the frame.
 export function observedOf(item: unknown): unknown {
