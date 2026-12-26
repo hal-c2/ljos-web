@@ -26,6 +26,7 @@
 // does, it goes back to the one before that still shows it (#533).
 import { createRoot, getOwner, onCleanup, runWithOwner } from "solid-js";
 import { connect, currentParent, defineType, inherit, inside, instantiate, madeOnDemand, override, QtObject, settle, slot } from "../../object.ts";
+import { cull } from "../../QtQuick/placing.ts";
 import { untrack } from "#kernel";
 
 const hide = (self, name, value) => Object.defineProperty(self, name, { value, writable: true, configurable: true });
@@ -91,7 +92,7 @@ function leaves(use) {
   if (next && at === own.uses.length) back(next, () => next.parts.forEach((part) => spoken(next, part)));
   if (own.holder === use) {
     const to = (own.holder = own.uses.findLast(({ place }) => place));
-    if (to) back(to, () => to.place.on());
+    if (to) back(to, () => moved(use, to));
     else use.place.empty();
     tried(() => use.place.off());
   }
@@ -120,6 +121,29 @@ function hushed(use) {
   use?.saying.splice(0).forEach(tried);
 }
 
+// What the parent of an item places of it (`Slot.place`), as a positioner, a
+// layout and a stack do. An item of theirs goes with them, and the instance
+// does not: what is placed of it is its place's, taken off as it leaves and
+// there again as it comes back, as a parent that never heard it was gone
+// places nothing anew. A size that yields to one the instance is given is not
+// there again once it has been given one.
+const PLACED = ["x", "y", "width", "height", "visible"];
+
+function moved(from, to) {
+  const { block } = to;
+  const slots = PLACED.map((key) => slot(block, key));
+  if (from) from.placed = [block.$culled, ...slots.map((at) => at && [at.placed, at.yields, at.value, at.bound])];
+  // A parent told first does not place it once more, for what is taken off.
+  if (from && !from.place.mark) from.place.off();
+  const [culled, ...placed] = to.placed ?? [];
+  if (block.$node) cull(block, Boolean(culled));
+  slots.forEach((at, index) => {
+    const [value, yields, given, bound] = placed[index] ?? [];
+    at?.place(yields && (given !== at.value || bound !== at.bound) ? undefined : value, yields);
+  });
+  to.place.on();
+}
+
 // Gives the instance to `use`, whose place is `place`: `on` puts it there,
 // also when it comes back, and `off` is told that it is elsewhere. It is in
 // the new place before the old one lets go, so it is never without one. One
@@ -129,7 +153,7 @@ function takes(use, place) {
   const before = own.holder;
   use.place = place;
   own.holder = use;
-  place.on();
+  moved(before, use);
   if (before !== use) before?.place.off();
   told();
 }
@@ -142,6 +166,13 @@ export function waiting(root, element) {
   const at = [...uses].findLast(({ block, place }) => block === root && place?.element === element);
   const shell = at?.shell ?? root;
   return [...uses].filter((use) => use.shell === shell && use.place && kept.get(use.block).holder !== use && (use.block.$node || use.block.$spatial));
+}
+
+// Whether `root`, the root of the shell shown in `element`, is a block that
+// is not there: `waiting`'s answer for the root alone, asked at any time.
+export function elsewhere(root, element) {
+  const own = kept.get(root);
+  return Boolean(own && (root.$node || root.$spatial)) && own.holder?.place.element !== element;
 }
 
 // Where the instance is in the shell: in its place among its parent's

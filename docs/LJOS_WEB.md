@@ -513,6 +513,8 @@ costs a site* below: for a visitor who keeps a shell, Settings and
   the last shell to show a block has it, and when that shell lets go of it
   (another is dropped, it is taken off the page, it could not be shown) the
   block goes back to its place in the shell before it that still shows it.
+  Where a row, a layout or a stack puts it, the size it gives it and whether
+  it shows it go with that place and come back with it.
   If what that shell says of it throws as it comes back, the error is
   reported and the block goes to the shell before that one, or nowhere:
   the shell it could not come back to is done with it until it is dropped
