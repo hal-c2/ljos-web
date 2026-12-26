@@ -80,32 +80,45 @@ test("an attached handler and one of a group start theirs", async ({ page }) => 
 
 // A layer's binding makes the object, and the next one is refused, which
 // leaves the property that object: it outlives the binding that made it, and
-// so does the animation of its handler.
+// so do its bindings and the animation of its handler, whichever way the
+// binding made it.
 test.describe("under a layer", () => {
   test.use({ told: [/Unable to assign QObject to Rectangle$/] });
 
-  test("the animation is there as long as the object whose handler it is", async ({ page }) => {
-    await open(page, "handlerlayered&still");
-    const x = () => page.evaluate(() => window.scene.made.x);
-    await page.evaluate(() => {
-      window.over = window.layered();
-      window.flush();
-      window.object = window.scene.made;
+  for (const [how, title] of [
+    ["called", "by calling its type"],
+    ["component", "as a component"],
+    ["within", "by a component of another"],
+  ]) {
+    test(`an object made ${title} keeps its bindings and its handler's animation`, async ({ page }) => {
+      await open(page, "handlerlayered&still");
+      const x = () => page.evaluate(() => window.scene.made.x);
+      await page.evaluate((how) => {
+        window.over = window.layered(how);
+        window.flush();
+        window.object = window.scene.made;
+      }, how);
+      await advance(page, 20);
+      await page.evaluate(() => {
+        const { plain } = window.scene.named;
+        window.over.set({ binding: () => plain });
+        window.flush();
+      });
+      await advance(page, 20);
+      expect(await page.evaluate(() => window.scene.made === window.object), "kept").toBe(true);
+      const width = await page.evaluate(() => {
+        window.scene.pick = 30;
+        window.flush();
+        return window.object.width;
+      });
+      expect(width, "its binding is followed").toBe(30);
+      await page.evaluate(() => window.object.go());
+      await advance(page, 50);
+      expect(await x()).toBeCloseTo(50, 0);
+      await advance(page, 60);
+      expect(await x()).toBe(100);
     });
-    await advance(page, 20);
-    await page.evaluate(() => {
-      const { plain } = window.scene.named;
-      window.over.set({ binding: () => plain });
-      window.flush();
-    });
-    await advance(page, 20);
-    expect(await page.evaluate(() => window.scene.made === window.object), "kept").toBe(true);
-    await page.evaluate(() => window.object.go());
-    await advance(page, 50);
-    expect(await x()).toBeCloseTo(50, 0);
-    await advance(page, 60);
-    expect(await x()).toBe(100);
-  });
+  }
 });
 
 test("a delegate's onRemove animation holds its row until it has run", async ({ page }) => {
