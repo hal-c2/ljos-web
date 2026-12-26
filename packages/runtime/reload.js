@@ -63,8 +63,9 @@ export function reload(handle, Component) {
     throw new ReloadError(`the reload was not applied: ${error?.message ?? error}`, { cause: error });
   }
   handle.root.dispose();
-  // A shell's root that is the block the last one's was is the same object.
-  if (old !== object) old.$node?.remove();
+  // A shell's root that is the block the last one's was is the same object,
+  // and one that is a block may be in another shell by now.
+  if (old !== object && old.$node?.parentNode === element) old.$node.remove();
   handle.root = root;
   handle.object = object;
   handle.Component = Component;

@@ -1,0 +1,445 @@
+// Several live shells on one page over one instance of a block (#533,
+// docs/LJOS_WEB.md A9). The instance is one item, so it is in one place: the
+// last shell to show it has it, and when that shell lets go of it, it goes
+// back to the one before that still shows it. The page is drop.spec.js's.
+import { expect, test } from "./open.js";
+
+async function opened(page) {
+  await page.goto("/drop.html");
+  await page.waitForFunction(() => window.ready);
+  await page.evaluate(() => {
+    const hosts = (window.hosts = {});
+    const text = (body) => `import QtQuick\nimport Shop\n\n${body}\n`;
+    window.box = (name, style = "") => {
+      const element = document.createElement("div");
+      element.style.cssText = `width: 400px; height: 200px; ${style}`;
+      element.dataset.host = name;
+      document.body.append(element);
+      return element;
+    };
+    // A live shell of its own in an element of its own, over the site's
+    // shell `Basket { id: basket }`.
+    window.host = async (name, body, style) => {
+      const element = window.box(name, style);
+      const live = window.liveShell(await window.rooted(false), element, { site: name });
+      hosts[name] = { element, live };
+      await live.idle();
+      if (body) await window.show(name, body);
+    };
+    window.show = async (name, body) => {
+      await hosts[name].live.drop(text(body));
+      window.flush();
+    };
+    window.gone = (name) => {
+      hosts[name].live.dispose();
+      window.flush();
+    };
+    // What the visitor sees of the shell in each host still there.
+    window.seen = () =>
+      Object.fromEntries(
+        Object.entries(hosts)
+          .filter(([, { element }]) => element.querySelector(".ljos-live-host"))
+          .map(([name, { element }]) => [name, element.querySelector(".ljos-live-host").textContent]),
+      );
+    window.objects = () => Object.fromEntries(Object.entries(hosts).map(([name, { live }]) => [name, live.object && live.object.count]));
+    // Has the next object of `block`'s type that is put in the page fail.
+    window.failing = (block) => {
+      const { proto } = block.$type;
+      const own = Object.getOwnPropertyDescriptor(proto, "$mounted");
+      Object.defineProperty(proto, "$mounted", {
+        configurable: true,
+        value() {
+          if (own) Object.defineProperty(proto, "$mounted", own);
+          else delete proto.$mounted;
+          throw new Error("no room for it");
+        },
+      });
+    };
+  });
+}
+
+const run = (page, work, given) => page.evaluate(work, given);
+const show = (page, name, body) => run(page, ([name, body]) => window.show(name, body), [name, body]);
+const host = (page, name, body, style) => run(page, ([name, body, style]) => window.host(name, body, style), [name, body, style]);
+const gone = (page, name) => run(page, (name) => window.gone(name), name);
+const seen = (page) => run(page, () => window.seen());
+const objects = (page) => run(page, () => window.objects());
+const status = (page, name) => page.locator(`[data-host="${name}"]`).getByRole("status");
+const alert = (page, name) => page.locator(`[data-host="${name}"]`).getByRole("alert");
+const WAITS = "Another shell on this page has Basket";
+
+// Buys `times` of the basket `name` shows, which tells it from the others.
+const buy = (page, name, times) =>
+  run(
+    page,
+    ([name, times]) => {
+      while (times-- > 0) window.hosts[name].live.object.add();
+      window.flush();
+    },
+    [name, times],
+  );
+
+test.describe("two hosts", () => {
+  // The issue's table: each row is the step after the one before it.
+  const ROWS = [
+    ["both mount the site's own shell", null, { one: "", two: "Basket 1" }, { one: null, two: 1 }],
+    ["two drops another instance", ["two", "other", 2], { one: "Basket 1", two: "Basket 2" }, { one: 1, two: 2 }],
+    ["one drops a third", ["one", "third", 3], { one: "Basket 3", two: "Basket 2" }, { one: 3, two: 2 }],
+    ["two drops the one that one shows", ["two", "third", 0], { one: "", two: "Basket 3" }, { one: null, two: 3 }],
+    ["two drops the other again", ["two", "other", 0], { one: "Basket 3", two: "Basket 2" }, { one: 3, two: 2 }],
+  ];
+  ROWS.forEach(([what, , shown, held], last) => {
+    test(`A block at the root, ${what}`, async ({ page }) => {
+      await opened(page);
+      await host(page, "one");
+      await host(page, "two");
+      await buy(page, "two", 1);
+      for (const [, step] of ROWS.slice(1, last + 1)) {
+        const [name, id, times] = step;
+        await show(page, name, `Basket { id: ${id} }`);
+        await buy(page, name, times);
+      }
+      expect(await seen(page)).toEqual(shown);
+      expect(await objects(page)).toEqual(held);
+      for (const name of ["one", "two"]) {
+        await expect(alert(page, name)).toBeHidden();
+        if (held[name] === null) await expect(status(page, name)).toContainText(WAITS);
+        else await expect(status(page, name)).not.toContainText("Another shell");
+      }
+    });
+  });
+
+  test("A block further in goes to the last shell to show it and back into its place", async ({ page }) => {
+    const shell = (id) => `Column { Text { text: "a " } Basket { id: ${id} } Text { text: " z" } }`;
+    await opened(page);
+    await host(page, "one", shell("deep"));
+    await host(page, "two", shell("deep"));
+    const told = () => run(page, () => window.hosts.one.live.object.children.length);
+    expect(await seen(page)).toEqual({ one: "a  z", two: "a Basket 0 z" });
+    expect(await told()).toBe(2);
+    await expect(status(page, "one")).toHaveText(`${WAITS}. Your shell is shown`);
+    await expect(status(page, "two")).toHaveText("Your shell is shown");
+    await show(page, "two", shell("other"));
+    expect(await seen(page)).toEqual({ one: "a Basket 0 z", two: "a Basket 0 z" });
+    expect(await told()).toBe(3);
+    await expect(status(page, "one")).toHaveText("Your shell is shown");
+  });
+
+  for (const [what, one, two] of [
+    ["at one's root and further in two", "Basket { id: b }", "Column { Basket { id: b } }"],
+    ["further in one and at two's root", "Column { Basket { id: b } }", "Basket { id: b }"],
+    ["further in each, inside a block that is shared too", "Panel { id: p; Basket { id: b } }", "Panel { id: p; Basket { id: b } }"],
+    ["in a column in one and in a row in two", "Column { Basket { id: b } }", "Row { Basket { id: b } }"],
+  ]) {
+    for (const [how, leave] of [
+      ["shows another", (page) => show(page, "two", 'Text { text: "else" }')],
+      ["is taken off the page", (page) => gone(page, "two")],
+    ]) {
+      test(`A block ${what} goes back when two ${how}`, async ({ page }) => {
+        await opened(page);
+        await host(page, "one", one);
+        await host(page, "two", two);
+        expect(await seen(page)).toEqual({ one: "", two: "Basket 0" });
+        await leave(page);
+        expect((await seen(page)).one).toBe("Basket 0");
+        await expect(status(page, "one")).toHaveText("Your shell is shown");
+      });
+    }
+
+    test(`A block ${what} stays with two when one, which waits for it, shows another`, async ({ page }) => {
+      await opened(page);
+      await host(page, "one", one);
+      await host(page, "two", two);
+      await show(page, "one", 'Text { text: "else" }');
+      expect(await seen(page)).toEqual({ one: "else", two: "Basket 0" });
+      await expect(status(page, "one")).toHaveText("Your shell is shown");
+      // One no longer shows it: there is no one for it to go back to.
+      await show(page, "two", 'Text { text: "more" }');
+      expect(await seen(page)).toEqual({ one: "else", two: "more" });
+    });
+  }
+
+  test("A host that waits for a block and shows it again takes it", async ({ page }) => {
+    await opened(page);
+    await host(page, "one", "Basket { id: b }");
+    await host(page, "two", "Basket { id: b }");
+    await show(page, "one", "Basket { id: b }");
+    expect(await seen(page)).toEqual({ one: "Basket 0", two: "" });
+    expect(await objects(page)).toEqual({ one: 0, two: null });
+    await show(page, "one", 'Text { text: "else" }');
+    expect(await seen(page)).toEqual({ one: "else", two: "Basket 0" });
+  });
+});
+
+// A shell's root and what is further in are uses alike.
+test("A block keeps its state as it becomes the shell's root, and as it is one no longer", async ({ page }) => {
+  await opened(page);
+  await host(page, "one", "Column { Basket { id: b } }");
+  await run(page, () => {
+    window.block = window.hosts.one.live.object.children[0];
+    window.block.add();
+  });
+  await show(page, "one", "Basket { id: b }");
+  expect(await seen(page)).toEqual({ one: "Basket 1" });
+  expect(await run(page, () => window.hosts.one.live.object === window.block)).toBe(true);
+  await show(page, "one", "Column { Basket { id: b } }");
+  expect(await seen(page)).toEqual({ one: "Basket 1" });
+  // One written inside it, without an id either, is another.
+  await show(page, "one", "Basket { Basket { } }");
+  expect(await seen(page)).toEqual({ one: "Basket 0Basket 0" });
+});
+
+// What a shell writes inside a root is its own, and is carried to what it
+// drops next, whatever the other writes inside the same one.
+test("What each writes inside a root they share keeps its state from drop to drop", async ({ page }) => {
+  await opened(page);
+  const shell = (words) => `Panel { id: p; Text { objectName: "words"; property int said: 0; text: "${words} " + said } }`;
+  const says = (name, said) =>
+    run(
+      page,
+      ([name, said]) => {
+        const at = (item) => (item.objectName === "words" ? item : (item.children ?? []).map(at).find(Boolean));
+        at(window.hosts[name].live.object).said = said;
+        window.flush();
+      },
+      [name, said],
+    );
+  await host(page, "one", shell("one"));
+  await says("one", 3);
+  await show(page, "one", shell("uno"));
+  expect(await seen(page)).toEqual({ one: "uno 3" });
+  await host(page, "two", shell("two"));
+  await says("two", 5);
+  await show(page, "two", shell("dos"));
+  expect(await seen(page)).toEqual({ one: "", two: "dos 5" });
+  await gone(page, "two");
+  expect(await seen(page)).toEqual({ one: "uno 3" });
+  await show(page, "one", shell("one"));
+  expect(await seen(page)).toEqual({ one: "one 3" });
+});
+
+test.describe("three hosts", () => {
+  const AT_ROOT = "Basket { id: b }";
+  const INSIDE = "Column { Basket { id: b } }";
+  const LEAVES = {
+    "shows another": (page, name) => show(page, name, 'Text { text: "else" }'),
+    "is taken off the page": (page, name) => gone(page, name),
+  };
+  for (const [what, shell] of [
+    ["at the root", AT_ROOT],
+    ["further in", INSIDE],
+  ]) {
+    for (const [how, leave] of Object.entries(LEAVES)) {
+      // Who goes, in turn, and who has the block after each.
+      for (const [order, had] of [
+        [["three", "two"], ["two", "one"]],
+        [["two", "three"], ["three", "one"]],
+        [["one", "three"], ["three", "two"]],
+      ]) {
+        test(`A block ${what} is with ${had.join(", then ")} as ${order.join(", then ")} ${how}`, async ({ page }) => {
+          await opened(page);
+          for (const name of ["one", "two", "three"]) await host(page, name, shell);
+          const has = async () => Object.entries(await seen(page)).flatMap(([name, text]) => (text === "Basket 0" ? [name] : []));
+          expect(await has()).toEqual(["three"]);
+          for (const [at, name] of order.entries()) {
+            await leave(page, name);
+            expect(await has()).toEqual([had[at]]);
+          }
+        });
+      }
+    }
+  }
+});
+
+test.describe("a mount that fails", () => {
+  for (const [what, shell] of [
+    ["at the root", "Basket { id: b }"],
+    ["further in", "Column { Basket { id: b } }"],
+  ]) {
+    test(`A shell that cannot be shown gives a block ${what} back`, async ({ page }) => {
+      await opened(page);
+      await host(page, "one", shell);
+      await buy(page, "one", 0);
+      await host(page, "two", 'Column { Text { text: "two" } }');
+      await run(page, () => window.failing(window.hosts.one.live.object));
+      await show(page, "two", shell);
+      await expect(alert(page, "two")).toContainText("no room for it");
+      expect(await seen(page)).toEqual({ one: "Basket 0", two: "two" });
+      await expect(status(page, "one")).toHaveText("Your shell is shown");
+      await expect(status(page, "two")).toHaveText("Your shell is shown");
+    });
+  }
+
+  test("A waiting host whose next shell cannot be shown still waits, and has the block after", async ({ page }) => {
+    await opened(page);
+    await host(page, "one", "Basket { id: b }");
+    await host(page, "two", "Basket { id: b }");
+    await run(page, () => window.failing(window.hosts.two.live.object));
+    await show(page, "one", "Basket { id: b }");
+    await expect(alert(page, "one")).toContainText("no room for it");
+    expect(await seen(page)).toEqual({ one: "", two: "Basket 0" });
+    expect(await objects(page)).toEqual({ one: null, two: 0 });
+    await gone(page, "two");
+    expect(await seen(page)).toEqual({ one: "Basket 0" });
+    expect((await objects(page)).one).toBe(0);
+  });
+
+  // With no live shell around it, `mount` itself lets go of what it made.
+  for (const [what, shell] of [
+    ["at the root", "Basket"],
+    ["further in", "Column"],
+  ]) {
+    test(`\`mount\` that fails gives a block ${what} back, and leaves nothing in its element`, async ({ page }) => {
+      await opened(page);
+      const found = await run(
+        page,
+        async (shell) => {
+          const Shell = shell === "Basket" ? await window.rooted(false) : window.Shell;
+          const one = window.box("one");
+          const two = window.box("two");
+          const { object } = window.mount(Shell, one);
+          window.flush();
+          const before = one.textContent;
+          window.failing(object);
+          let said = null;
+          try {
+            window.mount(Shell, two);
+          } catch (error) {
+            said = error.message;
+          }
+          window.flush();
+          return { said, same: one.textContent === before && before.includes("Basket 0"), left: two.childNodes.length };
+        },
+        shell,
+      );
+      expect(found).toEqual({ said: "no room for it", same: true, left: 0 });
+    });
+  }
+});
+
+test.describe("what a block comes back to", () => {
+  const leave = (page) => show(page, "two", 'Text { text: "else" }');
+
+  test("`mount` and `dispose`: its own place among what is in the element", async ({ page }) => {
+    await opened(page);
+    const found = await run(page, async () => {
+      const Shell = await window.rooted(false);
+      const [one, two] = [window.box("one"), window.box("two")];
+      one.append("before ");
+      window.mount(Shell, one);
+      one.append(" after");
+      window.flush();
+      const said = [one.textContent];
+      const root = window.mount(Shell, two);
+      window.flush();
+      said.push(one.textContent, two.textContent);
+      root.dispose();
+      window.flush();
+      said.push(one.textContent, two.textContent);
+      return said;
+    });
+    expect(found).toEqual(["before Basket 0 after", "before  after", "Basket 0", "before Basket 0 after", ""]);
+  });
+
+  test("The room of its own host, as it is by then", async ({ page }) => {
+    await opened(page);
+    const shell = "Panel { id: p; anchors.fill: parent }";
+    await host(page, "one", shell, "width: 200px");
+    await host(page, "two", shell, "width: 300px");
+    const width = () => run(page, () => window.hosts.two.live.object?.width ?? window.hosts.one.live.object.width);
+    expect(await width()).toBe(300);
+    await run(page, () => (window.hosts.one.element.style.width = "250px"));
+    // The host that waits is another size now, and the block is not.
+    await run(page, () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    expect(await width()).toBe(300);
+    await gone(page, "two");
+    expect(await run(page, () => window.hosts.one.live.object.width)).toBe(250);
+  });
+
+  test("What its own shell says of it", async ({ page }) => {
+    await opened(page);
+    const shell = (words, extra) => `Column {
+    Panel {
+        id: p
+        width: ${extra}
+        Accessible.name: "${words}"
+        property int extra: ${extra}
+        Text { text: "${words} " + p.extra }
+    }
+}`;
+    await host(page, "one", shell("one", 70));
+    await host(page, "two", shell("two", 90));
+    const panel = (name) =>
+      run(
+        page,
+        (name) => {
+          const panel = window.hosts[name].live.object.children[0];
+          return panel && [panel.width, panel.extra, panel.$node.getAttribute("aria-label")];
+        },
+        name,
+      );
+    expect(await seen(page)).toEqual({ one: "", two: "two 90" });
+    expect([await panel("one"), await panel("two")]).toEqual([undefined, [90, 90, "two"]]);
+    await leave(page);
+    expect(await seen(page)).toEqual({ one: "one 70", two: "else" });
+    expect(await panel("one")).toEqual([70, 70, "one"]);
+  });
+
+  test("What the site's own shell attaches to it, and reaches through it", async ({ page }) => {
+    await opened(page);
+    const found = await run(page, async () => {
+      const [Uses, Less] = [await window.uses(), await window.uses(true)];
+      const one = window.mount(Uses, window.box("one"));
+      window.flush();
+      const panel = one.object.children[0];
+      const says = () => [panel.width, panel.height, panel.extra, panel.said];
+      const said = [says()];
+      const two = window.mount(Less, window.box("two"));
+      window.flush();
+      said.push(says()[0], one.object.children.length);
+      two.dispose();
+      window.flush();
+      said.push(one.object.children.length, says());
+      return said;
+    });
+    const own = [77, 44, 4, "extra 4 in inner"];
+    expect(found).toEqual([own, 88, 1, 2, own]);
+  });
+
+  test("What its own shell writes inside it, where the block says no place for it", async ({ page }) => {
+    await opened(page);
+    const shell = (words) => `Column { Basket { id: b; Text { text: "${words}" } } }`;
+    await host(page, "one", shell(" one"));
+    await host(page, "two", shell(" two"));
+    expect(await seen(page)).toEqual({ one: "", two: "Basket 0 two" });
+    await leave(page);
+    expect(await seen(page)).toEqual({ one: "Basket 0 one", two: "else" });
+  });
+
+  // One in space is no element: where it is, is whose child it is.
+  test("The node it was in, in a View3D", async ({ page }) => {
+    await opened(page);
+    const found = await run(page, async () => {
+      const Shell = await window.Spatial();
+      const roots = [window.box("one"), window.box("two")].map((element) => window.mount(Shell, element));
+      window.flush();
+      const holders = roots.map(({ object }) => {
+        const view = object.children.find((child) => child.objectName === "view");
+        const queue = [view.scene ?? view];
+        while (queue.length > 0) {
+          const at = queue.shift();
+          if (at.objectName === "holder") return at;
+          queue.push(...(at.children ?? []), ...(at.data ?? []));
+        }
+        return null;
+      });
+      const inner = () => holders.map((holder) => holder.children.filter((child) => child.objectName === "inner").length);
+      const said = [inner()];
+      roots[1].dispose();
+      window.flush();
+      said.push(inner()[0]);
+      return said;
+    });
+    expect(found).toEqual([[0, 1], 1]);
+  });
+});

@@ -4008,7 +4008,13 @@ export function mount(Component: Mountable, element: Element, props: Props = {},
     // of making it, and again once it is made (#264).
     const room = { width: element.clientWidth, height: element.clientHeight };
     if (root.object.$node) element.append(root.object.$node);
-    root.within(() => root.object.$mounted?.(element, options, room));
+    try {
+      root.within(() => root.object.$mounted?.(element, options, room));
+    } catch (error) {
+      root.object.$node?.remove();
+      root.dispose();
+      throw error;
+    }
   });
   if (!reloadable) return root;
   const handle: Mounted = {
