@@ -48,3 +48,16 @@ for (const route of routes()) {
     });
   }
 }
+
+// The components page goes on by itself once it is in: it makes its tiles a
+// few at a time, each with its component running. One of them stopped the
+// page for good after all of the above had passed (#530), so it is held to
+// the last tile's sample, which has parts besides the tile's words once made.
+test("/components/ makes every tile and still answers", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/components/");
+  const last = page.locator('[data-object-name^="componentTile-"]').last();
+  await expect(last).toBeAttached({ timeout: 30_000 });
+  const drawn = () => last.evaluate((tile) => [...tile.querySelectorAll("*")].filter((at) => at.getBoundingClientRect().width > 0 && !at.closest("[data-ljos-text]")).length);
+  await expect.poll(drawn, { message: "the last tile's sample is made", timeout: 25_000 }).toBeGreaterThan(0);
+});
