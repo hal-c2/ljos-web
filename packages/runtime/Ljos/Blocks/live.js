@@ -17,28 +17,29 @@
 import { mount, settle } from "../../object.ts";
 import { reload } from "../../reload.js";
 import { zoneShows } from "../../guard.js";
+import { elsewhere, hands, waiting } from "./held.js";
 
 let worker;
 let asked = 0;
-const waiting = new Map();
+const answers = new Map();
 
 // The compiler, fetched on the first drop.
 function compile(request) {
   if (!worker) {
     worker = new Worker(new URL("./shell-worker.js", import.meta.url), { type: "module" });
     worker.onmessage = ({ data: { id, answer } }) => {
-      waiting.get(id)?.(answer);
-      waiting.delete(id);
+      answers.get(id)?.(answer);
+      answers.delete(id);
     };
     worker.onerror = (event) => {
-      for (const done of waiting.values()) done({ diagnostics: [{ message: `the compiler could not be loaded: ${event.message ?? "worker failed"}` }] });
-      waiting.clear();
+      for (const done of answers.values()) done({ diagnostics: [{ message: `the compiler could not be loaded: ${event.message ?? "worker failed"}` }] });
+      answers.clear();
       worker = undefined;
     };
   }
   const id = ++asked;
   return new Promise((resolve) => {
-    waiting.set(id, resolve);
+    answers.set(id, resolve);
     worker.postMessage({ id, request });
   });
 }
@@ -61,7 +62,11 @@ function element(tag, attributes = {}, text) {
 // function that answers `{ url }` or throws; `storage`, where the shell is
 // kept (`localStorage`); `file`, what a shell is called where its errors
 // are said; `allowedHosts`, the hosts things may be fetched from while a
-// dropped shell is shown, besides the site's own (`guard.js`). Answers `{ object, drop(text), reset(), publish(), idle() }`.
+// dropped shell is shown, besides the site's own (`guard.js`). Answers
+// `{ object, drop(text), reset(), publish(), idle() }`. `object` is the
+// shell's root: null while that is a block another shell on the page has, or
+// one that could not come back from there. What the shell does not show in
+// that way, its status says (`held.js`).
 export function liveShell(Entry, element_, options = {}) {
   const live = Entry.$live ?? { site: undefined, blocks: [] };
   const site = options.site ?? live.site ?? location.pathname;
@@ -109,6 +114,22 @@ export function liveShell(Entry, element_, options = {}) {
   let used = [];
   let pending = Promise.resolve();
   let shown = false;
+
+  // What the status says: the blocks that could not come back, those another
+  // shell has, and what was last done.
+  let words = "";
+  const say = (given) => {
+    words = given;
+    const away = waiting(handle.object, host);
+    const names = (lost) => [...new Set(away.filter(({ failed }) => failed === lost).map(({ name }) => name.split("/").at(-1)))].join(", ");
+    const lost = names(true);
+    const had = names(false);
+    const now = [lost && `${lost} could not be shown again`, had && `Another shell on this page has ${had}`, words].filter(Boolean).join(". ");
+    if (status.textContent !== now) status.textContent = now;
+  };
+  // Once a reload is through: a block changes hands in the middle of one.
+  const changed = () => queueMicrotask(() => hands.has(changed) && say(words));
+  hands.add(changed);
 
   const said = (lines) => {
     errors.textContent = lines.join("\n");
@@ -159,7 +180,7 @@ export function liveShell(Entry, element_, options = {}) {
         } catch {
           // A browser that keeps nothing still shows it.
         }
-        status.textContent = "Your shell is shown";
+        say("Your shell is shown");
       }
     });
   }
@@ -178,13 +199,13 @@ export function liveShell(Entry, element_, options = {}) {
         // Nothing can be read back, nor shown from there.
       }
       if (still) {
-        status.textContent = "";
+        say("");
         said(["The shell could not be forgotten: this browser keeps it"]);
         return;
       }
       if (shown) return location.reload();
       said([]);
-      status.textContent = "The site's shell is shown";
+      say("The site's shell is shown");
     });
   }
 
@@ -197,9 +218,9 @@ export function liveShell(Entry, element_, options = {}) {
           hash: await sha256(text),
         });
         said([]);
-        status.textContent = answer?.url ? `Published: ${answer.url}` : "Published";
+        say(answer?.url ? `Published: ${answer.url}` : "Published");
       } catch (error) {
-        status.textContent = "";
+        say("");
         said([`Publish failed: ${error?.message ?? error}`]);
       }
     });
@@ -229,11 +250,11 @@ export function liveShell(Entry, element_, options = {}) {
   } catch {
     stored = null;
   }
-  if (stored != null) queue(() => show(stored).then((shown) => shown && (status.textContent = "Your shell is shown")));
+  if (stored != null) queue(() => show(stored).then((shown) => shown && say("Your shell is shown")));
 
   return {
     get object() {
-      return handle.object;
+      return elsewhere(handle.object, host) ? null : handle.object;
     },
     get text() {
       return text;
@@ -243,6 +264,7 @@ export function liveShell(Entry, element_, options = {}) {
     publish: publishing,
     idle: () => pending,
     dispose: () => {
+      hands.delete(changed);
       handle.dispose?.();
       region.remove();
     },

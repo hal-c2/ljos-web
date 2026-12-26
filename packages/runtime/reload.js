@@ -58,19 +58,31 @@ export function reload(handle, Component) {
     // Whichever step it was, the old root is put back as if none was taken.
     if (swapped) element.replaceChild(old.$node, object.$node);
     else object?.$node?.remove();
-    root?.dispose();
+    ended(root);
     theme();
     throw new ReloadError(`the reload was not applied: ${error?.message ?? error}`, { cause: error });
   }
-  handle.root.dispose();
-  // A shell's root that is the block the last one's was is the same object.
-  if (old !== object) old.$node?.remove();
+  const before = handle.root;
   handle.root = root;
   handle.object = object;
   handle.Component = Component;
+  ended(before);
+  // A shell's root that is the block the last one's was is the same object,
+  // and one that is a block may be in another shell by now.
+  if (old !== object && old.$node?.parentNode === element) old.$node.remove();
   root.within(() => focused?.forceActiveFocus?.());
   flush();
   return handle;
+}
+
+// Which root is in the page is settled by then: what goes wrong as the other
+// one ends is said, and changes nothing of that.
+function ended(root) {
+  try {
+    root?.dispose();
+  } catch (error) {
+    reportError(error);
+  }
 }
 
 // For the Vite plugin: each root mounted from `Old` takes `New`. Whether
