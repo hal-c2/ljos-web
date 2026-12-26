@@ -509,14 +509,21 @@ costs a site* below: for a visitor who keeps a shell, Settings and
   a shell, with `liveShell`, is held (`held.js`), so there is one instance
   per page for each name a shell gives it and each use of that name
   (`Basket#basket`), which every shell that names it shows. A page with
-  two live shells shares them too. All else a use says lasts as long as
+  two live shells shares them too. The state is shared; the place is not:
+  the last shell to show a block has it, and when that shell lets go of it
+  (another is dropped, it is taken off the page, it could not be shown) the
+  block goes back to its place in the shell before it that still shows it.
+  A shell that waits for a block says so in its status, and its `object` is
+  null while its root is that block. All else a use says lasts as long as
   the use: what it sets is a layer over the block, what it handles is
   connected, what it writes inside it is put where the block's file puts
   children, what it declares (properties, signals, aliases, functions)
   is kept on an object of its own and reached through the instance, and
-  what it attaches is the instance's until the shell goes. A use that
-  says what the block has no member for is warned of. The block's state
-  is the block's. What comes and goes while the page runs (a Repeater's
+  what it attaches is the instance's until the shell goes. Of two shells
+  that show one instance, the last to show it says what is attached,
+  declared and written inside it, until it goes. A use that says what the
+  block has no member for is warned of. The block's state is the block's.
+  What comes and goes while the page runs (a Repeater's
   rows, a Loader's item, `createObject`) is not held: it is made anew
   and goes when it goes, and survives a new shell only as a plain item
   does. A plain item is carried by `reload` (A13): it is matched by
@@ -647,9 +654,18 @@ the same file as A15).
 - Blocks are held per name, not as page-wide singletons. Two shells
   that give a block the same id show one instance; a new id is a new
   one. That holds for a shell whose root is the block too: qmlc says the
-  id of such a root (`$id`), which a file's root is made without. A
-  reload pairs two roots of one type, but gives nothing to a root that
-  is another instance: only what the shell wrote inside it is carried.
+  id of such a root (`$id`), which a file's root is made without. The root
+  and a use further in are uses alike: a block that becomes the shell's
+  root keeps its state. A reload pairs two roots of one type, but gives
+  nothing to a root that is another instance: only what the shell wrote
+  inside it is carried.
+- **DECISION** (lead, #533): a block has one place on the page, and it is
+  owned. The two others weighed were an instance per shell, which would
+  leave two shells on a page with nothing in common, and a second shell
+  that is refused the block, which would make what a visitor may drop
+  depend on what else the page shows. What a waiting shell sets of a block
+  stays a layer under the other shell's: only where the block is, and what
+  one use at a time can say of it, change hands.
 - A shell whose root is of another type than the shown one is a new
   tree, as any reload is (A13). Its plain items start anew, while its
   blocks keep their state.
@@ -673,6 +689,11 @@ the same file as A15).
   - a reload of the page restores the shell;
   - Reset;
   - publish, and a publish that fails.
+- `packages/runtime/tests/drop-hosts.spec.js` (both kernels): two and
+  three live shells on one page over one block, at the root and further in:
+  who has it after each drop, dispose and failed mount, whichever goes
+  first; where in its shell it comes back to, in what room and with what
+  its shell says of it; and what the shell that waits says.
 - `site-tests/live.spec.js`:
   - a site built without `liveShell` has no drop and fetches nothing
     of it;
