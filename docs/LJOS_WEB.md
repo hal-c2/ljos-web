@@ -3881,7 +3881,10 @@ same as for a file someone wrote in it. The page's compiler
 (`given::compile`) lowers once per page, before the first compile.
 The texts it writes, and the rows modules beside them, are the
 project's files from then on, as `ljos migrate --write` would leave
-them on a disk.
+them on a disk. What is wrong in a lowered file is said at its place in
+the file as it is written (`compat::Written`), as the lowered text is on
+no disk for anyone to look in. A place in what the pass wrote is that of
+what it replaced.
 
 **The option.** `qmlc --compat keep|lower`, `given::Request::compat`,
 and `"compat": "keep" | "lower"` in the page compiler's JSON; the Vite

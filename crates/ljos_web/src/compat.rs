@@ -12,14 +12,16 @@
 
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
+    ops::Range,
     path::{Path, PathBuf},
     str::FromStr,
 };
 
+use oxc_span::Span;
 use qml_compat::{Held, Lowering, ProjectScript};
 
 use crate::{
-    Project,
+    Error, Project,
     files::{Files, Load, directory, normalized},
     project::Dialect,
 };
@@ -53,9 +55,55 @@ impl FromStr for Compat {
 #[derive(Debug, Default)]
 pub struct Lowered {
     pub texts: BTreeMap<PathBuf, String>,
+    /// Each file of `texts` that was lowered, as it is written. A rows
+    /// module is written nowhere else, and has none.
+    pub written: BTreeMap<PathBuf, Written>,
     /// Each file kept as it is written, with why: the first fault the pass
     /// found in its group.
     pub kept: Vec<(PathBuf, String)>,
+}
+
+/// A lowered file as it is written, and what of it the pass changed: what is
+/// wrong in the lowered text is said where it is in this one, which is the
+/// one a person has.
+#[derive(Debug, Clone)]
+pub struct Written {
+    pub source: String,
+    /// In order, not overlapping: the bytes of `source` that were replaced,
+    /// and how many took their place.
+    changes: Vec<(Range<usize>, usize)>,
+}
+
+impl Written {
+    /// `error`, found in the lowered text, at its place in `source`.
+    pub fn place(&self, error: Error) -> Error {
+        let Span { start, end, .. } = error.span;
+        Error {
+            span: Span::new(self.offset(start, false), self.offset(end, true)),
+            ..error
+        }
+    }
+
+    /// Where `lowered`, an offset into the lowered text, is in `source`. One
+    /// in what the pass wrote is where that starts, or where it ends when
+    /// it is the `end` of a span.
+    fn offset(&self, lowered: u32, end: bool) -> u32 {
+        let lowered = lowered as usize;
+        let (mut replaced, mut written) = (0, 0);
+        for (range, length) in &self.changes {
+            let start = range.start - replaced + written;
+            let past = start + length;
+            if lowered < start || (end && lowered == start) {
+                break;
+            }
+            if lowered < past || (end && lowered == past) {
+                return if end { range.end } else { range.start } as u32;
+            }
+            replaced += range.len();
+            written += length;
+        }
+        (lowered + replaced - written) as u32
+    }
 }
 
 /// Lowers the project the file `entry` is compiled with, as [`Load`] finds
@@ -81,13 +129,26 @@ pub fn lower(load: &Load, entry: &Path, qt: &[PathBuf], style: Option<&str>) -> 
             Some(qml_compat::Outcome::Kept(kept)) => {
                 done.kept.push((path.clone(), kept.cause.to_string()));
             }
-            _ => {
-                if let Some(text) = pass.lowering.compiled(key)
-                    && pass.sources.get(key).map(String::as_str) != Some(text)
-                {
-                    done.texts.insert(path.clone(), text.to_string());
+            Some(qml_compat::Outcome::Lowered(lowered)) => {
+                let Some(source) = pass.sources.get(key) else {
+                    continue;
+                };
+                if *source == lowered.text {
+                    continue;
                 }
+                let changes = lowered
+                    .changes
+                    .iter()
+                    .map(|change| (change.range.clone(), change.replacement.len()))
+                    .collect();
+                let written = Written {
+                    source: source.clone(),
+                    changes,
+                };
+                done.texts.insert(path.clone(), lowered.text.clone());
+                done.written.insert(path.clone(), written);
             }
+            _ => {}
         }
     }
     done
@@ -227,7 +288,7 @@ impl<'f> Overlay<'f> {
     /// The pass's text `path` names, which is keyed by its canonical path:
     /// a file asked for by a path relative to where the compiler runs, or
     /// through a link, is found under its directory's canonical path.
-    fn held(&self, path: &Path) -> Option<PathBuf> {
+    pub(crate) fn held(&self, path: &Path) -> Option<PathBuf> {
         if let Some(plain) = normalized(path)
             && self.texts.contains_key(&plain)
         {
