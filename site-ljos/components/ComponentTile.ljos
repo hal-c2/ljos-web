@@ -45,6 +45,7 @@ Rectangle {
 
         Loader {
             id: stage
+            objectName: "tileSample"
             active: tile.made
             // A sample is drawn as large as it is written, or smaller to
             // fit, but never so small that its words stop being read
@@ -64,6 +65,7 @@ Rectangle {
     // A popup's sample draws only once it is open, over the window: here
     // it is the button that opens it, which goes to its card.
     ComponentOpener {
+        objectName: "tileOpener"
         x: Math.round((tile.width - width) / 2)
         y: tile.inset + Math.round((tile.stageHeight - height) / 2)
         sample: stage.item
