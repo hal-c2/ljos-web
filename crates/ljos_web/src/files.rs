@@ -183,6 +183,8 @@ pub(crate) struct Found {
 /// did not stop it.
 pub struct Compiled {
     pub result: Result<Output, Vec<Error>>,
+    /// The file as it is written, also under `--compat lower`: the places in
+    /// `result` are places in it.
     pub source: String,
     pub warnings: Vec<String>,
     /// Under `--compat lower`, each file of the project the pass kept as it
@@ -380,12 +382,32 @@ impl<'f> Load<'f> {
         };
         let mut done = compat::lower(self, &entry, &options.qt_imports, self.style.as_deref());
         let kept = std::mem::take(&mut done.kept);
+        let mut written = std::mem::take(&mut done.written);
         let overlay = Overlay::new(self.files, done);
         let mut compiled = Load {
             files: &overlay,
             ..self.as_written()
         }
         .compile(path, options, false, lowered)?;
+        if let Some(written) = overlay
+            .held(&self.chosen(path))
+            .and_then(|path| written.remove(&path))
+        {
+            let placed = |errors: Vec<Error>| -> Vec<Error> {
+                errors
+                    .into_iter()
+                    .map(|error| written.place(error))
+                    .collect()
+            };
+            compiled.result = match compiled.result {
+                Ok(output) => Ok(Output {
+                    warnings: placed(output.warnings),
+                    ..output
+                }),
+                Err(errors) => Err(placed(errors)),
+            };
+            compiled.source = written.source;
+        }
         compiled.kept = kept;
         Some(compiled)
     }

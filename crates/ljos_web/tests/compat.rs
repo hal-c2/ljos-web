@@ -672,3 +672,113 @@ fn an_animation_given_to_a_handler_runs_under_lower_as_under_keep() {
         assert!(modules[0].1.contains("$starts("), "{}", modules[0].1);
     }
 }
+
+/// A page whose handler is given `object`, on a line the pass shortens
+/// before it (`qsTr("one")`) and writes lines above.
+fn given_in_a_handler(object: &str) -> String {
+    format!(
+        "import QtQuick 2.15\n\nItem {{\n    id: panel\n    Item {{ property string text: qsTr(\"one\"); signal go; onGo: {object} }}\n}}\n"
+    )
+}
+
+/// Where `what` starts in `text`: its line and column, from one.
+fn at(text: &str, what: &str) -> (usize, usize) {
+    let start = text.find(what).expect("in the text");
+    let before = &text[..start];
+    let line = before.matches('\n').count() + 1;
+    let column = before.chars().rev().take_while(|c| *c != '\n').count() + 1;
+    (line, column)
+}
+
+/// What is said of a file is said of the one a person has open, not of the
+/// text the pass made of it, which is on no disk.
+#[test]
+fn what_is_wrong_in_a_lowered_file_is_said_where_it_is_written() {
+    let warned =
+        given_in_a_handler("NumberAnimation { id: slide; target: panel; property: \"x\"; to: 9 }");
+    let failing = given_in_a_handler("Item { }");
+    for text in [&warned, &failing] {
+        let done = lowered(&project(&[("Main.qml", text)]), "Main.qml");
+        let made = &done.texts[Path::new("/Main.qml")];
+        assert!(!made.contains("qsTr("), "the line is another:\n{made}");
+    }
+
+    let compiled = |text: &str, compat| {
+        compile(&Request {
+            files: project(&[("Main.qml", text)]),
+            entry: "Main.qml".to_string(),
+            compat,
+            ..Request::default()
+        })
+    };
+    let (line, column) = at(&warned, "NumberAnimation");
+    let keep = compiled(&warned, Compat::Keep).expect("the page compiles");
+    let lower = compiled(&warned, Compat::Lower).expect("the page compiles");
+    assert_eq!(lower.warnings, keep.warnings);
+    let [said] = lower.warnings.as_slice() else {
+        panic!("one warning: {:?}", lower.warnings);
+    };
+    assert!(
+        said.starts_with(&format!("Main.qml:{line}:{column}: ")),
+        "{said}"
+    );
+
+    let (line, column) = at(&failing, "onGo");
+    let keep = compiled(&failing, Compat::Keep).expect_err("it does not compile");
+    let lower = compiled(&failing, Compat::Lower).expect_err("it does not compile");
+    assert_eq!(lower, keep, "from its start to its end");
+    assert_eq!(
+        (lower[0].line, lower[0].column),
+        (Some(line), Some(column)),
+        "{lower:?}"
+    );
+
+    let dir = scratch("places");
+    std::fs::write(dir.join("Warned.qml"), &warned).expect("writable");
+    std::fs::write(dir.join("Failing.qml"), &failing).expect("writable");
+    for file in ["Warned.qml", "Failing.qml"] {
+        let said = |compat: &str| {
+            let output = Command::new(env!("CARGO_BIN_EXE_qmlc"))
+                .current_dir(&dir)
+                .args(["--root", ".", "--compat", compat, file])
+                .env_remove("QML_IMPORT_PATH")
+                .env("QT_INSTALL_QML", dir.join("no-qt-here"))
+                .output()
+                .expect("qmlc runs");
+            String::from_utf8(output.stderr).expect("UTF-8 output")
+        };
+        assert!(said("keep").contains(&format!("{file}:5:")), "{file}");
+        assert_eq!(said("lower"), said("keep"), "{file}");
+    }
+}
+
+/// A place the pass wrote itself is said where what it wrote it for is: an
+/// import of a module the page has not, at the import Qt's file has.
+#[test]
+fn a_module_a_lowered_page_is_not_given_is_said_at_the_import_it_came_of() {
+    let text = "// a card\nimport QtQuick 2.15\n\nRectangle { color: \"red\" }\n";
+    let missing = compile(&Request {
+        files: project(&[("Main.qml", text)]),
+        entry: "Main.qml".to_string(),
+        compat: Compat::Lower,
+        modules: Some(
+            ["solid-js", "ljos-web/object"]
+                .map(str::to_string)
+                .into_iter()
+                .collect(),
+        ),
+        ..Request::default()
+    })
+    .expect_err("the page has no Ljos.Ui");
+    let ui = missing
+        .iter()
+        .find(|diagnostic| diagnostic.message.contains("\"Ljos.Ui\""))
+        .unwrap_or_else(|| panic!("{missing:?}"));
+    let import = "import QtQuick 2.15";
+    assert_eq!((ui.line, ui.column), (Some(2), Some(1)), "{ui:?}");
+    assert_eq!(
+        (ui.end_line, ui.end_column),
+        (Some(2), Some(import.len() + 1)),
+        "{ui:?}"
+    );
+}

@@ -22,7 +22,7 @@ use oxc_syntax::module_record::ExportExportName;
 
 use crate::{
     Options,
-    compat::{self, Compat},
+    compat::{self, Compat, Written},
     files::{Load, Memory},
 };
 
@@ -196,6 +196,7 @@ pub fn compile(request: &Request) -> Result<Compiled, Vec<Diagnostic>> {
             )]
         })?;
     let mut kept = Vec::new();
+    let mut written: HashMap<String, Written> = HashMap::new();
     // Lowered once for the whole page: the texts the pass writes, and the
     // rows modules beside them, are files of the project from then on, as
     // `ljos migrate` would leave them. A `.ljos` entry is read as written,
@@ -217,6 +218,11 @@ pub fn compile(request: &Request) -> Result<Compiled, Vec<Diagnostic>> {
         for (path, text) in lowered.texts {
             if let Ok(path) = path.strip_prefix(ROOT) {
                 files.insert(path.to_string_lossy().into_owned(), text);
+            }
+        }
+        for (path, file) in lowered.written {
+            if let Ok(path) = path.strip_prefix(ROOT) {
+                written.insert(path.to_string_lossy().into_owned(), file);
             }
         }
         for (path, cause) in lowered.kept {
@@ -267,19 +273,31 @@ pub fn compile(request: &Request) -> Result<Compiled, Vec<Diagnostic>> {
                 warnings.push(warning);
             }
         }
+        // What is wrong in a lowered file is said where it is written.
+        let written = written.get(&file);
+        let source = written.map_or(&compiled.source, |written| &written.source);
+        let placed = |error| match written {
+            Some(written) => written.place(error),
+            None => error,
+        };
         let output = match compiled.result {
-            Ok(output) => {
-                warnings.extend(output.warnings.iter().map(|warning| {
-                    let (line, column) = warning.position(&compiled.source);
-                    format!("{}:{line}:{column}: {}", named(&file), warning.message)
-                }));
+            Ok(mut output) => {
+                for warning in std::mem::take(&mut output.warnings) {
+                    let warning = placed(warning);
+                    let (line, column) = warning.position(source);
+                    warnings.push(format!(
+                        "{}:{line}:{column}: {}",
+                        named(&file),
+                        warning.message
+                    ));
+                }
                 output
             }
             Err(errors) => {
                 diagnostics.extend(
                     errors
                         .into_iter()
-                        .map(|error| Diagnostic::of(named(&file), &compiled.source, error)),
+                        .map(|error| Diagnostic::of(named(&file), source, placed(error))),
                 );
                 continue;
             }
@@ -309,7 +327,8 @@ pub fn compile(request: &Request) -> Result<Compiled, Vec<Diagnostic>> {
                         .as_ref()
                         .is_some_and(|modules| !modules.contains(specifier))
                     {
-                        diagnostics.push(absent(&named(&file), &compiled.source, specifier));
+                        let error = placed(absent(&compiled.source, specifier));
+                        diagnostics.push(Diagnostic::of(named(&file), source, error));
                     }
                 }
             }
@@ -629,7 +648,7 @@ fn starred(modules: &mut [Module]) {
 
 /// An import of a module the page cannot give: an error where the QML
 /// imports it, as that of a module nobody has.
-fn absent(file: &str, source: &str, specifier: &str) -> Diagnostic {
+fn absent(source: &str, specifier: &str) -> crate::Error {
     let uri = specifier
         .strip_prefix("ljos-web/")
         .unwrap_or(specifier)
@@ -656,7 +675,7 @@ fn absent(file: &str, source: &str, specifier: &str) -> Diagnostic {
     } else {
         format!("module \"{uri}\" is not in this page")
     };
-    Diagnostic::of(file.to_string(), source, crate::Error::new(message, span))
+    crate::Error::new(message, span)
 }
 
 /// Byte offsets of a text as UTF-16 code units.
