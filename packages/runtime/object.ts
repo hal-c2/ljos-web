@@ -10,7 +10,7 @@
 // compiler emits `<Rectangle color="red"/>`, Solid turns that into
 // `createComponent(Rectangle, { color: "red" })`, and nothing here interprets
 // QML: names and scopes were settled when the file was compiled.
-import { createEffect, createMemo, createRenderEffect, createRoot, createSignal, flush as drain, getObserver, getOwner, onCleanup, runWithOwner } from "solid-js";
+import { DEV, createEffect, createMemo, createRenderEffect, createRoot, createSignal, flush as drain, getObserver, getOwner, onCleanup, runWithOwner } from "solid-js";
 import { Color, color } from "./QtQuick/color.ts";
 // Which graph is under the slots: Solid's signals, or Ljós's own graph in
 // wasm (`kernel/wasm.js`), as the build's `ljos-wasm-kernel` condition says.
@@ -3073,7 +3073,7 @@ function create(Type: QmlType, props: Props): QObject {
   heldNow = false;
   // One a layer's typed binding constructs itself is the layer's, as what it
   // has `instantiate` make is (`madeApart`); what it makes in turn is its own.
-  const apart = maker && getOwner() === makerFor ? maker : null;
+  const apart = makerHere();
   const outerMaker = maker;
   if (apart) maker = null;
   if (fresh || (props.$is && outerWords)) {
@@ -3828,6 +3828,16 @@ export interface Instantiated {
 let maker: Owner | null = null;
 let makerFor: Owner | null = null;
 
+// The maker, for what is made where this is called; null where nothing is
+// evaluated, or deeper down. Solid's development build puts an owner of each
+// component's between (`observedComponent`), which its production build, where
+// `createComponent` is the call itself, has not: those are looked past.
+function makerHere(): Owner | null {
+  let owner = getOwner();
+  if (DEV) while (owner !== makerFor && (owner as { _component?: unknown } | null)?._component) owner = owner!._parent;
+  return owner === makerFor ? maker : null;
+}
+
 // Runs `compute` with what it makes owned by a root of its own, not by the
 // computation it runs in: given back with what it gave.
 function madeApart<T>(compute: () => T): { value: T; end: () => void } {
@@ -3855,7 +3865,7 @@ export function instantiate(
   // What a layer's typed binding makes is its own even with a parent (`item`),
   // which is still where it is shown: the layer ends it once nothing holds it,
   // and then it is no longer in that parent, as one `destroy()` ends is not.
-  const layer = by === undefined && maker && getOwner() === makerFor ? maker : null;
+  const layer = by === undefined ? makerHere() : null;
   const under = by !== undefined ? (by?.$owner ?? null) : (layer ?? item?.$owner ?? getOwner());
   // What the object makes as it is made is its own, not the maker's.
   const before = maker;
