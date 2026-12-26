@@ -10,6 +10,8 @@ export type PunkRouter = Router & {
     readonly demosRoute: boolean
     readonly showcaseRoute: boolean
     readonly reviewRoute: boolean
+    readonly componentsRoute: boolean
+    readonly chartsRoute: boolean
     // Only how many there are is read here.
     readonly headings: readonly unknown[]
 }
