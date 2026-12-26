@@ -224,7 +224,7 @@ function destroy(self, item) {
 function make(self, name, object) {
   const delegate = untrack(() => self.delegate);
   if (typeof delegate !== "function") return null;
-  const made = instantiate(delegate, {}, self.$item, self.$owner);
+  const made = instantiate(delegate, {}, self.$item, self);
   const item = made.object;
   if (!item?.$node) {
     made.dispose();

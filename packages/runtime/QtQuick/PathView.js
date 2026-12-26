@@ -791,7 +791,6 @@ export const PathView = defineType("PathView", Item, {
     };
     const rows = new Rows({
       self,
-      owner: self.$owner,
       parent: () => self,
       inserted(index, count) {
         if (st.setting || !st.ready) return changed();
@@ -905,7 +904,7 @@ export const PathView = defineType("PathView", Item, {
                 },
                 {},
                 self,
-                self.$owner,
+                self,
               );
               part.item = made.object;
               part.dispose = made.dispose;

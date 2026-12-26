@@ -110,7 +110,7 @@ export function layered(item: QObject, props: Props): void {
       if (object && name in object) (object as Dynamic)[name] = given;
       return object;
     };
-    made = { ...instantiate(sourced, {} as Props, parent ?? null, self.$owner), parent };
+    made = { ...instantiate(sourced, {} as Props, parent ?? null, self), parent };
     if (!made.object?.$node) drop();
   };
   const place = () => {

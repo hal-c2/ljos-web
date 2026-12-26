@@ -135,7 +135,7 @@ export const Slot = defineType("Slot", Item, {
           for (const { key, delegate } of sequence) {
             let entry = state.made.get(key);
             if (!entry) {
-              const make = () => instantiate(delegate, {}, self.$parent, self.$owner);
+              const make = () => instantiate(delegate, {}, self.$parent, self);
               // What an item does as it goes, or after, is no fault of the
               // one that was made in its place, here or in another Slot.
               const fault = (error) => (entry?.retired ? warn(error) : withdraw(key, error));
@@ -319,7 +319,7 @@ function make(self, state, resolved, fallback) {
     showFallback(self, state, why, state.turn);
   };
   try {
-    const run = () => instantiate(resolved.component, {}, self, self.$owner);
+    const run = () => instantiate(resolved.component, {}, self, self);
     const made = fallback ? run() : bounded(boundary, run);
     shown.object = made.object;
     shown.dispose = made.dispose;

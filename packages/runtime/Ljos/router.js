@@ -731,13 +731,13 @@ function renderChain(self, p, staged) {
     stage(self, depth, staged);
     const component = componentOf(route);
     if (!component) return noComponent(p, depth);
-    const owner = outlet.$owner ?? self.$owner;
-    const cells = given(owner, now);
+    const by = outlet.$owner ? outlet : self;
+    const cells = given(by.$owner, now);
     let made;
     const outer = making;
     making = { router: self, depth, outlet };
     try {
-      made = instantiate(component, cells.data, outlet, owner);
+      made = instantiate(component, cells.data, outlet, by);
     } catch (error) {
       return `the page of ${p.pattern} could not be made: ${thrown(error)}`;
     } finally {

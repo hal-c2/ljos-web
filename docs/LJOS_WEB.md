@@ -4470,6 +4470,26 @@ model, another number or a reset, and `onAdd` of an insertion after it is
 a row reads is what its properties are by then, one that nothing read
 before among them (`tests/lastwords.spec.js`).
 
+**What is inside an object that goes** is told of it too, while every
+property of all of it still works, whatever ends the object: a `Loader`, a
+view, `destroy()` or the end of the page (`tests/lastwordsinside.spec.js`).
+The order is Qt 6.11's. A component's own objects come first, whatever is
+in an object before that object, and what its properties hold before its
+children, the last property first. Then come the components made in it (a
+row, a loaded item, what `createObject` made), the last made first. What a
+file's object is given where the file is used is told with the objects
+written there. An object goes with the component it is written in, or that
+made it, wherever its `parent` shows it.
+
+- DECISION: all of it is told at once. Qt tells of what a `Loader` inside
+  another's item loaded, and of what `createObject` made, in a later turn
+  of the event loop.
+- DECISION: components made in one object as it is created are told in the
+  reverse of the order this runtime makes them in, which is not always
+  Qt's: Qt completes the views in an object from the last to the first.
+- DECISION: an object declared in a file that `destroy()` ends is told of
+  it. Qt 6.11 destroys it without a word.
+
 - DECISION: the model's roles keep the last value they had where the row
   is gone. In Qt they are undefined from then on.
 - DECISION: a row of an array or a number that is replaced goes with the

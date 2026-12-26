@@ -93,7 +93,7 @@ export const ItemParticle = defineType("ItemParticle", ParticlePainter, {
           }
           if (!entry) {
             if (!component) continue;
-            const made = instantiate(component, NOTHING, this, this.$owner);
+            const made = instantiate(component, NOTHING, this, this);
             if (!made.object?.$node) {
               made.dispose();
               continue;

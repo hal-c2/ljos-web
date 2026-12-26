@@ -131,7 +131,6 @@ function makes(self, across, down) {
   const [host, hold] = signal(null, self.$owner);
   const rows = new Rows({
     self,
-    owner: self.$owner,
     parent: () => into,
     inserted(index, count) {
       if (rows.ready) for (let at = index; at < index + count; at++) rows.row(at);

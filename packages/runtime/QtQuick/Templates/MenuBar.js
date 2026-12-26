@@ -225,13 +225,13 @@ function part(self, item) {
 function make(self, menu) {
   const state = self.$menus;
   const delegate = now(self, "delegate");
-  let made = typeof delegate === "function" ? instantiate(delegate, {}, self, self.$owner) : null;
+  let made = typeof delegate === "function" ? instantiate(delegate, {}, self, self) : null;
   if (made && !isa(made.object, MenuBarItem)) {
     console.warn("MenuBar: cannot insert menu: the delegate is not a MenuBarItem.");
     made.dispose();
     made = null;
   }
-  made ??= instantiate(() => MenuBarItem({ visible: false }), {}, self, self.$owner);
+  made ??= instantiate(() => MenuBarItem({ visible: false }), {}, self, self);
   const item = made.object;
   slot(item, "menu").write(menu);
   state.made.set(item, made.dispose);

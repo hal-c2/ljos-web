@@ -186,7 +186,7 @@ const handling = {
 
 function make(self, component) {
   const state = self.$split;
-  const made = instantiate(component, NOTHING, self, self.$owner);
+  const made = instantiate(component, NOTHING, self, self);
   const handle = made.object;
   if (!handle?.$node) {
     made.dispose();

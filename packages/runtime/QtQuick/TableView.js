@@ -301,7 +301,7 @@ function load(self, t, column, row) {
       },
       cell,
       self.$contentItem,
-      self.$owner,
+      self,
     );
     cell.$item = made.object;
     cell.$dispose = made.dispose;

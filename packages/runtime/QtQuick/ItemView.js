@@ -61,7 +61,7 @@ export function create(self, part, component, z, data = NOTHING) {
     },
     data,
     self.$contentItem,
-    self.$owner,
+    self,
   );
   part.component = component;
   part.item = made.object;
@@ -473,7 +473,6 @@ export const ItemView = defineType("ItemView", Flickable, {
     const currentNow = () => caughtUp(self, "currentIndex");
     const rows = new Rows({
       self,
-      owner: self.$owner,
       parent: () => content,
       inserted(index, count) {
         const before = rows.count - count;

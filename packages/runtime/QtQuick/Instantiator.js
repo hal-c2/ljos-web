@@ -26,7 +26,6 @@ export const Instantiator = defineType("Instantiator", QtObject, {
     };
     const rows = (self.$rows = new Rows({
       self,
-      owner: self.$owner,
       parent: () => null,
       inserted(index, count) {
         if (rows.ready) for (let at = index; at < index + count; at++) rows.row(at);

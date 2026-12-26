@@ -139,7 +139,7 @@ function remake(self, buttons) {
   if (typeof delegate === "function") {
     for (const [flag, , text, role] of STANDARD) {
       if (!(buttons & flag)) continue;
-      const made = instantiate(delegate, {}, null, self.$owner);
+      const made = instantiate(delegate, {}, null, self);
       const button = made.object;
       if (!isa(button, AbstractButton)) {
         made.dispose();
