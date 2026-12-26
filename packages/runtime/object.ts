@@ -3464,16 +3464,19 @@ function attach(name: string, Attached: QmlType, self: QObject | null | undefine
 // handler it is (its `$attach`), and are among nobody's children. A signal
 // that comes before that, as a Loader's `loaded` does, has them made then.
 // They end with that object, not with the binding that makes it: a layer's
-// may leave the object to the property it is over (`madeApart`).
+// may leave the object to the property it is over (`madeApart`). A use of a
+// block of a live shell has no owner of its own but the block's, which stays
+// (Ljos/Blocks/held.js): there they end with what makes the use.
 export function $starts(self: QObject, make: () => unknown): (() => void) & Pick<QmlType, "attached"> {
   type Startable = { start(): void };
+  const owner = getOwner();
   let made: Startable[] | undefined;
   // Known before they are told that they are complete: a handler of that
   // may give the signal.
   const animations = () => {
     if (!made) {
       const making = () => inside(null, () => declaredIn(self, () => (made = [make()].flat() as Startable[])));
-      runWithOwner(self.$owner, () => untrack(() => complete(making, "apart")));
+      runWithOwner(Object.hasOwn(self, "$owner") ? self.$owner : owner, () => untrack(() => complete(making, "apart")));
     }
     return made!;
   };

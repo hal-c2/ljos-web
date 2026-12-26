@@ -4434,7 +4434,8 @@ file's own `Fade.qml` rooted in an animation is one too, and one under
   does not compile either.
 - The animation is there as long as the object whose handler it is, also
   where a layer lets go of the binding that made the object and leaves the
-  object to the property.
+  object to the property. One a live shell gives a block's handler goes with
+  the shell, though the block stays (`Ljos/Blocks/held.js`).
 - A warning and an error in a text given to `Qt.createQmlObject` are said
   at the place in the file, however the text is put together and whatever
   is escaped in it.

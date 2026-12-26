@@ -589,7 +589,7 @@ impl<'a> Visit<'a> for Sought {
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         if let Some(text) = texts::given(call).and_then(texts::written) {
             let allocator = Allocator::default();
-            let parsed = ljos_syntax::parse(&allocator, &text.0);
+            let parsed = ljos_syntax::parse(&allocator, &text.source);
             if parsed.diagnostics.is_empty() {
                 for shape in summarize(&parsed.document).shapes {
                     self.names.extend(shape.mentions);

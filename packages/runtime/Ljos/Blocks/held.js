@@ -106,7 +106,6 @@ function instanceOf(Block, key) {
   blocks.add(block);
   places.set(block, place ?? block);
   instances.set(key, block);
-  hide(block, "$held", Block);
   return block;
 }
 
@@ -218,7 +217,8 @@ function attached(block, props, types, owner) {
   }
   onCleanup(() => {
     for (const [key, entry] of saying) if (entry.use === use) release(key, entry);
-    for (const [name, object] of mine) if (block.$attached?.[name] === object) delete block.$attached[name];
+    // What starts a handler's animation (`$starts`) attached no object.
+    for (const [name, object] of mine) if (object && block.$attached?.[name] === object) delete block.$attached[name];
   });
 }
 
