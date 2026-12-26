@@ -21,7 +21,7 @@ import { rightToLeft } from "./QtQml/direction.ts";
 import { provided } from "./modules.js";
 import qml, { compilerAt, hasControls, installed, kernelNamed, runCompiler } from "./vite.js";
 import { CLIENT_CONDITIONS } from "./server/conditions.js";
-import { askedJobs, endedBy, fittingJobs, pooled } from "./pool.js";
+import { askedJobs, deadline, endedBy, fittingJobs, pooled } from "./pool.js";
 
 export { askedJobs, pooled };
 
@@ -1552,7 +1552,7 @@ function rendering(args, input, signal) {
       error ??= why;
       child.kill("SIGKILL");
     };
-    const timer = setTimeout(() => end(new Error(`it did not end within ${RENDER_TIMEOUT / 1000} s`)), RENDER_TIMEOUT);
+    const time = deadline(child, RENDER_TIMEOUT, () => end(new Error(`it did not end within ${RENDER_TIMEOUT / 1000} s`)));
     const stopped = () => end(new Error("another render failed"));
     signal?.addEventListener("abort", stopped, { once: true });
     child.stdout.on("data", (chunk) => {
@@ -1572,7 +1572,7 @@ function rendering(args, input, signal) {
     // stderr; the pipe it closed is not that reason.
     child.stdin.on("error", () => {});
     child.on("close", (status, killed) => {
-      clearTimeout(timer);
+      time.clear();
       signal?.removeEventListener("abort", stopped);
       const stderr = Buffer.concat(err).toString("utf8");
       if (killed) error ??= new Error(endedBy(killed, stderr));
