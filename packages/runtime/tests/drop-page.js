@@ -20,6 +20,7 @@ window.Keeping = Keeping;
 // Loaded by the spec that asks for it: the other specs' page has no View3D.
 window.Spatial = async () => (await import("./scenes/drop/Spatial.qml")).default;
 window.turning = async (atOnce) => (await (atOnce ? import("./scenes/drop/TurnsAtOnce.qml") : import("./scenes/drop/Turns.qml"))).default;
+window.rooted = async (onFile) => (await (onFile ? import("./scenes/drop/RootedOnFile.qml") : import("./scenes/drop/Rooted.qml"))).default;
 window.databasesSaved = databasesSaved;
 // As a dev server does on a save: the new root is made before the old one goes.
 window.saved = (less) => $reloaded(Shell, less ? UsesLess : Shell);

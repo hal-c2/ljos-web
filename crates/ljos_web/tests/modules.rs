@@ -156,6 +156,25 @@ fn a_block_line_of_a_qmldir_declares_its_type() {
 }
 
 #[test]
+fn a_root_that_is_a_block_says_the_id_its_file_gives_it() {
+    // What a page with a live shell knows the block's one instance by. Its
+    // object is made without the id, as every root's is.
+    for file in [
+        "blocks/Rooted.qml",
+        "blocks/RootedAs.qml",
+        "blocks/RootedOnFile.qml",
+    ] {
+        let code = compiled(&["--root", "blocks", file]);
+        assert_eq!(code.matches("$id:").count(), 1, "{code}");
+        assert_contains(&code, r#"$id: "player""#);
+    }
+    // Of a block inside the file the object has the id, and a root that is
+    // no block is asked for none.
+    let code = compiled(&["--root", "blocks", "blocks/Within.qml"]);
+    assert!(!code.contains("$id:"), "{code}");
+}
+
+#[test]
 fn an_import_of_a_module_nobody_has_is_an_error_where_it_is_written() {
     let messages = refused(&["--root", "unknown", "unknown/Main.qml"]);
     assert_contains(

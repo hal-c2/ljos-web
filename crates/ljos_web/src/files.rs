@@ -20,6 +20,7 @@ use crate::{
     compat::{self, Compat, Overlay},
     compile, compile_script,
     schemas::{self, Schemas},
+    shell::block_files,
 };
 
 /// What a compile may read. Paths are absolute; one that is not there reads
@@ -782,12 +783,16 @@ impl<'f> Load<'f> {
             module,
             directory,
             standing,
-            ..
+            qmldir,
         } in found
         {
             let of_dump = dumped
                 .as_ref()
                 .is_some_and(|dumped| directory.starts_with(dumped));
+            let blocks = qmldir
+                .and_then(|qmldir| self.files.read(&qmldir))
+                .map(|text| block_files(&text))
+                .unwrap_or_default();
             project.add_module(&module.uri);
             for ty in module.types {
                 if of_dump && project.module_type(&module.uri, &ty.name).is_some() {
@@ -830,6 +835,9 @@ impl<'f> Load<'f> {
                     }
                 }
                 project.add_type(&module.uri, &ty.name, &key);
+                if blocks.contains(&ty.path) {
+                    project.add_block(&key);
+                }
                 if standing {
                     project.stand_in(&key);
                 }

@@ -372,6 +372,19 @@ impl<'a, 's> Lower<'a, 's> {
             made: Vec::new(),
         };
         built.attributes.push(b.attr("$self", b.id(handle)));
+        // A page with a live shell knows a block by the id its shell gives
+        // it (`Ljos/Blocks/held.js`). The object of any other use has it;
+        // a root's is made without, which no page but that one would read.
+        let rooted_on_block = matches!(role, Role::Root(_))
+            && info
+                .kind
+                .as_ref()
+                .is_some_and(|kind| self.types.is_of_block(kind));
+        if let Some(id) = info.id
+            && (rooted_on_block || self.uses.places.is_some())
+        {
+            built.attributes.push(b.attr_string("$id", id));
+        }
         if let Some(places) = &self.uses.places {
             // Where the type is named, as a picked item's place is told. The
             // type is its own name, whichever name its module is imported as.
@@ -380,9 +393,6 @@ impl<'a, 's> Lower<'a, 's> {
                 "$at",
                 places.object(b, object.type_name.span.start, type_name),
             ));
-            if let Some(id) = info.id {
-                built.attributes.push(b.attr_string("$id", id));
-            }
         }
         if let (Some(_), Role::Root(_)) = (&self.uses.places, &role) {
             // The ids an inspector finds by name, the file's own: what is

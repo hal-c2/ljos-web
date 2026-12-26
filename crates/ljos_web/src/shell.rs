@@ -358,6 +358,14 @@ fn block_line(line: &str) -> Option<BlockLine> {
     })
 }
 
+/// The files the `# block` lines of a `qmldir` name, by the path from it.
+pub(crate) fn block_files(qmldir: &str) -> HashSet<String> {
+    qmldir
+        .lines()
+        .filter_map(|line| block_line(line).map(|block| block.file))
+        .collect()
+}
+
 fn contract_of(
     module: &str,
     block: BlockLine,

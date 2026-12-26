@@ -45,6 +45,9 @@ pub struct Project {
     /// The keys of the `.ljos` files: what imports one names its file, and
     /// the file is never lowered.
     ljos: HashSet<String>,
+    /// The keys of the files that are blocks: a `# block` line of their
+    /// module's `qmldir` names them.
+    blocks: HashSet<String>,
 }
 
 /// What one file asks of the components it uses, and what its own
@@ -226,6 +229,16 @@ impl Project {
             .entry(uri.to_string())
             .or_default()
             .insert(name.to_string(), file.to_string());
+    }
+
+    /// Says the file `file` is a block.
+    pub(crate) fn add_block(&mut self, file: &str) {
+        self.blocks.insert(file.to_string());
+    }
+
+    /// Whether the file `file` is a block.
+    pub(crate) fn is_block(&self, file: &str) -> bool {
+        self.blocks.contains(file)
     }
 
     /// The types of the project's module `uri`, by name, each the file it is.

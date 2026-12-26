@@ -119,6 +119,34 @@ impl<'p> Types<'p> {
         self.front().base(kind)
     }
 
+    /// Whether an object of the type is a block's: the type is a block, or a
+    /// component built on one, however many files down.
+    pub(crate) fn is_of_block(&self, kind: &Kind) -> bool {
+        let mut kind = kind.clone();
+        // A component whose root is itself, by whatever detour, has no root.
+        for _ in 0..64 {
+            let Kind::Component(key) = kind else {
+                return false;
+            };
+            if key.inline.is_none() && self.project.is_block(&key.file) {
+                return true;
+            }
+            let Some(shape) = self.project.front().shape(&key) else {
+                return false;
+            };
+            let root: Vec<&str> = shape.root.iter().map(String::as_str).collect();
+            let written_in = Types {
+                project: self.project,
+                file: &key.file,
+            };
+            match written_in.find(&root) {
+                Some(found) => kind = found.kind,
+                None => return false,
+            }
+        }
+        false
+    }
+
     /// The file a path given to the property `name` of an object of the type
     /// is taken from, where that is not the file the object is written in.
     pub(crate) fn home(&self, kind: &Kind, name: &str) -> Option<String> {
