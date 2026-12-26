@@ -4428,10 +4428,21 @@ file's own `Fade.qml` rooted in an animation is one too, and one under
 - DECISION: an object with nothing to start is refused as Qt refuses it,
   and so is one in a `PropertyChanges`' handler, which was taken before
   and did nothing.
+- DECISION: an object of a type whose own file is made of something that
+  is not there is refused too, as nothing says whether it is an animation.
+  The page would find that out only when the signal comes, and that file
+  does not compile either.
+- The animation is there as long as the object whose handler it is, also
+  where a layer lets go of the binding that made the object and leaves the
+  object to the property.
+- A warning and an error in a text given to `Qt.createQmlObject` are said
+  at the place in the file, however the text is put together and whatever
+  is escaped in it.
 - The Vite plugin says what `qmlc` warns of, which it dropped before: this,
   a file left out for another of its name, a namespace it is not sure of.
-  It says each once, and `buildSite` once between the page's build and its
-  prerender's.
+  It says each once, whether a compile or the lookup of a live shell's
+  blocks comes to it first, and `buildSite` once between the page's build
+  and its prerender's. `--emit lowered` warns of the same.
 
 ### A40. Transitions of views and positioners
 

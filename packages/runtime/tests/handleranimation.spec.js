@@ -78,6 +78,36 @@ test("an attached handler and one of a group start theirs", async ({ page }) => 
   await page.mouse.up();
 });
 
+// A layer's binding makes the object, and the next one is refused, which
+// leaves the property that object: it outlives the binding that made it, and
+// so does the animation of its handler.
+test.describe("under a layer", () => {
+  test.use({ told: [/Unable to assign QObject to Rectangle$/] });
+
+  test("the animation is there as long as the object whose handler it is", async ({ page }) => {
+    await open(page, "handlerlayered&still");
+    const x = () => page.evaluate(() => window.scene.made.x);
+    await page.evaluate(() => {
+      window.over = window.layered();
+      window.flush();
+      window.object = window.scene.made;
+    });
+    await advance(page, 20);
+    await page.evaluate(() => {
+      const { plain } = window.scene.named;
+      window.over.set({ binding: () => plain });
+      window.flush();
+    });
+    await advance(page, 20);
+    expect(await page.evaluate(() => window.scene.made === window.object), "kept").toBe(true);
+    await page.evaluate(() => window.object.go());
+    await advance(page, 50);
+    expect(await x()).toBeCloseTo(50, 0);
+    await advance(page, 60);
+    expect(await x()).toBe(100);
+  });
+});
+
 test("a delegate's onRemove animation holds its row until it has run", async ({ page }) => {
   await open(page, "handlerremove&still");
   await advance(page, 20);

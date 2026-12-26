@@ -561,7 +561,10 @@ fn lower_from<'a>(
     // What makes the object of a text comes after everything it names.
     let mut made = Vec::new();
     for (index, text) in uses.texts.iter().enumerate() {
-        match texts::declare(b, text, index, project, options, files, &name, &mut imports) {
+        let imports = &mut imports;
+        match texts::declare(
+            b, text, index, project, options, files, &name, imports, source,
+        ) {
             Ok((statement, more)) => {
                 made.push(statement);
                 warnings.extend(more);

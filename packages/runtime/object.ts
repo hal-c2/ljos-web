@@ -3463,16 +3463,17 @@ function attach(name: string, Attached: QmlType, self: QObject | null | undefine
 // animation or a list of them. They are made once, with the object whose
 // handler it is (its `$attach`), and are among nobody's children. A signal
 // that comes before that, as a Loader's `loaded` does, has them made then.
+// They end with that object, not with the binding that makes it: a layer's
+// may leave the object to the property it is over (`madeApart`).
 export function $starts(self: QObject, make: () => unknown): (() => void) & Pick<QmlType, "attached"> {
   type Startable = { start(): void };
-  const owner = getOwner();
   let made: Startable[] | undefined;
   // Known before they are told that they are complete: a handler of that
   // may give the signal.
   const animations = () => {
     if (!made) {
       const making = () => inside(null, () => declaredIn(self, () => (made = [make()].flat() as Startable[])));
-      runWithOwner(owner, () => untrack(() => complete(making, "apart")));
+      runWithOwner(self.$owner, () => untrack(() => complete(making, "apart")));
     }
     return made!;
   };

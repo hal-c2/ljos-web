@@ -352,9 +352,17 @@ pub fn plain_module_imports(source: &str, name: &str) -> Result<Imports, Vec<Err
 /// The tree handed to Solid's compiler, printed. Solid never sees this text;
 /// it is here to look at what the lowering built.
 pub fn lowered_source(source: &str, options: &Options) -> Result<String, Vec<Error>> {
+    lowered(source, options).map(|output| output.code)
+}
+
+/// [`lowered_source`], with what compiling the file warns of.
+pub(crate) fn lowered(source: &str, options: &Options) -> Result<Output, Vec<Error>> {
     let allocator = Allocator::default();
-    let (program, ..) = lower(&allocator, source, options)?;
-    Ok(oxc_codegen::Codegen::new().build(&program).code)
+    let (program, _, warnings) = lower(&allocator, source, options)?;
+    Ok(Output {
+        warnings,
+        ..Output::plain(oxc_codegen::Codegen::new().build(&program).code)
+    })
 }
 
 /// Solid takes a `ref` prop as where to put what an element or component

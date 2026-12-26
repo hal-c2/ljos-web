@@ -89,6 +89,43 @@ test("the Vite plugin says what the compiler warns of, once and where", async ()
   }
 });
 
+test("a page with a live shell says once what the lookup of its blocks and its compile both warn of", async () => {
+  const stage = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "ljos-warnings-"));
+  const root = join(stage, "app");
+  const none = join(stage, "no-qt");
+  mkdirSync(root);
+  mkdirSync(none);
+  const files = {
+    "index.html": '<!doctype html><script type="module" src="/main.js"></script>',
+    "main.js": 'import Shell from "./Shell.qml";\nwindow.shell = Shell;\n',
+    "Shell.qml": "import QtQuick\n\nItem {\n    Badge { }\n}\n",
+    "Badge.qml": "import QtQuick\n\nItem { }\n",
+    "Badge.ljos": "import Ljos.Ui\n\nItem { }\n",
+  };
+  for (const [name, text] of Object.entries(files)) writeFileSync(join(root, name), text);
+  const warned = new Map();
+  const warnings = [];
+  const live = () =>
+    build({
+      configFile: false,
+      root,
+      logLevel: "silent",
+      plugins: [qml({ qmlc, qt: [none], warned, liveShell: true })],
+      build: { outDir: join(stage, "dist"), emptyOutDir: true, target: "esnext", chunkSizeWarningLimit: 4000, rolldownOptions: { onLog: (level, log) => level === "warn" && warnings.push(log.message) } },
+      worker: { format: "es" },
+    });
+  try {
+    await test.step("build it", live, { timeout: BUILD });
+    const said = warnings.filter((message) => message.includes("is left out"));
+    expect(said, warnings.join("\n")).toHaveLength(1);
+    expect(said[0], "the file is named from the root").not.toContain(stage);
+    await test.step("build it again, sharing what was said", live, { timeout: BUILD });
+    expect(warnings.filter((message) => message.includes("is left out"))).toHaveLength(1);
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+});
+
 test("a site built with its pages prerendered says it once between its builds", async () => {
   const made = bundle("prerender", (dir, written) => {
     writeFileSync(join(dir, "Panel.qml"), PANEL);

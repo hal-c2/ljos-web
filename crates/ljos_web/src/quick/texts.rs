@@ -23,7 +23,7 @@ use std::collections::{HashMap, HashSet};
 
 use oxc_ast::ast::*;
 use oxc_ast_visit::{VisitMut, walk_mut};
-use oxc_span::Span;
+use oxc_span::{GetSpan, Span};
 use oxc_syntax::operator::BinaryOperator;
 
 use crate::{
@@ -40,6 +40,142 @@ pub(crate) struct Text {
     pub span: Span,
     /// How many things are put into it.
     pub holes: usize,
+    /// Where the file has the pieces of it, in their order.
+    places: Vec<Place>,
+}
+
+struct Place {
+    /// The offset into the text the piece starts at.
+    offset: usize,
+    /// What is written of it, a string's without its quotes, or the
+    /// expression put in.
+    span: Span,
+    is_put: bool,
+}
+
+impl Text {
+    fn read(&mut self, expression: &Expression<'_>) -> Option<()> {
+        match expression {
+            Expression::StringLiteral(literal) => {
+                let start = literal.span.start + 1;
+                let end = literal.span.end.saturating_sub(1).max(start);
+                self.piece(literal.value.as_str(), Span::new(start, end));
+            }
+            Expression::BinaryExpression(binary) if binary.operator == BinaryOperator::Addition => {
+                self.read(&binary.left)?;
+                self.read(&binary.right)?;
+            }
+            Expression::ParenthesizedExpression(inner) => self.read(&inner.expression)?,
+            Expression::TemplateLiteral(template) => {
+                for (index, quasi) in template.quasis.iter().enumerate() {
+                    self.piece(quasi.value.cooked.as_ref()?.as_str(), quasi.span);
+                    if let Some(expression) = template.expressions.get(index) {
+                        self.put(expression.span())?;
+                    }
+                }
+            }
+            put => self.put(put.span())?,
+        }
+        Some(())
+    }
+
+    fn piece(&mut self, value: &str, span: Span) {
+        self.places.push(Place {
+            offset: self.source.len(),
+            span,
+            is_put: false,
+        });
+        self.source.push_str(value);
+    }
+
+    fn put(&mut self, span: Span) -> Option<()> {
+        self.places.push(Place {
+            offset: self.source.len(),
+            span,
+            is_put: true,
+        });
+        self.source.push(hole(self.holes)?);
+        self.holes += 1;
+        Some(())
+    }
+
+    /// Where `file`, which the text is written in, has the character at
+    /// `offset` of the text: an escape, or what is put in there, is all of
+    /// it. An empty span after the text, at its end.
+    fn at(&self, offset: usize, file: &str) -> Span {
+        let after = self.places.partition_point(|place| place.offset <= offset);
+        let Some(place) = after.checked_sub(1).and_then(|at| self.places.get(at)) else {
+            return self.span;
+        };
+        let (mut text, span) = (place.offset, place.span);
+        if place.is_put {
+            return span;
+        }
+        let mut characters = self.source[text..].chars();
+        let written = file
+            .get(span.start as usize..span.end as usize)
+            .unwrap_or_default();
+        let mut read = 0;
+        while let Some(rest) = written.get(read..).filter(|rest| !rest.is_empty()) {
+            let (length, is_character) = character(rest);
+            if is_character {
+                text += characters.next().map_or(1, char::len_utf8);
+                if text > offset {
+                    let start = span.start + read as u32;
+                    return Span::new(start, (start + length as u32).min(span.end));
+                }
+            }
+            read += length;
+        }
+        Span::new(span.end, span.end)
+    }
+
+    /// `error`, of the text as it is read from `from` on, at its place in
+    /// `file`. One of the text as a whole is there already.
+    fn placed(&self, mut error: Error, from: usize, file: &str) -> Error {
+        let Some(start) = (error.span.start as usize).checked_sub(from) else {
+            return error;
+        };
+        let first = self.at(start, file).start;
+        let end = if error.span.end > error.span.start {
+            self.at(error.span.end as usize - 1 - from, file).end
+        } else {
+            first
+        };
+        error.span = Span::new(first, end);
+        error
+    }
+}
+
+/// How much of the start of `written`, of a string or a template, is one
+/// character of what it says, and whether it is one: a line's end after a
+/// `\` is none.
+fn character(written: &str) -> (usize, bool) {
+    let after = |start: usize| written.get(start..).unwrap_or_default();
+    let mut characters = written.chars();
+    match (characters.next(), characters.next()) {
+        (Some('\r'), Some('\n')) => (2, true),
+        (Some('\\'), Some('x')) => (4, true),
+        (Some('\\'), Some('u')) if after(2).starts_with('{') => {
+            (written.find('}').map_or(written.len(), |end| end + 1), true)
+        }
+        (Some('\\'), Some('u')) => {
+            // The first of the two that are one character.
+            let is_half = after(2)
+                .get(..4)
+                .and_then(|digits| u32::from_str_radix(digits, 16).ok())
+                .is_some_and(|unit| (0xD800..0xDC00).contains(&unit));
+            let is_pair = is_half && after(6).starts_with("\\u");
+            (if is_pair { 12 } else { 6 }, true)
+        }
+        (Some('\\'), Some('\r')) if after(2).starts_with('\n') => (3, false),
+        (Some('\\'), Some(end @ ('\n' | '\r' | '\u{2028}' | '\u{2029}'))) => {
+            (1 + end.len_utf8(), false)
+        }
+        (Some('\\'), Some(escaped)) => (1 + escaped.len_utf8(), true),
+        (Some(plain), _) => (plain.len_utf8(), true),
+        (None, _) => (0, false),
+    }
 }
 
 /// What stands in a text for the `index`th thing put into it: a character
@@ -67,38 +203,18 @@ pub(crate) fn given<'c, 'a>(call: &'c CallExpression<'a>) -> Option<&'c Expressi
     call.arguments.first()?.as_expression()
 }
 
-/// What a text is written as: the text and how many things are put into
-/// it, or None when nothing of it is written.
-pub(crate) fn written(expression: &Expression<'_>) -> Option<(String, usize)> {
-    let (mut text, mut holes) = (String::new(), 0);
-    read(expression, &mut text, &mut holes)?;
-    (text.chars().any(|character| !is_hole(character))).then_some((text, holes))
-}
-
-fn read(expression: &Expression<'_>, text: &mut String, holes: &mut usize) -> Option<()> {
-    let mut put = |text: &mut String| {
-        text.push(hole(*holes)?);
-        *holes += 1;
-        Some(())
+/// The text `expression` is written as, or None when nothing of it is
+/// written.
+pub(crate) fn written(expression: &Expression<'_>) -> Option<Text> {
+    let mut text = Text {
+        source: String::new(),
+        span: expression.span(),
+        holes: 0,
+        places: Vec::new(),
     };
-    match expression {
-        Expression::StringLiteral(literal) => text.push_str(literal.value.as_str()),
-        Expression::BinaryExpression(binary) if binary.operator == BinaryOperator::Addition => {
-            read(&binary.left, text, holes)?;
-            read(&binary.right, text, holes)?;
-        }
-        Expression::ParenthesizedExpression(inner) => read(&inner.expression, text, holes)?,
-        Expression::TemplateLiteral(template) => {
-            for (index, quasi) in template.quasis.iter().enumerate() {
-                text.push_str(quasi.value.cooked.as_ref()?.as_str());
-                if index < template.expressions.len() {
-                    put(text)?;
-                }
-            }
-        }
-        _ => put(text)?,
-    }
-    Some(())
+    text.read(expression)?;
+    let is_written = text.source.chars().any(|character| !is_hole(character));
+    is_written.then_some(text)
 }
 
 /// What is put into the text `expression` is, in the order it is put in.
@@ -122,9 +238,10 @@ pub(crate) fn name(index: usize) -> String {
 }
 
 /// The statement that declares what makes the component `text` is, the
-/// `index`th of the file `options` is of, whose component is `own`. What its
-/// module would import is added to `imports`, which are the file's. With it
-/// what is to be warned of in the text.
+/// `index`th of the file `options` is of, whose component is `own` and
+/// which is `written` so. What its module would import is added to
+/// `imports`, which are the file's. With it what is to be warned of in the
+/// text.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn declare<'a>(
     b: B<'a>,
@@ -135,10 +252,18 @@ pub(crate) fn declare<'a>(
     files: &mut usize,
     own: &str,
     imports: &mut Vec<Statement<'a>>,
+    written: &str,
 ) -> Result<(Statement<'a>, Vec<Error>), Vec<Error>> {
-    // Read from where it is written, so that what is said of it is said of
-    // that place in the file.
+    // Read from where it is written, so that an object of it is at a place
+    // in the file, and what is said of the text as a whole, before that, is
+    // not taken for one of what is in it.
     let from = text.span.start as usize + 1;
+    let placed = |errors: Vec<Error>| -> Vec<Error> {
+        errors
+            .into_iter()
+            .map(|error| text.placed(error, from, written))
+            .collect()
+    };
     let source: &'a str = b
         .allocator()
         .alloc_str(&format!("{}{}", " ".repeat(from), text.source));
@@ -155,7 +280,7 @@ pub(crate) fn declare<'a>(
         for error in errors.iter_mut().filter(|error| put(error)) {
             error.message = UNREAD.to_string();
         }
-        return Err(errors);
+        return Err(placed(errors));
     }
     if parsed
         .document
@@ -181,7 +306,8 @@ pub(crate) fn declare<'a>(
     // has no prelude.
     project.insert_document(&options.name, &parsed.document, Dialect::Qml);
     let (program, warnings) =
-        super::lower_from(b, source, parsed.document, &project, &options, files, true)?;
+        super::lower_from(b, source, parsed.document, &project, &options, files, true)
+            .map_err(placed)?;
 
     let mut body = b.vec();
     let mut component = None;
@@ -223,7 +349,7 @@ pub(crate) fn declare<'a>(
     } else {
         b.arrow_block(&given, body)
     };
-    Ok((b.const_(&name(index), made), warnings))
+    Ok((b.const_(&name(index), made), placed(warnings)))
 }
 
 const UNREAD: &str =

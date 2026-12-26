@@ -964,6 +964,54 @@ fn a_text_of_qml_that_cannot_be_compiled_is_an_error_where_it_is_written() {
     );
 }
 
+#[test]
+fn what_is_said_of_a_text_is_said_of_its_place_in_the_file() {
+    let options = Options {
+        name: "Sample".to_string(),
+        ..Options::default()
+    };
+    // However the text is put together, and whatever is escaped in it.
+    for text in [
+        r#"'import QtQuick; Item { signal go; onGo: @ { } }'"#,
+        r#"'import QtQuick; Item { signal go; ' + ('onGo: ' + '@ { } }')"#,
+        r#""import QtQuick;\n\tItem { signal go; onGo: @ { } }""#,
+        r#"'import QtQuick; Text { signal go; text: "' + n + '"; onGo: @ { } }'"#,
+        r#"`import QtQuick; Text { signal go; text: "${n}\u{1F600}\x41\uD83D\uDE00é"; onGo: @ { } }`"#,
+        "'import QtQuick; \\\n    Item { signal go; onGo: \\\n@ { } }'",
+        "`import QtQuick\r\nItem {\r\n    signal go\r\n    onGo: @ { }\r\n}`",
+        r#"'import QtQuick;\n Item { function f() { Qt.createQmlObject("import QtQuick;\\n Item { signal go; onGo: @ { } }", null) } }'"#,
+    ] {
+        let of = |name: &str| {
+            format!(
+                "import QtQuick\nItem {{\n    id: root\n    function make(n) {{ return Qt.createQmlObject({}, root) }}\n}}",
+                text.replace('@', name)
+            )
+        };
+        for name in ["PauseAnimation", r"Pause\x41nimation"] {
+            // The text in the text has its escapes escaped.
+            if text.contains(r"\\n") && name.contains('\\') {
+                continue;
+            }
+            let source = of(name);
+            let warnings = compile(&source, &options)
+                .unwrap_or_else(|errors| panic!("{source}\n{errors:?}"))
+                .warnings;
+            assert_eq!(warnings.len(), 1, "{source}\n{warnings:?}");
+            let span = warnings[0].span;
+            assert_eq!(
+                source.get(span.start as usize..span.end as usize),
+                Some(name),
+                "{source}"
+            );
+        }
+        let source = of("Nothing");
+        let errors = compile(&source, &options).unwrap_err();
+        assert_eq!(errors.len(), 1, "{source}\n{errors:?}");
+        let at = errors[0].span.start as usize;
+        assert!(source[at..].starts_with("Nothing"), "{source}\n{errors:?}");
+    }
+}
+
 /// The lowering of `source`, with `files` in its directory and under it.
 fn lowered_among(source: &str, files: &[&str]) -> String {
     let mut project = Project::new();
@@ -3199,6 +3247,31 @@ fn a_file_s_own_animation_is_one_to_a_handler() {
     assert_contains(
         &errors.join("\n"),
         "cannot assign object type Badge with no default method to `onGo`",
+    );
+}
+
+#[test]
+fn what_may_not_be_an_animation_is_not_given_to_a_handler() {
+    // What a file of a type is made of is in a module that is not there, so
+    // whether it has a `start()` would be found out when the signal comes.
+    let files = [
+        (
+            "Sample",
+            "import QtQuick\nItem { signal go; onGo: Odd { } }",
+        ),
+        ("Odd", "import QtQuick\nThing { }"),
+    ];
+    let errors = lowered_in(&files, "Sample").unwrap_err();
+    assert_eq!(errors.len(), 1, "{errors:?}");
+    assert_contains(
+        &errors[0],
+        "cannot tell whether Odd is an animation, which `onGo` could start",
+    );
+    // A name the file does not have is said to be that and nothing more.
+    let errors = self::errors("import QtQuick\nItem { signal go; onGo: Nope { } }");
+    assert_eq!(
+        errors,
+        ["`Nope` is not a type of anything the file imports"]
     );
 }
 
