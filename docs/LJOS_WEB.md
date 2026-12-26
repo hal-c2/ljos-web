@@ -4439,14 +4439,18 @@ file's own `Fade.qml` rooted in an animation is one too, and one under
   where a layer lets go of the binding that made the object and leaves the
   object to the property. One a live shell gives a block's handler goes with
   the shell, though the block stays (`Ljos/Blocks/held.js`).
-- A warning and an error in a text given to `Qt.createQmlObject` are said
-  at the place in the file, however the text is put together and whatever
-  is escaped in it.
+- A warning and an error in a text written in the call of
+  `Qt.createQmlObject` are said at the place in the file, however the text
+  is put together there and whatever is escaped in it. A text the call has
+  from elsewhere (a variable, a function) is not compiled: the call warns
+  as it runs that QML is compiled ahead of time, and gives `null`.
 - The Vite plugin says what `qmlc` warns of, which it dropped before: this,
   a file left out for another of its name, a namespace it is not sure of.
   It says each once, whether a compile or the lookup of a live shell's
   blocks comes to it first, and `buildSite` once between the page's build
-  and its prerender's. `--emit lowered` warns of the same.
+  and its prerender's. A file that leaves the build, or is deleted under a
+  dev server, is told of again if it comes back. `--emit lowered` warns of
+  the same.
 
 ### A40. Transitions of views and positioners
 

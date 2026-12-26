@@ -4,7 +4,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { build } from "vite";
+import { build, createLogger, createServer } from "vite";
 import { buildSite } from "../site.js";
 import qml from "../vite.js";
 import { bundle, manifest, compilerFile as qmlc } from "./bundle.js";
@@ -84,7 +84,41 @@ test("the Vite plugin says what the compiler warns of, once and where", async ()
     const back = await said("build it as it was");
     expect(back).toHaveLength(1);
     expect(back[0]).toContain(SAID);
+    // And where nothing used the file for a build, which left it as it is.
+    writeFileSync(join(root, "Shell.qml"), SHELL.replaceAll("    Panel { }\n", ""));
+    expect(await said("build it without the panel")).toEqual([]);
+    writeFileSync(join(root, "Shell.qml"), SHELL);
+    const used = await said("build it with the panel again");
+    expect(used).toHaveLength(1);
+    expect(used[0]).toContain(SAID);
   } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+});
+
+test("a dev server says again what the compiler warns of in a file that was taken away and is back", async () => {
+  const stage = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "ljos-warnings-"));
+  const root = join(stage, "app");
+  const none = join(stage, "no-qt");
+  mkdirSync(root);
+  mkdirSync(none);
+  const file = join(root, "Panel.qml");
+  writeFileSync(file, PANEL);
+  const warnings = [];
+  const customLogger = createLogger("silent");
+  customLogger.warn = (message) => warnings.push(message);
+  const warned = new Map();
+  const said = () => warnings.filter((message) => message.includes(SAID)).length;
+  const server = await createServer({ configFile: false, root, customLogger, appType: "custom", server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true }, plugins: [qml({ qmlc, qt: [none], warned })] });
+  try {
+    await server.transformRequest("/Panel.qml");
+    expect(said(), warnings.join("\n")).toBe(1);
+    rmSync(file);
+    await expect.poll(() => warned.size, "what was said of it is let go of").toBe(0);
+    writeFileSync(file, PANEL);
+    await expect.poll(async () => (await server.transformRequest("/Panel.qml").catch(() => null), said())).toBe(2);
+  } finally {
+    await server.close();
     rmSync(stage, { recursive: true, force: true });
   }
 });
