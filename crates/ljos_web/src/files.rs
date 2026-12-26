@@ -18,7 +18,7 @@ use ljos_ir::files::{Dialect, is_component_file, split};
 use crate::{
     Error, Options, Output, Project,
     compat::{self, Compat, Overlay},
-    compile, compile_script, lowered_source,
+    compile, compile_script,
     schemas::{self, Schemas},
 };
 
@@ -343,7 +343,7 @@ impl<'f> Load<'f> {
         } else if is_script {
             compile_script(&source, options)
         } else if lowered {
-            lowered_source(&source, options).map(Output::plain)
+            crate::lowered(&source, options)
         } else {
             compile(&source, options)
         };

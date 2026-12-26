@@ -766,14 +766,18 @@ fn an_animation_given_to_a_handler_is_warned_of_at_its_place() {
     for (name, text) in &files {
         std::fs::write(dir.join(name), text).expect("writable");
     }
-    let said = |file: &str| {
-        let stderr = run_qmlc(&dir, &[], file).stderr;
+    let said = |args: &[&str], file: &str| {
+        let stderr = run_qmlc(&dir, args, file).stderr;
         String::from_utf8(stderr).expect("UTF-8 output")
     };
     let panel = dir.join("Panel.qml");
-    assert_eq!(
-        said("Panel.qml"),
-        format!("warning: {}:{SAID}\n", panel.display())
-    );
-    assert_eq!(said("Main.qml"), "");
+    // Whether it is asked for the module or for what it lowers the file to.
+    let module: &[&str] = &[];
+    for args in [module, &["--emit", "lowered"]] {
+        assert_eq!(
+            said(args, "Panel.qml"),
+            format!("warning: {}:{SAID}\n", panel.display())
+        );
+        assert_eq!(said(args, "Main.qml"), "");
+    }
 }

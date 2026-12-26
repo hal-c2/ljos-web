@@ -1345,8 +1345,12 @@ impl<'a, 's> Lower<'a, 's> {
         for object in objects {
             let info = &tree.objects[tree.index_of(object)];
             let base = info.kind.as_ref().and_then(|kind| self.types.base(kind));
-            // One whose type is not known here may be an animation.
-            let is_animation = !info.is_template && base.is_none_or(|ty| ty.0.is_a(ANIMATION));
+            // A name the file does not have is an error already. A type of
+            // which nothing says what it is made of is not left to the page
+            // to find out, where the signal would find nothing to start.
+            let is_unknown = !info.is_template && info.kind.is_some() && base.is_none();
+            let is_animation =
+                !info.is_template && base.map_or(info.kind.is_none(), |ty| ty.0.is_a(ANIMATION));
             let written = object.type_name.to_string();
             let id = info.id.unwrap_or("animation");
             if self.scripted || (is_animation && !holds) {
@@ -1357,6 +1361,12 @@ impl<'a, 's> Lower<'a, 's> {
                 };
                 self.errors.push(Error::new(
                     format!("a handler is a script, not an object: write the {written} outside `{name}` with an id, and {call}"),
+                    span,
+                ));
+                runs = false;
+            } else if is_unknown {
+                self.errors.push(Error::new(
+                    format!("cannot tell whether {written} is an animation, which `{name}` could start: what it is made of is not known here. Write it outside the handler with an id, and say here what it is to do"),
                     span,
                 ));
                 runs = false;

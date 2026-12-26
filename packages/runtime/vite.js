@@ -1044,6 +1044,34 @@ export default function qml({
   // save's and the one it came during, and end in either order.
   const typed = new Map();
   let turns = 0;
+  // Where the files `qmlc` was asked about are named from: the project's
+  // root, which `given` told it, else Vite's.
+  const homesOf = (given) => {
+    const at = given.indexOf("--root");
+    return [at >= 0 ? given[at + 1] : null, base].filter(Boolean).map((dir) => (existsSync(dir) ? realpathSync(dir) : dir));
+  };
+  // Says what `qmlc` warned of (`text`) as it was asked `asking` (a file's
+  // compile, a lookup of its blocks) with `given`: each once, whoever else
+  // was told of it, and again where nothing had it any more and something
+  // has it once more. Of two askings of one thing that overlap, as `typed`'s
+  // do, the later `turn` knows what the file has now.
+  const heard = new Map();
+  const tell = (context, asking, turn, given, text) => {
+    if (heard.get(asking) > turn) return;
+    heard.set(asking, turn);
+    const lines = new Set(text.split("\n").filter((line) => line.startsWith(WARNING)));
+    for (const [line, by] of warned) if (!lines.has(line) && by.delete(asking) && by.size === 0) warned.delete(line);
+    const homes = homesOf(given);
+    for (const line of lines) {
+      const by = warned.get(line);
+      if (by) {
+        by.add(asking);
+        continue;
+      }
+      warned.set(line, new Set([asking]));
+      context.warn(homes.reduce((said, dir) => said.replaceAll(dir + sep, ""), line.slice(WARNING.length)));
+    }
+  };
   // A run of the compiler as a build runs it, to its end (`runCompiler`):
   // once in `answers` for whatever builds share them.
   const ask = (argv, options = {}) => {
@@ -1229,10 +1257,12 @@ export default function qml({
     if (live) {
       // Asked with what the file is compiled with, and told which directory
       // the files are from: the one lookup says both.
-      const asked = await compile(["--shell", ...askOf(file).given, file], { encoding: "utf8", maxBuffer: 1 << 28 });
+      const { given } = askOf(file);
+      const turn = ++turns;
+      const asked = await compile(["--shell", ...given, file], { encoding: "utf8", maxBuffer: 1 << 28 });
       if (asked.error) refuse(`could not run ${qmlc}: ${asked.error.message}`);
       if (asked.status !== 0) refuse(asked.stderr.trim());
-      for (const line of asked.stderr.split("\n")) if (line.trim()) context.warn(line.replace(/^warning: /, ""));
+      tell(context, `--shell ${file}`, turn, given, asked.stderr);
       const { root: home, blocks: contracts } = JSON.parse(asked.stdout);
       const site = (typeof live === "object" && live.site) || basename(named(file) ? resolvePath(named(file)) : home);
       const blocks = contracts.map((contract, at) => `{ ...${JSON.stringify(contract)}, component: $$block${at} }`);
@@ -1872,23 +1902,10 @@ export default function qml({
       // What the pass kept, as `qmlc --compat-report-json` says it: each
       // file of the project, whichever of its files was compiled, so once a
       // file. A record, not a line to split: a path may have `: ` in it.
-      // Named from the project's root, which `qmlc` was told, else Vite's.
       const { records, schemas, rest } = saidRecords(result.stderr);
       if (result.status !== 0) this.error(rest.trim());
-      const rootAt = given.indexOf("--root");
-      const from = [rootAt >= 0 ? given[rootAt + 1] : null, base].filter(Boolean).map((dir) => (existsSync(dir) ? realpathSync(dir) : dir));
-      // What it warns of, each once, whichever of the project's files was
-      // compiled when it was said; and again where a file that no longer
-      // had it has it once more. Its own files are not the project's.
-      if (!own) {
-        const lines = new Set(rest.split("\n").filter((line) => line.startsWith(WARNING)));
-        for (const [line, by] of warned) if (by === file && !lines.has(line)) warned.delete(line);
-        for (const line of lines) {
-          if (warned.has(line)) continue;
-          warned.set(line, file);
-          this.warn(from.reduce((said, dir) => said.replaceAll(dir + sep, ""), line.slice(WARNING.length)));
-        }
-      }
+      // The runtime's own files are not the project's to change.
+      if (!own) tell(this, file, turn, given, rest);
       // What the schemas of its tools come from: the compiled module may
       // import none of it (an `import type` leaves nothing). A dev server
       // only watches it, as Vite takes a file added to a module for an
@@ -1905,7 +1922,7 @@ export default function qml({
       for (const { kept: path, cause } of records) {
         if (passKept.get(path) === cause) continue;
         passKept.set(path, cause);
-        const home = from.find((dir) => path.startsWith(dir + sep)) ?? base;
+        const home = homesOf(given).find((dir) => path.startsWith(dir + sep)) ?? base;
         this.warn(`compat lower kept ${relative(home, path).split(sep).join("/")} as written: ${cause}`);
       }
       // Kept with its ask, so what is kept of Qt's own QML asks too.

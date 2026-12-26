@@ -28,7 +28,7 @@ use super::{
     lower::Uses,
     messages, paths,
     scope::Tree,
-    texts::{self, Text},
+    texts,
     types::{self, Kind, Origin, Types},
 };
 use crate::{
@@ -1082,16 +1082,12 @@ impl<'a> Resolver<'a, '_, '_> {
         let Some(first) = texts::given(call) else {
             return false;
         };
-        let Some((source, holes)) = texts::written(first) else {
+        let Some(text) = texts::written(first) else {
             return false;
         };
         let index = self.uses.texts.len();
-        let span = first.span();
-        self.uses.texts.push(Text {
-            source,
-            span,
-            holes,
-        });
+        let span = text.span;
+        self.uses.texts.push(text);
         let b = self.b;
         let mut arguments = std::mem::replace(&mut call.arguments, b.vec()).into_iter();
         let mut put = Vec::new();
