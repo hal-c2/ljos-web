@@ -178,6 +178,19 @@ for (const [what, flag, read, expected] of [
   });
 }
 
+// The singleton is made while the bindings that led to it are computed for the
+// first time, and what puts the theme on it tells of that there: nothing it
+// tells may compute one of them again, inside itself (web #527: the page
+// never came to its end).
+test("a role first read inside a binding loop is the theme's, and the loop ends", async ({ page }) => {
+  await open(page, "themedring");
+  const read = () => page.evaluate(() => (window.flush(), window.scene.read()));
+  expect(await read()).toEqual([32, 31, 31]);
+  // Each still follows the role.
+  await page.evaluate(() => window.theme.setTheme({ file: "theme.json", overrides: [{ singleton: "Spacing", role: "md", value: 40 }] }));
+  expect(await read()).toEqual([41, 40, 40]);
+});
+
 test("something put over a property is followed, a write goes over it, and taken away the property's binding is back", async ({ page }) => {
   await open(page, "override");
   const width = () => page.evaluate(() => (window.flush(), window.scene.box.width));

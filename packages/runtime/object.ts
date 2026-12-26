@@ -1033,6 +1033,8 @@ function ringed<T>(owner: Owner | null, compute: () => T, first: T | undefined, 
   let track: Accessor<number> | null = null;
   let bump: Setter<number> | null = null;
   let echoing = false;
+  // Whether it was to be followed while it was still being computed.
+  let owing = false;
   // Bound by an assignment: a change, where what a property is first given
   // is not.
   let beginning = false;
@@ -1090,6 +1092,10 @@ function ringed<T>(owner: Owner | null, compute: () => T, first: T | undefined, 
       record.fresh = spent;
       spent?.clear();
       record.checked = clock;
+      if (owing) {
+        owing = false;
+        after(follow);
+      }
     }
     if (record.own) return held;
     held = value;
@@ -1111,6 +1117,15 @@ function ringed<T>(owner: Owner | null, compute: () => T, first: T | undefined, 
     if (back && !echoing && changed) after(echo);
     return held;
   };
+  // Nothing computes a value that nothing asks for, and one that is only
+  // asked for what it had is to say when that has changed. What there is to
+  // tell may be told while it is computed (a singleton made there, and
+  // themed): it is followed once it has been, as following it begins it, and
+  // begun again it would compute itself inside itself, without end.
+  const follow = () => {
+    if (evaluating) owing = true;
+    else runWithOwner(owner, () => createRenderEffect(() => read.start()(), () => {}));
+  };
   // What the value being computed makes of this one, where both are of a
   // ring: whether it is computed again for a change it began itself.
   const hear = (asking: Ring) => {
@@ -1123,9 +1138,7 @@ function ringed<T>(owner: Owner | null, compute: () => T, first: T | undefined, 
     if (!back) {
       back = new WeakSet();
       [track, bump] = createSignal(0, WRITABLE);
-      // Nothing computes a value that nothing asks for, and one that is
-      // only asked for what it had is to say when that has changed.
-      after(() => runWithOwner(owner, () => createRenderEffect(() => read.start()(), () => {})));
+      after(follow);
     }
     back.add(reader);
     track!();
