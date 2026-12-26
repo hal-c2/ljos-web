@@ -461,6 +461,10 @@ const run = (command, args, env, { limit = 600_000, each = false } = {}) =>
     });
   });
 
+// What an example says or refuses only as its dark render is made is
+// said to be of the dark.
+const IN_DARK = "in the dark scheme: ";
+
 // A prerender of every example that has none under `cacheDir`, made as
 // a prerendered page is made (A26): the examples are written as one
 // small project, built once into a server bundle by the same Vite
@@ -509,9 +513,41 @@ export async function renderPrerenders(examples, { cacheDir, qmlc, width = 1280,
   // A refusal no example is named in (a bundler that ran out of
   // memory or files as readily as one that met a bad block) is this
   // run's answer, and the next run asks again.
+  // One that has its light render is not failed by what stops its dark
+  // one: this stamp has made the light one, so whatever refuses the
+  // example now is this run's trouble, and the next run asks again.
   const fail = (example, diagnostics, { again = false } = {}) => {
+    const hash = hashExample(example);
+    if (lit.has(hash)) return keep(hash, litBefore(hash), { darkFailed: diagnostics, again: true });
     failures.push({ example, diagnostics });
-    manifest[hashExample(example)] = { failed: true, diagnostics, stamp, ...(again ? { again } : {}) };
+    manifest[hash] = { failed: true, diagnostics, stamp, ...(again ? { again } : {}) };
+  };
+  // The examples of which only the dark render is asked for, and the
+  // light one of such an example, as it was made.
+  const lit = new Set();
+  const litBefore = (hash) => {
+    const { file, logged = [] } = manifest[hash];
+    return { html: readFileSync(join(cacheDir, file), "utf8"), logged: logged.filter((line) => !line.startsWith(IN_DARK)) };
+  };
+  // Writes what was made of an example, and its place in the manifest.
+  const keep = (hash, light, { shown, darkFailed, again = false }) => {
+    const file = `${hash.slice(0, 16)}.html`;
+    const own = exampleFiles(byHash.get(hash)).files;
+    if (!lit.has(hash)) writeFileSync(join(cacheDir, file), unstagedHtml(light.html, own));
+    const shade = shown ? `${hash.slice(0, 16)}-dark.html` : undefined;
+    if (shade) writeFileSync(join(cacheDir, shade), unstagedHtml(shown.html, own));
+    const inLight = (light.logged ?? []).map(unstaged);
+    const onlyDark = (shown?.logged ?? []).map(unstaged).filter((line) => !inLight.includes(line));
+    const said = [...inLight, ...onlyDark.map((line) => `${IN_DARK}${line}`)];
+    manifest[hash] = {
+      file,
+      ...(shade ? { dark: shade } : {}),
+      ...bothSchemes(prerenderSize(light.html), shown && prerenderSize(shown.html)),
+      ...(said.length ? { logged: said } : {}),
+      ...(darkFailed ? { darkFailed } : {}),
+      ...(again ? { again } : {}),
+      stamp,
+    };
   };
   let missing = [...byHash].filter(([hash, example]) => {
     const had = manifest[hash];
@@ -519,9 +555,12 @@ export async function renderPrerenders(examples, { cacheDir, qmlc, width = 1280,
       failures.push({ example, diagnostics: had.diagnostics ?? [] });
       return false;
     }
+    if (!had?.file || !existsSync(join(cacheDir, had.file))) return true;
     // One whose dark making refused (`darkFailed`) has all it will get
     // from this stamp: its light render, which the dark falls back to.
-    return !had?.file || !existsSync(join(cacheDir, had.file)) || (dark && (!had.darkFailed || had.again) && !(had.dark && existsSync(join(cacheDir, had.dark))));
+    if (!dark || (had.darkFailed && !had.again) || (had.dark && existsSync(join(cacheDir, had.dark)))) return false;
+    lit.add(hash);
+    return true;
   });
   // A cache restored from an older run holds what older compilers and
   // runtimes made too: what this manifest does not name goes, so the
@@ -632,15 +671,16 @@ export async function renderPrerenders(examples, { cacheDir, qmlc, width = 1280,
       // reads of the scheme it reads as it is made, once. And so is the
       // rest of the batch after an example that halted one, or that was
       // still being made when its time was up.
-      const made = async (scheme) => {
+      const made = async (scheme, passed = new Set()) => {
         const answers = new Map();
         let halted = true;
-        while (halted && answers.size < batch.length) halted = await madeUntilHalted(scheme, answers);
+        while (halted && answers.size + passed.size < batch.length) halted = await madeUntilHalted(scheme, passed, answers);
         return answers;
       };
       // Adds what one process answered to `answers`; whether it halted.
-      const madeUntilHalted = async (scheme, answers) => {
-        const options = JSON.stringify({ width, height, ...(scheme ? { scheme } : {}), ...(answers.size ? { skip: [...answers.keys()] } : {}) });
+      const madeUntilHalted = async (scheme, passed, answers) => {
+        const skip = [...passed, ...answers.keys()];
+        const options = JSON.stringify({ width, height, ...(scheme ? { scheme } : {}), ...(skip.length ? { skip } : {}) });
         const ran = await run(process.execPath, [join(import.meta.dirname, "prerender-run.js"), join(stage, "server/entries.mjs"), options], env, { limit, each: true });
         if (ran.error) throw new Error(`could not prerender the code blocks: ${ran.error.message}`);
         if (!ran.late && ran.status !== 0) throw new Error(`the code blocks could not be prerendered:\n${(ran.stderr || ran.stdout).trim()}`);
@@ -665,10 +705,15 @@ export async function renderPrerenders(examples, { cacheDir, qmlc, width = 1280,
         return true;
       };
       // One after the other: a lane's memory is budgeted for one.
-      const light = await made(undefined);
+      const light = await made(undefined, new Set(batch.map(([hash]) => hash).filter((hash) => lit.has(hash))));
       const inDark = dark ? await made("dark") : null;
-      for (const { hash, html, error, logged, again } of light.values()) {
-        const example = byHash.get(hash);
+      for (const [hash, example] of batch) {
+        const lighted = lit.has(hash) ? litBefore(hash) : light.get(hash);
+        if (!lighted) {
+          fail(example, [`${example.entry}:1: the prerender gave no answer for it`]);
+          continue;
+        }
+        const { error, logged, again } = lighted;
         // The dark one is the same example made again: what it says only
         // there is said to be of the dark. What refuses only there is
         // not a failure of the example, whose light render ran: that
@@ -684,29 +729,11 @@ export async function renderPrerenders(examples, { cacheDir, qmlc, width = 1280,
           const shown = darkly?.html !== undefined ? darkly : undefined;
           const darkFailed =
             inDark && !shown
-              ? [`${example.entry}:1: in the dark scheme: ${darkly ? darkly.error : "the prerender gave no answer for it"}`, ...(darkly?.logged ?? []).map(unstaged)]
+              ? [`${example.entry}:1: ${IN_DARK}${darkly ? darkly.error : "the prerender gave no answer for it"}`, ...(darkly?.logged ?? []).map(unstaged)]
               : undefined;
-          const file = `${hash.slice(0, 16)}.html`;
-          const own = exampleFiles(example).files;
-          writeFileSync(join(cacheDir, file), unstagedHtml(html, own));
-          const shade = shown ? `${hash.slice(0, 16)}-dark.html` : undefined;
-          if (shade) writeFileSync(join(cacheDir, shade), unstagedHtml(shown.html, own));
-          const inLight = (logged ?? []).map(unstaged);
-          const onlyDark = (shown?.logged ?? []).map(unstaged).filter((line) => !inLight.includes(line));
-          const said = [...inLight, ...onlyDark.map((line) => `in the dark scheme: ${line}`)];
-          manifest[hash] = {
-            file,
-            ...(shade ? { dark: shade } : {}),
-            ...bothSchemes(prerenderSize(html), shown && prerenderSize(shown.html)),
-            ...(said.length ? { logged: said } : {}),
-            ...(darkFailed ? { darkFailed } : {}),
-            ...(darkly?.again ? { again: true } : {}),
-            stamp,
-          };
+          keep(hash, lighted, { shown, darkFailed, again: darkly?.again });
         }
       }
-      const answered = new Set(light.keys());
-      for (const [, example] of batch) if (!answered.has(hashExample(example))) fail(example, [`${example.entry}:1: the prerender gave no answer for it`]);
       save();
     } finally {
       rmSync(stage, { recursive: true, force: true });
