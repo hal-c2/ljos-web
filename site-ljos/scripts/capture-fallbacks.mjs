@@ -28,10 +28,11 @@
 // Every machine draws alike: in software (SwiftShader's WebGL 2, WebGPU
 // off, as on a runner with no GPU), at a fixed viewport and scale, in
 // UTC and en-US, with the site's own fonts, and on a held clock. Time
-// moves only a frame at a time, and only once what the page asked for
-// has come, so a demo is as far along in every drawing. Reduced motion
-// is not asked for: it slows the site's motion rather than stopping it,
-// and the clock is what holds the picture still. A picture with a glyph
+// moves only a frame at a time, and only once the demo is made, what the
+// page asked for has come and the GPU has drawn what it was given
+// (picture-clock.mjs), so a demo is as far along in every drawing. Reduced
+// motion is not asked for: it slows the site's motion rather than stopping
+// it, and the clock is what holds the picture still. A picture with a glyph
 // the face its text asks for lacks is refused, naming the text, the
 // glyph and the machine's font it fell back to (picture-fonts.mjs),
 // since each machine falls back to a font of its own.
@@ -53,6 +54,7 @@ import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { basename, join, relative, resolve } from "node:path";
 import { checkReport, digestOf, drawnByAnother, frameAround, gpuElsewhere, inputsOf, manifestPath, onAGpu, readManifest, recipes, shots as allShots, siteRoot } from "./made-pictures.mjs";
 import { refusal, textInOtherFonts } from "./picture-fonts.mjs";
+import { stepsUntilShown, stillDue, waitForTheGpu } from "./picture-clock.mjs";
 
 const args = process.argv.slice(2);
 const check = args.includes("--check");
@@ -244,6 +246,7 @@ async function draw(browser, { recipe, at, shape, scheme }) {
   try {
     await context.clock.install({ time: HELD_AT });
     await context.addInitScript((picked) => localStorage.setItem("ljos.dev:scheme", picked), scheme);
+    await context.addInitScript(waitForTheGpu);
     const page = await context.newPage();
     page.on("console", (message) => message.type() === "error" && said.push(message.text()));
     page.on("pageerror", (error) => said.push(error.message));
@@ -272,24 +275,30 @@ async function draw(browser, { recipe, at, shape, scheme }) {
     // in view; the page does not move once it is laid out.
     const frame = await run.evaluate(frameAround, { width: shape.width, height: shape.height });
     await run.click();
-    // Once it is drawn the toolbar's Run is its Pause; until then the
-    // clock moves a frame at a time, once what was asked for has come.
+    const views = () =>
+      page.evaluate(() => {
+        const all = [...document.querySelectorAll(".qq-view3d")].map(({ $view3d }) => $view3d).filter(Boolean);
+        return { there: all.length, due: all.some(({ due }) => due), drawn: all.reduce((sum, { frames }) => sum + frames, 0) };
+      });
+    // Once it is drawn the toolbar's Run is its Pause.
     const pause = page.getByRole("button", { name: `Pause ${recipe.what}` });
-    let frames = 0;
-    for (;;) {
-      await quiet();
-      if (await pause.isVisible()) break;
-      if (++frames > 3000) throw new Error(`${recipe.what} was not drawn in ${frames} frames`);
-      await page.clock.runFor(16);
-    }
+    let frames = await stepsUntilShown({
+      what: recipe.what,
+      shown: () => pause.isVisible(),
+      framed: async () => Boolean(recipe.framed) && (await views()).there > 0,
+      quiet,
+      step: () => page.clock.runFor(16),
+      rest: () => page.waitForTimeout(50),
+    });
     for (let ran = 0; ran < SETTLE; ran += 16, frames++) {
       await page.clock.runFor(16);
       await quiet();
     }
     // A 3D view still owes a frame (a model came in the last one): it is
     // drawn before the picture is taken.
-    for (let more = 0; await page.evaluate(() => [...document.querySelectorAll(".qq-view3d")].some(({ $view3d }) => $view3d?.due)); more++, frames++) {
-      if (more > 300) throw new Error(`${recipe.what}'s 3D view is still due a frame after ${more} more`);
+    const settled = await views();
+    for (let more = 0, now = settled; now.due; more++, frames++, now = await views()) {
+      if (more > 300) throw new Error(stillDue(recipe.what, more, settled.drawn, now.drawn));
       await page.clock.runFor(16);
       await quiet();
     }
