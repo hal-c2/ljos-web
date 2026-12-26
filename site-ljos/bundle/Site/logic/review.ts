@@ -435,7 +435,7 @@ export function barsIn(review: Review, group: Group, pass: string): Bar[] {
 // A group's entries whose runs failed in a pass, each with its reasons:
 // "Flutter: session round 0: timeout no window in 30 s".
 export function failedIn(review: Review, group: Group, pass: string): string[] {
-  const failed = group.failed?.[pass] ?? {};
+  const failed: Readonly<Record<string, readonly string[]>> = group.failed?.[pass] ?? {};
   const said: string[] = [];
   for (const one of review.frameworks) {
     const reasons = failed[one.id];
@@ -448,7 +448,7 @@ export function failedIn(review: Review, group: Group, pass: string): string[] {
 // for the runs that did not: "Flutter: session round 0: timeout no
 // window in 30 s".
 export function partlyFailedIn(review: Review, group: Group, pass: string): string[] {
-  const failed = group.failed?.[pass] ?? {};
+  const failed: Readonly<Record<string, readonly string[]>> = group.failed?.[pass] ?? {};
   const said: string[] = [];
   for (const one of review.frameworks) {
     const reasons = failed[one.id];
@@ -460,7 +460,7 @@ export function partlyFailedIn(review: Review, group: Group, pass: string): stri
 // A group's entries a pass could not time, with the results' reason and
 // no bar: "Dioxus Native: no frame within the settle limit: …".
 export function unrecordedIn(review: Review, group: Group, pass: string): string[] {
-  const unrecorded = group.unrecorded?.[pass] ?? {};
+  const unrecorded: Readonly<Record<string, Unrecorded>> = group.unrecorded?.[pass] ?? {};
   const said: string[] = [];
   for (const one of review.frameworks) {
     const why = unrecorded[one.id];
@@ -473,7 +473,7 @@ export function unrecordedIn(review: Review, group: Group, pass: string): string
 // copy's words for the results' code, or for a reason with no code, the
 // words notRecordedKey reads from it.
 export function unrecordedTagsIn(review: Review, group: Group, pass: string): string[] {
-  const unrecorded = group.unrecorded?.[pass] ?? {};
+  const unrecorded: Readonly<Record<string, Unrecorded>> = group.unrecorded?.[pass] ?? {};
   const tags: string[] = [];
   for (const one of review.frameworks) {
     const why = unrecorded[one.id];
@@ -487,7 +487,7 @@ export function unrecordedTagsIn(review: Review, group: Group, pass: string): st
 // A group's entries only some of whose runs could not be timed, the bar
 // standing for the rest: "Qt Quick, 1/5 runs: …".
 export function partlyUnrecordedIn(review: Review, group: Group, pass: string): string[] {
-  const unrecorded = group.unrecorded?.[pass] ?? {};
+  const unrecorded: Readonly<Record<string, Unrecorded>> = group.unrecorded?.[pass] ?? {};
   const said: string[] = [];
   for (const one of review.frameworks) {
     const why = unrecorded[one.id];
@@ -499,7 +499,7 @@ export function partlyUnrecordedIn(review: Review, group: Group, pass: string): 
 // A group's bars measured during the store's load, in the results'
 // words: "Ljós: during the store's load".
 export function duringIn(review: Review, group: Group, pass: string): string[] {
-  const during = group.during?.[pass] ?? {};
+  const during: Readonly<Record<string, string>> = group.during?.[pass] ?? {};
   const said: string[] = [];
   for (const one of review.frameworks) {
     const note = during[one.id];

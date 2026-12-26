@@ -81,7 +81,8 @@ Column {
     // Bound here, not in the inline component that calls it: Ljós on the
     // desktop has no `bind` in an inline component's scope yet.
     function follow(item: unknown, name: string, value: () => unknown): void {
-        item[name] = bind(value);
+        if (World.isBindable(item))
+            item[name] = bind(value);
     }
 
     function openEditor(): void {

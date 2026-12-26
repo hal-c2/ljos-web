@@ -69,6 +69,25 @@ export interface StripLine {
     readonly text: string
 }
 
+// One of the app's two boards, as the build writes it (DispatchSource):
+// its code as markup, the edit's lines in it by number and by text.
+export interface Board {
+    readonly rich: string
+    readonly changed: readonly number[]
+    readonly strip: readonly StripLine[]
+    readonly said: readonly string[]
+}
+
+function isBoards(value: unknown): value is Readonly<Record<string, Board>> {
+    return typeof value === "object" && value !== null
+}
+
+export function boardOf(boards: unknown, name: string): Board {
+    const board = isBoards(boards) ? boards[name] : undefined
+    if (board === undefined) throw new Error(`no board ${name}`)
+    return board
+}
+
 // The inspector's client the stage asks (ljos-web's InspectorSession),
 // fetched by its path, so its type is only what the stage reads of it.
 export interface Session {
