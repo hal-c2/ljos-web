@@ -10,7 +10,9 @@
 // An example whose error halts Solid ends the process once it is
 // answered, with `{ halted: true }`: whatever was made after it would
 // be drawn without one update. The build runs the rest in another,
-// naming those answered in `skip`.
+// naming those answered in `skip`. Each is named before it is made, with
+// `{ making }`: one that never ends says nothing more, and the build, which
+// then stops the process, knows which it was.
 //
 //   node prerender-run.js ENTRIES-BUNDLE '{"width":1280,"height":720}'
 import { readFile } from "node:fs/promises";
@@ -130,6 +132,7 @@ const answer = (line) => new Promise((done, failed) => process.stdout.write(line
 const { pages, reactivityHalted, renderToString } = await import(pathToFileURL(resolve(bundle)).href);
 for (const [hash, Component] of Object.entries(pages)) {
   if (answered.has(hash)) continue;
+  await answer(`${JSON.stringify({ making: hash })}\n`);
   const own = [];
   logged = own;
   making = hash;

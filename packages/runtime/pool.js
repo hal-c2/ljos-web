@@ -34,6 +34,14 @@ export async function pooled(tasks, jobs) {
   return results;
 }
 
+// Why a child process ended by a signal its build did not send ended, and
+// what it `said` before that. A build that stops one itself says why it did;
+// what stops one with SIGKILL otherwise is most often the kernel.
+export function endedBy(signal, said = "") {
+  const why = signal === "SIGKILL" ? ": the machine may have had no memory left for it" : "";
+  return [`ended by ${signal}, which this build did not send${why}`, said.trim()].filter(Boolean).join("\n");
+}
+
 // How many `name` in `env` asks to run at once, or undefined when it is
 // unset or empty and the caller's default stands. Anything else but a
 // whole number from 1 is refused rather than read as the default: a
