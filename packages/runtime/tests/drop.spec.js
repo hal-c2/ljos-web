@@ -714,7 +714,90 @@ Column {
       for (const said of await errors(page).all()) await expect(said).toBeHidden();
       expect(shown).toEqual([true, false, false, false, true]);
     });
+
+    // A reload pairs the two roots, which are of one type and in one place.
+    // What a block holds is its own all the same, not its place's.
+    test(`A site's shell that is a use of ${what} keeps what it held under another instance`, async ({ page }) => {
+      await opened(page);
+      const counts = await page.evaluate(async (onFile) => {
+        const Shell = await window.rooted(onFile);
+        const element = document.createElement("div");
+        document.body.append(element);
+        const live = window.liveShell(Shell, element, { site: "rooted" });
+        await live.idle();
+        const seen = [];
+        const buy = (times) => {
+          const came = live.object.count;
+          while (times-- > 0) live.object.add();
+          seen.push([came, live.object.count]);
+        };
+        buy(2);
+        for (const [says, times] of [["", 3], ["id: basket", 0], ["id: another", 4], ['objectName: "third"', 1], ["", 0], ["id: another", 0], ["id: basket", 0]]) {
+          await live.drop(`import QtQuick\nimport Shop\n\nBasket { ${says} }\n`);
+          buy(times);
+        }
+        return seen;
+      }, onFile);
+      for (const said of await errors(page).all()) await expect(said).toBeHidden();
+      expect(counts).toEqual([
+        [0, 2],
+        [0, 3],
+        [2, 2],
+        [0, 4],
+        [0, 1],
+        [3, 3],
+        [4, 4],
+        [2, 2],
+      ]);
+    });
   }
+
+  test("A root that is another instance takes nothing of what the last one's objects hold, and the shell's own items inside it do", async ({ page }) => {
+    await opened(page);
+    const shell = (id) => `import QtQuick\nimport Shop\n\nPanel {\n    id: ${id}\n    Text { objectName: "words"; property int said: 0; text: "said " + said }\n}\n`;
+    const held = () =>
+      page.evaluate(() => {
+        const panel = window.scene;
+        return { opened: panel.opened, inner: window.named("inner").opacity, notes: panel.notes.count, words: window.named("words").text };
+      });
+    await dropped(page, shell("one"));
+    await page.evaluate(() => {
+      window.scene.opened = 7;
+      window.scene.notes.count = 5;
+      window.named("inner").opacity = 0.5;
+      window.named("words").said = 4;
+      window.flush();
+    });
+    await dropped(page, shell("two"));
+    expect(await held()).toEqual({ opened: 0, inner: 1, notes: 0, words: "said 4" });
+    await dropped(page, shell("one"));
+    await expect(errors(page)).toBeHidden();
+    expect(await held()).toEqual({ opened: 7, inner: 0.5, notes: 5, words: "said 4" });
+  });
+
+  test("A root that could not be shown is left with what it held", async ({ page }) => {
+    await opened(page);
+    const shell = (id) => `import QtQuick\nimport Shop\n\nBasket { id: ${id} }\n`;
+    await dropped(page, shell("one"));
+    await page.evaluate(() => {
+      window.one = window.scene;
+      window.one.add();
+    });
+    await dropped(page, shell("two"));
+    await page.evaluate(() => {
+      window.scene.add();
+      window.scene.add();
+      Object.defineProperty(window.one, "$mounted", {
+        configurable: true,
+        value: () => {
+          throw new Error("no room for it");
+        },
+      });
+    });
+    await dropped(page, shell("one"));
+    await expect(errors(page)).toContainText("no room for it");
+    expect(await page.evaluate(() => [window.one.count, window.scene.count])).toEqual([1, 2]);
+  });
 
   // A handler's animation is the use's, as all a use says is, though the
   // block it is on stays: also where the use sets a value of a block that is

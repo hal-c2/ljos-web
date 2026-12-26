@@ -19,6 +19,11 @@
 // object's in the new one, or nothing if it has none. Bindings and handlers
 // are the new file's.
 //
+// A root that is a held block (`Ljos/Blocks/held.js`) is the page's, not the
+// tree's: with another instance of the block in the old one's place, each
+// keeps what it and its own objects hold, and only what the shell wrote
+// inside it (`$wrote`) is given anything.
+//
 // Nothing here knows of a build tool: the Vite plugin calls `$reloaded` on a
 // save, and a page that compiles QML itself calls `reload`.
 import { $hot, asWritten, Copy, flush, made, mounted, slot } from "./object.ts";
@@ -106,11 +111,11 @@ function typeOf(object, reloaded, across = false) {
 // component around it.
 const opens = (object) => object.$row !== undefined || object.$props?.$levels !== undefined;
 
-// Every object of the tree under `root` by its key; `visit(object, key)`
-// is told of each, parents first.
+// Every object of the tree under `root` by its key; `visit(object, key, from)`
+// is told of each and of the one it was made in, parents first.
 function keyed(root, reloaded, visit, across = false) {
-  const walk = (object, key, scope) => {
-    visit(object, key);
+  const walk = (object, key, scope, from) => {
+    visit(object, key, from);
     const inner = opens(object) ? key : scope;
     const counts = new Map();
     for (const child of object.$born ?? []) {
@@ -127,7 +132,7 @@ function keyed(root, reloaded, visit, across = false) {
           own = `${key}/${type}:${nth}`;
         }
       }
-      walk(child, own, inner);
+      walk(child, own, inner, object);
     }
   };
   walk(root, "", "");
@@ -181,7 +186,11 @@ function pairedWith({ olds, all, records }, newRoot, New, across = false) {
   const spent = new Set();
   // An object made anew, and those below it, are new whatever their keys.
   const anew = new Set();
-  keyed(newRoot, New, (object, key) => {
+  // What is a held block's own.
+  const held = new Set();
+  const wrote = newRoot.$wrote;
+  keyed(newRoot, New, (object, key, from) => {
+    if (wrote && (!from || (held.has(from) && !wrote.includes(object)))) held.add(object);
     if (object.$parent && anew.has(object.$parent)) {
       anew.add(object);
       return;
@@ -199,7 +208,7 @@ function pairedWith({ olds, all, records }, newRoot, New, across = false) {
   // One map for the whole reload: a list two properties share stays one.
   const copies = new Map();
   for (const [old, object] of pairs) {
-    given(records.get(old), object, (value) => moved(value, all, pairs, copies));
+    if (old === object || !held.has(object)) given(records.get(old), object, (value) => moved(value, all, pairs, copies));
     if (records.get(old).focused) focused = object;
   }
   return focused;

@@ -130,6 +130,7 @@ function written(block, props, root, parent) {
     if (had) Object.defineProperty(place, "$born", had);
     else if (born) delete place.$born;
   }
+  if (!root) hide(block, "$wrote", made);
   const [name, list] = block.$props.$default ?? [];
   if (name) {
     const layer = override(block, name, { value: list ? made : (made.at(-1) ?? null) });
@@ -254,6 +255,9 @@ export function $held(Block, name) {
     const id = given.$self?.$id ?? (root ? undefined : rooted(given));
     const key = claim(root, `${name}#${id ?? named(given) ?? ""}`);
     const block = instanceOf(Block, key);
+    // What this use writes inside a shell's root, for a reload to tell from
+    // what is the block's own.
+    if (!root) hide(block, "$wrote", []);
     // Which names are groups (`font`) is the block's type's to say, as it is
     // `create`'s for one made where it is used: a group given whole drops
     // what a file on the way said of its members.
