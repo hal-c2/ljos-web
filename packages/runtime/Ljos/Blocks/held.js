@@ -44,33 +44,58 @@ const told = () => {
 };
 
 // A use of `block` in `shell`, from now until the owner it is made in goes.
-// All that ends with it ends in this one cleanup, in this order: what is done
-// here is done to the instance another use is about to have.
 function comes(block, name, shell) {
   const own = kept.get(block);
-  const use = { block, name, shell, owner: getOwner(), parts: [], saying: [], ends: [], place: null };
+  const use = { block, name, shell, owner: getOwner(), parts: [], saying: [], ends: [], place: null, failed: false };
   hushed(own.uses.at(-1));
   own.uses.push(use);
   uses.add(use);
   onCleanup(() => {
-    const last = own.uses.at(-1) === use;
-    own.uses.splice(own.uses.indexOf(use), 1);
     uses.delete(use);
-    hushed(use);
-    for (const end of use.ends) end();
-    const next = last && own.uses.at(-1);
-    if (next) for (const part of next.parts) spoken(next, part);
-    if (own.holder === use) {
-      own.holder = own.uses.findLast(({ place }) => place);
-      if (own.holder) own.holder.place.on();
-      else use.place.empty?.();
-      use.place.off();
-    }
-    use.place?.mark?.remove();
-    settle();
+    leaves(use);
+    tried(settle);
     told();
   });
   return use;
+}
+
+// What is done of one shell as another goes, or comes: that one has no part
+// in what goes wrong with it, so it is said and the rest is done.
+function tried(work) {
+  try {
+    work();
+    return true;
+  } catch (error) {
+    reportError(error);
+    return false;
+  }
+}
+
+// `use` is over. All that ends with it ends here, in this order: what is done
+// here is done to the instance another use is about to have. One the instance
+// cannot come back to has `failed`: it is over too, though its shell is still
+// there, and the instance goes to the one before that, or nowhere.
+function leaves(use) {
+  const own = kept.get(use.block);
+  const at = own.uses.indexOf(use);
+  if (at < 0) return;
+  own.uses.splice(at, 1);
+  hushed(use);
+  use.ends.forEach(tried);
+  const back = (next, work) => {
+    if (tried(work)) return;
+    next.failed = true;
+    leaves(next);
+  };
+  const next = own.uses.at(-1);
+  if (next && at === own.uses.length) back(next, () => next.parts.forEach((part) => spoken(next, part)));
+  if (own.holder === use) {
+    const to = (own.holder = own.uses.findLast(({ place }) => place));
+    if (to) back(to, () => to.place.on());
+    else use.place.empty();
+    tried(() => use.place.off());
+  }
+  use.place?.mark?.remove();
 }
 
 // What only one use at a time can say of the instance: `part` does it, in an
@@ -92,7 +117,7 @@ function spoken(use, part) {
 }
 
 function hushed(use) {
-  for (const end of use?.saying.splice(0) ?? []) end();
+  use?.saying.splice(0).forEach(tried);
 }
 
 // Gives the instance to `use`, whose place is `place`: `on` puts it there,
@@ -110,8 +135,9 @@ function takes(use, place) {
 }
 
 // What the shell shown in `element`, whose root is `root`, does not show
-// though it says so, as another shell has it: the uses of those blocks. A
-// block that is neither an item nor a node is nowhere, and in every shell.
+// though it says so, as another shell has it or it could not come back
+// (`failed`): the uses of those blocks. A block that is neither an item nor a
+// node is nowhere, and in every shell.
 export function waiting(root, element) {
   const at = [...uses].findLast(({ block, place }) => block === root && place?.element === element);
   const shell = at?.shell ?? root;
@@ -136,6 +162,7 @@ const Placed = defineType("Placed", QtObject, {
     const use = props.$use;
     const { block } = use;
     hide(self, "$use", use);
+    // What `mount` shows of a shell whose root this is (`made`, object.ts).
     hide(self, "$block", block);
     const parent = self.$parent;
     // The shell's root is where `mount` puts it (`rootPlace`).
@@ -186,6 +213,10 @@ function rootPlace(use, element, options, room) {
     off() {
       end?.();
       end = undefined;
+    },
+    // A root that goes leaves its element as it is, as any does (`mount`).
+    empty() {
+      if (use.failed) block.$node?.remove();
     },
   };
 }
@@ -281,8 +312,10 @@ function written(use, props, root, parent) {
   }
   const [name, list] = block.$props.$default ?? [];
   if (name) {
-    const layer = override(block, name, { value: list ? made : (made.at(-1) ?? null) });
-    use.ends.push(() => layer.remove());
+    says(use, () => {
+      const layer = override(block, name, { value: list ? made : (made.at(-1) ?? null) });
+      onCleanup(() => layer.remove());
+    });
     return;
   }
   if (!place.$add && made.length) console.warn(`${block.$type.typeName} has nowhere to put what a use of it writes inside it`);

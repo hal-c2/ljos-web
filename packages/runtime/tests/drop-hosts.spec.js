@@ -42,15 +42,16 @@ async function opened(page) {
           .map(([name, { element }]) => [name, element.querySelector(".ljos-live-host").textContent]),
       );
     window.objects = () => Object.fromEntries(Object.entries(hosts).map(([name, { live }]) => [name, live.object && live.object.count]));
-    // Has the next object of `block`'s type that is put in the page fail.
-    window.failing = (block) => {
+    // Has the next object of `block`'s type that is put in the page fail, or
+    // the next that `method` is asked of.
+    window.failing = (block, method = "$mounted") => {
       const { proto } = block.$type;
-      const own = Object.getOwnPropertyDescriptor(proto, "$mounted");
-      Object.defineProperty(proto, "$mounted", {
+      const own = Object.getOwnPropertyDescriptor(proto, method);
+      Object.defineProperty(proto, method, {
         configurable: true,
         value() {
-          if (own) Object.defineProperty(proto, "$mounted", own);
-          else delete proto.$mounted;
+          if (own) Object.defineProperty(proto, method, own);
+          else delete proto[method];
           throw new Error("no room for it");
         },
       });
@@ -315,6 +316,142 @@ test.describe("a mount that fails", () => {
       expect(found).toEqual({ said: "no room for it", same: true, left: 0 });
     });
   }
+});
+
+// The shell that lets go has done nothing wrong: it goes as any does. The one
+// the block cannot come back to does not show it, and says so.
+test.describe("a block that cannot be put back", () => {
+  test.use({ told: [/no room for it/] });
+  const LOST = "Basket could not be shown again. Your shell is shown";
+  const failing = (page, method) => run(page, (method) => window.failing(window.hosts.two.live.object, method), method);
+  const LEAVES = {
+    "shows another": (page, name) => show(page, name, 'Text { text: "else" }'),
+    "is taken off the page": (page, name) => gone(page, name),
+  };
+
+  for (const [how, leave] of Object.entries(LEAVES)) {
+    test(`is in no shell once the one that has it ${how}, until one shows it anew`, async ({ page }) => {
+      await opened(page);
+      await host(page, "one", "Basket { id: b }");
+      await host(page, "two", "Basket { id: b }");
+      await failing(page);
+      await leave(page, "two");
+      const two = how === "shows another" ? { two: "else" } : {};
+      expect(await seen(page)).toEqual({ one: "", ...two });
+      expect((await objects(page)).one).toBe(null);
+      await expect(status(page, "one")).toHaveText(LOST);
+      if (how === "shows another") {
+        await expect(alert(page, "two")).toBeHidden();
+        await expect(status(page, "two")).toHaveText("Your shell is shown");
+        expect(await run(page, () => window.hosts.two.live.text)).toContain("else");
+      }
+      await host(page, "three", "Basket { id: b }");
+      expect(await seen(page)).toEqual({ one: "", ...two, three: "Basket 0" });
+      await show(page, "one", "Basket { id: b }");
+      expect(await seen(page)).toEqual({ one: "Basket 0", ...two, three: "" });
+      await expect(status(page, "one")).toHaveText("Your shell is shown");
+    });
+  }
+
+  for (const [how, leave] of Object.entries(LEAVES)) {
+    test(`goes to the shell before that one, with what that shell says of it, when the one that has it ${how}`, async ({ page }) => {
+      await opened(page);
+      const shell = (name, width) => `Basket { id: b; width: ${width}; Accessible.name: "${name}"; Text { text: " ${name}" } }`;
+      await host(page, "one", shell("one", 70));
+      await host(page, "two", shell("two", 80));
+      await host(page, "three", shell("three", 90));
+      await run(page, () => window.failing(window.hosts.three.live.object));
+      await leave(page, "three");
+      const three = how === "shows another" ? { three: "else" } : {};
+      expect(await seen(page)).toEqual({ one: "Basket 0 one", two: "", ...three });
+      const said = await run(page, () => {
+        const { object } = window.hosts.one.live;
+        return [object.width, object.$node.getAttribute("aria-label")];
+      });
+      expect(said).toEqual([70, "one"]);
+      await expect(status(page, "one")).toHaveText("Your shell is shown");
+      await expect(status(page, "two")).toHaveText(LOST);
+      // It ended there: that shell going takes nothing from the one that has it.
+      await gone(page, "two");
+      expect(await seen(page)).toEqual({ one: "Basket 0 one", ...three });
+    });
+  }
+
+  test("for what its shell writes inside it, further in", async ({ page }) => {
+    await opened(page);
+    const shell = (name) => `Column { Basket { id: b; Text { text: " ${name}" } } }`;
+    await host(page, "one", shell("one"));
+    await host(page, "two", shell("two"));
+    await run(page, () => window.failing(window.hosts.two.live.object.children[0], "$add"));
+    await show(page, "two", 'Text { text: "else" }');
+    expect(await seen(page)).toEqual({ one: "", two: "else" });
+    expect(await run(page, () => window.hosts.one.live.object.children.length)).toBe(0);
+    await expect(status(page, "one")).toHaveText(LOST);
+    await expect(alert(page, "two")).toBeHidden();
+  });
+
+  test("is no reason for it to stay: one whose own cannot be taken off goes back", async ({ page }) => {
+    await opened(page);
+    const shell = (name) => `Basket { id: b; Text { text: " ${name}" } }`;
+    await host(page, "one", "Basket { id: b }");
+    await host(page, "two", shell("two"));
+    await failing(page, "$remove");
+    await show(page, "two", 'Text { text: "else" }');
+    expect((await seen(page)).two).toBe("else");
+    expect((await seen(page)).one).toContain("Basket 0");
+    await expect(alert(page, "two")).toBeHidden();
+    await expect(status(page, "one")).toHaveText("Your shell is shown");
+    await expect(status(page, "two")).toHaveText("Your shell is shown");
+  });
+});
+
+// What a waiting shell sets of a block stays, under what the one that has it
+// sets (docs/LJOS_WEB.md A9). What it writes inside does not show.
+test.describe("what a waiting shell says of a block", () => {
+  const listed = (name) => (name ? `Listed { id: l; Item { objectName: "${name}" } }` : "Listed { id: l }");
+  test("written inside it, in a property, is not there while another shell has it", async ({ page }) => {
+    await opened(page);
+    await host(page, "one", listed("one"));
+    expect(await seen(page)).toEqual({ one: "Listed one" });
+    await host(page, "two", listed());
+    expect(await seen(page)).toEqual({ one: "", two: "Listed " });
+    await show(page, "two", listed("two"));
+    expect(await seen(page)).toEqual({ one: "", two: "Listed two" });
+    await gone(page, "two");
+    expect(await seen(page)).toEqual({ one: "Listed one" });
+  });
+
+  test("set, is under what the other sets, however the block changes hands", async ({ page }) => {
+    await opened(page);
+    const shell = (width, height) => `Basket { id: b; width: ${width}${height ? `; height: ${height}` : ""} }`;
+    const size = (name) =>
+      run(
+        page,
+        (name) => {
+          const { object } = window.hosts[name].live;
+          return object && [object.width, object.height];
+        },
+        name,
+      );
+    await host(page, "one", shell(70, 30));
+    // A shell made while another has it, and a reload of that shell.
+    await host(page, "two", shell(80));
+    expect(await size("two")).toEqual([80, 30]);
+    await show(page, "two", shell(85, 50));
+    expect(await size("two")).toEqual([85, 50]);
+    // The one that waits, dropped again, has it, over the other.
+    await show(page, "one", shell(75));
+    expect(await size("one")).toEqual([75, 50]);
+    // The one that has it, dropped again.
+    await show(page, "one", shell(76));
+    expect(await size("one")).toEqual([76, 50]);
+    // Handed back.
+    await gone(page, "one");
+    expect(await size("two")).toEqual([85, 50]);
+    await gone(page, "two");
+    await host(page, "three", "Basket { id: b }");
+    expect(await size("three")).toEqual([120, 40]);
+  });
 });
 
 test.describe("what a block comes back to", () => {
