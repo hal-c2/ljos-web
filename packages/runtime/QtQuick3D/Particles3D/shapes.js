@@ -126,7 +126,7 @@ export const ParticleModelShape3D = defineType("ParticleModelShape3D", ParticleA
     self.$made = kept(self, () => {
       const component = self.delegate;
       if (!component?.$component) return null;
-      const { object, dispose } = instantiate(component, NOTHING, null, self.$owner);
+      const { object, dispose } = instantiate(component, NOTHING, null, self);
       onCleanup(dispose);
       return object?.$model ? object : null;
     });

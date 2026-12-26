@@ -265,11 +265,11 @@ function put(item, name, value) {
 // One item of a delegate's, or `plain`'s where the delegate makes none.
 function make(self, delegate, plain) {
   if (delegate) {
-    const made = instantiate(delegate, NOTHING, self, self.$owner);
+    const made = instantiate(delegate, NOTHING, self, self);
     if (made.object?.$node) return made;
     made.dispose();
   }
-  return instantiate(plain, NOTHING, self, self.$owner);
+  return instantiate(plain, NOTHING, self, self);
 }
 
 function discard(pool, from) {

@@ -49,7 +49,6 @@ export function repeating(name, base, { at, added, removed, own = false }) {
       };
       const rows = new Rows({
         self,
-        owner: self.$owner,
         parent: () => (own ? self : self.$parent),
         // Every row has its item, whether or not it can be seen.
         inserted(index, count) {

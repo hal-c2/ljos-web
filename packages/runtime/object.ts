@@ -93,6 +93,7 @@ export interface QObject {
   readonly $gone?: boolean;
   readonly $dispose?: () => void;
   readonly $destruction?: () => void;
+  readonly $words?: Words | null;
   // What a type gives its objects.
   $node?: HTMLElement | SVGElement | null;
   $contentItem?: QObject | null;
@@ -2388,6 +2389,62 @@ function declaredIn<T>(holder: QObject | null, make: () => T): T {
     declaring = outer;
   }
 }
+// The last words (`Component.onDestruction`) of the objects one component
+// has: a file's, or what a delegate or a loaded component makes. Kept apart
+// from the owners, which dispose what is in them as they reach it: all is told
+// before any of it goes. As Qt 6.11 tells it: of a component's own objects,
+// those in one before it and what its properties hold first of all; then of
+// the components made in it, the last made first.
+interface Words {
+  // The object the component makes.
+  of?: QObject;
+  up?: Words | null;
+  // Where in a component's own what an object's properties hold comes.
+  in?: Words;
+  own?: ((() => void) | Words)[];
+  inner?: Set<Words>;
+}
+let words: Words | null = null;
+// Whether the object made next is what a component made on demand makes.
+let fresh = false;
+function speaking<T>(as: Words | null, make: () => T): T {
+  const outer = words;
+  words = as;
+  try {
+    return make();
+  } finally {
+    words = outer;
+  }
+}
+const partOf = (at: Words | null): Words | null => at?.in ?? at;
+// A place in `at` for what is made later than what comes after it.
+function placeIn(at: Words | null): Words | null {
+  if (!at) return at;
+  const place = { in: partOf(at)!, own: [] };
+  (at.own ??= []).push(place);
+  return place;
+}
+// Only a component that has something to tell is known to what it is in, and
+// for as long as it is there.
+function known(at: Words): void {
+  const { of, up } = at;
+  if (!up || up.inner?.has(at)) return;
+  (up.inner ??= new Set()).add(at);
+  runWithOwner(of!.$owner!, () => onCleanup(() => up.inner!.delete(at)));
+  known(up);
+}
+function tellAll({ own = [], inner = [] as unknown as Set<Words> }: Words): void {
+  for (const said of own) typeof said === "function" ? said() : tellAll(said);
+  for (const at of [...inner].reverse()) tellAll(at);
+}
+// Tells an object that is to go, and everything in it, while they still have
+// their properties: once those are disposed, one that a handler is the first to
+// read has no owner, and one read before has the value it had then.
+function tellGoing(object: QObject | null | undefined): void {
+  if (object?.$words?.of === object) tellAll(object!.$words!);
+  else object?.$destruction?.();
+}
+
 // How many creations are under way, one in the work of another, and the
 // bindings that could not be evaluated in them: told of when all are done.
 let creating = 0;
@@ -2977,6 +3034,11 @@ const kindNow = (kind: string): void => {
 };
 
 function create(Type: QmlType, props: Props): QObject {
+  const outerWords = words;
+  // What the instance was given where it is written, whichever files the
+  // object is of: it is told of with what is written there.
+  let use = props.$given;
+  while (use?.$given) use = use.$given;
   if (props.$given) props = inherit(props, props.$given, (key) => Boolean(Type.groups[key]));
   if (props.$declare) Type = derive(Type, props.$declare);
   const self = props.$self ?? $object();
@@ -2990,6 +3052,15 @@ function create(Type: QmlType, props: Props): QObject {
   const apart = maker && getOwner() === makerFor ? maker : null;
   const outerMaker = maker;
   if (apart) maker = null;
+  if (fresh || (props.$is && outerWords)) {
+    fresh = false;
+    words = { of: self, up: partOf(outerWords) };
+    const children = use && Object.getOwnPropertyDescriptor(use, "children")?.get;
+    if (children) Object.defineProperty(use, "children", { get: () => speaking(outerWords, children) });
+  }
+  hidden(self, "$words", words);
+  const ours = props.$made ? placeIn(words) : null;
+  const theirs = use && ours && words !== outerWords ? placeIn(outerWords) : ours;
   kindNow(Type.typeName ?? "");
   try {
     const made = (): QObject => complete(() => {
@@ -3056,7 +3127,13 @@ function create(Type: QmlType, props: Props): QObject {
         const owner = getOwner();
         holding!.push(() =>
           runWithOwner(owner, () => {
-            for (const name of props.$made!) untrack(() => dynamic(self)[name]);
+            for (const name of props.$made!) {
+              const place = use && name in use ? theirs : ours;
+              const before = place?.own!.length;
+              speaking(place, () => untrack(() => dynamic(self)[name]));
+              // Told of the last first.
+              place?.own!.unshift(...place.own!.splice(before!));
+            }
           }),
         );
       }
@@ -3070,6 +3147,10 @@ function create(Type: QmlType, props: Props): QObject {
         };
         hidden(self, "$destruction", tell);
         onCleanup(tell);
+        if (words) {
+          (words.own ??= []).push(tell);
+          known(partOf(words)!);
+        }
       }
       // Whoever read the object before it existed reads it again.
       if (props.$self) self.$touch(next);
@@ -3081,6 +3162,7 @@ function create(Type: QmlType, props: Props): QObject {
     declaring = holder;
     heldNow = madeApart;
     maker = outerMaker;
+    words = outerWords;
   }
 }
 
@@ -3715,18 +3797,20 @@ export function instantiate(
   component: (data?: Props) => QObject | null,
   data?: Props,
   item?: QObject | null,
-  owner?: Owner | null,
+  // Whose it is, and so what it goes with: the item's it is made in, unless
+  // told. With `null` it is no one's.
+  by?: QObject | null,
 ): Instantiated {
   // What a layer's typed binding makes is its own even with a parent (`item`),
   // which is still where it is shown: the layer ends it once nothing holds it,
   // and then it is no longer in that parent, as one `destroy()` ends is not.
-  const layer = owner === undefined && maker && getOwner() === makerFor ? maker : null;
-  const under = owner !== undefined ? owner : (layer ?? item?.$owner ?? getOwner());
+  const layer = by === undefined && maker && getOwner() === makerFor ? maker : null;
+  const under = by !== undefined ? (by?.$owner ?? null) : (layer ?? item?.$owner ?? getOwner());
   // What the object makes as it is made is its own, not the maker's.
   const before = maker;
   maker = null;
   try {
-    const made = instantiateUnder(component, data, item, under);
+    const made = speaking((by ?? item)?.$words ?? null, () => instantiateUnder(component, data, item, under));
     const object = made.object;
     if (layer && item && object)
       runWithOwner(layer, () =>
@@ -3747,18 +3831,18 @@ function instantiateUnder(component: (data?: Props) => QObject | null, data: Pro
       try {
         instantiating++;
         let object: QObject | null;
+        const outer = fresh;
+        fresh = true;
         try {
           object = untrack(() => complete(() => inside(item ?? null, () => component(data)), "apart"));
         } finally {
           instantiating--;
+          fresh = outer;
         }
         // A view's row is what a reload knows its delegate by.
         if (object?.$born && typeof data?.$index === "number") hidden(object, "$row", data.$index);
-        // It is told while it still has its properties, as `destroy()` has it:
-        // once they are disposed, one that its handler is the first to read has
-        // no owner, and one that was read before has the value it had then.
         const end = () => {
-          object?.$destruction?.();
+          tellGoing(object);
           dispose();
         };
         return { object, dispose: end };
@@ -3808,6 +3892,7 @@ export function made(Component: Mountable, props: Props, reloadable?: boolean): 
   return createRoot((dispose) => {
     const outer = making;
     making = reloadable ? [] : null;
+    fresh = true;
     try {
       const declared = untrack(() => complete(() => Component(props)));
       // A shell whose root is a held block shows the block, not the note of
@@ -3816,12 +3901,17 @@ export function made(Component: Mountable, props: Props, reloadable?: boolean): 
       // What is done with the object once it is in the page (a Window
       // told where it is, the keyboard given back) is the root's too.
       const owner = getOwner();
-      return { object, dispose, within: <T>(act: () => T) => runWithOwner(owner, act) };
+      const end = () => {
+        tellGoing(declared);
+        dispose();
+      };
+      return { object, dispose: end, within: <T>(act: () => T) => runWithOwner(owner, act) };
     } catch (error) {
       dispose();
       throw error;
     } finally {
       making = outer;
+      fresh = false;
     }
   });
 }
@@ -4287,8 +4377,8 @@ export const QtObject = defineType("QtObject", null, {
         for (const holder of holders.get(this) ?? []) if (holder !== parent) holder.$remove?.(this);
         holders.delete(this);
         letGo(this, this.$held ?? []);
-        this.$destruction?.();
-        this.$dispose?.();
+        if (this.$dispose) this.$dispose();
+        else this.$destruction?.();
         flush();
       }, delay);
     },

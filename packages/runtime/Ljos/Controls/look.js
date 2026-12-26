@@ -47,7 +47,7 @@ export function ownScheme(self, Scheme, bound, roles, given) {
   let own = null;
   return () => {
     if (own && !own.$destroyed) return own;
-    own = instantiate(Scheme(), bindings(bound), null, self.$owner).object;
+    own = instantiate(Scheme(), bindings(bound), null, self).object;
     if (own) layRoles(own, given, roles);
     return own;
   };

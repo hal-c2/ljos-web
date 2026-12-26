@@ -574,8 +574,8 @@ function dimmed(self) {
   const own = self.$attached?.Overlay;
   const component = (own ? (modal ? own.modal : own.modeless) : null) ?? (modal ? overlay.modal : overlay.modeless);
   const made = component
-    ? instantiate(component, {}, overlay, self.$owner)
-    : instantiate(Rectangle, { color: modal ? MODAL_SHADE : MODELESS_SHADE }, overlay, self.$owner);
+    ? instantiate(component, {}, overlay, self)
+    : instantiate(Rectangle, { color: modal ? MODAL_SHADE : MODELESS_SHADE }, overlay, self);
   const dimmer = made.object;
   if (!dimmer?.$node) return made.dispose();
   overlay.$under(dimmer, self.$item);

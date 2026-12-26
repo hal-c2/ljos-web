@@ -190,7 +190,7 @@ function load(self, element) {
       element.begun = true;
       return object;
     };
-    const made = instantiate(begun, element.properties ?? NOTHING, self, self.$owner);
+    const made = instantiate(begun, element.properties ?? NOTHING, self, self);
     if (!isItem(made.object)) {
       made.dispose();
       element.init = true;

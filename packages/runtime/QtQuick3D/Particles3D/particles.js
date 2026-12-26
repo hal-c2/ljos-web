@@ -318,7 +318,7 @@ export const ModelParticle3D = defineType("ModelParticle3D", Particle3D, {
       ([component, system]) => {
         unmake();
         if (!component?.$component || !system) return;
-        const { object, dispose } = instantiate(component, NOTHING, system, self.$owner);
+        const { object, dispose } = instantiate(component, NOTHING, system, self);
         made = { object, dispose, above: system };
         // Every model there is in what was made is drawn for each.
         const each = (node) => {

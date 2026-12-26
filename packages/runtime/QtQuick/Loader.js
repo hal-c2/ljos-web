@@ -63,7 +63,7 @@ function unload(self, state) {
 // The component's object, as the Loader's item.
 function make(self, state, component, properties) {
   if (typeof component !== "function") return fail(self, "what was loaded is not a component");
-  const made = instantiate(component, properties ?? NOTHING, self, self.$owner);
+  const made = instantiate(component, properties ?? NOTHING, self, self);
   const item = made.object;
   state.dispose = made.dispose;
   // What `setSource` gave the item to start with.

@@ -26,7 +26,6 @@ export const MapItemView = defineType("MapItemView", Item, {
     self.$items = lazy(self, () => Object.freeze(self.children.filter((child) => child.$mapItem)), EMPTY);
     const rows = new Rows({
       self,
-      owner: self.$owner,
       parent: () => self,
       // Every row has its item, wherever on the Earth it is.
       inserted(index, count) {

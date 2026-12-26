@@ -68,7 +68,7 @@ function make(self, side) {
   if (mine.items[side]) return mine.items[side].object;
   const component = mine[side];
   if (typeof component !== "function") return null;
-  const made = instantiate(component, NOTHING, self, self.$owner);
+  const made = instantiate(component, NOTHING, self, self);
   const item = made.object;
   if (!item?.$node) {
     made.dispose();

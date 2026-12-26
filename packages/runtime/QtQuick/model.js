@@ -524,7 +524,7 @@ function defineRowRole(proto, name) {
   });
 }
 
-// `view` is what uses the rows: `{ owner, parent(), inserted(index, count),
+// `view` is what uses the rows: `{ self, parent(), inserted(index, count),
 // removed(index, count, rows, reset), moved(from, to, count) }` and,
 // optionally, `created(row)`, `going()`, `gone(row)`, `destroyed(row,
 // reset)`, `left()` and `anew()`; `reset` is true when every row goes at
@@ -533,11 +533,11 @@ function defineRowRole(proto, name) {
 // still has its index. Those that go otherwise are each `gone`, all of them
 // before one is `destroyed`, and then they have `left`.
 // A view that lays its rows out does not while they are `leaving`, and does
-// once they have left. `self`, if given, is what a row's `$view` is. A view
-// that takes all its rows down at once the last first, as a Repeater does,
-// says `last`. A row has `$index`, `$value` and, once made, `$item`: the
-// delegate's object. One that goes has `$at`, the index it is told to have
-// gone from.
+// once they have left. `self` is whose the rows are, and what a row's `$view`
+// is. A view that takes all its rows down at once the last first, as a
+// Repeater does, says `last`. A row has `$index`, `$value` and, once made,
+// `$item`: the delegate's object. One that goes has `$at`, the index it is
+// told to have gone from.
 export class Rows {
   constructor(view) {
     this.view = view;
@@ -653,7 +653,7 @@ export class Rows {
       row.$item = value;
       value.$delegate = row;
     } else {
-      const made = instantiate(this.make, row, this.view.parent(), this.view.owner);
+      const made = instantiate(this.make, row, this.view.parent(), this.view.self);
       row.$item = made.object;
       row.$dispose = made.dispose;
     }

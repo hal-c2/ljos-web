@@ -95,7 +95,7 @@ function remake(self, rows, index, names) {
   if (!names.includes(role)) return;
   const old = row.$item;
   const dispose = row.$dispose;
-  const made = instantiate(rows.make, row, rows.view.parent(), rows.view.owner);
+  const made = instantiate(rows.make, row, rows.view.parent(), rows.view.self);
   // Making it can run what takes the row away (a Component.onCompleted
   // outside a flush): the old object went with the row, and the new one
   // has no row to be in.

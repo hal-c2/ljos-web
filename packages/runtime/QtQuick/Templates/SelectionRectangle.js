@@ -134,7 +134,7 @@ function handle(self, component, topLeft) {
   making = self;
   let made;
   try {
-    made = instantiate(component, NOTHING, content, self.$owner);
+    made = instantiate(component, NOTHING, content, self);
   } finally {
     making = null;
   }
@@ -253,7 +253,6 @@ function shown(self) {
 function follow(self, target) {
   const mine = self.$selection;
   const content = target.$contentItem;
-  const owner = self.$owner;
   const made = [];
   const tap = instantiate(
     () =>
@@ -264,7 +263,7 @@ function follow(self, target) {
       }),
     NOTHING,
     content,
-    owner,
+    self,
   );
   const drag = instantiate(
     () =>
@@ -279,7 +278,7 @@ function follow(self, target) {
       }),
     NOTHING,
     content,
-    owner,
+    self,
   );
   made.push(tap.dispose, drag.dispose);
   const taps = tap.object;
