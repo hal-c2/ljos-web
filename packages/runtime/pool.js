@@ -42,6 +42,29 @@ export function endedBy(signal, said = "") {
   return [`ended by ${signal}, which this build did not send${why}`, said.trim()].filter(Boolean).join("\n");
 }
 
+// Calls `late` once `child` has run for `limit` milliseconds, or for that
+// long since the last `again()`. A build held up by other work comes to
+// the timer late, and before it has read what its children did meanwhile:
+// so it reads that first (a timer runs before what is waiting to be read,
+// an immediate after it), and a child that has ended by then, or was heard
+// from, is not out of time.
+export function deadline(child, limit, late) {
+  let heard = 0;
+  const timer = setTimeout(() => {
+    const before = heard;
+    setImmediate(() => {
+      if (heard === before && child.exitCode === null && child.signalCode === null) late();
+    });
+  }, limit);
+  return {
+    again() {
+      heard++;
+      timer.refresh();
+    },
+    clear: () => clearTimeout(timer),
+  };
+}
+
 // How many `name` in `env` asks to run at once, or undefined when it is
 // unset or empty and the caller's default stands. Anything else but a
 // whole number from 1 is refused rather than read as the default: a

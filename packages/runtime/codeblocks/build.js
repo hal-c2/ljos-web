@@ -17,7 +17,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpath
 import { availableParallelism, tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { highlightToHtml } from "lezer-ljos/html";
-import { askedJobs, endedBy, fittingJobs, pooled } from "../pool.js";
+import { askedJobs, deadline, endedBy, fittingJobs, pooled } from "../pool.js";
 import { kernelNamed } from "../vite.js";
 import { assemble, exampleFiles, packGiven, qtQml } from "./parse.js";
 
@@ -435,23 +435,24 @@ const run = (command, args, env, { limit = 600_000, each = false } = {}) =>
     const out = [];
     const err = [];
     let late = false;
-    const timer = setTimeout(() => {
+    const time = deadline(child, limit, () => {
       late = true;
       child.kill("SIGKILL");
-    }, limit);
+    });
     child.stdout.on("data", (chunk) => {
       out.push(chunk);
-      if (each && !late) timer.refresh();
+      if (each) time.again();
     });
     child.stderr.on("data", (chunk) => err.push(chunk));
     child.on("error", (error) => {
-      clearTimeout(timer);
+      time.clear();
       done({ status: null, stdout: "", stderr: "", error });
     });
     child.on("close", (status, signal) => {
-      clearTimeout(timer);
-      // One that ended by itself just as its time was up was not stopped.
-      late &&= signal !== null;
+      time.clear();
+      // One that ended by itself, or by another signal than this one's, just
+      // as its time was up was not stopped here.
+      late &&= signal === "SIGKILL";
       const stderr = Buffer.concat(err).toString("utf8");
       let error;
       if (late && !each) error = new Error(`it did not end within ${limit / 1000} s, and was stopped`);

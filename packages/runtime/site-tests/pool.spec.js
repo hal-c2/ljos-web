@@ -3,10 +3,11 @@
 // and the site they make is the same, byte for byte, however many ran
 // at once: the renders are put back in the order one at a time made
 // them before anything is written.
+import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { availableParallelism, tmpdir } from "node:os";
 import { join } from "node:path";
-import { askedJobs, cgroupHeadroom, fittingJobs, freeMemory } from "../pool.js";
+import { askedJobs, cgroupHeadroom, deadline, fittingJobs, freeMemory } from "../pool.js";
 import { buildSite, pooled, siteJobs, SiteError } from "../site.js";
 import { bundle, qmlc } from "./bundle.js";
 import { expect, part, test } from "./served.js";
@@ -180,6 +181,46 @@ test("a cgroup's room is the least any limit over it leaves: all each holds, les
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+// A busy build comes to a deadline late, with what its child did
+// before it still unread. Here it is held up past one, on purpose.
+test("a child is out of time only while it runs and is silent: one that something else ended, or that wrote, is not", async () => {
+  const LIMIT = 300;
+  const held = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+  const started = async (code) => {
+    const child = spawn(process.execPath, ["-e", code], { stdio: ["ignore", "pipe", "ignore"] });
+    const ended = new Promise((done) => child.on("close", (status, signal) => done(signal)));
+    await new Promise((done) => child.stdout.once("data", done));
+    return { child, ended };
+  };
+  const RUNNING = `process.stdout.write("up\\n"); setInterval(() => {}, 1000);`;
+
+  const other = await started(RUNNING);
+  let late = 0;
+  const others = deadline(other.child, LIMIT, () => late++);
+  process.kill(other.child.pid, "SIGKILL");
+  held(2 * LIMIT);
+  expect(await other.ended).toBe("SIGKILL");
+  others.clear();
+  expect(late, "ended by something else before its time was up").toBe(0);
+
+  // It writes while the build is held up, and has its time again.
+  const writer = await started(`process.stdout.write("up\\n"); setTimeout(() => process.stdout.write("more\\n"), ${LIMIT / 2}); setInterval(() => {}, 1000);`);
+  const writers = deadline(writer.child, LIMIT, () => {
+    late++;
+    writer.child.kill("SIGKILL");
+  });
+  let heard = 0;
+  writer.child.stdout.on("data", () => {
+    heard = performance.now();
+    writers.again();
+  });
+  held(3 * LIMIT);
+  expect(await writer.ended).toBe("SIGKILL");
+  writers.clear();
+  expect(late, "stopped once").toBe(1);
+  expect(performance.now() - heard, "a whole time after it last wrote").toBeGreaterThanOrEqual(LIMIT - 1);
 });
 
 test("a build that renders nothing does not read LJOS_SITE_JOBS", async () => {
