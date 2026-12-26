@@ -6,7 +6,6 @@
 // runs the type's `$arrange`, which says which rows are needed and where
 // they go. A row keeps its delegate for as long as it is needed: scrolling
 // makes the rows that come into view and nothing else.
-import { onCleanup } from "solid-js";
 import { defineType, derived, effect, instantiate, slot } from "../object.ts";
 import { Flickable } from "./Flickable.js";
 import { Item } from "./Item.js";
@@ -490,7 +489,7 @@ export const ItemView = defineType("ItemView", Flickable, {
         state.anew = false;
         changed();
       },
-      removed(index, count, gone, reset) {
+      removed(index, count) {
         const current = currentNow();
         if (current >= index + count) {
           setCurrent(self, state, current - count);
@@ -499,13 +498,13 @@ export const ItemView = defineType("ItemView", Flickable, {
           const taken = Math.min(index, rows.count - 1);
           state.emptied = taken < 0;
           setCurrent(self, state, taken);
-          state.was = gone.find((row) => row.$at === current);
         }
         self.$removed?.(state, index, count);
         state.fix = true;
         changed();
       },
       anew: () => (state.anew = true),
+      going: () => (state.was ??= rows.live.get(currentNow())),
       gone: (row) => notify(self, row.$item, "remove", "onRemove"),
       moved(from, to, count) {
         const current = currentNow();
@@ -519,7 +518,14 @@ export const ItemView = defineType("ItemView", Flickable, {
         if (fresh && row.$index >= fresh[0] && row.$index < fresh[0] + fresh[1]) state.added.push(row);
         state.dirty = true;
       },
-      destroyed(row) {
+      destroyed(row, reset) {
+        // It is the current one no more, and hears so before it ends. None
+        // is until all have left.
+        if (row === state.was && !reset) {
+          state.was = NOTHING;
+          touch(row, "index");
+          settle();
+        }
         if (row.$item?.$node) content.$remove(row.$item);
         self.$released?.(state, row);
         state.dirty = true;
@@ -527,7 +533,7 @@ export const ItemView = defineType("ItemView", Flickable, {
       left() {
         const { was } = state;
         state.was = undefined;
-        if (was) touch(was, "index");
+        for (const row of [was, rows.live.get(untrack(() => self.currentIndex))]) if (row) touch(row, "index");
         bump(next);
       },
       // A DelegateChooser chose again: the new item is laid out where the
@@ -554,7 +560,8 @@ export const ItemView = defineType("ItemView", Flickable, {
       laying: false,
       fix: false,
       emptied: false,
-      // The current row that was removed: what it says as it goes.
+      // The current row from before rows were removed until they have left:
+      // it is that while their indexes and the current one change.
       was: undefined,
       laidOut: false,
       // The current index the view last showed, and whether it has yet to
@@ -579,7 +586,6 @@ export const ItemView = defineType("ItemView", Flickable, {
       // The last row laid out in order, when no row has come or gone since.
       last: -1,
     });
-    onCleanup(() => rows.dispose());
     effect(
       () => {
         version();
@@ -640,6 +646,8 @@ export const attachedProperties = {
   isCurrentItem: derived((self) => {
     const row = self.$of.$delegate;
     const index = row?.index ?? -1;
-    return index < 0 ? Boolean(row) && row === row.$view?.$v?.was : index === row.$view?.currentIndex;
+    const current = row?.$view?.currentIndex;
+    const was = row?.$view?.$v?.was;
+    return was ? row === was : index >= 0 && index === current;
   }),
 };

@@ -207,11 +207,19 @@ function arrange(self, source) {
 }
 
 // Makes the proxy's rows the `wanted` ones, telling whoever follows it of
-// each row that went, moved or came, with the rows as they are by then.
-function show(self, wanted) {
+// each row that went, moved or came, with the rows as they are by then. What
+// it tells may have other rows wanted, which `stale` says: the rest is theirs.
+function show(self, wanted, stale) {
   const held = self.$elements;
+  // While some of those who follow have yet to hear of a row that came or
+  // moved, no other change can be told.
   const tell = (what, ...where) => {
-    for (const listener of self.$listeners) listener[what](...where);
+    self.$telling = true;
+    try {
+      for (const listener of self.$listeners) listener[what](...where);
+    } finally {
+      self.$telling = false;
+    }
   };
   const staying = new Set(wanted);
   for (let end = held.length; end > 0; ) {
@@ -223,6 +231,7 @@ function show(self, wanted) {
     while (start > 0 && !staying.has(held[start - 1])) start--;
     held.splice(start, end - start);
     tellGone(self.$listeners, start, end - start);
+    if (stale()) return;
     end = start;
   }
   const here = new Set(held);
@@ -233,6 +242,7 @@ function show(self, wanted) {
       const from = held.indexOf(element, at + 1);
       held.splice(at, 0, ...held.splice(from, 1));
       tell("moved", from, at, 1);
+      if (stale()) return;
     }
     at++;
   }
@@ -242,6 +252,7 @@ function show(self, wanted) {
     while (end < wanted.length && !here.has(wanted[end])) end++;
     held.splice(start, 0, ...wanted.slice(start, end));
     tell("inserted", start, end - start);
+    if (stale()) return;
     start = end - 1;
   }
 }
@@ -316,18 +327,28 @@ export const SortFilterProxyModel = defineType("SortFilterProxyModel", AbstractL
     let refused;
     let last;
     let known;
-    const put = (wanted) => {
-      if (anew) {
-        const { length } = self.$elements;
-        self.$elements = [];
-        cleared(self.$listeners, length);
+    // Shows what is wanted, and what is by the time that is told of: a row
+    // that goes can have its handler change the source or a filter. By then
+    // everyone knows that it went, so that is shown at once, inside this one.
+    const put = () => {
+      if (self.$telling) return;
+      let wanted;
+      const stale = () => over || last !== wanted;
+      while (stale() && !over) {
+        wanted = last;
+        if (anew) {
+          anew = false;
+          const { length } = self.$elements;
+          self.$elements = [];
+          cleared(self.$listeners, length);
+          if (stale()) continue;
+        }
+        if (known !== self.$source) {
+          known = self.$source;
+          for (const name of self.$roles) observer.role(name);
+        }
+        show(self, wanted, stale);
       }
-      anew = false;
-      if (known !== self.$source) {
-        known = self.$source;
-        for (const name of self.$roles) observer.role(name);
-      }
-      show(self, wanted);
       settle();
     };
     effect(
@@ -356,8 +377,8 @@ export const SortFilterProxyModel = defineType("SortFilterProxyModel", AbstractL
           // told, and a delegate whose row goes hears of it before the row
           // does: that is once all has settled. What was wanted last is
           // what is shown.
-          if (self.$elements.length) soon(() => !over && last === wanted && put(wanted));
-          else put(wanted);
+          if (self.$elements.length) soon(() => last === wanted && put());
+          else put();
         });
       },
     );

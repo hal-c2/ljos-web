@@ -1,7 +1,6 @@
 // MapItemView: a map's items for the rows of a model.
 //
 // It is an item over the whole map, and its delegates' items are in it.
-import { onCleanup } from "solid-js";
 import { defineType, derived, effect } from "../object.ts";
 import { lazy } from "../QtQuick/compute.ts";
 import { Item } from "../QtQuick/Item.js";
@@ -38,7 +37,6 @@ export const MapItemView = defineType("MapItemView", Item, {
       created: (row) => row.$item?.$node && self.$add(row.$item),
       destroyed: (row) => self.$remove(row.$item),
     });
-    onCleanup(() => rows.dispose());
     effect(
       () => {
         const model = modelOf(self.model);

@@ -198,6 +198,26 @@ test.describe("A Slot shows what the application contributes to it", () => {
       expect(await read(page, "slot", "count")).toBe(2);
       expect(thrown).toEqual([]);
     });
+
+    // What throws is what was shown before, and says nothing of what is.
+    test("A contribution whose last delegate throws as it goes shows its next one", async ({ page }) => {
+      const warnings = [];
+      page.on("console", (message) => message.type() === "warning" && warnings.push(message.text()));
+      await opened(page, "slotschanging");
+      expect(await read(page, "left", "children.0.text")).toBe("one");
+      await page.evaluate(async () => {
+        window.named("root").second = true;
+        window.flush();
+        // A withdrawal comes after what is running.
+        await new Promise((resolve) => setTimeout(resolve));
+        window.flush();
+      });
+      for (const side of ["left", "right"]) {
+        expect(await read(page, `${side}-slot`, "count"), side).toBe(1);
+        expect(await read(page, side, "children.0.text"), side).toBe("other");
+      }
+      expect(warnings).toEqual(["Contribution: Error: one at its end", "Contribution: Error: one at its end"]);
+    });
   });
 
   test.describe("Every Slot of a name shows its contributions", () => {
@@ -607,6 +627,26 @@ test.describe("A ShellLoader shows a user's shell, or the application's own when
       expect(await read(page, "loader", "status")).toBe(1);
       expect(await page.evaluate(() => window.named("loader").$node.children.length)).toBe(1);
       expect(thrown).toEqual([]);
+    });
+
+    // What throws is the shell before: it is said, and the next one stays.
+    test("A shell that throws as it is replaced takes nothing from the next one", async ({ page }) => {
+      const warnings = [];
+      page.on("console", (message) => message.type() === "warning" && warnings.push(message.text()));
+      await serve(page, {
+        "Shell.qml": 'import QtQuick\nRectangle {\n  objectName: "user-shell"\n  Component.onDestruction: { throw new Error("shell at its end") }\n}\n',
+        "Next.qml": 'import QtQuick\nRectangle { objectName: "next-shell" }\n',
+      });
+      await opened(page, "shellsfetched");
+      await settled(page);
+      await page.evaluate(() => {
+        window.named("loader").source = "user/Next.qml";
+        window.flush();
+      });
+      await until(() => named(page, "loader/next-shell")).toBe(true);
+      await until(() => warnings).toEqual([expect.stringMatching(/^ShellLoader: .*Shell\.qml:2: .*shell at its end/)]);
+      expect(await named(page, "loader/next-shell")).toBe(true);
+      expect(await read(page, "loader", "status")).toBe(1);
     });
 
     // A binding, which unlike a handler is left in the middle of being
