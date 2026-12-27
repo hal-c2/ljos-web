@@ -3,7 +3,8 @@
 // The browser loads and paints it. What QML reads of it is computed here as
 // Qt computes it: the size it would have been loaded at, which is the item's
 // implicit size, and the rectangle it is painted in.
-import { allowedUrl, guardedFetch, sourced } from "../guard.js";
+import { allowedUrl, guardedFetch, own, sourced } from "../guard.js";
+import { onCleanup } from "solid-js";
 import { signal } from "#kernel";
 import { awaited, defineType, derived, effect, flush, group, located } from "../object.ts";
 import { given, lazy, rules, sized } from "./compute.ts";
@@ -31,7 +32,9 @@ const SCALABLE = /\.svgz?(?:[?#]|$)|^data:image\/svg\+xml/i;
 // pictures the page waits for it.
 export function picture(url) {
   const [status, setStatus] = signal(LOADING);
-  const record = { url, status, width: 0, height: 0, scalable: SCALABLE.test(url), frames: null };
+  // `at` is where it was asked for, and `url` what it is painted from: where
+  // its file was read, that, of so many `bytes`. `users` items show it.
+  const record = { at: url, url, status, width: 0, height: 0, scalable: SCALABLE.test(url), frames: null, bytes: 0, users: 0 };
   let over;
   awaited(new Promise((resolve) => (over = resolve)));
   record.settle = (state) => {
@@ -40,29 +43,6 @@ export function picture(url) {
     flush();
   };
   return record;
-}
-
-// `.svgz`: a drawing, compressed. A browser shows one only when what serves
-// it says that it is compressed, which few do: it is opened here.
-const PACKED = /\.svgz(?:[?#]|$)/i;
-
-async function opened(url) {
-  const response = await guardedFetch(url);
-  if (!response.ok) throw new Error(`${url}: ${response.status}`);
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  // Already opened by the browser, where the server did say.
-  const packed = bytes[0] === 0x1f && bytes[1] === 0x8b;
-  const drawing = packed ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).blob() : bytes;
-  return URL.createObjectURL(new Blob([drawing], { type: "image/svg+xml" }));
-}
-
-// A picture named as a drawing that is none. Qt goes by what is in a file;
-// a browser goes by what the file is served as, which goes by its name. It
-// is handed to the browser again as nothing in particular, to look into.
-async function unnamed(url) {
-  const response = await guardedFetch(url);
-  if (!response.ok) throw new Error(`${url}: ${response.status}`);
-  return URL.createObjectURL(new Blob([await response.arrayBuffer()]));
 }
 
 // How many of QtSvg's units one of each is: it takes an inch for 90.
@@ -101,48 +81,90 @@ export function measured(root) {
   return { width, height, view };
 }
 
-// That size of the drawing at `url`, where it can be read.
-async function drawing(url) {
-  const parsed = new DOMParser().parseFromString(await (await guardedFetch(url)).text(), "image/svg+xml");
+// The file of `record` as the browser is to be given it, an empty one where
+// there is none, and nothing where the browser is to be given its address.
+async function read(record) {
+  // Few servers let a page read what is on another's. A drawing is tried:
+  // its size as Qt makes it is only in the file.
+  if (!record.scalable && new URL(record.at, document.baseURI).origin !== location.origin) return;
+  const response = await guardedFetch(record.at);
+  let file = response.ok ? await response.blob() : new Blob();
+  if (!record.scalable || !file.size) return file;
+  // `.svgz`: a drawing, compressed. A browser shows one only when what
+  // serves it says that it is compressed, which few do, and has opened it
+  // where that is said.
+  // The first byte tells: no text starts with gzip's.
+  const packed = new Uint8Array(await file.slice(0, 1).arrayBuffer())[0] === 0x1f;
+  if (packed) file = await new Response(file.stream().pipeThrough(new DecompressionStream("gzip"))).blob();
+  const parsed = new DOMParser().parseFromString(await file.text(), "image/svg+xml");
   const root = parsed.documentElement;
-  if (root.localName !== "svg" || parsed.querySelector("parsererror")) return null;
-  const size = measured(root);
-  return size && { width: size.width, height: size.height };
+  // Named as a drawing and none, so nothing that is made at any size asked
+  // for. Qt goes by what is in a file; a browser goes by what the file is
+  // served as, which goes by its name. It is given this one as nothing in
+  // particular, to look into.
+  record.scalable = root.localName === "svg" && !parsed.querySelector("parsererror");
+  if (!record.scalable) return new Blob([file]);
+  record.size = measured(root);
+  // A file the browser has at hand by its address is left there.
+  if (packed || !inPage(record.at)) return new Blob([file], { type: "image/svg+xml" });
 }
 
+// Whether the file at `url` is in the page already: in the address itself,
+// or given to a live example, which may be given another in its place.
+const inPage = (url) => url.startsWith("data:") || Boolean(own(url));
+
+// The part of a drawing an address names, `#` and all.
+const FRAGMENT = /#.*/s;
+const fragment = (url) => FRAGMENT.exec(url)?.[0] ?? "";
+
+// A picture is painted from what was loaded of it. A browser keeps what it
+// loaded from an address only as long as it likes, or not at all where the
+// server says so, and asks again for a style that names the address after
+// that: a picture that is there would be blank until the second answer. So
+// the file is read once, and it is what everything that paints the picture
+// is given. `element` is kept with it, for the browser to have it decoded.
+//
+// None is read in a prerender, whose `<img>` is never loaded.
 function fetched(url) {
   const record = picture(url);
-  const element = document.createElement("img");
-  let size = null;
+  const element = (record.element = document.createElement("img"));
   element.onload = () => {
-    record.width = element.naturalWidth;
-    record.height = element.naturalHeight;
-    if (record.scalable && size) Object.assign(record, size);
+    Object.assign(record, { width: element.naturalWidth, height: element.naturalHeight }, record.size);
     record.settle(READY);
   };
-  // A drawing is as big as Qt makes it, where the file can be read; one
-  // from somewhere that does not let a page read it, as the browser does.
-  // It is read before the browser is given it: what shows the picture is
-  // told of it as the browser has it, and paints it without waiting again.
-  const show = (address) => {
-    const shown = () => sourced(element, address);
-    if (record.scalable) drawing(address).then((found) => (size = found), () => {}).then(shown);
-    else shown();
-  };
   const failed = () => record.settle(ERROR);
-  element.onerror = failed;
-  if (record.scalable && !url.startsWith("data:")) {
-    element.onerror = () => {
-      element.onerror = failed;
-      // No drawing, so nothing that is made at any size asked for.
-      record.scalable = false;
-      unnamed(url).then((address) => sourced(element, (record.url = address)), failed);
-    };
-  }
-  if (!PACKED.test(url)) show(url);
-  // What is shown is what was opened.
-  else opened(url).then((address) => show((record.url = address)), failed);
+  const byAddress = () => {
+    letGo(record);
+    element.onerror = failed;
+    sourced(element, (record.url = url));
+  };
+  record.read = element.complete && (record.scalable || !inPage(url));
+  if (!record.read) byAddress();
+  else
+    read(record).then((file) => {
+      if (!file) return byAddress();
+      if (file.size) {
+        record.bytes = file.size;
+        record.file = URL.createObjectURL(file);
+        record.url = record.file + fragment(url);
+        unshown(record);
+      }
+      // No file, or let go of at once: nothing asks for it any more.
+      if (!record.bytes) return failed();
+      // A page may say it shows nothing but what has an address.
+      element.onerror = byAddress;
+      element.src = record.url; // guarded
+    }).catch(byAddress);
   return record;
+}
+
+// `then` is done too once it is known how the load of `record` ended.
+function ended(record, then) {
+  const { settle } = record;
+  record.settle = (state) => {
+    settle(state);
+    then();
+  };
 }
 
 // One load for every item that shows the same picture. `load` is how: an
@@ -152,16 +174,47 @@ export function shared(known, url, load) {
   if (!record) {
     known.set(url, (record = load(url)));
     // Not kept when it failed: the next item to ask tries again.
-    const forget = () => known.get(url) === record && record.status() === ERROR && known.delete(url);
-    record.settle = ((settle) => (state) => {
-      settle(state);
-      forget();
-    })(record.settle);
+    ended(record, () => known.get(url) === record && record.status() === ERROR && known.delete(url));
   }
   return record;
 }
 
 const pictures = new Map();
+
+// The files read of pictures no item shows: kept for the next item to ask,
+// those shown last, up to 32 MB of them.
+const spare = new Set();
+
+function letGo(record) {
+  URL.revokeObjectURL(record.file);
+  record.bytes = 0;
+  spare.delete(record);
+}
+
+function unshown(record) {
+  if (record.users || !record.bytes) return;
+  spare.add(record);
+  let room = 2 ** 25;
+  for (const each of [...spare].reverse()) {
+    // A load of an item's own (`cache: false`) is of no use to another.
+    if (pictures.get(each.at) === each) {
+      if ((room -= each.bytes) >= 0) continue;
+      pictures.delete(each.at);
+    }
+    letGo(each);
+  }
+}
+
+// `record` as the item that asks now shows it, until it asks again.
+function shownBy(record) {
+  record.users++;
+  spare.delete(record);
+  onCleanup(() => {
+    record.users--;
+    unshown(record);
+  });
+  return record;
+}
 
 // The picture at `url` once it is there, or is known not to come: for what
 // has a file at hand. Qt shows such a picture as its Image is made, so what
@@ -169,13 +222,7 @@ const pictures = new Map();
 // it, unless it was asked to before.
 export function ready(url) {
   const record = shared(pictures, url, fetched);
-  if (record.status() !== LOADING) return Promise.resolve();
-  return new Promise((resolve) => {
-    record.settle = ((settle) => (state) => {
-      settle(state);
-      resolve();
-    })(record.settle);
-  });
+  return new Promise((resolve) => (record.status() === LOADING ? ended(record, resolve) : resolve()));
 }
 
 // The picture once it is there, with its size; before that, no size.
@@ -265,7 +312,7 @@ export const ImageBase = defineType("ImageBase", Item, {
         const url = located(String(self.source ?? ""));
         if (!url) return null;
         // `cache: false`: a load of its own, whatever the others have.
-        return self.cache ? shared(self.$pictures, url, self.$load) : self.$load(url);
+        return shownBy(self.cache ? shared(self.$pictures, url, self.$load) : self.$load(url));
       }),
       whole: lazy(self, () => loaded(self), NONE),
       size: lazy(self, () => held(self), NONE),
@@ -310,52 +357,39 @@ function along(alignment, room, centre, far) {
 // Where the picture goes: the part of the item it is painted in (`box`),
 // and in that the rectangle one copy of it takes (`inner`).
 export function geometry(self) {
-  const pix = self.$image.size();
-  const width = self.width;
-  const height = self.height;
-  const mode = self.fillMode;
-  const shown = self.$image.painted();
-  const wide = mode === FIT ? shown.width : pix.width;
-  const tall = mode === FIT ? shown.height : pix.height;
+  const { width, height, fillMode: mode } = self;
+  const { width: wide, height: tall } = self.$image[mode === FIT || mode === CROP ? "painted" : "size"]();
   const x = along(self.horizontalAlignment, width - wide, 4, 2);
   const y = along(self.verticalAlignment, height - tall, 128, 64);
-  switch (mode) {
-    case FIT:
-      return { box: [x, y, wide, tall], inner: [0, 0, wide, tall], repeat: "no-repeat" };
-    case CROP:
-      return {
-        box: [0, 0, width, height],
-        inner: [
-          along(self.horizontalAlignment, width - shown.width, 4, 2),
-          along(self.verticalAlignment, height - shown.height, 128, 64),
-          shown.width,
-          shown.height,
-        ],
-        repeat: "no-repeat",
-      };
-    case TILE:
-      return { box: [0, 0, width, height], inner: [x, y, wide, tall], repeat: "repeat" };
-    case TILE_VERTICALLY:
-      return { box: [0, 0, width, height], inner: [0, y, width, tall], repeat: "repeat-y" };
-    case TILE_HORIZONTALLY:
-      return { box: [0, 0, width, height], inner: [x, 0, wide, height], repeat: "repeat-x" };
-    case PAD:
-      return {
-        box: [Math.max(x, 0), Math.max(y, 0), Math.min(wide, width), Math.min(tall, height)],
-        inner: [Math.min(x, 0), Math.min(y, 0), wide, tall],
-        repeat: "no-repeat",
-      };
-    default:
-      return { box: [0, 0, width, height], inner: [0, 0, width, height], repeat: "no-repeat" };
+  // All of the item, once, unless the fill mode says otherwise.
+  let box = [0, 0, width, height];
+  let inner = box;
+  let repeat = "no-repeat";
+  if (mode === FIT) {
+    box = [x, y, wide, tall];
+    inner = [0, 0, wide, tall];
+  } else if (mode === CROP) inner = [x, y, wide, tall];
+  else if (mode === TILE) {
+    inner = [x, y, wide, tall];
+    repeat = "repeat";
+  } else if (mode === TILE_VERTICALLY) {
+    inner = [0, y, width, tall];
+    repeat = "repeat-y";
+  } else if (mode === TILE_HORIZONTALLY) {
+    inner = [x, 0, wide, height];
+    repeat = "repeat-x";
+  } else if (mode === PAD) {
+    box = [Math.max(x, 0), Math.max(y, 0), Math.min(wide, width), Math.min(tall, height)];
+    inner = [Math.min(x, 0), Math.min(y, 0), wide, tall];
   }
+  return { box, inner, repeat };
 }
 
 // What a style paints `url` from: where the browser can load it (a file a
 // live example was given, from where it was given), its fragment kept.
 const address = (url) => {
-  const hash = url.indexOf("#");
-  const to = allowedUrl(hash < 0 ? url : url.slice(0, hash));
-  return `url(${JSON.stringify(to && hash >= 0 ? to + url.slice(hash) : to)})`;
+  const to = allowedUrl(url.replace(FRAGMENT, ""));
+  return `url(${JSON.stringify(to && to + fragment(url))})`;
 };
 // A drawing fills what it is painted in, as the picture Qt makes of it does:
 // left to itself the browser would keep its shape.
@@ -364,13 +398,23 @@ export const drawn = (record) =>
 // A mirrored picture is turned over where it is.
 const flipped = (self) =>
   self.mirror || self.mirrorVertically ? `scale(${self.mirror ? -1 : 1}, ${self.mirrorVertically ? -1 : 1})` : "";
-const rendering = (self) => (self.smooth ? "" : "pixelated");
 
-function face(self) {
-  const element = document.createElement("div");
+const HIDDEN = { display: "none", backgroundImage: "", borderImageSource: "" };
+
+// The element the item's picture is painted in: hidden until the picture is
+// there, and then of the style `look` makes of it.
+function face(self, look) {
+  const element = (self.$face = document.createElement("div"));
   element.className = "qq-image";
   self.$node.append(element);
-  return (self.$face = element);
+  effect(
+    () => {
+      const record = self.$image.record();
+      if (record?.status() !== READY) return HIDDEN;
+      return { display: "", transform: flipped(self), imageRendering: self.smooth ? "" : "pixelated", ...look(record) };
+    },
+    (style) => void Object.assign(element.style, style),
+  );
 }
 
 // A picture its author names (`Accessible.name`) is an `<img>` as well as
@@ -405,24 +449,21 @@ function named(self) {
   const attached = Accessible.attached?.(self);
   effect(
     () => {
-      const name = String(attached?.name ?? "");
-      if (!name) return null;
-      const record = self.$image.record();
-      const to = record ? allowedUrl(record.url) : "";
-      if (!to) return null;
+      const alt = String(attached?.name ?? "");
+      const record = alt && self.$image.record();
+      const src = record && allowedUrl(record.at);
+      if (!src) return null;
       // As it is loaded (`sourceSize`), before a cut: the picture the
       // address gives is the whole of it.
       const { width, height } = self.$image.whole();
-      return { name, to, width: width > 0 ? String(width) : null, height: height > 0 ? String(height) : null };
+      // Not asked for while the file is being read: the browser has it then.
+      return { ...(!(record.read && record.status() === LOADING) && { src }), alt, width, height };
     },
     (next) => {
       if (!next) return void pictureOf(self.$face)?.remove();
       const element = pictured(self);
-      const set = (attribute, value) => (value === null ? element.removeAttribute(attribute) : element.setAttribute(attribute, value));
-      set("src", next.to);
-      set("alt", next.name);
-      set("width", next.width);
-      set("height", next.height);
+      // A side that is nothing yet is not said.
+      for (const said in next) next[said] ? element.setAttribute(said, next[said]) : element.removeAttribute(said);
     },
   );
 }
@@ -469,48 +510,40 @@ export const Image = defineType("Image", ImageBase, {
     },
   },
   setup(self, props) {
-    const style = face(self).style;
     self.$image.painted = lazy(self, () => painted(self), NONE);
+    face(self, (record) => {
+      const { box, inner, repeat } = geometry(self);
+      const [left, top, width, height] = box;
+      let [x, y, wide, tall] = inner;
+      // A picture cut to a part is all of it, drawn so much bigger and
+      // further up and left that the part is where a picture would be:
+      // what an element shows of its background ends where it does. (A
+      // part cannot be repeated so: tiled, more of the picture shows.)
+      const part = cut(self);
+      const whole = self.$image.whole();
+      if (part && whole.width && whole.height) {
+        const across = wide / part.width;
+        const down = tall / part.height;
+        x -= part.x * across;
+        y -= part.y * down;
+        wide = whole.width * across;
+        tall = whole.height * down;
+      }
+      return {
+        left: `${left}px`,
+        top: `${top}px`,
+        width: `${width}px`,
+        height: `${height}px`,
+        // An animation paints its frames itself, in the same place.
+        backgroundImage: record.frames ? "" : address(drawn(record)),
+        backgroundSize: `${wide}px ${tall}px`,
+        backgroundPosition: `${x}px ${y}px`,
+        backgroundRepeat: repeat,
+      };
+    });
     // Only an item its author names has the `<img>` (`named`); asking for
     // the `Accessible` object of every other would make one for each.
     if (props && "Accessible$name" in props) named(self);
-    effect(
-      () => {
-        const record = self.$image.record();
-        if (!record || record.status() !== READY) return null;
-        // An animation paints its frames itself, in the same place.
-        const placed = { ...geometry(self), url: record.frames ? "" : drawn(record), flip: flipped(self), rendering: rendering(self) };
-        // A picture cut to a part is all of it, drawn so much bigger and
-        // further up and left that the part is where a picture would be:
-        // what an element shows of its background ends where it does. (A
-        // part cannot be repeated so: tiled, more of the picture shows.)
-        const part = cut(self);
-        const whole = self.$image.whole();
-        if (part && whole.width && whole.height) {
-          const [x, y, wide, tall] = placed.inner;
-          const across = wide / part.width;
-          const down = tall / part.height;
-          placed.inner = [x - part.x * across, y - part.y * down, whole.width * across, whole.height * down];
-        }
-        return placed;
-      },
-      (next) => {
-        style.display = next ? "" : "none";
-        if (!next) return void (style.backgroundImage = "");
-        const [left, top, width, height] = next.box;
-        const [x, y, wide, tall] = next.inner;
-        style.left = `${left}px`;
-        style.top = `${top}px`;
-        style.width = `${width}px`;
-        style.height = `${height}px`;
-        style.backgroundImage = next.url ? address(next.url) : "";
-        style.backgroundSize = `${wide}px ${tall}px`;
-        style.backgroundPosition = `${x}px ${y}px`;
-        style.backgroundRepeat = next.repeat;
-        style.transform = next.flip;
-        style.imageRendering = next.rendering;
-      },
-    );
   },
 });
 
@@ -533,36 +566,19 @@ export const BorderImage = defineType("BorderImage", ImageBase, {
   },
   enums: { Stretch: 0, Repeat: 1, Round: 2 },
   setup(self) {
-    const style = face(self).style;
-    style.borderStyle = "solid";
-    style.borderColor = "transparent";
-    effect(
-      () => {
-        const record = self.$image.record();
-        if (!record || record.status() !== READY) return null;
-        const { left, top, right, bottom } = self.border;
-        return {
-          url: record.url,
-          width: self.width,
-          height: self.height,
-          edges: [top, right, bottom, left].map((edge) => Math.max(Number(edge) || 0, 0)),
-          repeat: `${REPEATS[self.horizontalTileMode] ?? "stretch"} ${REPEATS[self.verticalTileMode] ?? "stretch"}`,
-          flip: flipped(self),
-          rendering: rendering(self),
-        };
-      },
-      (next) => {
-        style.display = next ? "" : "none";
-        if (!next) return void (style.borderImageSource = "");
-        style.width = `${next.width}px`;
-        style.height = `${next.height}px`;
-        style.borderWidth = next.edges.map((edge) => `${edge}px`).join(" ");
-        style.borderImageSource = address(next.url);
-        style.borderImageSlice = `${next.edges.join(" ")} fill`;
-        style.borderImageRepeat = next.repeat;
-        style.transform = next.flip;
-        style.imageRendering = next.rendering;
-      },
-    );
+    face(self, (record) => {
+      const { left, top, right, bottom } = self.border;
+      const edges = [top, right, bottom, left].map((edge) => Math.max(Number(edge) || 0, 0));
+      return {
+        width: `${self.width}px`,
+        height: `${self.height}px`,
+        borderStyle: "solid",
+        borderColor: "transparent",
+        borderWidth: edges.map((edge) => `${edge}px`).join(" "),
+        borderImageSource: address(record.url),
+        borderImageSlice: `${edges.join(" ")} fill`,
+        borderImageRepeat: `${REPEATS[self.horizontalTileMode] ?? "stretch"} ${REPEATS[self.verticalTileMode] ?? "stretch"}`,
+      };
+    });
   },
 });

@@ -1,0 +1,163 @@
+// A picture is painted with what was loaded of it. A browser keeps a picture
+// only as long as it likes, and asks for it again when a style names its
+// address after that: an item that says its picture is there would be blank
+// until the second answer. So the browser is made to forget the pictures
+// between their load and their first painting, and each address is answered
+// once: any later request waits for as long as the test runs.
+import { readFile } from "node:fs/promises";
+import { gzipSync } from "node:zlib";
+import { expect, open, test } from "./open.js";
+import { pixels } from "./pixels.js";
+
+const RED = "255 0 0";
+const READY = 1;
+const LOADING = 2;
+const ERROR = 3;
+const DRAWING = `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="#ff0000"/></svg>`;
+const flag = () => readFile(new URL("./assets/flag.png", import.meta.url));
+
+// The middle of each one's left half, by its file.
+const MIDDLES = {
+  "plain.png": [10, 10],
+  "tiled.png": [60, 10],
+  "named.png": [110, 10],
+  "drawing.svg": [160, 10],
+  "packed.svgz": [210, 10],
+  "border.png": [10, 60],
+  "icon.png": [60, 60],
+  "tinted.png": [110, 60],
+  "patch.png": [160, 60],
+  "mask.png": [210, 60],
+};
+
+test("a picture is painted with what was loaded of it, not with another load", async ({ page }) => {
+  const answers = {
+    png: { contentType: "image/png", body: await flag() },
+    svg: { contentType: "image/svg+xml", body: DRAWING },
+    svgz: { contentType: "application/octet-stream", body: gzipSync(DRAWING) },
+  };
+  const asked = [];
+  await page.route("**/once/*", (route) => {
+    const file = new URL(route.request().url()).pathname.split("/").pop();
+    const first = !asked.includes(file);
+    asked.push(file);
+    if (first) return route.fulfill(answers[file.split(".").pop()]);
+  });
+  await open(page, "onceloaded");
+  await page.evaluate(() => (window.scene.from = "/once"));
+  await expect.configure({ soft: true }).poll(() => page.evaluate(() => window.scene.statuses()), { timeout: 5000 }).toEqual(Array(9).fill(READY));
+  await page.evaluate(() => new Promise((painted) => requestAnimationFrame(() => requestAnimationFrame(painted))));
+  await (await page.context().newCDPSession(page)).send("Network.clearBrowserCache");
+  await page.evaluate(() => window.scene.show());
+  const names = Object.keys(MIDDLES);
+  const seen = await pixels(page, Object.values(MIDDLES));
+  expect.soft(Object.fromEntries(names.map((name, at) => [name, seen[at]]))).toEqual(Object.fromEntries(names.map((name) => [name, RED])));
+  // The unseen `<img>` of a named picture has its address, for what reads
+  // the page's HTML: a request of its own where nothing may be kept.
+  expect(asked.toSorted()).toEqual([...names, "named.png"].toSorted());
+});
+
+// `scene.from = url`, and how the picture's load ends.
+async function shows(page, url) {
+  await page.evaluate((url) => (window.scene.from = url), url);
+  await expect.poll(() => page.evaluate(() => window.scene.status), { timeout: 5000 }).not.toBe(LOADING);
+  return page.evaluate(() => window.scene.status);
+}
+
+// What is asked for at `where`, in the order it is, each given `answer`.
+async function served(page, where, answer) {
+  const asked = [];
+  await page.route(where, (route) => {
+    asked.push(route.request().url().split("/").pop());
+    return route.fulfill(answer);
+  });
+  return asked;
+}
+
+test.describe("a picture that is not there is asked for once", () => {
+  test.use({ told: [/status of 404/] });
+  for (const file of ["gone.png", "gone.svg", "gone.svgz"])
+    test(file, async ({ page }) => {
+      const asked = await served(page, "**/once/*", { status: 404, body: "" });
+      await open(page, "oneload");
+      expect(await shows(page, `/once/${file}`)).toBe(ERROR);
+      expect(asked).toEqual([file]);
+    });
+});
+
+test("a picture from elsewhere, which the page may not read, is asked for once", async ({ page }) => {
+  const asked = await served(page, "http://elsewhere.invalid/*", { contentType: "image/png", body: await flag() });
+  await open(page, "oneload");
+  expect(await shows(page, "http://elsewhere.invalid/flag.png")).toBe(READY);
+  expect(await pixels(page, [[10, 10]])).toEqual([RED]);
+  expect(asked).toEqual(["flag.png"]);
+});
+
+// Each way a page can say so: what it may show, and what it may read.
+for (const policy of ["img-src 'self' data:", "connect-src 'none'"])
+  test.describe(`a page whose policy is ${policy}`, () => {
+    test.use({ told: [/Content Security Policy/] });
+    test("shows its pictures by their addresses", async ({ page }) => {
+      await served(page, "**/once/*.png", { contentType: "image/png", body: await flag() });
+      await served(page, "**/once/*.svg", { contentType: "image/svg+xml", body: DRAWING });
+      await open(page, "oneload");
+      await page.evaluate((policy) => {
+        const said = document.createElement("meta");
+        said.httpEquiv = "Content-Security-Policy";
+        said.content = policy;
+        document.head.append(said);
+      }, policy);
+      for (const file of ["flag.png", "flag.svg"]) {
+        expect(await shows(page, `/once/${file}`)).toBe(READY);
+        expect(await pixels(page, [[10, 10]])).toEqual([RED]);
+      }
+    });
+  });
+
+test.describe("the files kept", () => {
+  // How many the page holds, by the addresses it made for them.
+  const holding = (page) => page.evaluate(() => window.holding.size);
+
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      window.holding = new Set();
+      const { createObjectURL, revokeObjectURL } = URL;
+      URL.createObjectURL = (file) => {
+        const url = createObjectURL.call(URL, file);
+        window.holding.add(url);
+        return url;
+      };
+      URL.revokeObjectURL = (url) => {
+        window.holding.delete(url);
+        revokeObjectURL.call(URL, url);
+      };
+    });
+  });
+
+  test("a load of an item's own is let go of once the item shows another", async ({ page }) => {
+    await served(page, "**/once/*", { contentType: "image/png", body: await flag() });
+    await open(page, "oneload");
+    await page.evaluate(() => (window.scene.kept = false));
+    const before = await holding(page);
+    for (const file of ["one.png", "two.png", "three.png"]) expect(await shows(page, `/once/${file}`)).toBe(READY);
+    expect(await holding(page)).toBe(before + 1);
+    await page.evaluate(() => (window.scene.from = ""));
+    await expect.poll(() => holding(page)).toBe(before);
+  });
+
+  test("those no item shows are kept for the next, the last ones up to 32 MB", async ({ page }) => {
+    // A picture ends where it says; what follows only makes the file big.
+    const big = Buffer.concat([await flag(), Buffer.alloc(12e6)]);
+    const asked = await served(page, "**/once/*", { contentType: "image/png", body: big });
+    await open(page, "oneload");
+    const before = await holding(page);
+    for (const file of ["one.png", "two.png", "three.png", "four.png"]) expect(await shows(page, `/once/${file}`)).toBe(READY);
+    // The fourth is shown; the third and the second are as many as fit.
+    expect(await holding(page)).toBe(before + 3);
+    // One that is kept is there at once, and one let go of is loaded again.
+    expect(await page.evaluate(() => ((window.scene.from = "/once/two.png"), window.scene.status))).toBe(READY);
+    expect(await pixels(page, [[10, 10]])).toEqual([RED]);
+    expect(await shows(page, "/once/one.png")).toBe(READY);
+    expect(asked).toEqual(["one.png", "two.png", "three.png", "four.png", "one.png"]);
+  });
+});
