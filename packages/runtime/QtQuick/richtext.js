@@ -2,7 +2,7 @@
 // string made at run time, often from data, so it is never given to the page
 // as it is: it is parsed apart from it, and the elements Qt knows are built
 // again with nothing in them that loads a script or leaves the page.
-import { shellShown } from "../guard.js";
+import { own, shellShown } from "../guard.js";
 import { css } from "./color.ts";
 import { rules } from "./compute.ts";
 import { dress, fonts, metrics, resized } from "./font.ts";
@@ -24,22 +24,21 @@ rules(`
 .qq-markup h1 { font-size: 2em; }
 .qq-markup h2 { font-size: 1.5em; }
 .qq-markup h3 { font-size: 1.2em; }
-.qq-markup h4 { font-size: 1em; }
 .qq-markup h5 { font-size: 0.8em; }
 .qq-markup h6 { font-size: 0.7em; }
+.qq-markup :is(img, canvas) { vertical-align: bottom; }
 .qq-markup big { font-size: 1.2em; }
 .qq-markup small { font-size: 0.8em; }
-.qq-markup :is(pre, code, tt, kbd, samp) { font-family: monospace; font-size: 1em; }
-.qq-markup :is(pre, code, tt, kbd, samp), .qq-markup :is(pre, code, tt, kbd, samp) * { line-height: var(--qq-mono-line); }
+.qq-markup :is(pre, code, kbd, samp) { font-family: monospace; font-size: 1em; }
+.qq-markup :is(pre, code, kbd, samp), .qq-markup :is(pre, code, kbd, samp) * { line-height: var(--qq-mono-line); }
 .qq-markup :is(ul, ol) { padding-left: 40px; }
 .qq-markup dd { margin-left: 40px; }
 .qq-markup a { color: var(--qq-link); text-decoration: underline; cursor: pointer; pointer-events: auto; }
-.qq-rich :is(p, ul, ol, dl, pre, table) { margin: 12px 0; }
+.qq-rich :is(p, h4, ul, ol, dl, pre, table) { margin: 12px 0; }
 .qq-rich blockquote { margin: 12px 40px; }
 .qq-rich h1 { margin: 18px 0 12px; }
 .qq-rich h2 { margin: 16px 0 12px; }
 .qq-rich h3 { margin: 14px 0 12px; }
-.qq-rich h4 { margin: 12px 0; }
 .qq-rich :is(h5, h6) { margin: 12px 0 4px; }
 .qq-rich > :first-child { margin-top: 0; }
 .qq-rich > :last-child { margin-bottom: 0; }
@@ -57,14 +56,12 @@ const KNOWN = new Set(
 
 // Of those, the ones that are text: the rest are left out, with what is in
 // them (`script`, `style`, `head`) or without (`html`, `body`, `qt`).
-const DROPPED = new Set(["script", "style", "head", "title", "meta", "link"]);
-const KEPT = new Set([...KNOWN].filter((name) => !DROPPED.has(name) && !["html", "body", "qt"].includes(name)));
-// A picture in more than one format, which the browser picks from: kept
+const DROPPED = /^(script|style|head|title|meta|link)$/;
+// A picture in more than one format, which the browser picks from, is kept
 // once a string is rich text, though Qt's parser does not know it, so a
 // string that opens with one is not taken for rich text by it. A
 // `source` stands only in a `picture`, and only for a picture.
-KEPT.add("picture");
-KEPT.add("source");
+const kept = (name) => /^(picture|source)$/.test(name) || (KNOWN.has(name) && !/^(html|body|qt)$/.test(name));
 const pictured = (node) => node.parentNode?.localName === "picture" && /^(image\/[\w.+-]+)?$/i.test(node.getAttribute("type") ?? "");
 // Renamed: elements HTML no longer has, and an `a` that is not a link the
 // browser follows.
@@ -75,8 +72,7 @@ const AS = { font: "span", center: "div", nobr: "span", tt: "code" };
 // reads a scheme is stripped here first, so a hidden one is seen.
 export function followable(href) {
   const read = String(href).replace(/[\t\n\r]/g, "").replace(/^[\x00-\x20]+/, "");
-  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(read)?.[1]?.toLowerCase();
-  return scheme === undefined || scheme === "http" || scheme === "https" || scheme === "mailto";
+  return !/^[a-z][a-z0-9+.-]*:/i.test(read) || /^(https?|mailto):/i.test(read);
 }
 
 const letter = (char) => /[\p{L}\p{N}]/u.test(char);
@@ -121,27 +117,10 @@ export function mightBeRichText(text) {
 
 // What a `style` attribute may say: how text looks, nothing that fetches or
 // that takes an element out of its place.
-const STYLES = [
-  "color",
-  "background-color",
-  "font-family",
-  "font-size",
-  "font-weight",
-  "font-style",
-  "text-decoration",
-  "text-align",
-  "vertical-align",
-  "white-space",
-  "margin-top",
-  "margin-right",
-  "margin-bottom",
-  "margin-left",
-  "padding-top",
-  "padding-right",
-  "padding-bottom",
-  "padding-left",
-  "text-indent",
-];
+const STYLES = (
+  "color background-color font-family font-size font-weight font-style text-decoration text-align text-indent vertical-align " +
+  "white-space margin-top margin-right margin-bottom margin-left padding-top padding-right padding-bottom padding-left"
+).split(" ");
 
 // `<font size>`: 1 to 7, 3 being the text's own size, or a step from it.
 const SIZES = [0.7, 0.8, 1, 1.2, 1.5, 2, 2.4];
@@ -167,7 +146,7 @@ function copy(from, to, name, inert, qt) {
     const tokens = (read("class") ?? "").split(/\s+/).filter((token) => /^tok-[A-Za-z]+$/.test(token));
     if (tokens.length) to.className = tokens.join(" ");
   }
-  qt?.lineHeight(from, style, name);
+  qt?.lineHeight(from, to, name);
   if (read("align") && name !== "img") style.textAlign = read("align");
   if (read("bgcolor")) style.backgroundColor = css(read("bgcolor"));
   if (name === "font") {
@@ -206,13 +185,15 @@ function copy(from, to, name, inert, qt) {
     if (/^(lazy|eager)$/.test(loading)) to.setAttribute("loading", loading);
     if (/^(async|sync|auto)$/.test(decoding)) to.setAttribute("decoding", decoding);
     const src = read("src");
-    if (!inert && src) to.src = fits.get(src) ?? src; // guarded
+    // A live example's own file is no address until the other half is here,
+    // which knows where the browser has it (richstyle.js `located`).
+    if (!inert && src && (qt || !own(src))) to.src = fits.get(src) ?? src; // guarded
     // Empty, it says the picture is decoration: kept, not dropped.
     if (from.hasAttribute("alt")) to.alt = read("alt");
     style.width = pixels(read("width"));
     style.height = pixels(read("height"));
     const align = read("align");
-    if (align) style.verticalAlign = { top: "top", middle: "middle", bottom: "baseline" }[align] ?? "";
+    if (/^(top|middle)$/.test(align)) style.verticalAlign = align;
   } else if (name === "source") {
     // Its pictures are fetched as an img's are: only while markup loads.
     if (!inert) same("srcset"); // guarded
@@ -222,7 +203,7 @@ function copy(from, to, name, inert, qt) {
     same("border", "cellspacing", "cellpadding");
     style.width = pixels(read("width"));
   } else if (name === "td" || name === "th") {
-    if (read("colspan")) to.colSpan = Number(read("colspan")) || 1;
+    same("colspan");
     if (read("rowspan")) to.rowSpan = Number(read("rowspan")) || 1;
     style.width = pixels(read("width"));
     if (read("valign")) style.verticalAlign = read("valign");
@@ -237,8 +218,8 @@ function rebuild(from, to, inert, qt) {
     if (node.nodeType === 3) to.append(node.data);
     if (node.nodeType !== 1) continue;
     const name = node.localName;
-    if (DROPPED.has(name) || (name === "source" && !pictured(node))) continue;
-    if (!KEPT.has(name)) {
+    if (DROPPED.test(name) || (name === "source" && !pictured(node))) continue;
+    if (!kept(name)) {
       rebuild(node, to, inert, qt);
       continue;
     }
@@ -250,14 +231,18 @@ function rebuild(from, to, inert, qt) {
 }
 
 // Rich text's other half (richedit.js): a TextEdit's rich text, and what Qt
-// reads of a style that the browser does not, a head's `<style>` and a
-// block's line height. Most pages have none of these, so it is loaded when
-// one is first wanted, and what was built without it is built again once it
-// has come (`styledYet` is read, and so heard, only by markup that has
-// either). What a page's making asks for it waits for (`awaitedLoad`), so a
-// prerender writes it as it will be and a hydration takes it over as
-// written; what waits for the scene (`busy`) waits for it too.
-const QT_STYLED = /<style|line-height/i;
+// reads of a style that the browser does not, a head's `<style>`, a block's
+// line height and the lines pictures are on. Most pages have none of these,
+// so it is loaded when one is first wanted, and what was built without it is
+// built again once it has come (`styledYet` is read, and so heard, only by
+// markup that has one). What a page's making asks for it waits for
+// (`awaitedLoad`), so a prerender writes it as it will be and a hydration
+// takes it over as written; what waits for the scene (`busy`) waits for it too.
+//
+// A picture that is all of the markup needs none of it, but for a live
+// example's own file: that has a scheme (`:`), as no server has it.
+const ALONE = /^(<picture>(<source [^<>]*>)*)?<img [^<>:]*>(<\/picture>)?$/;
+const qtStyled = (markup) => /<style|line-height|<im(?:g|age)\b/i.test(markup) && !ALONE.test(markup);
 let half = null;
 let asked = null;
 const [came, come] = signal(false);
@@ -283,8 +268,8 @@ export function richHalf() {
 }
 // The half once it has come, read by nothing that is to hear it come.
 export const loaded = () => half;
-export const styledYet = (markup) => QT_STYLED.test(markup) && came();
-const qtStyles = (markup) => (QT_STYLED.test(markup) ? (half ?? untrack(richHalf)) : null);
+export const styledYet = (markup) => qtStyled(markup) && came();
+const qtStyles = (markup) => (qtStyled(markup) ? (half ?? untrack(richHalf)) : null);
 
 const parser = new DOMParser();
 const built = new Map();
@@ -311,12 +296,13 @@ export function elements(markup) {
   if (!fragment) {
     fragment = aside().createDocumentFragment();
     const parsed = parser.parseFromString(markup, "text/html");
-    styles?.cascade(parsed);
+    styles?.readied(parsed);
     rebuild(parsed.body, fragment, inert, styles);
     if (built.size > 256) built.clear();
     built.set(key, fragment);
   }
   const copied = fragment.cloneNode(true);
+  styles?.located(copied, fits);
   return document.implementation ? document.adoptNode(copied) : copied;
 }
 
@@ -452,6 +438,7 @@ export function arrive(event) {
   const source = image.currentSrc || image.src;
   if (!source) return;
   fit(image);
+  if (event.type === "error") return;
   const arrival = `${image.naturalWidth}x${image.naturalHeight} ${source}`;
   const was = chosen.get(image);
   chosen.set(image, arrival);
@@ -477,8 +464,14 @@ function awaited(image) {
     fit(image);
     return false;
   }
-  image.addEventListener("load", arrive, { once: true });
+  hear(image, true);
   return true;
+}
+
+// Neither a load nor an error bubbles: they are heard on their way down. One
+// the browser does not show may be a drawing it only cannot read.
+export function hear(element, once) {
+  for (const type of ["load", "error"]) element.addEventListener(type, arrive, { capture: true, once });
 }
 
 let bench;
@@ -497,6 +490,8 @@ const waiting = new WeakMap();
 // of its widest line, its height, its lines, where its first baseline is.
 // An element is the only thing that can tell: the browser sets rich text.
 export function survey(markup, look) {
+  // No higher than the picture is (richstyle.js has it for any other markup).
+  if (look.kind === 2 && ALONE.test(markup)) look.line = 0;
   const { kind, font, line, mono, limit, mode, most, elide } = look;
   const inert = markupInert();
   // Only markup with a picture in it is measured again when one arrives:
@@ -529,18 +524,24 @@ export function survey(markup, look) {
   // A box with no width is no line of its own, but in text that keeps its
   // line breaks it is an empty line, which Qt counts.
   const empty = new Set();
+  let lead;
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    if (node.nodeType === 3) {
-      range.selectNodeContents(node);
+    if (node.nodeType === 3 || node.localName === "br") {
+      range.selectNode(node);
       const found = range.getClientRects();
-      if (found.length) runs.push({ node, box: found[0] });
+      if (found.length) {
+        runs.push({ node, box: found[0] });
+        lead ??= runs[0];
+      }
       boxes.push(...found);
       const flat = [...found].filter((each) => each.width === 0);
       if (flat.length && /^(pre|break)/.test(getComputedStyle(node.parentElement).whiteSpace)) {
         for (const each of flat) empty.add(each);
       }
     } else if ((node.localName === "img" && node.style.display !== "none") || node.localName === "canvas") {
-      boxes.push(node.getBoundingClientRect()); // a picture, or what stands in for one
+      const box = node.getBoundingClientRect(); // a picture, or what stands in for one
+      boxes.push(box);
+      lead ??= { node, box };
     }
   }
   let right = frame.left;
@@ -559,10 +560,10 @@ export function survey(markup, look) {
   // of the line. So the top of the line is found, from the boxes of the text
   // on it, and the ascent is counted from there.
   let ascent = 0;
-  if (runs.length) {
+  if (lead) {
     const probe = outsideTheCount(() => document.createElement("span"));
     probe.style.display = "inline-block";
-    runs[0].node.before(probe);
+    lead.node.before(probe);
     const line = probe.getBoundingClientRect().bottom;
     probe.remove();
     let top = line;
@@ -574,7 +575,8 @@ export function survey(markup, look) {
       top = Math.min(top, first.top - (spare || 0));
       size = Math.max(size, parseFloat(style.fontSize));
     }
-    ascent = top - frame.top + metrics(resized(look.font, size || look.font.size)).ascent;
+    // Pictures alone on a line of rich text stand on its baseline.
+    ascent = (size ? top + metrics(resized(look.font, size)).ascent : kind === 2 ? lead.box.bottom : line) - frame.top;
   }
   const cut = box.style.overflow === "hidden";
   // Qt's Text counts no lines in rich text, and does not say when it is
@@ -582,7 +584,7 @@ export function survey(markup, look) {
   found = {
     inert,
     // Built before Qt's style sheets came, it is built again once they do.
-    styled: QT_STYLED.test(markup) && half !== null,
+    styled: qtStyled(markup) && half !== null,
     width: look.limit === Infinity ? frame.width : right - frame.left,
     height: frame.height,
     count: look.kind === 2 ? 1 : count || 1,

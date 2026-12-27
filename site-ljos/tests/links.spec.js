@@ -475,6 +475,26 @@ test("with script, a middle press opens the link in a new tab", async ({ page, c
   await tab.close();
 });
 
+// All of the site's pages are made in one process, which has the rules of what
+// any of them shows.
+test("a built page has the rules for what is on it, and none for what only others have", () => {
+  for (const file of pagesUnder(dist)) {
+    const html = readFileSync(file, "utf8");
+    const [, rules] = /<style>([^<]*\.qq \{[^<]*)<\/style>/.exec(html) ?? [];
+    if (!rules) continue;
+    const classes = new Set([...html.matchAll(/ class="([^"]*)"/g)].flatMap(([, names]) => names.split(" ")));
+    const idle = [...rules.matchAll(/([^{}]+)\{[^{}]*\}/g)]
+      .map(([, selector]) => selector.trim())
+      .filter((selector) => {
+        const names = selector.match(/(?<=\.)qq-[\w-]+/g);
+        return names && !names.some((name) => html.includes(name));
+      });
+    expect(idle, file).toEqual([]);
+    for (const name of ["qq-text", "qq-markup", "qq-rich"]) if (classes.has(name)) expect(rules, file).toContain(`.${name}`);
+  }
+  expect(readFileSync(join(dist, "index.html"), "utf8")).toMatch(/<style>[^<]*\.qq-text \{/);
+});
+
 test("the site's 404 page has the header, says so, and links home at the base", () => {
   const file = join(dist, "404.html");
   expect(existsSync(file)).toBe(true);

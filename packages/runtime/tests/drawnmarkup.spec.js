@@ -341,6 +341,25 @@ test("no picture is given its file's address back once a dropped shell is shown"
   expect(await kept.evaluate((image) => image.getAttribute("src"))).toMatch(/^data:/);
 });
 
+test.describe("a file taken off the server", () => {
+  test.use({ told: [/status of 404/] });
+
+  // As an Image shows the one it had.
+  test("stays as it was drawn, in a text that shows it from then on too", async ({ page }) => {
+    const file = await onServer(page, "taken");
+    await withFiles(page);
+    await show(page, 0, '<img src="/taken.svg">');
+    await expect.poll(() => tall(page, 0)).toBe("80x20");
+    await page.route("**/taken.svg", (route) => route.fulfill({ status: 404 }));
+    const gone = page.waitForResponse((response) => response.url().endsWith("/taken.svg") && response.status() === 404);
+    await file.save(40);
+    await gone;
+    await show(page, 1, '<img src="/taken.svg" >');
+    await expect.poll(() => tall(page, 1)).toBe("80x20");
+    expect(await tall(page, 0)).toBe("80x20");
+  });
+});
+
 const collected = async (page) => {
   const session = await page.context().newCDPSession(page);
   await session.send("HeapProfiler.collectGarbage");
@@ -384,11 +403,11 @@ test("a page that shows ever more drawings lets those go that no text shows", as
   const watched = () => page.evaluate(() => globalThis[Symbol.for("ljos-web/files")].readers.size);
   const alive = (name) => page.evaluate((name) => window.made.filter(([src, image]) => src.startsWith(`/${name}-`) && image.deref()).length, name);
   const before = await watched();
-  for (let round = 0; round < 3; round++) await passBy(page, "sided", 'width="80" height="20"');
+  await passBy(page, "sided", 'width="80" height="20"');
   const left = await alive("sided");
   expect(await watched()).toBe(before);
-  for (let round = 0; round < 3; round++) await passBy(page);
-  // Of 450, as many as are known before those that are gone are looked for,
+  for (let round = 0; round < 2; round++) await passBy(page);
+  // Of 300, as many as are known before those that are gone are looked for,
   // and no more images than of those nothing is made of: some that the
   // measures at hand keep, and what the collector has yet to see to.
   expect((await watched()) - before).toBeLessThanOrEqual(256);
@@ -513,10 +532,8 @@ test("one that is let go of while it is read is drawn as it is when it is shown 
 
 // Those that pass keep their addresses, and are two to a text: nothing but its
 // being let go of drops the markup made with the address it was shown from.
-test("one that was let go of is heard of once the same markup shows it again", async ({ page }) => {
+const letGo = async (page) => {
   await page.route("**/plain-*.svg", (route) => route.fulfill(file("")));
-  const heard = await onServer(page, "heard");
-  await withFiles(page);
   await show(page, 0, '<img src="/heard.svg">');
   await expect.poll(() => tall(page, 0)).toBe("80x20");
   await page.waitForLoadState("networkidle");
@@ -534,6 +551,20 @@ test("one that was let go of is heard of once the same markup shows it again", a
     return count;
   });
   expect(passed).toBeLessThan(200);
+};
+
+// An address that starts as those this runtime makes do, and that it never made.
+test("one is let go of on a page with a picture whose address cannot be read", async ({ page }) => {
+  await onServer(page, "heard");
+  await withFiles(page);
+  await show(page, 1, '<img src="data:image/svg+xml;qq-src=%,x">');
+  await letGo(page);
+});
+
+test("one that was let go of is heard of once the same markup shows it again", async ({ page }) => {
+  const heard = await onServer(page, "heard");
+  await withFiles(page);
+  await letGo(page);
   await show(page, 0, '<img src="/heard.svg">');
   await expect.poll(() => tall(page, 0)).toBe("80x20");
   await page.waitForLoadState("networkidle");

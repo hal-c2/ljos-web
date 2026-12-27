@@ -334,6 +334,24 @@ Text {
 }
 `;
 
+// Pictures in a text's markup, by the addresses the example has for its own
+// files: a drawing, which Qt makes 40 by 10 of, one given as bytes, and one
+// that is not there.
+export const MARKED_MAIN = `import QtQuick
+
+Column {
+    id: root
+    readonly property string drawing: "<img src=\\"" + Qt.resolvedUrl("wide.svg") + "\\">"
+    Text { id: rich; textFormat: Text.RichText; font.pixelSize: 8; text: root.drawing }
+    Text { id: styled; textFormat: Text.StyledText; font.pixelSize: 8; text: root.drawing }
+    TextEdit { id: edit; readOnly: true; textFormat: TextEdit.RichText; font.pixelSize: 8; text: root.drawing }
+    Text { id: photo; textFormat: Text.RichText; font.pixelSize: 8; text: "<img src=\\"" + Qt.resolvedUrl("photo.png") + "\\">" }
+    Text { textFormat: Text.RichText; text: "<img src=\\"" + Qt.resolvedUrl("none.svg") + "\\">" }
+    Text { text: [rich, styled, edit, photo].map(item => item.implicitWidth).join(" ") + ", " + rich.implicitHeight + " high" }
+}
+`;
+export const MARKED_DRAWING = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 10"><rect width="40" height="10" fill="#0000ff"/></svg>\n';
+
 // A model of a folder of the example's: the files it was given are what is
 // in it, as the files of Qt's resources are what is in one of their folders.
 // A folder the example does not have is not there, and one named like a
@@ -402,6 +420,7 @@ export const EXAMPLES = {
   cancelled: figure([qml("Main.qml", CANCELLED_MAIN), { name: "rows.json", code: '{ "rows": [1, 2, 3] }\n', lang: "json" }]),
   heldTimer: figure([qml("Main.qml", HELD_TIMER_MAIN)]),
   given: figure([qml("Main.qml", GIVEN_MAIN), qml("parts/Badge.qml", GIVEN_BADGE)], { given: packGiven({ "photo.png": PNG }) }),
+  marked: figure([qml("Main.qml", MARKED_MAIN), { name: "wide.svg", code: MARKED_DRAWING, lang: "svg" }], { given: packGiven({ "photo.png": PNG }) }),
   folder: figure([qml("Main.qml", FOLDER_MAIN), { name: "notes.json", code: "[]\n", lang: "json" }], {
     given: packGiven({ "photo.png": PNG, "pictures/a.png": PNG, "pictures/b.txt": Uint8Array.of(98), "shots.png/c.png": PNG }),
   }),
@@ -410,4 +429,4 @@ export const EXAMPLES = {
 // What may not be asked of the server: every file the examples name.
 // `fetched`'s script is lib/load.js, by its directory too: the wasm
 // kernel's own kernel/load.js is asked for as it starts.
-export const NAMED = /(?:^|\/)(?:(?:shell|AppShell|Shell|Missing|Gone|Badge)\.qml|(?:logo|photo)\.png|100%(?:25)?\.png|my(?: |%20)100%(?:25)?\.svg|(?:data|notes|early|rows)\.json|lib\/load\.js|pictures(?:\/(?:a\.png|b\.txt)?)?|shots\.png(?:\/(?:c\.png)?)?|absent\/?)$/;
+export const NAMED = /(?:^|\/)(?:(?:shell|AppShell|Shell|Missing|Gone|Badge)\.qml|(?:logo|photo)\.png|(?:wide|none)\.svg|100%(?:25)?\.png|my(?: |%20)100%(?:25)?\.svg|(?:data|notes|early|rows)\.json|lib\/load\.js|pictures(?:\/(?:a\.png|b\.txt)?)?|shots\.png(?:\/(?:c\.png)?)?|absent\/?)$/;

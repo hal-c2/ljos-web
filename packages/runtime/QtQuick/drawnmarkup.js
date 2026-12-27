@@ -13,11 +13,12 @@ const AGAIN = 60_000;
 
 // What is known of each drawing, by the address it came from (`src`): the one
 // it is shown from now (`address`), the images it was asked for, held weakly
-// (`on`), when it may be read `again`, whether its file was `saved` since, the
-// last time it was read (`turn`), and what ends its being read when it is
-// (`stop`). As richtext.js does of a picture's arrivals, once as many are
-// known as `limit`, those that only images that are gone asked for are
-// forgotten, and the markup that was made with them.
+// (`on`), when it may be read `again`, whether its file was `saved` since,
+// whether the browser shows nothing for it (`broken`), the last time it was
+// read (`turn`), and what ends its being read when it is (`stop`). As
+// richtext.js does of a picture's arrivals, once as many are known as `limit`,
+// those that only images that are gone asked for are forgotten, and the markup
+// that was made with them.
 const known = new Map();
 let limit = 256;
 const alive = (ref) => ref.deref() !== undefined;
@@ -28,7 +29,13 @@ const alive = (ref) => ref.deref() !== undefined;
 const MADE = "data:image/svg+xml;qq-src=";
 function source(image) {
   const src = image.getAttribute("src") ?? "";
-  return src.startsWith(MADE) ? decodeURIComponent(src.slice(MADE.length, src.indexOf(","))) : src;
+  if (!src.startsWith(MADE)) return src;
+  try {
+    return decodeURIComponent(src.slice(MADE.length, src.indexOf(",")));
+  } catch {
+    // Somebody else's, that starts like one made here.
+    return src;
+  }
 }
 const onPage = () => [...document.querySelectorAll(".qq-markup img")];
 
@@ -71,10 +78,15 @@ export async function fit(image, fits, built, renew, heard) {
   const entry = known.get(src) ?? follow(src);
   entry.on = entry.on.filter((ref) => alive(ref) && ref.deref() !== image);
   entry.on.push(new WeakRef(image));
+  // One that is packed, or in letters the browser does not read a drawing in.
+  // Or not there: a server that said so is not asked once more.
+  entry.broken ||= !image.naturalWidth;
+  const now = performance.now();
+  if (entry.broken && performance.getEntriesByName(image.src).at(-1)?.responseStatus >= 400) entry.again = Math.max(entry.again, now + AGAIN);
   // Made before the drawing was read, and loaded only now.
   show(image, entry);
   // Not waited for: what waits keeps the image.
-  if (performance.now() >= entry.again) reread(entry);
+  if (now >= entry.again) reread(entry);
 }
 
 // While a visitor's shell is shown markup loads nothing (guard.js): an image
@@ -131,13 +143,13 @@ async function read(entry, changed) {
 // Qt does in a box of any shape (unless it was `saved` since: the browser may
 // still have it as it was), and where the browser does not take what is made
 // of it: a page's policy may allow the address and no `data:`.
-async function fitted({ src, saved }, parsed, { part, serialized, sized }) {
+async function fitted({ src, saved, broken }, parsed, { part, serialized, sized }) {
   const root = parsed.documentElement;
   const says = (name) => root.getAttribute(name)?.trim().replace(/(px)?$/, "px");
   const [width, height] = [says("width"), says("height")];
   const stretched = !root.hasAttribute("viewBox") || root.getAttribute("preserveAspectRatio") === "none";
   const size = sized(root);
-  if (!size || (!saved && stretched && width === `${size.width}px` && height === `${size.height}px`)) return src;
+  if (!size || (!saved && !broken && stretched && width === `${size.width}px` && height === `${size.height}px`)) return src;
   const image = document.createElement("img");
   image.src = `${MADE}${encodeURIComponent(src)},${encodeURIComponent(serialized(parsed))}${part(src)}`; // guarded
   return image.decode().then(

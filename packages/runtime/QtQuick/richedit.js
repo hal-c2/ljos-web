@@ -14,11 +14,11 @@ import { forceActiveFocus, MouseFocusReason } from "./focus.ts";
 import { fonts, metrics } from "./font.ts";
 import { AltModifier, ControlModifier, LeftButton, MetaModifier, ShiftModifier } from "./keycodes.ts";
 import { CancelGrabExclusive, receive } from "./pointer.js";
-import { arrive, clothe, elements, markupInert, styledYet, survey } from "./richtext.js";
+import { clothe, elements, hear, markupInert, styledYet, survey } from "./richtext.js";
 import { leading, monoLeading } from "./Text.js";
 import { ALIGNS, dropped } from "./TextInput.js";
 
-export { cascade, lineHeight } from "./richstyle.js";
+export { lineHeight, located, readied } from "./richstyle.js";
 
 rules(`.qq-chosen ::selection { background: var(--qq-selection); color: var(--qq-selected); }`);
 
@@ -347,8 +347,7 @@ function hearLinks(self, content) {
   });
   content.addEventListener("mouseover", (event) => state.pressed || hover(self, linked(event) ?? ""));
   content.addEventListener("mouseout", () => state.pressed || hover(self, ""));
-  // A load doesn't bubble: it is heard on its way down.
-  content.addEventListener("load", arrive, true);
+  hear(content);
 }
 
 // Shows rich text in `content` as Text shows it (Text.js), and what is
