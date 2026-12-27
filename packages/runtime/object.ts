@@ -100,6 +100,8 @@ export interface QObject {
   $written?: () => void;
   $add?: (child: QObject) => void;
   $remove?: (child: QObject) => void;
+  // Taken out of its parent when its owner ends (`goes`).
+  $goes?: boolean;
   // What an Item's `resources` holds without drawing it.
   $held?: readonly QObject[];
   // `room`, where `mount` gives it, is the element's size as it was
@@ -2031,11 +2033,20 @@ function defineProperty(Type: QmlType, proto: object, name: string, initial: unk
   defineChange(proto, name);
 }
 
+// One moved out of where it was made is no longer taken out by what made it:
+// it goes from wherever it is then, once its owner ends.
+export function goes(self: QObject): void {
+  if (self.$goes || !self.$owner) return;
+  self.$goes = true;
+  runWithOwner(self.$owner, () => onCleanup(() => (untrack(() => dynamic(self).parent) as QObject | null | undefined)?.$remove?.(self)));
+}
+
 // Takes an object out of where it was and puts it where it is to be, among
 // the children of each (`$add`, `$remove`), unless it is there already.
 function rehome(self: QObject, old: QObject | null | undefined, parent: QObject | null | undefined): void {
   if (old !== parent) old?.$remove?.(self);
   if (parent?.$add && !(untrack(() => dynamic(parent).children) as QObject[] | undefined)?.includes(self)) parent.$add(self);
+  goes(self);
 }
 
 // `parent`, of a type whose objects are inside one another: one a program
@@ -2056,14 +2067,17 @@ export function parental(Type: QmlType): void {
 }
 
 // The same for one whose `parent` is bound, whenever what it is bound to
-// changes. `declared` is where it was made, which is where it is until then.
+// changes. `declared` is where it was made, which is where it is until then:
+// who made it there puts it there, whether or not it says so itself.
 export function parented(self: QObject, props: Props, declared: (self: QObject) => QObject | null | undefined): void {
   if (!("parent" in props)) return;
   let among: QObject | null | undefined;
   effect(
     () => dynamic(self).parent as QObject | null | undefined,
     (parent) => {
-      rehome(self, among === undefined ? declared(self) : among, parent);
+      const made = among === undefined;
+      const old = made ? declared(self) : among;
+      if (!made || old !== parent) rehome(self, old, parent);
       among = parent ?? null;
     },
   );

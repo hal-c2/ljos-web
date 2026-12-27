@@ -9,7 +9,7 @@
 // The first step reads no size the second one set, so a layout that is only
 // resized only shares again.
 import { onCleanup } from "solid-js";
-import { defineType, derived, effect, looped, QtObject, slot } from "../../object.ts";
+import { defineType, derived, effect, goes, looped, QtObject, slot } from "../../object.ts";
 import { Item } from "../Item.js";
 import { mirrored } from "../LayoutMirroring.ts";
 import { given, placesOf, Settling, shown } from "../placing.ts";
@@ -519,6 +519,7 @@ function move(item, parent) {
     old?.$remove(item);
   }
   slot(item, "parent").place(parent);
+  goes(item);
   parent?.$add(item);
 }
 

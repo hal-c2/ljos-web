@@ -7,7 +7,7 @@
 // a Behavior, and reads as what the transition's animations show until they
 // are done.
 import { createEffect, createMemo, createRoot, runWithOwner } from "solid-js";
-import { bound, contents, declaredOver, defineType, flush, group, heard, native, QtObject, replace, slot, whenComplete, writtenBy } from "../object.ts";
+import { bound, contents, declaredOver, defineType, flush, goes, group, heard, native, QtObject, replace, slot, whenComplete, writtenBy } from "../object.ts";
 import { follow, parallel } from "./animation/Animation.js";
 import { drain, later } from "./animation/clock.js";
 import { display, Property } from "./animation/property.js";
@@ -156,6 +156,7 @@ function reparent(item, parent, index = -1) {
     }
   }
   slot(item, "parent").write(parent);
+  goes(item);
   if (!parent) return;
   if (index < 0) return parent.$add(item);
   const children = [...parent.$static];

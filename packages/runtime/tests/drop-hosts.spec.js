@@ -636,6 +636,16 @@ test.describe("what a place says of where a block is", () => {
       await show(page, "one", after);
       expect(await where(page, "one")).toEqual(then);
     });
+
+    test(`a Row that leaves it out, while ${to} of another host has it, and after`, async ({ page }) => {
+      await opened(page);
+      await host(page, "one", `Row { ${beside} Basket { id: b; width: 0 } }`);
+      // The width it was set to is its own there too, as this one sets none.
+      await host(page, "two", after);
+      expect((await where(page, "two")).slice(2)).toEqual([0, 40, to !== "another Row"]);
+      await gone(page, "two");
+      expect(await where(page, "one")).toEqual([0, 0, 0, 40, false]);
+    });
   }
 
   // It is out of its place and in it again before the Row hears of it.
