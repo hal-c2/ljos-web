@@ -14,10 +14,46 @@
 // asks for while a new version's scripts run and it is mounted is answered of
 // the new one; those that watch a file (`ljos-web/files`) read it again when
 // that version is refused.
-import { changed } from "./files.js";
+import { changed, provide } from "./files.js";
+import { own } from "./guard.js";
 
 const ENCLOSED = Symbol.for("ljos-web/enclosed");
 const projects = (globalThis[ENCLOSED] ??= new Map());
+// What a compile reads itself, and nothing reads at run time.
+const CODE = /(?:\.(?:qml|ljos|js|mjs|ts|lts)|(?:^|\/)qmldir)$/;
+
+// Gives the page the files of the version a compile (`request`) makes of the
+// project at `root`, and answers what settles it: true where it is the one
+// that runs, false where it was refused and the project's files are to be
+// what they were. `compile` makes another request as this one is made.
+export function giveFiles(request, root, compile) {
+  const given = [...(request.files instanceof Map ? request.files : Object.entries(request.files ?? {}))];
+  // A project that is only what it was given (`closed`) has nothing else
+  // where it is: what it names and does not have is not there.
+  if (request.closed) {
+    return enclose(
+      root.href,
+      given.filter(([, text]) => typeof text === "string" || text instanceof Uint8Array),
+      {
+        missing: request.missing,
+        enclosed: request.enclosed,
+        // One of its files made by address is made as these were, of these.
+        compile: (entry) => compile({ ...request, entry, inspect: true, closed: false, trial: false }),
+      },
+    );
+  }
+  // A part of such a project, whose files it has.
+  if (own(root)) return () => {};
+  // What else the project has (the JSON a model reads) is read as it was
+  // given, where the project's files are, and not fetched: a compile given
+  // another text of it says it changed to whatever reads it.
+  const takeBack = given
+    .filter(([file, text]) => typeof text === "string" && !CODE.test(file))
+    .map(([file, text]) => provide(new URL(file, root).href, text));
+  return (taken) => {
+    for (const back of takeBack.splice(0)) if (!taken) back();
+  };
+}
 
 // `project` and those it stands on, the newest first.
 function* versions(project) {
