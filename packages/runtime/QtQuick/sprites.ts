@@ -4,7 +4,6 @@
 // The first is Qt's sprite engine, for the one thing these items show: a
 // sprite ends when its time is up and the next is one of those it names, by
 // their weights, or the one on the shortest way to a goal.
-import { allowedUrl } from "../guard.js";
 import { rules } from "./compute.ts";
 
 // Where a frame of a sprite is on its sheet.
@@ -36,7 +35,7 @@ export type Paint = (
 ) => void;
 
 rules(
-  ".qq-sprite { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background-repeat: no-repeat; pointer-events: none; }",
+  ".qq-sprite { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }",
 );
 
 const NONE: readonly Sprite[] = Object.freeze([]);
@@ -171,29 +170,35 @@ export class Player {
 
 // The item's two layers, and what paints a frame of a sprite on them:
 // stretched to the item's size, and on its way to the frame after it by
-// `progress`.
+// `progress`. A frame is drawn from the picture that was loaded. A style that
+// names its address would be another load of it, which nothing waits for: the
+// browser may have dropped the picture by then, and shows nothing meanwhile.
 export function painted(self: { $node?: HTMLElement | SVGElement | null }): Paint {
-  const layers = [document.createElement("div"), document.createElement("div")];
-  const drawn: [string, string] = ["", ""];
+  const layers = [document.createElement("canvas"), document.createElement("canvas")];
+  const drawn: [unknown[], unknown[]] = [[], []];
   for (const layer of layers) {
     layer.className = "qq-sprite";
     self.$node!.append(layer);
   }
-  const put = (which: 0 | 1, sprite: Sprite, frame: number, width: number, height: number) => {
+  const put = (which: 0 | 1, sprite: Sprite, frame: number) => {
     const sheet = sprite.$image!;
     sprite.$frame(frame, FRAME);
-    const across = width / FRAME.width;
-    const down = height / FRAME.height;
-    const key = `${sheet.src} ${FRAME.x} ${FRAME.y} ${across} ${down}`;
-    if (drawn[which] === key) return;
-    drawn[which] = key;
-    const style = layers[which]!.style;
-    style.backgroundImage = `url(${JSON.stringify(allowedUrl(sheet.src) as string)})`;
-    style.backgroundSize = `${sheet.naturalWidth * across}px ${sheet.naturalHeight * down}px`;
-    style.backgroundPosition = `${-FRAME.x * across}px ${-FRAME.y * down}px`;
+    const { x, y, width, height } = FRAME;
+    const next = [sheet, x, y, width, height];
+    if (next.every((value, index) => value === drawn[which][index])) return;
+    drawn[which] = next;
+    const layer = layers[which]!;
+    const context = layer.getContext("2d")!;
+    const wide = Math.ceil(width);
+    const tall = Math.ceil(height);
+    // Another size clears it, and makes its memory anew.
+    if (layer.width !== wide) layer.width = wide;
+    if (layer.height !== tall) layer.height = tall;
+    context.clearRect(0, 0, wide, tall);
+    context.drawImage(sheet, x, y, width, height, 0, 0, wide, tall);
   };
   return (sprite, frame, progress, width, height, smooth) => {
-    const [under, over] = layers as [HTMLDivElement, HTMLDivElement];
+    const [under, over] = layers as [HTMLCanvasElement, HTMLCanvasElement];
     const shown = Boolean(sprite?.$image) && width > 0 && height > 0;
     under.style.display = shown ? "" : "none";
     const count = shown ? sprite!.$sheet[0]! : 0;
@@ -202,9 +207,9 @@ export function painted(self: { $node?: HTMLElement | SVGElement | null }): Pain
     if (!shown || !sprite) return;
     const at = (index: number) => (sprite.$reverse ? count - 1 - index : index);
     under.style.imageRendering = over.style.imageRendering = smooth ? "" : "pixelated";
-    put(0, sprite, at(frame), width, height);
+    put(0, sprite, at(frame));
     if (!blend) return;
-    put(1, sprite, at(frame + 1), width, height);
+    put(1, sprite, at(frame + 1));
     over.style.opacity = String(progress);
   };
 }
