@@ -57,6 +57,23 @@ export function observedOf(item: unknown): unknown {
   return typeof item === "object" && item !== null && "observed" in item ? item.observed : item
 }
 
+// The world as an edit compiled it (example-live.js), until it is said
+// whether it runs.
+interface Trial {
+  settle(taken: boolean): void
+}
+
+function isTrial(value: unknown): value is Trial {
+  return typeof value === "function" && "settle" in value && typeof value.settle === "function"
+}
+
+// Says whether what an edit made runs, so that its files are the example's
+// or those of the one before are again. The first word stands. The world
+// the page was built with is no edit's: nothing is said of it.
+export function settle(live: unknown, taken: boolean): void {
+  if (isTrial(live)) live.settle(taken)
+}
+
 // A file of the example's project (<name>-project.json, written by the
 // build): its path, its text and its text as coloured code.
 interface File {

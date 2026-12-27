@@ -106,12 +106,26 @@ function unescaped(path) {
   });
 }
 
+// Tells whoever asked to be told: what they make of it is theirs, and one
+// that throws is said as an error of the page's, and stops nothing here.
+export function says(tell, ...what) {
+  try {
+    tell?.(...what);
+  } catch (error) {
+    reportError(error);
+  }
+}
+
+// `ends` is called once no version of its project has the file `url` names:
+// for what the page keeps of a file only as long as it is there.
+export const whileThere = (url, ends) => void own(url)?.file?.ends.push(ends);
+
 // Why `found` is not there, told once to whoever its project tells.
 function notThere(found) {
   const { project, name, url } = found;
   if (!project.told.has(name)) {
     project.told.set(name, url);
-    project.missing?.(name, url);
+    says(project.missing, name, url);
   }
   return new Error(`${name}: No such file or directory`);
 }

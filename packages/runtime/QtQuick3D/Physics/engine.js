@@ -95,12 +95,13 @@ export function pose(position, turn) {
 export const three = (v) => [v.x, v.y, v.z];
 export const four = (q) => [q.w, q.x, q.y, q.z];
 
-// A mesh as the engine collides with one, made once for each file that is
-// one: null when the engine can make nothing of it.
-const cooked = new Map();
-export function cook(kind, key, mesh) {
-  const name = `${kind} ${key}`;
-  if (cooked.has(name)) return cooked.get(name);
+// A mesh as the engine collides with one, made once of what was read of each
+// file that is one: null when the engine can make nothing of it. Not by the
+// file's address, where a live example's edit may have put another file.
+const cooked = { convex: new WeakMap(), triangles: new WeakMap(), field: new WeakMap() };
+export function cook(kind, mesh) {
+  const known = cooked[kind];
+  if (known.has(mesh)) return known.get(mesh);
   const count = mesh.points.length / 3;
   const points = new PhysX.PxArray_PxVec3(count);
   for (let index = 0; index < count; index++) points.set(index, vec(mesh.points[index * 3], mesh.points[index * 3 + 1], mesh.points[index * 3 + 2]));
@@ -134,15 +135,14 @@ export function cook(kind, key, mesh) {
   }
   PhysX.destroy(points);
   if (!made || made.ptr === 0) made = null;
-  cooked.set(name, made);
+  known.set(mesh, made);
   return made;
 }
 
-// A field of heights likewise: `heights` are whole numbers, a column after
-// another.
-export function field(key, rows, columns, heights) {
-  const name = `field ${key}`;
-  if (cooked.has(name)) return cooked.get(name);
+// A field of heights likewise, of the `picture` it was read from: `heights`
+// are whole numbers, a column after another.
+export function field(picture, rows, columns, heights) {
+  if (cooked.field.has(picture)) return cooked.field.get(picture);
   const samples = new PhysX.PxArray_PxHeightFieldSample(heights.length);
   for (let index = 0; index < heights.length; index++) {
     const sample = samples.get(index);
@@ -160,6 +160,6 @@ export function field(key, rows, columns, heights) {
   PhysX.destroy(desc);
   PhysX.destroy(samples);
   if (!made || made.ptr === 0) made = null;
-  cooked.set(name, made);
+  cooked.field.set(picture, made);
   return made;
 }

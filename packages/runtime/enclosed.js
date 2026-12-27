@@ -14,8 +14,8 @@
 // asks for while a new version's scripts run and it is mounted is answered of
 // the new one; those that watch a file (`ljos-web/files`) read it again when
 // that version is refused.
-import { changed, provide } from "./files.js";
-import { own } from "./guard.js";
+import { changed, trial } from "./files.js";
+import { own, says } from "./guard.js";
 
 const ENCLOSED = Symbol.for("ljos-web/enclosed");
 const projects = (globalThis[ENCLOSED] ??= new Map());
@@ -47,11 +47,11 @@ export function giveFiles(request, root, compile) {
   // What else the project has (the JSON a model reads) is read as it was
   // given, where the project's files are, and not fetched: a compile given
   // another text of it says it changed to whatever reads it.
-  const takeBack = given
+  const settles = given
     .filter(([file, text]) => typeof text === "string" && !CODE.test(file))
-    .map(([file, text]) => provide(new URL(file, root).href, text));
+    .map(([file, text]) => trial(new URL(file, root).href, text));
   return (taken) => {
-    for (const back of takeBack.splice(0)) if (!taken) back();
+    for (const settle of settles.splice(0)) settle(taken);
   };
 }
 
@@ -70,7 +70,8 @@ function fileOf(before, name, text) {
     if (file && alike(file.text, text)) return file;
   }
   // `since`: when the project was given it, as a file on disk was last changed.
-  return { text, since: Date.now() };
+  // `ends`: what of the page's goes with it (`whileThere`).
+  return { text, since: Date.now(), ends: [] };
 }
 
 // `files` (a Map or entries of name to text or bytes) are all the project at
@@ -85,11 +86,15 @@ function fileOf(before, name, text) {
 // it was refused.
 export function enclose(root, files, { missing, compile, enclosed } = {}) {
   const at = new URL(".", root).href;
-  const before = projects.get(at);
+  const last = projects.get(at);
+  // A first version that was refused stays until there is another, and is
+  // none to give the project back to.
+  const before = last?.refused ? undefined : last;
   const project = { root: at, files: new Map(), missing, compile, enclosed, told: new Map(), before };
-  for (const [name, text] of files) project.files.set(name, fileOf(before, name, text));
+  for (const [name, text] of files) project.files.set(name, fileOf(last, name, text));
   projects.set(at, project);
-  enclosed?.();
+  if (last && !before) letGo(at, [last]);
+  says(enclosed);
   let settled = false;
   return (taken) => {
     if (settled) return;
@@ -113,10 +118,10 @@ function refuse(project) {
   if (now === project) {
     // The first has none to give the project back to: nothing runs, and what
     // it was told is what there is to say.
-    if (!before) return;
+    if (!before) return void (project.refused = true);
     projects.set(root, before);
-    before.enclosed?.();
-    for (const [name, url] of before.told) before.missing?.(name, url);
+    says(before.enclosed);
+    for (const [name, url] of before.told) says(before.missing, name, url);
   } else {
     const after = [...versions(now)].find((version) => version.before === project);
     if (!after) return;
@@ -127,15 +132,15 @@ function refuse(project) {
 }
 
 // The addresses the files of `gone` were given at, and what the page has of a
-// file for as long as it is there (`file.gone`, a font's face), but for those
-// a version that stays has too.
+// file for as long as it is there (`whileThere`: a font's face), but for
+// those a version that stays has too.
 function letGo(root, gone) {
   const kept = new Set([...versions(projects.get(root))].flatMap(({ files }) => [...files.values()]));
   for (const { files } of gone) {
     for (const file of files.values()) {
       if (kept.has(file)) continue;
       if (file.url) URL.revokeObjectURL(file.url);
-      file.gone?.();
+      for (const end of file.ends.splice(0)) says(end);
     }
   }
 }

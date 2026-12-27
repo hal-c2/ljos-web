@@ -82,9 +82,9 @@ const FACING = math.fromEuler(0, -90, 0);
 export const CollisionShape = defineType("CollisionShape", Node, {
   properties: { enableDebugDraw: false },
   methods: {
-    // What the engine is to make of the shape, as numbers and names to tell
-    // one from another by: null while there is nothing to make. `scale` is
-    // the shape's in the scene.
+    // What the engine is to make of the shape, as numbers, names and what was
+    // read of a file, to tell one from another by: null while there is
+    // nothing to make. `scale` is the shape's in the scene.
     $form() {
       return null;
     },
@@ -175,12 +175,12 @@ export const MeshShape = defineType("MeshShape", CollisionShape, {
       const url = located(given);
       const mesh = file(url, corners);
       if (!mesh || mesh.error) return null;
-      return [this.$kind, url, scale[0], scale[1], scale[2]];
+      return [this.$kind, url, scale[0], scale[1], scale[2], mesh];
     },
     $geometry(form) {
       const PhysX = engine();
-      const [kind, url, x, y, z] = form;
-      const made = cook(kind, url, files(url).get(url));
+      const [kind, url, x, y, z, mesh] = form;
+      const made = cook(kind, mesh);
       if (!made) {
         console.warn(`${kind === "convex" ? "ConvexMeshShape" : "TriangleMeshShape"}: ${url} could not be made a shape of`);
         return null;
@@ -230,19 +230,19 @@ export const HeightFieldShape = defineType("HeightFieldShape", CollisionShape, {
       const picture = heights(this);
       if (!picture || picture.width < 2 || picture.height < 2) return null;
       const { x, y, z } = this.extents;
-      return ["field", located(String(this.source)), picture.height, picture.width, x * scale[0], y * scale[1], z * scale[2]];
+      return ["field", picture, x * scale[0], y * scale[1], z * scale[2]];
     },
     $geometry(form) {
       const PhysX = engine();
-      const [, url, rows, columns, x, y, z] = form;
-      const { values } = files(url).get(url);
+      const [, picture, x, y, z] = form;
+      const { width: columns, height: rows, values } = picture;
       // Qt reads the picture a column after another, and tells the engine
       // its rows are columns: so does this.
       const samples = new Int16Array(rows * columns);
       for (let i = 0; i < columns; i++) {
         for (let j = 0; j < rows; j++) samples[i * rows + j] = Math.trunc(0xffff * (values[j * columns + i] - 0.5));
       }
-      const made = field(url, columns, rows, samples);
+      const made = field(picture, columns, rows, samples);
       if (!made) return null;
       const none = new PhysX.PxMeshGeometryFlags(0);
       const geometry = new PhysX.PxHeightFieldGeometry(made, none, y / 0x10000, x / (columns - 1), z / (rows - 1));

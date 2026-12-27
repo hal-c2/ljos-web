@@ -320,6 +320,60 @@ test.describe("Snail Post on /showcase/", () => {
     expect(unexpected(errors)).toEqual([]);
   });
 
+  // The project's files are the newest edit's only once its world is made:
+  // one the reader replaced before pressing Run, or one that compiles and
+  // cannot be made, leaves them to the edit before it.
+  test("an edit has the example's files once its world is made", async ({ page, errors, wasm }) => {
+    test.skip(!wasm, "without WebAssembly no edit is compiled");
+    // The example's Main.qml as each version the page keeps has it, the
+    // newest first: one alone, once it is said whether that one runs.
+    const versions = () =>
+      page.evaluate(() => {
+        const texts = [];
+        const projects = globalThis[Symbol.for("ljos-web/enclosed")];
+        for (let project = projects?.get("ljos-example://showcase-snail-post/"); project; project = project.before) texts.push(project.files.get("Main.qml").text);
+        return texts;
+      });
+    const MARK = "/* lawn */";
+    const lawns = async () => (await versions()).map((text) => /"#[0-9a-f]{6}"/.exec(text.slice(text.indexOf(MARK)))?.[0]);
+    await open(page, ROUTE);
+    const button = runButton(page, RUN);
+    await centre(button);
+    await press(page.getByRole("button", { name: "Edit Snail Post" }));
+    const code = page.getByRole("textbox", { name: /^Edit .*\bMain\.qml of Snail Post$/ });
+    await expect(code).toContainText("seed: 41", { timeout: 30_000 });
+    const MAIN = await exampleFile(page);
+    await press(code);
+    await expect(page.locator(".cm-editor.cm-focused"), "the code editor has the keyboard").toBeVisible({ timeout: 30_000 });
+    const edit = async (lawn, change = (text) => text) => {
+      await page.keyboard.press("ControlOrMeta+a");
+      await page.keyboard.insertText(change(MAIN.replace(LAWN.file, `${MARK} ${lawn}`)));
+    };
+
+    // Compiled, with nothing running yet: the second takes the first's place.
+    await edit('"#101010"');
+    await expect.poll(lawns, { message: "the first edit has compiled", timeout: 30_000 }).toEqual(['"#101010"']);
+    await edit(EDITED.file);
+    await expect.poll(lawns, { message: "the second has, and the first never ran", timeout: 30_000 }).toEqual([EDITED.file]);
+    await centre(button);
+    await press(button);
+    await expect(page.locator(`#app div[style*="${EDITED.drawn}"]`).first(), "Run runs the newest edit").toBeAttached({ timeout: 30_000 });
+    expect(await lawns(), "and its files are the example's").toEqual([EDITED.file]);
+
+    // One that compiles, and has a type the browser has no part for.
+    await press(code);
+    await edit('"#202020"', (text) => `import Ljos.Sensors\n${text.replace("    id: post\n", "    id: post\n    Compass {}\n")}`);
+    const unmade = /Compass is not in ljos-web yet/;
+    await expect.poll(() => errors.some((text) => unmade.test(text)), { message: "it cannot be made", timeout: 30_000 }).toBe(true);
+    await expect.poll(lawns, { message: "the files are the last world's again" }).toEqual([EDITED.file]);
+
+    // And mended, it runs.
+    await edit('"#5a2f6b"');
+    await expect(page.locator('#app div[style*="rgb(90, 47, 107)"]').first(), "the mended edit runs").toBeAttached({ timeout: 30_000 });
+    await expect.poll(lawns, { message: "with its own files" }).toEqual(['"#5a2f6b"']);
+    expect(unexpected(errors).filter((text) => !unmade.test(text))).toEqual([]);
+  });
+
   test("says why when its file cannot be fetched", async ({ page }) => {
     await started(page);
     await page.route(/\/snail-post-project-[\w-]+\.js$/, (route) => route.abort());

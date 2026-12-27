@@ -21,8 +21,9 @@ import { allowedUrl, own } from "./guard.js";
 import { awaited, flush } from "./object.ts";
 import { DREW } from "./picture-events.js";
 import { onCleanup, runWithOwner } from "solid-js";
-import { signal } from "#kernel";
+import { signal, untrack } from "#kernel";
 import { described, loads, stem } from "./QtQuick/FontLoader.js";
+import { fonts as fontsNow } from "./QtQuick/font.ts";
 
 const XHTML = "http://www.w3.org/1999/xhtml";
 const SVG = "http://www.w3.org/2000/svg";
@@ -117,7 +118,9 @@ async function drawing(root, options, kept) {
 // page's fonts are other than they were for the last picture.
 function facesOf(families, kept) {
   if (!kept.faces) return fonts(families);
-  const key = `${[...families].sort().join("\n")}\n${loads.size} ${document.fonts?.size ?? 0} ${document.styleSheets.length}`;
+  // How many there are does not say it: a live example's edit puts a face in
+  // the place of the one before. `fontsNow` counts each that came or went.
+  const key = `${[...families].sort().join("\n")}\n${untrack(fontsNow)} ${loads.size} ${document.fonts?.size ?? 0} ${document.styleSheets.length}`;
   if (kept.faces.key !== key) {
     const read = fonts(families);
     kept.faces = { key, read };

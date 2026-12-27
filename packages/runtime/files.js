@@ -1,4 +1,4 @@
-import { guardedFetch } from "./guard.js";
+import { guardedFetch, own, says } from "./guard.js";
 // `ljos-web/files`: the files a page reads by address (a JsonListModel's
 // `source`), and who is told when one changes. Nothing polls: a file is
 // read again only when something says it changed.
@@ -24,33 +24,47 @@ const address = (url) => {
   return parsed.href;
 };
 
-// `text` is what the file at `url` reads as from now on: told to its readers
-// when it differs from what it was, the first time too, since one may have
-// fetched the file or failed to. Answers what takes it back, for a text of a
-// version that is not to be after all: the file reads as it did before, unless
-// it was given another since.
-export function provide(url, text) {
-  const at = address(url);
+// What the file at `at` was given, `{ text, before }`, or nothing for a file
+// that is fetched: told to its readers when it reads otherwise than it did,
+// the first time too, since one may have fetched the file or failed to.
+function give(at, now) {
   const was = files.given.get(at);
-  if (was === text) return () => {};
-  files.given.set(at, text);
-  changed(at);
-  return () => {
-    if (files.given.get(at) !== text) return;
-    if (was === undefined) withdraw(at);
-    else provide(at, was);
+  if (now) files.given.set(at, now);
+  else files.given.delete(at);
+  if (now?.text !== was?.text) changed(at);
+}
+
+// `text` is what the file at `url` reads as from now on.
+export function provide(url, text) {
+  give(address(url), { text });
+}
+
+// The same of a version that is tried and may not be after all: it stands on
+// what the file was given before it. Answers what settles it, called with true
+// where the version is the one that runs, and with false where it was refused
+// and the file is what it would be had this never been given. Versions may be
+// settled in any order.
+export function trial(url, text) {
+  const at = address(url);
+  const mine = { text, before: files.given.get(at) };
+  give(at, mine);
+  return (taken) => {
+    if (!taken) {
+      if (files.given.get(at) === mine) give(at, mine.before);
+      for (let one = files.given.get(at); one; one = one.before) if (one.before === mine) one.before = mine.before;
+    }
+    mine.before = undefined;
   };
 }
 
 // The file at `url` is not given any more: it is fetched again.
 export function withdraw(url) {
-  const at = address(url);
-  if (files.given.delete(at)) changed(at);
+  give(address(url));
 }
 
 // The file at `url` changed: each of its readers reads it again.
 export function changed(url) {
-  for (const reader of [...(files.readers.get(address(url)) ?? [])]) reader();
+  for (const reader of [...(files.readers.get(address(url)) ?? [])]) says(reader);
 }
 
 // `reader` is called each time the file at `url` changes, until the function
@@ -67,10 +81,12 @@ export function watch(url, reader) {
 }
 
 // The text of the file at `url`: what was given of it, or what the server
-// answers. A refusal says the file and why.
+// answers. A refusal says the file and why. A project that has none but the
+// files it was given (`own`) has its own, whatever was given at its address
+// to a page that compiled it as one that has others.
 export async function read(url, { signal } = {}) {
   const at = address(url);
-  if (files.given.has(at)) return files.given.get(at);
+  if (files.given.has(at) && !own(at)) return files.given.get(at).text;
   // A save is read as saved, not as a cache kept it.
   const response = await guardedFetch(at, { signal, cache: "no-cache" });
   if (!response.ok) throw new Error(`${response.status} ${response.statusText || "the server would not give it"}`.trim());

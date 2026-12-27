@@ -299,6 +299,35 @@ async function wheelSaw(page) {
     `moves: ${seen.moves.join("; ") || "none"}`,
   ].join("\n");
 }
+// Turns the wheel by `by` over the middle of the page, not the sidebar a
+// press was in, and waits for `moved`.
+//
+// On a loaded machine a turn has twice moved nothing (2026-12-27, here and
+// in CI), over a page that was drawn, at its top and stayed as it was, and
+// the trace does not say whether the browser gave the page the wheel. One it
+// gave the page and that did not scroll it is the page's fault, and fails
+// with what it met. One the page was never given says nothing of the page:
+// it is turned once more, and the report says so.
+async function turnWheel(page, by, moved) {
+  const { width, height } = page.viewportSize();
+  await page.mouse.move(width / 2, height / 2);
+  await watchWheel(page, width / 2, height / 2);
+  await page.mouse.wheel(0, by);
+  const came = await page.waitForFunction(() => window.__wheelSeen.wheels.length > 0, null, { timeout: 3_000 }).then(
+    () => true,
+    () => false,
+  );
+  if (!came) {
+    test.info().annotations.push({ type: "wheel", description: `no wheel came to ${page.url()} in 3 s: turned again` });
+    await page.mouse.wheel(0, by);
+  }
+  try {
+    await moved();
+  } catch (error) {
+    error.message += `\nWhat the wheel did:\n${await wheelSaw(page)}`;
+    throw error;
+  }
+}
 
 test("with script, a page pressed to is shown from its top, and back and forward come to where the reader left each", async ({ page }) => {
   // Where the second page's link back is, with the page at its top.
@@ -311,19 +340,13 @@ test("with script, a page pressed to is shown from its top, and back and forward
   await page.waitForSelector('#app[data-ljos-hydrated="true"]');
   const next = page.getByRole("link", { name: /^Next: / });
   const unscrolled = await down(next);
-  const { width, height } = page.viewportSize();
-  await page.mouse.move(width / 2, height / 2);
-  await page.mouse.wheel(0, 600);
-  await expect.poll(() => down(next)).toBeLessThan(unscrolled - 300);
+  await turnWheel(page, 600, () => expect.poll(() => down(next)).toBeLessThan(unscrolled - 300));
   const left = await rest(next);
 
   await press(page, page.getByRole("link", { name: "Your first app" }).first());
   await expect(page).toHaveURL(`${origin}${base}start/first-app/`);
   await expect.poll(() => down(back)).toBe(top);
-  // Over the page, not the sidebar the press was in.
-  await page.mouse.move(width / 2, height / 2);
-  await page.mouse.wheel(0, 300);
-  await expect.poll(() => down(back)).toBeLessThan(top - 100);
+  await turnWheel(page, 300, () => expect.poll(() => down(back)).toBeLessThan(top - 100));
   const later = await rest(back);
 
   await page.goBack();
@@ -375,16 +398,7 @@ test("with script, a page loaded again is where the reader left it", async ({ pa
   await page.waitForSelector('#app[data-ljos-hydrated="true"]');
   const next = page.getByRole("link", { name: /^Next: / });
   const unscrolled = await down(next);
-  const { width, height } = page.viewportSize();
-  await page.mouse.move(width / 2, height / 2);
-  await watchWheel(page, width / 2, height / 2);
-  await page.mouse.wheel(0, 600);
-  try {
-    await expect.poll(() => down(next)).toBeLessThan(unscrolled - 300);
-  } catch (error) {
-    error.message += `\nWhat the wheel did:\n${await wheelSaw(page)}`;
-    throw error;
-  }
+  await turnWheel(page, 600, () => expect.poll(() => down(next)).toBeLessThan(unscrolled - 300));
   const left = await rest(next);
   // The page keeps its place in its history entry once it has stopped
   // moving (a quarter second after, Main.ljos's `keeping`): loaded again
@@ -407,10 +421,7 @@ test("with script, the demos page loaded again while its module is slow is where
   const heading = page.getByText("3D you can orbit", { exact: true }).first();
   await expect(heading).toBeVisible({ timeout: 30_000 });
   const unscrolled = await down(heading);
-  const { width, height } = page.viewportSize();
-  await page.mouse.move(width / 2, height / 2);
-  await page.mouse.wheel(0, 500);
-  await expect.poll(() => down(heading)).toBeLessThan(unscrolled - 300);
+  await turnWheel(page, 500, () => expect.poll(() => down(heading)).toBeLessThan(unscrolled - 300));
   const left = await rest(heading);
   await test.step("the entry keeps where the page stopped", () =>
     page.waitForFunction((moved) => Math.abs((history.state?.offset ?? 0) - moved) < 1, unscrolled - left, { timeout: 0, polling: "raf" }),
@@ -434,10 +445,7 @@ test("with script, back pressed again while a page is still read keeps each page
   await expect(page).toHaveURL(`${origin}${base}start/first-app/`);
   const back = page.getByRole("link", { name: /^Previous: / });
   const top = await rest(back);
-  const { width, height } = page.viewportSize();
-  await page.mouse.move(width / 2, height / 2);
-  await page.mouse.wheel(0, 300);
-  await expect.poll(() => down(back)).toBeLessThan(top - 100);
+  await turnWheel(page, 300, () => expect.poll(() => down(back)).toBeLessThan(top - 100));
   const later = await rest(back);
   // On to another page, by the sidebar, which stays where it is.
   await press(page, page.getByRole("link", { name: "Install Ljós", exact: true }).first());

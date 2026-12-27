@@ -13,7 +13,7 @@
 // are not read, a picture is read whole where Qt can read one channel of it
 // (`baseColorSingleChannelEnabled` and the like), and the colours of a
 // mesh's corners mask nothing.
-import { guardedFetch, kept } from "../guard.js";
+import { guardedFetch, kept, own } from "../guard.js";
 import { awaited, defineType, derived, effect, flush, group, located } from "../object.ts";
 import { Vector3d } from "../QtQml/values.ts";
 import { color } from "../QtQuick/color.ts";
@@ -76,6 +76,14 @@ export function fetched(url) {
   return made;
 }
 
+// The bytes of a file a project was given, as a fetch of them has them, for
+// one that reads them once and shares them with no one.
+function textOf({ text }) {
+  const made = { known: new Map(), key: "", bytes: null, failed: null, wanted: false, readers: new Set() };
+  made.done = new Blob([text]).arrayBuffer().then((bytes) => void (made.bytes = bytes));
+  return made;
+}
+
 // The wasm has its copy of `made`, for the view that read `ahead` of it if
 // one did: let it go, unless the page is still to make something of it or
 // another view holds it.
@@ -128,6 +136,9 @@ export function file(url, kind, took, reader = null) {
   // `spent`: the readers that have let go of the bytes (`spend`) and still
   // read what was made of them.
   record = { known, ahead: !!reader, readers: new Set(reader ? [reader] : []), spent: new Set() };
+  // The file of a live example's this is, while an edit is tried another is
+  // at its address.
+  const source = own(url)?.file;
   const asked = () => {
     const bytes = fetched(url);
     if (!record.ahead) bytes.wanted = true;
@@ -145,7 +156,7 @@ export function file(url, kind, took, reader = null) {
         made.reread = () => {
           if (read) return;
           read = true;
-          arrives(asked());
+          arrives(files(url) === known ? asked() : textOf(source));
         };
       }
       return made;
