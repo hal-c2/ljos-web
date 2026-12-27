@@ -1,9 +1,9 @@
 // Sprite: one animation in a sheet of frames, and which may follow it.
 // What plays it is another type's business: an ImageParticle gives each
 // particle one.
-import { sourced } from "../guard.js";
 import { defineType, effect, flush, QtObject } from "../object.ts";
 import { signal } from "#kernel";
+import { pictured } from "./drawings.js";
 
 export const Sprite = defineType("Sprite", QtObject, {
   properties: {
@@ -98,7 +98,7 @@ export const Sprite = defineType("Sprite", QtObject, {
           flush();
           self.$shown?.();
         };
-        sourced(image, String(source));
+        pictured(image, String(source));
       },
     );
     effect(

@@ -401,6 +401,19 @@ test("Age ends the particles that come into it", async ({ page }) => {
   expect(await live(page, "aged")).toEqual([]);
 });
 
+test("a drawing is a particle, and the shape an emitter emits from, stretched over the size it says", async ({ page }) => {
+  await show(page, "Drawings");
+  await ready(page, "painter");
+  await page.waitForFunction(() => window.objects.scene.mask.shape.$image);
+  await page.evaluate(() => window.objects.scene.system.$seed(1));
+  await page.evaluate(() => window.objects.scene.mask.burst(200));
+  await burst(page, "one", 0);
+  for (const y of [184, 200, 216]) expect(await pixel(page, "painter", 200, y)).toEqual([0, 0, 255, 255]);
+  const rows = (await live(page, "mask")).map(({ y }) => y - 50);
+  expect(Math.min(...rows)).toBeLessThan(5);
+  expect(Math.max(...rows)).toBeGreaterThan(35);
+});
+
 test("particles are emitted inside the emitter's shape, in the system's coordinates", async ({ page }) => {
   await show(page, "Shapes");
   await page.waitForFunction(() => window.objects.scene.mask.shape.$image);
