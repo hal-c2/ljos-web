@@ -119,16 +119,16 @@ test("a picture nothing holds any more is asked for again", async ({ page }) => 
 test("a file of a project that is given its files is that one, whatever was read there before", async ({ page }) => {
   await open(page, "drawnsheets");
   await shows(page, [[[5, 55], RED]]);
-  const guard = `/@fs${fileURLToPath(new URL("../guard.js", import.meta.url))}`;
+  const enclosed = `/@fs${fileURLToPath(new URL("../enclosed.js", import.meta.url))}`;
   const root = await page.evaluate(() => new URL(".", window.scene.sheet.files[0]).href);
   await page.evaluate(
-    async ([guard, root, given]) => {
-      const { enclose, release } = await import(guard);
+    async ([enclosed, root, given]) => {
+      const { enclose, release } = await import(enclosed);
       const missing = () => {};
       enclose(root, [["strip.svg", given]], { missing });
       window.leave = () => release(root, missing);
     },
-    [guard, root, strip.replace("#ff0000", "#0000ff")],
+    [enclosed, root, strip.replace("#ff0000", "#0000ff")],
   );
   await again(page);
   await shows(page, [[[5, 55], BLUE]]);

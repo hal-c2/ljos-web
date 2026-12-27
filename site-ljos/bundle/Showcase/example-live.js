@@ -35,7 +35,8 @@ async function load(name) {
 // own files (`closed`), at a root of its own rather than the page's
 // address: what an edit names and the project does not have is never
 // asked of the server, but told, as lines, to `told(text)`; "" once the
-// next compile gives the example its files.
+// next compile gives the example its files. The one that runs has its own
+// back unless `settle(true)` says that what is answered runs in its place.
 async function compile(name, entry, edits, told) {
     const state = example(name);
     const files = {};
@@ -53,6 +54,7 @@ async function compile(name, entry, edits, told) {
         entry: entry,
         base: root,
         closed: true,
+        trial: true,
         enclosed: function () {
             absent = [];
             say("");
@@ -76,9 +78,9 @@ async function compile(name, entry, edits, told) {
         throw error;
     }
     const component = made.component;
-    return function () {
+    return Object.assign(function () {
         return Promise.resolve({ "default": component });
-    };
+    }, { settle: made.settle });
 }
 
 // The example's frame, for a Loader's source: imported when it is first

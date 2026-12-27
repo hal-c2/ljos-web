@@ -1,0 +1,127 @@
+// Gives the projects that have no files but those they were given (`own` in
+// guard.js reads them) the files they have, version by version: a live code
+// block's example, compiled anew with each edit. Only what compiles in the
+// page loads this.
+//
+// A version is a trial until whoever asked for it settles it. The one before
+// it, which still runs, keeps its files and the addresses they were given at
+// until the new one is taken; an edit that is refused, wherever it failed,
+// gives the project back to it. A file the two have alike is one file to
+// both, with one address, so an edit of a script loads no picture again.
+//
+// DECISION: both versions are at the one root, since an example may keep an
+// absolute address of its own across a reload. So what the running example
+// asks for while a new version's scripts run and it is mounted is answered of
+// the new one; those that watch a file (`ljos-web/files`) read it again when
+// that version is refused.
+import { changed } from "./files.js";
+
+const ENCLOSED = Symbol.for("ljos-web/enclosed");
+const projects = (globalThis[ENCLOSED] ??= new Map());
+
+// `project` and those it stands on, the newest first.
+function* versions(project) {
+  for (; project; project = project.before) yield project;
+}
+
+const alike = (one, other) =>
+  one === other ||
+  (typeof one !== "string" && typeof other !== "string" && one.length === other.length && one.every((byte, index) => byte === other[index]));
+
+function fileOf(before, name, text) {
+  for (const { files } of versions(before)) {
+    const file = files.get(name);
+    if (file && alike(file.text, text)) return file;
+  }
+  // `since`: when the project was given it, as a file on disk was last changed.
+  return { text, since: Date.now() };
+}
+
+// `files` (a Map or entries of name to text or bytes) are all the project at
+// `root` has, from now on. `missing(name, url)` is told, once each, of a file
+// it does not have that something asks for; `compile(entry)` makes a component
+// of one of its files as the project's own were made, for what loads one by
+// address (a ShellLoader's `source`). `enclosed()` is told when this version
+// is the one asked, now and when a refused one gives the project back to it:
+// what was said of the other goes, and `missing` is told again of its own.
+//
+// Answers what settles it: called with true once it runs, and with false when
+// it was refused.
+export function enclose(root, files, { missing, compile, enclosed } = {}) {
+  const at = new URL(".", root).href;
+  const before = projects.get(at);
+  const project = { root: at, files: new Map(), missing, compile, enclosed, told: new Map(), before };
+  for (const [name, text] of files) project.files.set(name, fileOf(before, name, text));
+  projects.set(at, project);
+  enclosed?.();
+  let settled = false;
+  return (taken) => {
+    if (settled) return;
+    settled = true;
+    if (taken) take(project);
+    else refuse(project);
+  };
+}
+
+function take(project) {
+  if (![...versions(projects.get(project.root))].includes(project)) return;
+  const gone = [...versions(project.before)];
+  project.before = undefined;
+  letGo(project.root, gone);
+  tell(project, gone);
+}
+
+function refuse(project) {
+  const { root, before } = project;
+  const now = projects.get(root);
+  if (now === project) {
+    // The first has none to give the project back to: nothing runs, and what
+    // it was told is what there is to say.
+    if (!before) return;
+    projects.set(root, before);
+    before.enclosed?.();
+    for (const [name, url] of before.told) before.missing?.(name, url);
+  } else {
+    const after = [...versions(now)].find((version) => version.before === project);
+    if (!after) return;
+    after.before = before;
+  }
+  letGo(root, [project]);
+  if (before) tell(before, [project]);
+}
+
+// The addresses the files of `gone` were given at, and what the page has of a
+// file for as long as it is there (`file.gone`, a font's face), but for those
+// a version that stays has too.
+function letGo(root, gone) {
+  const kept = new Set([...versions(projects.get(root))].flatMap(({ files }) => [...files.values()]));
+  for (const { files } of gone) {
+    for (const file of files.values()) {
+      if (kept.has(file)) continue;
+      if (file.url) URL.revokeObjectURL(file.url);
+      file.gone?.();
+    }
+  }
+}
+
+// Whoever watches a file that `project` has otherwise than one of `others`
+// reads it again.
+function tell(project, others) {
+  const names = new Set();
+  for (const { files } of others) {
+    for (const name of [...files.keys(), ...project.files.keys()]) if (files.get(name) !== project.files.get(name)) names.add(name);
+  }
+  for (const name of names) changed(new URL(name, project.root).href);
+}
+
+// The project at `root` goes, every version of it, with the addresses its
+// files were given at, when it is still the one whose `missing` that is: a
+// block disposed does not take a project another block has since been given
+// there.
+export function release(root, missing) {
+  const at = new URL(".", root).href;
+  const project = projects.get(at);
+  if (!project || project.missing !== missing) return;
+  projects.delete(at);
+  letGo(at, [...versions(project)]);
+}

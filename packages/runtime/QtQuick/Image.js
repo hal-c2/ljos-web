@@ -3,7 +3,7 @@
 // The browser loads and paints it. What QML reads of it is computed here as
 // Qt computes it: the size it would have been loaded at, which is the item's
 // implicit size, and the rectangle it is painted in.
-import { allowedUrl, guardedFetch, own, sourced } from "../guard.js";
+import { allowedUrl, guardedFetch, kept, own, sourced } from "../guard.js";
 import { onCleanup } from "solid-js";
 import { signal } from "#kernel";
 import { awaited, defineType, derived, effect, flush, group, located } from "../object.ts";
@@ -183,7 +183,7 @@ export function shared(known, url, load) {
   return record;
 }
 
-const pictures = new Map();
+const pictures = kept();
 
 // The files read of pictures no item shows: kept for the next item to ask,
 // those shown last, up to 32 MB of them. One too big for what is left of
@@ -230,7 +230,7 @@ function shownBy(record) {
 // is written for one reads its size then; a browser has yet to look into
 // it, unless it was asked to before.
 export function ready(url) {
-  const record = shared(pictures, url, fetched);
+  const record = shared(pictures(url), url, fetched);
   return new Promise((resolve) => (record.status() === LOADING ? ended(record, resolve) : resolve()));
 }
 
@@ -321,7 +321,7 @@ export const ImageBase = defineType("ImageBase", Item, {
         const url = located(String(self.source ?? ""));
         if (!url) return null;
         // `cache: false`: a load of its own, whatever the others have.
-        return shownBy(self.cache ? shared(self.$pictures, url, self.$load) : self.$load(url));
+        return shownBy(self.cache ? shared(self.$pictures(url), url, self.$load) : self.$load(url));
       }),
       whole: lazy(self, () => loaded(self), NONE),
       size: lazy(self, () => held(self), NONE),

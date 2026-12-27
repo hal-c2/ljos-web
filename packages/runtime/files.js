@@ -26,12 +26,20 @@ const address = (url) => {
 
 // `text` is what the file at `url` reads as from now on: told to its readers
 // when it differs from what it was, the first time too, since one may have
-// fetched the file or failed to.
+// fetched the file or failed to. Answers what takes it back, for a text of a
+// version that is not to be after all: the file reads as it did before, unless
+// it was given another since.
 export function provide(url, text) {
   const at = address(url);
-  if (files.given.get(at) === text) return;
+  const was = files.given.get(at);
+  if (was === text) return () => {};
   files.given.set(at, text);
   changed(at);
+  return () => {
+    if (files.given.get(at) !== text) return;
+    if (was === undefined) withdraw(at);
+    else provide(at, was);
+  };
 }
 
 // The file at `url` is not given any more: it is fetched again.

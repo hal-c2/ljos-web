@@ -193,8 +193,8 @@ var asked = true;
 `;
 
 // EARLY_MAIN with a module of the runtime's no other example imports, so
-// a test can hold the compile while it waits for that module, after the
-// example's files are given and before they are linked.
+// a test can hold the compile while it waits for that module, before the
+// example's files are given and its script runs.
 export const GATED_MAIN = `import QtQuick
 import QtQuick.Timeline
 import "early.js" as Early
@@ -418,6 +418,73 @@ Text {
 }
 `;
 
+// An example that reads more of its files as it goes on: each click makes a
+// picture, and a text whose markup has it, that were not there before. The
+// widths it says are what those read. Its script is what a test breaks.
+export const GOING_MAIN = `import QtQuick
+import Ljos.Models
+import "going.js" as Going
+
+Column {
+    id: root
+    property int round: 0
+    Rectangle {
+        width: 60; height: 30; color: "#205020"
+        Text { text: Going.word }
+        MouseArea { anchors.fill: parent; onClicked: root.round++ }
+    }
+    JsonListModel { id: rows; source: "going.json" }
+    Image { id: here; source: "going.svg" }
+    Image { source: "lacking.svg" }
+    Repeater {
+        id: more
+        model: root.round
+        Row {
+            Image { id: drawn; source: "going.svg" }
+            Text { id: marked; textFormat: Text.RichText; font.pixelSize: 8; text: "<img src=\\"" + Qt.resolvedUrl("going.svg") + "\\">" }
+            Text { text: "then " + drawn.implicitWidth + " " + marked.implicitWidth }
+        }
+    }
+    Text { text: "first " + here.implicitWidth + ", " + rows.count + " rows" }
+}
+`;
+export const GOING_SCRIPT = "var word = 'go on';\n";
+export const goingDrawing = (width) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} 10"><rect width="${width}" height="10" fill="#0000ff"/></svg>\n`;
+export const goingRows = (count) => `${JSON.stringify(Array.from({ length: count }, (_, i) => ({ name: `row ${i}` })))}\n`;
+
+// The same with each thing that keeps what it read of a file by the file's
+// address: what those a click makes say of the drawing, and of the shader.
+export const READERS_MAIN = `import QtQuick
+import QtQuick.VectorImage
+
+Column {
+    id: root
+    property int round: 0
+    Rectangle {
+        width: 60; height: 30; color: "#205020"
+        Text { text: "go on" }
+        MouseArea { anchors.fill: parent; onClicked: root.round++ }
+    }
+    Repeater {
+        model: root.round
+        Row {
+            Image { id: image; source: "going.svg" }
+            BorderImage { id: border; source: "going.svg" }
+            VectorImage { id: vector; source: "going.svg" }
+            Text { id: marked; textFormat: Text.RichText; font.pixelSize: 8; text: "<img src=\\"" + Qt.resolvedUrl("going.svg") + "\\">" }
+            ShaderEffect { id: effect; width: 10; height: 10; fragmentShader: "going.frag" }
+            Text { text: "then " + [image, border, vector, marked].map((one) => one.implicitWidth).join(" ") + (effect.status === ShaderEffect.Error ? " refused" : effect.status === ShaderEffect.Compiled ? " compiled" : " waiting") }
+        }
+    }
+}
+`;
+export const goingShader = (color) => `#version 300 es
+precision mediump float;
+out vec4 fragColor;
+void main() { fragColor = ${color}; }
+`;
+
 // A 2 x 1 PNG.
 export const PNG = Uint8Array.from(
   atob("iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAAD0lEQVR4nGP4z8DAwPAfAAcAAf9+CLHQAAAAAElFTkSuQmCC"),
@@ -453,6 +520,17 @@ export const EXAMPLES = {
     { name: "shaped.svg", code: parted('viewBox="0 0 40 20"'), lang: "svg" },
     { name: "said.svg", code: parted('width="40" height="20"'), lang: "svg" },
   ]),
+  going: figure([
+    qml("Main.qml", GOING_MAIN),
+    { name: "going.js", code: GOING_SCRIPT, lang: "js" },
+    { name: "going.svg", code: goingDrawing(40), lang: "svg" },
+    { name: "going.json", code: goingRows(2), lang: "json" },
+  ]),
+  readers: figure([
+    qml("Main.qml", READERS_MAIN),
+    { name: "going.svg", code: goingDrawing(40), lang: "svg" },
+    { name: "going.frag", code: goingShader("vec4(1.0)"), lang: "glsl" },
+  ]),
   folder: figure([qml("Main.qml", FOLDER_MAIN), { name: "notes.json", code: "[]\n", lang: "json" }], {
     given: packGiven({ "photo.png": PNG, "pictures/a.png": PNG, "pictures/b.txt": Uint8Array.of(98), "shots.png/c.png": PNG }),
   }),
@@ -461,4 +539,4 @@ export const EXAMPLES = {
 // What may not be asked of the server: every file the examples name.
 // `fetched`'s script is lib/load.js, by its directory too: the wasm
 // kernel's own kernel/load.js is asked for as it starts.
-export const NAMED = /(?:^|\/)(?:(?:shell|AppShell|Shell|Missing|Gone|Badge)\.qml|(?:logo|photo)\.png|(?:wide|none|shaped|said)\.svg|100%(?:25)?\.png|my(?: |%20)100%(?:25)?\.svg|(?:data|notes|early|rows)\.json|lib\/load\.js|pictures(?:\/(?:a\.png|b\.txt)?)?|shots\.png(?:\/(?:c\.png)?)?|absent\/?)$/;
+export const NAMED = /(?:^|\/)(?:(?:shell|AppShell|Shell|Missing|Gone|Badge)\.qml|(?:logo|photo)\.png|(?:wide|none|shaped|said|going|lacking)\.svg|going\.(?:js(?:on)?|frag)|100%(?:25)?\.png|my(?: |%20)100%(?:25)?\.svg|(?:data|notes|early|rows)\.json|lib\/load\.js|pictures(?:\/(?:a\.png|b\.txt)?)?|shots\.png(?:\/(?:c\.png)?)?|absent\/?)$/;

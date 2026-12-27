@@ -136,6 +136,7 @@ Column {
             if (turn === section.ran)
                 section.absent = text;
         }).then((made) => {
+            made.settle(turn === section.asking);
             if (turn !== section.asking)
                 return;
             section.said = "";

@@ -280,7 +280,7 @@ Column {
             parts.runner.ask();
             return;
         }
-        parts.stage.reload().then(function (why) {
+        Live.reload(block.key, parts.stage).then(function (why) {
             block.said = why || "";
             block.marked();
         });

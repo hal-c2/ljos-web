@@ -11,8 +11,9 @@
 // the file has run. The runtime's modules
 // are each one module that re-exports what the page loaded, so compiled QML
 // and the page's own share one instance of each.
+import { enclose } from "../enclosed.js";
 import { provide } from "../files.js";
-import { enclose, own } from "../guard.js";
+import { own } from "../guard.js";
 import { NEEDS_WASM, wasmWorks } from "../wasm-check.js";
 
 const encoder = new TextEncoder();
@@ -191,22 +192,6 @@ export async function compile(request, { modules, base, faces: theirs }) {
   const answer = await ask(asked(request, modules));
   if (answer.diagnostics) return answer;
   const root = new URL(request.base ?? base ?? document.baseURI, location.href);
-  // What else the project has (the JSON a model reads) is read as it was
-  // given, where the project's files are, and not fetched: a compile given
-  // another text of it says it changed to whatever reads it.
-  const given = request.files instanceof Map ? request.files : Object.entries(request.files ?? {});
-  // A project that is only what it was given (`closed`) has nothing else
-  // where it is: what it names and does not have is not there.
-  if (request.closed) {
-    enclose(
-      root.href,
-      [...given].filter(([, text]) => typeof text === "string" || text instanceof Uint8Array),
-      // One of its files made by address is made as these were, of these.
-      { missing: request.missing, compile: (entry) => compile({ ...request, entry, inspect: true, closed: false }, { modules, base }) },
-    );
-    request.enclosed?.();
-  }
-  for (const [file, text] of given) if (typeof text === "string" && !CODE.test(file)) provide(new URL(file, root).href, text);
   const files = new Map(answer.modules.map((module) => [module.file, module]));
 
   // The page's modules this compile needs, each loaded once.
@@ -233,6 +218,55 @@ export async function compile(request, { modules, base, faces: theirs }) {
     return { diagnostics: [whole(`a face of the page's did not load: ${error.message}`)] };
   }
 
+  // All that can be known of this version without running it is known: its
+  // files are the project's from here on, until it is settled.
+  const settle = giveFiles(request, root, { modules, base });
+  let ran = false;
+  try {
+    const answered = await run(request, answer, root, { files, namespaces, faced });
+    ran = !answered.diagnostics;
+    // Whoever asked for a trial settles it, once it is shown or could not be.
+    return ran && request.trial ? { ...answered, settle } : answered;
+  } finally {
+    if (!ran) settle(false);
+    else if (!request.trial) settle(true);
+  }
+}
+
+// Gives the page the files of a project's version, and answers what settles
+// it: true where it is the one that runs, false where it was refused and the
+// project's files are to be what they were.
+function giveFiles(request, root, { modules, base }) {
+  const given = [...(request.files instanceof Map ? request.files : Object.entries(request.files ?? {}))];
+  // A project that is only what it was given (`closed`) has nothing else
+  // where it is: what it names and does not have is not there.
+  if (request.closed) {
+    return enclose(
+      root.href,
+      given.filter(([, text]) => typeof text === "string" || text instanceof Uint8Array),
+      {
+        missing: request.missing,
+        enclosed: request.enclosed,
+        // One of its files made by address is made as these were, of these.
+        compile: (entry) => compile({ ...request, entry, inspect: true, closed: false, trial: false }, { modules, base }),
+      },
+    );
+  }
+  // A part of such a project, whose files it has.
+  if (own(root)) return () => {};
+  // What else the project has (the JSON a model reads) is read as it was
+  // given, where the project's files are, and not fetched: a compile given
+  // another text of it says it changed to whatever reads it.
+  const takeBack = given
+    .filter(([file, text]) => typeof text === "string" && !CODE.test(file))
+    .map(([file, text]) => provide(new URL(file, root).href, text));
+  return (taken) => {
+    for (const back of takeBack.splice(0)) if (!taken) back();
+  };
+}
+
+// Makes a module of each file and runs it.
+async function run(request, answer, root, { files, namespaces, faced }) {
   const standIns = new Map();
   const made = new Map();
   const make = (module) => {

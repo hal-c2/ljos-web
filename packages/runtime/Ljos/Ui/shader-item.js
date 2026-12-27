@@ -17,7 +17,7 @@
 // here runs, or is styled, before an item is made.
 import { onCleanup } from "solid-js";
 import { signal, untrack } from "#kernel";
-import { guardedFetch } from "../../guard.js";
+import { guardedFetch, kept as keptFor } from "../../guard.js";
 import { awaited, defineType, effect, flush, located, slot } from "../../object.ts";
 import { Rect, Size } from "../../QtQml/values.ts";
 import { Canvas } from "../../QtQuick/Canvas.js";
@@ -43,12 +43,14 @@ const named = (url) => (url.startsWith("data:") ? "the shader the build gave" : 
 // A `.ljsh` by its address: `null` while it is fetched, then its stages or
 // why there are none. A shader named at run time by its source is fetched
 // as the `.ljsh` beside it: a page compiles no WGSL of its own.
-const artifacts = new Map();
+const artifacts = keptFor();
 function artifact(url) {
-  let record = artifacts.get(url);
+  const at = url.startsWith("data:") || /\.ljsh(?:[?#]|$)/.test(url) ? url : `${url}.ljsh`;
+  const known = artifacts(at);
+  let record = known.get(url);
   if (record) return record.state();
   const [state, setState] = signal(null);
-  artifacts.set(url, (record = { state }));
+  known.set(url, (record = { state }));
   const took = (text) => {
     let read;
     try {
@@ -65,7 +67,6 @@ function artifact(url) {
   };
   if (url.startsWith("data:")) took(decodeURIComponent(url.slice(url.indexOf(",") + 1)));
   else {
-    const at = /\.ljsh(?:[?#]|$)/.test(url) ? url : `${url}.ljsh`;
     awaited(
       guardedFetch(at)
         .then((answer) => (answer.ok ? answer.text() : Promise.reject(new Error(`${answer.status}`))))
@@ -520,14 +521,15 @@ function preparedFor(gpu, program, blending, cull) {
 }
 
 // A picture loaded for a texture, apart from the one the page shows.
-const pictures = new Map();
+const pictures = keptFor();
 function picture(url) {
-  let record = pictures.get(url);
+  const known = pictures(url);
+  let record = known.get(url);
   if (!record) {
     const [ready, setReady] = signal(false);
     const element = new globalThis.Image();
     record = { element, ready };
-    pictures.set(url, record);
+    known.set(url, record);
     element.crossOrigin = "anonymous";
     element.onload = () => {
       setReady(true);

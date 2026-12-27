@@ -202,18 +202,23 @@ const bytes = (content) => (typeof content === "string" ? new TextEncoder().enco
 // those files, and the folders their names go through, as a folder of Qt's
 // resources holds what was built into the program. Nothing else is there,
 // so a folder none of them is in is not there (null). Undefined for a folder
-// of no such project. Each was last changed when the project was given it.
+// of no such project. Each was last changed when the project was given it as
+// it is, and a folder when the last of its files was.
 function given(folder) {
   const at = own(directory(folder));
   if (!at) return undefined;
   const entries = new Map();
-  for (const [name, content] of at.project.files) {
+  for (const [name, { text, since }] of at.project.files) {
     if (!name.startsWith(at.name) || name === at.name) continue;
     const rest = name.slice(at.name.length);
     const slash = rest.indexOf("/");
-    const fileModified = at.project.since;
-    if (slash < 0) entries.set(rest, { fileName: rest, fileSize: bytes(content), fileModified });
-    else entries.set(`${rest.slice(0, slash)}/`, { fileName: rest.slice(0, slash), fileIsDir: true, fileModified });
+    if (slash < 0) {
+      entries.set(rest, { fileName: rest, fileSize: bytes(text), fileModified: since });
+      continue;
+    }
+    const key = rest.slice(0, slash + 1);
+    const fileModified = Math.max(since, entries.get(key)?.fileModified ?? 0);
+    entries.set(key, { fileName: rest.slice(0, slash), fileIsDir: true, fileModified });
   }
   // The project's own folder is there with nothing in it.
   return entries.size > 0 || at.name === "" ? [...entries.values()] : null;

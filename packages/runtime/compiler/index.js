@@ -43,9 +43,15 @@ export function createCompiler({ modules = runtime, base, faces } = {}) {
     // what it names is looked for among them and never fetched, and what
     // is not among them is not there (`missing(name, url)` is told of each
     // asked for), as a live code block's example is all its files.
-    // `enclosed()` is called once the project is these files: what was
-    // said not there before is asked anew from then, and a compile that
-    // fails sooner leaves the project, and what it was told, as it was.
+    // `enclosed()` is called once the project is these files, before its
+    // scripts run, and again when a later version was refused: what was
+    // said not there of another version's goes, and `missing` is told again
+    // of what this one lacks.
+    // A compile that fails, at whatever step, leaves the project the files
+    // it had. `trial: true` leaves that open for one that works too: the
+    // answer has `settle(taken)`, to be called with true once what was made
+    // runs, or with false when it could not or is not wanted any more.
+    // Until then what the version before was given is kept.
     compile: async (request) => (await compiler()).compile(request, { modules, base, faces }),
     // The same, unlinked: each file's module as `qmlc` prints it.
     translate: async (request) => (await compiler()).translate(request, { modules }),

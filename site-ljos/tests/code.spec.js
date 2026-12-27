@@ -374,6 +374,56 @@ test("a live example's Copy copies its code as edited", async ({ browser }) => {
   }
 });
 
+// An edit that cannot run leaves the example that does its files too: the
+// rows written with it are shown once it can.
+test("a running example keeps its files while an edit of it cannot be shown", async ({ browser }) => {
+  const { context, page } = await opened(browser, { width: 1440, height: 900 }, "light", "/data/models/");
+  try {
+    const card = page
+      .locator('[data-object-name="codeCard"]')
+      .filter({ has: page.getByRole("tab", { name: "rows.json" }) });
+    await card.scrollIntoViewIfNeeded();
+    await card.getByRole("button", { name: /^Run / }).click();
+    const honey = card.getByText("Honey", { exact: true });
+    const milk = card.getByText("Milk", { exact: true });
+    await expect(honey).toBeVisible({ timeout: 30000 });
+    const written = async (file, code) => {
+      await card.getByRole("tab", { name: file }).click();
+      await intoCode(card);
+      await page.keyboard.press("ControlOrMeta+a");
+      await page.keyboard.insertText(code);
+    };
+    const main = (more) => `import Ljos.Ui
+import Ljos.Models
+
+ListView {
+    width: 200
+    height: 100
+    model: JsonListModel { source: "rows.json" }
+    delegate: Text {
+        required property string name
+        text: name
+    }
+${more}}
+`;
+    await written("Main.ljos", main("    Main {}\n"));
+    const refused = card.getByText(/Maximum call stack size exceeded/);
+    await expect(refused.first()).toBeVisible({ timeout: 30000 });
+    await written("rows.json", '[{ "name": "Milk" }]\n');
+    // The edit's own reload has been and gone once the example is asked of
+    // again: nothing says so but the rows, which are to stay.
+    await page.waitForTimeout(2000);
+    await expect(refused.first()).toBeVisible();
+    await expect(honey).toBeVisible();
+    await expect(milk).toHaveCount(0);
+    await written("Main.ljos", main(""));
+    await expect(milk).toBeVisible({ timeout: 30000 });
+    await expect(honey).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
 // A page with no clipboard copies nothing, and Copy never says it did.
 test("Copy on a page with no clipboard never says Copied", async ({
   browser,
