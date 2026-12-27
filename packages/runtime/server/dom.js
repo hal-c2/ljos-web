@@ -1290,6 +1290,9 @@ class Range {
   selectNodeContents(node) {
     this.node = node;
   }
+  selectNode(node) {
+    this.node = node;
+  }
   getClientRects() {
     const node = this.node;
     if (!node || node.nodeType !== 3 || node.data === "") return [];

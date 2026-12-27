@@ -89,11 +89,21 @@ async function renderOne(Component, { props = {}, width = 1280, height = 720, ro
       }
     };
     mark(host);
+    const html = [...host.childNodes].map(serialize).join("");
     // The rules the runtime gives a page by an adopted sheet, which a
     // page with no script run has not been given: written with the
-    // page, so that it is laid out as it is written.
-    const rules = (document.adoptedStyleSheets ?? []).map((sheet) => sheet.cssText ?? "").filter(Boolean).join("\n");
-    return (rules ? `<style>${rules.replaceAll("</style", "<\\/style")}</style>` : "") + [...host.childNodes].map(serialize).join("");
+    // page, so that it is laid out as it is written. A rule for classes that
+    // nothing on this page has is left to the script, which adopts it for
+    // what it makes: this process has those of the pages before, too.
+    const rules = (document.adoptedStyleSheets ?? [])
+      .map((sheet) => sheet.cssText ?? "")
+      .filter(Boolean)
+      .join("\n")
+      .replace(/([^{}]+)\{[^{}]*\}/g, (rule, selector) => {
+        const names = selector.match(/(?<=\.)qq-[\w-]+/g);
+        return !names || names.some((name) => html.includes(name)) ? rule : "";
+      });
+    return (rules ? `<style>${rules.replaceAll("</style", "<\\/style")}</style>` : "") + html;
   } finally {
     takeDown(root, host);
   }

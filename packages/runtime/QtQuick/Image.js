@@ -92,10 +92,11 @@ async function read(record) {
   if (!record.scalable || !file.size) return file;
   // `.svgz`: a drawing, compressed. A browser shows one only when what
   // serves it says that it is compressed, which few do, and has opened it
-  // where that is said.
-  // The first byte tells: no text starts with gzip's.
-  const packed = new Uint8Array(await file.slice(0, 1).arrayBuffer())[0] === 0x1f;
-  if (packed) file = await new Response(file.stream().pipeThrough(new DecompressionStream("gzip"))).blob();
+  // where that is said. The first byte tells: no text starts with gzip's.
+  // And markup in other letters than a browser reads a drawing in, or that
+  // says so. In none that anybody knows, there is no picture.
+  const made = /^(\x1f|\W*<([^]*\uFFFD|\?[^>]*encoding\s*=\s*["'](?!utf-8["'])))/i.test(await file.text());
+  if (made) file = await (await import("./drawings.js")).plain(file);
   const parsed = new DOMParser().parseFromString(await file.text(), "image/svg+xml");
   const root = parsed.documentElement;
   // Named as a drawing and none, so nothing that is made at any size asked
@@ -106,7 +107,7 @@ async function read(record) {
   if (!record.scalable) return new Blob([file]);
   record.size = measured(root);
   // A file the browser has at hand by its address is left there.
-  if (packed || !inPage(record.at)) return new Blob([file], { type: "image/svg+xml" });
+  if (made || !inPage(record.at)) return new Blob([file], { type: "image/svg+xml" });
 }
 
 // Whether the file at `url` is in the page already: in the address itself,

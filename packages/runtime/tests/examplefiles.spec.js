@@ -143,6 +143,19 @@ test.describe("an example's files", () => {
     expect(server.refused).toEqual([]);
   });
 
+  // The page has them already, so no server is asked, and what is not there is
+  // told as an Image's is.
+  test("a text's markup shows the pictures the example has, a drawing at Qt's size", async ({ page }) => {
+    const server = watched(page);
+    const figure = await mounted(page, "marked");
+    await expect(figure).toHaveAttribute("data-state", "live", { timeout: 30000 });
+    await expect(figure.locator(".ljos-codeblock__stage")).toContainText("40 40 40 2, 10 high", { timeout: 15000 });
+    await expect(figure.getByRole("alert")).toContainText("none.svg: No such file or directory");
+    await expect(figure.getByRole("alert")).not.toContainText("wide.svg");
+    expect(server.named()).toEqual([]);
+    expect(server.refused).toEqual([]);
+  });
+
   test("a FolderListModel of a folder of the example's lists the files it was given there", async ({ page }) => {
     const server = watched(page);
     const figure = await mounted(page, "folder");

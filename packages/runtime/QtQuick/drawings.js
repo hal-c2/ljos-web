@@ -26,11 +26,11 @@ export function sized(root) {
 }
 
 // `.svgz` is the same, compressed: opened here where what served it did not.
-async function read(response) {
-  const bytes = await response.arrayBuffer();
+async function unpacked(file) {
+  const bytes = await file.arrayBuffer();
   const [first, second] = new Uint8Array(bytes);
-  if (first !== 0x1f || second !== 0x8b) return written(bytes);
-  return written(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+  if (first !== 0x1f || second !== 0x8b) return bytes;
+  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
 }
 
 // XML says itself what it is written in: with the mark it starts with, or in
@@ -54,6 +54,17 @@ function written(bytes) {
   }
 }
 
+// `file` unpacked and in UTF-8, which is what every browser reads a drawing in
+// whatever it says; an empty one where it is in no letters anybody knows.
+// A picture of another kind that was packed is none to Qt, either.
+export async function plain(file) {
+  try {
+    return new Blob([written(await unpacked(file)).replace(/^<\?xml[^>]*>/, "")]);
+  } catch {
+    return new Blob();
+  }
+}
+
 // The file at `url`, as a document, asked for as `init` says.
 export async function opened(url, init) {
   let response;
@@ -64,7 +75,7 @@ export async function opened(url, init) {
   }
   if (!response?.ok) throw new Error(`Cannot open file '${url}', because: No such file or directory`);
   const unread = (why) => new Error(`Cannot read file '${url}', because: ${why}`);
-  const text = await read(response).catch(({ message }) => Promise.reject(unread(message)));
+  const text = await unpacked(response).then(written).catch(({ message }) => Promise.reject(unread(message)));
   const parsed = new DOMParser().parseFromString(text, "image/svg+xml");
   const wrong = parsed.querySelector("parsererror");
   const root = parsed.documentElement;

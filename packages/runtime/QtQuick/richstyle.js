@@ -1,6 +1,19 @@
 // What Qt reads of rich text's style that the browser does not: the head's
-// `<style>`, and how a block's lines are spaced. Loaded with richedit.js when
-// some markup first has either.
+// `<style>`, how a block's lines are spaced, and the lines pictures are on.
+// Loaded with richedit.js when some markup first has one of these.
+import { allowedUrl, own } from "../guard.js";
+import { outsideTheCount } from "../object.ts";
+import { rules } from "./compute.ts";
+
+// A picture in rich text stands on its line's baseline, and the line is no
+// higher than what is on it: a font's height is only where a word is, which
+// has a span of its own (`words`). In styled text, and where no word is, it
+// stands on the bottom.
+rules(`
+.qq-rich:has(img) { line-height: 0 !important; }
+.qq-rich:has(img) :not(.qq-word) { line-height: 0; }
+.qq-rich:has(.qq-word) :is(img, canvas) { vertical-align: baseline; }
+`);
 
 // The elements Qt sets a line height on: blocks only.
 const BLOCKS = new Set(["p", "h1", "h2", "h3", "h4", "h5", "h6", "li", "div", "pre", "blockquote", "dt", "dd", "center", "address", "td", "th"]);
@@ -68,11 +81,54 @@ function spaced(style, height) {
   else style.lineHeight = `calc(var(--qq-line) * ${amount / 100})`;
 }
 
-// Sets a block's line height, as its style attribute says it.
-export function lineHeight(from, style, name) {
+// Sets the line height of `to`, made of `from`: a word's, or a block's, as its
+// style attribute says it.
+export function lineHeight(from, to, name) {
+  if (words.has(from)) to.className = "qq-word";
   if (!BLOCKS.has(name)) return;
   const height = heightOf(declarations(from.getAttribute("style") ?? ""));
-  if (height) spaced(style, height);
+  if (height) spaced(to.style, height);
+}
+
+// What gives a line with pictures its font's height: text, and a line break.
+// White space counts only right after what is on a line.
+const words = new WeakSet();
+const INLINE = /^([abiu]|img|picture|em|font|span|strong)$/;
+function apart(parsed) {
+  const found = [];
+  const walk = (parent) => {
+    for (const node of parent.childNodes) {
+      const text = node.nodeType === 3;
+      if (text ? /[^\t-\r ]/.test(node.data) || INLINE.test(node.previousSibling?.localName) : node.localName === "br") found.push(node);
+      else if (!text) walk(node);
+    }
+  };
+  walk(parsed.body);
+  for (const node of found) {
+    const word = outsideTheCount(() => parsed.createElement("span"));
+    words.add(word);
+    node.replaceWith(word);
+    word.append(node);
+  }
+}
+
+// `parsed` with what the browser does not read of it written so that it does.
+export function readied(parsed) {
+  cascade(parsed);
+  if (parsed.querySelector("img")) apart(parsed);
+}
+
+// A live example's own file is where the browser has it, which changes with
+// its files. Which one it is stands behind that, and `fits` goes by both
+// (richtext.js).
+export function located(copied, fits) {
+  for (const image of copied.querySelectorAll("img")) {
+    const src = image.getAttribute("src");
+    if (!own(src)) continue;
+    const held = allowedUrl(src);
+    const at = held && `${held}#${src}`;
+    image.src = fits.get(at) ?? at; // guarded
+  }
 }
 
 // How much a selector weighs against another: its ids, then its classes,
@@ -129,7 +185,7 @@ function* rulesOf(sheet) {
 // say of an element is written into the element's own style, under what
 // that says, so it is kept as a style attribute is. The rules are matched
 // by the parsed document, which runs nothing.
-export function cascade(parsed) {
+function cascade(parsed) {
   const sheet = uncommented([...parsed.querySelectorAll("style")].map((style) => style.textContent).join("\n"));
   if (!sheet.trim()) return;
   const found = new Map();
