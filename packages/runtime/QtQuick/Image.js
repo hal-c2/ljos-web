@@ -25,7 +25,7 @@ const ERROR = 3;
 const NONE = Object.freeze({ width: 0, height: 0 });
 
 // What Qt scales to any size asked for; other pictures it only scales down.
-const SCALABLE = /\.svgz?(?:[?#]|$)|^data:image\/svg\+xml/i;
+export const SCALABLE = /\.svgz?(?:[?#]|$)|^data:image\/svg\+xml/i;
 
 // A picture being loaded: how far it is, and its size once it is there.
 // Until it is there or has failed, the page is busy with it (`busy()`): what

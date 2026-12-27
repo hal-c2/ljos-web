@@ -6,8 +6,8 @@
 // frame, and within a long frame every 20 ms as Qt does, it rewrites the
 // particle's row so that it goes on from where it is with another velocity
 // or acceleration.
-import { sourced } from "../../guard.js";
 import { defineType, derived, effect } from "../../object.ts";
+import { pictured } from "../drawings.js";
 import { Item } from "../Item.js";
 import { between } from "./geometry.js";
 import { Particle } from "./particle.js";
@@ -524,7 +524,7 @@ export const Turbulence = defineType("Turbulence", ParticleAffector, {
           self.$image = image;
           self.$size = -1;
         };
-        sourced(image, String(source));
+        pictured(image, String(source));
       },
     );
   },

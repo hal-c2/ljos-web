@@ -10,10 +10,10 @@
 // the particle's alpha is the copy's. That is Qt's picture as long as no
 // colour is brighter than its alpha; particles that may be are drawn as Qt
 // draws them (see glow.js), where the browser can.
-import { sourced } from "../../guard.js";
 import { defineType, effect, settle, slot } from "../../object.ts";
 import { colorValue } from "../color.ts";
 import { rules } from "../compute.ts";
+import { pictured } from "../drawings.js";
 import { between, ORIGINS, outermost } from "./geometry.js";
 import { lights, lit, shine } from "./glow.js";
 import { ParticlePainter } from "./painter.js";
@@ -560,7 +560,7 @@ export const ImageParticle = defineType("ImageParticle", ParticlePainter, {
           status.write(ERROR);
           settle();
         };
-        sourced(image, source);
+        pictured(image, source);
         refresh();
       },
     );

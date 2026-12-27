@@ -13,10 +13,11 @@
 // are not read, a picture is read whole where Qt can read one channel of it
 // (`baseColorSingleChannelEnabled` and the like), and the colours of a
 // mesh's corners mask nothing.
-import { guardedFetch, sourced } from "../guard.js";
+import { guardedFetch } from "../guard.js";
 import { awaited, defineType, derived, effect, flush, group, located } from "../object.ts";
 import { Vector3d } from "../QtQml/values.ts";
 import { color } from "../QtQuick/color.ts";
+import { pictured } from "../QtQuick/drawings.js";
 import { ktx } from "./ktx.js";
 import { tga } from "./tga.js";
 import * as math from "./math.js";
@@ -380,7 +381,7 @@ function picture(url) {
         () => console.warn(`Texture: ${url} could not be read`),
       ),
     );
-    sourced(element, url);
+    pictured(element, url);
   }
   return record.ready() ? record : null;
 }

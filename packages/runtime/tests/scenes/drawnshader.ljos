@@ -1,0 +1,15 @@
+import Ljos.Ui
+import Ljos.Core
+import "shaders/sample.wgsl" as Sample
+
+// A drawing given to a shader: tall.svg is all blue at the size it says.
+Rectangle {
+    id: root
+    width: 400; height: 300
+    fill: "white"
+
+    readonly property string status: shown.state.status
+
+    Image { id: tall; visible: false; source: "../assets/drawn/tall.svg" }
+    Sample { id: shown; width: 40; height: 40; tiles: 1; level: 0; source: tall }
+}

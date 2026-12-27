@@ -9,13 +9,14 @@
 // The picture is as large as the item, one pixel for one: it is not made
 // finer for a screen that has more of them.
 import { DREW } from "../picture-events.js";
-import { allowedStyle, sourced } from "../guard.js";
+import { allowedStyle } from "../guard.js";
 import { onCleanup } from "solid-js";
 import { Rect, Size } from "../QtQml/values.ts";
-import { defineType, derived, effect, settle, slot } from "../object.ts";
+import { defineType, derived, effect, located, settle, slot } from "../object.ts";
 import { clock } from "./animation/clock.js";
 import { css } from "./color.ts";
 import { rules } from "./compute.ts";
+import { pictured } from "./drawings.js";
 import { Item } from "./Item.js";
 
 rules(".qq-canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }");
@@ -85,8 +86,9 @@ function wrap(self, native) {
     if (given?.$canvas) return given.$canvas.element;
     if (given?.$image) {
       const record = given.$image.record();
-      // The picture the Image has, once it has one.
-      return record && ((record.status() === 1 && record.element) || state.picture(record.at, true));
+      // The picture the Image has, once it has one. A drawing's is as big as
+      // the browser makes it, so the canvas has one of its own.
+      return record && ((!record.scalable && record.status() === 1 && record.element) || state.picture(record.at, true));
     }
     return given;
   };
@@ -350,7 +352,7 @@ export const Canvas = defineType("Canvas", Item, {
           };
           image.onload = arrived("loaded");
           image.onerror = arrived("error");
-          sourced(image, url);
+          pictured(image, url);
         }
         return entry?.state === "loaded" ? entry.image : null;
       },

@@ -17,11 +17,12 @@
 // here runs, or is styled, before an item is made.
 import { onCleanup } from "solid-js";
 import { signal, untrack } from "#kernel";
-import { guardedFetch, sourced } from "../../guard.js";
+import { guardedFetch } from "../../guard.js";
 import { awaited, defineType, effect, flush, located, slot } from "../../object.ts";
 import { Rect, Size } from "../../QtQml/values.ts";
 import { Canvas } from "../../QtQuick/Canvas.js";
 import { Color, color } from "../../QtQuick/color.ts";
+import { pictured } from "../../QtQuick/drawings.js";
 import { drawnAsNamed as shown } from "../../QtQuick/drawn.ts";
 import { Image } from "../../QtQuick/Image.js";
 import { Item } from "../../QtQuick/Item.js";
@@ -532,7 +533,7 @@ function picture(url) {
       setReady(true);
       flush();
     };
-    sourced(element, url);
+    pictured(element, url);
   }
   return record.ready() ? record.element : null;
 }

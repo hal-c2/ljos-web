@@ -25,10 +25,11 @@
 //   are kept and nothing more: the browser draws as it draws.
 // - Qt reads the file at once; here it is fetched, and until it is there the
 //   VectorImage is what it was before.
-import { guardedFetch, sourced } from "../../guard.js";
+import { sourced } from "../../guard.js";
 import { defineType, derived, effect, group, inside, located } from "../../object.ts";
 import { lazy, rules } from "../compute.ts";
-import { measured, picture, shared } from "../Image.js";
+import { drawing } from "../drawings.js";
+import { picture, shared } from "../Image.js";
 import { Item } from "../Item.js";
 import { Scale } from "../transforms.ts";
 import { untrack } from "#kernel";
@@ -45,44 +46,6 @@ const NONE = Object.freeze({ width: 0, height: 0, url: "" });
 const FIT = 1;
 const CROP = 2;
 const STRETCH = 3;
-
-// The file as the browser is to draw it: of Qt's size, its `viewBox`
-// stretched over it.
-function sized(root) {
-  const size = measured(root);
-  if (!size) return null;
-  const { width, height, view } = size;
-  root.setAttribute("width", width);
-  root.setAttribute("height", height);
-  root.setAttribute("viewBox", (view ?? [0, 0, width, height]).join(" "));
-  root.setAttribute("preserveAspectRatio", "none");
-  return { width, height };
-}
-
-// `.svgz` is the same, compressed: opened here where what served it did not.
-async function read(response) {
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return new TextDecoder().decode(bytes);
-  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
-}
-
-async function drawing(url) {
-  let response;
-  try {
-    response = await guardedFetch(url);
-  } catch {
-    response = null;
-  }
-  if (!response?.ok) throw new Error(`Cannot open file '${url}', because: No such file or directory`);
-  const parsed = new DOMParser().parseFromString(await read(response), "image/svg+xml");
-  const wrong = parsed.querySelector("parsererror");
-  const root = parsed.documentElement;
-  if (wrong || root.localName !== "svg") throw new Error(`Cannot read file '${url}', because: ${wrong?.textContent ?? ""}`);
-  const size = sized(root);
-  if (!size) return NONE;
-  const file = new Blob([new XMLSerializer().serializeToString(parsed)], { type: "image/svg+xml" });
-  return { ...size, url: URL.createObjectURL(file) };
-}
 
 function fetched(url) {
   const record = picture(url);

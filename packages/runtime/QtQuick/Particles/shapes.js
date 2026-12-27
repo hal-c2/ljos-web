@@ -3,8 +3,8 @@
 // `$contains(x, y, width, height, px, py)` says whether a point is in it.
 // Without a shape it is the whole rectangle, which `extrude` and `contains`
 // here answer for.
-import { sourced } from "../../guard.js";
 import { defineType, effect, QtObject } from "../../object.ts";
+import { pictured } from "../drawings.js";
 
 // QRectF's: the edges are inside, and a rectangle of no size has no inside.
 const within = (x, y, width, height, px, py) =>
@@ -154,7 +154,7 @@ export const MaskShape = defineType("MaskShape", QtObject, {
           // Unless the shape was given another source meanwhile.
           if (self.$loading === image) self.$image = image;
         };
-        sourced(image, String(source));
+        pictured(image, String(source));
       },
     );
   },
