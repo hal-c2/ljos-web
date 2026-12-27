@@ -284,7 +284,6 @@ test.describe("mcptyped: the types of a tool's call are its schemas", () => {
   });
 
   test("a type imported by its name is read as one of the module's namespace is", async ({ page }) => {
-    test.fail(true, "ljos-ui's checker does not read a type imported by name in a function's annotation (hal-c2/ljos-ui#1887)");
     expect((await schemas(page, "byname")).inputSchema).toEqual((await schemas(page, "find")).inputSchema);
   });
 
