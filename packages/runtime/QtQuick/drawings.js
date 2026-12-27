@@ -7,10 +7,10 @@
 //
 // Not here: a file that says neither a size nor a `viewBox`, which Qt gives
 // the bounds of what it draws.
-import { guardedFetch, own, sourced } from "../guard.js";
+import { guardedFetch, own, shellShown, sourced } from "../guard.js";
 import { measured, SCALABLE } from "./Image.js";
 
-export { SCALABLE };
+export { SCALABLE, shellShown };
 
 const NONE = Object.freeze({ width: 0, height: 0, url: "" });
 
@@ -54,11 +54,11 @@ function written(bytes) {
   }
 }
 
-// The file at `url`, as a document.
-export async function opened(url) {
+// The file at `url`, as a document, asked for as `init` says.
+export async function opened(url, init) {
   let response;
   try {
-    response = await guardedFetch(url);
+    response = await guardedFetch(url, init);
   } catch {
     response = null;
   }
