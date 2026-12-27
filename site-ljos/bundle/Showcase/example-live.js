@@ -27,9 +27,9 @@ async function load(name) {
     return state.project;
 }
 
-// The example as `edits` ({ path: text }) make it from `entry`: a
-// function a Loader's source takes, or an Error saying what broke and
-// where, with what was said of each file as its `diagnostics`.
+// The example as `edits` ({ path: text }) make it from `entry`, as the
+// `module` a ModuleLoader takes, or an Error saying what broke and where,
+// with what was said of each file as its `diagnostics`.
 //
 // Like a live code block (live.js), the example is a project of only its
 // own files (`closed`), at a root of its own rather than the page's
@@ -78,9 +78,12 @@ async function compile(name, entry, edits, told) {
         throw error;
     }
     const component = made.component;
-    return Object.assign(function () {
-        return Promise.resolve({ "default": component });
-    }, { settle: made.settle });
+    return {
+        module: function () {
+            return Promise.resolve({ "default": component });
+        },
+        settle: made.settle
+    };
 }
 
 // The example's frame, for a Loader's source: imported when it is first

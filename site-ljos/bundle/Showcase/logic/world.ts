@@ -60,11 +60,18 @@ export function observedOf(item: unknown): unknown {
 // The world as an edit compiled it (example-live.js), until it is said
 // whether it runs.
 interface Trial {
+  module: unknown
   settle(taken: boolean): void
 }
 
 function isTrial(value: unknown): value is Trial {
-  return typeof value === "function" && "settle" in value && typeof value.settle === "function"
+  return typeof value === "object" && value !== null && "settle" in value && typeof value.settle === "function"
+}
+
+// What a ModuleLoader makes the world of: the edit's, else `built`, the
+// one the page was built with.
+export function moduleOf(live: unknown, built: unknown): unknown {
+  return isTrial(live) ? live.module : built
 }
 
 // Says whether what an edit made runs, so that its files are the example's
