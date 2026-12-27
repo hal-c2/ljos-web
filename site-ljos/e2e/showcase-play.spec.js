@@ -360,18 +360,104 @@ test.describe("Snail Post on /showcase/", () => {
     await expect(page.locator(`#app div[style*="${EDITED.drawn}"]`).first(), "Run runs the newest edit").toBeAttached({ timeout: 30_000 });
     expect(await lawns(), "and its files are the example's").toEqual([EDITED.file]);
 
-    // One that compiles, and has a type the browser has no part for.
+    // One that names a file the example does not have says so.
+    const holding = (what) => (text) => text.replace("    id: post\n", `    id: post\n    ${what}\n`);
+    const lacks = (name) => page.locator("#app").getByText(new RegExp(`${name}\\.png: No such file or directory`));
     await press(code);
-    await edit('"#202020"', (text) => `import Ljos.Sensors\n${text.replace("    id: post\n", "    id: post\n    Compass {}\n")}`);
+    await edit('"#5a2f6b"', holding('Image { source: "first.png" }'));
+    await expect(lacks("first").first(), "what the world that runs does not have").toBeVisible({ timeout: 30_000 });
+    await expect.poll(lawns, { message: "it has the files" }).toEqual(['"#5a2f6b"']);
+
+    // One that compiles, and has a type the browser has no part for: the
+    // files are the last world's again, and so is what is said of them.
+    await edit('"#202020"', (text) => `import Ljos.Sensors\n${holding('Image { source: "second.png" }\n    Compass {}')(text)}`);
     const unmade = /Compass is not in ljos-web yet/;
     await expect.poll(() => errors.some((text) => unmade.test(text)), { message: "it cannot be made", timeout: 30_000 }).toBe(true);
-    await expect.poll(lawns, { message: "the files are the last world's again" }).toEqual([EDITED.file]);
+    await expect.poll(lawns, { message: "the files are the last world's again" }).toEqual(['"#5a2f6b"']);
+    await expect(lacks("first").first(), "what the last world does not have").toBeVisible();
+    await expect(lacks("second"), "not what the refused one does not").toHaveCount(0);
 
-    // And mended, it runs.
-    await edit('"#5a2f6b"');
-    await expect(page.locator('#app div[style*="rgb(90, 47, 107)"]').first(), "the mended edit runs").toBeAttached({ timeout: 30_000 });
-    await expect.poll(lawns, { message: "with its own files" }).toEqual(['"#5a2f6b"']);
+    // And mended, it runs, and has all it names.
+    await edit('"#5a2f6c"');
+    await expect(page.locator('#app div[style*="rgb(90, 47, 108)"]').first(), "the mended edit runs").toBeAttached({ timeout: 30_000 });
+    await expect.poll(lawns, { message: "with its own files" }).toEqual(['"#5a2f6c"']);
+    await expect(lacks("first"), "nothing is missing now").toHaveCount(0);
+
+    // Refused once more, after a Reset: what is said is the file's own
+    // world's, which lacks nothing, not the edit's before it.
+    await edit('"#5a2f6d"', holding('Image { source: "first.png" }'));
+    await expect(lacks("first").first(), "missing once more").toBeVisible({ timeout: 30_000 });
+    await press(page.getByRole("button", { name: "Reset Snail Post to its file" }));
+    await expect(lacks("first"), "the file's world has all it names").toHaveCount(0);
+    const before = errors.length;
+    await press(code);
+    await edit('"#202021"', (text) => `import Ljos.Sensors\n${holding("Compass {}")(text)}`);
+    await expect.poll(() => errors.slice(before).some((text) => unmade.test(text)), { message: "nor can this be made", timeout: 30_000 }).toBe(true);
+    await expect.poll(async () => (await lawns()).length, { message: "it is refused" }).toBe(1);
+    await expect(lacks("first"), "and nothing is said of the one the reader took back").toHaveCount(0);
     expect(unexpected(errors).filter((text) => !unmade.test(text))).toEqual([]);
+  });
+
+  // The section goes with its page, and an edit nobody ran goes with it: the
+  // example's files are kept for none that will never be made.
+  test("an edit the reader leaves without running it is refused", async ({ page, errors, wasm }) => {
+    test.skip(!wasm, "without WebAssembly no edit is compiled");
+    // How many versions of the example there are, and whether the newest, the
+    // only one of a page that never ran one, was refused.
+    const kept = () =>
+      page.evaluate(() => {
+        const newest = globalThis[Symbol.for("ljos-web/enclosed")]?.get("ljos-example://showcase-snail-post/");
+        let count = 0;
+        for (let project = newest; project; project = project.before) count++;
+        return [count, newest?.refused === true];
+      });
+    const edited = async () => {
+      await centre(runButton(page, RUN));
+      await press(page.getByRole("button", { name: "Edit Snail Post" }));
+      const code = page.getByRole("textbox", { name: /^Edit .*\bMain\.qml of Snail Post$/ });
+      await expect(code).toContainText("seed: 41", { timeout: 30_000 });
+      await press(code);
+      await expect(page.locator(".cm-editor.cm-focused"), "the code editor has the keyboard").toBeVisible({ timeout: 30_000 });
+      await page.keyboard.press("ControlOrMeta+End");
+      await page.keyboard.insertText("\n// an edit\n");
+    };
+    const left = async () => {
+      await page.evaluate(() => window.history.back());
+      await expect(page.getByRole("button", { name: "Edit Snail Post" }), "the showcase has gone").toHaveCount(0);
+    };
+    const came = async () => {
+      await page.evaluate(() => window.history.forward());
+      await expect(runButton(page, RUN)).toBeAttached({ timeout: 30_000 });
+    };
+
+    await open(page, "/start/");
+    await press(page.getByText("Showcase", { exact: true }).first());
+    await expect(runButton(page, RUN)).toBeAttached({ timeout: 30_000 });
+
+    // Left while the first edit compiles: the compiler is held until then.
+    let go;
+    const held = new Promise((done) => (go = done));
+    let asked = false;
+    await page.route(/ljos_web_compiler[\w-]*\.wasm$/, async (route) => {
+      asked = true;
+      await held;
+      await route.continue();
+    });
+    await edited();
+    await expect.poll(() => asked, { message: "the edit is being compiled", timeout: 30_000 }).toBe(true);
+    await left();
+    go();
+    await expect.poll(kept, { message: "it compiled for nobody", timeout: 30_000 }).toEqual([1, true]);
+
+    // And once it has compiled, with Run never pressed.
+    for (const time of ["once", "twice"]) {
+      await came();
+      await edited();
+      await expect.poll(kept, { message: `compiled, waiting for Run, ${time}`, timeout: 30_000 }).toEqual([1, false]);
+      await left();
+      expect(await kept(), `left ${time}`).toEqual([1, true]);
+    }
+    expect(unexpected(errors)).toEqual([]);
   });
 
   test("says why when its file cannot be fetched", async ({ page }) => {

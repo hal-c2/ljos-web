@@ -52,7 +52,7 @@ function fetched(url) {
   // The file made of a live example's goes with the example's own, which may
   // go before it is made.
   let gone = false;
-  whileThere(url, () => {
+  const forget = whileThere(url, () => {
     gone = true;
     URL.revokeObjectURL(record.url);
   });
@@ -63,6 +63,7 @@ function fetched(url) {
       record.settle(READY);
     },
     (error) => {
+      forget();
       console.warn(`qt.svg: ${error.message}`);
       record.settle(ERROR);
     },

@@ -22,7 +22,7 @@ import { awaited, flush } from "./object.ts";
 import { DREW } from "./picture-events.js";
 import { onCleanup, runWithOwner } from "solid-js";
 import { signal, untrack } from "#kernel";
-import { described, loads, stem } from "./QtQuick/FontLoader.js";
+import { described, loads } from "./QtQuick/FontLoader.js";
 import { fonts as fontsNow } from "./QtQuick/font.ts";
 
 const XHTML = "http://www.w3.org/1999/xhtml";
@@ -568,7 +568,7 @@ async function fonts(families) {
     given.add(record.name);
     rules.push(
       fetched(url).then(async (blob) => {
-          const found = described(await blob.arrayBuffer(), stem(url));
+          const found = described(await blob.arrayBuffer(), record.name);
           const source = await asData(blob);
           const { weight, style, stretch } = found.descriptors;
           return `@font-face{font-family:${JSON.stringify(found.name)};src:url("${source}");font-weight:${weight};font-style:${style};font-stretch:${stretch}}`;

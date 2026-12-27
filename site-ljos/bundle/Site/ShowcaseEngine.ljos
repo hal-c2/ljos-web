@@ -63,11 +63,15 @@ Column {
     // (Showcase/example-live.js), told as it asks.
     property string absent: ""
     readonly property string notice: [section.why, section.said, section.absent].filter((line) => line !== "").join("\n")
-    // Each compile's number, and the one whose world runs: what an older
-    // compile answers, or tells, once a newer one or a Reset has come, is
-    // not the reader's.
+    // Each compile's number, and the one whose world was last put in the
+    // frame: what an older compile answers once a newer one or a Reset has
+    // come is not the reader's, nor is what one newer than the frame's tells.
     property int asking: 0
     property int ran: 0
+    // The number at which the page's own world was last put there. An edit
+    // since, whose files the example has again once a newer one could not be
+    // made, tells what it lacks once more, and runs.
+    property int built: 0
     // The text last given to the editor by the page, so the editor saying
     // it back is not taken for an edit.
     property string own: ""
@@ -128,11 +132,7 @@ Column {
         section.asking += 1;
         const turn = section.asking;
         if (!section.touched) {
-            section.run(undefined);
-            section.ran = turn;
-            section.said = "";
-            section.absent = "";
-            section.diagnostics = [];
+            section.back();
             return;
         }
         // What this compile's world names and does not have: the running
@@ -140,7 +140,7 @@ Column {
         let heard = "";
         Example.compile(section.live, section.entry, World.edits(section.entry, asked), (text: string) => {
             heard = text;
-            if (turn === section.ran)
+            if (turn > section.built && turn <= section.ran)
                 section.absent = text;
         }).then((made) => {
             if (turn !== section.asking) {
@@ -159,18 +159,28 @@ Column {
             section.diagnostics = Example.diagnosticsOf(error, section.entry);
         });
     }
+    // The page's own world in the frame again, which lacks nothing.
+    function back(): void {
+        section.run(undefined);
+        section.ran = section.built = section.asking;
+        section.said = section.absent = "";
+        section.diagnostics = [];
+    }
     function reset(): void {
         debounce.stop();
         section.asking += 1;
-        section.ran = section.asking;
-        section.absent = "";
         section.edit = "";
         section.touched = false;
-        section.run(undefined);
-        section.said = "";
+        section.back();
         section.own = section.code;
-        section.diagnostics = [];
         section.retyped(section.code);
+    }
+    // The page has gone: what still compiles is for nobody, and what the
+    // reader never ran never runs.
+    Component.onDestruction: {
+        debounce.stop();
+        section.asking += 1;
+        World.settle(section.made, false);
     }
 
     Timer {

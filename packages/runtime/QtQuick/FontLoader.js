@@ -2,7 +2,7 @@
 //
 // The file says what it is called; the browser is told that name, and the
 // weight and slant of the face, so that `font.bold` finds the bold file.
-import { guardedFetch, kept, whileThere } from "../guard.js";
+import { allowedUrl, guardedFetch, kept, whileThere } from "../guard.js";
 import { defineType, derived, effect, flush, located, QtObject } from "../object.ts";
 import { lazy } from "./compute.ts";
 import { fontsChanged } from "./font.ts";
@@ -115,12 +115,13 @@ const stem = (url) =>
   );
 
 const known = kept();
-// Every one of them, with where it is from.
+// Every one of them, with where its file is read from again: of a live
+// example's, the file it was then, whatever the example has there now.
 const loads = new Map();
 
 // What a picture of the page (`ljos-web/picture`) gives its copy of the
 // page's text: a page that takes none never imports them.
-export { described, loads, stem };
+export { described, loads };
 
 function load(url) {
   const records = known(url);
@@ -128,13 +129,13 @@ function load(url) {
   if (record) return record;
   const [status, setStatus] = signal(LOADING);
   records.set(url, (record = { status, name: "", weight: 400, italic: false }));
-  loads.set(record, url);
+  loads.set(record, allowedUrl(url));
   // The face of a file a live example was given goes when no version of the
   // example has the file: text in the family is set in the face added last,
   // which would be that of an edit that was refused.
   let face;
   let gone = false;
-  whileThere(url, () => {
+  const forget = whileThere(url, () => {
     gone = true;
     loads.delete(record);
     if (face && document.fonts.delete(face)) fontsChanged();
@@ -160,6 +161,10 @@ function load(url) {
       () => {
         records.delete(url);
         loads.delete(record);
+        forget();
+        // One the browser turned down once it read it: text in the family
+        // is in another font, or in the face of a file that did load.
+        if (face) document.fonts.delete(face);
         // As Qt says it: text set in the family is in another font.
         console.warn(`FontLoader: Cannot load font: "${url}"`);
         setStatus(ERROR);
