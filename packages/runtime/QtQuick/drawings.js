@@ -10,9 +10,11 @@
 import { guardedFetch, own, sourced } from "../guard.js";
 import { measured, SCALABLE } from "./Image.js";
 
+export { SCALABLE };
+
 const NONE = Object.freeze({ width: 0, height: 0, url: "" });
 
-function sized(root) {
+export function sized(root) {
   const size = measured(root);
   if (!size) return null;
   const { width, height, view } = size;
@@ -52,9 +54,8 @@ function written(bytes) {
   }
 }
 
-// The drawing at `url`: its size, and where the browser finds the file made
-// of it, which is whoever asked's to let go of.
-export async function drawing(url) {
+// The file at `url`, as a document.
+export async function opened(url) {
   let response;
   try {
     response = await guardedFetch(url);
@@ -68,10 +69,20 @@ export async function drawing(url) {
   const wrong = parsed.querySelector("parsererror");
   const root = parsed.documentElement;
   if (wrong || root.localName !== "svg") throw unread(wrong?.textContent ?? "");
-  const size = sized(root);
+  return parsed;
+}
+
+export const serialized = (parsed) => new XMLSerializer().serializeToString(parsed);
+// The part of a file an address names.
+export const part = (address) => /#.*/s.exec(address)?.[0] ?? "";
+
+// The drawing at `url`: its size, and where the browser finds the file made
+// of it, which is whoever asked's to let go of.
+export async function drawing(url) {
+  const parsed = await opened(url);
+  const size = sized(parsed.documentElement);
   if (!size) return NONE;
-  const file = new Blob([new XMLSerializer().serializeToString(parsed)], { type: "image/svg+xml" });
-  return { ...size, url: URL.createObjectURL(file) };
+  return { ...size, url: URL.createObjectURL(new Blob([serialized(parsed)], { type: "image/svg+xml" })) };
 }
 
 // The files the page has made, by the address each was made from: one for
@@ -115,7 +126,7 @@ export function pictured(element, url) {
     (file) => {
       if (!file.url) return sourced(element, url);
       // The part of it the address names, too.
-      sourced(element, file.url + (/#.*/s.exec(address)?.[0] ?? ""));
+      sourced(element, file.url + part(address));
       const { src } = element;
       element.addEventListener(
         "error",

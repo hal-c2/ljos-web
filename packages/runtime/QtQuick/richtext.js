@@ -151,6 +151,9 @@ const pixels = (value) => (/^\d+$/.test(value) ? `${value}px` : /^\d+%$/.test(va
 function copy(from, to, name, inert, qt) {
   const style = to.style;
   const read = (attribute) => from.getAttribute(attribute);
+  const same = (...attributes) => {
+    for (const each of attributes) if (read(each)) to.setAttribute(each, read(each));
+  };
   for (const property of STYLES) {
     const value = from.style.getPropertyValue(property);
     if (value && !/url\(|expression|var\(/i.test(value)) style.setProperty(property, value);
@@ -183,7 +186,7 @@ function copy(from, to, name, inert, qt) {
   else if (name === "a") {
     // An anchor's name is a place in the text an address can name: the
     // browser scrolls a fragment to it, as Qt's `scrollToAnchor` does.
-    if (read("name")) to.setAttribute("name", read("name"));
+    same("name");
     if (!inert && from.hasAttribute("href")) {
       to.dataset.link = read("href");
       // A link to a page is one a crawler, a reader's "open in a new
@@ -202,32 +205,29 @@ function copy(from, to, name, inert, qt) {
     const decoding = read("decoding")?.toLowerCase() ?? "";
     if (/^(lazy|eager)$/.test(loading)) to.setAttribute("loading", loading);
     if (/^(async|sync|auto)$/.test(decoding)) to.setAttribute("decoding", decoding);
-    if (!inert && read("src")) to.src = read("src"); // guarded
+    const src = read("src");
+    if (!inert && src) to.src = fits.entries.get(src)?.address ?? src; // guarded
     // Empty, it says the picture is decoration: kept, not dropped.
     if (from.hasAttribute("alt")) to.alt = read("alt");
-    if (pixels(read("width") ?? "")) style.width = pixels(read("width"));
-    if (pixels(read("height") ?? "")) style.height = pixels(read("height"));
+    style.width = pixels(read("width"));
+    style.height = pixels(read("height"));
     const align = read("align");
     if (align) style.verticalAlign = { top: "top", middle: "middle", bottom: "baseline" }[align] ?? "";
   } else if (name === "source") {
     // Its pictures are fetched as an img's are: only while markup loads.
-    if (!inert && read("srcset")) to.setAttribute("srcset", read("srcset")); // guarded
+    if (!inert) same("srcset"); // guarded
     // What a width descriptor is of: without it, the window's whole width.
-    if (read("sizes")) to.setAttribute("sizes", read("sizes"));
-    if (read("type")) to.setAttribute("type", read("type"));
-    if (read("media")) to.setAttribute("media", read("media"));
+    same("sizes", "type", "media");
   } else if (name === "table") {
-    if (read("border")) to.border = read("border");
-    if (read("cellspacing")) to.cellSpacing = read("cellspacing");
-    if (read("cellpadding")) to.cellPadding = read("cellpadding");
-    if (pixels(read("width") ?? "")) style.width = pixels(read("width"));
+    same("border", "cellspacing", "cellpadding");
+    style.width = pixels(read("width"));
   } else if (name === "td" || name === "th") {
     if (read("colspan")) to.colSpan = Number(read("colspan")) || 1;
     if (read("rowspan")) to.rowSpan = Number(read("rowspan")) || 1;
-    if (pixels(read("width") ?? "")) style.width = pixels(read("width"));
+    style.width = pixels(read("width"));
     if (read("valign")) style.verticalAlign = read("valign");
   } else if (name === "ol" || name === "ul") {
-    if (read("type")) to.type = read("type");
+    same("type");
     if (name === "ol" && read("start")) to.start = Number(read("start")) || 1;
   }
 }
@@ -327,13 +327,10 @@ export function clothe(element, look) {
   const { font, limit, mode } = look;
   element.className = look.kind === 2 ? "qq-text qq-markup qq-rich" : "qq-text qq-markup";
   dress(style, font);
-  // The `font` shorthand dress writes sets line-height to normal, which,
-  // inline, would win over the stylesheet's `var(--qq-line)`.
-  style.lineHeight = look.line;
   style.setProperty("--qq-line", look.line);
   style.setProperty("--qq-mono-line", look.mono ?? look.line);
-  // The `font` shorthand above set the element's own line height back to
-  // normal, over the sheet's: its lines are the markup's height too.
+  // The `font` shorthand dress writes set the element's own line height back
+  // to normal, over the sheet's: its lines are the markup's height too.
   style.lineHeight = "var(--qq-line)";
   style.setProperty("--qq-size", `${font.size}px`);
   const wraps = mode !== 0 && limit !== Infinity;
@@ -350,7 +347,7 @@ export function clothe(element, look) {
   // without: then by the height that many lines of the font take.
   style.display = clamped && elides ? "-webkit-box" : "";
   style.webkitBoxOrient = clamped && elides ? "vertical" : "";
-  style.webkitLineClamp = clamped && elides ? String(look.most) : "";
+  style.webkitLineClamp = clamped && elides ? look.most : "";
   style.maxHeight = clamped && !elides ? `${look.most * look.pitch}px` : "";
 }
 
@@ -384,8 +381,8 @@ const alive = (ref) => ref.deref() !== undefined;
 function heard(memory, key, image) {
   const entry = memory.entries.get(key);
   if (entry) {
-    entry.on = entry.on.filter(alive);
-    if (!entry.on.some((ref) => ref.deref() === image)) entry.on.push(new WeakRef(image));
+    entry.on = entry.on.filter((ref) => alive(ref) && ref.deref() !== image);
+    entry.on.push(new WeakRef(image));
   }
   return entry;
 }
@@ -413,7 +410,7 @@ function offered(image) {
 // picked: that is laid out at once as a picture is, and fetches nothing. The
 // img stays where it is, hidden, to say what is picked now.
 function standIn(image) {
-  if (image.naturalWidth || !picked.entries.size) return;
+  if (image.naturalWidth) return;
   const size = picked.entries.get(offered(image));
   if (!size?.width || !size.height) return;
   const stand = outsideTheCount(() => document.createElement("canvas"));
@@ -422,6 +419,24 @@ function standIn(image) {
   stand.style.cssText = image.style.cssText;
   image.style.display = "none";
   image.after(stand);
+}
+
+// A drawing (SVG) is of another size to Qt than to the browser. `fits` has the
+// addresses drawings came from, and the ones they are shown from at Qt's size
+// (drawnmarkup.js, loaded once there is one). Given both sides, in its own
+// shape but for less than a pixel, it is the same to both, and is left alone.
+const fits = known();
+function fit(image) {
+  if (!/[./]svg/i.test(image.src)) return;
+  const { naturalWidth: wide, naturalHeight: high } = image;
+  const [, width, height] = /width: (\d+)px; height: (\d+)px/.exec(image.style.cssText) ?? [];
+  if (Math.abs(width * high - height * wide) < Math.max(wide, high)) return;
+  import("./drawnmarkup.js").then((module) => module.fit(image, fits, heard, keep, built, renew));
+}
+
+function renew() {
+  setPictures((count) => count + 1);
+  flush();
 }
 
 // Heard from the copy that is measured and from the one on the page
@@ -434,18 +449,17 @@ export function arrive(event) {
   if (image.localName !== "img") return;
   const source = image.currentSrc || image.src;
   if (!source) return;
+  fit(image);
   const arrival = `${image.naturalWidth}x${image.naturalHeight} ${source}`;
   const was = chosen.get(image);
   chosen.set(image, arrival);
   const offer = offered(image);
-  const pick = offer === undefined ? undefined : heard(picked, offer, image);
-  const repicked = offer !== undefined && pick?.arrival !== arrival;
+  const repicked = offer && heard(picked, offer, image)?.arrival !== arrival;
   if (repicked) keep(picked, offer, { arrival, width: image.naturalWidth, height: image.naturalHeight }, image);
   const before = heard(arrived, arrival, image);
   if (!repicked && before && (was === undefined || was === arrival)) return;
   if (!before) keep(arrived, arrival, {}, image);
-  setPictures((count) => count + 1);
-  flush();
+  renew();
 }
 
 // How many arrivals and picks are kept in mind, and how often what was
@@ -455,8 +469,12 @@ export function remembered() {
 }
 
 // Whether `image` is still to arrive, and is listened to for when it does.
+// One the page had before this ran (a prerender's) is never heard to.
 function awaited(image) {
-  if (image.complete) return false;
+  if (image.complete) {
+    fit(image);
+    return false;
+  }
   image.addEventListener("load", arrive, { once: true });
   return true;
 }
@@ -502,7 +520,7 @@ export function survey(markup, look) {
   const frame = box.getBoundingClientRect();
   // Each run of text and each picture, for the extent of the lines and for
   // how many there are: what does not overlap what came before is a new one.
-  const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  const walker = document.createTreeWalker(box);
   const range = document.createRange();
   const boxes = [];
   const runs = [];
@@ -516,7 +534,7 @@ export function survey(markup, look) {
       if (found.length) runs.push({ node, box: found[0] });
       boxes.push(...found);
       const flat = [...found].filter((each) => each.width === 0);
-      if (flat.length && /^(pre|pre-wrap|pre-line|break-spaces)$/.test(getComputedStyle(node.parentElement).whiteSpace)) {
+      if (flat.length && /^(pre|break)/.test(getComputedStyle(node.parentElement).whiteSpace)) {
         for (const each of flat) empty.add(each);
       }
     } else if ((node.localName === "img" && node.style.display !== "none") || node.localName === "canvas") {
@@ -565,8 +583,8 @@ export function survey(markup, look) {
     styled: QT_STYLED.test(markup) && half !== null,
     width: look.limit === Infinity ? frame.width : right - frame.left,
     height: frame.height,
-    count: look.kind === 2 ? 1 : Math.max(count, 1),
-    lines: Math.max(count, 1),
+    count: look.kind === 2 ? 1 : count || 1,
+    lines: count || 1,
     truncated: cut && (box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1),
     ascent,
   };
