@@ -121,7 +121,8 @@ Column {
     // The world the frame is to run, in place of the one before: that one,
     // where the frame has not made it yet (Run was not pressed), never runs.
     // The frame says the rest (SnailPostDemo.ljos).
-    function run(made: unknown): void {
+    function run(made: unknown, turn: int): void {
+        section.ran = turn;
         World.settle(section.made, false);
         section.made = made;
     }
@@ -148,8 +149,15 @@ Column {
                 return;
             }
             section.said = "";
-            section.run(made);
-            section.ran = turn;
+            section.run(World.hearing(made, (taken) => {
+                // What the frame was given could not be made: it stands
+                // empty, and what that asked for is no matter. What the
+                // one before lacks is told next, where that one ran.
+                if (taken || turn !== section.ran)
+                    return;
+                section.absent = "";
+                section.said = `${section.entry} compiles, but what it describes could not be made, so nothing runs. The browser's console says why.`;
+            }), turn);
             section.absent = heard;
             section.diagnostics = [];
         }, (error) => {
@@ -161,8 +169,8 @@ Column {
     }
     // The page's own world in the frame again, which lacks nothing.
     function back(): void {
-        section.run(undefined);
-        section.ran = section.built = section.asking;
+        section.run(undefined, section.asking);
+        section.built = section.asking;
         section.said = section.absent = "";
         section.diagnostics = [];
     }
@@ -180,6 +188,7 @@ Column {
     Component.onDestruction: {
         debounce.stop();
         section.asking += 1;
+        section.ran = section.asking;
         World.settle(section.made, false);
     }
 

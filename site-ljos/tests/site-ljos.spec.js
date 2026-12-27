@@ -379,7 +379,7 @@ function liveWith(pull) {
     .replace(/^\.pragma library\n/, "")
     .replace(/^\.import .*$/gm, "")
     .replace(/\bimport\(/g, "pull(");
-  const gives = "setExample, compileWith, examples, keyFor, forget, sourceFor, reload, shown, stopped";
+  const gives = "setExample, compileWith, examples, keyFor, forget, sourceFor, reload, shown, stopped, diagnosticsFor";
   return new Function("pull", "Host", "Dress", `${source}\nreturn { ${gives} };`)(pull, { desktop: undefined }, { dressed: (made) => made });
 }
 
@@ -464,6 +464,77 @@ test("a live block's compile is taken once its stage has made it, and refused wh
   live.forget("a");
   live.shown("a", true);
   expect(settled.slice(8), "gone before it was made").toEqual([false]);
+});
+
+// A block that has gone asks for its example no more: the page lets go of the
+// example's files, where it had been given any, once nothing that compiles
+// still stands on them.
+test("a live block that has gone lets its example's files go", async () => {
+  const released = [];
+  const compiles = [];
+  let hold = null;
+  let answer = { component: () => {}, settle: () => {} };
+  const compile = async (request) => {
+    compiles.push(request);
+    await hold;
+    return answer;
+  };
+  const answers = {
+    "ljos-web/compiler": { createCompiler: () => ({ compile }), release: (root, missing) => released.push([root, missing]) },
+    "ljos-web/compiler/modules": { modules: {} },
+    "ljos-web/codeblocks/parse": { exampleFiles: () => ({ files: {}, entry: "Main.qml" }), displayPosition: () => ({ index: 0, line: 1 }) },
+  };
+  const asked = [];
+  const live = liveWith((name) => {
+    asked.push(name);
+    return Promise.resolve(answers[name] ?? {});
+  });
+  const turn = () => new Promise((resolve) => setTimeout(resolve));
+  const block = (id) => {
+    live.setExample(id, [{ name: "Main.qml", code: "Item {}" }]);
+    return live.sourceFor(id);
+  };
+
+  block("read");
+  live.forget("read");
+  live.forget("read");
+  await turn();
+  expect([asked, released], "one nobody ran loads no compiler to say so").toEqual([[], []]);
+
+  // By the `missing` its project was given, which says the project is its.
+  const ran = block("ran");
+  await ran();
+  await ran();
+  live.shown("ran", true);
+  expect(compiles[1].missing, "every version's").toBe(compiles[0].missing);
+  expect(released).toEqual([]);
+  live.forget("ran");
+  await turn();
+  expect(released.splice(0)).toEqual([["ljos-example://ran/", compiles[0].missing]]);
+
+  // Gone as two compile: once the last has come, whatever comes of it.
+  for (const [id, comes] of [["late", answer], ["wrong", { diagnostics: [{ message: "no such type" }] }]]) {
+    answer = comes;
+    const goes = [];
+    const late = block(id);
+    const both = [];
+    for (let at = 0; at < 2; at++) {
+      hold = new Promise((resolve) => goes.push(resolve));
+      both.push(late().catch(() => {}));
+      await turn();
+    }
+    live.forget(id);
+    goes[0]();
+    await both[0];
+    await turn();
+    expect(released, `${id}: the other still compiles`).toEqual([]);
+    goes[1]();
+    await both[1];
+    await turn();
+    expect(released.splice(0), id).toEqual([[`ljos-example://${id}/`, compiles.at(-1).missing]]);
+    expect(live.diagnosticsFor(id, 0), "and nothing of it is kept").toEqual([]);
+    hold = null;
+  }
 });
 
 test("blocks that compile while the compiler loads get all its modules, and a load that failed is tried again", async () => {

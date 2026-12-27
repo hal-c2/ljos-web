@@ -376,25 +376,32 @@ test.describe("Snail Post on /showcase/", () => {
     await expect.poll(lawns, { message: "the files are the last world's again" }).toEqual(['"#5a2f6b"']);
     await expect(lacks("first").first(), "what the last world does not have").toBeVisible();
     await expect(lacks("second"), "not what the refused one does not").toHaveCount(0);
+    const notMade = page.locator("#app").getByText(/^Main\.qml compiles, but what it describes could not be made\b/);
+    await expect(notMade.first(), "the frame stands empty, and the notice says why").toBeVisible();
 
     // And mended, it runs, and has all it names.
     await edit('"#5a2f6c"');
     await expect(page.locator('#app div[style*="rgb(90, 47, 108)"]').first(), "the mended edit runs").toBeAttached({ timeout: 30_000 });
     await expect.poll(lawns, { message: "with its own files" }).toEqual(['"#5a2f6c"']);
     await expect(lacks("first"), "nothing is missing now").toHaveCount(0);
+    await expect(notMade, "and it was made").toHaveCount(0);
 
     // Refused once more, after a Reset: what is said is the file's own
-    // world's, which lacks nothing, not the edit's before it.
+    // world's, which lacks nothing, not the edit's before it, nor its own.
     await edit('"#5a2f6d"', holding('Image { source: "first.png" }'));
     await expect(lacks("first").first(), "missing once more").toBeVisible({ timeout: 30_000 });
     await press(page.getByRole("button", { name: "Reset Snail Post to its file" }));
     await expect(lacks("first"), "the file's world has all it names").toHaveCount(0);
     const before = errors.length;
     await press(code);
-    await edit('"#202021"', (text) => `import Ljos.Sensors\n${holding("Compass {}")(text)}`);
+    await edit('"#202021"', (text) => `import Ljos.Sensors\n${holding('Image { source: "third.png" }\n    Compass {}')(text)}`);
     await expect.poll(() => errors.slice(before).some((text) => unmade.test(text)), { message: "nor can this be made", timeout: 30_000 }).toBe(true);
     await expect.poll(async () => (await lawns()).length, { message: "it is refused" }).toBe(1);
+    await expect(notMade.first(), "and said to be").toBeVisible();
     await expect(lacks("first"), "and nothing is said of the one the reader took back").toHaveCount(0);
+    await expect(lacks("third"), "nor of a file only the refused one names").toHaveCount(0);
+    await press(page.getByRole("button", { name: "Reset Snail Post to its file" }));
+    await expect(notMade, "the file's own world can be").toHaveCount(0);
     expect(unexpected(errors).filter((text) => !unmade.test(text))).toEqual([]);
   });
 

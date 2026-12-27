@@ -2,6 +2,7 @@
 // `viewBox` stretched over it, as an Image's is. The browser lays out one
 // that says no more than its `viewBox` with no width at all. The numbers are
 // what Qt 6.11.2 says and draws of the same scene.
+import { fileURLToPath } from "node:url";
 import { expect, open, test } from "./open.js";
 import { pixels } from "./pixels.js";
 
@@ -570,6 +571,25 @@ test("one that was let go of is heard of once the same markup shows it again", a
   await page.waitForLoadState("networkidle");
   await heard.save(40);
   await expect.poll(() => tall(page, 0)).toBe("80x40");
+});
+
+// No server has it, and the browser would say so in the console.
+test("one of a project that has gone is asked of nobody", async ({ page }) => {
+  await open(page, "drawnmarkup");
+  await page.evaluate(
+    async ([enclosed, drawing]) => {
+      const { enclose, release } = await import(enclosed);
+      const missing = () => {};
+      enclose("ljos-example://gone/", [["drawn.svg", drawing]], { missing });
+      window.leave = () => release("ljos-example://gone/", missing);
+    },
+    [`/@fs${fileURLToPath(new URL("../enclosed.js", import.meta.url))}`, shaped.body],
+  );
+  await say(page, '<img src="ljos-example://gone/drawn.svg">');
+  await expect.poll(async () => (await laid(page))[0]).toBe("80x20");
+  await page.evaluate(() => window.leave());
+  await page.waitForTimeout(200);
+  expect((await laid(page))[0]).toBe("80x20");
 });
 
 test("the one a picture falls back on is at Qt's size, and no other of it", async ({ page }) => {

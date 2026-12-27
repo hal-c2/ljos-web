@@ -81,6 +81,22 @@ export function settle(live: unknown, taken: boolean): void {
   if (isTrial(live)) live.settle(taken)
 }
 
+// The same world, with `told` given the first word on whether it runs, before
+// the example's files go by it. Any other value is as it was.
+export function hearing(live: unknown, told: (taken: boolean) => void): unknown {
+  if (!isTrial(live)) return live
+  const trial: Trial = live
+  let open = true
+  return {
+    module: trial.module,
+    settle(taken: boolean): void {
+      if (open) told(taken)
+      open = false
+      trial.settle(taken)
+    },
+  }
+}
+
 // A file of the example's project (<name>-project.json, written by the
 // build): its path, its text and its text as coloured code.
 interface File {

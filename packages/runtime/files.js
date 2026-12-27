@@ -1,4 +1,4 @@
-import { guardedFetch, own, says } from "./guard.js";
+import { guardedFetch, own, says, unescaped } from "./guard.js";
 // `ljos-web/files`: the files a page reads by address (a JsonListModel's
 // `source`), and who is told when one changes. Nothing polls: a file is
 // read again only when something says it changed.
@@ -67,6 +67,10 @@ export function changed(url) {
   for (const reader of [...(files.readers.get(address(url)) ?? [])]) says(reader);
 }
 
+// Each address somebody watches, for who knows of a file and not by which of
+// its addresses it is read.
+export const watched = () => [...files.readers.keys()];
+
 // `reader` is called each time the file at `url` changes, until the function
 // this answers is.
 export function watch(url, reader) {
@@ -99,7 +103,11 @@ export async function read(url, { signal } = {}) {
 }
 
 if (import.meta.hot) {
+  // The server answers every address of a file with it, whatever its query.
   import.meta.hot.on("ljos-web:file", ({ paths }) => {
-    for (const path of paths) changed(new URL(path, self.origin).href);
+    for (const at of watched()) {
+      const { origin, pathname } = new URL(at);
+      if (origin === self.origin && paths.includes(unescaped(pathname))) changed(at);
+    }
   });
 }

@@ -157,6 +157,115 @@ test("who watches a file is told of a first version as it is tried, once, and of
   expect(said).toEqual(["rows.json: one", "gone.json: there", "gone.json: not read: gone.json: No such file or directory", "rows.json: two"]);
 });
 
+// What is watched is an address, and what it reads as changes with more than
+// the texts of the names a version has.
+test.describe("who watches an address is told when what it reads as changes", () => {
+  // `window.watching(...names)` reads each again as it is told, and notes what
+  // it read; `window.said()` answers what was noted since it was last asked.
+  const watching = async (page) => {
+    await begin(page, "fileversions");
+    await page.evaluate(() => {
+      let said = [];
+      window.watching = (...names) => {
+        for (const name of names) window.files.watch(`ljos-example://versions/${name}`, () => said.push(window.reads(name).then((text) => `${name}: ${text}`)));
+      };
+      window.said = () => Promise.all(said.splice(0));
+    });
+  };
+
+  test("as the first version of two on trial is refused, and the second is the first", async ({ page }) => {
+    await watching(page);
+    const said = await page.evaluate(async () => {
+      window.watching("rows.json", "only.json");
+      const first = window.enclose({ "rows.json": "one", "only.json": "one's" });
+      const said = [await window.said()];
+      const second = window.enclose({ "rows.json": "two" });
+      said.push(await window.said());
+      first(false);
+      said.push(await window.said());
+      second(true);
+      said.push(await window.said());
+      return said;
+    });
+    expect(said).toEqual([
+      ["rows.json: one", "only.json: one's"],
+      [],
+      ["rows.json: two", "only.json: not read: only.json: No such file or directory"],
+      [],
+    ]);
+  });
+
+  test("as the project's files go", async ({ page }) => {
+    await begin(page, "fileversions");
+    const told = await page.evaluate(() => {
+      const missing = () => {};
+      window.enclose({ "rows.json": "one" }, { missing })(true);
+      const told = [];
+      for (const url of ["ljos-example://versions/rows.json", "ljos-example://versions/gone.json", "ljos-example://another/rows.json"]) window.files.watch(url, () => told.push(url));
+      // Another block's project now: its files stay.
+      window.release(() => {});
+      const before = [...told];
+      window.release(missing);
+      return [before, told];
+    });
+    // What was not there may be, once it is looked for where it is.
+    expect(told).toEqual([[], ["ljos-example://versions/rows.json", "ljos-example://versions/gone.json"]]);
+  });
+
+  test("as a project comes that does not have the file a host gave", async ({ page }) => {
+    await watching(page);
+    const said = await page.evaluate(async () => {
+      window.files.provide("ljos-example://versions/rows.json", "the host's");
+      window.watching("rows.json");
+      window.compiled({ "Main.qml": "Item {}" }, { closed: true })(true);
+      return window.said();
+    });
+    expect(said).toEqual(["rows.json: not read: rows.json: No such file or directory"]);
+  });
+
+  // One file is asked for by more than one address, and none of these is the
+  // one `new URL(name, root)` makes of its name.
+  for (const [name, ...asked] of [
+    ["rows.json", "rows.json?v=1", "rows.json?v=2", "%72ows.json"],
+    ["my 100%.json", "my%20100%25.json", "my 100%.json?v=1"],
+    ["a#b.json", "a%23b.json"],
+    ["a?b.json", "a%3Fb.json", "a%3fb.json?v=1"],
+  ])
+    test(`whatever address of ${name} that is`, async ({ page }) => {
+      await watching(page);
+      const said = await page.evaluate(
+        async ([name, asked]) => {
+          window.watching(...asked);
+          window.enclose({ [name]: "one", "other.json": "a" })(true);
+          const said = [await window.said()];
+          const refused = window.enclose({ [name]: "two" });
+          refused(false);
+          said.push(await window.said());
+          // The same, but for a file nobody watches.
+          window.enclose({ [name]: "one", "other.json": "b" })(true);
+          said.push(await window.said());
+          window.enclose({ [name]: "three" })(true);
+          said.push(await window.said());
+          return said;
+        },
+        [name, asked],
+      );
+      const each = (text) => asked.map((address) => `${address}: ${text}`);
+      expect(said).toEqual([each("one"), each("one"), [], each("three")]);
+    });
+
+  test("but not of a text a host gives another address of the file, which a server may answer otherwise", async ({ page }) => {
+    await begin(page, "fileversions");
+    const told = await page.evaluate(() => {
+      const told = [];
+      for (const url of ["http://versions.test/rows.json", "http://versions.test/rows.json?v=1"]) window.files.watch(url, () => told.push(url));
+      window.files.provide("http://versions.test/rows.json", "the host's");
+      return told;
+    });
+    expect(told).toEqual(["http://versions.test/rows.json"]);
+  });
+});
+
 test.describe("a model at an address its project comes to after it", () => {
   // The browser's own of an address no server answers, and the model's.
   test.use({ told: [[/ljos-example/, /JsonListModel/], { option: true }] });

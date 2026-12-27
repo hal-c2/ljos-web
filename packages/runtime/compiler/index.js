@@ -60,6 +60,11 @@ export function createCompiler({ modules = runtime, base, faces } = {}) {
 
 export const { compile, translate } = createCompiler();
 
+// Whoever compiled a project of only its own files (`closed`) and is done
+// with it says so with its `base` and the `missing` it gave: `release(base,
+// missing)`. Until then the page keeps them.
+export { release } from "../enclosed.js";
+
 // Whether this page can compile at all, and what to say where it cannot:
 // the compiler is wasm, so a page without WebAssembly shows what its build
 // prerendered and says so.

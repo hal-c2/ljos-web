@@ -309,6 +309,28 @@ test.describe("a file served by a dev server is read again when saved", () => {
     }
   });
 
+  // The server answers each address of a file with the file. (Vite's has no
+  // address for one with a `#` or a `?` in its name.)
+  for (const [how, name, asked] of [
+    ["with a query", "rows", "rows.json?v=1"],
+    ["whose name an address escapes", "a b 100%", "a%20b%20100%25.json"],
+  ])
+    test(`a saved file ${how} is read again`, async ({ page }, info) => {
+      const own = `${named(info)}-`;
+      mkdirSync(saved, { recursive: true });
+      const file = join(saved, `${own}${name}.json`);
+      try {
+        writeFileSync(file, '[{"name": "a"}]');
+        await open(page, "jsonsaved");
+        await page.evaluate((asked) => (window.objects.m.source = `${location.origin}/scenes/saved/${asked}`), own + asked);
+        await page.waitForFunction(() => window.objects.m.status === 1);
+        writeFileSync(file, '[{"name": "a"}, {"name": "b"}]');
+        await page.waitForFunction(() => window.objects.m.count === 2);
+      } finally {
+        rmSync(file, { force: true });
+      }
+    });
+
   test("a file removed keeps the rows, and is read again when it comes back", async ({ page }, info) => {
     const file = await watched(page, named(info), '[{"name": "a"}, {"name": "b"}]');
     try {
