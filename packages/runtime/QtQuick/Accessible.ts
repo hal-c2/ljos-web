@@ -22,7 +22,7 @@ type Attributes = readonly [
   role?: Said,
   name?: unknown,
   description?: unknown,
-  ignored?: unknown,
+  ignored?: Said,
   labelledBy?: Said,
   level?: Said,
   current?: Said,
@@ -33,6 +33,7 @@ type Attributes = readonly [
   ...told: Said[],
 ];
 type Value = [now: string, min: string, max: string];
+const NO_VALUE = [null, null, null] as const;
 
 // prettier-ignore
 export const Role = {
@@ -243,12 +244,8 @@ function worded(
   }
   if (role === "menuitem" && checked !== null) role = "menuitemcheckbox";
   let current: string | null = null;
-  if (role === "listitem") {
-    current = told[at("selected")] === "true" ? "true" : null;
-    told[at("selected")] = null;
-  }
-  if (role === "link") {
-    current = told[at("selected")] === "true" ? "page" : null;
+  if (role === "listitem" || role === "link") {
+    if (told[at("selected")] === "true") current = role === "link" ? "page" : "true";
     told[at("selected")] = null;
   }
   // ARIA asks a combo box whether it is open. One whose author does not
@@ -297,7 +294,6 @@ function aria(self: Dynamic | null, item: Dynamic): Attributes {
   const value = valueOf(item, asked);
   const labelledBy = named(self?.labelledBy as QObject | null | undefined);
   const [role, level, current] = worded(item, asked, name, Boolean(labelledBy), told, value);
-  const [now, min, max] = value ?? [null, null, null];
   // What takes no input says so, as native Ljós does: `enabled` reads
   // false inside what is disabled too. Something no role names is not
   // a control to say it of.
@@ -306,36 +302,29 @@ function aria(self: Dynamic | null, item: Dynamic): Attributes {
     role,
     name,
     self ? self.description : (said(item, "description") ?? ""),
-    self?.ignored ?? false,
+    self?.ignored ? "true" : null,
     labelledBy,
     level,
     current,
-    now,
-    min,
-    max,
+    ...(value ?? NO_VALUE),
     disabled,
     ...told,
   ];
 }
 
-function show(
-  node: Element,
-  [role, name, description, ignored, labelledBy, level, current, now, min, max, disabled, ...told]: Attributes,
-): void {
-  const set = (name: string, value: unknown) =>
-    (value ?? "") === "" ? node.removeAttribute(name) : node.setAttribute(name, value as string);
-  set("role", role);
-  set("aria-label", name);
-  set("aria-description", description);
-  set("aria-hidden", ignored ? "true" : null);
-  set("aria-labelledby", labelledBy);
-  set("aria-level", spokenLevel(node, level));
-  set("aria-current", current);
-  set("aria-valuenow", now);
-  set("aria-valuemin", min);
-  set("aria-valuemax", max);
-  set("aria-disabled", disabled);
-  states.forEach(([, attribute], index) => set(attribute, told[index]));
+// The attribute each of `Attributes` is written to, in their order.
+const LEVEL = "aria-level";
+// prettier-ignore
+const attributes: readonly string[] = [
+  "role", "aria-label", "aria-description", "aria-hidden", "aria-labelledby", LEVEL, "aria-current",
+  "aria-valuenow", "aria-valuemin", "aria-valuemax", "aria-disabled", ...states.map(([, attribute]) => attribute),
+];
+function show(node: Element, said: Attributes): void {
+  attributes.forEach((name, at) => {
+    const value = name === LEVEL ? spokenLevel(node, said[at]) : said[at];
+    if ((value ?? "") === "") node.removeAttribute(name);
+    else node.setAttribute(name, value as string);
+  });
 }
 
 // Where an item's saying goes: on its element, but a text box's is
@@ -343,16 +332,21 @@ function show(
 // and a name on the box around it names that, not this. The field
 // may be made after the item is (a control's content), so where
 // the saying goes is asked for as it is shown, and a saying shown
-// on the box moves to the field when the field stands.
+// on the box moves to the field when the field stands. ARIA lets a
+// text field be a combo box or a spin box as well, so one whose author
+// says it is says that on its own field; a control of either kind that
+// only has a field inside it is what is around that field.
 function shower(item: Dynamic): (attributes: Attributes | null) => void {
   let shown: Element | null = null;
   return (attributes) => {
     if (!attributes) return;
+    const role = attributes[0];
+    const box = role === "textbox" || role === "searchbox";
     const field =
-      attributes[0] === "textbox" || attributes[0] === "searchbox"
-        ? ((item.$input as Element | null | undefined) ?? item.$node?.querySelector?.("input.qq-edit, textarea.qq-edit") ?? null)
+      box || role === "combobox" || role === "spinbutton"
+        ? ((item.$input as Element | null | undefined) ?? (box && item.$node?.querySelector?.("input.qq-edit, textarea.qq-edit")))
         : null;
-    const node = field ?? item.$node;
+    const node = field || item.$node;
     if (!node) return;
     if (shown && shown !== node) show(shown, []);
     shown = node;

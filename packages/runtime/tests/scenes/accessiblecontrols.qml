@@ -25,6 +25,8 @@ Item {
         T.Button { id: other; text: "Odd"; Accessible.role: Accessible.Link }
         T.TextField { id: field; width: 120; height: 20; placeholderText: "Search" }
         T.TextField { id: named; width: 120; height: 20; Accessible.name: "Your name" }
+        T.TextField { id: chosen; width: 120; height: 20; placeholderText: "Search"; Accessible.role: Accessible.ComboBox; Accessible.name: "Framework"; Accessible.expanded: root.on }
+        T.TextField { id: amount; width: 120; height: 20; Accessible.role: Accessible.SpinBox; Accessible.name: "Amount" }
         T.Button { id: publish; width: 80; height: 20; text: "Publish"; enabled: root.on }
         Item { width: 80; height: 20; enabled: false; T.Button { id: inner; width: 80; height: 20; text: "Inner" } }
     }
@@ -36,7 +38,7 @@ Item {
     }
 
     function items() {
-        return { go, check, toggle, slider, group, label, tabs, tab, second, mine, told, other, field, named, publish, inner }
+        return { go, check, toggle, slider, group, label, tabs, tab, second, mine, told, other, field, named, chosen, amount, publish, inner }
     }
 
     function step() {
