@@ -76,6 +76,6 @@ export async function read(url, { signal } = {}) {
 
 if (import.meta.hot) {
   import.meta.hot.on("ljos-web:file", ({ paths }) => {
-    for (const path of paths) changed(new URL(path, location.origin).href);
+    for (const path of paths) changed(new URL(path, self.origin).href);
   });
 }
