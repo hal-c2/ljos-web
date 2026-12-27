@@ -103,14 +103,11 @@ test("a View3D paints its models as Qt does", async ({ page }) => {
     [250, 260],
     [100, 110],
   ];
-  // The picture one of them is drawn with arrives when it does.
-  await expect.poll(async () => (await pixels(page, [points[6]]))[0]).toBe("255 0 0");
-  const painted = (await pixels(page, points)).map((colour) => colour.split(" ").map(Number));
   // What Qt paints there: its own colour, a light full on, a rough and a
   // metal one, one turned from the light, one seen through, the corners of
   // a picture, a ball at its middle and off it, the nearer of two and the
   // further beside it, a back, a back that is drawn, and nothing.
-  near(painted, [
+  near(await painted(page, points.map((place) => [place])), [
     [50, 102, 153],
     [207, 104, 51],
     [77, 214, 117],
@@ -167,10 +164,7 @@ test("a model with a skin is bent by its joints as Qt bends it", async ({ page }
     [[335, 110], none],
     [[345, 230], none],
   ];
-  const at = points.map(([point]) => point);
-  await expect.poll(async () => (await pixels(page, [at[0]]))[0]).toBe("255 0 0");
-  const painted = (await pixels(page, at)).map((colour) => colour.split(" ").map(Number));
-  near(painted, points.map(([, colour]) => colour), "", 3);
+  near(await painted(page, points), points.map(([, colour]) => colour), "", 3);
   // What it says its bounds are is the mesh's, bent or not. The page reads
   // the mesh only once its bounds are asked, which may be after the wasm
   // has drawn it and let its bytes go, so they come a fetch later.
@@ -183,27 +177,35 @@ test("a model with a skin is bent by its joints as Qt bends it", async ({ page }
 const over = ([r, g, b], alpha) => [r, g, b].map((c) => Math.round((c * alpha + 32 * (255 - alpha)) / 255));
 const grey = (v) => [v, v, v];
 
-// What is painted at each of the points, once the pictures it is painted
-// with are here: nothing the page reads is still loading (`busy()`), no view
-// has a picture still to draw, and two frames have painted it. A loaded
-// machine takes longer to get there, and is waited for; it is not given a
-// time. What is read is then looked at again over a few frames, not
-// seconds, for a picture that lands a frame late. A scene that never rests
-// (`endless`: each picture asks for the next) always has one to draw, so
-// only its loads are waited for.
-async function painted(page, points, within = 3, { endless = false } = {}) {
-  const at = points.map(([point]) => point);
-  const read = async () => (await pixels(page, at)).map((colour) => colour.split(" ").map(Number));
-  const there = (colours) => colours.every((colour, index) => colour.every((channel, part) => Math.abs(channel - points[index][1][part]) < within));
-  const frames = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-  await page.waitForFunction((endless) => window.busy() === 0 && (endless || [...document.querySelectorAll(".qq-view3d")].every(({ $view3d }) => !$view3d?.due)), endless, { timeout: 0, polling: "raf" });
-  await frames();
-  for (let look = 0; look < 5; look++) {
-    const colours = await read();
-    if (there(colours)) return colours;
-    await frames();
-  }
-  return read();
+// Until the scene is on the page as it is: every view has drawn, none has a
+// picture still to draw, nothing the page reads is still loading (`busy()`),
+// and two frames have painted it. A view that has drawn nothing says neither:
+// it owes no picture and has asked for no file while the page is asked for a
+// WebGPU adapter, so no picture due and nothing loading is not enough. A
+// loaded machine takes longer to get there, and is waited for; it is not
+// given a time. A scene that never rests (`endless`: each picture asks for
+// the next) always has one to draw, so only its first and its loads are
+// waited for.
+async function everyViewDrew(page, { endless = false } = {}) {
+  await page.waitForFunction(
+    (endless) => {
+      const views = [...document.querySelectorAll(".qq-view3d")].map((canvas) => canvas.$view3d);
+      const failed = views.find((view) => view?.error);
+      if (failed) throw new Error(failed.error);
+      return views.length > 0 && views.every((view) => view?.frames > 0 && (endless || !view.due)) && window.busy() === 0;
+    },
+    endless,
+    { timeout: 0, polling: "raf" },
+  );
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+}
+
+// What is painted at each of the points, `[place, colour]`, once the scene is
+// on the page. It is read once: a picture not there then is a wait that says
+// too little, not one to look for again.
+async function painted(page, points, how) {
+  await everyViewDrew(page, how);
+  return (await pixels(page, points.map(([place]) => place))).map((colour) => colour.split(" ").map(Number));
 }
 
 test("a material reads its pictures as Qt reads them", async ({ page }) => {
@@ -368,7 +370,7 @@ test("a clear coat and a light's shine are as Qt has them", async ({ page }) => 
     [[372, 258], [175, 0, 0]],
     [[342, 262], [158, 0, 0]],
   ];
-  near(await painted(page, points, 4), points.map(([, colour]) => colour), "", 4);
+  near(await painted(page, points), points.map(([, colour]) => colour), "", 4);
 });
 
 test("a Repeater3D makes a node for every row, inside itself", async ({ page }) => {
@@ -599,7 +601,7 @@ test("a scene is lit by a picture of everything round it", SURROUNDINGS, async (
     [[348, 232], [185, 75, 28]],
     [[372, 232], [109, 138, 28]],
   ];
-  near(await painted(page, points, 4), points.map(([, colour]) => colour), "", 4);
+  near(await painted(page, points), points.map(([, colour]) => colour), "", 4);
 
   // The middles of the balls and the four places on the mirror, with the
   // picture twice as bright, reaching half as far below the horizon, turned
@@ -623,7 +625,7 @@ test("a scene is lit by a picture of everything round it", SURROUNDINGS, async (
   const set = async (change, colours) => {
     await page.evaluate(change);
     const expected = at.map((point, index) => [point, colours[index]]).filter(([, colour]) => colour);
-    near(await painted(page, expected, 4), expected.map(([, colour]) => colour), String(change), 4);
+    near(await painted(page, expected), expected.map(([, colour]) => colour), String(change), 4);
   };
   await set(() => void (window.scene.exposure = 2), [
     [176, 211, 234],
@@ -838,7 +840,7 @@ test("the sky QtQuick3D.Helpers makes is the one Qt makes", SURROUNDINGS, async 
   }
   for (const [[x, y], points] of ways) {
     await page.evaluate(([x, y]) => window.scene.turn(x, y, 0), [x, y]);
-    const got = await painted(page, points, edge(x, 150) ? 4 : 3);
+    const got = await painted(page, points);
     got.forEach((colour, index) => {
       const [[, py], expected] = points[index];
       near(colour, expected, `turned ${x}, ${y}[${index}]`, edge(x, py) ? 4 : 3);
@@ -933,7 +935,7 @@ test.describe("a picture with a depth", () => {
     const said = [];
     page.on("console", (message) => /TextureData: a picture with a depth/.test(message.text()) && said.push(message.text()));
     await open(page, "datadepth3d");
-    const centre = async () => (await pixels(page, [[200, 150]]))[0];
+    const centre = async () => (await painted(page, [[[200, 150]]]))[0].join(" ");
     const commit = (depth, rgb) =>
       page.evaluate(
         ([depth, rgb]) => {
@@ -947,15 +949,15 @@ test.describe("a picture with a depth", () => {
         [depth, rgb],
       );
     await commit(0, [255, 0, 0]);
-    await expect.poll(centre).toBe("255 0 0");
+    expect(await centre()).toBe("255 0 0");
     // With a depth the numbers are no picture on either renderer, as one
     // of a packed format is none: the green slice is not drawn. (What the
     // sheet falls back to with no picture — undrawn here, unmapped on
     // wgpu — already differed for the packed formats.)
     await commit(2, [0, 255, 0]);
-    await expect.poll(async () => !["255 0 0", "0 255 0"].includes(await centre())).toBe(true);
+    expect(["255 0 0", "0 255 0"]).not.toContain(await centre());
     await commit(2, [0, 0, 255]);
-    await page.waitForTimeout(100);
+    await everyViewDrew(page);
     expect(said).toEqual(["TextureData: a picture with a depth is not drawn"]);
   });
 });
@@ -1045,6 +1047,34 @@ test("a KTX file is a material's picture by its first side", async ({ page }) =>
     [[300, 170], [64, 0, 0]],
   ];
   near(await painted(page, points), points.map(([, colour]) => colour), "", 3);
+});
+
+// What the wait before a read is for. With no renderer asked for, a view asks
+// for a WebGPU adapter first, and has drawn nothing, asked for no file and
+// owes no picture until it is told there is none: held back here, as a loaded
+// browser holds it.
+test("a scene is not read before its view has drawn", async ({ page }) => {
+  test.skip(!!process.env.VITE_LJOS_VIEW3D, "the build asks for a renderer");
+  await page.addInitScript(() => {
+    const told = new Promise((tell) => (window.noAdapter = () => tell(null)));
+    Object.defineProperty(navigator, "gpu", { value: { requestAdapter: () => told } });
+  });
+  await open(page, "tga3d");
+  const sheets = [
+    [[55, 125], [255, 0, 0]],
+    [[175, 125], [255, 0, 0]],
+    [[345, 175], [128, 128, 128]],
+  ];
+  let read = null;
+  const reading = painted(page, sheets).then((colours) => (read = colours));
+  // The wait looks once an animation frame: more of them than it needs.
+  await page.evaluate(async () => {
+    for (let frame = 0; frame < 30; frame++) await new Promise(requestAnimationFrame);
+  });
+  expect(await page.evaluate(() => document.querySelector(".qq-view3d").$view3d.frames), "the view is held back").toBe(0);
+  expect(read, "nothing is read of a view that has not drawn").toBe(null);
+  await page.evaluate(() => window.noAdapter());
+  near(await reading, sheets.map(([, colour]) => colour), "", 3);
 });
 
 test("a Targa file is a picture, by the rows it says it begins with and by runs", async ({ page }) => {
@@ -1250,7 +1280,7 @@ test("the shapes QtQuick3D.Helpers works out are the ones Qt works out", async (
     [[258, 268], [165, 165, 165]],
     [[270, 280], [148, 148, 148]],
   ];
-  near(await painted(page, points, 4), points.map(([, colour]) => colour), "", 4);
+  near(await painted(page, points), points.map(([, colour]) => colour), "", 4);
 });
 
 test("a shape handed over as its numbers is drawn, part by part", async ({ page }) => {
@@ -1392,7 +1422,7 @@ test("an ExtendedSceneEnvironment sharpens, smooths and dithers a scene as Qt's 
   for (const [call, points] of edges) {
     await open(page, "extended3d");
     await page.evaluate(`window.scene.${call}`);
-    near(await painted(page, points, 6), points.map(([, colour]) => colour), call, 6);
+    near(await painted(page, points), points.map(([, colour]) => colour), call, 6);
   }
   // Dithering moves each number a little, and each by its own amount: the
   // side of the cube is 30, 101, 48 without it.
@@ -1405,7 +1435,7 @@ test("an ExtendedSceneEnvironment sharpens, smooths and dithers a scene as Qt's 
   ];
   await open(page, "extended3d");
   await page.evaluate(() => window.scene.dithered());
-  near(await painted(page, dithered, 2), dithered.map(([, colour]) => colour), "dithered", 1);
+  near(await painted(page, dithered), dithered.map(([, colour]) => colour), "dithered", 1);
 });
 
 test("a scene's fog hides what is far and what is low, as Qt's does", async ({ page }) => {
@@ -1451,13 +1481,6 @@ const WGPU_BUILT = existsSync(new URL("../QtQuick3D/wgpu/ljos_web_3d.js", import
 const FOG_AT = [[40, 100], [115, 60], [135, 30], [170, 40], [170, 100], [170, 160], [215, 75], [215, 130], [270, 100]];
 const FOGGED = [[91, 155, 224], [168, 174, 193], [190, 160, 103], [176, 171, 163], [176, 171, 164], [176, 171, 163], [64, 192, 96], [196, 146, 96], [30, 47, 64]];
 const fogIsQts = async (page) => near(await painted(page, FOG_AT.map((point, index) => [point, FOGGED[index]])), FOGGED, "the fog", 3);
-const everyViewDrew = (page) =>
-  page.waitForFunction(() => {
-    const views = [...document.querySelectorAll(".qq-view3d")].map((canvas) => canvas.$view3d);
-    const failed = views.find((view) => view?.error);
-    if (failed) throw new Error(failed.error);
-    return views.length > 0 && views.every((view) => view?.frames > 0 && !view.due);
-  });
 for (const [where, missing] of [
   ["the browser has no WebGPU", () => delete Navigator.prototype.gpu],
   ["WebGPU has no adapter", () => navigator.gpu && (navigator.gpu.requestAdapter = async () => null)],
@@ -1477,7 +1500,6 @@ for (const [where, missing] of [
     await page.waitForFunction(() => window.ready);
     // The file is here, and whatever the view does for it is done.
     await page.waitForLoadState("networkidle");
-    await everyViewDrew(page);
     await fogIsQts(page);
   });
 
@@ -1500,7 +1522,6 @@ for (const [where, missing] of [
       window.scene.fogged();
       window.flush();
     });
-    await everyViewDrew(page);
     await fogIsQts(page);
   });
 }
@@ -2155,7 +2176,7 @@ test("a CustomMaterial says of a clear coat and of what it mirrors what Qt hears
     [[372, 158], [57, 0, 0]],
     [[342, 162], [159, 3, 3]],
   ];
-  near(await painted(page, balls, 4), balls.map(([, colour]) => colour), "", 4);
+  near(await painted(page, balls), balls.map(([, colour]) => colour), "", 4);
   // Under them, what mirrors by a ReflectionProbe, looked at where a
   // PrincipledMaterial that does is.
   const mirrors = spotted([
@@ -2729,7 +2750,7 @@ test.describe("a View3D with no context", () => {
 
 test("a CustomMaterial's max and min are as GLSL says they are, of what is no number too", async ({ page }) => {
   await open(page, "undefinedmax3d");
-  await expect.poll(async () => (await pixels(page, [[50, 50]]))[0]).toBe("255 255 255");
+  expect(await painted(page, [[[50, 50]]])).toEqual([[255, 255, 255]]);
 });
 
 test("a View3D a Loader makes once the page is up draws, and so does what a Repeater3D in it adds", async ({ page }) => {
@@ -2740,7 +2761,6 @@ test("a View3D a Loader makes once the page is up draws, and so does what a Repe
     window.objects.loader.active = true;
     window.flush();
   });
-  await expect.poll(() => page.evaluate(() => document.querySelector(".qq-view3d")?.$view3d?.frames ?? 0)).toBeGreaterThan(0);
   near(await painted(page, [[[40, 150], red], [[120, 150], red], [[360, 150], none]]), [red, red, none], "", 3);
   await page.evaluate(() => {
     window.objects.shown = 5;
@@ -2783,7 +2803,7 @@ test("two views that show each other's picture draw once a frame, each showing t
   expect(drawn).toBeGreaterThan(0);
   expect(drawn, `${drawn} drawn in ${frames} animation frames`).toBeLessThanOrEqual(2 * (frames + 1));
   // Each square shows the other view, its clear colour at the corners.
-  near(await painted(page, [[[55, 105], [0, 0, 0x40]], [[255, 105], [0x40, 0, 0]]], 3, { endless: true }), [[0, 0, 0x40], [0x40, 0, 0]], "", 3);
+  near(await painted(page, [[[55, 105], [0, 0, 0x40]], [[255, 105], [0x40, 0, 0]]], { endless: true }), [[0, 0, 0x40], [0x40, 0, 0]], "", 3);
 });
 
 // The page's own instance of one of its modules, by the address it was
