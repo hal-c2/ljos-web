@@ -485,7 +485,9 @@ const tray = (height) => {
   return [...mesh];
 };
 
-test("a body is of the mesh and the heights its files have now", async ({ page }) => {
+// The scene of two grounds, its files given by `window.version(mesh, bright)`.
+// Answers what lets both balls fall and says how high they come to lie.
+async function grounds(page) {
   await open(page, "physicsversions&still&files");
   const enclosed = `/@fs${at("../enclosed.js")}`;
   await page.evaluate(async (enclosed) => {
@@ -512,6 +514,11 @@ test("a body is of the mesh and the heights its files have now", async ({ page }
     const { onMesh, onField } = await page.evaluate(() => window.scene.read());
     return [onMesh, onField];
   };
+  return falls;
+}
+
+test("a body is of the mesh and the heights its files have now", async ({ page }) => {
+  const falls = await grounds(page);
   await page.evaluate(async (mesh) => {
     (await window.version(mesh, 0))(true);
     window.scene.mesh.source = "ljos-example://versions/ground.mesh";
@@ -525,4 +532,77 @@ test("a body is of the mesh and the heights its files have now", async ({ page }
   // And one refused leaves the ground as it was.
   await page.evaluate(async (mesh) => (await window.version(mesh, 0))(false), tray(0));
   expect(await falls()).toEqual([50, 60]);
+});
+
+// What the engine made of files, and still holds: the test holds each once
+// itself, so none is freed under it and its count can be asked.
+async function counted(page) {
+  await page.evaluate(async (url) => {
+    const { load, top } = await import(url);
+    await load();
+    const functions = top();
+    const cooked = [];
+    for (const name of ["CreateConvexMesh", "CreateTriangleMesh", "CreateHeightField"]) {
+      const make = functions[name];
+      functions[name] = function (...given) {
+        const made = make.apply(this, given);
+        made.acquireReference();
+        cooked.push(made);
+        return made;
+      };
+    }
+    window.cooked = () => ({ made: cooked.length, held: cooked.filter((one) => one.getReferenceCount() > 1).length });
+  }, `/@fs${at("../QtQuick3D/Physics/engine.js")}`);
+}
+
+test("what the engine made of a file goes once no version has it and no body is of it", async ({ page }) => {
+  const falls = await grounds(page);
+  await counted(page);
+  const cooked = () => page.evaluate(() => window.cooked());
+  const edit = (height, bright) =>
+    page.evaluate(async ([mesh, bright]) => void (window.settle = await window.version(mesh, bright)), [tray(height), bright]);
+  const settle = (taken) => page.evaluate((taken) => window.settle(taken), taken);
+  await edit(20, 0);
+  await settle(true);
+  await page.evaluate(() => {
+    window.scene.mesh.source = window.scene.hull.source = "ljos-example://versions/ground.mesh";
+    window.scene.heights.source = "ljos-example://versions/ground.png";
+    window.flush();
+  });
+  expect(await falls()).toEqual([30, -40]);
+  // The triangles, the hull and the heights.
+  expect(await cooked()).toEqual({ made: 3, held: 3 });
+  for (const step of [1, 2, 3, 4]) {
+    await edit(20 + step * 10, step * 51);
+    await settle(true);
+    expect(await falls(), "each ball lies on the ground of the edit").toEqual([30 + step * 10, step * 20 - 40]);
+    expect(await cooked(), "only what the bodies are of is held").toEqual({ made: 3 + step * 3, held: 3 });
+  }
+  // One that is refused once the bodies were of it leaves nothing either.
+  await edit(0, 0);
+  expect(await falls()).toEqual([10, -40]);
+  await settle(false);
+  expect(await falls()).toEqual([70, 40]);
+  expect((await cooked()).held).toBe(3);
+});
+
+test("what the engine made of a file of the page's own is made once, and stays", async ({ page }) => {
+  const falls = await grounds(page);
+  await counted(page);
+  const cooked = () => page.evaluate(() => window.cooked());
+  const give = (...sources) =>
+    page.evaluate(([mesh, heights]) => {
+      window.scene.mesh.source = mesh;
+      window.scene.heights.source = heights;
+      window.flush();
+    }, sources);
+  const own = [`/@fs${at("scenes/physics/tray.mesh")}`, `/@fs${at("scenes/physics/heights.png")}`];
+  await give(...own);
+  await falls();
+  expect(await cooked()).toEqual({ made: 2, held: 2 });
+  await give("", "");
+  await falls();
+  await give(...own);
+  await falls();
+  expect(await cooked()).toEqual({ made: 2, held: 2 });
 });

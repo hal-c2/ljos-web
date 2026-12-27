@@ -10,6 +10,7 @@
 // Not here: more than one thread. The engine runs on the page's own.
 import glue from "physx-js-webidl/physx-js-webidl.mjs?url";
 import wasm from "physx-js-webidl/physx-js-webidl.wasm?url";
+import { whileThere } from "../../guard.js";
 import { awaited } from "../../object.ts";
 
 let PhysX = null;
@@ -95,11 +96,27 @@ export function pose(position, turn) {
 export const three = (v) => [v.x, v.y, v.z];
 export const four = (q) => [q.w, q.x, q.y, q.z];
 
-// A mesh as the engine collides with one, made once of what was read of each
-// file that is one: null when the engine can make nothing of it. Not by the
-// file's address, where a live example's edit may have put another file.
+// What the engine made of what was read of each file, made once: null when it
+// can make nothing of it. Not by the file's address, where a live example's
+// edit may have put another file.
 const cooked = { convex: new WeakMap(), triangles: new WeakMap(), field: new WeakMap() };
-export function cook(kind, mesh) {
+
+// Every shape holds what it is of itself, so the page lets go of its own hold
+// as soon as the file at `url` has gone, whatever is still of it.
+function keep(known, read, made, url) {
+  if (!made || made.ptr === 0) made = null;
+  known.set(read, made);
+  if (made) {
+    whileThere(url, () => {
+      known.delete(read);
+      made.release();
+    });
+  }
+  return made;
+}
+
+// A mesh, read from `url`, as the engine collides with one.
+export function cook(kind, mesh, url) {
   const known = cooked[kind];
   if (known.has(mesh)) return known.get(mesh);
   const count = mesh.points.length / 3;
@@ -134,14 +151,12 @@ export function cook(kind, mesh) {
     if (corners) PhysX.destroy(corners);
   }
   PhysX.destroy(points);
-  if (!made || made.ptr === 0) made = null;
-  known.set(mesh, made);
-  return made;
+  return keep(known, mesh, made, url);
 }
 
 // A field of heights likewise, of the `picture` it was read from: `heights`
 // are whole numbers, a column after another.
-export function field(picture, rows, columns, heights) {
+export function field(picture, rows, columns, heights, url) {
   if (cooked.field.has(picture)) return cooked.field.get(picture);
   const samples = new PhysX.PxArray_PxHeightFieldSample(heights.length);
   for (let index = 0; index < heights.length; index++) {
@@ -156,10 +171,8 @@ export function field(picture, rows, columns, heights) {
   desc.nbColumns = columns;
   desc.samples.stride = 4;
   desc.samples.data = samples.begin();
-  let made = top().CreateHeightField(desc);
+  const made = top().CreateHeightField(desc);
   PhysX.destroy(desc);
   PhysX.destroy(samples);
-  if (!made || made.ptr === 0) made = null;
-  cooked.field.set(picture, made);
-  return made;
+  return keep(cooked.field, picture, made, url);
 }
