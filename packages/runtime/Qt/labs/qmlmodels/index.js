@@ -5,7 +5,7 @@
 // As in Qt (qqmltablemodel.cpp, qqmlabstractcolumnmodel.cpp): the roles a
 // column has, and the type of what each holds, are learnt from the first row
 // the model is given, and a row given later has to be like it.
-import { contents, defineType, effect, QtObject, slot, whenComplete } from "../../../object.ts";
+import { contents, defineType, effect, heard, QtObject, slot, whenComplete } from "../../../object.ts";
 import { modelIndex } from "../../../QtQuick/model.js";
 import { settle } from "../../../QtQuick/settle.ts";
 export { DelegateChoice, DelegateChooser } from "../../../QtQuick/DelegateChooser.js";
@@ -110,7 +110,7 @@ function learn(self) {
           return;
         }
         found = { name: getter, type: typeOf(first[getter]), string: true };
-      } else found = { name: "", type: typeOf(getter(modelIndex(self, 0, column))), string: false };
+      } else found = { name: "", type: typeOf(heard(getter, [modelIndex(self, 0, column)], self)), string: false };
       if (!found.type) return;
       roles[name] = found;
       m.names[number] = name;
@@ -287,7 +287,7 @@ export const TableModel = defineType("TableModel", QtObject, {
             .join(", ")})`,
         );
       }
-      return found.string ? m.rows[row][found.name] : m.getters[column][name](index);
+      return found.string ? m.rows[row][found.name] : heard(m.getters[column][name], [index], this);
     },
     setData(index, value, role = EDIT) {
       const m = this.$model;

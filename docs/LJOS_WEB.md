@@ -2264,8 +2264,8 @@ never breaks on docs that predate the tagging.
 **Scenarios.** `packages/runtime/tests/codeblocks.spec.js`: the
 contract (parse, splice, assemble, hash), the check naming a broken
 block, a `ShellLoader`/`Slot` example assembling and checking, the
-a prerender made by running each example (a throw is a failure, not
-the end), static HTML carrying code + prerendered result + payload,
+a prerender made by running each example (one that cannot be made is a
+failure, not the end; what a binding throws is told of, A42), static HTML carrying code + prerendered result + payload,
 JS off reading them, hydration keeping the very nodes into an editor,
 an edit keeping state, a broken edit keeping
 the last good result, harnessed and grouped examples, editing the
@@ -4500,6 +4500,41 @@ file's own `Fade.qml` rooted in an animation is one too, and one under
   and its prerender's. A file that leaves the build, or is deleted under a
   dev server, is told of again if it comes back. `--emit lowered` warns of
   the same.
+
+### A42. What a program throws
+
+An error that a program throws stops what threw it and nothing else, as in
+Qt and native Ljós (#564). Solid halts the page's whole graph on an error
+that leaves an effect, so none may: `object.ts` has the two places that
+keep them in, and what calls a program's function goes through one.
+
+- `guarded` is round every binding, a model's, a state's and a
+  `Binding`'s among them. The property keeps what it had, which is its
+  default when the binding fails the first time, and the binding is asked
+  again when what it read changes. The console is warned, `x: Error: …`,
+  once what changed has settled. Only `NotReadyError` goes on to Solid: it
+  is a value still being fetched, not a failure.
+- `heard` is round every handler and every function that a type calls for
+  its answer (`columnWidthProvider`, `textFromValue`, `nextCheckState`, a
+  proxy model's filter and sort). The page reports the error
+  (`reportError`), and the type goes on as if the function had given
+  `undefined`.
+
+Under a boundary (A21) both give the error to it instead, but for a
+binding's `TypeError`, which stays a warning.
+
+- DECISION: a prerendered example whose binding throws is made, and has the
+  warning among what it logged. It was a failed example before, shown plain.
+- DECISION: a `SpinBox` whose `textFromValue` throws shows nothing, as in
+  native Ljós. Qt shows the error's text in the box.
+- DECISION: a `CheckBox` whose `nextCheckState` throws is unchecked, as in
+  Qt. Native Ljós leaves it as it was.
+- DECISION: what `valueFromText` throws is not told of: the default one
+  throws for each text that is no number, and Qt says nothing either.
+
+**Scenarios.** `packages/runtime/tests/throwing.spec.js`: each place where
+QML runs a program's JavaScript, whole, broken and mended, against Qt's
+values, and a binding elsewhere on the page that still follows.
 
 ### A40. Transitions of views and positioners
 

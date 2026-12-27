@@ -10,7 +10,7 @@
 // compiler emits `<Rectangle color="red"/>`, Solid turns that into
 // `createComponent(Rectangle, { color: "red" })`, and nothing here interprets
 // QML: names and scopes were settled when the file was compiled.
-import { DEV, createEffect, createMemo, createRenderEffect, createRoot, createSignal, flush as drain, getObserver, getOwner, onCleanup, runWithOwner } from "solid-js";
+import { DEV, NotReadyError, createEffect, createMemo, createRenderEffect, createRoot, createSignal, flush as drain, getObserver, getOwner, onCleanup, runWithOwner } from "solid-js";
 import { Color, color } from "./QtQuick/color.ts";
 // Which graph is under the slots: Solid's signals, or Ljós's own graph in
 // wasm (`kernel/wasm.js`), as the build's `ljos-wasm-kernel` condition says.
@@ -783,9 +783,10 @@ const own = (value: unknown): unknown =>
 
 // A binding that cannot be evaluated, as `game.over` before there is a
 // game, is told of and leaves the property what it was: QML's rule, which
-// programs written for it lean on. Only what asking too much of a value
-// throws is taken so: any other error is the runtime's, or of a type it does
-// not have.
+// programs written for it lean on. So is whatever else it throws, a
+// function's own `throw` among it: let through, it would stop the page's
+// whole reactive graph. Only what waits is Solid's (`NotReadyError`, a read
+// of what is still being fetched): the binding is asked again once it is there.
 //
 // It is told of once what changed has settled, and not at all where the
 // object ended in the meantime: a delegate whose row went with what it read
@@ -809,8 +810,9 @@ interface Failure {
 // while no one reads it; an Observer's frames say what each pass added.
 export const work = { bindingRuns: 0, textLayouts: 0 };
 
-function guarded(key: string, compute: () => unknown, pure = true, self?: QObject): Guard {
-  let last: unknown;
+// `last` is what the property had before the binding, which one that fails the
+// first time leaves it.
+export function guarded(key: string, compute: () => unknown, pure = true, self?: QObject, last?: unknown): Guard {
   let ran = false;
   let failed: Failure | null = null;
   const guard: Guard = Object.assign(() => {
@@ -831,16 +833,14 @@ function guarded(key: string, compute: () => unknown, pure = true, self?: QObjec
       ran = true;
       return (last = value);
     } catch (error) {
-      if (!(error instanceof TypeError)) {
-        // Under a boundary it is the boundary's; a binding's throw would
-        // otherwise stop the page's whole reactive graph.
-        const boundary = self?.$fault;
-        if (!boundary) throw error;
+      if (error instanceof NotReadyError) throw error;
+      guard.failing = true;
+      // Under a boundary what a program throws itself is the boundary's.
+      const boundary = self?.$fault;
+      if (boundary && !(error instanceof TypeError)) {
         boundary(error, self);
-        guard.failing = true;
         return last;
       }
-      guard.failing = true;
       // Nothing to tell of what met an object that is not made yet: Qt
       // evaluates no binding until all of them are, and this one is
       // evaluated again when that one is.
@@ -854,11 +854,16 @@ function guarded(key: string, compute: () => unknown, pure = true, self?: QObjec
               untrack(compute);
               return;
             } catch (error) {
-              if (!(error instanceof TypeError)) return;
+              if (error instanceof NotReadyError) return;
               failure.error = error;
             }
           }
-          console.warn(`${key.replaceAll("$", ".")}: ${failure.error}`);
+          // What is thrown need not have a text (`Object.create(null)`).
+          let said = "<non-error value thrown>";
+          try {
+            said = String(failure.error);
+          } catch {}
+          console.warn(`${key.replaceAll("$", ".")}: ${said}`);
         };
         if (failure.kept) kept.push(tell);
         else after(tell);
@@ -1734,7 +1739,7 @@ class Slot {
     // What it reads of its own property, itself or through another's
     // binding, is what the property had.
     const had = untrack(() => this.own());
-    const guard = guarded(this.key, () => compute.call(self), true, self);
+    const guard = guarded(this.key, () => compute.call(self), true, self, had);
     this.bound = ringed(self.$owner, this.kind ? converted(this.key, this.kind, guard, had) : guard, had, true);
     this.bound.source = () => this.made(compute.call(self), true);
     this.bound.begin();
@@ -1842,8 +1847,9 @@ class Layer {
     const slot = this.slot;
     slot.writing();
     // What the property has as the layer is put or changed: what a binding
-    // the property's type refuses leaves it with, the first time as after.
-    const had = binding && slot.kind ? untrack(() => (this.bound || this.value !== undefined ? this.read() : this.below())) : undefined;
+    // that fails, or gives what the property's type refuses, leaves it with,
+    // the first time as after.
+    const had = binding ? untrack(() => (this.bound || this.value !== undefined ? this.read() : this.below())) : undefined;
     const made = binding ? undefined : slot.made(value);
     // What a binding before made stays while the property has it, as what a
     // refused binding leaves it or as a plain value that is that object;
@@ -1868,7 +1874,7 @@ class Layer {
       runWithOwner(null, () =>
         createRoot((end) => {
           this.end = end;
-          const guard = guarded(slot.key, () => binding(below), true, slot.self);
+          const guard = guarded(slot.key, () => binding(below), true, slot.self, had);
           const typed = slot.kind ? converted(slot.key, slot.kind, guard, had) : guard;
           // Only an object type's binding can make what it gives; a value's
           // pays for no root of its own.
@@ -3429,8 +3435,9 @@ function first(self: QObject, name: string, key: string, value: unknown, firsts:
     const handler = (Object.hasOwn(level, key) ? level[key] : null) as (() => unknown) | null;
     if (!handler || (!bound && top <= index)) return;
     if (Object.is(given.get ? value : given.value, before)) return;
-    if (firsts) firsts.push(handler);
-    else soon(handler);
+    const run = () => heard(handler, undefined, self);
+    if (firsts) firsts.push(run);
+    else soon(run);
   });
 }
 

@@ -7,7 +7,7 @@
 // move and a release is what Qt's does (`qquicktaphandler.cpp` and its
 // neighbours); who they are sent to is decided in pointer.js.
 import { onCleanup } from "solid-js";
-import { defineType, derived, effect, group, native, QtObject, settle, slot } from "../object.ts";
+import { defineType, derived, effect, group, heard, native, QtObject, settle, slot } from "../object.ts";
 import { itemToScene, origin, sceneToItem } from "./geometry.ts";
 import { KeyboardModifierMask, LeftButton, NoButton } from "./keycodes.ts";
 import {
@@ -211,8 +211,14 @@ export function grouped(self, key, delta) {
   const props = self.$props;
   const handler = Object.getOwnPropertyDescriptor(props, key);
   if (!handler) return;
-  const value = untrack(() => props[key]);
-  if (!handler.get && typeof value === "function") value(delta);
+  heard(
+    () => {
+      const value = untrack(() => props[key]);
+      if (!handler.get && typeof value === "function") value(delta);
+    },
+    [],
+    self,
+  );
 }
 
 export const PointerHandler = defineType("PointerHandler", QtObject, {

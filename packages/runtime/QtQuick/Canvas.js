@@ -12,7 +12,7 @@ import { DREW } from "../picture-events.js";
 import { allowedStyle } from "../guard.js";
 import { onCleanup } from "solid-js";
 import { Rect, Size } from "../QtQml/values.ts";
-import { defineType, derived, effect, settle, slot } from "../object.ts";
+import { defineType, derived, effect, heard, settle, slot } from "../object.ts";
 import { clock } from "./animation/clock.js";
 import { css } from "./color.ts";
 import { rules } from "./compute.ts";
@@ -315,7 +315,7 @@ export const Canvas = defineType("Canvas", Item, {
             const callbacks = [...state.callbacks.values()];
             state.callbacks.clear();
             const now = Date.now();
-            for (const callback of callbacks) callback(now);
+            for (const callback of callbacks) heard(callback, [now], self);
           } else if (state.dirty) {
             const { x, y, width, height } = state.dirty;
             state.dirty = null;

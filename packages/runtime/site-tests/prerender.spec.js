@@ -420,19 +420,24 @@ test("the project bundle prerenders too, and hydrates in its design colour", asy
 // A page its head holds back to be made afresh (\`data-ljos-fresh\`) is
 // emptied and made again under the page as written, which stands over
 // it until the page says it is made. Should the making fail before then
-// (a binding that throws, as it is made or as what that set going
+// (a type that cannot be made, as it is made or as what that set going
 // settles), the reader is given the page as written back, uncovered:
-// not an empty page, nor a cover nothing will take away.
+// not an empty page, nor a cover nothing will take away. A binding that
+// throws is no such failure: it is told of, and the page is made.
 test("a page made afresh that fails is the page as written again, uncovered", async ({ browser }) => {
-  // A binding of the page's own throws as the page is made, or one of a
-  // part a Loader makes later (\`asynchronous\`), as the page asks
-  // (\`__fail\`), and only in the reader's browser.
+  // A part of the page's own cannot be made as the page is made, or one
+  // a Loader makes later (\`asynchronous\`), as the page asks (\`__fail\`),
+  // and only in the reader's browser.
   const made = bundle("prerender", (dir, written) => {
     const shell = join(dir, "Shell.qml");
     const source = readFileSync(shell, "utf8");
     const failing = `
     Text {
-        text: globalThis.__fail === "made" ? (() => { throw new Error("made wrong: made") })() : ""
+        text: globalThis.__fail === "bound" ? (() => { throw new Error("bound wrong") })() : ""
+    }
+    Loader {
+        active: globalThis.__fail === "made"
+        sourceComponent: Compass {}
     }
     Loader {
         active: globalThis.__fail === "loaded"
@@ -440,8 +445,9 @@ test("a page made afresh that fails is the page as written again, uncovered", as
         source: "Failing.qml"
     }
 `;
-    writeFileSync(shell, source.replace(/\n\}\s*$/u, `${failing}}\n`));
-    writeFileSync(join(dir, "Failing.qml"), `import QtQuick\n\nText {\n    text: (() => { throw new Error("made wrong: loaded") })()\n}\n`);
+    writeFileSync(shell, source.replace("import QtQuick\n", "import QtQuick\nimport Ljos.Sensors\n").replace(/\n\}\s*$/u, `${failing}}\n`));
+    writeFileSync(join(dir, "Failing.qml"), `import QtQuick\nimport Ljos.Sensors\n\nItem {\n    Magnetometer {}\n}\n`);
+    written.imports = [...written.imports, "Ljos.Sensors"].sort();
     written.files = [...written.files.filter((file) => file.path !== "Failing.qml"), { path: "Failing.qml", bytes: 0 }];
     for (const file of written.files) if (file.path.endsWith(".qml")) file.bytes = statSync(join(dir, file.path)).size;
     written.files.sort((a, b) => (a.path < b.path ? -1 : 1));
@@ -450,12 +456,18 @@ test("a page made afresh that fails is the page as written again, uncovered", as
   try {
     await part("build the site", () => buildSite({ dir: made.dir, out: made.out, qmlc, prerender: true }));
     server = await part("serve it", () => serve(made.out));
-    for (const when of ["made", "loaded"]) {
+    for (const [when, why] of [
+      ["made", "Ljos.Sensors: Compass is not in ljos-web yet"],
+      ["loaded", "Ljos.Sensors: Magnetometer is not in ljos-web yet"],
+      ["bound", null],
+    ]) {
       const context = await browser.newContext();
       try {
         const page = await context.newPage();
         const failed = [];
+        const told = [];
         page.on("pageerror", (error) => failed.push(error.message));
+        page.on("console", (message) => message.type() === "warning" && told.push(message.text()));
         await page.addInitScript((when) => {
           window.__fail = when;
           // As a head says it, on the root before the page's script runs.
@@ -466,7 +478,16 @@ test("a page made afresh that fails is the page as written again, uncovered", as
           }).observe(document, { childList: true });
         }, when);
         await page.goto(`${server.origin}/`);
-        await expect.poll(() => failed.join("\n"), { message: `the making fails as it is ${when}` }).toContain(`made wrong: ${when}`);
+        if (why) await expect.poll(() => failed.join("\n"), { message: `the making fails as it is ${when}` }).toContain(why);
+        else {
+          await expect.poll(() => told.join("\n"), { message: "the binding is told of" }).toContain("bound wrong");
+          // The page made afresh, under the page as written: twice there.
+          await expect(page.getByText("Count 0", { exact: true })).toHaveCount(2);
+          expect(failed, "and fails nothing").toEqual([]);
+          expect(await page.evaluate(() => "ljosFresh" in document.documentElement.dataset), "the page made afresh stands").toBe(true);
+          // As a page says it is made.
+          await page.evaluate(() => delete document.documentElement.dataset.ljosFresh);
+        }
         await expect.poll(() => page.locator("[inert]").count(), { message: `${when}: nothing is left over the page` }).toBe(0);
         expect(await page.evaluate(() => "ljosFresh" in document.documentElement.dataset), `${when}: the page is no longer held to be made afresh`).toBe(false);
         const heading = page.getByText("Prerendered heading", { exact: true });

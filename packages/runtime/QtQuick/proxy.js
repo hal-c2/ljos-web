@@ -7,7 +7,7 @@
 // role a filter or a sorter read changes, and when a filter or a sorter is
 // set another way; what views are told is the difference.
 import { onCleanup } from "solid-js";
-import { defineType, effect, QtObject, slot, soon } from "../object.ts";
+import { defineType, effect, heard, QtObject, slot, soon } from "../object.ts";
 import { AbstractListModel, cleared, modelIndex, tellGone } from "./model.js";
 import { settle } from "./settle.ts";
 import { signal, untrack } from "#kernel";
@@ -77,7 +77,7 @@ export const FunctionFilter = defineType("FunctionFilter", Filter, {
       const read = new Set();
       const handler = reader(read);
       return (element) => {
-        const accepted = untrack(() => this.filter(new Proxy(element, handler)));
+        const accepted = untrack(() => heard((row) => this.filter(row), [new Proxy(element, handler)], this));
         for (const name of read) element[name];
         return Boolean(accepted);
       };
@@ -147,7 +147,7 @@ export const FunctionSorter = defineType("FunctionSorter", Sorter, {
       const read = new Set();
       const handler = reader(read);
       const compares = (left, right) =>
-        Number(untrack(() => this.sort(new Proxy(left, handler), new Proxy(right, handler)))) || 0;
+        Number(untrack(() => heard((a, b) => this.sort(a, b), [new Proxy(left, handler), new Proxy(right, handler)], this))) || 0;
       // Every role it read of any row, of every row.
       compares.done = () => {
         for (const element of elements) for (const name of read) element[name];

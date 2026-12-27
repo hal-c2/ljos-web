@@ -12,7 +12,7 @@
 // Views that follow another through `syncView` are updated after it, from
 // the one none of them follows: its columns and their widths are theirs.
 import { onCleanup } from "solid-js";
-import { defineType, derived, effect, flush, flushing, instantiate, memo, QtObject, settle, slot } from "../object.ts";
+import { defineType, derived, effect, flush, flushing, heard, instantiate, memo, QtObject, settle, slot } from "../object.ts";
 import { Point } from "../QtQml/values.ts";
 import { changed, depend, make, resized, SAME, Table } from "./cells.js";
 import { Flickable } from "./Flickable.js";
@@ -168,7 +168,7 @@ function said(self, a, index) {
     warn(self, `${a.providerKey} doesn't contain a function`);
     return -1;
   }
-  const size = Number(provider(index));
+  const size = Number(heard(provider, [index], self));
   return size >= 0 ? size : -1;
 }
 

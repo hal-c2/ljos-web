@@ -244,14 +244,11 @@ test("a Connections whose target binding gives undefined keeps the target it had
 // The target's binding is asked again at every write: what it throws is
 // told of as the binding's own, and the write that asked it is made.
 test.describe(() => {
-  // The binding's effect throws as any binding's does with no boundary to
-  // take it (object.ts `guarded`), and Solid halts there: that is every
-  // binding's rule, not this write's to keep.
-  test.use({ told: [/no target|REACTIVITY_HALTED/] });
+  test.use({ told: [/no target/] });
   test("a write after a Connections' target binding threw is made", async ({ page }) => {
     const said = [];
     page.on("pageerror", (error) => said.push(error.message));
-    page.on("console", (message) => message.type() === "error" && said.push(message.text()));
+    page.on("console", (message) => said.push(message.text()));
     await open(page, "connectionflush");
     // Written, and what is bound to it reads it.
     expect(await page.evaluate(() => window.scene.breakThenWrite())).toEqual([5, 5]);

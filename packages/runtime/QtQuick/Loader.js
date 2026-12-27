@@ -7,7 +7,7 @@
 // comes later. Anything else is the URL it was given, for which there is
 // nothing to load: QML is not interpreted here.
 import { createEffect, onCleanup, runWithOwner } from "solid-js";
-import { awaitedLoad, defineType, whenAwaited, derived, effect, instantiate, last, native, slot, whenComplete, whenMade } from "../object.ts";
+import { awaitedLoad, defineType, whenAwaited, derived, effect, heard, instantiate, last, native, slot, whenComplete, whenMade } from "../object.ts";
 import { Item, SIZED } from "./Item.js";
 import { settle } from "./settle.ts";
 import { signal, untrack } from "#kernel";
@@ -228,10 +228,10 @@ export const Loader = defineType("Loader", Item, {
     // order Qt tells them.
     whenComplete(() =>
       untrack(() => {
-        const props = self.$props;
-        if (self.item) props.onItemChanged?.();
-        if (self.status !== Null) props.onStatusChanged?.();
-        if (self.progress) props.onProgressChanged?.();
+        const tell = (name) => heard(() => self.$props[name]?.(), [], self);
+        if (self.item) tell("onItemChanged");
+        if (self.status !== Null) tell("onStatusChanged");
+        if (self.progress) tell("onProgressChanged");
         if (state.dispose) self.loaded();
       }),
     );

@@ -4,7 +4,7 @@
 // which shows `displayText`; the box takes its value from what the text says
 // when Return is let go and when the keys go elsewhere.
 import { onCleanup } from "solid-js";
-import { defineType, derived, effect, onChange, QtObject, settle, slot } from "../../object.ts";
+import { defineType, derived, effect, heard, onChange, QtObject, settle, slot } from "../../object.ts";
 import { parts } from "./parts.js";
 import { PauseJob } from "../animation/jobs.js";
 import { forceActiveFocus, MouseFocusReason, windowOf } from "../focus.ts";
@@ -47,10 +47,13 @@ function bound(from, to, value, wrap) {
   return value < low ? high : value > high ? low : value;
 }
 
-// The text of the value, as the box's function writes it.
+// The text of the value, as the box's function writes it; none when that
+// throws.
 function show(self) {
   const mine = self.$spin;
-  display(self, String(mine.kind.text(self, now(self, "textFromValue"), mine.value)));
+  let text = "";
+  heard(() => (text = String(mine.kind.text(self, now(self, "textFromValue"), mine.value))), [], self);
+  display(self, text);
 }
 
 function display(self, text) {
