@@ -25,6 +25,7 @@ Feature: The components page
     And the first screen shows a component running, whole, before any scroll
     And each component in the list is drawn running in its place
     And each component with an example has a card with its name as a heading
+    And no example is cut at its start by its card's side
     And the card has buttons to run and to edit its code
     And the card has a table of every knob the component takes
     And nothing on the page is wider than the window

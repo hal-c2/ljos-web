@@ -48,6 +48,13 @@ const tileOf = (page, one) => page.locator(`[data-object-name="componentTile-${o
 // How many things a tile draws besides its name: none until its sample
 // is made.
 const drawnIn = (tile) => tile.evaluate((el) => [...el.querySelectorAll("*")].filter((at) => at.getBoundingClientRect().width > 0 && !at.closest("[data-ljos-text]")).length).catch(() => 0);
+// How far across a card what its sample draws goes, from the card's side.
+const drawnAcross = (sample) =>
+  sample.evaluate((el) => {
+    const card = el.getBoundingClientRect();
+    const boxes = [...el.querySelectorAll("*")].map((at) => at.getBoundingClientRect()).filter((box) => box.width > 0 && box.height > 0);
+    return { width: Math.round(card.width), left: Math.round(Math.min(...boxes.map((box) => box.left)) - card.left), right: Math.round(Math.max(...boxes.map((box) => box.right)) - card.left) };
+  });
 
 async function open(browser, { width = 1440, colorScheme = "light" } = {}) {
   // A phone's screen is a phone's height.
@@ -137,6 +144,7 @@ for (const width of [390, 1440]) {
         const last = live.at(-1);
         await expect(cardOf(page, last).getByRole("heading", { level: 2, name: last.name, exact: true })).toBeAttached();
         await expect(cardOf(page, last).getByRole("table")).toHaveCount(0);
+        const cut = [];
         for (const one of shown) {
           const card = await reveal(page, one);
           await expect(card.getByRole("heading", { level: 2, name: one.name, exact: true }), one.id).toBeAttached();
@@ -160,8 +168,14 @@ for (const width of [390, 1440]) {
             // makes the part (ScrollArea's shows no ScrollAreaBar).
             const wanted = controlled({ knobs: one.knobs, example: one.body }).map((knob) => knob.name);
             expect(wanted.filter((name) => !controls.has(name)), `${one.id}: knobs with no control`).toEqual([]);
+            const drawn = await drawnAcross(sampleOf(page, one));
+            if (drawn.left < 0 || (one.id === "breadcrumb" && drawn.right > drawn.width)) cut.push(`${one.id}: ${drawn.left} to ${drawn.right} of ${drawn.width}`);
           }
         }
+        // A sample is given no more width than its card has: one that can
+        // be narrower is (a breadcrumb wraps), and one that cannot is cut
+        // at its end, never at its start.
+        expect(cut, "samples cut at their card's side").toEqual([]);
         // Nothing wider than the window.
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         expect(overflow).toBeLessThanOrEqual(0);
