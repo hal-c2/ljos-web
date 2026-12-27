@@ -8,7 +8,7 @@
 // effect shares the size the layout has among them and gives each its place.
 // The first step reads no size the second one set, so a layout that is only
 // resized only shares again.
-import { onCleanup } from "solid-js";
+import { onCleanup, runWithOwner } from "solid-js";
 import { defineType, derived, effect, goes, looped, QtObject, slot } from "../../object.ts";
 import { Item } from "../Item.js";
 import { mirrored } from "../LayoutMirroring.ts";
@@ -533,6 +533,21 @@ function take(proxy, target) {
   fit(proxy, target);
 }
 
+// The proxies of an item. Once it is destroyed, as a Loader's is, no proxy
+// has it for its target any more, and none is given it again.
+function proxied(target) {
+  if (!target.$proxies) {
+    const proxies = (target.$proxies = { controller: null, all: [], gone: false });
+    runWithOwner(target.$owner, () =>
+      onCleanup(() => {
+        proxies.gone = true;
+        for (const proxy of proxies.all) proxy.$touch(next);
+      }),
+    );
+  }
+  return target.$proxies;
+}
+
 // The target is hidden, and the first of its other proxies that is shown
 // has it next.
 function drop(proxy, target) {
@@ -540,7 +555,7 @@ function drop(proxy, target) {
   if (untrack(() => target.parent) === proxy) move(target, null);
   slot(target, "visible").place(false);
   proxies.controller = null;
-  const heir = proxies.all.find((other) => other !== proxy && other.$shows);
+  const heir = proxies.all.find((other) => !proxies.gone && other !== proxy && other.$shows);
   if (heir) take(heir, target);
 }
 
@@ -566,8 +581,9 @@ function ahead(self, target, name) {
 // over the proxy's own when the proxy is given the target and whenever the
 // target's changes, and a binding of the proxy's own writes over that
 // whenever it comes to something else: the proxy has what was written last.
+// It is as big as the last target it had, once it has none.
 const implied = (name) => (self, own) => {
-  const target = self.target;
+  const target = self.target ?? self.$last;
   const theirs = target?.[name] ?? 0;
   if (!target || !slot(self, name).explicit()) return target ? theirs : own();
   const mine = own();
@@ -582,7 +598,16 @@ const implied = (name) => (self, own) => {
 // several layouts can place the same item: the one that is shown has it.
 export const LayoutItemProxy = defineType("LayoutItemProxy", Item, {
   properties: { target: null, implicitWidth: 0, implicitHeight: 0 },
-  resolve: { implicitWidth: implied("implicitWidth"), implicitHeight: implied("implicitHeight") },
+  resolve: {
+    target(self, own) {
+      self.$track();
+      const target = own();
+      if (!target || target.$proxies?.gone) return null;
+      return (self.$last = target);
+    },
+    implicitWidth: implied("implicitWidth"),
+    implicitHeight: implied("implicitHeight"),
+  },
   methods: {
     // The target, when this is the proxy that has it.
     effectiveTarget() {
@@ -614,7 +639,7 @@ export const LayoutItemProxy = defineType("LayoutItemProxy", Item, {
           if (current) leave();
           current = target;
           if (target) {
-            const proxies = (target.$proxies ??= { controller: null, all: [] });
+            const proxies = proxied(target);
             proxies.all.push(self);
             // An item with proxies is shown by one of them or not at all.
             if (!proxies.controller) slot(target, "visible").place(false);

@@ -589,6 +589,29 @@ test("a Repeater in a layout has no cell, and an item with no size has one", asy
   ]);
 });
 
+// Qt 6.11.2 says the same of each step: no proxy names an item that is gone,
+// however it was given it, each is told once, and none has it back.
+test("the proxies of an item that is destroyed let go of it", async ({ page }) => {
+  await open(page, "proxygone");
+  const said = (step) => expect.poll(() => page.evaluate(() => window.scene.all()), step);
+  const next = () => page.evaluate(() => window.scene.next());
+  const each = (names, says) => [...names].map((name, index) => `${name} ${says(index)}`).join(", ");
+  const has = (index) => `item ${index % 2} 30x20`;
+  const gone = () => "null 0 30x20";
+
+  await said("at the start").toBe(`${each("ab", has)}, ${each("cdefgh", () => "null 0 0x0")}; told ab`);
+  await next();
+  await said("given").toBe(`${each("abcdefgh", has)}; told cdefgh`);
+  await next();
+  await said("gone").toBe(`${each("abcdefgh", gone)}; told abcdefgh`);
+  // The one that had it is hidden, and the other shown.
+  await next();
+  await said("turned").toBe(`${each("abcdefgh", gone)}; told `);
+  // What a binding names is there again when the Loader makes another.
+  await next();
+  await said("made again").toBe(`${each("ab", (index) => has(1 - index))}, ${each("cdefgh", gone)}; told ab`);
+});
+
 // The answers are Qt's own, from the same scene run by `qml6`: each proxy's
 // implicit height, its height and its implicit width.
 test("a LayoutItemProxy is implicitly as big as it or its target said last", async ({ page }) => {
