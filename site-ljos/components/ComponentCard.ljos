@@ -102,6 +102,7 @@ Column {
         visible: card.modelData.sampled
 
         Rectangle {
+            id: frame
             objectName: `componentSample-${card.modelData.id}`
             width: card.wide ? Math.floor((card.width - Theme.m) / 2) : card.width
             height: Math.max(Cards.HEIGHT, stage.item !== null ? stage.height + 2 * Theme.l : 0)
@@ -115,8 +116,26 @@ Column {
 
             Loader {
                 id: stage
+                // The width the example's file gives it, 0 where its own
+                // parts give it one: asked once, of the first one made,
+                // before the Binding below has set it.
+                property real given: -1
+                readonly property real asked: stage.given > 0 ? stage.given : (stage.item?.implicitWidth ?? 0)
+                readonly property real room: frame.width - 2 * Theme.s
                 anchors.centerIn: parent
                 component: card.samples.of(card.modelData.id)
+                onLoaded: {
+                    if (stage.given < 0 && stage.item !== null)
+                        stage.given = stage.item.width !== stage.item.implicitWidth ? stage.item.width : 0;
+                }
+            }
+            // An example wider than the card, on a phone, is as wide as the
+            // card has room for: centred at its own width, its start was cut.
+            Binding {
+                target: stage.item
+                property: "width"
+                value: stage.room
+                when: stage.given >= 0 && opener.kind === "" && stage.asked > stage.room
             }
             // A popup's sample, opened from here as an app opens one.
             ComponentOpener {
