@@ -13,7 +13,7 @@
 // are not read, a picture is read whole where Qt can read one channel of it
 // (`baseColorSingleChannelEnabled` and the like), and the colours of a
 // mesh's corners mask nothing.
-import { guardedFetch } from "../guard.js";
+import { guardedFetch, kept } from "../guard.js";
 import { awaited, defineType, derived, effect, flush, group, located } from "../object.ts";
 import { Vector3d } from "../QtQml/values.ts";
 import { color } from "../QtQuick/color.ts";
@@ -47,7 +47,7 @@ export function linear(value) {
 // holds them only as long, so what the page made of a file is kept without
 // the file. A failure is not kept: whoever asks after it reads the file
 // again.
-const fetches = new Map();
+const fetches = kept();
 // One for a file however it is named: the wasm may name a glTF's buffer by
 // its path where the page names it by its whole address.
 const keyed = (url) => {
@@ -59,9 +59,10 @@ const keyed = (url) => {
 };
 export function fetched(url) {
   const key = keyed(url);
-  let made = fetches.get(key);
+  const known = fetches(key);
+  let made = known.get(key);
   if (made) return made;
-  made = { key, bytes: null, failed: null, wanted: false, readers: new Set() };
+  made = { known, key, bytes: null, failed: null, wanted: false, readers: new Set() };
   made.done = guardedFetch(url)
     .then((answer) => (answer.ok ? answer.arrayBuffer() : Promise.reject(Object.assign(new Error(`${answer.status}`), { told: `${answer.status} ${answer.statusText}`, status: answer.status }))))
     .then(
@@ -71,7 +72,7 @@ export function fetched(url) {
         release(made);
       },
     );
-  fetches.set(key, made);
+  known.set(key, made);
   return made;
 }
 
@@ -87,12 +88,13 @@ export function taken(url, made, ahead) {
 // the address it was fetched under, which a relative name given again may
 // not be once the document's base has changed.
 function release(made) {
-  if (fetches.get(made.key) === made) fetches.delete(made.key);
+  if (made.known.get(made.key) === made) made.known.delete(made.key);
 }
 
 // How many files' bytes are held, for one who has yet to take them or by a
-// file's record: what a test asks.
-export const held = () => new Set([...fetches.values(), ...[...files.values()].map((record) => record.bytes).filter(Boolean)]).size;
+// file's record: what a test asks. Of the page's files: a live example's are
+// apart.
+export const held = () => new Set([...fetches("data:").values(), ...[...files("data:").values()].map((record) => record.bytes).filter(Boolean)]).size;
 
 // A file, once read: one record for everything that names it. `state()` is
 // null until it is here, then what `took` made of it, or `{ error }`.
@@ -108,10 +110,11 @@ export const held = () => new Set([...fetches.values(), ...[...files.values()].m
 // The record holds the bytes (`bytes`) only while they are being made
 // something of or a reader of its own has them: a reader that comes after
 // has them fetched again, if no one else still holds them.
-const files = new Map();
+const files = kept();
 export function file(url, kind, took, reader = null) {
   const key = `${kind} ${url}`;
-  let record = files.get(key);
+  const known = files(url);
+  let record = known.get(key);
   if (record) {
     if (!reader) record.ahead = false;
     // A reader that has had them already (its sight again, once they were
@@ -124,7 +127,7 @@ export function file(url, kind, took, reader = null) {
   }
   // `spent`: the readers that have let go of the bytes (`spend`) and still
   // read what was made of them.
-  record = { ahead: !!reader, readers: new Set(reader ? [reader] : []), spent: new Set() };
+  record = { known, ahead: !!reader, readers: new Set(reader ? [reader] : []), spent: new Set() };
   const asked = () => {
     const bytes = fetched(url);
     if (!record.ahead) bytes.wanted = true;
@@ -159,7 +162,7 @@ export function file(url, kind, took, reader = null) {
   const [state, setState] = signal(bytes.bytes || bytes.failed ? make(bytes) : null);
   const arrives = (bytes) => awaited(bytes.done.then(() => setState(make(bytes))).then(() => flush()));
   record.state = state;
-  files.set(key, record);
+  known.set(key, record);
   if (!bytes.bytes && !bytes.failed) arrives(bytes);
   return record;
 }
@@ -183,13 +186,14 @@ const ASKS = 3;
 const asked = new Map();
 export function retried(url, kind, took) {
   const key = `${kind} ${url}`;
-  const state = file(url, kind, took).state();
-  forgottenToAskAgain(key, state);
+  const record = file(url, kind, took);
+  const state = record.state();
+  forgottenToAskAgain(key, record, state);
   return state;
 }
 
 // Whether the file `key` names was forgotten, for who asks next to fetch.
-function forgottenToAskAgain(key, state) {
+function forgottenToAskAgain(key, record, state) {
   if (!state?.fetching) {
     if (state) asked.delete(key);
     return false;
@@ -197,7 +201,7 @@ function forgottenToAskAgain(key, state) {
   const times = (asked.get(key) ?? 1) + 1;
   if (times > ASKS) return false;
   asked.set(key, times);
-  files.delete(key);
+  record.known.delete(key);
   return true;
 }
 
@@ -238,7 +242,7 @@ export function readsAhead() {
       if (record.readers.size === record.spent.size) record.bytes = null;
       return;
     }
-    if (record.ahead && files.get(key) === record) files.delete(key);
+    if (record.ahead && record.known.get(key) === record) record.known.delete(key);
     // The record lets go of them whether they are here or not: what is made
     // of a first fetch is made of the bytes `make` is given, and one fetched
     // again for a reader is made nothing of. The fetch itself goes with its
@@ -278,7 +282,7 @@ export function readsAhead() {
       const key = `${kind} ${url}`;
       let record = file(url, kind, took, reader);
       let state = record.state();
-      if (forgottenToAskAgain(key, state)) {
+      if (forgottenToAskAgain(key, record, state)) {
         record = file(url, kind, took, reader);
         state = record.state();
       }
@@ -342,7 +346,13 @@ const PRIMITIVE = /#(Cube|Sphere|Cylinder|Cone|Rectangle)$/;
 
 // The shape a Model's `source` names: one of Qt's own (`#Cube`), or a mesh
 // file. Null until it is here.
-const warned = new Set();
+const warned = kept();
+function wrong(what, url, error) {
+  const told = warned(url);
+  if (!told.has(url)) console.warn(`${what}: ${url}: ${error}`);
+  told.set(url, true);
+  return null;
+}
 function shape(source) {
   const given = String(source ?? "");
   if (!given) return null;
@@ -350,23 +360,19 @@ function shape(source) {
   if (own) return primitive(own[1]);
   const url = located(given);
   const mesh = file(url, "mesh", read).state();
-  if (mesh?.error) {
-    if (!warned.has(url)) console.warn(`Model: ${url}: ${mesh.error}`);
-    warned.add(url);
-    return null;
-  }
-  return mesh;
+  return mesh?.error ? wrong("Model", url, mesh.error) : mesh;
 }
 
 // A picture, likewise: once it has loaded, the element, and whether any of
 // it is seen through, which Qt looks a picture over for too.
-const pictures = new Map();
+const pictures = kept();
 function picture(url) {
-  let record = pictures.get(url);
+  const known = pictures(url);
+  let record = known.get(url);
   if (!record) {
     const [ready, setReady] = signal(false);
     const element = new Image();
-    pictures.set(url, (record = { element, ready, sheer: false }));
+    known.set(url, (record = { element, ready, sheer: false }));
     element.crossOrigin = "anonymous";
     awaited(
       new Promise((resolve, reject) => {
@@ -394,12 +400,7 @@ const BRIGHT = /\.(hdr|ktx|tga)$/i;
 function bright(url) {
   const [kind, took] = /\.ktx$/i.test(url) ? ["ktx", ktx] : /\.tga$/i.test(url) ? ["tga", tga] : ["hdr", radiance];
   const read = file(url, kind, took).state();
-  if (read?.error) {
-    if (!warned.has(url)) console.warn(`Texture: ${url}: ${read.error}`);
-    warned.add(url);
-    return null;
-  }
-  return read;
+  return read?.error ? wrong("Texture", url, read.error) : read;
 }
 
 function seenThrough(element) {

@@ -560,7 +560,7 @@ async function fonts(families) {
   const wanted = (family) => families.has(family.trim().replace(/^["']|["']$/g, ""));
   const given = new Set();
   const rules = [];
-  for (const [url, record] of loads) {
+  for (const [record, url] of loads) {
     if (record.status() !== READY || !families.has(record.name)) continue;
     given.add(record.name);
     rules.push(

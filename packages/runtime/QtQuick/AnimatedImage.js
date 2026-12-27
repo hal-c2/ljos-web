@@ -3,7 +3,7 @@
 // The browser plays an animated picture by itself and tells nobody which
 // frame it is on, so the frames are decoded here and painted on a canvas,
 // where the fill mode puts the picture.
-import { guardedFetch } from "../guard.js";
+import { guardedFetch, kept } from "../guard.js";
 import { onCleanup } from "solid-js";
 import { defineType, derived, effect, slot } from "../object.ts";
 import { clock } from "./animation/clock.js";
@@ -46,7 +46,7 @@ function film(url) {
   return record;
 }
 
-const films = new Map();
+const films = kept();
 
 const reel = (self) => {
   const record = self.$image.record();

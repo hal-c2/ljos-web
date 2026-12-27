@@ -48,41 +48,15 @@ export function mayKeep() {
 // is. Each is at a root of its own on an address no server answers, so what
 // one names is looked for among its files, and what it names and does not
 // have is not there, as a file that is not on disk is not there natively,
-// and is not asked of anyone. Kept on `globalThis`, as `ljos-web/files`
-// keeps what it is given, so the compiler and the page's modules share them
-// however they were loaded.
+// and is not asked of anyone. `enclosed.js` gives them their files. Kept on
+// `globalThis`, as `ljos-web/files` keeps what it is given, so the compiler
+// and the page's modules share them however they were loaded.
 const ENCLOSED = Symbol.for("ljos-web/enclosed");
 const enclosed = (globalThis[ENCLOSED] ??= new Map());
 
-// `files` (a Map or entries of name to text) are all the project at `root`
-// has, from now on. `missing(name, url)` is told, once each, of a file it
-// does not have that something asks for; `compile(entry)` makes a component
-// of one of its files as the project's own were made, for what loads one
-// by address (a ShellLoader's `source`).
-export function enclose(root, files, { missing, compile } = {}) {
-  const at = new URL(".", root).href;
-  for (const url of enclosed.get(at)?.blobs.values() ?? []) URL.revokeObjectURL(url);
-  // `since`: when it was given them, the one time each of them was last changed.
-  enclosed.set(at, { root: at, files: new Map(files), missing, compile, told: new Set(), blobs: new Map(), since: Date.now() });
-}
-
-// The project at `root` goes, with the addresses its files were given at,
-// when it is still the one whose `missing` that is: a block disposed does
-// not take a project another block has since been given there. Answers
-// the addresses of the files it had (none when it was not this one's),
-// for what else holds them by address to let go of.
-export function release(root, missing) {
-  const at = new URL(".", root).href;
-  const project = enclosed.get(at);
-  if (!project || project.missing !== missing) return [];
-  for (const url of project.blobs.values()) URL.revokeObjectURL(url);
-  enclosed.delete(at);
-  return [...project.files.keys()].map((name) => new URL(name, at).href);
-}
-
-// The project `url` is in, and the name of the file there it is (`text`
-// undefined where the project has no such file, and bytes where it was
-// given as bytes); null for an address of no such project's.
+// The project `url` is in, and the name of the file there it is (`file` and
+// `text` undefined where the project has no such file, and `text` bytes where
+// it was given as bytes); null for an address of no such project's.
 export function own(url) {
   if (enclosed.size === 0) return null;
   let at;
@@ -96,9 +70,26 @@ export function own(url) {
   for (const project of enclosed.values()) {
     if (!at.href.startsWith(project.root)) continue;
     const name = unescaped(at.href.slice(project.root.length));
-    return { project, name, url: at.href, text: project.files.get(name) };
+    const file = project.files.get(name);
+    return { project, name, url: at.href, file, text: file?.text };
   }
   return null;
+}
+
+// What a page keeps by address (pictures decoded, texts read), asked of the
+// address: the one map, but for a file of such a project a map of its own. An
+// edit gives the project another file at the same address, and what was made
+// of the one before is not it; a file the edit left alone is still the same.
+export function kept() {
+  const page = new Map();
+  const files = new WeakMap();
+  return (url) => {
+    const found = own(url);
+    if (!found) return page;
+    const of = found.file ?? found.project;
+    if (!files.has(of)) files.set(of, new Map());
+    return files.get(of);
+  };
 }
 
 // A name as its file is called. The URL parser keeps a `%` that starts no
@@ -119,7 +110,7 @@ function unescaped(path) {
 function notThere(found) {
   const { project, name, url } = found;
   if (!project.told.has(name)) {
-    project.told.add(name);
+    project.told.set(name, url);
     project.missing?.(name, url);
   }
   return new Error(`${name}: No such file or directory`);
@@ -151,11 +142,7 @@ const TYPES = {
 export const typeOf = (name) => TYPES[/\.(\w+)$/.exec(name)?.[1]?.toLowerCase()] ?? "text/plain";
 
 // An address the browser can load a given file of a project's from.
-function given(found) {
-  let url = found.project.blobs.get(found.name);
-  if (!url) found.project.blobs.set(found.name, (url = URL.createObjectURL(new Blob([found.text], { type: typeOf(found.name) }))));
-  return url;
-}
+const given = ({ file, name }) => (file.url ??= URL.createObjectURL(new Blob([file.text], { type: typeOf(name) })));
 
 // Whether `url` may be fetched now. A file of a project that has only the
 // files it was given is not fetched: `guardedFetch` and `sourced` give it

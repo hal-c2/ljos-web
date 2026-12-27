@@ -25,7 +25,7 @@
 //   are kept and nothing more: the browser draws as it draws.
 // - Qt reads the file at once; here it is fetched, and until it is there the
 //   VectorImage is what it was before.
-import { sourced } from "../../guard.js";
+import { kept, sourced } from "../../guard.js";
 import { defineType, derived, effect, group, inside, located } from "../../object.ts";
 import { lazy, rules } from "../compute.ts";
 import { drawing } from "../drawings.js";
@@ -62,7 +62,7 @@ function fetched(url) {
   return record;
 }
 
-const drawings = new Map();
+const drawings = kept();
 
 // How much larger than itself the drawing is shown, each way.
 function scale(self) {
@@ -102,7 +102,7 @@ export const VectorImage = defineType("VectorImage", Item, {
       // No source is no change: Qt keeps what it had.
       record: lazy(self, () => {
         const url = located(String(self.source ?? ""));
-        if (url) state.asked = shared(drawings, url, fetched);
+        if (url) state.asked = shared(drawings(url), url, fetched);
         return state.asked;
       }),
       // What is drawn: the file once it is there, and none that could not

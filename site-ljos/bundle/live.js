@@ -67,7 +67,9 @@ function setExample(id, display, entry, harnessTemplate, harnessFile, told, give
         told: told || function () {},
         inspected: inspected || null,
         compile: null,
-        absent: []
+        absent: [],
+        turn: 0,
+        settle: null
     };
 }
 
@@ -169,10 +171,23 @@ async function compileWith(example) {
     return example.compile;
 }
 
-async function moduleFor(id) {
+// Whether what the example's newest compile made runs now. Until that is
+// said the example that ran before keeps its files, and has them back when
+// it is the one that goes on.
+function settle(example, taken) {
+    if (example.settle)
+        example.settle(taken);
+    example.settle = null;
+}
+
+// `first`: nothing of the example runs yet, for this to take the place of.
+async function moduleFor(id, first) {
     const example = examples[id];
     if (!example)
         throw new Error("no example " + id);
+    // One compiled and not yet shown never will be.
+    settle(example, false);
+    const turn = ++example.turn;
     const compile = await compileWith(example);
     const parse = await import("ljos-web/codeblocks/parse");
     if (example.packed && !example.given)
@@ -184,10 +199,11 @@ async function moduleFor(id) {
         entry: files.entry,
         base: root,
         closed: true,
+        trial: true,
         inspect: example.inspected !== null,
-        // What the last project was told goes when this compile gives the
-        // example its files, before its scripts run: a compile that fails
-        // sooner keeps what the example that still runs was told.
+        // What was told of another version's files goes when the example's
+        // are this one's: before its scripts run, and again when a later
+        // one was refused, whereupon what this one lacks is told anew.
         enclosed: function () {
             if (example.absent.length > 0) {
                 example.absent = [];
@@ -211,15 +227,39 @@ async function moduleFor(id) {
             return d.line ? (d.file || files.entry) + ":" + d.line + ":" + (d.column || 1) + ": " + d.message : (d.file || files.entry) + ": " + d.message;
         }).join("\n"));
     }
+    if (turn !== example.turn) {
+        made.settle(false);
+    } else {
+        example.settle = made.settle;
+        if (first)
+            settle(example, true);
+    }
     return { "default": made.component };
 }
 
 // The module an example's stage shows, with the shell's look for Ljós's
-// own controls on (dressed.js): any example may draw one.
+// own controls on (dressed.js): any example may draw one. Asked for again,
+// it is to take the place of the one before (`reload`).
 function sourceFor(id) {
+    let first = true;
     return function () {
-        return Dress.dressed(moduleFor(id));
+        const made = moduleFor(id, first);
+        first = false;
+        return Dress.dressed(made);
     };
+}
+
+// The example made again of its files, on the stage it runs on; answers why
+// it was not, or "", as `stage.reload()` does.
+function reload(id, stage) {
+    const why = stage.reload();
+    const example = examples[id];
+    const turn = example.turn;
+    return why.then(function (why) {
+        if (turn === example.turn)
+            settle(example, why === "");
+        return why;
+    });
 }
 
 // The window a result's root is, or null: a live example may be a

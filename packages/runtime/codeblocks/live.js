@@ -184,13 +184,18 @@ export async function mountLiveCodeBlock(figure, data, options = {}) {
     absent = [...absent, notThereLine(current().display, root, name, url)];
     shown();
   };
+  // Another version's files are the example's: a compile that got as far as
+  // running its scripts gives it its own, and one refused after that gives
+  // back those of the example that runs, which is told again of what it does
+  // not have.
+  const enclosed = () => {
+    absent = [];
+    shown();
+  };
 
   // What the block's compiles gave the page (its files, the addresses
-  // they are loaded from, the text its files read) goes with it.
-  const releaseProject = () =>
-    Promise.all([import("../guard.js"), import("../files.js")]).then(([{ release }, { withdraw }]) => {
-      for (const url of release(root, missing)) withdraw(url);
-    });
+  // they are loaded from) goes with it.
+  const releaseProject = () => import("../enclosed.js").then(({ release }) => release(root, missing));
   // Compiles on their way: one that is linking still needs its files to
   // be the example's, so the last of them to land lets them go, and
   // settles what `idle()` answered at dispose.
@@ -317,19 +322,15 @@ export async function mountLiveCodeBlock(figure, data, options = {}) {
     const mine = ++turn;
     status.textContent = "Compiling…";
     const { entry, files } = exampleFiles(current());
-    // What the last project was told goes when this compile gives the
-    // example its files, before its scripts run: a compile that fails
-    // sooner keeps the example running as it was, and what it said.
-    const enclosed = () => {
-      absent = [];
-      shown();
-    };
     compiling++;
-    const made = await compile({ files, entry, base: root, closed: true, missing, enclosed }).catch((error) => ({
+    // A trial: the example that runs keeps its files until this one is in
+    // its place (`settle`), and has them back when it is not to be.
+    const made = await compile({ files, entry, base: root, closed: true, trial: true, missing, enclosed }).catch((error) => ({
       diagnostics: [{ file: entry, message: error?.message ?? String(error) }],
     }));
     compiling--;
     if (mine !== turn) {
+      made.settle?.(false);
       if (disposed && compiling === 0) letGo?.(releaseProject());
       return;
     }
@@ -345,10 +346,12 @@ export async function mountLiveCodeBlock(figure, data, options = {}) {
       // (hydrate is mount where there are none); edits reload after.
       else handle = (data.prerendered ? hydrate : mount)(made.component, host, {}, { reloadable: true });
     } catch (error) {
+      made.settle?.(false);
       diagnose([{ file: entry, message: error?.message ?? String(error) }]);
       status.textContent = "";
       return;
     }
+    made.settle?.(true);
     const { width, height } = handle.object ?? {};
     if (width > 0 && height > 0) {
       // The host is the runtime's scene element: pointer delivery is

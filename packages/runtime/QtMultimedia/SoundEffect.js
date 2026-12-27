@@ -5,7 +5,7 @@
 // long a play lasts is counted on the clock, not asked of the browser: a
 // page that may not make sound yet plays it silently, and is as far along
 // as it would have been when the sound comes on.
-import { guardedFetch } from "../guard.js";
+import { guardedFetch, kept } from "../guard.js";
 import { onCleanup } from "solid-js";
 import { defineType, effect, onChange, QtObject, settle, slot } from "../object.ts";
 import { clock } from "../QtQuick/animation/clock.js";
@@ -38,9 +38,10 @@ let offline = null;
 const decoder = () => context ?? (offline ??= new OfflineAudioContext(1, 1, 44100));
 
 // The decoded sounds, by where they are from.
-const sounds = new Map();
+const sounds = kept();
 function fetched(url) {
-  let sound = sounds.get(url);
+  const known = sounds(url);
+  let sound = known.get(url);
   if (!sound) {
     sound = guardedFetch(url)
       .then((response) => {
@@ -48,9 +49,9 @@ function fetched(url) {
         return response.arrayBuffer();
       })
       .then((bytes) => decoder().decodeAudioData(bytes));
-    sounds.set(url, sound);
+    known.set(url, sound);
     // Not kept when it failed: the next effect to ask tries again.
-    sound.catch(() => sounds.delete(url));
+    sound.catch(() => known.delete(url));
   }
   return sound;
 }

@@ -1272,7 +1272,7 @@ Where `source` is read from, and when it is read again:
 |---|---|---|
 | Vite dev server | `fetch` | on a save of the file: the plugin sends `ljos-web:file` over HMR for a file no module imports; nothing polls |
 | a built site | `fetch`, once | on `reload()`, and only then |
-| `ljos-web/compiler` | the files given to `compile`, never fetched | when a compile gives the file another text |
+| `ljos-web/compiler` | the files given to `compile`, never fetched | when a compile gives the file another text, and when that compile is refused and the text before is given back |
 
 `ljos-web/files` is what the three share: `watch(url, read)` and
 `changed(url)`, and `provide(url, text)` for a text a host has without a
@@ -2230,7 +2230,15 @@ turns a Markdown page's fenced blocks into live ones, for any site:
   What a compile's scripts ask for as they run is said of that compile:
   what the last project was told goes when the compile gives the example
   its files (`enclosed()`), so an edit that does not compile keeps the
-  running example's lines. A block disposed takes its project with it:
+  running example's lines. An edit refused, whether it does not compile,
+  one of its scripts throws or what it made cannot be mounted, leaves the
+  example that goes on the files it had: what it reads or paints from then
+  on is of its own version, under the addresses it was given them at, and
+  what it lacks is said again (`trial: true` to the compiler, whose
+  answer's `settle(taken)` says which of the two it is to be). The
+  addresses of the version before are revoked once the edit runs, those of
+  a refused one when it is refused, and a file whose text an edit leaves
+  as it was keeps its address. A block disposed takes its project with it:
   the addresses its files were given at and the text its files read
   (`release`). Disposed while a compile links, the files stay the
   example's until that compile is done with them, so what its scripts
@@ -2276,7 +2284,9 @@ a shell named only at run time found among its files, a picture it does
 not have not there, a picture it has painted under a name with a bare `%`
 and a space, a file a script asks for while the example compiles said
 to be not there, an edit that does not compile keeping what the running
-example was told — none of them asked of the server — and a disposed block's
+example was told, an edit refused at its compile, by a script of its own or
+at its mount leaving the running example its files, their addresses and what
+it was told — none of them asked of the server — and a disposed block's
 project gone, its addresses revoked and its text withdrawn, also when
 disposed mid-compile, and while a compile links, once or twice. `site/tests/codeblocks.e2e.js` (its own config) holds the same
 on a site built from fixture docs, strictly.

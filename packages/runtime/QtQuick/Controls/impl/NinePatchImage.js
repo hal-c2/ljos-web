@@ -8,7 +8,7 @@
 // The marks are read as Qt reads them (`qquickninepatchimage.cpp`), and
 // the picture is painted on a canvas, piece by piece. Any other picture is
 // an Image's.
-import { sourced } from "../../../guard.js";
+import { kept, sourced } from "../../../guard.js";
 import { defineType, derived, effect } from "../../../object.ts";
 import { lazy, rules } from "../../compute.ts";
 import { Image, picture } from "../../Image.js";
@@ -198,7 +198,7 @@ function draw(canvas, context, { nine, width, height, smooth }) {
   }
 }
 
-const patches = new Map();
+const patches = kept();
 
 const said = (name) => derived((self) => self.$marks()[name]);
 

@@ -14,7 +14,7 @@
 // Not here: an item that is neither a picture, a Canvas nor another effect
 // as a texture (a page cannot draw its own elements into one), `blending:
 // false`, and a texture that follows a Canvas as it is painted.
-import { guardedFetch } from "../guard.js";
+import { guardedFetch, kept } from "../guard.js";
 import { onCleanup } from "solid-js";
 import { defineType, effect, flush, located, QtObject, slot } from "../object.ts";
 import { Size } from "../QtQml/values.ts";
@@ -94,13 +94,14 @@ const named = (url) => (url.startsWith("data:") ? "the shader written into its a
 
 // A shader's text, by where it is: at once when the build put it in the
 // address itself, otherwise when it has been fetched.
-const texts = new Map();
+const texts = kept();
 function text(url) {
-  let record = texts.get(url);
+  const known = texts(url);
+  let record = known.get(url);
   if (record) return record;
   const [state, setState] = signal(null);
   const given = url.startsWith("data:");
-  texts.set(url, (record = { state, users: 0 }));
+  known.set(url, (record = { state, users: 0 }));
   const took = (source) => {
     // What Qt bakes is not text.
     if (/[\0-\x08]/.test(source.slice(0, 64))) return setState({ error: `${named(url)} is a shader baked for Qt, with none for OpenGL ES in it` });
@@ -187,14 +188,15 @@ function program(vertex, fragment) {
 // now, not every source typed on the way. A file fetched is kept: there
 // is one for each the page names, and asked for again it is not fetched
 // again.
+const written = texts("data:");
 function hold(uses) {
-  for (const url of uses.urls) texts.get(url) && texts.get(url).users++;
+  for (const url of uses.urls) written.get(url) && written.get(url).users++;
   if (uses.made?.key) uses.made.users++;
 }
 function release(uses) {
   for (const url of uses.urls) {
-    const record = texts.get(url);
-    if (record && --record.users === 0 && url.startsWith("data:")) texts.delete(url);
+    const record = written.get(url);
+    if (record && --record.users === 0 && url.startsWith("data:")) written.delete(url);
   }
   const made = uses.made;
   if (made?.key && --made.users === 0 && programs.get(made.key) === made) {
@@ -205,7 +207,7 @@ function release(uses) {
 
 // How many sources written into addresses, and programs, the page holds:
 // for a test to see what it lets go.
-export const held = () => ({ texts: [...texts.keys()].filter((url) => url.startsWith("data:")).length, programs: programs.size });
+export const held = () => ({ texts: [...written.keys()].filter((url) => url.startsWith("data:")).length, programs: programs.size });
 
 // A value as the numbers a shader takes it as: a colour premultiplied, as
 // Qt gives it.
@@ -235,7 +237,7 @@ function columns(matrix) {
 // A picture is loaded for it, apart from the one the page shows. A source
 // that is of a part of its item (`sourceRect`) is that part, cut out when
 // it is drawn with: the item may be painted again until then.
-const pictures = new Map();
+const pictures = kept();
 function drawable(item) {
   let part = null;
   for (let seen = 0; item?.sourceItem !== undefined && seen < 8; seen++) {
@@ -257,12 +259,13 @@ function taken(item) {
   if (item.$canvas?.element) return item.$canvas.element;
   const url = typeof item.source === "string" || item.source instanceof URL ? located(String(item.source)) : "";
   if (!url) return null;
-  let record = pictures.get(url);
+  const known = pictures(url);
+  let record = known.get(url);
   if (!record) {
     const [ready, setReady] = signal(false);
     const element = new Image();
     record = { element, ready };
-    pictures.set(url, record);
+    known.set(url, record);
     element.crossOrigin = "anonymous";
     element.onload = () => {
       setReady(true);

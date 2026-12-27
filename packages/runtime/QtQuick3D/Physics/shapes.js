@@ -16,7 +16,7 @@
 // Not here: `enableDebugDraw`, which is kept and draws nothing; a mesh
 // shape's `geometry` (a shape made by a program), which is taken for no
 // shape; and a HeightFieldShape's `image`.
-import { guardedFetch } from "../../guard.js";
+import { guardedFetch, kept } from "../../guard.js";
 import { awaited, defineType, derived, located } from "../../object.ts";
 import { Vector3d } from "../../QtQml/values.ts";
 import * as math from "../math.js";
@@ -27,10 +27,11 @@ import { cook, engine, field, quat, vec } from "./engine.js";
 // A file, once read: null until it is here, then what `took` made of it,
 // or `{ error }`. The scene's own files are read the same way, by what
 // draws them: a mesh both draws and collides is fetched once by the browser.
-const files = new Map();
+const files = kept();
 function file(url, took) {
-  if (files.has(url)) return files.get(url);
-  files.set(url, null);
+  const known = files(url);
+  if (known.has(url)) return known.get(url);
+  known.set(url, null);
   awaited(
     guardedFetch(url)
       .then((answer) => (answer.ok ? answer.arrayBuffer() : Promise.reject(new Error(`${answer.status}`))))
@@ -38,7 +39,7 @@ function file(url, took) {
       .catch((error) => ({ error: `could not be read: ${error.message}` }))
       .then((made) => {
         if (made.error) console.warn(`CollisionShape: ${url}: ${made.error}`);
-        files.set(url, made);
+        known.set(url, made);
       }),
   );
   return null;
@@ -179,7 +180,7 @@ export const MeshShape = defineType("MeshShape", CollisionShape, {
     $geometry(form) {
       const PhysX = engine();
       const [kind, url, x, y, z] = form;
-      const made = cook(kind, url, files.get(url));
+      const made = cook(kind, url, files(url).get(url));
       if (!made) {
         console.warn(`${kind === "convex" ? "ConvexMeshShape" : "TriangleMeshShape"}: ${url} could not be made a shape of`);
         return null;
@@ -234,7 +235,7 @@ export const HeightFieldShape = defineType("HeightFieldShape", CollisionShape, {
     $geometry(form) {
       const PhysX = engine();
       const [, url, rows, columns, x, y, z] = form;
-      const { values } = files.get(url);
+      const { values } = files(url).get(url);
       // Qt reads the picture a column after another, and tells the engine
       // its rows are columns: so does this.
       const samples = new Int16Array(rows * columns);

@@ -8,7 +8,7 @@
 import { readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { NAMED } from "./examplefiles-fixtures.js";
+import { GOING_MAIN, GOING_SCRIPT, goingDrawing, goingRows, goingShader, NAMED, READERS_MAIN } from "./examplefiles-fixtures.js";
 import { expect, test } from "./open.js";
 import { pixels } from "./pixels.js";
 
@@ -245,6 +245,142 @@ test.describe("an example's edit that does not compile", () => {
   });
 });
 
+// An edit is refused when it does not compile, when a script of it throws as
+// it is run, when what it makes cannot be mounted, and when a later edit came
+// before it was done. The example before it goes on, so its files are those it
+// was made of, for what it reads from then on too.
+test.describe("an example that goes on after an edit was refused", () => {
+  // What an address that is no longer the example's is asked for, and what a
+  // shader that does not compile is said to be.
+  test.use({ told: [[/^Failed to load resource: net::ERR_FILE_NOT_FOUND$/, /^ShaderEffect: ERROR: .*'nothing'/], { option: true }] });
+
+  // The example going on, with its editors in. `write` puts `code` in the
+  // editor of a file, and waits for the compile that sets off unless told not
+  // to; `goOn` clicks it, which makes it read its picture anew.
+  async function going(page, example = "going", says = "first 40, 2 rows") {
+    const figure = await mounted(page, example);
+    const stage = figure.locator(".ljos-codeblock__stage");
+    await expect(stage).toContainText(says, { timeout: 30000 });
+    await expect(figure).toHaveAttribute("data-editor", "ready", { timeout: 30000 });
+    const write = async (name, code, waits = true) => {
+      const editor = figure.getByRole("textbox", { name: `Edit ${name}`, exact: true }).and(figure.locator(".cm-content"));
+      await editor.focus();
+      await editor.press("ControlOrMeta+a");
+      await page.keyboard.insertText(code);
+      // Set off on a timer of no delay, which `idle` is asked after.
+      if (waits) await page.evaluate((example) => new Promise((resolve) => setTimeout(resolve, 0)).then(() => window.idleExample(example)), example);
+    };
+    const goOn = async () => {
+      await stage.scrollIntoViewIfNeeded();
+      await stage.getByText("go on").click({ force: true });
+    };
+    return { stage, errors: figure.getByRole("alert"), write, goOn };
+  }
+  const addresses = (page, name) => page.evaluate((name) => Object.values(window.enclosed(name)).flat(), name);
+  const load = (page, urls) => page.evaluate((urls) => Promise.all(urls.map((url) => fetch(url).then(() => true, () => false))), urls);
+
+  // Each way an edit is refused, once it has other files too: what is written
+  // to do so, in which file, and what is said of it.
+  for (const [how, name, code, says] of [
+    ["does not compile", "Main.qml", GOING_MAIN + "}\n", /Main\.qml:\d+:\d+: /],
+    ["has a script that throws", "going.js", "throw new Error('no such luck');\n", "going.js:1:1: no such luck"],
+    ["cannot be mounted", "Main.qml", GOING_MAIN.replace("round: 0", "round: 0\n    Main {}"), "the reload was not applied: Maximum call stack size exceeded"],
+  ]) {
+    test(`it ${how}: what is read next is the running example's own`, async ({ page }) => {
+      const server = watched(page);
+      const { stage, errors, write, goOn } = await going(page);
+      const before = await addresses(page, "going.svg");
+      expect(before).toHaveLength(1);
+      // A picture that an edit leaves alone is not loaded anew.
+      await write("going.js", `${GOING_SCRIPT}var more = 1;\n`);
+      expect(await addresses(page, "going.svg")).toEqual(before);
+      await write(name, code);
+      await expect(errors).toContainText(says);
+      await write("going.svg", goingDrawing(80));
+      await write("going.json", goingRows(5));
+      await expect(errors).toContainText(says);
+      // What the running example asked for and does not have is still said.
+      await expect(errors).toContainText("lacking.svg: No such file or directory");
+      await goOn();
+      await expect(stage).toContainText("then 40 40", { timeout: 15000 });
+      await expect(stage).toContainText("first 40, 2 rows");
+      // The addresses it was handed still load.
+      expect(await load(page, before)).toEqual(before.map(() => true));
+      expect(server.named()).toEqual([]);
+
+      // An edit that is taken has every file as it stands now, and what the
+      // versions before it were handed is let go.
+      await write("going.js", GOING_SCRIPT);
+      await write("Main.qml", GOING_MAIN);
+      await expect(errors).not.toContainText(says);
+      await expect(errors).toContainText("lacking.svg: No such file or directory");
+      await expect(stage).toContainText("first 80, 5 rows", { timeout: 15000 });
+      await expect(stage).toContainText("then 80 80", { timeout: 15000 });
+      expect(await load(page, before)).toEqual(before.map(() => false));
+      expect(server.named()).toEqual([]);
+    });
+  }
+
+  test("whatever reads a file reads the running version's, and an edit's once that is taken", async ({ page }) => {
+    const server = watched(page);
+    const { stage, errors, write, goOn } = await going(page, "readers", "go on");
+    await goOn();
+    await expect(stage).toContainText("then 40 40 40 40 compiled", { timeout: 15000 });
+    await write("Main.qml", READERS_MAIN + "}\n");
+    await expect(errors).toContainText(/Main\.qml:\d+:\d+: /);
+    await write("going.svg", goingDrawing(80));
+    await write("going.frag", goingShader("nothing"));
+    await goOn();
+    await expect(stage.getByText("then 40 40 40 40 compiled")).toHaveCount(2, { timeout: 15000 });
+    await write("Main.qml", READERS_MAIN);
+    await expect(stage.getByText("then 80 80 80 80 refused")).toHaveCount(2, { timeout: 15000 });
+    expect(server.named()).toEqual([]);
+  });
+
+  test("one a later edit overtook is refused too, whichever is done first", async ({ page }) => {
+    // The first edits wait for a module of the page's while the last is
+    // written, compiled and refused.
+    let letGo;
+    const held = new Promise((resolve) => (letGo = resolve));
+    let asked = false;
+    await page.route(/\/QtQuick\/Timeline\//, async (route) => {
+      asked = true;
+      await held;
+      await route.continue();
+    });
+    const { stage, errors, write, goOn } = await going(page);
+    await write("going.svg", goingDrawing(80));
+    await expect(stage).toContainText("first 80");
+    const timed = GOING_MAIN.replace("import Ljos.Models", "import Ljos.Models\nimport QtQuick.Timeline").replace("JsonListModel", "Timeline { startFrame: 0; endFrame: 10 }\n    JsonListModel");
+    await write("Main.qml", timed, false);
+    await expect.poll(() => asked, { timeout: 30000 }).toBe(true);
+    await write("going.svg", goingDrawing(120), false);
+    await write("Main.qml", GOING_MAIN + "}\n");
+    await expect(errors).toContainText(/Main\.qml:\d+:\d+: /);
+    expect(await page.evaluate(() => window.compiling)).toBeGreaterThan(0);
+    letGo();
+    await page.waitForFunction(() => window.compiling === 0);
+    await goOn();
+    await expect(stage).toContainText("then 80 80", { timeout: 15000 });
+    await expect(errors).toContainText("lacking.svg: No such file or directory");
+  });
+
+  test("disposed, it lets go of every address of every version of it", async ({ page }) => {
+    const { write, stage } = await going(page);
+    const seen = new Set(await addresses(page));
+    await write("going.js", "throw new Error('no such luck');\n");
+    for (const url of await addresses(page)) seen.add(url);
+    await write("going.svg", goingDrawing(80));
+    await write("going.js", GOING_SCRIPT);
+    await expect(stage).toContainText("first 80");
+    for (const url of await addresses(page)) seen.add(url);
+    await page.evaluate(() => window.disposeExample("going"));
+    expect(await page.evaluate(() => window.enclosed())).toEqual({});
+    expect(await page.evaluate(() => window.provided())).toEqual([]);
+    expect(await load(page, [...seen])).toEqual([...seen].map(() => false));
+  });
+});
+
 test.describe("an example's block disposed", () => {
   // What an address it was loaded from is asked for once it has gone.
   test.use({ told: [/^Failed to load resource: net::ERR_FILE_NOT_FOUND$/] });
@@ -255,11 +391,10 @@ test.describe("an example's block disposed", () => {
     const before = await page.evaluate(() => window.enclosed());
     const [root] = Object.keys(before);
     expect(before[root].length).toBeGreaterThan(0);
-    expect(await page.evaluate(() => window.provided())).toEqual([`${root}data.json`]);
+    // Its files are its own, none the page's to read.
+    expect(await page.evaluate(() => window.provided())).toEqual([]);
     await page.evaluate(() => window.disposeExample("read"));
     expect(await page.evaluate(() => window.enclosed())).toEqual({});
-    // Nor is the text it was given to read kept.
-    expect(await page.evaluate(() => window.provided())).toEqual([]);
     // An address a file was loaded from loads nothing now.
     const loads = await page.evaluate(
       (urls) => Promise.all(urls.map((url) => fetch(url).then(() => true, () => false))),
@@ -276,10 +411,10 @@ test.describe("an example's block disposed", () => {
     expect(await page.evaluate(() => window.enclosed())).toEqual({});
   });
 
-  test("while its compile links its files keeps them its own until the compile is done", async ({ page }) => {
+  test("while its compile links its files has them its own while its scripts run, and no longer", async ({ page }) => {
     const server = watched(page);
-    // The compile is held where it waits for a module of the page's, its
-    // files given and not yet linked.
+    // The compile is held where it waits for a module of the page's, before
+    // its files are given and its script runs.
     let letGo;
     const held = new Promise((resolve) => (letGo = resolve));
     let asked = false;
@@ -292,7 +427,7 @@ test.describe("an example's block disposed", () => {
     await page.waitForFunction(() => window.ready);
     await page.evaluate(() => window.mountExample("gated", false));
     await expect.poll(() => asked, { timeout: 30000 }).toBe(true);
-    expect(Object.keys(await page.evaluate(() => window.enclosed()))).toHaveLength(1);
+    expect(await page.evaluate(() => window.enclosed())).toEqual({});
     await page.evaluate(() => window.disposeNow("gated"));
     letGo();
     await page.evaluate(() => window.idleExample("gated"));
