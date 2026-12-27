@@ -279,11 +279,11 @@ async function redrawnWithin(page, one, rest, time) {
 }
 
 // Whether the sample at rest moves: pictures a quarter second apart for
-// longer than a breath (Spinner's 1.4 s), and any that differs from the
+// as long as a breath (Status's 1.6 s), and any that differs from the
 // first. One picture after a knob stops the motion cannot tell: the
 // motion stops where it is, and the example's one picture can have been
-// taken at that same phase (CI run 47612289956: Spinner's ring breathed
-// down and back, stopped at the opacity the example was pictured at, and
+// taken at that same phase (CI run 47612289956: Spinner's ring, which
+// breathed then, stopped at the opacity the example was pictured at, and
 // the two pictures were the same to the pixel).
 async function moves(page, one) {
   const first = await pictureOf(page, one);
@@ -511,6 +511,36 @@ const turnsOf = (sample, time) =>
     time,
   );
 
+// The degrees a sample's mark turns at a step, with motion as a reader
+// who did not ask for less of it has it: every angle it stands at within
+// a second and a half, and the least between two of them, so a page too
+// busy to show one of the steps answers the same. 0 where it stands.
+const stepOf = async (page, sample) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  try {
+    return await sample.evaluate(
+      (el) =>
+        new Promise((done) => {
+          const angles = new Set();
+          const look = () => {
+            for (const at of el.querySelectorAll("*")) {
+              const { a, b } = new DOMMatrixReadOnly(getComputedStyle(at).transform);
+              if (Math.abs(b) > 1e-6 || a < 0) angles.add(Math.round((Math.atan2(b, a) * 180) / Math.PI));
+            }
+          };
+          const timer = setInterval(look, 40);
+          setTimeout(() => {
+            clearInterval(timer);
+            const all = [...angles].sort((a, b) => a - b);
+            done(all.length < 2 ? 0 : Math.min(...all.slice(1).map((angle, i) => angle - all[i])));
+          }, 1_500);
+        }),
+    );
+  } finally {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+  }
+};
+
 // Knobs whose change shows only with the sample set up or used as a
 // reader would to see it (hal-c2/ljos-web#270). Each may say
 // - `with`: other knobs set first, as [name, value] (see change), the
@@ -612,6 +642,10 @@ const SEE = {
       for (const key of ["ArrowRight", "ArrowRight"]) await page.keyboard.press(key);
     },
   },
+  // The ring stands still under reduced motion, as these tests read the
+  // page: whether it turns, and how far at each step, show without it.
+  "spinner running": { motion: true },
+  "spinner steps": { told: true, how: async (page, sample) => `the ring turns ${await stepOf(page, sample)}° a step` },
   // Three cards front the same one at 0, 3, 6 and 9.
   "stack front": { to: 0.15 },
   // The list scrolled to its last row, under the header. Not the wheel:
@@ -708,13 +742,11 @@ async function seenAs(page, one, see) {
 }
 
 // Knobs that start or stop a sample's motion, told by whether it moves
-// rather than by one picture of it (see moves). Under reduced motion,
-// as these tests read the page, Spinner's ring breathes instead of
-// turning, and running: false holds it at whatever opacity it had.
-// Status's example pulses, which under reduced motion is its dot
+// rather than by one picture of it (see moves). Status's example pulses,
+// which under reduced motion, as these tests read the page, is its dot
 // breathing: pulse: false stops it at full opacity, the top of each
 // breath, where the example's one picture can have been taken.
-const MOTION = new Set(["spinner running", "status pulse"]);
+const MOTION = new Set(["status pulse"]);
 
 test.describe.configure({ mode: "parallel", timeout: 900_000 });
 // A control a reader cannot reach is said as such, not waited on until the
