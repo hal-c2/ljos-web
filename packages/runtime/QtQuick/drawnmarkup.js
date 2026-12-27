@@ -72,7 +72,7 @@ function follow(src) {
 export async function fit(image, fits, built, renew, heard) {
   texts = { fits, built, renew, heard };
   [drawings, files] = await Promise.all([import("./drawings.js"), import("../files.js")]);
-  if (!drawings.SCALABLE.test(image.src) || image.currentSrc !== image.src) return;
+  if (!drawings.SCALABLE.test(image.dataset.of ?? image.src) || image.currentSrc !== image.src) return;
   const src = source(image);
   if (!known.has(src) && known.size >= limit) forget();
   const entry = known.get(src) ?? follow(src);

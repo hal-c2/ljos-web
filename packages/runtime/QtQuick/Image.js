@@ -95,9 +95,10 @@ async function read(record) {
   // where that is said. The first byte tells: no text starts with gzip's.
   // And markup in other letters than a browser reads a drawing in, or that
   // says so. In none that anybody knows, there is no picture.
-  const made = /^(\x1f|\W*<([^]*\uFFFD|\?[^>]*encoding\s*=\s*["'](?!utf-8["'])))/i.test(await file.text());
-  if (made) file = await (await import("./drawings.js")).plain(file);
-  const parsed = new DOMParser().parseFromString(await file.text(), "image/svg+xml");
+  let text = await file.text();
+  const made = /^(\x1f|\W*<([^]*[\0\uFFFD]|\?[^>]*encoding\s*=\s*["'](?!utf-8["'])))/i.test(text);
+  if (made) text = await (file = await (await import("./drawings.js")).plain(file)).text();
+  const parsed = new DOMParser().parseFromString(text, "image/svg+xml");
   const root = parsed.documentElement;
   // Named as a drawing and none, so nothing that is made at any size asked
   // for. Qt goes by what is in a file; a browser goes by what the file is

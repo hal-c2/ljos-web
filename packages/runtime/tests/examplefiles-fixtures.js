@@ -352,6 +352,33 @@ Column {
 `;
 export const MARKED_DRAWING = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 10"><rect width="40" height="10" fill="#0000ff"/></svg>\n';
 
+// Drawings of 40 by 20 whose lower half is red, and a part of each that is only
+// that half: one made anew at the size Qt makes of it, and one the browser
+// shows as it is, as that says its size. Each whole, and that part of it.
+export const PARTS_MAIN = `import QtQuick
+
+Column {
+    id: root
+    width: 120; height: 80
+    function markup(name) { return "<img src=\\"" + Qt.resolvedUrl(name) + "\\">" }
+    Repeater {
+        model: ["shaped.svg", "shaped.svg#low", "said.svg", "said.svg#low"]
+        Text {
+            required property string modelData
+            textFormat: Text.RichText
+            font.pixelSize: 8
+            text: root.markup(modelData)
+        }
+    }
+}
+`;
+const parted = (says) => `<svg xmlns="http://www.w3.org/2000/svg" ${says}>
+  <view id="low" viewBox="0 10 40 10"/>
+  <rect width="40" height="20" fill="#0000ff"/>
+  <rect y="10" width="40" height="10" fill="#ff0000"/>
+</svg>
+`;
+
 // A model of a folder of the example's: the files it was given are what is
 // in it, as the files of Qt's resources are what is in one of their folders.
 // A folder the example does not have is not there, and one named like a
@@ -421,6 +448,11 @@ export const EXAMPLES = {
   heldTimer: figure([qml("Main.qml", HELD_TIMER_MAIN)]),
   given: figure([qml("Main.qml", GIVEN_MAIN), qml("parts/Badge.qml", GIVEN_BADGE)], { given: packGiven({ "photo.png": PNG }) }),
   marked: figure([qml("Main.qml", MARKED_MAIN), { name: "wide.svg", code: MARKED_DRAWING, lang: "svg" }], { given: packGiven({ "photo.png": PNG }) }),
+  parts: figure([
+    qml("Main.qml", PARTS_MAIN),
+    { name: "shaped.svg", code: parted('viewBox="0 0 40 20"'), lang: "svg" },
+    { name: "said.svg", code: parted('width="40" height="20"'), lang: "svg" },
+  ]),
   folder: figure([qml("Main.qml", FOLDER_MAIN), { name: "notes.json", code: "[]\n", lang: "json" }], {
     given: packGiven({ "photo.png": PNG, "pictures/a.png": PNG, "pictures/b.txt": Uint8Array.of(98), "shots.png/c.png": PNG }),
   }),
@@ -429,4 +461,4 @@ export const EXAMPLES = {
 // What may not be asked of the server: every file the examples name.
 // `fetched`'s script is lib/load.js, by its directory too: the wasm
 // kernel's own kernel/load.js is asked for as it starts.
-export const NAMED = /(?:^|\/)(?:(?:shell|AppShell|Shell|Missing|Gone|Badge)\.qml|(?:logo|photo)\.png|(?:wide|none)\.svg|100%(?:25)?\.png|my(?: |%20)100%(?:25)?\.svg|(?:data|notes|early|rows)\.json|lib\/load\.js|pictures(?:\/(?:a\.png|b\.txt)?)?|shots\.png(?:\/(?:c\.png)?)?|absent\/?)$/;
+export const NAMED = /(?:^|\/)(?:(?:shell|AppShell|Shell|Missing|Gone|Badge)\.qml|(?:logo|photo)\.png|(?:wide|none|shaped|said)\.svg|100%(?:25)?\.png|my(?: |%20)100%(?:25)?\.svg|(?:data|notes|early|rows)\.json|lib\/load\.js|pictures(?:\/(?:a\.png|b\.txt)?)?|shots\.png(?:\/(?:c\.png)?)?|absent\/?)$/;

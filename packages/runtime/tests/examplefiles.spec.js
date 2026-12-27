@@ -10,6 +10,7 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { NAMED } from "./examplefiles-fixtures.js";
 import { expect, test } from "./open.js";
+import { pixels } from "./pixels.js";
 
 // The runtime's own files, as the test server gives them to the page
 // (by their path on disk): asked for as a kernel loads, never because
@@ -152,6 +153,23 @@ test.describe("an example's files", () => {
     await expect(figure.locator(".ljos-codeblock__stage")).toContainText("40 40 40 2, 10 high", { timeout: 15000 });
     await expect(figure.getByRole("alert")).toContainText("none.svg: No such file or directory");
     await expect(figure.getByRole("alert")).not.toContainText("wide.svg");
+    expect(server.named()).toEqual([]);
+    expect(server.refused).toEqual([]);
+  });
+
+  test("a text's markup shows the part of the example's drawing that it names", async ({ page }) => {
+    const server = watched(page);
+    const figure = await mounted(page, "parts");
+    await expect(figure).toHaveAttribute("data-state", "live", { timeout: 30000 });
+    const shown = figure.locator(".qq-markup img");
+    await expect(shown).toHaveCount(4);
+    await shown.first().scrollIntoViewIfNeeded();
+    // A third of the way down each: in the whole that is the blue half.
+    const colours = async () => {
+      const boxes = await shown.evaluateAll((images) => images.map((image) => image.getBoundingClientRect()).map(({ x, y, width, height }) => [x, y, width, height]));
+      return (await pixels(page, boxes.map(([x, y]) => [Math.round(x + 20), Math.round(y + 7)]))).map((each, at) => `${boxes[at].slice(2).join("x")} ${each}`);
+    };
+    await expect.poll(colours, { timeout: 15000 }).toEqual(["40x20 0 0 255", "40x20 255 0 0", "40x20 0 0 255", "40x20 255 0 0"]);
     expect(server.named()).toEqual([]);
     expect(server.refused).toEqual([]);
   });

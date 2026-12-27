@@ -26,6 +26,7 @@ import { createRenderEffect, createRoot, createSignal, flush } from "solid-js";
 import { mount, settleMaking } from "./object.ts";
 import { prerenderAt } from "./Ljos/address.js";
 import { installPrerenderGlobals, renumber, serialize } from "./server/dom.js";
+import { needed } from "./server/rules.js";
 
 export { installPrerenderGlobals };
 
@@ -95,14 +96,7 @@ async function renderOne(Component, { props = {}, width = 1280, height = 720, ro
     // page, so that it is laid out as it is written. A rule for classes that
     // nothing on this page has is left to the script, which adopts it for
     // what it makes: this process has those of the pages before, too.
-    const rules = (document.adoptedStyleSheets ?? [])
-      .map((sheet) => sheet.cssText ?? "")
-      .filter(Boolean)
-      .join("\n")
-      .replace(/([^{}]+)\{[^{}]*\}/g, (rule, selector) => {
-        const names = selector.match(/(?<=\.)qq-[\w-]+/g);
-        return !names || names.some((name) => html.includes(name)) ? rule : "";
-      });
+    const rules = needed((document.adoptedStyleSheets ?? []).map((sheet) => sheet.cssText ?? "").filter(Boolean).join("\n"), html);
     return (rules ? `<style>${rules.replaceAll("</style", "<\\/style")}</style>` : "") + html;
   } finally {
     takeDown(root, host);
