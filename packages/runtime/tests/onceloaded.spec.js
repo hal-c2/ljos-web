@@ -30,32 +30,59 @@ const MIDDLES = {
   "mask.png": [210, 60],
 };
 
-test("a picture is painted with what was loaded of it, not with another load", async ({ page }) => {
-  const answers = {
-    png: { contentType: "image/png", body: await flag() },
-    svg: { contentType: "image/svg+xml", body: DRAWING },
-    svgz: { contentType: "application/octet-stream", body: gzipSync(DRAWING) },
-  };
-  const asked = [];
-  await page.route("**/once/*", (route) => {
-    const file = new URL(route.request().url()).pathname.split("/").pop();
-    const first = !asked.includes(file);
-    asked.push(file);
-    if (first) return route.fulfill(answers[file.split(".").pop()]);
+// The scene in the whole of `page`, and in a frame that has the page's text in
+// its `srcdoc`: such a page's address is `about:srcdoc`, which is on no server,
+// and it reads what the page around it may.
+const framed = async (page) => {
+  await open(page, "oneload");
+  await page.evaluate(async () => {
+    const text = await (await fetch("/")).text();
+    const frame = document.createElement("iframe");
+    frame.style.cssText = "position:fixed;left:0;top:0;width:400px;height:300px;border:0";
+    frame.srcdoc = text.replace("<meta", '<html data-asked="scene=onceloaded"><meta');
+    document.body.append(frame);
   });
+  const [frame] = page.mainFrame().childFrames();
+  await frame.waitForFunction(() => window.ready);
+  return frame;
+};
+const whole = async (page) => {
   await open(page, "onceloaded");
-  await page.evaluate(() => (window.scene.from = "/once"));
-  await expect.configure({ soft: true }).poll(() => page.evaluate(() => window.scene.statuses()), { timeout: 5000 }).toEqual(Array(10).fill(READY));
-  await page.evaluate(() => new Promise((painted) => requestAnimationFrame(() => requestAnimationFrame(painted))));
-  await (await page.context().newCDPSession(page)).send("Network.clearBrowserCache");
-  await page.evaluate(() => window.scene.show());
-  const names = Object.keys(MIDDLES);
-  const seen = await pixels(page, Object.values(MIDDLES));
-  expect.soft(Object.fromEntries(names.map((name, at) => [name, seen[at]]))).toEqual(Object.fromEntries(names.map((name) => [name, RED])));
-  // The unseen `<img>` of a named picture has its address, for what reads
-  // the page's HTML: a request of its own where nothing may be kept.
-  expect(asked.toSorted()).toEqual([...names, "named.png"].toSorted());
-});
+  return page;
+};
+
+for (const [where, opened] of [["", whole], [", in a frame's `srcdoc` too", framed]])
+  test(`a picture is painted with what was loaded of it, not with another load${where}`, async ({ page }) => {
+    const answers = {
+      png: { contentType: "image/png", body: await flag() },
+      svg: { contentType: "image/svg+xml", body: DRAWING },
+      svgz: { contentType: "application/octet-stream", body: gzipSync(DRAWING) },
+    };
+    const asked = [];
+    await page.route("**/once/*", (route) => {
+      const file = new URL(route.request().url()).pathname.split("/").pop();
+      const first = !asked.includes(file);
+      asked.push(file);
+      if (first) return route.fulfill(answers[file.split(".").pop()]);
+    });
+    const shown = await opened(page);
+    await shown.evaluate(() => (window.scene.from = "/once"));
+    await expect.configure({ soft: true }).poll(() => shown.evaluate(() => window.scene.statuses()), { timeout: 5000 }).toEqual(Array(10).fill(READY));
+    await page.evaluate(() => new Promise((painted) => requestAnimationFrame(() => requestAnimationFrame(painted))));
+    await (await page.context().newCDPSession(page)).send("Network.clearBrowserCache");
+    await shown.evaluate(() => window.scene.show());
+    const names = Object.keys(MIDDLES);
+    // A frame may be painted a moment after the page around it. What is asked
+    // for again stays blank for as long as this looks.
+    const painted = async () => {
+      const seen = await pixels(page, Object.values(MIDDLES));
+      return Object.fromEntries(names.map((name, at) => [name, seen[at]]));
+    };
+    await expect.configure({ soft: true }).poll(painted, { timeout: 5000 }).toEqual(Object.fromEntries(names.map((name) => [name, RED])));
+    // The unseen `<img>` of a named picture has its address, for what reads
+    // the page's HTML: a request of its own where nothing may be kept.
+    expect(asked.toSorted()).toEqual([...names, "named.png"].toSorted());
+  });
 
 // `scene.from = url`, and how the picture's load ends.
 async function shows(page, url) {

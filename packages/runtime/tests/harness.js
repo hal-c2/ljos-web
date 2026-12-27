@@ -6,13 +6,14 @@
 // `window.reload(name)` reloads the mounted root with another scene's
 // component, as a save does: it answers the error's message if there was one.
 // With `&inspect` the root is `window.inspector`. With `&fill` the root is
-// mounted with `{ fill: true }`.
+// mounted with `{ fill: true }`. A page in a frame's `srcdoc` has no address,
+// and says the same in its root's `data-asked`.
 import { busy, flush, mount } from "ljos-web/object";
 import { reload } from "ljos-web/reload";
 import { clock } from "ljos-web/QtQuick";
 
 const scenes = import.meta.glob("./scenes/*.{js,qml,ljos}");
-const asked = new URLSearchParams(location.search);
+const asked = new URLSearchParams(location.search || document.documentElement.dataset.asked);
 const name = asked.get("scene");
 if (asked.has("still")) clock.stop();
 const module = await (scenes[`./scenes/${name}.js`] ?? scenes[`./scenes/${name}.qml`] ?? scenes[`./scenes/${name}.ljos`])();

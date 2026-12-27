@@ -86,7 +86,7 @@ export function measured(root) {
 async function read(record) {
   // Few servers let a page read what is on another's. A drawing is tried:
   // its size as Qt makes it is only in the file.
-  if (!record.scalable && new URL(record.at, document.baseURI).origin !== location.origin) return;
+  if (!record.scalable && new URL(record.at, document.baseURI).origin !== self.origin) return;
   const response = await guardedFetch(record.at);
   let file = response.ok ? await response.blob() : new Blob();
   if (!record.scalable || !file.size) return file;
