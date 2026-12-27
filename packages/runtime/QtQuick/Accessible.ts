@@ -170,18 +170,18 @@ function ofControl(item: Dynamic, name: string): boolean {
   return Boolean(item[from]);
 }
 
-// An attribute a state has only when the item says it has that state.
-type Own = (name: string) => boolean;
-const states: readonly (readonly [name: string, attribute: string, has: (own: Own) => boolean])[] = [
-  ["checked", "aria-checked", (own) => own("checkable") || own("checked")],
-  ["pressed", "aria-pressed", (own) => own("pressed")],
-  ["selected", "aria-selected", (own) => own("selectable") || own("selected")],
-  ["readOnly", "aria-readonly", (own) => own("readOnly")],
-  ["multiLine", "aria-multiline", (own) => own("multiLine")],
+// A state is said of an item that is in it, or that says it can be. Its
+// attribute is its name, as ARIA writes one.
+const states: readonly (readonly [name: string, able?: string])[] = [
+  ["checked", "checkable"],
+  ["pressed"],
+  ["selected", "selectable"],
+  ["readOnly"],
+  ["multiLine"],
   // Ljós's own, which Qt's Accessible has not: what opens says whether it
   // is open, and what is modal says so.
-  ["expanded", "aria-expanded", (own) => own("expandable") || own("expanded")],
-  ["modal", "aria-modal", (own) => own("modal")],
+  ["expanded", "expandable"],
+  ["modal"],
 ];
 
 // Where Qt's words and ARIA's part. ARIA allows `aria-checked` on few
@@ -283,11 +283,11 @@ function aria(self: Dynamic | null, item: Dynamic): Attributes {
   // one that holds nothing that is told: its words and its pictures are in
   // no native tree either. One that holds something is no more than a box
   // to a reader, whatever its element is.
-  if (self?.ignored && holds(item)) return ["none"];
+  if (self?.ignored && (self.$track(), holds(item))) return ["none"];
   const own = (name: string) => (self && slot(self, name)!.explicit() ? Boolean(self[name]) : ofControl(item, name));
   const name = self ? self.name : (said(item, "name") ?? "");
-  const told = states.map(([state, , has]) =>
-    has(own) ? (state === "checked" && own("checkStateMixed") ? "mixed" : String(own(state))) : null,
+  const told = states.map(([state, able]) =>
+    own(state) || (able && own(able)) ? (state === "checked" && own("checkStateMixed") ? "mixed" : String(own(state))) : null,
   );
   const typed = self && slot(self, "role")!.explicit() ? undefined : nearest(item, (Type) => written.get(Type));
   const asked = self?.searchEdit ? "searchbox" : (typed ?? ARIA[(self ? self.role : roleOf(item)) as number] ?? null);
@@ -317,11 +317,18 @@ const LEVEL = "aria-level";
 // prettier-ignore
 const attributes: readonly string[] = [
   "role", "aria-label", "aria-description", "aria-hidden", "aria-labelledby", LEVEL, "aria-current",
-  "aria-valuenow", "aria-valuemin", "aria-valuemax", "aria-disabled", ...states.map(([, attribute]) => attribute),
+  "aria-valuenow", "aria-valuemin", "aria-valuemax", "aria-disabled", ...states.map(([state]) => `aria-${state.toLowerCase()}`),
 ];
+// An element that is something to a reader by itself (tags.js) was made for
+// a role the item no longer has when none is said on it: it is a box then.
+// These are none, or stay what they are to a browser that can focus them.
+const PLAIN = /^(div|label|a|button|input|textarea)$/;
 function show(node: Element, said: Attributes): void {
   attributes.forEach((name, at) => {
-    const value = name === LEVEL ? spokenLevel(node, said[at]) : said[at];
+    const value =
+      name === LEVEL ? spokenLevel(node, said[at])
+      : at || said[0] || PLAIN.test(node.localName) ? said[at]
+      : "none";
     if ((value ?? "") === "") node.removeAttribute(name);
     else node.setAttribute(name, value as string);
   });
@@ -428,6 +435,9 @@ const AccessibleAttached = defineType("AccessibleAttached", QtObject, {
     const attachee = props.$attachee as Dynamic | undefined;
     const node = attachee?.$node;
     if (!node) return;
+    // An item a script is the first to say something of is told from now
+    // on, which what is around it and left out asked before (`holds`).
+    for (let up = attachee!.$parent; up; up = up.$parent) up.$attached?.Accessible?.$touch((version) => version + 1);
     effect(
       () => aria(self as unknown as Dynamic, attachee!),
       shower(attachee!),
