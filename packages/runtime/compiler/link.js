@@ -11,8 +11,7 @@
 // the file has run. The runtime's modules
 // are each one module that re-exports what the page loaded, so compiled QML
 // and the page's own share one instance of each.
-import { enclose } from "../enclosed.js";
-import { provide } from "../files.js";
+import { giveFiles } from "../enclosed.js";
 import { own } from "../guard.js";
 import { NEEDS_WASM, wasmWorks } from "../wasm-check.js";
 
@@ -126,8 +125,6 @@ const loaded = (globalThis[KEY] ??= new Map());
 const bridges = new WeakMap();
 const blob = (code) => URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
 const LINK = "ljos-web link";
-// What a compile reads itself, and nothing reads at run time.
-const CODE = /(?:\.(?:qml|ljos|js|mjs|ts|lts)|(?:^|\/)qmldir)$/;
 
 // What a file of an enclosed project (a live example's) sees of `namespace`:
 // an export that names things by address (`XMLHttpRequest`, with a static
@@ -220,7 +217,7 @@ export async function compile(request, { modules, base, faces: theirs }) {
 
   // All that can be known of this version without running it is known: its
   // files are the project's from here on, until it is settled.
-  const settle = giveFiles(request, root, { modules, base });
+  const settle = giveFiles(request, root, (request) => compile(request, { modules, base }));
   let ran = false;
   try {
     const answered = await run(request, answer, root, { files, namespaces, faced });
@@ -231,38 +228,6 @@ export async function compile(request, { modules, base, faces: theirs }) {
     if (!ran) settle(false);
     else if (!request.trial) settle(true);
   }
-}
-
-// Gives the page the files of a project's version, and answers what settles
-// it: true where it is the one that runs, false where it was refused and the
-// project's files are to be what they were.
-function giveFiles(request, root, { modules, base }) {
-  const given = [...(request.files instanceof Map ? request.files : Object.entries(request.files ?? {}))];
-  // A project that is only what it was given (`closed`) has nothing else
-  // where it is: what it names and does not have is not there.
-  if (request.closed) {
-    return enclose(
-      root.href,
-      given.filter(([, text]) => typeof text === "string" || text instanceof Uint8Array),
-      {
-        missing: request.missing,
-        enclosed: request.enclosed,
-        // One of its files made by address is made as these were, of these.
-        compile: (entry) => compile({ ...request, entry, inspect: true, closed: false, trial: false }, { modules, base }),
-      },
-    );
-  }
-  // A part of such a project, whose files it has.
-  if (own(root)) return () => {};
-  // What else the project has (the JSON a model reads) is read as it was
-  // given, where the project's files are, and not fetched: a compile given
-  // another text of it says it changed to whatever reads it.
-  const takeBack = given
-    .filter(([file, text]) => typeof text === "string" && !CODE.test(file))
-    .map(([file, text]) => provide(new URL(file, root).href, text));
-  return (taken) => {
-    for (const back of takeBack.splice(0)) if (!taken) back();
-  };
 }
 
 // Makes a module of each file and runs it.
