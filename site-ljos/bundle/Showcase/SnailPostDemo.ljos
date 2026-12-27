@@ -54,7 +54,13 @@ Item {
             id: app
             anchors.fill: parent
             module: Live.isLive(demo.live) ? demo.live : Play.snailPost
-            onLoaded: demo.came = true
+            // An edit's world has the example's files once it is made, and
+            // the one before has them back where it could not be.
+            onLoaded: {
+                demo.came = true;
+                World.settle(demo.live, true);
+            }
+            onStatusChanged: if (app.status === Loader.Error) World.settle(demo.live, false)
         }
     }
 

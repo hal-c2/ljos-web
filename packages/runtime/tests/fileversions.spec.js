@@ -1,0 +1,311 @@
+// The files of a project that has none but those it was given come in
+// versions (`ljos-web/enclosed`): one is tried while the one before it still
+// runs, and is taken or refused. What the page made of a file is that
+// version's, goes with it, and is never taken for another's.
+// `examplefiles.spec.js` has the same of a live code block; here the versions
+// are settled one by one, in orders a block seldom gets them in.
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { expect, open, test } from "./open.js";
+
+const ROOT = "ljos-example://versions/";
+const at = (file) => fileURLToPath(new URL(file, import.meta.url));
+const bytes = (file) => [...readFileSync(at(file))];
+
+// `window.enclose(files, told)` tries a version of the project at ROOT and
+// answers its settle; `window.compiled(files, more)` does as a compile of a
+// project that has other files too (`open`). A file's bytes come as numbers.
+async function begin(page, scene) {
+  await open(page, `${scene}&files`);
+  await page.evaluate(
+    async ([enclosed, root]) => {
+      const { enclose, giveFiles, release } = await import(enclosed);
+      const given = (files) => Object.entries(files).map(([name, text]) => [name, typeof text === "string" ? text : Uint8Array.from(text)]);
+      window.enclose = (files, told = {}) => enclose(root, given(files), told);
+      window.compiled = (files, more = {}) => giveFiles({ files: new Map(given(files)), ...more }, new URL(more.root ?? root), () => {});
+      window.release = (missing) => release(root, missing);
+      window.reads = (name, from = root) => window.files.read(from + name).catch((error) => `not read: ${error.message}`);
+      window.versions = () => {
+        const all = [];
+        for (let one = globalThis[Symbol.for("ljos-web/enclosed")].get(root); one; one = one.before) all.push([...one.files.keys()].join(" "));
+        return all;
+      };
+    },
+    [`/@fs${at("../enclosed.js")}`, ROOT],
+  );
+}
+
+test.describe("the text of a file", () => {
+  // Another root than the closed project's, which has other files beside it.
+  const OPEN = "http://versions.test/";
+
+  test("one given to a compile with other files too does not stand in for a project's own", async ({ page }) => {
+    await begin(page, "fileversions");
+    const read = await page.evaluate(async () => {
+      window.compiled({ "rows.json": "open", "gone.json": "open" })(true);
+      const missing = [];
+      window.enclose({ "rows.json": "closed" }, { missing: (name) => missing.push(name) })(true);
+      return [await window.reads("rows.json"), await window.reads("gone.json"), missing];
+    });
+    expect(read).toEqual(["closed", "not read: gone.json: No such file or directory", ["gone.json"]]);
+  });
+
+  // Each row: the versions tried, one after another on the first, which was
+  // taken; how each was settled, in order; what the file reads as then, and
+  // how often who reads it was told that it changed: only when it did.
+  for (const [what, texts, settled, expected, times] of [
+    ["the one before, once both after it were refused, the older first", ["one", "two", "three"], [[1, false], [2, false]], "one", 1],
+    ["the one before, once both after it were refused, the newer first", ["one", "two", "three"], [[2, false], [1, false]], "one", 2],
+    ["the one taken, though an older one that says the same is refused after it", ["one", "two", "two"], [[2, true], [1, false]], "two", 0],
+    ["the one taken, though an older one that says the same was refused before it", ["one", "two", "two"], [[1, false], [2, true]], "two", 0],
+    ["the newer one, though the older is taken late", ["one", "two", "three"], [[2, true], [1, true]], "three", 0],
+    ["the older one, taken, once the newer is refused", ["one", "two", "three"], [[1, true], [2, false]], "two", 1],
+    ["the older one, taken after the newer was refused", ["one", "two", "three"], [[2, false], [1, true]], "two", 1],
+  ])
+    test(`reads as ${what}`, async ({ page }) => {
+      await begin(page, "fileversions");
+      const read = await page.evaluate(
+        async ([root, texts, settled]) => {
+          const versions = texts.map((text, index) => {
+            const settle = window.compiled({ "rows.json": text }, { root });
+            if (index === 0) settle(true);
+            return settle;
+          });
+          const said = [];
+          window.files.watch(`${root}rows.json`, () => said.push(1));
+          for (const [version, taken] of settled) versions[version](taken);
+          return [await window.reads("rows.json", root), said.length];
+        },
+        [OPEN, texts, settled],
+      );
+      expect(read).toEqual([expected, times]);
+    });
+
+  test("a host's own text is not taken back by a version tried before it", async ({ page }) => {
+    await begin(page, "fileversions");
+    const read = await page.evaluate(async (root) => {
+      const settle = window.compiled({ "rows.json": "tried" }, { root });
+      window.files.provide(`${root}rows.json`, "the host's");
+      settle(false);
+      return window.reads("rows.json", root);
+    }, OPEN);
+    expect(read).toBe("the host's");
+  });
+});
+
+test.describe("a callback of the host's that throws", () => {
+  test.use({ told: [/^the host's own$/] });
+
+  test("is said, and leaves the project's files as they are to be", async ({ page }) => {
+    await begin(page, "fileversions");
+    const heard = [];
+    page.on("pageerror", (error) => heard.push(error.message));
+    const read = await page.evaluate(async () => {
+      const fails = () => {
+        throw new Error("the host's own");
+      };
+      const read = [];
+      window.enclose({ "rows.json": "one" }, { enclosed: fails, missing: fails })(true);
+      // Asked for, and not there: said of the file, whatever the host makes of it.
+      read.push(await window.reads("gone.json"));
+      const refused = window.enclose({ "rows.json": "two" }, { enclosed: fails });
+      window.files.watch("ljos-example://versions/rows.json", fails);
+      const told = [];
+      window.files.watch("ljos-example://versions/rows.json", () => told.push("told"));
+      refused(false);
+      read.push(await window.reads("rows.json"), window.versions(), told);
+      return read;
+    });
+    expect(read).toEqual(["not read: gone.json: No such file or directory", "one", ["rows.json"], ["told"]]);
+    // The first version's `enclosed` and its missing file, the second's
+    // `enclosed`, the two again of the first given back, and the watcher.
+    await expect.poll(() => heard.length).toBe(6);
+  });
+});
+
+test("a first version that was refused is none a later one is given back to", async ({ page }) => {
+  await begin(page, "fileversions");
+  const said = await page.evaluate(async () => {
+    const said = [];
+    window.enclose({ "a.json": "refused" }, { enclosed: () => said.push("first"), missing: (name) => said.push(`first lacks ${name}`) })(false);
+    await window.reads("gone.json");
+    window.enclose({ "b.json": "refused too" }, { enclosed: () => said.push("second") })(false);
+    window.enclose({ "c.json": "taken" }, { enclosed: () => said.push("third") })(true);
+    return [said, window.versions()];
+  });
+  expect(said).toEqual([["first", "first lacks gone.json", "second", "third"], ["c.json"]]);
+});
+
+const FONT = bytes("assets/boxes.ttf");
+const BOLD = bytes("assets/boxes-bold.ttf");
+
+test("a font two loaders name otherwise leaves the page with its file, for both", async ({ page }) => {
+  await begin(page, "fileversions");
+  await page.evaluate((font) => {
+    window.enclose({ "own.ttf": font })(true);
+    window.scene.one.source = "ljos-example://versions/own.ttf?a";
+    window.scene.two.source = "ljos-example://versions/own.ttf?b";
+    window.flush();
+  }, FONT);
+  await expect.poll(() => page.evaluate(() => [window.scene.one.status, window.scene.two.status, document.fonts.size])).toEqual([1, 1, 2]);
+  const left = await page.evaluate(() => {
+    window.scene.one.source = window.scene.two.source = "";
+    window.flush();
+    window.enclose({ "other.json": "{}" })(true);
+    return document.fonts.size;
+  });
+  expect(left).toBe(0);
+});
+
+test("a picture of text is drawn in the font that is there now, not the one it took the place of", async ({ page }) => {
+  await begin(page, "fileversions");
+  await page.evaluate(
+    async ([font, picture]) => {
+      window.enclose({ "own.ttf": font })(true);
+      window.scene.one.source = "ljos-example://versions/own.ttf";
+      window.flush();
+      window.followed = (await import(picture)).follow(window.scene.label, { scale: 1 });
+    },
+    [FONT, `/@fs${at("../picture.js")}`],
+  );
+  // How many dots the letter covers: a box 24 wide in the first font, and 32
+  // in the second, 44 high.
+  const dots = () =>
+    page.evaluate(() => {
+      const canvas = window.followed.read();
+      if (window.scene.one.status !== 1 || !canvas) return null;
+      // Read from a copy: one read again and again is to say so when it is made.
+      const paper = new OffscreenCanvas(canvas.width, canvas.height).getContext("2d", { willReadFrequently: true });
+      paper.drawImage(canvas, 0, 0);
+      const { data } = paper.getImageData(0, 0, canvas.width, canvas.height);
+      let count = 0;
+      for (let at = 3; at < data.length; at += 4) if (data[at] > 127) count++;
+      return count;
+    });
+  await expect.poll(dots).toBe(24 * 44);
+  await page.evaluate((font) => {
+    const taken = window.enclose({ "own.ttf": font });
+    window.scene.one.source = "";
+    window.flush();
+    taken(true);
+    window.scene.one.source = "ljos-example://versions/own.ttf";
+    window.flush();
+  }, BOLD);
+  await expect.poll(dots).toBe(32 * 44);
+});
+
+test("the address a drawing was made for goes with the file it was made of", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.live = new Set();
+    const { createObjectURL, revokeObjectURL } = URL;
+    URL.createObjectURL = (of) => {
+      const url = createObjectURL.call(URL, of);
+      if (of.type === "image/svg+xml") window.live.add(url);
+      return url;
+    };
+    URL.revokeObjectURL = (url) => (window.live.delete(url), revokeObjectURL.call(URL, url));
+  });
+  await begin(page, "fileversions");
+  const svg = (colour) => `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="${colour}"/></svg>`;
+  const shown = () => page.evaluate(() => [window.scene.drawing.implicitWidth, window.live.size]);
+  await page.evaluate((svg) => {
+    window.enclose({ "own.svg": svg })(true);
+    window.scene.drawing.source = "ljos-example://versions/own.svg";
+    window.flush();
+  }, svg("red"));
+  await expect.poll(shown).toEqual([10, 1]);
+  // Taken, and refused, while the drawing of it is on its way.
+  await page.evaluate(
+    ([taken, refused]) => {
+      window.enclose({ "own.svg": taken })(true);
+      window.scene.drawing.source = "ljos-example://versions/own.svg?again";
+      window.flush();
+      const settle = window.enclose({ "own.svg": refused });
+      window.scene.drawing.source = "ljos-example://versions/own.svg?tried";
+      window.flush();
+      settle(false);
+      window.scene.drawing.source = "ljos-example://versions/own.svg?back";
+      window.flush();
+    },
+    [svg("green"), svg("blue")],
+  );
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 300)));
+  // One for each of the two names the file that is there was asked by.
+  await expect.poll(shown).toEqual([10, 2]);
+});
+
+test("what a renderer reads again is the file it was made of, whatever is tried in its place", async ({ page }) => {
+  await begin(page, "fileversions");
+  const read = await page.evaluate(
+    async ([scene]) => {
+      const { file } = await import(scene);
+      const until = async (record) => {
+        while (record.state() === null) await new Promise((done) => setTimeout(done, 5));
+        return record.state();
+      };
+      const took = (bytes) => ({ text: new TextDecoder().decode(bytes), spent() {} });
+      window.enclose({ "cube.ktx": "one" })(true);
+      const record = file("ljos-example://versions/cube.ktx", "cube", took);
+      const first = await until(record);
+      const settle = window.enclose({ "cube.ktx": "two" });
+      const again = () => new Promise((done) => setTimeout(done, 100)).then(() => record.state());
+      first.reread();
+      const during = await again();
+      settle(false);
+      if (during === first) first.reread();
+      const after = await again();
+      return [first.text, during.text, after.text, after !== first];
+    },
+    [`/@fs${at("../QtQuick3D/scene.js")}`],
+  );
+  expect(read).toEqual(["one", "one", "one", true]);
+});
+
+// The scene's mesh lies 20 above the ground: the same, as high as said.
+const tray = (height) => {
+  const mesh = readFileSync(at("scenes/physics/tray.mesh"));
+  for (let offset = 0; offset + 4 <= mesh.length; offset += 4) if (mesh.readFloatLE(offset) === 20) mesh.writeFloatLE(height, offset);
+  return [...mesh];
+};
+
+test("a body is of the mesh and the heights its files have now", async ({ page }) => {
+  await open(page, "physicsversions&still&files");
+  const enclosed = `/@fs${at("../enclosed.js")}`;
+  await page.evaluate(async (enclosed) => {
+    const { enclose } = await import(enclosed);
+    // Ground as bright all over, four dots by four.
+    const heights = async (bright) => {
+      const paper = new OffscreenCanvas(4, 4);
+      const context = paper.getContext("2d");
+      context.fillStyle = `rgb(${bright} ${bright} ${bright})`;
+      context.fillRect(0, 0, 4, 4);
+      return new Uint8Array(await (await paper.convertToBlob()).arrayBuffer());
+    };
+    window.version = async (mesh, bright) => enclose("ljos-example://versions/", [["ground.mesh", Uint8Array.from(mesh)], ["ground.png", await heights(bright)]]);
+  }, enclosed);
+  const falls = async () => {
+    await page.evaluate(() => {
+      window.scene.lift();
+      window.until = window.scene.frames + 200;
+    });
+    await page.waitForFunction(() => {
+      window.clock.advance(16);
+      return window.scene.frames >= window.until;
+    });
+    const { onMesh, onField } = await page.evaluate(() => window.scene.read());
+    return [onMesh, onField];
+  };
+  await page.evaluate(async (mesh) => {
+    (await window.version(mesh, 0))(true);
+    window.scene.mesh.source = "ljos-example://versions/ground.mesh";
+    window.scene.heights.source = "ljos-example://versions/ground.png";
+    window.flush();
+  }, tray(20));
+  // The ball's radius is 10; the darkest ground is 50 below its middle.
+  expect(await falls()).toEqual([30, -40]);
+  await page.evaluate(async (mesh) => (await window.version(mesh, 255))(true), tray(40));
+  expect(await falls()).toEqual([50, 60]);
+  // And one refused leaves the ground as it was.
+  await page.evaluate(async (mesh) => (await window.version(mesh, 0))(false), tray(0));
+  expect(await falls()).toEqual([50, 60]);
+});

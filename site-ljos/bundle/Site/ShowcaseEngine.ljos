@@ -114,6 +114,13 @@ Column {
         section.asking += 1;
         debounce.restart();
     }
+    // The world the frame is to run, in place of the one before: that one,
+    // where the frame has not made it yet (Run was not pressed), never runs.
+    // The frame says the rest (SnailPostDemo.ljos).
+    function run(made: unknown): void {
+        World.settle(section.made, false);
+        section.made = made;
+    }
     function apply(): void {
         if (!section.compiles)
             return;
@@ -121,7 +128,7 @@ Column {
         section.asking += 1;
         const turn = section.asking;
         if (!section.touched) {
-            section.made = undefined;
+            section.run(undefined);
             section.ran = turn;
             section.said = "";
             section.absent = "";
@@ -136,11 +143,12 @@ Column {
             if (turn === section.ran)
                 section.absent = text;
         }).then((made) => {
-            made.settle(turn === section.asking);
-            if (turn !== section.asking)
+            if (turn !== section.asking) {
+                World.settle(made, false);
                 return;
+            }
             section.said = "";
-            section.made = made;
+            section.run(made);
             section.ran = turn;
             section.absent = heard;
             section.diagnostics = [];
@@ -158,7 +166,7 @@ Column {
         section.absent = "";
         section.edit = "";
         section.touched = false;
-        section.made = undefined;
+        section.run(undefined);
         section.said = "";
         section.own = section.code;
         section.diagnostics = [];

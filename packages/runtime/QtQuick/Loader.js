@@ -63,7 +63,14 @@ function unload(self, state) {
 // The component's object, as the Loader's item.
 function make(self, state, component, properties) {
   if (typeof component !== "function") return fail(self, "what was loaded is not a component");
-  const made = instantiate(component, properties ?? NOTHING, self, self);
+  let made;
+  try {
+    made = instantiate(component, properties ?? NOTHING, self, self);
+  } catch (error) {
+    failed(self);
+    // Whoever has it made hears why: a page made afresh stands or falls by it.
+    throw error;
+  }
   const item = made.object;
   state.dispose = made.dispose;
   // What `setSource` gave the item to start with.
@@ -84,6 +91,10 @@ function make(self, state, component, properties) {
 
 function fail(self, why) {
   console.warn(`Loader: ${why}`);
+  failed(self);
+}
+
+function failed(self) {
   write(self, "status", Failed);
   write(self, "progress", 1);
 }

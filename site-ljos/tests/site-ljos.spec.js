@@ -379,8 +379,92 @@ function liveWith(pull) {
     .replace(/^\.pragma library\n/, "")
     .replace(/^\.import .*$/gm, "")
     .replace(/\bimport\(/g, "pull(");
-  return new Function("pull", "Host", `${source}\nreturn { setExample, compileWith, examples, keyFor, forget };`)(pull, { desktop: undefined });
+  const gives = "setExample, compileWith, examples, keyFor, forget, sourceFor, reload, shown, stopped";
+  return new Function("pull", "Host", "Dress", `${source}\nreturn { ${gives} };`)(pull, { desktop: undefined }, { dressed: (made) => made });
 }
+
+// A block's files are those of the version its stage runs. Each compile is a
+// trial until the stage has made what came of it, or could not: `settled`
+// says of each, by its number, whether it was taken (null: not said yet).
+test("a live block's compile is taken once its stage has made it, and refused when it has not", async () => {
+  const settled = [];
+  let hold = null;
+  const compile = async () => {
+    const mine = settled.push(null) - 1;
+    await hold;
+    // Said once, as the runtime takes it: the first word stands.
+    return { component: () => mine, settle: (taken) => void (settled[mine] ??= taken) };
+  };
+  const answers = {
+    "ljos-web/compiler": { createCompiler: () => ({ compile }) },
+    "ljos-web/compiler/modules": { modules: {} },
+    "ljos-web/codeblocks/parse": { exampleFiles: () => ({ files: {}, entry: "Main.qml" }) },
+  };
+  const live = liveWith((name) => Promise.resolve(answers[name] ?? {}));
+  live.setExample("a", [{ name: "Main.qml", code: "Item {}" }]);
+  // A stage as ShellLoader is one: `reload` asks its source again, and says
+  // why what came was not made ("" also where another came before it).
+  const stage = {
+    source: "",
+    why: "",
+    reload: async () => {
+      await stage.source();
+      return stage.why;
+    },
+  };
+
+  // The first: compiled is not made, and one that could not be is refused.
+  stage.source = live.sourceFor("a");
+  await stage.source();
+  expect(settled, "compiled, and not yet on its stage").toEqual([null]);
+  live.shown("a", false);
+  expect(settled, "the stage could not make it").toEqual([false]);
+  expect(await live.reload("a", stage)).toBe("");
+  expect(settled, "the edit that mends it runs").toEqual([false, true]);
+  stage.why = "no such type";
+  expect(await live.reload("a", stage)).toBe("no such type");
+  expect(settled, "an edit the stage could not make").toEqual([false, true, false]);
+  stage.why = "";
+  live.stopped("a");
+
+  // One that is made.
+  stage.source = live.sourceFor("a");
+  await stage.source();
+  live.shown("a", true);
+  expect(settled.slice(3), "on its stage").toEqual([true]);
+
+  // An edit while one compiles: what came of the older is not shown, though
+  // its reload says nothing went wrong.
+  let go;
+  hold = new Promise((resolve) => (go = resolve));
+  const [older, newer] = [live.reload("a", stage), live.reload("a", stage)];
+  // What runs meanwhile failing on its stage says nothing of either.
+  live.shown("a", false);
+  go();
+  await Promise.all([older, newer]);
+  expect(settled.slice(4), "the newest is the one that runs").toEqual([false, true]);
+
+  // Stopped as an edit compiles, or once it has and before it is made: it
+  // never comes on the stage.
+  hold = new Promise((resolve) => (go = resolve));
+  const compiling = live.reload("a", stage);
+  live.stopped("a");
+  go();
+  await compiling;
+  expect(settled.slice(6), "stopped while it compiled").toEqual([false]);
+  stage.source = live.sourceFor("a");
+  await stage.source();
+  live.stopped("a");
+  live.shown("a", true);
+  expect(settled.slice(7), "stopped before it was made").toEqual([false]);
+
+  // A block that has gone, likewise, and what its stage says then is no one's.
+  stage.source = live.sourceFor("a");
+  await stage.source();
+  live.forget("a");
+  live.shown("a", true);
+  expect(settled.slice(8), "gone before it was made").toEqual([false]);
+});
 
 test("blocks that compile while the compiler loads get all its modules, and a load that failed is tried again", async () => {
   const asked = [];

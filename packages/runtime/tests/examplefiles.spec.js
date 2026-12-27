@@ -284,7 +284,13 @@ test.describe("an example that goes on after an edit was refused", () => {
   for (const [how, name, code, says] of [
     ["does not compile", "Main.qml", GOING_MAIN + "}\n", /Main\.qml:\d+:\d+: /],
     ["has a script that throws", "going.js", "throw new Error('no such luck');\n", "going.js:1:1: no such luck"],
-    ["cannot be mounted", "Main.qml", GOING_MAIN.replace("round: 0", "round: 0\n    Main {}"), "the reload was not applied: Maximum call stack size exceeded"],
+    // A type the page does not have yet throws as it is made, on either kernel.
+    [
+      "cannot be mounted",
+      "Main.qml",
+      `import Ljos.Sensors\n${GOING_MAIN.replace("round: 0", "round: 0\n    Compass {}")}`,
+      "the reload was not applied: Ljos.Sensors: Compass is not in ljos-web yet",
+    ],
   ]) {
     test(`it ${how}: what is read next is the running example's own`, async ({ page }) => {
       const server = watched(page);

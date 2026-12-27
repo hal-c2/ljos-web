@@ -25,7 +25,7 @@
 //   are kept and nothing more: the browser draws as it draws.
 // - Qt reads the file at once; here it is fetched, and until it is there the
 //   VectorImage is what it was before.
-import { kept, sourced } from "../../guard.js";
+import { kept, sourced, whileThere } from "../../guard.js";
 import { defineType, derived, effect, group, inside, located } from "../../object.ts";
 import { lazy, rules } from "../compute.ts";
 import { drawing } from "../drawings.js";
@@ -49,8 +49,16 @@ const STRETCH = 3;
 
 function fetched(url) {
   const record = picture(url);
+  // The file made of a live example's goes with the example's own, which may
+  // go before it is made.
+  let gone = false;
+  whileThere(url, () => {
+    gone = true;
+    URL.revokeObjectURL(record.url);
+  });
   drawing(url).then(
     (made) => {
+      if (gone) URL.revokeObjectURL(made.url);
       Object.assign(record, made);
       record.settle(READY);
     },
@@ -155,7 +163,9 @@ export const VectorImage = defineType("VectorImage", Item, {
         if (!url) return void image.removeAttribute("src");
         image.style.width = `${width}px`;
         image.style.height = `${height}px`;
-        sourced(image, url);
+        // Told once: while the next file is read this one stays, and may have
+        // gone from where it was loaded from.
+        if (image.src !== url) sourced(image, url);
       },
     );
   },

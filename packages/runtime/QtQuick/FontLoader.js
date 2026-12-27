@@ -2,7 +2,7 @@
 //
 // The file says what it is called; the browser is told that name, and the
 // weight and slant of the face, so that `font.bold` finds the bold file.
-import { guardedFetch, kept, own } from "../guard.js";
+import { guardedFetch, kept, whileThere } from "../guard.js";
 import { defineType, derived, effect, flush, located, QtObject } from "../object.ts";
 import { lazy } from "./compute.ts";
 import { fontsChanged } from "./font.ts";
@@ -132,17 +132,14 @@ function load(url) {
   // The face of a file a live example was given goes when no version of the
   // example has the file: text in the family is set in the face added last,
   // which would be that of an edit that was refused.
-  const file = own(url)?.file;
   let face;
   let gone = false;
-  if (file) {
-    file.gone = () => {
-      gone = true;
-      loads.delete(record);
-      if (face && document.fonts.delete(face)) fontsChanged();
-      flush();
-    };
-  }
+  whileThere(url, () => {
+    gone = true;
+    loads.delete(record);
+    if (face && document.fonts.delete(face)) fontsChanged();
+    flush();
+  });
   guardedFetch(url)
     .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error(response.statusText))))
     .then((buffer) => {

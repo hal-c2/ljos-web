@@ -40,6 +40,7 @@ function keyFor(hash) {
 
 // A block that has gone: nothing asks for its example again.
 function forget(id) {
+    stopped(id);
     delete examples[id];
     delete said[id];
 }
@@ -69,7 +70,8 @@ function setExample(id, display, entry, harnessTemplate, harnessFile, told, give
         compile: null,
         absent: [],
         turn: 0,
-        settle: null
+        settle: null,
+        first: false
     };
 }
 
@@ -180,6 +182,25 @@ function settle(example, taken) {
     example.settle = null;
 }
 
+// What the stage says of the first compile it was given (`reload` answers of
+// the later ones): that it shows what was made of it (`made`), or could not
+// make it.
+function shown(id, made) {
+    const example = examples[id];
+    if (example && example.first)
+        settle(example, made);
+}
+
+// The stage shows nothing of the example from now on: what is compiled and
+// not yet made, or still compiles, never will be shown.
+function stopped(id) {
+    const example = examples[id];
+    if (!example)
+        return;
+    example.turn += 1;
+    settle(example, false);
+}
+
 // `first`: nothing of the example runs yet, for this to take the place of.
 async function moduleFor(id, first) {
     const example = examples[id];
@@ -231,8 +252,7 @@ async function moduleFor(id, first) {
         made.settle(false);
     } else {
         example.settle = made.settle;
-        if (first)
-            settle(example, true);
+        example.first = first;
     }
     return { "default": made.component };
 }

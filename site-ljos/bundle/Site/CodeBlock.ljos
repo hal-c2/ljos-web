@@ -318,7 +318,22 @@ Column {
             Live.setFiles(block.key, display());
         }
         parts.stage.source = "";
+        Live.stopped(block.key);
         Observed.reset(block.key, live.logged || []);
+    }
+    // A start's compile has come and is on the stage, or failed: its marks,
+    // and whether the example's files are its. The fallback standing in
+    // until then says neither. It stands there before the first start too,
+    // so a start that fails changes the stage's error, not its status.
+    function shown() {
+        var stage = parts ? parts.stage : null;
+        if (!started || !stage)
+            return;
+        var ran = stage.status === ShellLoader.Ready && !!stage.item;
+        if (!ran && stage.error === "")
+            return;
+        marked();
+        Live.shown(block.key, ran);
     }
     // The editors' marks, from the compile the stage last took.
     function marked() {
@@ -1131,9 +1146,12 @@ Column {
                                         width: face.width
                                         height: face.height
                                         fallback: emptyStage
-                                        // A start's compile has come, or failed: its marks.
-                                        onStatusChanged: if (block.started && status !== ShellLoader.Null) block.marked()
-                                        onItemChanged: block.observe()
+                                        onStatusChanged: block.shown()
+                                        onErrorChanged: block.shown()
+                                        onItemChanged: {
+                                            block.shown();
+                                            block.observe();
+                                        }
                                     }
                                     Component {
                                         id: emptyStage

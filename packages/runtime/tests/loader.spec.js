@@ -165,6 +165,34 @@ plain("a source that cannot be loaded is an error the console tells of", async (
   expect(warnings).toHaveLength(2);
 });
 
+// What a component throws as it is made is told of as the page's own error,
+// and the Loader says that nothing is to come: it is not still loading.
+plain("a component that cannot be made is an error, there and then or once its module has come", async ({ page }) => {
+  const failed = [];
+  page.on("pageerror", (error) => failed.push(error.message));
+  await open(page, "loader");
+  await page.evaluate(() => {
+    const { bare, natural } = window.objects;
+    const broken = (why) => () => {
+      throw new Error(why);
+    };
+    natural.sourceComponent = undefined;
+    natural.source = () => Promise.resolve({ default: broken("not made later") });
+    bare.asynchronous = true;
+    bare.sourceComponent = Object.assign(broken("not made"), { $component: true });
+  });
+  await page.waitForFunction(() => window.objects.natural.status !== 2 && window.objects.bare.status !== 2);
+  const read = () => page.evaluate(() => ["bare", "natural"].map((name) => window.objects[name]).map(({ status, item, progress }) => [status, item, progress]));
+  expect(await read()).toEqual([
+    [3, null, 1],
+    [3, null, 1],
+  ]);
+  await expect.poll(() => [...failed].sort()).toEqual(["not made", "not made later"]);
+  // Another that can be is made as ever.
+  await page.evaluate(() => void (window.objects.bare.sourceComponent = window.objects.parts.rect));
+  await ready(page, "bare");
+});
+
 // What Qt 6.11 answers for the scene, as it is made and once `late` loads.
 const QT_IN_LAYOUT = [
   [
