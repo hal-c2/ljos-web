@@ -24,37 +24,11 @@ const event = {
   },
 };
 
-// The keys that have a signal of their own: `Keys.onReturnPressed`.
-const SPECIFIC = {
-  [Key.Key_Left]: "leftPressed",
-  [Key.Key_Right]: "rightPressed",
-  [Key.Key_Up]: "upPressed",
-  [Key.Key_Down]: "downPressed",
-  [Key.Key_Tab]: "tabPressed",
-  [Key.Key_Backtab]: "backtabPressed",
-  [Key.Key_Asterisk]: "asteriskPressed",
-  [Key.Key_NumberSign]: "numberSignPressed",
-  [Key.Key_Escape]: "escapePressed",
-  [Key.Key_Return]: "returnPressed",
-  [Key.Key_Enter]: "enterPressed",
-  [Key.Key_Delete]: "deletePressed",
-  [Key.Key_Space]: "spacePressed",
-  [Key.Key_Back]: "backPressed",
-  [Key.Key_Cancel]: "cancelPressed",
-  [Key.Key_Select]: "selectPressed",
-  [Key.Key_Yes]: "yesPressed",
-  [Key.Key_No]: "noPressed",
-  [Key.Key_Context1]: "context1Pressed",
-  [Key.Key_Context2]: "context2Pressed",
-  [Key.Key_Context3]: "context3Pressed",
-  [Key.Key_Context4]: "context4Pressed",
-  [Key.Key_Call]: "callPressed",
-  [Key.Key_Hangup]: "hangupPressed",
-  [Key.Key_Flip]: "flipPressed",
-  [Key.Key_Menu]: "menuPressed",
-  [Key.Key_VolumeUp]: "volumeUpPressed",
-  [Key.Key_VolumeDown]: "volumeDownPressed",
-};
+// The keys that have a signal of their own, which is named as the key is:
+// `Key_Return` has `Keys.onReturnPressed`.
+const SPECIFIC = {};
+for (const name of "Left Right Up Down Tab Backtab Asterisk NumberSign Escape Return Enter Delete Space Back Cancel Select Yes No Context1 Context2 Context3 Context4 Call Hangup Flip Menu VolumeUp VolumeDown".split(" "))
+  SPECIFIC[Key[`Key_${name}`]] = `${name[0].toLowerCase()}${name.slice(1)}Pressed`;
 for (let digit = 0; digit <= 9; digit++) SPECIFIC[0x30 + digit] = `digit${digit}Pressed`;
 
 const handlerOf = (name) => `on${name[0].toUpperCase()}${name.slice(1)}`;

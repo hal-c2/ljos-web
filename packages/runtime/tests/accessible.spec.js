@@ -261,3 +261,19 @@ test("an ignored item is left out, and what is inside it is not", async ({ page 
   expect((await told(page)).sort()).toEqual([...rest].sort());
   expect(await left()).toEqual([]);
 });
+
+test("a scroll bar says how far along it is, and a range that runs down its least first", async ({ page }) => {
+  await open(page, "accessiblevalues");
+  const values = () =>
+    page.evaluate(() =>
+      Object.fromEntries(
+        ["part", "whole", "down"].map((name) => {
+          const node = window.objects[name].$node;
+          return [name, ["role", "aria-valuenow", "aria-valuemin", "aria-valuemax"].map((attribute) => node.getAttribute(attribute)).join(" ")];
+        }),
+      ),
+    );
+  expect(await values()).toEqual({ part: "scrollbar 50 0 100", whole: "scrollbar 0 0 100", down: "slider 3 1 9" });
+  await page.evaluate(() => (window.objects.part.position = 0.5));
+  expect((await values()).part, "at its end").toBe("scrollbar 100 0 100");
+});
