@@ -298,7 +298,7 @@ test.describe("a picture that follows an item", () => {
       const own = window.fetch;
       let refusals = 1;
       window.fetch = (url, ...rest) =>
-        /flag\.png/.test(String(url)) && refusals-- > 0 ? Promise.resolve(new Response(null, { status: 503, statusText: "Service Unavailable" })) : own(url, ...rest);
+        /^blob:/.test(String(url)) && refusals-- > 0 ? Promise.resolve(new Response(null, { status: 503, statusText: "Service Unavailable" })) : own(url, ...rest);
       const followed = window.picture.follow(window.scene);
       window.followed = followed;
       followed.read();

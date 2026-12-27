@@ -389,7 +389,8 @@ test("a mask is one of SVG's, and follows what the effect says", async ({ page }
   });
   expect(read.before).toEqual([
     ["0", "1", "1"],
-    ["image", "/assets/circle.png", null, null, "none"],
+    // From what was loaded of it (Image.js).
+    ["image", expect.stringMatching(/^blob:/), null, null, "none"],
     ["rect", null, "0.5", "0.502", null],
   ]);
   expect(read.inverted).toEqual(["1", "0", "0"]);
