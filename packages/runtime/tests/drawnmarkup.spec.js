@@ -255,7 +255,293 @@ test("a file saved is drawn as it is now", async ({ page }) => {
   await expect.poll(async () => (await laid(page))[1]).toBe("80x30");
 });
 
-test("the one a picture falls back on is at Qt's size, and no other of it",async ({ page }) => {
+// A file on the server: as tall as `high` says when it is asked for. While it
+// is `held`, what the runtime reads of it waits for its turn (`answer`), and
+// what the browser loads of it does not.
+const onServer = async (page, name) => {
+  const file = { high: 20, held: false, waiting: [] };
+  await page.route(`**/${name}.svg`, async (route) => {
+    const answer = drawn(file.high ? `viewBox="0 0 80 ${file.high}"` : "");
+    if (file.held && route.request().resourceType() === "fetch") await new Promise((go) => file.waiting.push(go));
+    await route.fulfill(answer);
+  });
+  file.save = (high) => {
+    file.high = high;
+    return page.evaluate((name) => window.files.changed(`/${name}.svg`), name);
+  };
+  // The `index`th read that waits is answered, and the page has done with it.
+  file.answer = async (index) => {
+    await expect.poll(() => file.waiting.length).toBeGreaterThan(index);
+    const came = page.waitForResponse((response) => response.url().endsWith(`/${name}.svg`));
+    file.waiting[index]();
+    await (await came).finished();
+    await page.waitForTimeout(100);
+  };
+  return file;
+};
+const withFiles = async (page) => {
+  await page.goto("/?scene=drawnmarkup&files");
+  await page.waitForFunction(() => window.ready);
+};
+const tall = async (page, index) => (await laid(page))[index];
+const show = (page, index, markup) =>
+  page.evaluate(
+    ({ index, markup }) => {
+      window.scene.texts[index].text = markup;
+      window.flush();
+    },
+    { index, markup },
+  );
+
+test("the last of two saves is what is drawn, though the first is read after it", async ({ page }) => {
+  const file = await onServer(page, "twice");
+  await withFiles(page);
+  await show(page, 0, '<img src="/twice.svg">');
+  await expect.poll(() => tall(page, 0)).toBe("80x20");
+  file.held = true;
+  await file.save(40);
+  await expect.poll(() => file.waiting.length).toBe(1);
+  await file.save(30);
+  await file.answer(1);
+  await expect.poll(() => tall(page, 0)).toBe("80x30");
+  await file.answer(0);
+  await show(page, 1, '<img src="/twice.svg" >');
+  await expect.poll(() => tall(page, 1)).toBe("80x30");
+  expect(await tall(page, 0)).toBe("80x30");
+});
+
+test("a file saved changes no picture of another that was the same as it", async ({ page }) => {
+  const one = await onServer(page, "one");
+  await onServer(page, "other");
+  await withFiles(page);
+  await show(page, 0, '<img src="/one.svg">');
+  await show(page, 1, '<img src="/other.svg">');
+  await expect.poll(() => tall(page, 0)).toBe("80x20");
+  await expect.poll(() => tall(page, 1)).toBe("80x20");
+  await page.waitForLoadState("networkidle");
+  await one.save(40);
+  await expect.poll(() => tall(page, 0)).toBe("80x40");
+  expect(await tall(page, 1)).toBe("80x20");
+});
+
+// A file read again may be one whose address the browser is to have back: here
+// one that says no size, which is none of Qt's.
+test("no picture is given its file's address back once a dropped shell is shown", async ({ page }) => {
+  const file = await onServer(page, "back");
+  await withFiles(page);
+  await show(page, 0, '<img src="/back.svg">');
+  await expect.poll(() => tall(page, 0)).toBe("80x20");
+  file.held = true;
+  await file.save(0);
+  await expect.poll(() => file.waiting.length).toBe(1);
+  // The text itself is made again then, and shows none.
+  const kept = await page.evaluateHandle(() => window.scene.texts[0].$node.querySelector("img"));
+  await shell(page);
+  await file.answer(0);
+  expect(await kept.evaluate((image) => image.getAttribute("src"))).toMatch(/^data:/);
+});
+
+const collected = async (page) => {
+  const session = await page.context().newCDPSession(page);
+  await session.send("HeapProfiler.collectGarbage");
+  await session.detach();
+};
+
+// 150 drawings that are nowhere else, each shown in one text after the other,
+// and then none; what is held only by what is gone is collected. One given
+// both `sides` in its own shape is left to the browser.
+const passBy = async (page, name = "passing", sides = "") => {
+  await page.evaluate(
+    async ({ name, sides }) => {
+      const [text] = window.scene.texts;
+      window.passed ??= 0;
+      for (const last = window.passed + 150; window.passed < last; window.passed++) {
+        text.text = `<img src="/${name}-${window.passed}.svg" ${sides}>`;
+        window.flush();
+        await new Promise((resolve) => setTimeout(resolve, 8));
+      }
+    },
+    { name, sides },
+  );
+  await expect.poll(() => address(page)).toMatch(sides ? /\.svg$/ : /^data:/);
+  await show(page, 0, "");
+  await collected(page);
+};
+
+test("a page that shows ever more drawings lets those go that no text shows", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.made = [];
+    const adopt = Document.prototype.adoptNode;
+    Document.prototype.adoptNode = function (node) {
+      const adopted = adopt.call(this, node);
+      for (const image of adopted.querySelectorAll("img")) window.made.push([image.getAttribute("src"), new WeakRef(image)]);
+      return adopted;
+    };
+  });
+  await page.route(/\/(passing|sided)-.*\.svg/, (route) => route.fulfill(shaped));
+  await withFiles(page);
+  await page.waitForLoadState("networkidle");
+  const watched = () => page.evaluate(() => globalThis[Symbol.for("ljos-web/files")].readers.size);
+  const alive = (name) => page.evaluate((name) => window.made.filter(([src, image]) => src.startsWith(`/${name}-`) && image.deref()).length, name);
+  const before = await watched();
+  for (let round = 0; round < 3; round++) await passBy(page, "sided", 'width="80" height="20"');
+  const left = await alive("sided");
+  expect(await watched()).toBe(before);
+  for (let round = 0; round < 3; round++) await passBy(page);
+  // Of 450, as many as are known before those that are gone are looked for,
+  // and no more images than of those nothing is made of: some that the
+  // measures at hand keep, and what the collector has yet to see to.
+  expect((await watched()) - before).toBeLessThanOrEqual(256);
+  expect(await alive("passing")).toBeLessThanOrEqual(left + 16);
+});
+
+// How many strings of the page's have what was made of the file in them, that
+// says `mark`.
+const kept = async (page, mark) => {
+  const session = await page.context().newCDPSession(page);
+  await session.send("HeapProfiler.collectGarbage");
+  const parts = [];
+  session.on("HeapProfiler.addHeapSnapshotChunk", ({ chunk }) => parts.push(chunk));
+  await session.send("HeapProfiler.takeHeapSnapshot", { reportProgress: false });
+  await session.detach();
+  const { snapshot, nodes, strings } = JSON.parse(parts.join(""));
+  const { node_fields: fields } = snapshot.meta;
+  let count = 0;
+  for (let index = fields.indexOf("name"); index < nodes.length; index += fields.length) {
+    const name = strings[nodes[index]];
+    if (/data:image\/svg/.test(name) && name.includes(mark)) count++;
+  }
+  return count;
+};
+
+test("a drawing saved over and over is kept as it is, not as it was each time", async ({ page }) => {
+  let high = 20;
+  await page.route("**/over.svg", (route) => route.fulfill(drawn(`id="marked" viewBox="0 0 80 ${high}"`)));
+  await withFiles(page);
+  await show(page, 0, '<img src="/over.svg">');
+  // By its `type`: Chromium keeps each source that says a `media`.
+  await show(page, 1, '<p><picture><source type="image/none" srcset="/never.svg"><img src="/over.svg"></picture></p>');
+  for (; high < 100; ) {
+    await expect.poll(() => tall(page, 0), { intervals: [5] }).toBe(`80x${high}`);
+    await expect.poll(() => tall(page, 1), { intervals: [5] }).toBe(`80x${high}`);
+    high++;
+    await page.evaluate(() => window.files.changed("/over.svg"));
+  }
+  // Of 80 saves.
+  expect(await kept(page, "marked")).toBeLessThan(20);
+});
+
+// Its sides are the drawing's own, so nothing is asked for it, and only the
+// other of the two is what a drawing was known by.
+test("one given its sides is drawn as it is saved, though the text that had it read is gone", async ({ page }) => {
+  await page.route("**/passing-*.svg", (route) => route.fulfill(shaped));
+  const file = await onServer(page, "sides");
+  await withFiles(page);
+  await show(page, 0, '<img src="/sides.svg">');
+  await show(page, 1, '<img src="/sides.svg" width="80" height="20">');
+  await expect.poll(() => tall(page, 0)).toBe("80x20");
+  await shows(page, [[[140, 15], BLUE]]);
+  for (let round = 0; round < 2; round++) await passBy(page);
+  await file.save(40);
+  // The lower half of it is empty now.
+  await shows(page, [
+    [[140, 5], BLUE],
+    [[140, 15], WHITE],
+  ]);
+});
+
+test("one that loads only after two saves is drawn as it is now", async ({ page }) => {
+  const file = await onServer(page, "late");
+  await withFiles(page);
+  await show(page, 0, '<img src="/late.svg">');
+  await expect.poll(() => tall(page, 0)).toBe("80x20");
+  await page.evaluate(() => {
+    window.host = document.getElementById("scene");
+    window.host.remove();
+  });
+  await show(page, 1, '<img src="/late.svg" loading="lazy">');
+  for (const high of [40, 30]) {
+    await file.save(high);
+    await expect.poll(() => page.evaluate(() => window.scene.texts[0].$node.querySelector("img").naturalHeight)).toBe(high);
+  }
+  await page.evaluate(() => document.body.prepend(window.host));
+  await expect.poll(() => tall(page, 1)).toBe("80x30");
+});
+
+test.describe("where the page could not be given what was made of one", () => {
+  test.use({ told: [/no list of them/] });
+
+  test("the console says why, when it is first read and when it is saved", async ({ page }) => {
+    const said = [];
+    page.on("console", (message) => message.type() === "error" && said.push(message.text()));
+    const thrown = [];
+    page.on("pageerror", (error) => thrown.push(error.message));
+    const file = await onServer(page, "thrown");
+    await withFiles(page);
+    await expect.poll(async () => (await laid(page))[0]).toBe("40x10");
+    await page.waitForLoadState("networkidle");
+    await page.evaluate(() => {
+      document.querySelectorAll = () => {
+        throw new Error("no list of them");
+      };
+    });
+    await show(page, 0, '<img src="/thrown.svg">');
+    await expect.poll(() => said.length + thrown.length).toBe(1);
+    await file.save(40);
+    await expect.poll(() => said.length + thrown.length).toBe(2);
+    expect(thrown).toEqual([]);
+  });
+});
+
+test("one that is let go of while it is read is drawn as it is when it is shown again", async ({ page }) => {
+  await page.route("**/passing-*.svg", (route) => route.fulfill(shaped));
+  const file = await onServer(page, "left");
+  await withFiles(page);
+  file.held = true;
+  await show(page, 0, '<img src="/left.svg">');
+  await expect.poll(() => file.waiting.length).toBe(1);
+  for (let round = 0; round < 2; round++) await passBy(page);
+  file.held = false;
+  file.high = 40;
+  await show(page, 1, '<img src="/left.svg" >');
+  await expect.poll(() => tall(page, 1)).toBe("80x40");
+  await file.answer(0);
+  await show(page, 2, '<img  src="/left.svg">');
+  await expect.poll(() => tall(page, 2)).toBe("80x40");
+  expect(await tall(page, 1)).toBe("80x40");
+});
+
+// Those that pass keep their addresses, and are two to a text: nothing but its
+// being let go of drops the markup made with the address it was shown from.
+test("one that was let go of is heard of once the same markup shows it again", async ({ page }) => {
+  await page.route("**/plain-*.svg", (route) => route.fulfill(file("")));
+  const heard = await onServer(page, "heard");
+  await withFiles(page);
+  await show(page, 0, '<img src="/heard.svg">');
+  await expect.poll(() => tall(page, 0)).toBe("80x20");
+  await page.waitForLoadState("networkidle");
+  await show(page, 0, "");
+  await collected(page);
+  const passed = await page.evaluate(async () => {
+    const { readers } = globalThis[Symbol.for("ljos-web/files")];
+    const [text] = window.scene.texts;
+    let count = 0;
+    for (; count < 200 && readers.has(`${location.origin}/heard.svg`); count++) {
+      text.text = `<img src="/plain-${count}.svg"><img src="/plain-${count}-too.svg">`;
+      window.flush();
+      await new Promise((resolve) => setTimeout(resolve, 8));
+    }
+    return count;
+  });
+  expect(passed).toBeLessThan(200);
+  await show(page, 0, '<img src="/heard.svg">');
+  await expect.poll(() => tall(page, 0)).toBe("80x20");
+  await page.waitForLoadState("networkidle");
+  await heard.save(40);
+  await expect.poll(() => tall(page, 0)).toBe("80x40");
+});
+
+test("the one a picture falls back on is at Qt's size, and no other of it", async ({ page }) => {
   await open(page, "drawnmarkup");
   const strip = await page.evaluate(() => window.scene.served("strip"));
   const tall = await page.evaluate(() => window.scene.served("tall"));

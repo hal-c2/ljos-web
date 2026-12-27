@@ -433,7 +433,7 @@ function fit(image) {
   const { naturalWidth: wide, naturalHeight: high } = image;
   const [, width, height] = /width: (\d+)px; height: (\d+)px/.exec(image.style.cssText) ?? [];
   if (Math.abs(width * high - height * wide) < Math.max(wide, high)) return;
-  import("./drawnmarkup.js").then((module) => module.fit(image, fits, built, renew)).catch(unloaded);
+  import("./drawnmarkup.js").then((module) => module.fit(image, fits, built, renew, [arrived, picked])).catch(unloaded);
 }
 
 function renew() {
