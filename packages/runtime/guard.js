@@ -117,8 +117,13 @@ export function says(tell, ...what) {
 }
 
 // `ends` is called once no version of its project has the file `url` names:
-// for what the page keeps of a file only as long as it is there.
-export const whileThere = (url, ends) => void own(url)?.file?.ends.push(ends);
+// for what the page keeps of a file only as long as it is there. Answers what
+// takes that back, for a page that came to keep nothing of it.
+export function whileThere(url, ends) {
+  const all = own(url)?.file?.ends;
+  all?.add(ends);
+  return () => all?.delete(ends);
+}
 
 // Why `found` is not there, told once to whoever its project tells.
 function notThere(found) {

@@ -136,8 +136,99 @@ test("a first version that was refused is none a later one is given back to", as
   expect(said).toEqual([["first", "first lacks gone.json", "second", "third"], ["c.json"]]);
 });
 
+test("who watches a file is told of a first version as it is tried, once, and of the one that follows a refused first", async ({ page }) => {
+  await begin(page, "fileversions");
+  const said = await page.evaluate(async () => {
+    const said = [];
+    const watch = (name) => window.files.watch(`ljos-example://versions/${name}`, () => window.reads(name).then((text) => said.push(`${name}: ${text}`)));
+    for (const name of ["rows.json", "gone.json"]) watch(name);
+    const turn = () => new Promise((done) => setTimeout(done, 20));
+    const first = window.enclose({ "rows.json": "one", "gone.json": "there" });
+    await turn();
+    first(false);
+    await turn();
+    // Nothing runs that the refused files are kept for.
+    const second = window.enclose({ "rows.json": "two" });
+    await turn();
+    second(true);
+    await turn();
+    return said;
+  });
+  expect(said).toEqual(["rows.json: one", "gone.json: there", "gone.json: not read: gone.json: No such file or directory", "rows.json: two"]);
+});
+
+test.describe("a model at an address its project comes to after it", () => {
+  // The browser's own of an address no server answers, and the model's.
+  test.use({ told: [[/ljos-example/, /JsonListModel/], { option: true }] });
+
+  for (const [how, trial] of [
+    ["a compile", undefined],
+    ["a compile tried", true],
+  ])
+    test(`has the rows ${how} gives it`, async ({ page }) => {
+      await page.goto("/compiler.html");
+      await page.waitForFunction(() => window.ready);
+      const model = (source) => `import QtQml\nimport Ljos.Models\nQtObject {\n    property alias rows: model\n    property JsonListModel own: JsonListModel { id: model; source: "${source}" }\n}\n`;
+      const shown = () => page.evaluate(() => [window.scene.rows.status, window.scene.rows.count]);
+      await page.evaluate((text) => window.show({ files: { "Main.qml": text }, entry: "Main.qml" }), model("ljos-example://later/rows.json"));
+      await expect.poll(shown, "nothing is there yet").toEqual([3, 0]);
+      const made = await page.evaluate(
+        async ([text, trial]) => {
+          const made = await window.compiler.compile({ files: { "Main.qml": text, "rows.json": '[{"n":1},{"n":2}]' }, entry: "Main.qml", base: "ljos-example://later/", closed: true, trial });
+          return [made.diagnostics ?? [], typeof made.settle];
+        },
+        [model("rows.json"), trial],
+      );
+      expect(made).toEqual([[], trial ? "function" : "undefined"]);
+      await expect.poll(shown, "it is read again").toEqual([1, 2]);
+    });
+});
+
 const FONT = bytes("assets/boxes.ttf");
 const BOLD = bytes("assets/boxes-bold.ttf");
+
+// `font` with each `from` in it written as `to`, which is as long, in the two
+// bytes a letter a font's names are in and in the one.
+function rewritten(font, from, to) {
+  const file = Buffer.from(font);
+  for (const wide of [true, false]) {
+    const written = (text) => Buffer.from(wide ? text.replace(/./g, "\0$&") : text, "latin1");
+    for (let at = file.indexOf(written(from)); at >= 0; at = file.indexOf(written(from), at)) written(to).copy(file, at);
+  }
+  return [...file];
+}
+
+test.describe("a file nothing can be made of", () => {
+  test.use({ told: [[/FontLoader: Cannot load font/, /qt\.svg:/, /OTS parsing error/], { option: true }] });
+
+  test("keeps nothing of the tries at it", async ({ page }) => {
+    await begin(page, "fileversions");
+    // One that is no font, and one the browser turns down once it has read
+    // whose it is: its table of tables calls `glyf` something else.
+    await page.evaluate((torn) => window.enclose({ "bad.ttf": "bad", "torn.ttf": torn, "bad.svg": "<svg" })(true), rewritten(FONT, "glyf", "gone"));
+    // Each try that fails says so, beside what the browser says of a font.
+    let failed = 0;
+    page.on("console", (message) => /^(?:FontLoader|qt\.svg):/.test(message.text()) && failed++);
+    let tried = 0;
+    for (const [item, name] of [["one", "bad.ttf"], ["one", "torn.ttf"], ["drawing", "bad.svg"]])
+      for (const query of ["", "?a", ""]) {
+        await page.evaluate(([item, name]) => {
+          window.scene[item].source = name;
+          window.flush();
+        }, [item, `ljos-example://versions/${name}${query}`]);
+        await expect.poll(() => failed, `${name}${query} has failed`).toBe(++tried);
+        await page.evaluate((item) => {
+          window.scene[item].source = "";
+          window.flush();
+        }, item);
+      }
+    const kept = await page.evaluate(() => {
+      const { files } = globalThis[Symbol.for("ljos-web/enclosed")].get("ljos-example://versions/");
+      return [[...files].map(([name, { ends }]) => [name, [...ends].length]), document.fonts.size];
+    });
+    expect(kept).toEqual([[["bad.ttf", 0], ["torn.ttf", 0], ["bad.svg", 0]], 0]);
+  });
+});
 
 test("a font two loaders name otherwise leaves the page with its file, for both", async ({ page }) => {
   await begin(page, "fileversions");
@@ -183,6 +274,23 @@ test("a picture of text is drawn in the font that is there now, not the one it t
       return count;
     });
   await expect.poll(dots).toBe(24 * 44);
+  // One tried in its place has a font of another name there: the picture,
+  // made anew with it, is still of the text of the one that runs.
+  await page.evaluate(async (font) => {
+    window.tried = window.enclose({ "own.ttf": font });
+    window.scene.two.source = "ljos-example://versions/own.ttf?tried";
+    window.flush();
+    while (window.scene.two.status !== 1) await new Promise((done) => setTimeout(done, 5));
+    window.scene.label.color = "#010101";
+    window.flush();
+    await new Promise((done) => setTimeout(done, 500));
+  }, rewritten(BOLD, "Qml Solid Test", "Qml Solid Othr"));
+  expect(await dots()).toBe(24 * 44);
+  await page.evaluate(() => {
+    window.scene.two.source = "";
+    window.tried(false);
+    window.flush();
+  });
   await page.evaluate((font) => {
     const taken = window.enclose({ "own.ttf": font });
     window.scene.one.source = "";

@@ -71,7 +71,7 @@ function fileOf(before, name, text) {
   }
   // `since`: when the project was given it, as a file on disk was last changed.
   // `ends`: what of the page's goes with it (`whileThere`).
-  return { text, since: Date.now(), ends: [] };
+  return { text, since: Date.now(), ends: new Set() };
 }
 
 // `files` (a Map or entries of name to text or bytes) are all the project at
@@ -95,6 +95,9 @@ export function enclose(root, files, { missing, compile, enclosed } = {}) {
   projects.set(at, project);
   if (last && !before) letGo(at, [last]);
   says(enclosed);
+  // With none running that keeps its files, these are the project's already:
+  // who watches one, and read nothing there or a refused one's, reads it now.
+  if (!before) tell(project, [last ?? { files: new Map() }]);
   let settled = false;
   return (taken) => {
     if (settled) return;
@@ -140,7 +143,8 @@ function letGo(root, gone) {
     for (const file of files.values()) {
       if (kept.has(file)) continue;
       if (file.url) URL.revokeObjectURL(file.url);
-      for (const end of file.ends.splice(0)) says(end);
+      for (const end of file.ends) says(end);
+      file.ends.clear();
     }
   }
 }
