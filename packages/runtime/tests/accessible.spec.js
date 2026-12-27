@@ -65,6 +65,16 @@ test("a control says what it is and what it is called when its author says nothi
   expect(said.named).toEqual({});
   await expect(page.getByRole("textbox", { name: "Search" })).toHaveCount(1);
   await expect(page.getByRole("textbox", { name: "Your name" })).toHaveCount(1);
+  // So is one whose author says it is a combo box or a spin box, which
+  // ARIA lets a text field be: the box around it says nothing, or the
+  // field a reader is on would have no name.
+  const framework = page.getByRole("combobox", { name: "Framework" });
+  const amount = page.getByRole("spinbutton", { name: "Amount" });
+  expect(said.chosen).toEqual({});
+  expect(said.amount).toEqual({});
+  await expect(framework).toHaveJSProperty("localName", "input");
+  await expect(framework).toHaveAttribute("aria-expanded", "false");
+  await expect(amount).toHaveJSProperty("localName", "input");
   await expect(page.getByRole("button", { name: "Go" })).toHaveCount(1);
   await expect(page.getByRole("checkbox", { name: "Check" })).toHaveCount(1);
 
@@ -72,6 +82,7 @@ test("a control says what it is and what it is called when its author says nothi
   said = await controls(page);
   expect(said.go["aria-label"]).toBe("Stop");
   expect(said.check["aria-checked"]).toBe("true");
+  await expect(framework).toHaveAttribute("aria-expanded", "true");
 });
 
 // A control that takes no input says so, as native Ljós does, and so does
