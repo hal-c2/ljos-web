@@ -234,6 +234,29 @@ test("an item that was a heading is not one when its role is another", async ({ 
   expect(await parts()).toEqual(['heading "Framework"', "textbox", 'spinbutton "Amount"', 'textbox "Words"', 'heading "Title"', 'navigation "Part"']);
 });
 
+// A button and a link stay what they are to a browser that can focus them:
+// one that is `role="none"` is an error, and is read as itself anyway.
+test("a button or a link whose role is taken away is still one on its element", async ({ page }) => {
+  await open(page, "accessiblenative");
+  const read = () =>
+    page.evaluate(() =>
+      ["press", "link"].map((name) => {
+        const node = document.querySelector(`[data-object-name="${name}"]`);
+        return [node.localName, node.getAttribute("role")];
+      }),
+    );
+  expect(await read()).toEqual([
+    ["button", "button"],
+    ["a", "link"],
+  ]);
+  await page.evaluate(() => window.scene.clear());
+  expect(await read()).toEqual([
+    ["button", null],
+    ["a", null],
+  ]);
+  expect(await told(page)).toEqual(['button "Press"', 'link "Link":', '/url: "#there"']);
+});
+
 // `Accessible.ignored` takes the item out, and what is inside it stays:
 // features/a11y/left-out.feature has it of native Ljós, whose tree of this
 // scene these are. A word a page draws is read where native tells none, so
