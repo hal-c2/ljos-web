@@ -209,6 +209,31 @@ const told = async (page) =>
     .map((line) => line.replace(/^\s*- /, "").replace(/ \[.*\]/, ""))
     .filter(Boolean);
 
+// A script may be the first to say what an item is. What is around it and
+// left out hid all it held, as nothing in it was told, and holds something
+// told from then on.
+test("what a script makes something of is told, in an item that is left out", async ({ page }) => {
+  await open(page, "accessiblelate");
+  const buttons = async () => (await told(page)).filter((line) => line.startsWith("button"));
+  expect(await buttons()).toEqual([]);
+  await page.evaluate(() => window.scene.tell());
+  expect(await buttons()).toEqual(['button "Plain"', 'button "Deep"']);
+});
+
+// The element of a heading or a landmark says what it is by itself. When
+// the item is that no more, the element says nothing.
+test("an item that was a heading is not one when its role is another", async ({ page }) => {
+  await open(page, "accessiblelate");
+  const headed = ['heading "Framework"', 'heading "Amount"', 'heading "Words"', 'heading "Title"', 'navigation "Part"'];
+  const shown = async () => (await told(page)).map((line) => line.replace(/:$/, "")).filter((line) => !line.startsWith("textbox:"));
+  const parts = async () => (await shown()).filter((line) => /^(heading|navigation|combobox|spinbutton|textbox)/.test(line));
+  expect(await parts()).toEqual(headed.flatMap((line) => (/Framework|Amount|Words/.test(line) ? [line, "textbox"] : [line])));
+  await page.evaluate(() => window.scene.change());
+  expect(await parts()).toEqual(['combobox "Framework"', 'spinbutton "Amount"', 'textbox "Words"']);
+  await page.evaluate(() => window.scene.changeBack());
+  expect(await parts()).toEqual(['heading "Framework"', "textbox", 'spinbutton "Amount"', 'textbox "Words"', 'heading "Title"', 'navigation "Part"']);
+});
+
 // `Accessible.ignored` takes the item out, and what is inside it stays:
 // features/a11y/left-out.feature has it of native Ljós, whose tree of this
 // scene these are. A word a page draws is read where native tells none, so
