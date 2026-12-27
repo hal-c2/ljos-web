@@ -189,3 +189,39 @@ test("a menu and a dialog are named by their titles", async ({ page }) => {
   await page.evaluate(() => window.scene.retitle());
   await expect(page.getByRole("menu", { name: "More", exact: true })).toHaveCount(1);
 });
+
+// What a reader is told of the page, a line for each: what has a role and
+// what it is called, and the words that are read as they are.
+const told = async (page) =>
+  (await page.locator("body").ariaSnapshot())
+    .split("\n")
+    .map((line) => line.replace(/^\s*- /, "").replace(/ \[.*\]/, ""))
+    .filter(Boolean);
+
+// `Accessible.ignored` takes the item out, and what is inside it stays:
+// features/a11y/left-out.feature has it of native Ljós, whose tree of this
+// scene these are. A word a page draws is read where native tells none, so
+// "beside" is read, and one in an item that holds nothing to tell is not.
+test("an ignored item is left out, and what is inside it is not", async ({ page }) => {
+  await open(page, "accessibleignored");
+  const still = ["text: beside", 'button "Save"', 'button "Deep"', 'textbox "Email"'];
+  const rest = [...still, 'button "Quiet"', "text: Ready", 'button "Open"', 'button "Moved"'];
+  expect((await told(page)).sort()).toEqual([...rest].sort());
+  // The item itself says nothing, whatever it was given to say.
+  const left = () =>
+    page.evaluate(() =>
+      Object.entries(window.scene.items())
+        .filter(([, { $node }]) => !$node.ariaHidden && (($node.role ?? "none") !== "none" || $node.ariaLabel))
+        .map(([name]) => name),
+    );
+  expect(await left()).toEqual([]);
+
+  await page.evaluate(() => window.scene.step());
+  const later = ['button "Late"', 'button "Row 0"', 'button "Row 1"', 'button "Moved"', 'toolbar "Tools":', 'button "Open"'];
+  expect((await told(page)).sort()).toEqual([...still, ...later, "text: Ready"].sort());
+  expect(await left()).toEqual(["tools"]);
+
+  await page.evaluate(() => window.scene.step());
+  expect((await told(page)).sort()).toEqual([...rest].sort());
+  expect(await left()).toEqual([]);
+});
