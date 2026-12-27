@@ -26,10 +26,14 @@ async function open(browser, { shell = "elegant", colorScheme = "light", viewpor
       localStorage.setItem("ljos.dev:shell", name);
     } catch {}
   }, shell);
-  // When the pointer last moved, in the page's own time: when hover()
-  // returns can be well after that on a busy machine.
+  // When the reader's pointer last moved, in the page's own time: when
+  // hover() returns can be well after that on a busy machine. The agent
+  // the landing replays presses its app with a pointer of its own, whose
+  // moves the page makes: they rest on no control, and counted from one
+  // of them a tip that has waited its time looks early (#556).
   await context.addInitScript(() => {
-    addEventListener("pointermove", (event) => (window.ljosTestRested = event.timeStamp), { capture: true, passive: true });
+    const moved = (event) => event.isTrusted && (window.ljosTestRested = event.timeStamp);
+    addEventListener("pointermove", moved, { capture: true, passive: true });
   });
   const page = await context.newPage();
   await page.goto("/");
