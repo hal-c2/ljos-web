@@ -25,9 +25,31 @@ function sized(root) {
 
 // `.svgz` is the same, compressed: opened here where what served it did not.
 async function read(response) {
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return new TextDecoder().decode(bytes);
-  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+  const bytes = await response.arrayBuffer();
+  const [first, second] = new Uint8Array(bytes);
+  if (first !== 0x1f || second !== 0x8b) return written(bytes);
+  return written(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+}
+
+// XML says itself what it is written in: with the mark it starts with, or in
+// its first line, whose letters are the same in all that say it there. One in
+// letters nobody knows, or not in those it says, is none.
+function written(bytes) {
+  const all = new Uint8Array(bytes);
+  const [first, second] = all;
+  const start = new TextDecoder("latin1").decode(all.subarray(0, all.indexOf(0x3e)));
+  const said = first === 0xfe && second === 0xff ? "utf-16be" : first === 0xff && second === 0xfe ? "utf-16le" : /^<\?xml[^>]*?\sencoding\s*=\s*["']([\w.:-]+)/.exec(start)?.[1];
+  let decoder;
+  try {
+    decoder = new TextDecoder(said, { fatal: true });
+  } catch {
+    throw new Error(`Encoding ${said} is unsupported (line 1)`);
+  }
+  try {
+    return decoder.decode(bytes);
+  } catch {
+    throw new Error("Encountered incorrectly encoded content.");
+  }
 }
 
 // The drawing at `url`: its size, and where the browser finds the file made
@@ -40,45 +62,74 @@ export async function drawing(url) {
     response = null;
   }
   if (!response?.ok) throw new Error(`Cannot open file '${url}', because: No such file or directory`);
-  const parsed = new DOMParser().parseFromString(await read(response), "image/svg+xml");
+  const unread = (why) => new Error(`Cannot read file '${url}', because: ${why}`);
+  const text = await read(response).catch(({ message }) => Promise.reject(unread(message)));
+  const parsed = new DOMParser().parseFromString(text, "image/svg+xml");
   const wrong = parsed.querySelector("parsererror");
   const root = parsed.documentElement;
-  if (wrong || root.localName !== "svg") throw new Error(`Cannot read file '${url}', because: ${wrong?.textContent ?? ""}`);
+  if (wrong || root.localName !== "svg") throw unread(wrong?.textContent ?? "");
   const size = sized(root);
   if (!size) return NONE;
   const file = new Blob([new XMLSerializer().serializeToString(parsed)], { type: "image/svg+xml" });
   return { ...size, url: URL.createObjectURL(file) };
 }
 
-// One file for everything that asks for the same address, for as long as the
-// page lasts.
-const kept = new Map();
+// The files the page has made, by the address each was made from: one for
+// everything that asks for the same address while something holds a picture
+// of it, and no longer. The browser goes by the same of what it loads itself:
+// an address is asked for again once no picture of it is left.
+const made = new Map();
+const held = new WeakMap();
+const gone = new FinalizationRegistry(({ address, file }) => {
+  URL.revokeObjectURL(file.url);
+  if (made.get(address)?.deref() === undefined) made.delete(address);
+});
 
-// `sourced`, for what goes by a picture's size or its pixels. A drawing that
-// cannot be read is left to the browser, as it is: one on a server that lets
-// no page read it, and one that is none.
+function fileOf(address) {
+  // A project that is given its files may be given another in this one's
+  // place, and what the page read from there before is not the project's.
+  const passing = own(address);
+  const known = passing ? undefined : made.get(address)?.deref();
+  if (known) return known;
+  const entry = { ready: drawing(address) };
+  if (!passing) made.set(address, new WeakRef(entry));
+  entry.ready.then(
+    (file) => gone.register(entry, { address, file }),
+    // The next to ask tries again.
+    () => made.get(address)?.deref() === entry && made.delete(address),
+  );
+  return entry;
+}
+
+// `sourced`, for what goes by a picture's size or its pixels. A drawing is
+// left to the browser, as it is, where the page cannot read it (one on a
+// server that lets no page, and one that is none), and where the browser does
+// not take what the page has made: a page's policy may allow the address and
+// no `blob:`.
 export function pictured(element, url) {
   const address = String(url);
   if (!SCALABLE.test(address)) return sourced(element, url);
-  // A live example may be given another file in this one's place, and an
-  // address that is the file itself may be one of any number.
-  const passing = address.startsWith("data:") || own(address);
-  let made = kept.get(address);
-  if (!made) {
-    made = drawing(address);
-    if (!passing) kept.set(address, made);
-  }
-  made.then(
+  const entry = fileOf(address);
+  held.set(element, entry);
+  entry.ready.then(
     (file) => {
       if (!file.url) return sourced(element, url);
-      if (passing) for (const over of ["load", "error"]) element.addEventListener(over, () => URL.revokeObjectURL(file.url), { once: true });
       // The part of it the address names, too.
       sourced(element, file.url + (/#.*/s.exec(address)?.[0] ?? ""));
+      const { src } = element;
+      element.addEventListener(
+        "error",
+        (event) => {
+          if (element.src !== src) return;
+          event.stopImmediatePropagation();
+          // Not tried with the next.
+          URL.revokeObjectURL(file.url);
+          file.url = "";
+          sourced(element, url);
+        },
+        { capture: true, once: true },
+      );
     },
-    () => {
-      // The next to ask tries again.
-      kept.delete(address);
-      sourced(element, url);
-    },
+    () => sourced(element, url),
   );
 }

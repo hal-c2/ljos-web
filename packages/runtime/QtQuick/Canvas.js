@@ -12,7 +12,7 @@ import { DREW } from "../picture-events.js";
 import { allowedStyle } from "../guard.js";
 import { onCleanup } from "solid-js";
 import { Rect, Size } from "../QtQml/values.ts";
-import { defineType, derived, effect, located, settle, slot } from "../object.ts";
+import { defineType, derived, effect, settle, slot } from "../object.ts";
 import { clock } from "./animation/clock.js";
 import { css } from "./color.ts";
 import { rules } from "./compute.ts";
