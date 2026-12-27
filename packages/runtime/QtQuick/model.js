@@ -648,6 +648,7 @@ export class Rows {
         const old = value.$parent;
         if (!old?.$model) old?.$remove?.(value);
         value.$parent = parent;
+        parent.$away?.delete(value);
         slot(value, "parent").changed();
       }
       row.$item = value;

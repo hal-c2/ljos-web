@@ -26,7 +26,6 @@
 // does, it goes back to the one before that still shows it (#533).
 import { createRoot, getOwner, onCleanup, runWithOwner } from "solid-js";
 import { connect, currentParent, defineType, inherit, inside, instantiate, madeOnDemand, override, QtObject, settle, slot } from "../../object.ts";
-import { cull } from "../../QtQuick/placing.ts";
 import { untrack } from "#kernel";
 
 const hide = (self, name, value) => Object.defineProperty(self, name, { value, writable: true, configurable: true });
@@ -136,7 +135,7 @@ function moved(from, to) {
   // A parent told first does not place it once more, for what is taken off.
   if (from && !from.place.mark) from.place.off();
   const [culled, ...placed] = to.placed ?? [];
-  if (block.$node) cull(block, Boolean(culled));
+  block.$cull?.(Boolean(culled));
   slots.forEach((at, index) => {
     const [value, yields, given, bound] = placed[index] ?? [];
     at?.place(yields && (given !== at.value || bound !== at.bound) ? undefined : value, yields);
@@ -202,6 +201,7 @@ const Placed = defineType("Placed", QtObject, {
     takes(use, {
       on() {
         slot(block, "parent")?.write(parent);
+        parent.$away?.delete(block);
         off();
       },
       off,

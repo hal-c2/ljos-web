@@ -16,6 +16,7 @@ import { layer, layered } from "./layer.ts";
 import { addressed } from "./link.js";
 import { mirrored } from "./LayoutMirroring.ts";
 import { paletteOf } from "./Palette.ts";
+import { cull } from "./placing.ts";
 import { stateful } from "./states.js";
 import "./style.ts";
 import { leveled, made, placed, tagOf } from "./tags.js";
@@ -191,12 +192,20 @@ function transform(self) {
 // The items inside one, in order. A child may stand for others that come
 // before it (`$siblings`): a Repeater's are its parent's children. Only
 // the items among them: a block a live shell holds in a View3D is a node.
+// One made here whose `parent` says another was never here, though it is
+// only moved once everything is made (`parented`): a Column would otherwise
+// give it a place that it keeps where it goes.
 function children(self) {
   self.$track();
-  const all = self.$extra ? [...self.$static, ...self.$extra] : self.$static;
   const items = [];
-  for (const child of all) {
-    if (child.$siblings) for (const sibling of child.$siblings()) if (sibling.$node) items.push(sibling);
+  const made = (item) => item.$node && (!("parent" in item.$props) || item.parent === self) && items.push(item);
+  const siblings = (child) => child.$siblings?.().forEach((sibling) => self.$away?.has(sibling) || made(sibling));
+  for (const child of self.$static) {
+    siblings(child);
+    made(child);
+  }
+  for (const child of self.$extra ?? EMPTY) {
+    siblings(child);
     if (child.$node) items.push(child);
   }
   return items;
@@ -471,9 +480,16 @@ export const Item = defineType("Item", QtObject, {
       letGo(this, [object]);
       this.$touch((version) => version + 1);
     },
+    // For what places this and is no part of a page's first load (`held.js`):
+    // importing `cull` there would split placing.ts from this file's chunk.
+    $cull(culled) {
+      cull(this, culled);
+    },
     // Takes one out, whether it was made with this or added later. One it
-    // held (`$hold`) is no longer held by it.
+    // held (`$hold`) is no longer held by it, and one a positioner left out
+    // is drawn again: Qt 6.11 leaves that one undrawn wherever it goes.
     $remove(item) {
+      cull(item, false);
       const index = this.$extra?.indexOf(item) ?? -1;
       const held = this.$held?.includes(item);
       if (held) {
@@ -482,7 +498,9 @@ export const Item = defineType("Item", QtObject, {
       }
       if (index >= 0) this.$extra.splice(index, 1);
       else if (this.$static.includes(item)) this.$static = this.$static.filter((child) => child !== item);
-      else if (!held) return;
+      // A Repeater's, which goes on naming it among its rows: out of this one
+      // until a model or a shell puts it here again.
+      else (this.$away ??= new WeakSet()).add(item);
       this.$touch((version) => version + 1);
     },
     // Called by `mount` for the object it mounted.
