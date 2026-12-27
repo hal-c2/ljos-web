@@ -2,7 +2,6 @@ import Ljos.Ui
 import Ljos.Core
 import Demos
 import "play.js" as Play
-import "../Demos/logic/live.ts" as Live
 import "logic/world.ts" as World
 
 // Snail Post, ljos-play's example itself (the build places it in
@@ -53,7 +52,7 @@ Item {
         ModuleLoader {
             id: app
             anchors.fill: parent
-            module: Live.isLive(demo.live) ? demo.live : Play.snailPost
+            module: World.moduleOf(demo.live, Play.snailPost)
             // An edit's world has the example's files once it is made, and
             // the one before has them back where it could not be.
             onLoaded: {
