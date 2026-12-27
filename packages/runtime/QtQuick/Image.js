@@ -110,8 +110,9 @@ async function read(record) {
 }
 
 // Whether the file at `url` is in the page already: in the address itself,
-// or given to a live example, which may be given another in its place.
-const inPage = (url) => url.startsWith("data:") || Boolean(own(url));
+// picked by the user, or given to a live example, which may be given another
+// in its place.
+const inPage = (url) => /^(data|blob):/.test(url) || Boolean(own(url));
 
 // The part of a drawing an address names, `#` and all.
 const FRAGMENT = /#.*/s;
@@ -123,6 +124,9 @@ const fragment = (url) => FRAGMENT.exec(url)?.[0] ?? "";
 // that: a picture that is there would be blank until the second answer. So
 // the file is read once, and it is what everything that paints the picture
 // is given. `element` is kept with it, for the browser to have it decoded.
+// So a page's policy is asked whether the file may be read (`connect-src`)
+// and whether what the page made may be shown (`img-src blob:`), and only
+// where either says no whether the address may be.
 //
 // None is read in a prerender, whose `<img>` is never loaded.
 function fetched(url) {
@@ -131,6 +135,7 @@ function fetched(url) {
   element.onload = () => {
     Object.assign(record, { width: element.naturalWidth, height: element.naturalHeight }, record.size);
     record.settle(READY);
+    unshown(record);
   };
   const failed = () => record.settle(ERROR);
   const byAddress = () => {
@@ -143,14 +148,10 @@ function fetched(url) {
   else
     read(record).then((file) => {
       if (!file) return byAddress();
-      if (file.size) {
-        record.bytes = file.size;
-        record.file = URL.createObjectURL(file);
-        record.url = record.file + fragment(url);
-        unshown(record);
-      }
-      // No file, or let go of at once: nothing asks for it any more.
-      if (!record.bytes) return failed();
+      if (!file.size) return failed();
+      record.bytes = file.size;
+      record.file = URL.createObjectURL(file);
+      record.url = record.file + fragment(url);
       // A page may say it shows nothing but what has an address.
       element.onerror = byAddress;
       element.src = record.url; // guarded
@@ -173,6 +174,7 @@ export function shared(known, url, load) {
   let record = known.get(url);
   if (!record) {
     known.set(url, (record = load(url)));
+    record.known = known;
     // Not kept when it failed: the next item to ask tries again.
     ended(record, () => known.get(url) === record && record.status() === ERROR && known.delete(url));
   }
@@ -182,7 +184,8 @@ export function shared(known, url, load) {
 const pictures = new Map();
 
 // The files read of pictures no item shows: kept for the next item to ask,
-// those shown last, up to 32 MB of them.
+// those shown last, up to 32 MB of them. One too big for what is left of
+// that is let go of, and those shown before it are not.
 const spare = new Set();
 
 function letGo(record) {
@@ -191,18 +194,22 @@ function letGo(record) {
   spare.delete(record);
 }
 
+// One still being loaded comes here again once it is there.
 function unshown(record) {
-  if (record.users || !record.bytes) return;
+  if (record.users || !record.bytes || record.status() === LOADING) return;
   spare.add(record);
-  let room = 2 ** 25;
-  for (const each of [...spare].reverse()) {
-    // A load of an item's own (`cache: false`) is of no use to another.
-    if (pictures.get(each.at) === each) {
-      if ((room -= each.bytes) >= 0) continue;
-      pictures.delete(each.at);
+  // What takes its place may be shown later in the same turn.
+  queueMicrotask(() => {
+    let room = 2 ** 25;
+    for (const each of [...spare].reverse()) {
+      // A load of an item's own (`cache: false`) is of no use to another.
+      if (each.known && each.bytes <= room) room -= each.bytes;
+      else {
+        each.known?.delete(each.at);
+        letGo(each);
+      }
     }
-    letGo(each);
-  }
+  });
 }
 
 // `record` as the item that asks now shows it, until it asks again.
@@ -456,14 +463,18 @@ function named(self) {
       // As it is loaded (`sourceSize`), before a cut: the picture the
       // address gives is the whole of it.
       const { width, height } = self.$image.whole();
-      // Not asked for while the file is being read: the browser has it then.
-      return { ...(!(record.read && record.status() === LOADING) && { src }), alt, width, height };
+      return [{ src, alt, width, height }, record.read && record.status() === LOADING];
     },
     (next) => {
       if (!next) return void pictureOf(self.$face)?.remove();
       const element = pictured(self);
-      // A side that is nothing yet is not said.
-      for (const said in next) next[said] ? element.setAttribute(said, next[said]) : element.removeAttribute(said);
+      const [says, reading] = next;
+      for (const said in says) {
+        if (element.getAttribute(said) === String(says[said])) continue;
+        // A side that is nothing yet is not said, and the address is not
+        // while its file is being read: the browser has it then.
+        says[said] && !(reading && said === "src") ? element.setAttribute(said, says[said]) : element.removeAttribute(said);
+      }
     },
   );
 }

@@ -45,7 +45,7 @@ test("a picture is painted with what was loaded of it, not with another load", a
   });
   await open(page, "onceloaded");
   await page.evaluate(() => (window.scene.from = "/once"));
-  await expect.configure({ soft: true }).poll(() => page.evaluate(() => window.scene.statuses()), { timeout: 5000 }).toEqual(Array(9).fill(READY));
+  await expect.configure({ soft: true }).poll(() => page.evaluate(() => window.scene.statuses()), { timeout: 5000 }).toEqual(Array(10).fill(READY));
   await page.evaluate(() => new Promise((painted) => requestAnimationFrame(() => requestAnimationFrame(painted))));
   await (await page.context().newCDPSession(page)).send("Network.clearBrowserCache");
   await page.evaluate(() => window.scene.show());
@@ -93,6 +93,46 @@ test("a picture from elsewhere, which the page may not read, is asked for once",
   expect(asked).toEqual(["flag.png"]);
 });
 
+test("a Canvas draws the picture an Image has, not one of its own", async ({ page }) => {
+  const asked = await served(page, "**/once/*", { contentType: "image/png", body: await flag() });
+  await open(page, "oneload");
+  expect(await shows(page, "/once/flag.png")).toBe(READY);
+  await page.evaluate(() => window.scene.paint());
+  await page.evaluate(() => new Promise((painted) => requestAnimationFrame(() => requestAnimationFrame(painted))));
+  // At the first painting, the pattern of it too, and nothing came since.
+  expect(await page.evaluate(() => [window.scene.pattern, window.scene.told])).toEqual([true, 0]);
+  expect(await pixels(page, [[110, 10], [150, 10]])).toEqual([RED, RED]);
+  expect(asked).toEqual(["flag.png"]);
+});
+
+test("the `<img>` of a named picture is not the last one's while the next is loaded", async ({ page }) => {
+  const body = await flag();
+  let answer;
+  const held = new Promise((resolve) => (answer = resolve));
+  await page.route("**/once/*", async (route) => {
+    if (route.request().url().endsWith("two.png")) await held;
+    return route.fulfill({ contentType: "image/png", body });
+  });
+  await open(page, "oneload");
+  await page.evaluate(() => (window.scene.name = "A flag"));
+  expect(await shows(page, "/once/one.png")).toBe(READY);
+  const said = () => page.evaluate(() => document.querySelector("img.qq-picture").getAttribute("src"));
+  expect(await said()).toMatch(/\/once\/one\.png$/);
+  await page.evaluate(() => (window.scene.from = "/once/two.png"));
+  expect(await said()).toBe(null);
+  answer();
+  await expect.poll(said).toMatch(/\/once\/two\.png$/);
+});
+
+// The page's policy is `policy` too, from now on.
+const under = (page, policy) =>
+  page.evaluate((policy) => {
+    const said = document.createElement("meta");
+    said.httpEquiv = "Content-Security-Policy";
+    said.content = policy;
+    document.head.append(said);
+  }, policy);
+
 // Each way a page can say so: what it may show, and what it may read.
 for (const policy of ["img-src 'self' data:", "connect-src 'none'"])
   test.describe(`a page whose policy is ${policy}`, () => {
@@ -101,18 +141,23 @@ for (const policy of ["img-src 'self' data:", "connect-src 'none'"])
       await served(page, "**/once/*.png", { contentType: "image/png", body: await flag() });
       await served(page, "**/once/*.svg", { contentType: "image/svg+xml", body: DRAWING });
       await open(page, "oneload");
-      await page.evaluate((policy) => {
-        const said = document.createElement("meta");
-        said.httpEquiv = "Content-Security-Policy";
-        said.content = policy;
-        document.head.append(said);
-      }, policy);
+      await under(page, policy);
       for (const file of ["flag.png", "flag.svg"]) {
         expect(await shows(page, `/once/${file}`)).toBe(READY);
         expect(await pixels(page, [[10, 10]])).toEqual([RED]);
       }
     });
   });
+
+// What a page may read and may show, it is shown: that the address itself is
+// one no `<img>` may name says nothing of what is made here of the file.
+test("a page that may read its pictures and show what it made shows them", async ({ page }) => {
+  await served(page, "**/once/*", { contentType: "image/png", body: await flag() });
+  await open(page, "oneload");
+  await under(page, "img-src data: blob:");
+  expect(await shows(page, "/once/flag.png")).toBe(READY);
+  expect(await pixels(page, [[10, 10]])).toEqual([RED]);
+});
 
 test.describe("the files kept", () => {
   // How many the page holds, by the addresses it made for them.
@@ -160,4 +205,49 @@ test.describe("the files kept", () => {
     expect(await shows(page, "/once/one.png")).toBe(READY);
     expect(asked).toEqual(["one.png", "two.png", "three.png", "four.png", "one.png"]);
   });
+
+  test("one shown again in the turn that let go of another is still there", async ({ page }) => {
+    const big = Buffer.concat([await flag(), Buffer.alloc(12e6)]);
+    const asked = await served(page, "**/once/*", { contentType: "image/png", body: big });
+    await open(page, "oneload");
+    for (const file of ["two.png", "three.png", "four.png"]) expect(await shows(page, `/once/${file}`)).toBe(READY);
+    // With the fourth there is no more room for the second: which is wanted.
+    const status = await page.evaluate(() => {
+      window.scene.from = "";
+      window.scene.from = "/once/two.png";
+      return window.scene.status;
+    });
+    expect(status).toBe(READY);
+    expect(await pixels(page, [[10, 10]])).toEqual([RED]);
+    expect(asked).toEqual(["two.png", "three.png", "four.png"]);
+  });
+
+  // A nine-patch keeps its pictures apart from the others'.
+  for (const kind of ["Image", "BorderImage", "NinePatchImage", "ColorImage", "IconImage"])
+    test(`one that was let go of is loaded again for the next ${kind}`, async ({ page }) => {
+      const body = await flag();
+      const big = Buffer.concat([body, Buffer.alloc(2 ** 25)]);
+      const asked = [];
+      await page.route("**/once/*", (route) => {
+        const file = route.request().url().split("/").pop();
+        asked.push(file);
+        return route.fulfill({ contentType: "image/png", body: file === "big.png" ? big : body });
+      });
+      await open(page, "oneload");
+      await page.evaluate((kind) => (window.scene.kind = kind), kind);
+      const before = await holding(page);
+      const browser = await page.context().newCDPSession(page);
+      for (const file of ["small.png", "small.png", "big.png", "big.png", "small.png"]) {
+        expect(await shows(page, `/once/${file}`)).toBe(READY);
+        expect(await pixels(page, [[10, 10]])).toEqual([RED]);
+        await page.evaluate(() => (window.scene.from = ""));
+        // The small one stays: the big one, which is more than is kept at
+        // all, does not take its place.
+        await expect.configure({ soft: true }).poll(() => holding(page)).toBe(before + 1);
+        await browser.send("Network.clearBrowserCache");
+        await browser.send("Memory.simulatePressureNotification", { level: "critical" });
+        await browser.send("HeapProfiler.collectGarbage");
+      }
+      expect(asked).toEqual(["small.png", "big.png", "big.png"]);
+    });
 });

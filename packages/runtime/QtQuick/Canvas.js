@@ -85,7 +85,8 @@ function wrap(self, native) {
     if (given?.$canvas) return given.$canvas.element;
     if (given?.$image) {
       const record = given.$image.record();
-      return record ? state.picture(record.url, true) : null;
+      // The picture the Image has, once it has one.
+      return record && ((record.status() === 1 && record.element) || state.picture(record.at, true));
     }
     return given;
   };
