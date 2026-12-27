@@ -144,8 +144,10 @@ const resolve = {
   // An item inside one that is not shown is not shown, whatever it says.
   // The parent's own: a file that declares a `visible` of its own (what
   // it is about is shown) does not hide what is in it.
-  visible: (self, own) => Boolean(own()) && (self.parent ? native(self.parent, "visible") !== false : true),
-  enabled: (self, own) => Boolean(own()) && (self.parent ? native(self.parent, "enabled") !== false : true),
+  // Nor is one that was in another and is in none now, as in Qt: one that
+  // never was in any is as shown as it says.
+  visible: (self, own) => (self.parent ? (self.$housed = native(self.parent, "visible") !== false) : self.$housed === undefined) && own(),
+  enabled: (self, own) => own() && (self.parent ? native(self.parent, "enabled") !== false : true),
   // Who has focus is decided among the items of a scope: see focus.js.
   focus: (self) => self.$focus === true,
   activeFocus: (self) => self.$active === true,
