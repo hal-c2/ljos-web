@@ -8,15 +8,14 @@
 // effect shares the size the layout has among them and gives each its place.
 // The first step reads no size the second one set, so a layout that is only
 // resized only shares again.
-import { onCleanup, runWithOwner } from "solid-js";
-import { defineType, derived, effect, goes, looped, QtObject, slot } from "../../object.ts";
+import { defineType, derived, effect, looped, QtObject, slot } from "../../object.ts";
 import { Item } from "../Item.js";
 import { mirrored } from "../LayoutMirroring.ts";
 import { given, placesOf, Settling, shown } from "../placing.ts";
 import { arrange, FLT_MAX, itemBox, measure } from "./engine.js";
 import { untrack } from "#kernel";
 
-const next = (version) => version + 1;
+export { LayoutItemProxy } from "./proxy.js";
 
 const RightToLeft = 1;
 const TopToBottom = 1;
@@ -505,157 +504,5 @@ export const StackLayout = defineType("StackLayout", Layout, {
   },
   setup(self) {
     self.$stack = true;
-  },
-});
-
-// Puts an item in another item, or in none: out of the one it was in first.
-function move(item, parent) {
-  const old = untrack(() => item.parent);
-  if (old === parent) return;
-  old?.$remove(item);
-  slot(item, "parent").place(parent);
-  goes(item);
-  parent?.$add(item);
-}
-
-// A proxy that has its target has it inside itself, as big as itself.
-function fit(proxy, target) {
-  slot(target, "x").place(0);
-  slot(target, "y").place(0);
-  slot(target, "width").place(proxy.$width);
-  slot(target, "height").place(proxy.$height);
-}
-
-function take(proxy, target) {
-  target.$proxies.controller = proxy;
-  slot(target, "visible").place(true);
-  move(target, proxy);
-  fit(proxy, target);
-}
-
-// The proxies of an item. Once it is destroyed, as a Loader's is, no proxy
-// has it for its target any more, and none is given it again.
-function proxied(target) {
-  if (!target.$proxies) {
-    const proxies = (target.$proxies = { controller: null, all: [], gone: false });
-    runWithOwner(target.$owner, () =>
-      onCleanup(() => {
-        proxies.gone = true;
-        for (const proxy of proxies.all) proxy.$touch(next);
-      }),
-    );
-  }
-  return target.$proxies;
-}
-
-// The target is hidden, and the first of its other proxies that is shown
-// has it next.
-function drop(proxy, target) {
-  const proxies = target.$proxies;
-  if (untrack(() => target.parent) === proxy) move(target, null);
-  slot(target, "visible").place(false);
-  proxies.controller = null;
-  const heir = proxies.all.find((other) => !proxies.gone && other !== proxy && other.$shows);
-  if (heir) take(heir, target);
-}
-
-// Whether what a proxy was given as its implicit size is what it has once
-// everything is made. Qt works a program's bindings out one after another:
-// those of what is declared later first, an object's own in the order they
-// are written. Only a binding written after `target` is worked out after the
-// proxy has its target, and it stays what the proxy has if the target's own
-// size is not written again after it: by a binding of an item declared
-// before the proxy, or by the item itself, as a Text is as big as its text
-// once it is complete.
-function ahead(self, target, name) {
-  const props = self.$props;
-  if (!Object.getOwnPropertyDescriptor(props, name)?.get) return false;
-  const keys = Object.keys(props);
-  if (keys.indexOf(name) < keys.indexOf("target")) return false;
-  const theirs = slot(target, name);
-  if (!theirs.explicit()) return false;
-  return !theirs.bound || self.$early;
-}
-
-// A proxy is implicitly as big as its target. Qt writes the target's size
-// over the proxy's own when the proxy is given the target and whenever the
-// target's changes, and a binding of the proxy's own writes over that
-// whenever it comes to something else: the proxy has what was written last.
-// It is as big as the last target it had, once it has none.
-const implied = (name) => (self, own) => {
-  const target = self.target ?? self.$last;
-  const theirs = target?.[name] ?? 0;
-  if (!target || !slot(self, name).explicit()) return target ? theirs : own();
-  const mine = own();
-  const seen = (self.$implied[name] ??= { target, theirs, mine, own: ahead(self, target, name) });
-  if (seen.target !== target || seen.theirs !== theirs) seen.own = false;
-  else if (seen.mine !== mine) seen.own = true;
-  Object.assign(seen, { target, theirs, mine });
-  return seen.own ? mine : theirs;
-};
-
-// Stands in a layout for an item that is declared elsewhere, so that
-// several layouts can place the same item: the one that is shown has it.
-export const LayoutItemProxy = defineType("LayoutItemProxy", Item, {
-  properties: { target: null, implicitWidth: 0, implicitHeight: 0 },
-  resolve: {
-    target(self, own) {
-      self.$track();
-      const target = own();
-      if (!target || target.$proxies?.gone) return null;
-      return (self.$last = target);
-    },
-    implicitWidth: implied("implicitWidth"),
-    implicitHeight: implied("implicitHeight"),
-  },
-  methods: {
-    // The target, when this is the proxy that has it.
-    effectiveTarget() {
-      const target = untrack(() => this.target);
-      return target?.$proxies?.controller === this ? target : null;
-    },
-    $proxied() {
-      return this.target ?? null;
-    },
-  },
-  setup(self, props) {
-    self.$implied = {};
-    // Whether it is declared before the item it stands for.
-    const told = Object.getOwnPropertyDescriptor(props, "target");
-    self.$early = Boolean(told && !told.get && told.value && !told.value.$type);
-    let current = null;
-    const leave = () => {
-      const proxies = current.$proxies;
-      if (proxies.controller === self) drop(self, current);
-      proxies.all.splice(proxies.all.indexOf(self), 1);
-    };
-    effect(
-      () => [self.target ?? null, self.visible, self.width, self.height],
-      ([target, visible, width, height]) => {
-        self.$shows = visible;
-        self.$width = width;
-        self.$height = height;
-        if (target !== current) {
-          if (current) leave();
-          current = target;
-          if (target) {
-            const proxies = proxied(target);
-            proxies.all.push(self);
-            // An item with proxies is shown by one of them or not at all.
-            if (!proxies.controller) slot(target, "visible").place(false);
-          }
-        }
-        if (!target) return;
-        const controller = target.$proxies.controller;
-        if (visible && !controller) take(self, target);
-        else if (controller !== self) return;
-        else if (visible) fit(self, target);
-        else drop(self, target);
-      },
-    );
-    onCleanup(() => {
-      self.$shows = false;
-      if (current) leave();
-    });
   },
 });
