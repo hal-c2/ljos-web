@@ -957,7 +957,7 @@ async function pictureCopies(page) {
       source.srcset = `/${set}-${index}.svg`;
       picture.append(source);
       const src = `/${set}.png`;
-      return { localName: "img", currentSrc: `/${set}-${index}.svg`, src, naturalWidth: 80, naturalHeight: 1 + index, parentElement: picture, getAttribute: () => src, isConnected: shown };
+      return { localName: "img", currentSrc: `/${set}-${index}.svg`, src, naturalWidth: 80, naturalHeight: 1 + index, parentElement: picture, getAttribute: () => src, dataset: {}, isConnected: shown };
     };
     return performance.getEntriesByType("resource").find(({ name }) => /\/QtQuick\/richtext\.js/.test(name)).name;
   });
@@ -1140,7 +1140,7 @@ test("a Text keeps its measure's copies, and what is known of them, past the cac
     delete HTMLImageElement.prototype.addEventListener;
     const before = remembered().measures;
     for (const source of window.sources) {
-      arrive({ target: { localName: "img", currentSrc: source, src: source, naturalWidth: 0, naturalHeight: 0, parentElement: null } });
+      arrive({ target: { localName: "img", currentSrc: source, src: source, naturalWidth: 0, naturalHeight: 0, dataset: {}, parentElement: null } });
     }
     window.flush();
     return remembered().measures - before;
