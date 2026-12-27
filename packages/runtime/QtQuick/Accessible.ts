@@ -14,21 +14,23 @@ interface Spoken {
 }
 
 // What `aria` gives and `show` writes: role, name, description, ignored,
-// labelled by, level, current, value now, least and most, and then one
-// value for each of `states`.
+// labelled by, level, current, value now, least and most, whether it is
+// disabled, and then one value for each of `states`. What is not given is
+// not said.
+type Said = string | null | undefined;
 type Attributes = readonly [
-  string | null,
-  unknown,
-  unknown,
-  unknown,
-  string | null,
-  string | null,
-  string | null,
-  string | null,
-  string | null,
-  string | null,
-  string | null,
-  ...(string | null)[],
+  role?: Said,
+  name?: unknown,
+  description?: unknown,
+  ignored?: unknown,
+  labelledBy?: Said,
+  level?: Said,
+  current?: Said,
+  now?: Said,
+  min?: Said,
+  max?: Said,
+  disabled?: Said,
+  ...told: Said[],
 ];
 type Value = [now: string, min: string, max: string];
 
@@ -264,13 +266,27 @@ function worded(
 // `div` (one in another, or moved into one) says its level with ARIA.
 // Which it is, is asked of the element written to, as it is written.
 function spokenLevel(node: Element, level: unknown): unknown {
-  return level !== null && /^h[1-6]$/.test(node.localName) && Number(level) <= 6 ? null : level;
+  return level && /^h[1-6]$/.test(node.localName) && Number(level) <= 6 ? null : level;
 }
+
+// Whether anything inside an item is told to a reader, which is what is
+// shown and has a role or a name, as in native Ljós's tree.
+const holds = (item: Dynamic): boolean =>
+  (item.children as Dynamic[]).some((child) => {
+    const self = child.$attached?.Accessible as Dynamic | undefined;
+    return child.visible && ((!self?.ignored && (self ? self.role || self.name : roleOf(child) || said(child, "name"))) || holds(child));
+  });
 
 // The attributes of an item's element, from its `Accessible` object when it
 // has one and from what its type says when it does not. A state the author
 // set is theirs; one they did not is the control's.
 function aria(self: Dynamic | null, item: Dynamic): Attributes {
+  // An ignored item is left out and what is inside it stays, as in native
+  // Ljós and Qt. `aria-hidden` takes out all an element holds, so it is for
+  // one that holds nothing that is told: its words and its pictures are in
+  // no native tree either. One that holds something is no more than a box
+  // to a reader, whatever its element is.
+  if (self?.ignored && holds(item)) return ["none"];
   const own = (name: string) => (self && slot(self, name)!.explicit() ? Boolean(self[name]) : ofControl(item, name));
   const name = self ? self.name : (said(item, "name") ?? "");
   const told = states.map(([state, , has]) =>
@@ -307,7 +323,7 @@ function show(
   [role, name, description, ignored, labelledBy, level, current, now, min, max, disabled, ...told]: Attributes,
 ): void {
   const set = (name: string, value: unknown) =>
-    value === null || value === "" ? node.removeAttribute(name) : node.setAttribute(name, value as string);
+    (value ?? "") === "" ? node.removeAttribute(name) : node.setAttribute(name, value as string);
   set("role", role);
   set("aria-label", name);
   set("aria-description", description);
@@ -321,10 +337,6 @@ function show(
   set("aria-disabled", disabled);
   states.forEach(([, attribute], index) => set(attribute, told[index]));
 }
-
-// What `show` wrote, taken off again: an attribute of no value is
-// none of them.
-const UNSPOKEN: Attributes = [null, "", "", false, null, null, null, null, null, null, null, ...states.map(() => null)];
 
 // Where an item's saying goes: on its element, but a text box's is
 // its field — the form element inside it is what a reader edits,
@@ -342,7 +354,7 @@ function shower(item: Dynamic): (attributes: Attributes | null) => void {
         : null;
     const node = field ?? item.$node;
     if (!node) return;
-    if (shown && shown !== node) show(shown, UNSPOKEN);
+    if (shown && shown !== node) show(shown, []);
     shown = node;
     show(node, attributes);
   };
