@@ -21,8 +21,12 @@ const LETTERS = {
   "UTF-16, the low byte first": (size) => wide(text(size, "UTF-16")),
   "UTF-16, the high byte first": (size) => wide(text(size, "UTF-16")).swap16(),
   "UTF-16 that only its mark says": (size) => wide(text(size)),
+  // Every other byte of these is nothing, and the rest are fine in UTF-8.
+  "UTF-16 with ASCII alone in it": (size) => wide(text(size, "UTF-16").replace("\u00e9", "e")),
+  "UTF-16 with ASCII alone in it, the high byte first": (size) => wide(text(size, "UTF-16").replace("\u00e9", "e")).swap16(),
 };
 const NONE = {
+  "UTF-16 without its mark": (size) => wide(text(size, "UTF-16").replace("\u00e9", "e")).subarray(2),
   // Though a browser shows it, which reads it in UTF-8 all the same.
   "letters nobody knows": (size) => Buffer.from(text(size, "none-such")),
   "other letters than it says": (size) => Buffer.from(text(size, "UTF-8"), "latin1"),
@@ -59,6 +63,23 @@ for (const [name, [end, bytes]] of Object.entries(packed(LETTERS))) {
   });
 }
 
+// The browser of these tests goes by the mark a file starts with. The standard
+// does not, and neither does Firefox: every file is read as UTF-8 there.
+for (const [name, bytes] of Object.entries(LETTERS)) {
+  test(`a drawing in ${name} is shown where a file's text is always read as UTF-8`, async ({ page }) => {
+    await page.addInitScript(() => {
+      Blob.prototype.text = async function () {
+        return new TextDecoder().decode(await this.arrayBuffer());
+      };
+    });
+    // The size of this one is only in the file.
+    await served(page, { "shaped.svg": bytes(SHAPED) });
+    await open(page, "drawnletters");
+    await show(page, "shaped.svg");
+    await expect.poll(() => say(page)).toBe("Image 1 40x10, VectorImage 40x10, Text 40x10, TextEdit 40x10");
+  });
+}
+
 test.describe("one that is none", () => {
   test.use({ told: [/^(Image|QML|Qt Quick|ljos-web)?.*(encod|Encoding|not drawn|letters)/i] });
 
@@ -74,6 +95,17 @@ test.describe("one that is none", () => {
       expect(await say(page)).toMatch(/^Image 3 0x0, VectorImage 0x0, Text 0x\d+, TextEdit 0x\d+$/);
     });
   }
+
+  // A few kilobytes, which anybody may give a page, can be as many gigabytes.
+  test("that is more than any drawing once unpacked is no picture", async ({ page }) => {
+    const large = `${text(SHAPED).slice(0, -"</svg>".length)}${" ".repeat(65 * 2 ** 20)}</svg>`;
+    await served(page, { "large.svgz": gzipSync(large) });
+    await open(page, "drawnletters");
+    await show(page, "large.svgz");
+    await expect.poll(() => say(page), { timeout: 20_000 }).toMatch(/^Image 3 0x0, VectorImage 0x0, Text 0x/);
+    await page.waitForLoadState("networkidle");
+    expect(await say(page)).toMatch(/^Image 3 0x0, VectorImage 0x0, Text 0x\d+, TextEdit 0x\d+$/);
+  });
 });
 
 test.describe("one a text names that is not to be had", () => {

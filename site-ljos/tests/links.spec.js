@@ -480,14 +480,17 @@ test("with script, a middle press opens the link in a new tab", async ({ page, c
 test("a built page has the rules for what is on it, and none for what only others have", () => {
   for (const file of pagesUnder(dist)) {
     const html = readFileSync(file, "utf8");
-    const [, rules] = /<style>([^<]*\.qq \{[^<]*)<\/style>/.exec(html) ?? [];
-    if (!rules) continue;
+    // What the page's elements have: its rules name the others too, and so may its words.
     const classes = new Set([...html.matchAll(/ class="([^"]*)"/g)].flatMap(([, names]) => names.split(" ")));
+    if (![...classes].some((name) => /^qq(-|$)/.test(name))) continue;
+    const [, rules] = /<style>([^<]*\.qq \{[^<]*)<\/style>/.exec(html) ?? [];
+    expect(rules, `${file} has the runtime's rules`).toBeTruthy();
     const idle = [...rules.matchAll(/([^{}]+)\{[^{}]*\}/g)]
       .map(([, selector]) => selector.trim())
       .filter((selector) => {
-        const names = selector.match(/(?<=\.)qq-[\w-]+/g);
-        return names && !names.some((name) => html.includes(name));
+        // Not what may be absent (`:not(.a)`), or another of a few (`:is(.a, .b)`).
+        const each = selector.replace(/\([^()]*\)/g, "").split(",");
+        return each.every((one) => (one.match(/(?<=\.)qq-[\w-]+/g) ?? []).some((name) => !classes.has(name)));
       });
     expect(idle, file).toEqual([]);
     for (const name of ["qq-text", "qq-markup", "qq-rich"]) if (classes.has(name)) expect(rules, file).toContain(`.${name}`);

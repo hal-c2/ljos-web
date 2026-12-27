@@ -119,14 +119,15 @@ export function readied(parsed) {
 }
 
 // A live example's own file is where the browser has it, which changes with
-// its files. Which one it is stands behind that, and `fits` goes by both
-// (richtext.js).
+// its files, and says nothing of what the file is: the image does (`data-of`),
+// for one that is a drawing (richtext.js `fit`).
 export function located(copied, fits) {
   for (const image of copied.querySelectorAll("img")) {
     const src = image.getAttribute("src");
     if (!own(src)) continue;
     const held = allowedUrl(src);
-    const at = held && `${held}#${src}`;
+    const at = held && held + src.replace(/^[^#]*/, "");
+    image.dataset.of = src;
     image.src = fits.get(at) ?? at; // guarded
   }
 }

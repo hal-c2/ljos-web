@@ -415,7 +415,7 @@ function standIn(image) {
 // shape but for less than a pixel, it is the same to both, and is left alone.
 const fits = new Map();
 function fit(image) {
-  if (!/[./]svg/i.test(image.src)) return;
+  if (!/[./]svg/i.test(image.src + image.dataset.of)) return;
   const { naturalWidth: wide, naturalHeight: high } = image;
   const [, width, height] = /width: (\d+)px; height: (\d+)px/.exec(image.style.cssText) ?? [];
   if (Math.abs(width * high - height * wide) < Math.max(wide, high)) return;

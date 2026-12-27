@@ -25,12 +25,23 @@ export function sized(root) {
   return { width, height };
 }
 
-// `.svgz` is the same, compressed: opened here where what served it did not.
+// `.svgz` is the same, compressed: opened here where what served it did not. A
+// file may unpack to a thousand times its bytes, and may be anybody's, so no
+// more is made of one than this many: past what any drawing is.
+const MOST = 64 * 2 ** 20;
 async function unpacked(file) {
   const bytes = await file.arrayBuffer();
   const [first, second] = new Uint8Array(bytes);
   if (first !== 0x1f || second !== 0x8b) return bytes;
-  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+  let size = 0;
+  const counted = new TransformStream({
+    transform(chunk, controller) {
+      size += chunk.length;
+      if (size > MOST) throw new Error("Unpacked, it is too large.");
+      controller.enqueue(chunk);
+    },
+  });
+  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip")).pipeThrough(counted)).arrayBuffer();
 }
 
 // XML says itself what it is written in: with the mark it starts with, or in
