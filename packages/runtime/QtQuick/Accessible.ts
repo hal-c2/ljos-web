@@ -207,26 +207,28 @@ export function levelOf(item: Dynamic | null): string {
 }
 const VALUED = new Set(["slider", "spinbutton", "progressbar", "scrollbar", "separator"]);
 const OWES_VALUE = new Set(["slider", "scrollbar"]);
+// A value and the ends it lies between, when all three are numbers.
+function between(now: number, from: number, to: number): Value | null {
+  const value = [now, Math.min(from, to), Math.max(from, to)];
+  return value.every(Number.isFinite) ? (value.map(String) as Value) : null;
+}
 // A splitter says where it is as a slider's handle does, by its own
 // `value`, `minimumValue` and `maximumValue`, or by its view's
 // `SplitHandle`; a separator that does not move says nothing.
 function splitterValue(item: Dynamic): Value | null {
   const handle = item.$attached?.SplitHandle as Dynamic | undefined;
   const of = (name: string) => Number(name in item ? item[name] : handle?.[name]);
-  const [now, min, max] = [of("value"), of("minimumValue"), of("maximumValue")];
-  return [now, min, max].every(Number.isFinite) ? [String(now), String(min), String(max)] : null;
+  return between(of("value"), of("minimumValue"), of("maximumValue"));
 }
 function valueOf(item: Dynamic | null, role: string | null): Value | null {
   if (role === null || !VALUED.has(role) || !item) return null;
   if (role === "separator") return splitterValue(item);
   if (role === "progressbar" && item.indeterminate) return null;
-  const [now, min, max] = [Number(item.value), Number(item.from), Number(item.to)];
-  if ([now, min, max].every(Number.isFinite)) return [String(now), String(Math.min(min, max)), String(Math.max(min, max))];
+  const value = between(Number(item.value), Number(item.from), Number(item.to));
+  if (value || role !== "scrollbar") return value;
   // A scroll bar's value is how far along it is, of all it can go.
   const [position, size] = [Number(item.position), Number(item.size)];
-  if (role === "scrollbar" && Number.isFinite(position) && Number.isFinite(size))
-    return [String(size >= 1 ? 0 : Math.round((100 * position) / (1 - size))), "0", "100"];
-  return null;
+  return between(Math.round((100 * position) / (size >= 1 ? Infinity : 1 - size)), 0, 100);
 }
 function worded(
   item: Dynamic | null,

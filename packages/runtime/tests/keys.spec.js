@@ -493,3 +493,30 @@ test("a key a popup takes scrolls no page under it", async ({ page }) => {
   await page.keyboard.press("Escape");
   expect(await read("o.popup.visible")).toBe(false);
 });
+
+test("each key that has a signal of its own tells it", async ({ page }) => {
+  await open(page, "keysnamed");
+  // The browser's name for each; those it has none for are only told by hand.
+  const typed = {
+    left: "ArrowLeft", right: "ArrowRight", up: "ArrowUp", down: "ArrowDown", tab: "Tab", backtab: ["Tab", { shiftKey: true }],
+    asterisk: "*", numberSign: "#", escape: "Escape", return: "Enter", enter: ["Enter", { location: 3 }], delete: "Delete",
+    space: " ", back: "GoBack", cancel: "Cancel", select: "Select", call: "Call", hangup: "EndCall", menu: "ContextMenu",
+    volumeUp: "AudioVolumeUp", volumeDown: "AudioVolumeDown", digit0: "0", digit5: "5", digit9: "9",
+  };
+  const heard = await page.evaluate((typed) => {
+    const root = window.objects;
+    for (const given of Object.values(typed)) {
+      const [key, more] = [given].flat();
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...more }));
+    }
+    return root.heard.splice(0);
+  }, typed);
+  expect(heard).toEqual(Object.keys(typed));
+  const byHand = ["yes", "no", "context1", "context2", "context3", "context4", "flip"];
+  const told = await page.evaluate((names) => {
+    const root = window.objects;
+    for (const name of names) root.$attached.Keys[`${name}Pressed`]({});
+    return root.heard.splice(0);
+  }, byHand);
+  expect(told).toEqual(byHand);
+});
