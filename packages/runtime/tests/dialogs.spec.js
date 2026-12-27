@@ -609,16 +609,17 @@ test("a message dialog needs no press to be shown", async ({ page }) => {
   ]);
 });
 
-// As photosurface does: the folder a dialog gives is the folder of a model.
-test("a FolderListModel shows what is in a folder the user picked", async ({ page }) => {
-  await page.addInitScript(() => {
+// The folder the user picks: three files, two of them pictures, each with
+// `more` bytes after what is a picture, and what the model shows of it.
+async function pickedFolder(page, more = 0) {
+  await page.addInitScript((more) => {
     // A picture two pixels wide.
     const png = Uint8Array.from(
       atob("iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8DwH4QBEfcD/ePF9e8AAAAASUVORK5CYII="),
       (char) => char.charCodeAt(0),
     );
     const kind = (name) => (name.endsWith(".png") ? "image/png" : "text/plain");
-    const file = (name) => ({ kind: "file", name, getFile: async () => new File([png], name, { type: kind(name), lastModified: 1700000000000 }) });
+    const file = (name) => ({ kind: "file", name, getFile: async () => new File([png, new Uint8Array(more)], name, { type: kind(name), lastModified: 1700000000000 }) });
     window.showDirectoryPicker = async () => ({
       kind: "directory",
       name: "Pictures",
@@ -628,14 +629,29 @@ test("a FolderListModel shows what is in a folder the user picked", async ({ pag
         yield file("a.png");
       },
     });
-  });
+  }, more);
   await open(page, "pickedfolder");
   // The browser asks only of a page the user is using.
   await page.mouse.click(10, 10);
   await page.evaluate(() => window.scene.dialog.open());
   await page.waitForFunction(() => window.scene.model.count === 2 && window.scene.shown().every(([, ready]) => ready));
-  expect(await page.evaluate(() => window.scene.shown())).toEqual([
+  return page.evaluate(() => window.scene.shown());
+}
+
+// As photosurface does: the folder a dialog gives is the folder of a model.
+test("a FolderListModel shows what is in a folder the user picked", async ({ page }) => {
+  expect(await pickedFolder(page)).toEqual([
     ["a.png", true, 2, 71, "Pictures/a.png", 1700000000000, 2],
     ["b.png", true, 2, 71, "Pictures/b.png", 1700000000000, 2],
   ]);
 });
+
+// More than is kept of pictures nothing shows (Image.js `spare`).
+for (const [what, more] of [["one", 2 ** 25], ["two together", 2 ** 24]])
+  test(`a delegate is made with the size of a picked picture, big as ${what} may be`, async ({ page }) => {
+    const shown = await pickedFolder(page, more);
+    expect(shown.map(([name, ready, width, size, , , first]) => [name, ready, width, size, first])).toEqual([
+      ["a.png", true, 2, 71 + more, 2],
+      ["b.png", true, 2, 71 + more, 2],
+    ]);
+  });

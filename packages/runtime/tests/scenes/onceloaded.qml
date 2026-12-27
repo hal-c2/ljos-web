@@ -20,7 +20,8 @@ Rectangle {
     }
 
     function statuses() {
-        return [plain, tiled, named, drawing, packed, border, tinted, patch, mask].map(item => item.status)
+        const picture = [...icon.contentItem.children].find(item => item.status !== undefined)
+        return [plain, tiled, named, drawing, packed, border, picture, tinted, patch, mask].map(item => item?.status)
     }
 
     function show() {
