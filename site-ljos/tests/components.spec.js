@@ -845,7 +845,8 @@ function watchWrites() {
     for (const record of records) {
       const at = record.target.nodeType === Node.ELEMENT_NODE ? record.target : record.target.parentElement;
       const part = at?.closest(held)?.getAttribute("data-object-name") ?? "";
-      const named = at?.closest("[data-object-name]")?.getAttribute("data-object-name") ?? at?.tagName ?? "?";
+      // A tile of the gallery by the component it is of, not by its parts.
+      const named = (at?.closest('[data-object-name^="componentTile-"]') ?? at?.closest("[data-object-name]"))?.getAttribute("data-object-name") ?? at?.tagName ?? "?";
       const what = record.type === "attributes" ? record.attributeName : record.type;
       const key = JSON.stringify([part, named, what]);
       counts.set(key, (counts.get(key) ?? 0) + 1);
