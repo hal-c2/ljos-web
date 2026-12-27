@@ -4,7 +4,7 @@
 // order Qt does it (`qquickmousearea.cpp`); who they are sent to is decided
 // in pointer.js.
 import { onCleanup } from "solid-js";
-import { defineType, derived, effect, gather, group, onChange, settle, signal, slot } from "../object.ts";
+import { defineType, derived, effect, gather, group, heard, onChange, settle, signal, slot } from "../object.ts";
 import { itemToScene, sceneToItem } from "./geometry.ts";
 import { Item } from "./Item.js";
 import { LeftButton, NoButton } from "./keycodes.ts";
@@ -89,8 +89,14 @@ function setDragging(self, active) {
   const props = self.$props;
   const handler = Object.getOwnPropertyDescriptor(props, "drag$onActiveChanged");
   if (!handler) return;
-  const value = untrack(() => props.drag$onActiveChanged);
-  if (!handler.get && typeof value === "function") value();
+  heard(
+    () => {
+      const value = untrack(() => props.drag$onActiveChanged);
+      if (!handler.get && typeof value === "function") value();
+    },
+    [],
+    self,
+  );
 }
 
 const handlerOf = (name) => `on${name[0].toUpperCase()}${name.slice(1)}`;

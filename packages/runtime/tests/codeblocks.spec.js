@@ -23,6 +23,19 @@ import { expect, test } from "./open.js";
 
 const qmlc = process.env.QMLC ?? join(import.meta.dirname, "../../../target/debug/qmlc");
 
+// What no program's own throw does: the document refuses the next element
+// the example asks it for, once. As the example is made that fails it; as
+// an effect runs it halts Solid.
+const REFUSE = `function refused(why) {
+        const { document } = globalThis;
+        const make = document.createElement;
+        document.createElement = () => {
+            document.createElement = make;
+            throw new Error(why);
+        };
+        return 40;
+    }`;
+
 plain.describe("a page shows each listing once", () => {
   // A page's fences as extractBlocks reads them, each where the page
   // holds it: prose between two fences leaves a gap in their places.
@@ -503,7 +516,7 @@ plain.describe("the fence contract", () => {
   });
 });
 
-plain("prerenders are made by running each example; a throw is a failure, not the end", async ({}, info) => {
+plain("prerenders are made by running each example; one that cannot be made is a failure, not the end", async ({}, info) => {
   info.setTimeout(180_000);
   const one = (code) => assemble(extractBlocks("```qml\n" + code.trimEnd() + "\n```\n"), {}).examples[0];
   const counter = one(COUNTER);
@@ -516,15 +529,15 @@ Column {
     Text { text: "Two" }
 }
 `);
-  // A width whose binding throws on purpose, read as the item is made:
-  // what a handler throws is only told of (a test below), a throw while
-  // the object is made fails it. It once was a string `states`, which
-  // the runtime threw on until it read the type's own.
+  // An item that cannot be made: what a binding or a handler of the
+  // example throws is only told of (a test below).
   const throwing = one(`import QtQuick
 
 Item {
+    ${REFUSE}
     height: 40
-    width: { throw new Error("thrown on purpose") }
+    width: refused("thrown on purpose")
+    Item {}
 }
 `);
   const cacheDir = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "ljos-codeblock-test-"));
@@ -745,13 +758,10 @@ plain("what an example says only in the dark is its answer too, and what refuses
   const refusing = one(`import QtQuick
 
 Rectangle {
-    function side() {
-        if (Qt.styleHints.colorScheme === Qt.ColorScheme.Dark)
-            throw new Error("no side in the dark");
-        return 40;
-    }
-    width: side()
+    ${REFUSE}
+    width: Qt.styleHints.colorScheme === Qt.ColorScheme.Dark ? refused("no side in the dark") : 40
     height: 40
+    Item {}
 }
 `);
   const warning = one(`import QtQuick
@@ -828,12 +838,14 @@ Rectangle {
         if (dark && asked === "endless in the dark")
             for (;;) {}
         if (!dark && asked === "no light")
-            throw new Error("the light was made again");
+            return refused("the light was made again");
         return 40;
     }
+    ${REFUSE}
     width: side()
     height: 40
     color: Qt.styleHints.colorScheme === Qt.ColorScheme.Dark ? "#102030" : "#d0e0f0"
+    Item {}
 }
 `);
   const added = one(`import QtQuick
@@ -929,18 +941,24 @@ Pane {
 }
 `),
   };
-  // A binding that throws on purpose as it is first read: the throw
-  // escapes every boundary, and Solid halts. Nothing the runtime makes
-  // inert (a film, say) stands in for it, so it halts for as long as a
-  // binding's throw does.
+  // A row that cannot be made once the example is: the throw is an
+  // effect's, and Solid halts. The example itself has been made.
   const halting = (width) =>
     one(`import QtQuick
 
 Rectangle {
+    id: root
+    ${REFUSE}
+    property int rows: 0
     width: ${width}
     height: 240
-    color: {
-        throw new Error("halts on purpose");
+    Repeater {
+        model: root.rows
+        Item {}
+    }
+    Component.onCompleted: {
+        refused("halts on purpose");
+        rows = 1;
     }
 }
 `);
@@ -952,10 +970,9 @@ Rectangle {
     const cacheDir = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "ljos-codeblock-test-"));
     try {
       const { manifest, failures } = await renderPrerenders(names.map((name) => made[name]), { cacheDir, qmlc, dark: true });
-      const stopping = names.filter((name) => name in halts);
-      expect(failures.map(({ example }) => hashExample(example)).sort(), names.join()).toEqual(stopping.map((name) => hashExample(halts[name])).sort());
+      expect(failures, names.join()).toEqual([]);
       // Where they no longer halt, this says nothing of what follows one.
-      for (const { diagnostics } of failures) expect(diagnostics.join("\n")).toContain("REACTIVITY_HALTED");
+      for (const name of names.filter((each) => each in halts)) expect(manifest[hashExample(halts[name])].logged.join("\n")).toContain("REACTIVITY_HALTED");
       // The size the build reads from a real window's prerender, not a
       // hand-written one: the window's, so its picture isn't cut short.
       if (names.includes("centred")) expect(manifest[hashExample(examples.centred)], names.join()).toMatchObject({ width: 400, height: 240 });
@@ -1203,7 +1220,7 @@ Text { text: "After the film" }
   }
 });
 
-plain("a prerender stands where a page stands: a Request is beside it, and a handler's throw is told of", async ({}, info) => {
+plain("a prerender stands where a page stands: a Request is beside it, and a handler's or a binding's throw is told of", async ({}, info) => {
   info.setTimeout(180_000);
   const one = (code) => assemble(extractBlocks("```qml\n" + code.trimEnd() + "\n```\n"), {}).examples[0];
   // A relative address is read against the document, as a browser
@@ -1233,13 +1250,23 @@ Text {
     }
 }
 `);
+  // And a binding's leaves the property what it was.
+  const unbound = one(`import Ljos.Ui
+
+Text {
+    text: "bound"
+    opacity: { throw new Error("no opacity") }
+}
+`);
   const cacheDir = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "ljos-codeblock-test-"));
   try {
-    const { failures } = await renderPrerenders([request, throwing], { cacheDir, qmlc });
+    const { failures } = await renderPrerenders([request, throwing, unbound], { cacheDir, qmlc });
     expect(failures.map(({ diagnostics }) => diagnostics.join("\n"))).toEqual([]);
     const loaded = loadPrerenders(cacheDir);
     expect(loaded[hashExample(request)].html).toContain("POST /names");
     expect(loaded[hashExample(throwing)].html).toContain("made anyway");
+    expect(loaded[hashExample(unbound)].html).toContain("bound");
+    expect(loaded[hashExample(unbound)].logged).toEqual(["opacity: Error: no opacity"]);
   } finally {
     rmSync(cacheDir, { recursive: true, force: true });
   }

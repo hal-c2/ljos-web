@@ -1,6 +1,6 @@
 // CheckBox: checked, unchecked or, with `tristate`, partially checked.
 // RadioButton: one of its siblings is checked.
-import { defineType, effect } from "../../object.ts";
+import { defineType, effect, heard } from "../../object.ts";
 import { AbstractButton } from "./AbstractButton.js";
 import { loose, put } from "./Control.js";
 import { untrack } from "#kernel";
@@ -38,7 +38,7 @@ export const checking = {
     },
     $nextCheckState() {
       const next = untrack(() => this.nextCheckState);
-      if (typeof next === "function") setCheckState(this, Math.trunc(Number(untrack(() => next.call(this)))) || 0);
+      if (typeof next === "function") setCheckState(this, Math.trunc(Number(untrack(() => heard(next.bind(this), [], this)))) || 0);
       else if (untrack(() => this.tristate)) setCheckState(this, (untrack(() => this.checkState) + 1) % 3);
       else AbstractButton.proto.$nextCheckState.call(this);
     },

@@ -6,7 +6,7 @@
 //
 // This follows Qt's `QQuickStackView` step by step, down to the order its
 // signals come in: QML written for it leans on that.
-import { defineType, derived, effect, instantiate, QtObject, slot, whenComplete } from "../../object.ts";
+import { defineType, derived, effect, heard, instantiate, QtObject, slot, whenComplete } from "../../object.ts";
 import { Property } from "../animation/property.js";
 import { STOPPED } from "../animation/jobs.js";
 import { sized } from "../compute.ts";
@@ -810,12 +810,12 @@ export const StackView = defineType("StackView", Control, {
         if (element && pushElements(self, [element])) {
           // It is there before anything listens for a change: the view's
           // own handlers are told of it here, in the order Qt tells them.
-          const props = self.$props;
+          const tell = (name) => heard(() => self.$props[name]?.(), [], self);
           depthChange(self, pile.elements.length, 0);
-          props.onDepthChanged?.();
-          props.onEmptyChanged?.();
+          tell("onDepthChanged");
+          tell("onEmptyChanged");
           setCurrentItem(self, element);
-          props.onCurrentItemChanged?.();
+          tell("onCurrentItemChanged");
           setStatus(element, Active);
         }
         pile.operation = "";

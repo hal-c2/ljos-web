@@ -7,7 +7,7 @@
 // a Behavior, and reads as what the transition's animations show until they
 // are done.
 import { createEffect, createMemo, createRoot, runWithOwner } from "solid-js";
-import { bound, contents, declaredOver, defineType, flush, goes, group, heard, native, QtObject, replace, slot, whenComplete, writtenBy } from "../object.ts";
+import { bound, contents, declaredOver, defineType, flush, goes, group, guarded, heard, native, QtObject, replace, slot, whenComplete, writtenBy } from "../object.ts";
 import { follow, parallel } from "./animation/Animation.js";
 import { drain, later } from "./animation/clock.js";
 import { display, Property } from "./animation/property.js";
@@ -88,7 +88,9 @@ function change(states, property, restoring, install, end) {
   };
 }
 
-function binding(states, owner, property, value, memos, index, restoring, explicit) {
+// A value that fails is told of, and leaves the property what it had.
+function binding(states, owner, property, given, memos, index, restoring, explicit) {
+  const value = guarded(property.key, given, true, owner, property.get());
   const held = property.slot;
   if (!held) {
     return change(
@@ -414,6 +416,8 @@ function enter(self, state, transition) {
   flush();
 }
 
+const stateChanged = (self) => heard(() => self.$props.onStateChanged?.(), [], self);
+
 function setState(self, name, immediate) {
   const states = self.$states;
   if (!states.complete) {
@@ -435,7 +439,7 @@ function setState(self, name, immediate) {
     flush();
     // The first state is entered before the handler has anything to hear.
     // Over a `state` the file declares, the handler is of the file's.
-    if (states.starting && !declaredOver(self, "state")) self.$props.onStateChanged?.();
+    if (states.starting && !declaredOver(self, "state")) stateChanged(self);
     const state = name === "" ? null : (statesOf(self).find((other) => other.name === name) ?? null);
     enter(self, state, transition);
     states.applying = false;
@@ -470,7 +474,7 @@ function auto(self, current = self.$states.current) {
     }
     if (!revert) return false;
     // One that was named and never entered is only heard to have gone.
-    if (current !== states.current) self.$props.onStateChanged?.();
+    if (current !== states.current) stateChanged(self);
     else setState(self, "", false);
     return current !== "";
   });
@@ -674,7 +678,10 @@ export const ParentChange = defineType("ParentChange", QtObject, {
         const name = PLACED[index];
         if (!(name in this.$props)) continue;
         const given = slot(this, name);
-        actions.push(binding(states, this, new Property(target, name), () => given.get(), memos, index, true, false));
+        const property = new Property(target, name);
+        // One that failed gives none: the target keeps what it has.
+        const had = property.get();
+        actions.push(binding(states, this, property, () => given.get() ?? had, memos, index, true, false));
       }
     },
   },

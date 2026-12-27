@@ -52,10 +52,14 @@ function hold(self, property) {
     const when = slot(self, "when");
     // Once `when` no longer holds the property reads as it will when that
     // has been acted on, so that nothing sees it between the two.
+    const before = () => (saved.assigned ? saved.value : saved.bound ? saved.bound() : target.given);
     const bound = () => {
-      if (when.get()) return (held.last = value.get());
-      if (!restores(self, saved)) return held.last;
-      return saved.assigned ? saved.value : saved.bound ? saved.bound() : target.given;
+      if (when.get()) {
+        const given = value.get();
+        // Nothing yet, as a value that throws has, leaves what it was.
+        return (held.last = given === undefined && target.kind && !target.kind.any ? before() : given);
+      }
+      return restores(self, saved) ? before() : held.last;
     };
     put(target, { bound, assigned: false, value: undefined });
     return;
