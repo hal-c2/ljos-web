@@ -132,15 +132,6 @@ function give(item, properties) {
   }
 }
 
-function leave(parent, item) {
-  if (parent.$static.includes(item)) {
-    parent.$static = parent.$static.filter((child) => child !== item);
-    parent.$touch(next);
-  } else {
-    parent.$remove(item);
-  }
-}
-
 // As big as the view, where it says nothing of how big it is.
 function fit(self, element, item) {
   element.widthValid = sized(item, "width");
@@ -156,7 +147,7 @@ function initialize(self, element) {
   const parent = item.parent;
   if (parent !== self) {
     departing(item);
-    if (parent?.$node) leave(parent, item);
+    if (parent?.$node) parent.$remove(item);
     slot(item, "parent").write(self);
   }
   if (!self.children.includes(item)) self.$add(item);

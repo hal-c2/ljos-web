@@ -482,6 +482,7 @@ export const Item = defineType("Item", QtObject, {
     },
     // For what places this and is no part of a page's first load (`held.js`):
     // importing `cull` there would split placing.ts from this file's chunk.
+    // Every type whose objects have an element has it, an XrView too.
     $cull(culled) {
       cull(this, culled);
     },

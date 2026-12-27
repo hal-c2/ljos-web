@@ -648,6 +648,29 @@ test.describe("what a place says of where a block is", () => {
     });
   }
 
+  // A scene for a headset is no item, and has no size a Row could go by.
+  for (const [to, after] of Object.entries({ "the root": "Head { id: h }", "an Item": "Item { Head { id: h } }" })) {
+    test(`a Row that leaves out a block that is no item, while ${to} of another host has it, and after`, async ({ page }) => {
+      await opened(page);
+      const seen = (name) =>
+        run(
+          page,
+          (name) => {
+            const { object } = window.hosts[name].live;
+            const head = [object, ...(object.children ?? [])].find((child) => child?.$xr);
+            return head && getComputedStyle(head.$node).visibility;
+          },
+          name,
+        );
+      await host(page, "one", `Row { ${beside} Head { id: h } }`);
+      expect(await seen("one")).toBe("hidden");
+      await host(page, "two", after);
+      expect(await seen("two")).toBe("visible");
+      await gone(page, "two");
+      expect(await seen("one")).toBe("hidden");
+    });
+  }
+
   // It is out of its place and in it again before the Row hears of it.
   for (const [from, [before, there]] of Object.entries(PLACES)) {
     test(`${from} has it back from a shell that cannot be shown`, async ({ page }) => {

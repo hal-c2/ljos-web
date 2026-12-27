@@ -512,12 +512,7 @@ export const StackLayout = defineType("StackLayout", Layout, {
 function move(item, parent) {
   const old = untrack(() => item.parent);
   if (old === parent) return;
-  if (old?.$static.includes(item)) {
-    old.$static = old.$static.filter((child) => child !== item);
-    old.$touch(next);
-  } else {
-    old?.$remove(item);
-  }
+  old?.$remove(item);
   slot(item, "parent").place(parent);
   goes(item);
   parent?.$add(item);
