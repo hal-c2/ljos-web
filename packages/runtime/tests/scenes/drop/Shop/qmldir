@@ -27,3 +27,5 @@ Reader 1.0 Reader.qml
 Spot 1.0 Spot.qml
 # block Listed 1.0 Listed.qml Shop "Has what a shell writes inside it in a property"
 Listed 1.0 Listed.qml
+# block Head 1.0 Head.qml Shop "A scene for a headset"
+Head 1.0 Head.qml

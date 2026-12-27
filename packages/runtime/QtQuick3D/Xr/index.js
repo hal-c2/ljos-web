@@ -12,6 +12,7 @@
 // finds: nothing.
 import { onCleanup } from "solid-js";
 import { defineType, derived, effect, flush, inside as within, QtObject, slot } from "../../object.ts";
+import { cull } from "../../QtQuick/placing.ts";
 import * as math from "../math.js";
 import { inside, Node } from "../Node.js";
 import { Camera, Model } from "../scene.js";
@@ -289,6 +290,10 @@ export const XrView = defineType("XrView", Node, {
     setTouchpoint() {},
     processTouch: NOWHERE,
     touchpointState: () => ({ grabbed: false, target: null, pressed: false, cursorPosition: { x: 0, y: 0 }, touchDistance: 0 }),
+    // As an Item's: this is none, and a Row leaves it out all the same.
+    $cull(culled) {
+      cull(this, culled);
+    },
     // Called by `mount`: with no window of its own, what the scene is seen
     // in is as big as what it was put in.
     $mounted(host) {

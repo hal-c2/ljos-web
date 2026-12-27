@@ -147,14 +147,7 @@ function origin(item) {
 function reparent(item, parent, index = -1) {
   const old = item.parent;
   if (old === parent) return;
-  if (old) {
-    if (old.$static.includes(item)) {
-      old.$static = old.$static.filter((child) => child !== item);
-      old.$touch(next);
-    } else {
-      old.$remove(item);
-    }
-  }
+  old?.$remove(item);
   slot(item, "parent").write(parent);
   goes(item);
   if (!parent) return;

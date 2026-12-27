@@ -174,3 +174,17 @@ test("an item a positioner left out is drawn where it is moved to", async ({ pag
   await page.evaluate(() => window.scene.next());
   await expect.poll(shown).toEqual(Array(8).fill("visible"));
 });
+
+// However it leaves the Column it was declared in, and shown only then.
+test("an item a Column left out is drawn wherever it is taken to", async ({ page }) => {
+  await open(page, "parentways");
+  const seen = () =>
+    page.evaluate(() =>
+      Object.entries(window.scene.items).map(([way, { parent, $node }]) => `${way}: in ${parent?.objectName}, ${getComputedStyle($node).visibility}`),
+    );
+  expect(await seen()).toEqual(["parent", "ParentChange", "LayoutItemProxy", "StackView"].map((way) => `${way}: in , hidden`));
+  await page.evaluate(() => window.scene.next());
+  await expect
+    .poll(seen)
+    .toEqual(["parent: in there, visible", "ParentChange: in there, visible", "LayoutItemProxy: in proxy, visible", "StackView: in stack, visible"]);
+});
