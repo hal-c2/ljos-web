@@ -139,7 +139,123 @@ test("one given both sides in its own shape, to a pixel, is not even read", asyn
   expect(new Set(read)).toEqual(new Set(["image"]));
 });
 
-test("the one a picture falls back onis at Qt's size, and no other of it", async ({ page }) => {
+// A visitor's shell is shown, told to the page's own instance of the guard.
+const shell = (page) =>
+  page.evaluate(async () => {
+    const address = performance.getEntriesByType("resource").find(({ name }) => /\/guard\.js/.test(name)).name;
+    (await import(address)).zoneShows({});
+  });
+const reads = (page) => {
+  const read = [];
+  page.on("request", (request) => request.resourceType() === "fetch" && request.url().includes(".svg") && read.push(request.url()));
+  return read;
+};
+
+// What the site gives its own text is what the browser has begun with; a file
+// read for it once a shell is shown would be markup loading one
+// (docs/LJOS_WEB.md A9), from the site itself too.
+test("none is read once a dropped shell is shown, though the browser has it", async ({ page }) => {
+  const read = reads(page);
+  let give;
+  const given = new Promise((resolve) => (give = resolve));
+  let asked = false;
+  await page.route("**/QtQuick/drawnmarkup.js*", async (route) => {
+    asked = true;
+    await given;
+    await route.continue();
+  });
+  await open(page, "drawnmarkup");
+  await expect.poll(() => asked).toBe(true);
+  await shell(page);
+  const came = page.waitForResponse((response) => response.url().includes("/QtQuick/drawnmarkup.js"));
+  give();
+  await (await came).finished();
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(300);
+  expect(read).toEqual([]);
+});
+
+test("none is read again once a dropped shell is shown, though its file is saved", async ({ page }) => {
+  const read = reads(page);
+  await page.goto("/?scene=drawnmarkup&files");
+  await page.waitForFunction(() => window.ready);
+  await expect.poll(async () => (await laid(page))[0]).toBe("40x10");
+  await page.waitForLoadState("networkidle");
+  const before = read.length;
+  await shell(page);
+  await page.evaluate(() => window.files.changed(window.scene.served("strip")));
+  await page.waitForTimeout(300);
+  expect(read.length).toBe(before);
+});
+
+// Off the page an element is in no list the document has.
+const offPage = async (page) => {
+  await page.route("**/shaped.svg", (route) => route.fulfill(shaped));
+  await open(page, "drawnmarkup");
+  await page.evaluate(() => {
+    window.host = document.getElementById("scene");
+    window.host.remove();
+  });
+};
+const backOnPage = async (page) => {
+  await page.evaluate(() => document.body.prepend(window.host));
+  await expect.poll(async () => (await laid(page))[0]).toBe("80x20");
+  await shows(page, [
+    [[3, 10], BLUE],
+    [[77, 10], BLUE],
+  ]);
+};
+const wide = (page, index) => page.evaluate((index) => window.scene.texts[index].implicitWidth, index);
+
+test("one in a text that is off the page is at Qt's size once the text is on it", async ({ page }) => {
+  await offPage(page);
+  await say(page, '<img src="/shaped.svg">');
+  await expect.poll(() => wide(page, 0)).toBe(80);
+  await backOnPage(page);
+});
+
+test("one that loads only once its text is on the page is at Qt's size, though another was before it", async ({ page }) => {
+  await offPage(page);
+  await page.evaluate(() => {
+    const [first, second] = window.scene.texts;
+    first.text = '<img src="/shaped.svg" loading="lazy">';
+    second.text = '<img src="/shaped.svg">';
+    window.flush();
+  });
+  await expect.poll(() => wide(page, 1)).toBe(80);
+  await backOnPage(page);
+});
+
+test("a file saved is drawn as it is now", async ({ page }) => {
+  let colour = "0000ff";
+  let high = 20;
+  await page.route("**/saved.svg", (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 ${high}"><rect width="80" height="${high}" fill="#${colour}"/></svg>`,
+    }),
+  );
+  await page.goto("/?scene=drawnmarkup&files");
+  await page.waitForFunction(() => window.ready);
+  await say(page, '<img src="/saved.svg">');
+  await expect.poll(async () => (await laid(page))[0]).toBe("80x20");
+  for (const [next, size] of [["ffcc00", 40], ["ff0000", 30]]) {
+    colour = next;
+    high = size;
+    await page.evaluate(() => window.files.changed("/saved.svg"));
+    await expect.poll(async () => (await laid(page))[0]).toBe(`80x${size}`);
+    await expect.poll(() => page.evaluate(() => window.scene.texts[0].implicitWidth)).toBe(80);
+    await shows(page, [[[40, size - 3], next === "ff0000" ? RED : YELLOW]]);
+  }
+  // And in a text that shows it from now on.
+  await page.evaluate(() => {
+    window.scene.texts[1].text = '<img src="/saved.svg" width="80">';
+    window.flush();
+  });
+  await expect.poll(async () => (await laid(page))[1]).toBe("80x30");
+});
+
+test("the one a picture falls back on is at Qt's size, and no other of it",async ({ page }) => {
   await open(page, "drawnmarkup");
   const strip = await page.evaluate(() => window.scene.served("strip"));
   const tall = await page.evaluate(() => window.scene.served("tall"));
@@ -164,6 +280,52 @@ test.describe("on a page whose policy takes no picture the page has made", () =>
     expect((await laid(page))[0]).toBe("80x20");
     expect(await address(page)).toMatch(/strip\.svg\?mine$/);
     expect(await page.evaluate(() => window.scene.texts[0].$node.querySelector("img").naturalWidth)).toBeGreaterThan(0);
+  });
+});
+
+test.describe("one that could not be read", () => {
+  test.use({ told: [/status of 503/] });
+
+  test("is read again for a text that shows it a minute later, and not before", async ({ page }) => {
+    let reads = 0;
+    await page.route("**/shaped.svg", (route) => {
+      if (route.request().resourceType() === "fetch" && reads++ === 0) return route.fulfill({ status: 503 });
+      return route.fulfill(shaped);
+    });
+    await page.clock.install();
+    await open(page, "drawnmarkup");
+    const show = (markup) =>
+      page.evaluate((markup) => {
+        for (const text of ["", markup]) {
+          window.scene.texts[0].text = text;
+          window.flush();
+        }
+      }, markup);
+    await show('<img src="/shaped.svg">');
+    await expect.poll(() => reads).toBe(1);
+    await show('<p><img src="/shaped.svg"></p>');
+    await page.waitForTimeout(300);
+    expect(reads).toBe(1);
+    await page.clock.fastForward(61_000);
+    await show('<b><img src="/shaped.svg"></b>');
+    await expect.poll(async () => (await laid(page))[0]).toBe("80x20");
+    expect(reads).toBe(2);
+  });
+});
+
+test.describe("where what makes them could not be loaded", () => {
+  test.use({ told: [[/net::ERR_FAILED/, /dynamically imported module/], { option: true }] });
+
+  test("each is drawn as the browser has it, and the console says why", async ({ page }) => {
+    const said = [];
+    page.on("console", (message) => message.type() === "error" && said.push(message.text()));
+    const thrown = [];
+    page.on("pageerror", (error) => thrown.push(error.message));
+    await page.route("**/QtQuick/drawnmarkup.js*", (route) => route.abort());
+    await open(page, "drawnmarkup");
+    await expect.poll(async () => (await laid(page)).slice(1, 3)).toEqual(["80x20", "80x20"]);
+    await expect.poll(() => said.join("\n")).toMatch(/Failed to fetch dynamically imported module.*drawnmarkup\.js/);
+    expect(thrown).toEqual([]);
   });
 });
 

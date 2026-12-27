@@ -206,7 +206,7 @@ function copy(from, to, name, inert, qt) {
     if (/^(lazy|eager)$/.test(loading)) to.setAttribute("loading", loading);
     if (/^(async|sync|auto)$/.test(decoding)) to.setAttribute("decoding", decoding);
     const src = read("src");
-    if (!inert && src) to.src = fits.entries.get(src)?.address ?? src; // guarded
+    if (!inert && src) to.src = fits.get(src) ?? src; // guarded
     // Empty, it says the picture is decoration: kept, not dropped.
     if (from.hasAttribute("alt")) to.alt = read("alt");
     style.width = pixels(read("width"));
@@ -261,6 +261,8 @@ const QT_STYLED = /<style|line-height/i;
 let half = null;
 let asked = null;
 const [came, come] = signal(false);
+// What is loaded once it is wanted, and was not: the error names the file.
+const unloaded = (error) => console.error("ljos-web: not loaded:", error);
 export function richHalf() {
   if (came()) return half;
   if (!asked) {
@@ -273,7 +275,7 @@ export function richHalf() {
           come(true);
           flush();
         }),
-      (error) => console.error("ljos-web: rich text's other half could not be loaded:", error),
+      unloaded,
     );
   }
   awaitedLoad(asked);
@@ -421,17 +423,17 @@ function standIn(image) {
   image.after(stand);
 }
 
-// A drawing (SVG) is of another size to Qt than to the browser. `fits` has the
-// addresses drawings came from, and the ones they are shown from at Qt's size
+// A drawing (SVG) is of another size to Qt than to the browser. `fits` has, by
+// the address a drawing came from, the one it is shown from at Qt's size
 // (drawnmarkup.js, loaded once there is one). Given both sides, in its own
 // shape but for less than a pixel, it is the same to both, and is left alone.
-const fits = known();
+const fits = new Map();
 function fit(image) {
   if (!/[./]svg/i.test(image.src)) return;
   const { naturalWidth: wide, naturalHeight: high } = image;
   const [, width, height] = /width: (\d+)px; height: (\d+)px/.exec(image.style.cssText) ?? [];
   if (Math.abs(width * high - height * wide) < Math.max(wide, high)) return;
-  import("./drawnmarkup.js").then((module) => module.fit(image, fits, heard, keep, built, renew));
+  import("./drawnmarkup.js").then((module) => module.fit(image, fits, built, renew)).catch(unloaded);
 }
 
 function renew() {

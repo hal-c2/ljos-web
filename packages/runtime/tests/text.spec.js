@@ -1149,17 +1149,20 @@ test("a Text keeps its measure's copies, and what is known of them, past the cac
 });
 
 // Firefox picks a picture's source in a task of its own, so each new copy on
-// the bench is still empty when it is measured. Made so here in any browser.
+// the bench is still empty, and still to load, when it is measured. Made so
+// here in any browser: one that says it is complete is not listened to.
 async function pickedLate(page) {
   await page.addStyleTag({ content: ".qq-bench picture > img { display: none; }" });
   await page.evaluate(() => {
-    const own = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "naturalWidth");
-    Object.defineProperty(HTMLImageElement.prototype, "naturalWidth", {
-      ...own,
-      get() {
-        return this.closest(".qq-bench") ? 0 : own.get.call(this);
-      },
-    });
+    for (const [name, late] of [["naturalWidth", 0], ["complete", false]]) {
+      const own = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, name);
+      Object.defineProperty(HTMLImageElement.prototype, name, {
+        ...own,
+        get() {
+          return this.closest(".qq-bench") ? late : own.get.call(this);
+        },
+      });
+    }
   });
 }
 
