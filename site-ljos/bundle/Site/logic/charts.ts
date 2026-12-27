@@ -538,7 +538,7 @@ export function manyCodeOf(which: string): string {
   const append = which === "append";
   const count = which === "scatter100k" ? 100000 : 10000;
   const series = append
-    ? ["LineSeries {", `    source: points`, `    xRole: "x"`, `    valueRole: "y0"`, "    large: true", "    largeThreshold: 100", "    showSymbol: false", "    animation: false", "}"]
+    ? ["LineSeries {", `    source: points`, `    xRole: "x"`, `    valueRole: "y0"`, "    showSymbol: false", "    animation: false", "}"]
     : ["ScatterSeries {", "    source: points", `    xRole: "x"`, `    valueRole: "y"`, "    symbolSize: 2", "    large: true", "    largeThreshold: 100", "    animation: false", "}"];
   const fill = append ? "work.walks(points, 1, 1000)" : `work.scatter(points, ${count})`;
   const step = append ? "root.step()" : "work.jitter(points)";
