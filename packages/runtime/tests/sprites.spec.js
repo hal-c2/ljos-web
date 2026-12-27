@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { createServer } from "node:http";
 import { expect, test } from "./open.js";
 import { pixels } from "./pixels.js";
 
@@ -10,13 +12,16 @@ const advance = (page, ms) => page.evaluate((ms) => window.objects.clock.advance
 // The sheets of these are there.
 const loaded = (page, ...names) =>
   page.waitForFunction((names) => names.every((name) => window.objects.scene[name].implicitWidth > 0), names);
-// The two layers of an item: what each shows of the sheet, and how much of the upper one.
+// The two layers of an item: the colour of the frame each shows, and how much of the upper one.
 const layers = (page, name) =>
   page.evaluate(
     (name) =>
-      Array.from(window.objects.scene[name].$node.querySelectorAll(":scope > .qq-sprite"), (layer) =>
-        layer.style.display === "none" ? null : [layer.style.backgroundPosition, Number(layer.style.opacity || 1)],
-      ),
+      Array.from(window.objects.scene[name].$node.querySelectorAll(":scope > .qq-sprite"), (layer) => {
+        if (layer.style.display === "none") return null;
+        const copy = new OffscreenCanvas(1, 1).getContext("2d");
+        copy.drawImage(layer, 0, 0);
+        return [Array.from(copy.getImageData(0, 0, 1, 1).data.slice(0, 3)).join(" "), Number(layer.style.opacity || 1)];
+      }),
     name,
   );
 
@@ -24,6 +29,51 @@ const RED = "255 0 0";
 const GREEN = "0 255 0";
 const BLUE = "0 0 255";
 const WHITE = "255 255 255";
+
+// A browser keeps a picture it loaded only as long as it likes, and asks for
+// it again when a style names its address after that. So the browser is made
+// to forget the sheets between their load and their first painting, and a
+// server that answers each address once and lets every later request wait
+// shows what is painted in the meantime.
+test("a sprite is painted with the sheet it loaded, not with another load of it", async ({ page }) => {
+  const sheet = await readFile(new URL("./assets/sheet.png", import.meta.url));
+  const asked = [];
+  const server = createServer(({ url }, response) => {
+    const first = !asked.includes(url);
+    asked.push(url);
+    if (first) response.writeHead(200, { "Content-Type": "image/png" }).end(sheet);
+  });
+  await new Promise((listening) => server.listen(0, "127.0.0.1", listening));
+  try {
+    await show(page, "Late");
+    await page.evaluate((from) => (window.objects.scene.from = from), `http://127.0.0.1:${server.address().port}`);
+    await loaded(page, "played");
+    await page.waitForFunction(() => window.objects.scene.listed.currentSprite === "first");
+    await (await page.context().newCDPSession(page)).send("Network.clearBrowserCache");
+    await page.evaluate(() => {
+      window.objects.scene.played.visible = true;
+      window.objects.scene.listed.jumpTo("second");
+    });
+    const middles = [
+      [10, 10],
+      [60, 10],
+    ];
+    expect(await pixels(page, middles)).toEqual([RED, RED]);
+    // Between two frames, neither is missing: half green, half blue.
+    await advance(page, 16);
+    await advance(page, 134);
+    for (const middle of await pixels(page, middles)) {
+      const [red, green, blue] = middle.split(" ").map(Number);
+      expect(red).toBe(0);
+      expect(Math.abs(green - blue)).toBeLessThan(80);
+      expect(green).toBeGreaterThan(100);
+    }
+    expect(asked.toSorted()).toEqual(["/first.png", "/played.png", "/second.png"]);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+});
 
 // What Qt 6.11 says of `sprites/Sheets.qml`, fifty milliseconds after each
 // tenth of a second: `sample()`, with `step()` called at the tenths between.
@@ -128,8 +178,8 @@ test("a frame is on its way to the next, but the last one to none", async ({ pag
   await advance(page, 34);
   // Half way from the first frame to the second.
   let [under, over] = await layers(page, "mixed");
-  expect(under[0]).toBe("0px 0px");
-  expect(over[0]).toBe("-10px 0px");
+  expect(under[0]).toBe(RED);
+  expect(over[0]).toBe(GREEN);
   expect(over[1]).toBeCloseTo(0.5);
   const [mixed] = await pixels(page, [[5, 5]]);
   const [red, green, blue] = mixed.split(" ").map(Number);
@@ -138,11 +188,11 @@ test("a frame is on its way to the next, but the last one to none", async ({ pag
   expect(blue).toBe(0);
   await advance(page, 300);
   [under, over] = await layers(page, "mixed");
-  expect(under[0]).toBe("-30px 0px");
+  expect(under[0]).toBe(WHITE);
   expect(over).toBe(null);
   // A sequence blends within a sprite, and not from one into the next.
   [under, over] = await layers(page, "steps");
-  expect(under[0]).toBe("-30px 0px");
+  expect(under[0]).toBe(WHITE);
   expect(over).toBe(null);
   expect(await page.evaluate(() => window.objects.scene.steps.currentSprite)).toBe("rest");
 });
