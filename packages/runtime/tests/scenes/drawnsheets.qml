@@ -13,6 +13,7 @@ Rectangle {
     height: 300
     color: "white"
     property alias came: canvas.came
+    property alias sheet: canvas
 
     AnimatedSprite { id: first; running: false; interpolate: false; source: root.served("strip"); frameCount: 4 }
     AnimatedSprite { id: third; x: 20; running: false; interpolate: false; currentFrame: 2; source: root.served("strip"); frameCount: 4 }
