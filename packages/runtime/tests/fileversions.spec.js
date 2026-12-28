@@ -266,6 +266,25 @@ test.describe("who watches an address is told when what it reads as changes", ()
   });
 });
 
+test("a part still compiling as its project goes gives the page none of its files", async ({ page }) => {
+  await page.goto("/compiler.html");
+  await page.waitForFunction(() => window.ready);
+  const left = await page.evaluate(
+    async ([enclosed, root]) => {
+      const { release } = await import(enclosed);
+      const missing = () => {};
+      const files = { "Main.qml": "import QtQuick\nItem {}\n", "Part.qml": "import QtQuick\nItem {}\n", "rows.json": "[]" };
+      await window.compiler.compile({ files, entry: "Main.qml", base: root, closed: true, missing });
+      // As a ShellLoader's `source` is made, by address.
+      const part = globalThis[Symbol.for("ljos-web/enclosed")].get(root).compile("Part.qml");
+      release(root, missing);
+      return [(await part).diagnostics ?? [], [...globalThis[Symbol.for("ljos-web/files")].given.keys()]];
+    },
+    [`/@fs${at("../enclosed.js")}`, ROOT],
+  );
+  expect(left).toEqual([[], []]);
+});
+
 test.describe("a model at an address its project comes to after it", () => {
   // The browser's own of an address no server answers, and the model's.
   test.use({ told: [[/ljos-example/, /JsonListModel/], { option: true }] });
