@@ -314,6 +314,9 @@ test.describe("a file served by a dev server is read again when saved", () => {
   for (const [how, name, asked] of [
     ["with a query", "rows", "rows.json?v=1"],
     ["whose name an address escapes", "a b 100%", "a%20b%20100%25.json"],
+    ["whose name has what is an escape in an address", "a%2Fb", "a%2Fb.json"],
+    ["whose name has one, and an address escapes the rest", "a%2Fb c", "a%2Fb%20c.json"],
+    ["whose name has one, itself escaped in the address", "a%2Fb", "a%252Fb.json"],
   ])
     test(`a saved file ${how} is read again`, async ({ page }, info) => {
       const own = `${named(info)}-`;

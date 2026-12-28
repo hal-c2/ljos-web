@@ -1279,7 +1279,10 @@ Where `source` is read from, and when it is read again:
 server. A compile's files that are not code (QML, scripts, a `qmldir`) are
 provided at their address, so a page that compiles QML reads them as it
 was given them. Who reads a file by an address with a query, or with its
-name escaped another way, is told as who reads it by the plain one is.
+name escaped another way, is told as who reads it by the plain one is, where
+the dev server serves the file or a compile's project is `closed`. What any
+other compile or a host gives is read, and told of, at its plain address
+alone: a server may answer another one otherwise.
 
 `import Ljos.Observer` is `ljos-web/Ljos/Observer`: ljos-ui's
 `Observer.qml`, copied unchanged by `controls.js`, and the two types it

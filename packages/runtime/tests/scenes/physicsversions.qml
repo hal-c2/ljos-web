@@ -1,5 +1,6 @@
 // Two grounds whose shapes are files the test gives, a mesh's triangles and
-// a picture's heights, with a ball that falls on each.
+// a picture's heights, with a ball that falls on each, and a body of a
+// mesh's hull with nothing on it.
 import QtQuick
 import QtQuick3D
 import QtQuick3D.Physics
@@ -12,6 +13,7 @@ Item {
     property int frames: 0
     property alias mesh: triangles
     property alias heights: field
+    property alias hull: convex
 
     PhysicsWorld {
         scene: view.scene
@@ -46,6 +48,13 @@ Item {
             x: 3000
             collisionShapes: HeightFieldShape {
                 id: field
+            }
+        }
+
+        StaticRigidBody {
+            x: 6000
+            collisionShapes: ConvexMeshShape {
+                id: convex
             }
         }
 

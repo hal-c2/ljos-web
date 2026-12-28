@@ -180,7 +180,7 @@ export const MeshShape = defineType("MeshShape", CollisionShape, {
     $geometry(form) {
       const PhysX = engine();
       const [kind, url, x, y, z, mesh] = form;
-      const made = cook(kind, mesh);
+      const made = cook(kind, mesh, url);
       if (!made) {
         console.warn(`${kind === "convex" ? "ConvexMeshShape" : "TriangleMeshShape"}: ${url} could not be made a shape of`);
         return null;
@@ -242,7 +242,7 @@ export const HeightFieldShape = defineType("HeightFieldShape", CollisionShape, {
       for (let i = 0; i < columns; i++) {
         for (let j = 0; j < rows; j++) samples[i * rows + j] = Math.trunc(0xffff * (values[j * columns + i] - 0.5));
       }
-      const made = field(picture, columns, rows, samples);
+      const made = field(picture, columns, rows, samples, located(String(this.source)));
       if (!made) return null;
       const none = new PhysX.PxMeshGeometryFlags(0);
       const geometry = new PhysX.PxHeightFieldGeometry(made, none, y / 0x10000, x / (columns - 1), z / (rows - 1));

@@ -2028,7 +2028,7 @@ export default function qml({
       // letters: an address may escape them in more ways than one. Nothing
       // is reloaded.
       if (modules.length === 0 && !/\.(qml|ljos|html)$/.test(file) && this.environment.name === "client") {
-        const served = decodeURIComponent(server.config.base);
+        const served = decodeURI(server.config.base);
         const paths = [`${served}@fs${file.startsWith("/") ? "" : "/"}${file.split(sep).join("/")}`];
         for (const root of [base, server.config.publicDir].filter(Boolean)) {
           const inside = relative(root, file);

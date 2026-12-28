@@ -1,4 +1,4 @@
-import { guardedFetch, own, says, unescaped } from "./guard.js";
+import { guardedFetch, own, says } from "./guard.js";
 // `ljos-web/files`: the files a page reads by address (a JsonListModel's
 // `source`), and who is told when one changes. Nothing polls: a file is
 // read again only when something says it changed.
@@ -103,11 +103,21 @@ export async function read(url, { signal } = {}) {
 }
 
 if (import.meta.hot) {
-  // The server answers every address of a file with it, whatever its query.
+  // The server answers every address of a file with it, whatever its query,
+  // and reads the address as `decodeURI` does: `%2F` is no `/` to it, but
+  // three letters of the file's name. One that cannot be read so it has no
+  // file for.
+  const named = (path) => {
+    try {
+      return decodeURI(path);
+    } catch {
+      return path;
+    }
+  };
   import.meta.hot.on("ljos-web:file", ({ paths }) => {
     for (const at of watched()) {
       const { origin, pathname } = new URL(at);
-      if (origin === self.origin && paths.includes(unescaped(pathname))) changed(at);
+      if (origin === self.origin && paths.includes(named(pathname))) changed(at);
     }
   });
 }

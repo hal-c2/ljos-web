@@ -38,12 +38,13 @@ export function giveFiles(request, root, compile) {
         missing: request.missing,
         enclosed: request.enclosed,
         // One of its files made by address is made as these were, of these.
-        compile: (entry) => compile({ ...request, entry, inspect: true, closed: false, trial: false }),
+        compile: (entry) => compile({ ...request, entry, inspect: true, closed: false, trial: false, part: true }),
       },
     );
   }
-  // A part of such a project, whose files it has.
-  if (own(root)) return () => {};
+  // A part of such a project, whose files it has, or had: one still being
+  // made as the project goes gives the page none of them.
+  if (request.part || own(root)) return () => {};
   // What else the project has (the JSON a model reads) is read as it was
   // given, where the project's files are, and not fetched: a compile given
   // another text of it says it changed to whatever reads it.
