@@ -1272,13 +1272,14 @@ Where `source` is read from, and when it is read again:
 |---|---|---|
 | Vite dev server | `fetch` | on a save of the file: the plugin sends `ljos-web:file` over HMR for a file no module imports; nothing polls |
 | a built site | `fetch`, once | on `reload()`, and only then |
-| `ljos-web/compiler` | the files given to `compile`, never fetched | when a compile gives the file another text, and when that compile is refused and the text before is given back |
+| `ljos-web/compiler` | the files given to `compile`, never fetched | when a compile gives the file another text or takes it away, when that compile is refused and the text before is given back, and when the project is released |
 
 `ljos-web/files` is what the three share: `watch(url, read)` and
 `changed(url)`, and `provide(url, text)` for a text a host has without a
 server. A compile's files that are not code (QML, scripts, a `qmldir`) are
 provided at their address, so a page that compiles QML reads them as it
-was given them.
+was given them. Who reads a file by an address with a query, or with its
+name escaped another way, is told as who reads it by the plain one is.
 
 `import Ljos.Observer` is `ljos-web/Ljos/Observer`: ljos-ui's
 `Observer.qml`, copied unchanged by `controls.js`, and the two types it
@@ -2240,10 +2241,12 @@ turns a Markdown page's fenced blocks into live ones, for any site:
   a refused one when it is refused, and a file whose text an edit leaves
   as it was keeps its address. A block disposed takes its project with it:
   the addresses its files were given at and the text its files read
-  (`release`). Disposed while a compile links, the files stay the
-  example's until that compile is done with them, so what its scripts
-  ask for is still among them, never asked of the server. Absolute URLs, and
-  the page's own addresses outside code blocks, are as before.
+  (`release(base, missing)`, which `ljos-web/compiler` gives a page that
+  compiles such projects itself, as ljos.dev does). Disposed while a
+  compile links, the files stay the example's until that compile is done
+  with them, so what its scripts ask for is still among them, never asked
+  of the server. Absolute URLs, and the page's own addresses outside code
+  blocks, are as before.
 
 **DECISION:** the feature is general, the site is its first user: the
 Astro site wires the remark plugin and a small hydrator island, and

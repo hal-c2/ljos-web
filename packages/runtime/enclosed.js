@@ -14,7 +14,7 @@
 // asks for while a new version's scripts run and it is mounted is answered of
 // the new one; those that watch a file (`ljos-web/files`) read it again when
 // that version is refused.
-import { changed, trial } from "./files.js";
+import { changed, trial, watched } from "./files.js";
 import { own, says } from "./guard.js";
 
 const ENCLOSED = Symbol.for("ljos-web/enclosed");
@@ -96,8 +96,9 @@ export function enclose(root, files, { missing, compile, enclosed } = {}) {
   if (last && !before) letGo(at, [last]);
   says(enclosed);
   // With none running that keeps its files, these are the project's already:
-  // who watches one, and read nothing there or a refused one's, reads it now.
-  if (!before) tell(project, [last ?? { files: new Map() }]);
+  // who watches one, and read a refused one's there or what was there before
+  // the project came, reads it now.
+  if (!before) tell(project, last && [last]);
   let settled = false;
   return (taken) => {
     if (settled) return;
@@ -118,6 +119,8 @@ function take(project) {
 function refuse(project) {
   const { root, before } = project;
   const now = projects.get(root);
+  // Which version has the files that this one's watchers read instead.
+  let stays = before;
   if (now === project) {
     // The first has none to give the project back to: nothing runs, and what
     // it was told is what there is to say.
@@ -129,9 +132,11 @@ function refuse(project) {
     const after = [...versions(now)].find((version) => version.before === project);
     if (!after) return;
     after.before = before;
+    // The one tried after a first that was refused is the first.
+    stays ??= after;
   }
   letGo(root, [project]);
-  if (before) tell(before, [project]);
+  tell(stays, [project]);
 }
 
 // The addresses the files of `gone` were given at, and what the page has of a
@@ -149,24 +154,34 @@ function letGo(root, gone) {
   }
 }
 
-// Whoever watches a file that `project` has otherwise than one of `others`
-// reads it again.
+// The addresses somebody watches that are in the project at `root`, each with
+// the name it asks for there: a file is asked for by any address of it, with
+// a query or escaped in its own way, and one that is not there is watched too.
+const watchedIn = (root) =>
+  watched().flatMap((at) => {
+    const found = own(at);
+    return found?.project.root === root ? [[at, found.name]] : [];
+  });
+
+// Whoever watches what `project` has otherwise than one of `others` reads it
+// again, and with no others whoever watches anything there.
 function tell(project, others) {
-  const names = new Set();
-  for (const { files } of others) {
-    for (const name of [...files.keys(), ...project.files.keys()]) if (files.get(name) !== project.files.get(name)) names.add(name);
+  for (const [at, name] of watchedIn(project.root)) {
+    if (!others || others.some(({ files }) => files.get(name) !== project.files.get(name))) changed(at);
   }
-  for (const name of names) changed(new URL(name, project.root).href);
 }
 
 // The project at `root` goes, every version of it, with the addresses its
 // files were given at, when it is still the one whose `missing` that is: a
 // block disposed does not take a project another block has since been given
-// there.
+// there. Who still watches one of them looks for it where it is, as for any
+// file.
 export function release(root, missing) {
   const at = new URL(".", root).href;
   const project = projects.get(at);
   if (!project || project.missing !== missing) return;
+  const left = watchedIn(at);
   projects.delete(at);
   letGo(at, [...versions(project)]);
+  for (const [address] of left) changed(address);
 }

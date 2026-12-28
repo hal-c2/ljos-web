@@ -38,11 +38,28 @@ function keyFor(hash) {
     return hash + "-" + made;
 }
 
-// A block that has gone: nothing asks for its example again.
+// A block that has gone: nothing asks for its example again, and the page
+// lets go of its files.
 function forget(id) {
+    const example = examples[id];
     stopped(id);
     delete examples[id];
     delete said[id];
+    if (!example)
+        return;
+    example.gone = true;
+    // The block says so as it goes, before what it holds has: a model that
+    // still reads one of the files would look for it elsewhere.
+    Promise.resolve().then(function () {
+        letGo(example);
+    });
+}
+
+// The files go once nothing of the example compiles any more, which would
+// give the page more of them. One that never compiled gave it none.
+function letGo(example) {
+    if (example.gone && example.release && example.compiling === 0)
+        example.release(example.root, example.missing);
 }
 
 function diagnosticsFor(id, index) {
@@ -59,7 +76,8 @@ function diagnosticsFor(id, index) {
 // compiled against (`inspect: true`), so what it logs is told as its
 // own (observed.js); none, and it is the page's.
 function setExample(id, display, entry, harnessTemplate, harnessFile, told, given, inspected) {
-    examples[id] = {
+    const example = {
+        root: "ljos-example://" + id + "/",
         packed: given || undefined,
         display: display,
         entry: entry,
@@ -68,11 +86,18 @@ function setExample(id, display, entry, harnessTemplate, harnessFile, told, give
         told: told || function () {},
         inspected: inspected || null,
         compile: null,
+        release: null,
+        // The same for each of its compiles: by it the page knows the
+        // files are this example's to let go of.
+        missing: null,
         absent: [],
         turn: 0,
+        compiling: 0,
+        gone: false,
         settle: null,
         first: false
     };
+    examples[id] = example;
 }
 
 function setFiles(id, display) {
@@ -169,6 +194,7 @@ async function compileWith(example) {
             }
         }) : loaded.modules;
         example.compile = loaded.made.createCompiler({ modules: own }).compile;
+        example.release = loaded.made.release;
     }
     return example.compile;
 }
@@ -206,6 +232,16 @@ async function moduleFor(id, first) {
     const example = examples[id];
     if (!example)
         throw new Error("no example " + id);
+    example.compiling += 1;
+    try {
+        return await compiled(id, example, first);
+    } finally {
+        example.compiling -= 1;
+        letGo(example);
+    }
+}
+
+async function compiled(id, example, first) {
     // One compiled and not yet shown never will be.
     settle(example, false);
     const turn = ++example.turn;
@@ -214,11 +250,16 @@ async function moduleFor(id, first) {
     if (example.packed && !example.given)
         example.given = parse.unpackGiven(typeof example.packed === "function" ? await example.packed() : example.packed);
     const files = parse.exampleFiles(example);
-    const root = "ljos-example://" + id + "/";
+    if (!example.missing) {
+        example.missing = function (name, url) {
+            example.absent = example.absent.concat([parse.notThereLine(example.display, example.root, name, url)]);
+            example.told(example.absent.join("\n"));
+        };
+    }
     const made = await compile({
         files: files.files,
         entry: files.entry,
-        base: root,
+        base: example.root,
         closed: true,
         trial: true,
         inspect: example.inspected !== null,
@@ -231,18 +272,18 @@ async function moduleFor(id, first) {
                 example.told("");
             }
         },
-        missing: function (name, url) {
-            example.absent = example.absent.concat([parse.notThereLine(example.display, root, name, url)]);
-            example.told(example.absent.join("\n"));
-        }
+        missing: example.missing
     });
-    said[id] = {};
+    const marks = {};
+    // A block that has gone shows none.
+    if (!example.gone)
+        said[id] = marks;
     if (made.diagnostics) {
         made.diagnostics.forEach(function (d) {
             const at = parse.displayPosition(example, d);
             if (at.index < 0 || !at.line)
                 return;
-            (said[id][at.index] = said[id][at.index] || []).push(Object.assign({}, d, at, { file: example.display[at.index].name }));
+            (marks[at.index] = marks[at.index] || []).push(Object.assign({}, d, at, { file: example.display[at.index].name }));
         });
         throw new Error(made.diagnostics.map(function (d) {
             return d.line ? (d.file || files.entry) + ":" + d.line + ":" + (d.column || 1) + ": " + d.message : (d.file || files.entry) + ": " + d.message;

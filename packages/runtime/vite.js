@@ -2024,12 +2024,15 @@ export default function qml({
       }
       // A file no module imports, saved, made or removed: what the page reads
       // of it at run time (a JsonListModel's `source`) is read again
-      // (`ljos-web/files`), where it is served from. Nothing is reloaded.
+      // (`ljos-web/files`), where it is served from, in the names' own
+      // letters: an address may escape them in more ways than one. Nothing
+      // is reloaded.
       if (modules.length === 0 && !/\.(qml|ljos|html)$/.test(file) && this.environment.name === "client") {
-        const paths = [`${server.config.base}@fs${file.startsWith("/") ? "" : "/"}${file.split(sep).join("/")}`];
+        const served = decodeURIComponent(server.config.base);
+        const paths = [`${served}@fs${file.startsWith("/") ? "" : "/"}${file.split(sep).join("/")}`];
         for (const root of [base, server.config.publicDir].filter(Boolean)) {
           const inside = relative(root, file);
-          if (!inside.startsWith("..") && !isAbsolute(inside)) paths.unshift(`${server.config.base}${inside.split(sep).join("/")}`);
+          if (!inside.startsWith("..") && !isAbsolute(inside)) paths.unshift(`${served}${inside.split(sep).join("/")}`);
         }
         const hot = this.environment.hot;
         told(file, () => hot.send({ type: "custom", event: "ljos-web:file", data: { paths } }));

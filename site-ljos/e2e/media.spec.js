@@ -3,7 +3,7 @@
 // (an animation, a timer, a shader, 3D) keeps drawing frames. The
 // docs' rust/multimedia page shows a film (SITE-4 part 7b); were no page
 // to show one, the video test would stand as a fixme until one did.
-import { centre, classify, expectFramesAdvance, expectVideoPlays, livePages, open, run, test, unexpected, expect } from "./fixtures.js";
+import { centre, classify, expectFramesAdvance, expectVideoPlays, livePages, open, press, run, test, unexpected, expect } from "./fixtures.js";
 import { brokenExample } from "./known.js";
 
 const live = livePages().flatMap(({ route, examples }) => examples.map((example) => ({ route, ...example, kind: classify(example.code) })));
@@ -121,4 +121,29 @@ test.describe("an example's own pictures are drawn", () => {
       expect(unexpected(errors)).toEqual([]);
     });
   }
+
+  // A reader who goes from page to page would otherwise keep every picture
+  // of every example they ran, until the tab is closed.
+  test("the page keeps none of them once the reader has gone to another page", async ({ page, errors }) => {
+    const example = live.find(({ given }) => given.includes("photo.jpg"));
+    await open(page, example.route);
+    const block = await run(page, example.index);
+    const drawnFrom = () =>
+      block.running.evaluate((root) =>
+        [root, ...root.querySelectorAll("*")].flatMap((element) =>
+          [...getComputedStyle(element).backgroundImage.matchAll(/url\("?(blob:[^")]+)"?\)/g)].map(([, address]) => address),
+        ),
+      );
+    await expect.poll(drawnFrom, { message: "drawn from an address the page made" }).not.toEqual([]);
+    const [address] = await drawnFrom();
+    const projects = () => page.evaluate(() => [...globalThis[Symbol.for("ljos-web/enclosed")].keys()]);
+    expect(await projects(), "the example's files are the page's to keep").toHaveLength(1);
+    await page.evaluate(() => (window.stayed = true));
+    await press(page.getByRole("link", { name: /^Next: / }));
+    await expect.poll(projects, { message: "and go with it" }).toEqual([]);
+    expect(await page.evaluate(() => window.stayed), "in the same document").toBe(true);
+    expect(unexpected(errors)).toEqual([]);
+    // Last, as the browser says itself that there is nothing there.
+    expect(await page.evaluate((address) => fetch(address).then(() => "there", () => "gone"), address)).toBe("gone");
+  });
 });
