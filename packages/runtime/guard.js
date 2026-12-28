@@ -96,7 +96,7 @@ export function kept() {
 // escape as it is and escapes what is around it (`my 100%.png` is
 // `my%20100%.png`), so each run of escapes is read where it stands and
 // such a `%` is the name's own.
-export function unescaped(path) {
+function unescaped(path) {
   return path.replace(/(?:%[\da-f]{2})+/gi, (run) => {
     try {
       return decodeURIComponent(run);
